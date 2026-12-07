@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
   widget: {
     answer: "Les encaissements nets de la période s’élèvent à {{amount}}.",
     loadingReport: "Chargement du rapport des recettes…",
-    operatingTitle: "Encaissements",
+    operatingTitle: "Combien avons-nous encaissé ?",
     currencyBasis: "Montants approximatifs en USD. Dates en UTC.",
     today: "Aujourd’hui",
     todayInProgress: "La journée est encore en cours.",
@@ -227,6 +227,77 @@ export const translations: typeof enTranslations = {
     },
     empty: "Aucun encaissement ni remboursement sur cette période",
     includeInternal: "Inclure les admins",
+    answerZeroBoth:
+      "Aucun paiement encaissé sur cette période (période précédente également à {{prior}}).",
+    answerZeroNoPrior: "Aucun paiement encaissé sur cette période.",
+    answerZeroFromPrior:
+      "Aucun paiement encaissé sur cette période, en baisse par rapport à {{prior}} avant.",
+    answerFromZero:
+      "{{current}} encaissés net sur cette période (contre {{prior}} avant).",
+    answerUp:
+      "{{current}} encaissés net, en hausse de {{change}} par rapport à {{prior}} avant.",
+    answerDown:
+      "{{current}} encaissés net, en baisse de {{change}} par rapport à {{prior}} avant.",
+    answerSteady:
+      "{{current}} encaissés net, stable par rapport à {{prior}} avant.",
+    preset7dComplete: "7 j complets",
+    preset30dComplete: "30 j complets",
+    presetThisMonth: "Ce mois",
+    preset90d: "90 j",
+    exportCsv: "Exporter CSV",
+    copyCsv: "Copier CSV",
+    copiedCsv: "CSV copié",
+    copyFailed: "Impossible de copier le CSV",
+    widenTo90Days: "Élargir à 90 jours",
+    resetFilters: "Réinitialiser les filtres",
+    todayPaceLabel: "Aujourd'hui ({{day}} jusqu'à {{time}} UTC)",
+    todayPaceHeadline: "{{net}} net en {{count}} paiements",
+    todayPaceDetail: "Brut {{gross}}, remboursements {{refunds}}",
+    todayPaceOpen: "Voir aujourd'hui",
+    whyMrrTitle: "Pourquoi le MRR a bougé",
+    whyMrrSubtitle:
+      "Revenu récurrent d'ouverture à clôture et motifs d'annulation",
+    mrrOpening: "MRR d'ouverture",
+    mrrNew: "Nouveaux abonnements ({{count}})",
+    mrrExpansion: "Expansion ({{count}})",
+    mrrContraction: "Contraction ({{count}})",
+    mrrChurned: "Résiliations ({{count}})",
+    mrrClosing: "MRR de clôture",
+    mrrNoMovement: "Aucun mouvement de MRR sur cette période.",
+    cancellationsTitle: "Motifs d'annulation",
+    cancellationsEmpty: "Aucune annulation d'abonnement sur cette période.",
+    cancellationCount: "{{count}} annulés",
+    cancellationUnspecified: "Aucun motif indiqué",
+    needsYouTitle: "À vérifier ici",
+    needsYouSubtitle: "{{count}} points à vérifier",
+    needsYouEmptyTitle: "Rien ne nécessite votre attention sur cette période",
+    needsYouEmptyDetail:
+      "Litiges, renouvellements échoués ou en délai de grâce, remboursements au-dessus de 5% et résiliations vérifiés.",
+    attentionDisputesTitle: "{{count}} litiges ouverts",
+    attentionDisputesDetail:
+      "Les litiges ouverts sur la période demandent une vérification.",
+    attentionDisputesRule: "Règle : Tout litige ouvert sur la période",
+    attentionDisputesAction: "Ouvrir les paiements",
+    attentionFailedTitle: "{{failed}} paiements échoués",
+    attentionFailedWithGraceTitle:
+      "{{failed}} paiements échoués, {{grace}} en délai de grâce",
+    attentionFailedDetail:
+      "Des paiements ou renouvellements échoués risquent de couper l'accès.",
+    attentionFailedRule:
+      "Règle : Paiements échoués ou renouvellements en délai de grâce",
+    attentionFailedAction: "Voir les échecs",
+    attentionRefundsTitle: "Remboursements à {{amount}}",
+    attentionRefundsDetail:
+      "Le taux de remboursement est de {{rate}} du brut sur cette période.",
+    attentionRefundsRule: "Règle : Taux de remboursement d'au moins 5% du brut",
+    attentionRefundsAction: "Voir les remboursements",
+    attentionChurnTitle: "{{count}} abonnements terminés",
+    attentionChurnDetail:
+      "Vérifiez les abonnements terminés et les motifs d'annulation.",
+    attentionChurnRule: "Règle : Abonnements terminés sur la période",
+    attentionChurnAction: "Voir les annulés",
+    planAll: "Tous les plans",
+    customDates: "Dates personnalisées",
   },
   enums: {
     kind: {

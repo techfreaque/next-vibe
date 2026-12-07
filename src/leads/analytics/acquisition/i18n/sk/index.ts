@@ -108,5 +108,87 @@ export const translations: typeof enTranslations = {
     apply: "Použiť",
     empty: "V tomto období nie sú žiadne kontakty.",
     emptyHint: "Vyberte iné obdobie alebo zrušte filter.",
+    visitorToSignup: "Návštevy na registráciu",
+    visitorToSignupHint: "Registrácie delené ľudskými návštevami",
+    visitorToSignupNoVisits: "V tomto období neboli zaznamenané návštevy",
+    botsExcludedChip: "Vylúčených {{count}} návštev botov",
+    coverageUnknownChip:
+      "{{percent}} neznámy zdroj ({{unknown}} z {{total}} registrácií)",
+    coverageFullChip: "100% priradené",
+    coverageNoSignupsChip: "Zatiaľ žiadne registrácie v tomto období",
+    completeDaysCaption:
+      "{{days}} celých dní (UTC), zarovnané podľa dňa v týždni",
+    todayPaceLabel: "Dnes zatiaľ ({{day}} do {{time}} UTC)",
+    todayPaceHeadline: "{{signups}} registrácií, {{payers}} prvých platcov",
+    todayPaceDetail:
+      "Včera v rovnakom čase: {{signups}} registrácií, {{payers}} prvých platcov",
+    todayPaceOpen: "Zobraziť dnes",
+    answerZero:
+      "Žiadne registrácie ani prvé platby v tomto období (predchádzajúce obdobie bolo tiež 0).",
+    answerZeroNoPrior: "Žiadne registrácie ani prvé platby v tomto období.",
+    answerFromZero:
+      "{{signups}} registrácií (nárast z 0) a {{payers}} prvých platcov v tomto období.",
+    answerUp:
+      "{{signups}} registrácií (+{{change}} oproti {{prior}}) a {{payers}} prvých platcov (oproti {{priorPayers}}).",
+    answerDown:
+      "{{signups}} registrácií (-{{change}} oproti {{prior}}) a {{payers}} prvých platcov (oproti {{priorPayers}}).",
+    answerSteady:
+      "{{signups}} registrácií (bez zmeny oproti {{prior}}) a {{payers}} prvých platcov (oproti {{priorPayers}}).",
+    answerCurrent:
+      "{{signups}} registrácií a {{payers}} prvých platcov v tomto období.",
+    whyTitle: "Prečo sa to zmenilo",
+    whySubtitle:
+      "Presné rozdelenie zmeny registrácií na objem návštevnosti a konverzný pomer, plus príspevok zdrojov.",
+    bridgeTitle: "Most návštevnosť vs konverzia",
+    bridgePrior: "Predchádzajúce obdobie",
+    bridgeTraffic: "Vplyv objemu návštevnosti",
+    bridgeTrafficDetail: "{{visitDelta}} návštev pri pôvodnej miere {{rate}}",
+    bridgeConversion: "Vplyv konverzného pomeru",
+    bridgeConversionDetail:
+      "Miera sa zmenila na {{rate}} pri {{visits}} návštevách",
+    bridgeCurrent: "Aktuálne obdobie",
+    bridgeFormula:
+      "{{prior}} {{traffic}} {{conversion}} = {{current}} registrácií",
+    bridgeUnavailableCoverage:
+      "Sledovanie návštev začína {{date}}, rozdelenie je dostupné až po pokrytí oboch období.",
+    bridgeUnavailableZero:
+      "Ľudské návštevy sú 0 aspoň v jednom období, rozdelenie nemožno vypočítať.",
+    bridgeUnavailableNoPrior:
+      "Vyberte obdobie s predchádzajúcim porovnaním na výpočet mosta.",
+    contributionTitle: "Príspevok zdrojov",
+    contributionSubtitle:
+      "Zmena registrácií podľa zdroja, zoradená podľa vplyvu",
+    contributionEmpty: "Žiadne zmeny registrácií podľa zdrojov v tomto období.",
+    contributionRate: "{{rate}} konv.",
+    signalsTitle: "Čo urobiť",
+    signalsSubtitle: "Splnených {{matched}} z {{checked}} pravidiel",
+    signalsEmptyTitle:
+      "Žiadne akčné signály (skontrolovaných {{checked}} pravidiel)",
+    signalsEmptyDetail:
+      "Pravidlá sledujú zdroje tvorcov a kampaní s 30+ registráciami a 0 platcami, nárasty o 50%+ (30+ registrácií), poklesy o 10%+ (20+ registrácií), pokrytie pod 70% a nové zdroje s 10+ registráciami.",
+    signalCreatorTitle: "{{source}}: {{signups}} registrácií, 0 prvých platcov",
+    signalCreatorDetail:
+      "{{visits}} ľudských návštev a {{signups}} registrácií bez prvej platby.",
+    signalCreatorRule:
+      "Pravidlo: Zdroj tvorcu alebo kampane s 30+ registráciami a 0 platcami",
+    signalSurgeTitle: "{{source}} vzrástol o {{percent}}",
+    signalSurgeDetail:
+      "{{signups}} registrácií oproti {{prior}} predtým ({{payers}} prvých platcov).",
+    signalSurgeRule: "Pravidlo: Nárast zdroja o 50%+ pri 30+ registráciách",
+    signalDropTitle: "{{source}} klesol o {{percent}}",
+    signalDropDetail:
+      "{{signups}} registrácií oproti {{prior}} predtým ({{payers}} prvých platcov).",
+    signalDropRule: "Pravidlo: Pokles zdroja o 10%+ pri 20+ registráciách",
+    signalCoverageTitle: "{{percent}} registrácií nemá známy zdroj",
+    signalCoverageDetail:
+      "{{unknown}} z {{total}} registrácií prišlo bez priradeného externého zdroja.",
+    signalCoverageRule: "Pravidlo: Pokrytie známych zdrojov pod 70%",
+    signalNewTitle: "Nový zdroj: {{source}} ({{signups}} registrácií)",
+    signalNewDetail:
+      "{{signups}} registrácií (0 v predchádzajúcom období) a {{payers}} prvých platcov.",
+    signalNewRule: "Pravidlo: Nový zdroj s 10+ registráciami",
+    signalOpenSignups: "Zobraziť {{count}} registrácií",
+    signalOpenPayers: "Zobraziť {{count}} platcov",
+    moreBreakdowns: "Ďalšie členenia",
   },
 };

@@ -37,6 +37,8 @@ import {
   fillBuckets,
   resolveAnalyticsWindow,
   serializeWindow,
+  toDayKey,
+  utcDay,
 } from "next-vibe/unified-ui/analytics/window";
 import { bucketSql } from "next-vibe/unified-ui/analytics/window-sql";
 import type { QueryResultRow } from "pg";
@@ -458,6 +460,183 @@ export class RevenueReportRepository {
     };
   }
 
+  /** MRR movement bridge, cancellation reasons by lost MRR, and grace-period subscriptions. */
+  static async subscriptionMovement(
+    filters: RevenueFilters,
+    start: Date,
+    at: Date,
+  ): Promise<{
+    mrrBridge: NonNullable<RevenueReportResponseOutput["mrrBridge"]>;
+    cancellationReasons: NonNullable<
+      RevenueReportResponseOutput["cancellationReasons"]
+    >;
+    graceSubscriptions: number;
+  }> {
+    const [bridgeResult, reasonsResult, graceResult] = await Promise.all([
+      db.execute<
+        QueryResultRow & {
+          openingMrr: NumLike;
+          closingMrr: NumLike;
+          newMrr: NumLike;
+          newCount: NumLike;
+          churnedMrr: NumLike;
+          churnedCount: NumLike;
+          expansionMrr: NumLike;
+          expansionCount: NumLike;
+          contractionMrr: NumLike;
+          contractionCount: NumLike;
+        }
+      >(sql`
+        WITH sub_states AS (
+          SELECT
+            s.id,
+            (s.created_at < ${tz(start)} AND (${SUB_END} IS NULL OR ${SUB_END} >= ${tz(start)})) AS was_active,
+            (s.created_at < ${tz(at)} AND (${SUB_END} IS NULL OR ${SUB_END} >= ${tz(at)})) AS is_active,
+            CASE WHEN s.billing_interval = ${BillingInterval.YEARLY} OR s.interval = 'year'
+              THEN coalesce(open_lp.usd, 0) / 12
+              ELSE coalesce(open_lp.usd, 0) END AS open_mrr,
+            CASE WHEN s.billing_interval = ${BillingInterval.YEARLY} OR s.interval = 'year'
+              THEN coalesce(close_lp.usd, 0) / 12
+              ELSE coalesce(close_lp.usd, 0) END AS close_mrr
+          FROM subscriptions s
+          LEFT JOIN LATERAL (
+            SELECT ${usdSql("pt.amount", "pt.currency")} AS usd
+            FROM payment_transactions pt
+            WHERE pt.user_id = s.user_id
+              AND ${REPORTABLE_PAYMENT_SQL}
+              AND pt.mode = ${CheckoutMode.SUBSCRIPTION}
+              AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
+              AND pt.created_at < ${utcTs(start)}
+            ORDER BY pt.created_at DESC
+            LIMIT 1
+          ) open_lp ON true
+          LEFT JOIN LATERAL (
+            SELECT ${usdSql("pt.amount", "pt.currency")} AS usd
+            FROM payment_transactions pt
+            WHERE pt.user_id = s.user_id
+              AND ${REPORTABLE_PAYMENT_SQL}
+              AND pt.mode = ${CheckoutMode.SUBSCRIPTION}
+              AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
+              AND pt.created_at < ${utcTs(at)}
+            ORDER BY pt.created_at DESC
+            LIMIT 1
+          ) close_lp ON true
+          WHERE ${subsFilter(filters)}
+            AND (
+              (s.created_at < ${tz(start)} AND (${SUB_END} IS NULL OR ${SUB_END} >= ${tz(start)}))
+              OR (s.created_at < ${tz(at)} AND (${SUB_END} IS NULL OR ${SUB_END} >= ${tz(at)}))
+            )
+        )
+        SELECT
+          coalesce(sum(open_mrr) FILTER (WHERE was_active), 0) AS "openingMrr",
+          coalesce(sum(close_mrr) FILTER (WHERE is_active), 0) AS "closingMrr",
+          coalesce(sum(close_mrr) FILTER (WHERE NOT was_active AND is_active), 0) AS "newMrr",
+          count(*) FILTER (WHERE NOT was_active AND is_active)::int AS "newCount",
+          coalesce(sum(open_mrr) FILTER (WHERE was_active AND NOT is_active), 0) AS "churnedMrr",
+          count(*) FILTER (WHERE was_active AND NOT is_active)::int AS "churnedCount",
+          coalesce(sum(close_mrr - open_mrr) FILTER (WHERE was_active AND is_active AND close_mrr > open_mrr), 0) AS "expansionMrr",
+          count(*) FILTER (WHERE was_active AND is_active AND close_mrr > open_mrr)::int AS "expansionCount",
+          coalesce(sum(open_mrr - close_mrr) FILTER (WHERE was_active AND is_active AND open_mrr > close_mrr), 0) AS "contractionMrr",
+          count(*) FILTER (WHERE was_active AND is_active AND open_mrr > close_mrr)::int AS "contractionCount"
+        FROM sub_states`),
+      db.execute<
+        QueryResultRow & {
+          reason: string;
+          count: NumLike;
+          lostMrr: NumLike;
+        }
+      >(sql`
+        SELECT
+          coalesce(nullif(btrim(s.cancellation_reason), ''), 'unspecified') AS reason,
+          count(*)::int AS count,
+          coalesce(sum(
+            CASE WHEN s.billing_interval = ${BillingInterval.YEARLY} OR s.interval = 'year'
+              THEN coalesce(lp.usd, 0) / 12
+              ELSE coalesce(lp.usd, 0) END
+          ), 0) AS "lostMrr"
+        FROM subscriptions s
+        LEFT JOIN LATERAL (
+          SELECT ${usdSql("pt.amount", "pt.currency")} AS usd
+          FROM payment_transactions pt
+          WHERE pt.user_id = s.user_id
+            AND ${REPORTABLE_PAYMENT_SQL}
+            AND pt.mode = ${CheckoutMode.SUBSCRIPTION}
+            AND pt.status IN (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})
+            AND pt.created_at < ${utcTs(at)}
+          ORDER BY pt.created_at DESC
+          LIMIT 1
+        ) lp ON true
+        WHERE ${subsFilter(filters)}
+          AND ${SUB_END} >= ${tz(start)} AND ${SUB_END} < ${tz(at)}
+        GROUP BY 1
+        ORDER BY 3 DESC, 2 DESC, 1 ASC
+        LIMIT 10`),
+      db.execute<QueryResultRow & { count: NumLike }>(sql`
+        SELECT count(*)::int AS count
+        FROM subscriptions s
+        WHERE ${subsFilter(filters)}
+          AND s.payment_failed_at IS NOT NULL
+          AND s.grace_period_ends_at IS NOT NULL
+          AND s.grace_period_ends_at > now()
+          AND (${SUB_END} IS NULL OR ${SUB_END} >= now())`),
+    ]);
+
+    const row = bridgeResult.rows[0];
+    return {
+      mrrBridge: {
+        openingMrrUsd: round(num(row?.openingMrr)),
+        newMrrUsd: round(num(row?.newMrr)),
+        expansionMrrUsd: round(num(row?.expansionMrr)),
+        contractionMrrUsd: round(num(row?.contractionMrr)),
+        churnedMrrUsd: round(num(row?.churnedMrr)),
+        closingMrrUsd: round(num(row?.closingMrr)),
+        newCount: num(row?.newCount),
+        expansionCount: num(row?.expansionCount),
+        contractionCount: num(row?.contractionCount),
+        churnedCount: num(row?.churnedCount),
+      },
+      cancellationReasons: reasonsResult.rows.map((r) => ({
+        reason: r.reason,
+        count: num(r.count),
+        lostMrrUsd: round(num(r.lostMrr)),
+      })),
+      graceSubscriptions: num(graceResult.rows[0]?.count),
+    };
+  }
+
+  /** Today so far (UTC) pace, separate from complete-day comparison windows. */
+  static async todayPace(
+    filters: RevenueFilters,
+    now: Date = new Date(),
+  ): Promise<NonNullable<RevenueReportResponseOutput["todayPace"]>> {
+    const start = utcDay(now);
+    const cte = paymentsCte(filters);
+    const {
+      rows: [row],
+    } = await db.execute<
+      QueryResultRow & {
+        gross: NumLike;
+        refunds: NumLike;
+        payments: NumLike;
+      }
+    >(sql`${cte}
+      SELECT
+        coalesce((SELECT sum(usd) FROM pa WHERE paid AND at >= ${utcTs(start)} AND at < ${utcTs(now)}), 0) AS gross,
+        coalesce((SELECT count(*) FROM pa WHERE paid AND at >= ${utcTs(start)} AND at < ${utcTs(now)}), 0)::int AS payments,
+        coalesce((SELECT sum(${usdSql("r.amount", "r.currency")}) FROM payment_refunds r JOIN pa ON pa.id = r.transaction_id
+          WHERE r.status = ${RefundStatus.SUCCEEDED} AND r.created_at >= ${utcTs(start)} AND r.created_at < ${utcTs(now)}), 0) AS refunds`);
+    const grossUsd = round(num(row?.gross));
+    const refundsUsd = round(num(row?.refunds));
+    return {
+      day: toDayKey(start),
+      asOfUtc: now.toISOString().slice(11, 16),
+      grossUsd,
+      refundsUsd,
+      netUsd: round(grossUsd - refundsUsd),
+      paymentCount: num(row?.payments),
+    };
+  }
+
   /** Active subscriptions and MRR at the end of every bucket (capped at now). */
   static async subscriptionTrend(
     win: AnalyticsWindow,
@@ -578,6 +757,8 @@ export class RevenueReportRepository {
       previous,
       subsNow,
       subsPrev,
+      movement,
+      todayPace,
       series,
       refundSeries,
       subSeries,
@@ -599,6 +780,12 @@ export class RevenueReportRepository {
       prevFrom && prevTo
         ? RevenueReportRepository.subscriptionTotals(filters, prevFrom, prevTo)
         : Promise.resolve(null),
+      RevenueReportRepository.subscriptionMovement(
+        filters,
+        win.from,
+        new Date(Math.min(win.to.getTime(), Date.now())),
+      ),
+      RevenueReportRepository.todayPace(filters),
       db.execute<
         QueryResultRow & {
           bucket: string;
@@ -828,6 +1015,10 @@ export class RevenueReportRepository {
       fxRates: REVENUE_FX_RATES.flatMap((rate) =>
         rate.currency === "USD" ? [] : [rate],
       ),
+      todayPace,
+      mrrBridge: movement.mrrBridge,
+      cancellationReasons: movement.cancellationReasons,
+      graceSubscriptions: movement.graceSubscriptions,
     };
   }
 }

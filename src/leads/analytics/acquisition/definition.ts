@@ -51,6 +51,34 @@ const AcquisitionReportWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AcquisitionReportWidget })),
 );
 
+const todayPaceSchema = z.object({
+  day: z.iso.date(),
+  asOfUtc: z.string(),
+  humanVisits: z.number().int().nonnegative(),
+  signups: z.number().int().nonnegative(),
+  payers: z.number().int().nonnegative(),
+  yesterdaySameHoursSignups: z.number().int().nonnegative(),
+  yesterdaySameHoursPayers: z.number().int().nonnegative(),
+});
+
+const attributionCoverageSchema = z.object({
+  totalSignups: z.number().int().nonnegative(),
+  unknownSignups: z.number().int().nonnegative(),
+  knownShare: z.number().nullable(),
+  unknownShare: z.number().nullable(),
+});
+
+const sourceComparisonRowSchema = z.object({
+  key: z.string().nullable(),
+  humanVisits: z.number().int().nonnegative(),
+  signups: z.number().int().nonnegative(),
+  previousSignups: z.number().int().nonnegative(),
+  payers: z.number().int().nonnegative(),
+  previousPayers: z.number().int().nonnegative(),
+  revenueUsd: z.number(),
+  isCreatorOrCampaign: z.boolean(),
+});
+
 const kpis = z.object({
   visits: kpiSchema,
   humanVisits: kpiSchema,
@@ -141,6 +169,10 @@ const { GET } = createEndpoint({
     render: AcquisitionReportWidget,
     children: {
       ...analyticsWindowFields,
+      range: {
+        ...analyticsWindowFields.range,
+        schema: z.enum(AnalyticsRange).default(AnalyticsRange.LAST_7_DAYS),
+      },
       ...leadSegmentFields,
       dimension: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -253,6 +285,21 @@ const { GET } = createEndpoint({
           journeysSince: z.string().nullable(),
         }),
       }),
+      todayPace: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.window",
+        schema: todayPaceSchema.optional(),
+      }),
+      attributionCoverage: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.coverage",
+        schema: attributionCoverageSchema.optional(),
+      }),
+      sourceComparison: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.breakdown",
+        schema: z.array(sourceComparisonRowSchema).optional(),
+      }),
     },
   }),
 
@@ -302,7 +349,7 @@ const { GET } = createEndpoint({
 
   examples: {
     requests: {
-      default: { range: AnalyticsRange.LAST_30_DAYS },
+      default: { range: AnalyticsRange.LAST_7_DAYS },
       bots: {
         range: AnalyticsRange.LAST_7_DAYS,
         traffic: TrafficFilter.BOTS,

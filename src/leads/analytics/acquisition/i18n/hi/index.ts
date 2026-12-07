@@ -95,7 +95,8 @@ export const translations: typeof enTranslations = {
     conversionsTitle: "साइन अप और भुगतान करने वाले",
     conversionsSubtitle: "हर स्टेप के होने के दिन के हिसाब से।",
     breakdownTitle: "ग्राहकों के स्रोत और पहले भुगतान",
-    breakdownSubtitle: "स्रोत संभावित ग्राहकों की संख्या के क्रम में हैं। पहले भुगतान में वे ग्राहक गिने जाते हैं जिन्होंने इस अवधि में पहली बार भुगतान किया।",
+    breakdownSubtitle:
+      "स्रोत संभावित ग्राहकों की संख्या के क्रम में हैं। पहले भुगतान में वे ग्राहक गिने जाते हैं जिन्होंने इस अवधि में पहली बार भुगतान किया।",
     agentsTitle: "कौन आता है",
     agentsSubtitle: "user agent से एजेंट परिवार।",
     browserLanguagesTitle: "ब्राउज़र भाषाएँ (पिछले 30 दिन)",
@@ -105,5 +106,81 @@ export const translations: typeof enTranslations = {
     apply: "लागू करें",
     empty: "इस अवधि में कोई लीड नहीं।",
     emptyHint: "दूसरी तारीखें चुनें या कोई फ़िल्टर हटाएँ।",
+    visitorToSignup: "विज़िटर से साइनअप",
+    visitorToSignupHint: "साइनअप को मानव विज़िट से विभाजित किया गया",
+    visitorToSignupNoVisits: "इस अवधि में कोई विज़िट दर्ज नहीं हुई",
+    botsExcludedChip: "{{count}} बॉट विज़िट बाहर रखे गए",
+    coverageUnknownChip:
+      "{{percent}} अज्ञात स्रोत ({{total}} में से {{unknown}} साइनअप)",
+    coverageFullChip: "100% स्रोत ज्ञात",
+    coverageNoSignupsChip: "इस अवधि में अभी कोई साइनअप नहीं",
+    completeDaysCaption: "{{days}} पूर्ण दिन (UTC), सप्ताह के दिन के अनुसार",
+    todayPaceLabel: "आज अब तक ({{day}} को {{time}} UTC तक)",
+    todayPaceHeadline: "{{signups}} साइनअप, {{payers}} पहले भुगतानकर्ता",
+    todayPaceDetail:
+      "कल इसी समय तक: {{signups}} साइनअप, {{payers}} पहले भुगतानकर्ता",
+    todayPaceOpen: "आज देखें",
+    answerZero:
+      "इस अवधि में कोई साइनअप या पहला भुगतान नहीं हुआ (पिछली अवधि में भी 0 था)।",
+    answerZeroNoPrior: "इस अवधि में कोई साइनअप या पहला भुगतान नहीं हुआ।",
+    answerFromZero:
+      "इस अवधि में {{signups}} साइनअप (0 से ऊपर) और {{payers}} पहले भुगतानकर्ता हुए।",
+    answerUp:
+      "{{signups}} साइनअप ({{prior}} से {{change}} अधिक) और {{payers}} पहले भुगतानकर्ता (पिछले {{priorPayers}} के मुकाबले)।",
+    answerDown:
+      "{{signups}} साइनअप ({{prior}} से {{change}} कम) और {{payers}} पहले भुगतानकर्ता (पिछले {{priorPayers}} के मुकाबले)।",
+    answerSteady:
+      "{{signups}} साइनअप ({{prior}} के समान) और {{payers}} पहले भुगतानकर्ता (पिछले {{priorPayers}} के मुकाबले)।",
+    answerCurrent:
+      "इस अवधि में {{signups}} साइनअप और {{payers}} पहले भुगतानकर्ता हुए।",
+    whyTitle: "यह क्यों बदला",
+    whySubtitle:
+      "साइनअप में बदलाव का ट्रैफ़िक बनाम रूपांतरण दर में सटीक विभाजन और स्रोत योगदान।",
+    bridgeTitle: "ट्रैफ़िक बनाम रूपांतरण ब्रिज",
+    bridgePrior: "पिछली अवधि",
+    bridgeTraffic: "ट्रैफ़िक मात्रा प्रभाव",
+    bridgeTrafficDetail: "पिछली दर {{rate}} पर {{visitDelta}} विज़िट",
+    bridgeConversion: "रूपांतरण दर प्रभाव",
+    bridgeConversionDetail: "{{visits}} विज़िट पर दर {{rate}} हुई",
+    bridgeCurrent: "वर्तमान अवधि",
+    bridgeFormula: "{{prior}} {{traffic}} {{conversion}} = {{current}} साइनअप",
+    bridgeUnavailableCoverage:
+      "विज़िट ट्रैकिंग {{date}} से शुरू हुई, इसलिए दोनों अवधियाँ कवर होने पर ही ब्रिज उपलब्ध होगा।",
+    bridgeUnavailableZero:
+      "कम से कम एक अवधि में मानव विज़िट 0 हैं, इसलिए विभाजन की गणना नहीं हो सकती।",
+    bridgeUnavailableNoPrior: "ब्रिज की गणना के लिए पिछली तुलना वाली अवधि चुनें।",
+    contributionTitle: "स्रोत योगदान",
+    contributionSubtitle: "प्रभाव के क्रम में स्रोत के अनुसार साइनअप परिवर्तन",
+    contributionEmpty: "इस अवधि में स्रोत के अनुसार कोई बदलाव नहीं।",
+    contributionRate: "{{rate}} दर",
+    signalsTitle: "क्या करें",
+    signalsSubtitle: "{{checked}} में से {{matched}} नियम सक्रिय",
+    signalsEmptyTitle: "कोई कार्रवाई संकेत सक्रिय नहीं ({{checked}} नियम जाँचे गए)",
+    signalsEmptyDetail:
+      "नियम 30+ साइनअप और 0 भुगतान वाले क्रिएटर/कैंपेन स्रोत, 50%+ बढ़त (30+ साइनअप), 10%+ गिरावट (20+ साइनअप), 70% से कम स्रोत कवरेज और 10+ साइनअप वाले नए स्रोत जाँचते हैं।",
+    signalCreatorTitle: "{{source}}: {{signups}} साइनअप, 0 पहले भुगतानकर्ता",
+    signalCreatorDetail:
+      "{{visits}} मानव विज़िट और {{signups}} साइनअप, अभी तक कोई पहला भुगतान नहीं।",
+    signalCreatorRule:
+      "नियम: 30+ साइनअप और 0 भुगतानकर्ता वाला क्रिएटर या कैंपेन स्रोत",
+    signalSurgeTitle: "{{source}} में {{percent}} की बढ़त",
+    signalSurgeDetail:
+      "{{signups}} साइनअप बनाम पहले {{prior}} ({{payers}} पहले भुगतानकर्ता)।",
+    signalSurgeRule: "नियम: 30+ साइनअप के साथ स्रोत 50%+ ऊपर",
+    signalDropTitle: "{{source}} में {{percent}} की गिरावट",
+    signalDropDetail:
+      "{{signups}} साइनअप बनाम पहले {{prior}} ({{payers}} पहले भुगतानकर्ता)।",
+    signalDropRule: "नियम: 20+ साइनअप के साथ स्रोत 10%+ नीचे",
+    signalCoverageTitle: "{{percent}} साइनअप का कोई ज्ञात स्रोत नहीं",
+    signalCoverageDetail:
+      "{{total}} में से {{unknown}} साइनअप बिना किसी बाहरी स्रोत के आए।",
+    signalCoverageRule: "नियम: ज्ञात स्रोत कवरेज 70% से कम",
+    signalNewTitle: "नया स्रोत: {{source}} ({{signups}} साइनअप)",
+    signalNewDetail:
+      "{{signups}} साइनअप (पिछली अवधि में 0) और {{payers}} पहले भुगतानकर्ता।",
+    signalNewRule: "नियम: 10+ साइनअप वाला नया स्रोत",
+    signalOpenSignups: "{{count}} साइनअप देखें",
+    signalOpenPayers: "{{count}} भुगतानकर्ता देखें",
+    moreBreakdowns: "अन्य विभाजन",
   },
 };

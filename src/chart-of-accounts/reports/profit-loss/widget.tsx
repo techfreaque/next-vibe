@@ -34,6 +34,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { type JSX, useMemo } from "react";
 
 import { DocumentTextExportButton } from "@/finance/document-text-export";
+import { reportPeriodRange } from "@/finance/report-period";
 import { ReportRangeControl } from "@/finance/report-period-control";
 
 import { formatAccountingDateInput } from "../../shared/calendar-date";
@@ -350,6 +351,11 @@ export function ProfitLossWidget({
         <ReportStatement
           scope={scope}
           controls={controls}
+          onSwitchToYtd={() => {
+            const ytd = reportPeriodRange("yearToDate");
+            form.setValue("from", ytd.from, { shouldDirty: true });
+            form.setValue("to", ytd.to, { shouldDirty: true });
+          }}
           headlineTone={
             (data.netProfit ?? 0) > 0
               ? "positive"
@@ -359,7 +365,7 @@ export function ProfitLossWidget({
           }
           answer={
             data.revenue.length === 0 && (data.expenses?.length ?? 0) === 0
-              ? t("profitLoss.widget.noData")
+              ? reportT("noPostingsAnswer", { company: scope.companyName })
               : reportT(
                   (data.netProfit ?? 0) > 0
                     ? "profit"
@@ -380,7 +386,7 @@ export function ProfitLossWidget({
             {
               title: t("profitLoss.response.revenue"),
               description: reportT("revenueExplanation"),
-              empty: t("profitLoss.widget.noData"),
+              empty: reportT("noRevenueEntries"),
               lines: data.revenue.map((item) => ({
                 id: item.accountId,
                 code: item.code,
@@ -392,13 +398,14 @@ export function ProfitLossWidget({
                 {
                   label: t("profitLoss.response.totalRevenue"),
                   amount: data.totalRevenue ?? 0,
+                  totalKey: "totalRevenue",
                 },
               ],
             },
             {
               title: t("profitLoss.response.expenses"),
               description: reportT("expenseExplanation"),
-              empty: t("profitLoss.widget.noData"),
+              empty: reportT("noExpenseEntries"),
               lines: (data.expenses ?? []).map((item) => ({
                 id: item.accountId,
                 code: item.code,
@@ -410,6 +417,7 @@ export function ProfitLossWidget({
                 {
                   label: t("profitLoss.response.totalExpenses"),
                   amount: data.totalExpenses ?? 0,
+                  totalKey: "totalExpenses",
                 },
               ],
             },
@@ -421,14 +429,17 @@ export function ProfitLossWidget({
                 {
                   label: t("profitLoss.response.grossProfit"),
                   amount: data.grossProfit ?? 0,
+                  totalKey: "grossProfit",
                 },
                 {
                   label: t("profitLoss.response.operatingProfit"),
                   amount: data.operatingProfit ?? 0,
+                  totalKey: "operatingProfit",
                 },
                 {
                   label: t("profitLoss.response.netProfit"),
                   amount: data.netProfit ?? 0,
+                  totalKey: "netProfit",
                 },
               ],
             },
@@ -438,7 +449,10 @@ export function ProfitLossWidget({
         <Div className="flex flex-col gap-4">
           {data.fromResponse && data.toResponse && (
             <Span className="text-sm text-muted-foreground">
-              {`${t("profitLoss.widget.dateRange")} · ${formatDocDate(data.fromResponse, locale)} – ${formatDocDate(data.toResponse, locale)}`}
+              {`${t("profitLoss.widget.dateRange")} · ${reportT("dates", {
+                from: formatDocDate(data.fromResponse, locale),
+                through: formatDocDate(data.toResponse, locale),
+              })}`}
             </Span>
           )}
 

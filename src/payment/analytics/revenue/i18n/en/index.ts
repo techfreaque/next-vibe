@@ -92,7 +92,7 @@ export const translations = {
   widget: {
     answer: "Net collections for this period were {{amount}}.",
     loadingReport: "Loading operating revenue…",
-    operatingTitle: "Payment collections",
+    operatingTitle: "How much did we collect?",
     currencyBasis: "Amounts are approximate USD. Dates use UTC.",
     today: "Today",
     todayInProgress: "Today is still in progress.",
@@ -219,6 +219,76 @@ export const translations = {
     },
     empty: "No collections or refunds in this period",
     includeInternal: "Include admins",
+    answerZeroBoth:
+      "No payments collected in this period (prior period was also {{prior}}).",
+    answerZeroNoPrior: "No payments collected in this period.",
+    answerZeroFromPrior:
+      "No payments collected in this period, down from {{prior}} in the prior period.",
+    answerFromZero:
+      "Collected {{current}} net in this period (up from {{prior}} in the prior period).",
+    answerUp:
+      "Collected {{current}} net, up {{change}} from {{prior}} in the prior period.",
+    answerDown:
+      "Collected {{current}} net, down {{change}} from {{prior}} in the prior period.",
+    answerSteady:
+      "Collected {{current}} net, unchanged from {{prior}} in the prior period.",
+    preset7dComplete: "7d complete",
+    preset30dComplete: "30d complete",
+    presetThisMonth: "This month",
+    preset90d: "90d",
+    exportCsv: "Export CSV",
+    copyCsv: "Copy CSV",
+    copiedCsv: "Copied CSV",
+    copyFailed: "Could not copy CSV",
+    widenTo90Days: "Widen to 90 days",
+    resetFilters: "Reset filters",
+    todayPaceLabel: "Today so far ({{day}} to {{time}} UTC)",
+    todayPaceHeadline: "{{net}} net in {{count}} payments",
+    todayPaceDetail: "Gross {{gross}}, refunds {{refunds}}",
+    todayPaceOpen: "View today",
+    whyMrrTitle: "Why MRR moved",
+    whyMrrSubtitle:
+      "Opening recurring revenue to period close, plus cancellation reasons",
+    mrrOpening: "Opening MRR",
+    mrrNew: "New subscriptions ({{count}})",
+    mrrExpansion: "Expansion ({{count}})",
+    mrrContraction: "Contraction ({{count}})",
+    mrrChurned: "Churned ({{count}})",
+    mrrClosing: "Closing MRR",
+    mrrNoMovement: "No subscription MRR movement in this period.",
+    cancellationsTitle: "Why people cancelled",
+    cancellationsEmpty: "No subscription cancellations in this period.",
+    cancellationCount: "{{count}} cancelled",
+    cancellationUnspecified: "No reason given",
+    needsYouTitle: "Needs you here",
+    needsYouSubtitle: "{{count}} items to check",
+    needsYouEmptyTitle: "Nothing needs attention in this period",
+    needsYouEmptyDetail:
+      "Checked disputes, failed renewals and grace subscriptions, refund rate above 5%, and subscription churn.",
+    attentionDisputesTitle: "{{count}} open disputes",
+    attentionDisputesDetail:
+      "Chargebacks opened during the selected period need evidence review.",
+    attentionDisputesRule: "Rule: Any dispute opened in the period",
+    attentionDisputesAction: "Open payments",
+    attentionFailedTitle: "{{failed}} failed payments",
+    attentionFailedWithGraceTitle:
+      "{{failed}} failed payments, {{grace}} in grace",
+    attentionFailedDetail:
+      "Failed charges or renewals inside their grace period risk losing active access.",
+    attentionFailedRule: "Rule: Failed payments or active renewals in grace",
+    attentionFailedAction: "Review failed payments",
+    attentionRefundsTitle: "Refunds reached {{amount}}",
+    attentionRefundsDetail:
+      "Refund rate is {{rate}} of gross collections in this period.",
+    attentionRefundsRule: "Rule: Refund rate at or above 5% of gross",
+    attentionRefundsAction: "View refunds",
+    attentionChurnTitle: "{{count}} subscriptions ended",
+    attentionChurnDetail:
+      "Review ended subscriptions and cancellation reasons.",
+    attentionChurnRule: "Rule: Subscriptions ended in the period",
+    attentionChurnAction: "View cancelled",
+    planAll: "All plans",
+    customDates: "Custom dates",
   },
   enums: {
     kind: {

@@ -83,13 +83,17 @@ export function LedgerSheet({
         <Button
           type="button"
           variant="ghost"
-          className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal px-0 text-left hover:bg-transparent hover:text-primary"
+          className="h-auto min-h-11 w-full items-start justify-between gap-2 whitespace-normal px-0 py-1 text-left hover:bg-transparent hover:text-primary"
         >
-          <Span className="font-mono text-xs text-muted-foreground">
-            {account.code}
-          </Span>
-          <Span className="min-w-0 flex-1 break-words">{account.name}</Span>
-          <ChevronRight className="size-4 shrink-0 text-primary" />
+          <Div className="min-w-0 flex-1 space-y-0.5">
+            <Span className="block break-words text-sm font-medium text-foreground">
+              {account.name}
+            </Span>
+            <Span className="block font-mono text-xs text-muted-foreground">
+              {t("accountCode", { code: account.code })}
+            </Span>
+          </Div>
+          <ChevronRight className="mt-0.5 size-4 shrink-0 text-primary" />
         </Button>
       </SheetTrigger>
       <SheetContent

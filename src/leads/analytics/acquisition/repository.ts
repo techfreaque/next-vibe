@@ -41,8 +41,9 @@ import type {
 import type { AnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 import {
   fillBuckets,
-  resolveAnalyticsWindow,
   serializeWindow,
+  toDayKey,
+  utcDay,
 } from "next-vibe/unified-ui/analytics/window";
 import {
   bucketSql,
@@ -78,6 +79,10 @@ import {
   segmentConditions,
 } from "../segment-sql";
 import { leadDataFloor, relevantLeadsCondition } from "../window-sql";
+import {
+  resolveCompleteLeadWindow,
+  type SourceComparisonRow,
+} from "./analysis";
 import type {
   AcquisitionReportRequestOutput,
   AcquisitionReportResponseOutput,
@@ -921,10 +926,267 @@ export async function computePrimaryLanguagesLast30Days(
   return rows;
 }
 
+const DAY_MS = 86_400_000;
+
+async function computeTodayPace(
+  filters: LeadSegmentFilters,
+  now: Date = new Date(),
+): Promise<NonNullable<AcquisitionReportResponseOutput["todayPace"]>> {
+  const todayStart = utcDay(now);
+  const elapsedMs = Math.max(0, now.getTime() - todayStart.getTime());
+  const yesterdayStart = new Date(todayStart.getTime() - DAY_MS);
+  const yesterdaySameTime = new Date(yesterdayStart.getTime() + elapsedMs);
+  const paceWin: AnalyticsWindow = {
+    from: todayStart,
+    to: now,
+    previousFrom: yesterdayStart,
+    previousTo: yesterdaySameTime,
+    bucket: "day",
+    buckets: [toDayKey(todayStart)],
+    range: "analytics.range.custom",
+  };
+  const segment = segmentCte(
+    paceWin,
+    filters,
+    sql`f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family`,
+  );
+  const inToday = (column: SQL): SQL =>
+    sql`${column} >= ${utcSql(todayStart)} AND ${column} < ${utcSql(now)}`;
+  const inYesterdaySame = (column: SQL): SQL =>
+    sql`${column} >= ${utcSql(yesterdayStart)} AND ${column} < ${utcSql(yesterdaySameTime)}`;
+  const {
+    rows: [row],
+  } = await db.execute<
+    QueryResultRow & {
+      humanVisits: number;
+      signups: number;
+      payers: number;
+      yesterdaySignups: number;
+      yesterdayPayers: number;
+    }
+  >(sql`
+    WITH ${segment}
+    SELECT
+      (SELECT count(*)::int FROM growth_visits v JOIN seg ON seg.id = v.lead_id
+        WHERE seg.bot_family = ${HUMAN} AND ${inToday(sql`v.visited_at`)}) AS "humanVisits",
+      (SELECT count(*)::int FROM seg_users WHERE ${inToday(sql`signed_up_at`)}) AS signups,
+      (SELECT count(*)::int FROM seg_users WHERE ${inToday(sql`first_paid_at`)}) AS payers,
+      (SELECT count(*)::int FROM seg_users WHERE ${inYesterdaySame(sql`signed_up_at`)}) AS "yesterdaySignups",
+      (SELECT count(*)::int FROM seg_users WHERE ${inYesterdaySame(sql`first_paid_at`)}) AS "yesterdayPayers"
+  `);
+
+  let unlinkedToday = 0;
+  let unlinkedYesterday = 0;
+  if (includesUnattributedAccounts(filters)) {
+    const {
+      rows: [unlinked],
+    } = await db.execute<
+      QueryResultRow & { today: number; yesterday: number }
+    >(sql`
+      SELECT
+        count(*) FILTER (WHERE ${inToday(sql`u.created_at`)})::int AS today,
+        count(*) FILTER (WHERE ${inYesterdaySame(sql`u.created_at`)})::int AS yesterday
+      FROM ${unattributedAccounts(paceWin)}
+        AND (${inToday(sql`u.created_at`)} OR ${inYesterdaySame(sql`u.created_at`)})
+    `);
+    unlinkedToday = unlinked?.today ?? 0;
+    unlinkedYesterday = unlinked?.yesterday ?? 0;
+  }
+
+  return {
+    day: toDayKey(todayStart),
+    asOfUtc: now.toISOString().slice(11, 16),
+    humanVisits: row?.humanVisits ?? 0,
+    signups: (row?.signups ?? 0) + unlinkedToday,
+    payers: row?.payers ?? 0,
+    yesterdaySameHoursSignups: (row?.yesterdaySignups ?? 0) + unlinkedYesterday,
+    yesterdaySameHoursPayers: row?.yesterdayPayers ?? 0,
+  };
+}
+
+async function computeSourceComparisonAndCoverage(
+  win: AnalyticsWindow,
+  filters: LeadSegmentFilters,
+  dimension: LeadDimensionValue,
+): Promise<{
+  sourceComparison: SourceComparisonRow[];
+  attributionCoverage: NonNullable<
+    AcquisitionReportResponseOutput["attributionCoverage"]
+  >;
+}> {
+  const key = dimensionColumn(dimension);
+  const segment = segmentCte(
+    win,
+    filters,
+    sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family, f.channel, f.channel_type, f.campaign, f.ref_code`,
+    dimension === LeadDimension.BOT_FAMILY,
+  );
+  const w = (column: SQL): SQL => inWindowSql(column, win);
+  const p = (column: SQL): SQL => inPreviousWindowSql(column, win);
+  const missingKey =
+    dimension === LeadDimension.CHANNEL_TYPE
+      ? sql`${LeadChannelFilter.UNATTRIBUTED}`
+      : sql`NULL::text`;
+  const hasPrevious = Boolean(win.previousFrom && win.previousTo);
+
+  const {
+    rows: [result],
+  } = await db.execute<
+    QueryResultRow & {
+      totalSignups: number;
+      unknownSignups: number;
+      sources: Array<{
+        key: string | null;
+        humanVisits: number;
+        signups: number;
+        previousSignups: number;
+        payers: number;
+        previousPayers: number;
+        revenueUsd: number;
+        isCreatorOrCampaign: boolean;
+      }>;
+    }
+  >(sql`
+    WITH ${segment},
+    current_linked_signups AS (
+      SELECT DISTINCT ON (user_id)
+        user_id AS account, key, channel, channel_type, campaign, ref_code
+      FROM seg WHERE user_id IS NOT NULL AND ${w(sql`signed_up_at`)}
+      ORDER BY user_id, created_at, id
+    ),
+    current_signups AS (
+      SELECT account, key, channel, channel_type, campaign, ref_code FROM current_linked_signups
+      ${
+        includesUnattributedAccounts(filters)
+          ? sql`UNION ALL SELECT u.id, ${missingKey}, NULL::text, NULL::text, NULL::text, NULL::text
+          FROM ${unattributedAccounts(win)} AND ${w(sql`u.created_at`)}`
+          : sql``
+      }
+    ),
+    prev_linked_signups AS (
+      SELECT DISTINCT ON (user_id)
+        user_id AS account, key
+      FROM seg WHERE user_id IS NOT NULL AND ${hasPrevious ? p(sql`signed_up_at`) : sql`FALSE`}
+      ORDER BY user_id, created_at, id
+    ),
+    prev_signups AS (
+      SELECT account, key FROM prev_linked_signups
+      ${
+        hasPrevious && includesUnattributedAccounts(filters)
+          ? sql`UNION ALL SELECT u.id, ${missingKey}
+          FROM ${unattributedAccounts(win)} AND ${p(sql`u.created_at`)}`
+          : sql``
+      }
+    ),
+    curr_signup_counts AS (
+      SELECT key, count(*)::int AS signups,
+        bool_or(campaign IS NOT NULL OR ref_code IS NOT NULL OR channel_type IN ('campaign', 'referral')) AS creator_flag
+      FROM current_signups GROUP BY key
+    ),
+    prev_signup_counts AS (
+      SELECT key, count(*)::int AS signups
+      FROM prev_signups GROUP BY key
+    ),
+    human_visit_counts AS (
+      SELECT seg.key, count(*)::int AS visits
+      FROM growth_visits v JOIN seg ON seg.id = v.lead_id
+      WHERE seg.bot_family = ${HUMAN} AND ${w(sql`v.visited_at`)}
+      GROUP BY seg.key
+    ),
+    payer_counts AS (
+      SELECT key,
+        count(DISTINCT user_id) FILTER (WHERE ${w(sql`first_paid_at`)})::int AS payers,
+        count(DISTINCT user_id) FILTER (WHERE ${hasPrevious ? p(sql`first_paid_at`) : sql`FALSE`})::int AS prev_payers,
+        bool_or(campaign IS NOT NULL OR ref_code IS NOT NULL OR channel_type IN ('campaign', 'referral')) AS creator_flag
+      FROM seg
+      WHERE user_id IS NOT NULL AND (${w(sql`first_paid_at`)} OR ${hasPrevious ? p(sql`first_paid_at`) : sql`FALSE`})
+      GROUP BY key
+    ),
+    user_revenue AS (
+      SELECT pt.user_id, sum(${usdSql("pt.amount", "pt.currency")}) AS usd
+      FROM payment_transactions pt
+      WHERE pt.status = ${PaymentStatus.SUCCEEDED} AND pt.amount > 0
+        AND ${w(sql`pt.created_at`)}
+      GROUP BY pt.user_id
+    ),
+    row_revenue AS (
+      SELECT ru.key, coalesce(sum(ur.usd), 0) AS usd
+      FROM (SELECT DISTINCT key, user_id FROM seg WHERE user_id IS NOT NULL) ru
+      JOIN user_revenue ur ON ur.user_id = ru.user_id
+      GROUP BY ru.key
+    ),
+    all_keys AS (
+      SELECT key FROM curr_signup_counts
+      UNION SELECT key FROM prev_signup_counts
+      UNION SELECT key FROM human_visit_counts
+      UNION SELECT key FROM payer_counts
+    ),
+    combined AS (
+      SELECT
+        ak.key,
+        coalesce(hv.visits, 0)::int AS "humanVisits",
+        coalesce(cs.signups, 0)::int AS signups,
+        coalesce(ps.signups, 0)::int AS "previousSignups",
+        coalesce(pc.payers, 0)::int AS payers,
+        coalesce(pc.prev_payers, 0)::int AS "previousPayers",
+        round(coalesce(rr.usd, 0), 2)::float8 AS "revenueUsd",
+        coalesce(cs.creator_flag, pc.creator_flag, false) AS "isCreatorOrCampaign"
+      FROM all_keys ak
+      LEFT JOIN human_visit_counts hv ON hv.key IS NOT DISTINCT FROM ak.key
+      LEFT JOIN curr_signup_counts cs ON cs.key IS NOT DISTINCT FROM ak.key
+      LEFT JOIN prev_signup_counts ps ON ps.key IS NOT DISTINCT FROM ak.key
+      LEFT JOIN payer_counts pc ON pc.key IS NOT DISTINCT FROM ak.key
+      LEFT JOIN row_revenue rr ON rr.key IS NOT DISTINCT FROM ak.key
+      WHERE coalesce(hv.visits, 0) > 0
+        OR coalesce(cs.signups, 0) > 0
+        OR coalesce(ps.signups, 0) > 0
+        OR coalesce(pc.payers, 0) > 0
+    ),
+    coverage_stats AS (
+      SELECT
+        count(*)::int AS "totalSignups",
+        count(*) FILTER (
+          WHERE channel IS NULL OR lower(channel) = 'direct' OR channel_type = 'direct'
+        )::int AS "unknownSignups"
+      FROM current_signups
+    )
+    SELECT
+      coverage_stats."totalSignups",
+      coverage_stats."unknownSignups",
+      coalesce((
+        SELECT jsonb_agg(to_jsonb(ordered)) FROM (
+          SELECT * FROM combined
+          ORDER BY abs(signups - "previousSignups") DESC, signups DESC, "humanVisits" DESC, key NULLS LAST
+          LIMIT 50
+        ) ordered
+      ), '[]'::jsonb) AS sources
+    FROM coverage_stats
+  `);
+
+  const totalSignups = result?.totalSignups ?? 0;
+  const unknownSignups = result?.unknownSignups ?? 0;
+  const knownShare =
+    totalSignups > 0 ? (totalSignups - unknownSignups) / totalSignups : null;
+  const unknownShare = totalSignups > 0 ? unknownSignups / totalSignups : null;
+
+  return {
+    sourceComparison: (result?.sources ?? []).map((row) => ({
+      ...row,
+      revenueUsd: Number(row.revenueUsd),
+    })),
+    attributionCoverage: {
+      totalSignups,
+      unknownSignups,
+      knownShare,
+      unknownShare,
+    },
+  };
+}
+
 export async function resolveLeadWindow(
-  data: Parameters<typeof resolveAnalyticsWindow>[0],
+  data: Parameters<typeof resolveCompleteLeadWindow>[0],
 ): Promise<AnalyticsWindow> {
-  return resolveAnalyticsWindow(data, new Date(), await leadDataFloor());
+  return resolveCompleteLeadWindow(data, new Date(), await leadDataFloor());
 }
 
 export class AcquisitionReportRepository {
@@ -945,6 +1207,8 @@ export class AcquisitionReportRepository {
         | "agents"
         | "browserLanguages"
         | "coverage"
+        | "todayPace"
+        | "sourceComparison"
         | "sourceTable"
         | "signupEvidence",
       query: Promise<T>,
@@ -1016,6 +1280,8 @@ export class AcquisitionReportRepository {
           agents,
           browserLanguagesLast30Days,
           dataCoverage,
+          todayPace,
+          { sourceComparison, attributionCoverage },
           signupEvidence,
         ] = await Promise.all([
           reportQuery("core", computeAcquisitionCore(win, input)),
@@ -1033,6 +1299,11 @@ export class AcquisitionReportRepository {
               ),
           reportQuery("browserLanguages", computePrimaryLanguagesLast30Days()),
           reportQuery("coverage", coverage()),
+          reportQuery("todayPace", computeTodayPace(input)),
+          reportQuery(
+            "sourceComparison",
+            computeSourceComparisonAndCoverage(win, input, dimension),
+          ),
           input.evidence
             ? reportQuery(
                 "signupEvidence",
@@ -1052,6 +1323,9 @@ export class AcquisitionReportRepository {
           agents,
           browserLanguagesLast30Days,
           coverage: dataCoverage,
+          todayPace,
+          attributionCoverage,
+          sourceComparison,
           sourceTable,
           signupEvidence,
           sense: {

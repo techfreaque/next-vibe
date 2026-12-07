@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   widget: {
     answer: "Wpływy netto w tym okresie wyniosły {{amount}}.",
     loadingReport: "Wczytywanie raportu przychodów…",
-    operatingTitle: "Wpływy z płatności",
+    operatingTitle: "Ile zebraliśmy?",
     currencyBasis: "Kwoty w przybliżeniu w USD. Daty w UTC.",
     today: "Dzisiaj",
     todayInProgress: "Dzisiejszy dzień jeszcze się nie skończył.",
@@ -223,6 +223,76 @@ export const translations: typeof enTranslations = {
     },
     empty: "Brak wpływów i zwrotów w tym okresie",
     includeInternal: "Uwzględnij adminów",
+    answerZeroBoth:
+      "Brak zebranych płatności w tym okresie (poprzedni okres również {{prior}}).",
+    answerZeroNoPrior: "Brak zebranych płatności w tym okresie.",
+    answerZeroFromPrior:
+      "Brak zebranych płatności w tym okresie, spadek z {{prior}} w poprzednim okresie.",
+    answerFromZero:
+      "Zebrano {{current}} netto w tym okresie (wzrost z {{prior}} poprzednio).",
+    answerUp:
+      "Zebrano {{current}} netto, wzrost o {{change}} wobec {{prior}} w poprzednim okresie.",
+    answerDown:
+      "Zebrano {{current}} netto, spadek o {{change}} wobec {{prior}} w poprzednim okresie.",
+    answerSteady:
+      "Zebrano {{current}} netto, bez zmian wobec {{prior}} w poprzednim okresie.",
+    preset7dComplete: "7 pełnych dni",
+    preset30dComplete: "30 pełnych dni",
+    presetThisMonth: "Ten miesiąc",
+    preset90d: "90 dni",
+    exportCsv: "Eksportuj CSV",
+    copyCsv: "Kopiuj CSV",
+    copiedCsv: "Skopiowano CSV",
+    copyFailed: "Nie udało się skopiować CSV",
+    widenTo90Days: "Rozszerz do 90 dni",
+    resetFilters: "Resetuj filtry",
+    todayPaceLabel: "Dzisiaj do {{time}} UTC ({{day}})",
+    todayPaceHeadline: "{{net}} netto z {{count}} płatności",
+    todayPaceDetail: "Brutto {{gross}}, zwroty {{refunds}}",
+    todayPaceOpen: "Zobacz dzisiaj",
+    whyMrrTitle: "Dlaczego MRR się zmienił",
+    whyMrrSubtitle:
+      "MRR od otwarcia do zamknięcia okresu oraz powody rezygnacji",
+    mrrOpening: "MRR początkowy",
+    mrrNew: "Nowe subskrypcje ({{count}})",
+    mrrExpansion: "Rozszerzenia ({{count}})",
+    mrrContraction: "Obniżenia ({{count}})",
+    mrrChurned: "Rezygnacje ({{count}})",
+    mrrClosing: "MRR końcowy",
+    mrrNoMovement: "Brak zmian MRR subskrypcji w tym okresie.",
+    cancellationsTitle: "Dlaczego anulowano",
+    cancellationsEmpty: "Brak rezygnacji z subskrypcji w tym okresie.",
+    cancellationCount: "{{count}} anulowanych",
+    cancellationUnspecified: "Nie podano powodu",
+    needsYouTitle: "Wymaga Twojej uwagi",
+    needsYouSubtitle: "{{count}} spraw do sprawdzenia",
+    needsYouEmptyTitle: "Nic nie wymaga uwagi w tym okresie",
+    needsYouEmptyDetail:
+      "Sprawdzono spory, nieudane odnowienia, zwroty powyżej 5% oraz rezygnacje.",
+    attentionDisputesTitle: "{{count}} otwartych sporów",
+    attentionDisputesDetail:
+      "Spory otwarte w wybranym okresie wymagają weryfikacji.",
+    attentionDisputesRule: "Reguła: Dowolny spór otwarty w okresie",
+    attentionDisputesAction: "Otwórz płatności",
+    attentionFailedTitle: "{{failed}} nieudanych płatności",
+    attentionFailedWithGraceTitle:
+      "{{failed}} nieudanych płatności, {{grace}} w okresie karencji",
+    attentionFailedDetail:
+      "Nieudane płatności lub odnowienia w karencji grożą utratą dostępu.",
+    attentionFailedRule: "Reguła: Nieudane płatności lub odnowienia w karencji",
+    attentionFailedAction: "Sprawdź nieudane",
+    attentionRefundsTitle: "Zwroty wyniosły {{amount}}",
+    attentionRefundsDetail:
+      "Udział zwrotów to {{rate}} wpływów brutto w tym okresie.",
+    attentionRefundsRule: "Reguła: Zwroty na poziomie co najmniej 5% brutto",
+    attentionRefundsAction: "Zobacz zwroty",
+    attentionChurnTitle: "Zakończono {{count}} subskrypcji",
+    attentionChurnDetail:
+      "Przejrzyj zakończone subskrypcje i powody rezygnacji.",
+    attentionChurnRule: "Reguła: Subskrypcje zakończone w okresie",
+    attentionChurnAction: "Zobacz anulowane",
+    planAll: "Wszystkie plany",
+    customDates: "Własne daty",
   },
   enums: {
     kind: {

@@ -14,11 +14,14 @@ export interface DashboardLayoutProps {
   answer?: string;
   scope?: string;
   scopeDetail?: string;
+  pace?: ReactNode;
   lead?: ReactNode;
   backButton?: ReactNode;
   actions?: ReactNode;
   controls?: ReactNode;
   measures?: ReactNode;
+  why?: ReactNode;
+  attention?: ReactNode;
   children?: ReactNode;
 }
 
@@ -28,11 +31,14 @@ export function DashboardLayout({
   answer,
   scope,
   scopeDetail,
+  pace,
   lead,
   backButton,
   actions,
   controls,
   measures,
+  why,
+  attention,
   children,
 }: DashboardLayoutProps): JSX.Element {
   const dashboard = useDashboardTemplate();
@@ -53,21 +59,30 @@ export function DashboardLayout({
           backButton={backButton}
           actions={actions}
         />
-        {answer || lead || measures ? (
+        {answer || pace || lead || measures ? (
           <Div className="flex min-w-0 flex-col gap-3 rounded-xl border border-primary/20 bg-card p-3 sm:gap-4 sm:p-5">
-            {answer && (
-              <P className="max-w-3xl text-lg font-semibold leading-snug sm:text-2xl">
-                {answer}
-              </P>
-            )}
-            {caption}
-            {lead}
+            <Div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+              <Div className="min-w-0 flex-1 space-y-2">
+                {answer && (
+                  <P className="max-w-3xl text-lg font-semibold leading-snug sm:text-2xl">
+                    {answer}
+                  </P>
+                )}
+                {caption}
+              </Div>
+              {pace && (
+                <Div className="min-w-0 shrink-0 lg:max-w-sm">{pace}</Div>
+              )}
+            </Div>
             {measures}
+            {lead}
           </Div>
         ) : (
           caption
         )}
         {controls}
+        {why}
+        {attention}
         {children}
       </WidgetShell>
     );
@@ -83,8 +98,12 @@ export function DashboardLayout({
         actions={actions}
       />
       {scope && <P className="text-sm text-muted-foreground">{scope}</P>}
+      {pace}
       {controls}
       {measures}
+      {lead}
+      {why}
+      {attention}
       {children}
     </WidgetShell>
   );

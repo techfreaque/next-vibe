@@ -94,7 +94,8 @@ export const translations: typeof enTranslations = {
     conversionsTitle: "Inscriptions et payants",
     conversionsSubtitle: "Selon le jour où chaque étape a eu lieu.",
     breakdownTitle: "Origine des clients et premiers paiements",
-    breakdownSubtitle: "Les sources sont classées par nombre de prospects. Les premiers paiements comptent les clients qui ont payé pour la première fois sur la période.",
+    breakdownSubtitle:
+      "Les sources sont classées par nombre de prospects. Les premiers paiements comptent les clients qui ont payé pour la première fois sur la période.",
     agentsTitle: "Qui se présente",
     agentsSubtitle: "Famille d'agent déduite du user agent.",
     browserLanguagesTitle: "Langues du navigateur (30 derniers jours)",
@@ -105,5 +106,86 @@ export const translations: typeof enTranslations = {
     apply: "Appliquer",
     empty: "Aucun lead sur cette période.",
     emptyHint: "Choisissez une autre période ou retirez un filtre.",
+    visitorToSignup: "Visiteur vers inscription",
+    visitorToSignupHint: "Inscriptions divisées par les visites humaines",
+    visitorToSignupNoVisits: "Aucune visite enregistrée sur cette période",
+    botsExcludedChip: "{{count}} visites de bots exclues",
+    coverageUnknownChip:
+      "{{percent}} source inconnue ({{unknown}} sur {{total}} inscriptions)",
+    coverageFullChip: "100% attribué",
+    coverageNoSignupsChip: "Aucune inscription sur cette période",
+    completeDaysCaption: "{{days}} jours complets (UTC), alignés par jour",
+    todayPaceLabel: "Aujourd'hui ({{day}} jusqu'à {{time}} UTC)",
+    todayPaceHeadline: "{{signups}} inscriptions, {{payers}} premiers payeurs",
+    todayPaceDetail:
+      "Hier aux mêmes heures : {{signups}} inscriptions, {{payers}} premiers payeurs",
+    todayPaceOpen: "Voir aujourd'hui",
+    answerZero:
+      "Aucune inscription ni premier paiement sur cette période (0 également sur la période précédente).",
+    answerZeroNoPrior:
+      "Aucune inscription ni premier paiement sur cette période.",
+    answerFromZero:
+      "{{signups}} inscriptions (contre 0 avant) et {{payers}} premiers payeurs sur cette période.",
+    answerUp:
+      "{{signups}} inscriptions (+{{change}} par rapport à {{prior}}) et {{payers}} premiers payeurs (contre {{priorPayers}}).",
+    answerDown:
+      "{{signups}} inscriptions (-{{change}} par rapport à {{prior}}) et {{payers}} premiers payeurs (contre {{priorPayers}}).",
+    answerSteady:
+      "{{signups}} inscriptions (stable par rapport à {{prior}}) et {{payers}} premiers payeurs (contre {{priorPayers}}).",
+    answerCurrent:
+      "{{signups}} inscriptions et {{payers}} premiers payeurs sur cette période.",
+    whyTitle: "Pourquoi cela a changé",
+    whySubtitle:
+      "Décomposition exacte de la variation entre volume de trafic et taux de conversion, plus contribution par source.",
+    bridgeTitle: "Pont trafic vs conversion",
+    bridgePrior: "Période précédente",
+    bridgeTraffic: "Effet du volume de trafic",
+    bridgeTrafficDetail: "{{visitDelta}} visites au taux précédent de {{rate}}",
+    bridgeConversion: "Effet du taux de conversion",
+    bridgeConversionDetail: "Taux passé à {{rate}} sur {{visits}} visites",
+    bridgeCurrent: "Période actuelle",
+    bridgeFormula:
+      "{{prior}} {{traffic}} {{conversion}} = {{current}} inscriptions",
+    bridgeUnavailableCoverage:
+      "Le suivi des visites commence le {{date}}, le pont est disponible une fois les deux périodes couvertes.",
+    bridgeUnavailableZero:
+      "Les visites humaines sont à 0 sur au moins une période, impossible de calculer le pont.",
+    bridgeUnavailableNoPrior:
+      "Sélectionnez une période avec comparaison précédente pour calculer le pont.",
+    contributionTitle: "Contribution par source",
+    contributionSubtitle:
+      "Variation des inscriptions par source, classée par impact",
+    contributionEmpty: "Aucune variation par source sur cette période.",
+    contributionRate: "{{rate}} conv.",
+    signalsTitle: "Actions recommandées",
+    signalsSubtitle: "{{matched}} sur {{checked}} règles déclenchées",
+    signalsEmptyTitle: "Aucun signal déclenché ({{checked}} règles vérifiées)",
+    signalsEmptyDetail:
+      "Les règles surveillent les sources créateur ou campagne avec 30+ inscriptions et 0 payeur, les hausses de 50%+ (30+ inscriptions), les baisses de 10%+ (20+ inscriptions), une couverture sous 70% et les nouvelles sources à 10+ inscriptions.",
+    signalCreatorTitle:
+      "{{source}} : {{signups}} inscriptions, 0 premier payeur",
+    signalCreatorDetail:
+      "{{visits}} visites humaines et {{signups}} inscriptions sans premier paiement.",
+    signalCreatorRule:
+      "Règle : Source créateur ou campagne avec 30+ inscriptions et 0 payeur",
+    signalSurgeTitle: "{{source}} en hausse de {{percent}}",
+    signalSurgeDetail:
+      "{{signups}} inscriptions contre {{prior}} avant ({{payers}} premiers payeurs).",
+    signalSurgeRule: "Règle : Source en hausse de 50%+ avec 30+ inscriptions",
+    signalDropTitle: "{{source}} en baisse de {{percent}}",
+    signalDropDetail:
+      "{{signups}} inscriptions contre {{prior}} avant ({{payers}} premiers payeurs).",
+    signalDropRule: "Règle : Source en baisse de 10%+ avec 20+ inscriptions",
+    signalCoverageTitle: "{{percent}} des inscriptions sans source connue",
+    signalCoverageDetail:
+      "{{unknown}} sur {{total}} inscriptions n'ont pas de source externe attribuée.",
+    signalCoverageRule: "Règle : Couverture des sources connues sous 70%",
+    signalNewTitle: "Nouvelle source : {{source}} ({{signups}} inscriptions)",
+    signalNewDetail:
+      "{{signups}} inscriptions (0 sur la période précédente) et {{payers}} premiers payeurs.",
+    signalNewRule: "Règle : Nouvelle source avec 10+ inscriptions",
+    signalOpenSignups: "Voir {{count}} inscriptions",
+    signalOpenPayers: "Voir {{count}} payeurs",
+    moreBreakdowns: "Autres ventilations",
   },
 };

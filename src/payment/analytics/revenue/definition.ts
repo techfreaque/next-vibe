@@ -30,6 +30,7 @@ import {
 import { z } from "zod";
 
 import { reportAnalyticsWindowFields } from "@/finance/report-analytics-fields";
+import { reportDay } from "@/finance/report-period";
 import { SubscriptionPlan, SubscriptionPlanOptions } from "@/subscription/enum";
 
 import {
@@ -46,7 +47,49 @@ const RevenueReportWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.RevenueReportWidget })),
 );
 
+const DAY_MS = 86_400_000;
+
+function defaultCompleteDaysBounds(days: number): { from: string; to: string } {
+  const now = new Date();
+  const todayUtc = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  const yesterday = new Date(todayUtc - DAY_MS);
+  const start = new Date(yesterday.getTime() - (days - 1) * DAY_MS);
+  return { from: reportDay(start), to: reportDay(yesterday) };
+}
+
 const revenueEvidenceMetric = z.enum(["gross", "refunds", "net"]);
+
+export const revenueTodayPaceSchema = z.object({
+  day: z.iso.date(),
+  asOfUtc: z.string(),
+  grossUsd: z.number(),
+  refundsUsd: z.number(),
+  netUsd: z.number(),
+  paymentCount: z.number().int().nonnegative(),
+});
+
+export const revenueMrrBridgeSchema = z.object({
+  openingMrrUsd: z.number(),
+  newMrrUsd: z.number(),
+  expansionMrrUsd: z.number(),
+  contractionMrrUsd: z.number(),
+  churnedMrrUsd: z.number(),
+  closingMrrUsd: z.number(),
+  newCount: z.number().int().nonnegative(),
+  expansionCount: z.number().int().nonnegative(),
+  contractionCount: z.number().int().nonnegative(),
+  churnedCount: z.number().int().nonnegative(),
+});
+
+export const revenueCancellationReasonSchema = z.object({
+  reason: z.string(),
+  count: z.number().int().nonnegative(),
+  lostMrrUsd: z.number(),
+});
 
 export const revenueKpisSchema = z.object({
   grossRevenueUsd: kpiSchema,
@@ -109,6 +152,14 @@ const { GET } = createEndpoint({
         usage: { response: true },
       }),
       ...reportAnalyticsWindowFields,
+      from: {
+        ...reportAnalyticsWindowFields.from,
+        schema: z.iso.date().default(() => defaultCompleteDaysBounds(30).from),
+      },
+      to: {
+        ...reportAnalyticsWindowFields.to,
+        schema: z.iso.date().default(() => defaultCompleteDaysBounds(30).to),
+      },
       kind: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
@@ -258,6 +309,26 @@ const { GET } = createEndpoint({
         schema: z.array(
           z.object({ currency: z.string(), usdRate: z.number() }),
         ),
+      }),
+      todayPace: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.window" as const,
+        schema: revenueTodayPaceSchema.optional(),
+      }),
+      mrrBridge: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.extra.mrrChart" as const,
+        schema: revenueMrrBridgeSchema.optional(),
+      }),
+      cancellationReasons: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.subscriptionFlow" as const,
+        schema: z.array(revenueCancellationReasonSchema).optional(),
+      }),
+      graceSubscriptions: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.kpis" as const,
+        schema: z.number().int().nonnegative().optional(),
       }),
     },
   }),

@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
   widget: {
     answer: "O valor líquido recebido no período foi de {{amount}}.",
     loadingReport: "Carregando receita operacional…",
-    operatingTitle: "Recebimentos",
+    operatingTitle: "Quanto arrecadamos?",
     currencyBasis: "Valores aproximados em USD. Datas em UTC.",
     today: "Hoje",
     todayInProgress: "O dia de hoje ainda está em andamento.",
@@ -230,6 +230,77 @@ export const translations: typeof enTranslations = {
     },
     empty: "Nenhum recebimento ou reembolso neste período",
     includeInternal: "Incluir administradores",
+    answerZeroBoth:
+      "Nenhum pagamento recebido neste período (o período anterior também foi {{prior}}).",
+    answerZeroNoPrior: "Nenhum pagamento recebido neste período.",
+    answerZeroFromPrior:
+      "Nenhum pagamento recebido neste período, abaixo de {{prior}} no período anterior.",
+    answerFromZero:
+      "Recebidos {{current}} líquidos neste período (acima de {{prior}} antes).",
+    answerUp:
+      "Recebidos {{current}} líquidos, {{change}} acima de {{prior}} no período anterior.",
+    answerDown:
+      "Recebidos {{current}} líquidos, {{change}} abaixo de {{prior}} no período anterior.",
+    answerSteady:
+      "Recebidos {{current}} líquidos, igual a {{prior}} no período anterior.",
+    preset7dComplete: "7 d completos",
+    preset30dComplete: "30 d completos",
+    presetThisMonth: "Este mês",
+    preset90d: "90 d",
+    exportCsv: "Exportar CSV",
+    copyCsv: "Copiar CSV",
+    copiedCsv: "CSV copiado",
+    copyFailed: "Não foi possível copiar o CSV",
+    widenTo90Days: "Ampliar para 90 dias",
+    resetFilters: "Redefinir filtros",
+    todayPaceLabel: "Hoje até agora ({{day}} até {{time}} UTC)",
+    todayPaceHeadline: "{{net}} líquidos em {{count}} pagamentos",
+    todayPaceDetail: "Bruto {{gross}}, reembolsos {{refunds}}",
+    todayPaceOpen: "Ver hoje",
+    whyMrrTitle: "Por que o MRR mudou",
+    whyMrrSubtitle:
+      "Receita recorrente da abertura ao fechamento e motivos de cancelamento",
+    mrrOpening: "MRR inicial",
+    mrrNew: "Novas assinaturas ({{count}})",
+    mrrExpansion: "Expansão ({{count}})",
+    mrrContraction: "Contração ({{count}})",
+    mrrChurned: "Canceladas ({{count}})",
+    mrrClosing: "MRR final",
+    mrrNoMovement: "Sem movimentação de MRR de assinaturas neste período.",
+    cancellationsTitle: "Motivos de cancelamento",
+    cancellationsEmpty: "Nenhum cancelamento neste período.",
+    cancellationCount: "{{count}} canceladas",
+    cancellationUnspecified: "Nenhum motivo informado",
+    needsYouTitle: "Precisa da sua atenção",
+    needsYouSubtitle: "{{count}} itens para verificar",
+    needsYouEmptyTitle: "Nada precisa de atenção neste período",
+    needsYouEmptyDetail:
+      "Verificamos disputas, renovações com falha e carência, reembolsos acima de 5% e cancelamentos.",
+    attentionDisputesTitle: "{{count}} disputas abertas",
+    attentionDisputesDetail:
+      "Disputas abertas no período precisam de revisão de evidências.",
+    attentionDisputesRule: "Regra: Qualquer disputa aberta no período",
+    attentionDisputesAction: "Abrir pagamentos",
+    attentionFailedTitle: "{{failed}} pagamentos falharam",
+    attentionFailedWithGraceTitle:
+      "{{failed}} pagamentos falharam, {{grace}} em carência",
+    attentionFailedDetail:
+      "Cobranças ou renovações com falha em carência podem perder acesso.",
+    attentionFailedRule:
+      "Regra: Pagamentos falhos ou renovações ativas em carência",
+    attentionFailedAction: "Ver falhas",
+    attentionRefundsTitle: "Reembolsos chegaram a {{amount}}",
+    attentionRefundsDetail:
+      "A taxa de reembolso é {{rate}} dos recebimentos brutos no período.",
+    attentionRefundsRule: "Regra: Taxa de reembolso igual ou acima de 5%",
+    attentionRefundsAction: "Ver reembolsos",
+    attentionChurnTitle: "{{count}} assinaturas encerradas",
+    attentionChurnDetail:
+      "Revise as assinaturas encerradas e os motivos de cancelamento.",
+    attentionChurnRule: "Regra: Assinaturas encerradas no período",
+    attentionChurnAction: "Ver canceladas",
+    planAll: "Todos os planos",
+    customDates: "Datas personalizadas",
   },
   enums: {
     kind: {

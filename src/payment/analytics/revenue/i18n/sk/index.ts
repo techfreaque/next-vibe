@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
   widget: {
     answer: "Čisté inkaso za toto obdobie dosiahlo {{amount}}.",
     loadingReport: "Načítava sa prehľad tržieb…",
-    operatingTitle: "Prijaté platby",
+    operatingTitle: "Koľko sme vybrali?",
     currencyBasis: "Sumy sú približné v USD. Dátumy sú v UTC.",
     today: "Dnes",
     todayInProgress: "Dnešný deň ešte prebieha.",
@@ -225,6 +225,76 @@ export const translations: typeof enTranslations = {
     },
     empty: "V tomto období nie sú prijaté ani vrátené platby",
     includeInternal: "Zahrnúť správcov",
+    answerZeroBoth:
+      "V tomto období neboli prijaté žiadne platby (predchádzajúce obdobie bolo tiež {{prior}}).",
+    answerZeroNoPrior: "V tomto období neboli prijaté žiadne platby.",
+    answerZeroFromPrior:
+      "V tomto období neboli prijaté žiadne platby, pokles z {{prior}} v predchádzajúcom období.",
+    answerFromZero:
+      "Vybrali sme {{current}} netto v tomto období (nárast z {{prior}} predtým).",
+    answerUp:
+      "Vybrali sme {{current}} netto, o {{change}} viac než {{prior}} v predchádzajúcom období.",
+    answerDown:
+      "Vybrali sme {{current}} netto, o {{change}} menej než {{prior}} v predchádzajúcom období.",
+    answerSteady:
+      "Vybrali sme {{current}} netto, bez zmeny oproti {{prior}} v predchádzajúcom období.",
+    preset7dComplete: "7 celých dní",
+    preset30dComplete: "30 celých dní",
+    presetThisMonth: "Tento mesiac",
+    preset90d: "90 dní",
+    exportCsv: "Exportovať CSV",
+    copyCsv: "Kopírovať CSV",
+    copiedCsv: "CSV skopírované",
+    copyFailed: "CSV sa nepodarilo skopírovať",
+    widenTo90Days: "Rozšíriť na 90 dní",
+    resetFilters: "Resetovať filtre",
+    todayPaceLabel: "Dnes zatiaľ ({{day}} do {{time}} UTC)",
+    todayPaceHeadline: "{{net}} netto z {{count}} platieb",
+    todayPaceDetail: "Brutto {{gross}}, vrátenia {{refunds}}",
+    todayPaceOpen: "Zobraziť dnes",
+    whyMrrTitle: "Prečo sa zmenil MRR",
+    whyMrrSubtitle:
+      "Opakované tržby od začiatku do konca obdobia a dôvody zrušenia",
+    mrrOpening: "Počiatočný MRR",
+    mrrNew: "Nové predplatné ({{count}})",
+    mrrExpansion: "Rozšírenie ({{count}})",
+    mrrContraction: "Zníženie ({{count}})",
+    mrrChurned: "Zrušené ({{count}})",
+    mrrClosing: "Konečný MRR",
+    mrrNoMovement: "Žiadny pohyb MRR predplatného v tomto období.",
+    cancellationsTitle: "Prečo ľudia zrušili",
+    cancellationsEmpty: "Žiadne zrušenia predplatného v tomto období.",
+    cancellationCount: "{{count}} zrušených",
+    cancellationUnspecified: "Bez uvedeného dôvodu",
+    needsYouTitle: "Vyžaduje pozornosť",
+    needsYouSubtitle: "{{count}} položiek na kontrolu",
+    needsYouEmptyTitle: "V tomto období nič nevyžaduje pozornosť",
+    needsYouEmptyDetail:
+      "Skontrolované spory, neúspešné obnovenia v ochrannej lehote, vrátenia nad 5% a zrušenia.",
+    attentionDisputesTitle: "{{count}} otvorených sporov",
+    attentionDisputesDetail:
+      "Spory otvorené v tomto období vyžadujú kontrolu podkladov.",
+    attentionDisputesRule: "Pravidlo: Akýkoľvek spor otvorený v období",
+    attentionDisputesAction: "Otvoriť platby",
+    attentionFailedTitle: "{{failed}} neúspešných platieb",
+    attentionFailedWithGraceTitle:
+      "{{failed}} neúspešných platieb, {{grace}} v ochrannej lehote",
+    attentionFailedDetail:
+      "Neúspešné platby alebo obnovenia v ochrannej lehote môžu stratiť prístup.",
+    attentionFailedRule:
+      "Pravidlo: Neúspešné platby alebo obnovenia v ochrannej lehote",
+    attentionFailedAction: "Skontrolovať neúspešné",
+    attentionRefundsTitle: "Vrátenia dosiahli {{amount}}",
+    attentionRefundsDetail:
+      "Miera vrátení je {{rate}} z hrubých príjmov v období.",
+    attentionRefundsRule: "Pravidlo: Miera vrátení aspoň 5% z brutto",
+    attentionRefundsAction: "Zobraziť vrátenia",
+    attentionChurnTitle: "Ukončených {{count}} predplatných",
+    attentionChurnDetail: "Skontrolujte ukončené predplatné a dôvody zrušenia.",
+    attentionChurnRule: "Pravidlo: Predplatné ukončené v období",
+    attentionChurnAction: "Zobraziť zrušené",
+    planAll: "Všetky plány",
+    customDates: "Vlastné dátumy",
   },
   enums: {
     kind: {

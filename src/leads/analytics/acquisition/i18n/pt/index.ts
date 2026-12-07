@@ -104,5 +104,87 @@ export const translations: typeof enTranslations = {
     apply: "Aplicar",
     empty: "Nenhum lead neste período.",
     emptyHint: "Tente outro intervalo de datas ou remova um filtro.",
+    visitorToSignup: "Visitante para cadastro",
+    visitorToSignupHint: "Cadastros divididos por visitas humanas",
+    visitorToSignupNoVisits: "Nenhuma visita registrada neste período",
+    botsExcludedChip: "{{count}} visitas de bots excluídas",
+    coverageUnknownChip:
+      "{{percent}} origem desconhecida ({{unknown}} de {{total}} cadastros)",
+    coverageFullChip: "100% atribuído",
+    coverageNoSignupsChip: "Sem cadastros ainda neste período",
+    completeDaysCaption:
+      "{{days}} dias completos (UTC), alinhados por dia da semana",
+    todayPaceLabel: "Hoje até agora ({{day}} até {{time}} UTC)",
+    todayPaceHeadline: "{{signups}} cadastros, {{payers}} primeiros pagantes",
+    todayPaceDetail:
+      "Ontem nas mesmas horas: {{signups}} cadastros, {{payers}} primeiros pagantes",
+    todayPaceOpen: "Ver hoje",
+    answerZero:
+      "Sem cadastros ou primeiros pagamentos neste período (o período anterior também foi 0).",
+    answerZeroNoPrior: "Sem cadastros ou primeiros pagamentos neste período.",
+    answerFromZero:
+      "{{signups}} cadastros (subiu de 0) e {{payers}} primeiros pagantes neste período.",
+    answerUp:
+      "{{signups}} cadastros (+{{change}} sobre {{prior}}) e {{payers}} primeiros pagantes (contra {{priorPayers}}).",
+    answerDown:
+      "{{signups}} cadastros (-{{change}} sobre {{prior}}) e {{payers}} primeiros pagantes (contra {{priorPayers}}).",
+    answerSteady:
+      "{{signups}} cadastros (igual a {{prior}}) e {{payers}} primeiros pagantes (contra {{priorPayers}}).",
+    answerCurrent:
+      "{{signups}} cadastros e {{payers}} primeiros pagantes neste período.",
+    whyTitle: "Por que mudou",
+    whySubtitle:
+      "Divisão exata da variação entre volume de tráfego e taxa de conversão, mais contribuição por origem.",
+    bridgeTitle: "Ponte tráfego vs conversão",
+    bridgePrior: "Período anterior",
+    bridgeTraffic: "Efeito de volume de tráfego",
+    bridgeTrafficDetail: "{{visitDelta}} visitas à taxa anterior de {{rate}}",
+    bridgeConversion: "Efeito da taxa de conversão",
+    bridgeConversionDetail: "Taxa foi para {{rate}} em {{visits}} visitas",
+    bridgeCurrent: "Período atual",
+    bridgeFormula:
+      "{{prior}} {{traffic}} {{conversion}} = {{current}} cadastros",
+    bridgeUnavailableCoverage:
+      "O rastreamento de visitas começa em {{date}}, então a ponte fica disponível quando ambos os períodos estão cobertos.",
+    bridgeUnavailableZero:
+      "As visitas humanas são 0 em pelo menos um período, portanto não é possível calcular a ponte.",
+    bridgeUnavailableNoPrior:
+      "Selecione um período com comparação anterior para calcular a ponte.",
+    contributionTitle: "Contribuição por origem",
+    contributionSubtitle:
+      "Variação de cadastros por origem, ordenada por impacto",
+    contributionEmpty: "Sem variações por origem neste período.",
+    contributionRate: "{{rate}} conv.",
+    signalsTitle: "O que fazer",
+    signalsSubtitle: "{{matched}} de {{checked}} regras acionadas",
+    signalsEmptyTitle:
+      "Nenhum sinal de ação acionado ({{checked}} regras verificadas)",
+    signalsEmptyDetail:
+      "As regras monitoram origens de criadores ou campanhas com 30+ cadastros e 0 pagantes, altas de 50%+ (30+ cadastros), quedas de 10%+ (20+ cadastros), cobertura abaixo de 70% e novas origens com 10+ cadastros.",
+    signalCreatorTitle:
+      "{{source}}: {{signups}} cadastros, 0 primeiros pagantes",
+    signalCreatorDetail:
+      "{{visits}} visitas humanas e {{signups}} cadastros sem primeiro pagamento ainda.",
+    signalCreatorRule:
+      "Regra: Origem de criador ou campanha com 30+ cadastros e 0 pagantes",
+    signalSurgeTitle: "{{source}} subiu {{percent}}",
+    signalSurgeDetail:
+      "{{signups}} cadastros contra {{prior}} antes ({{payers}} primeiros pagantes).",
+    signalSurgeRule: "Regra: Origem subiu 50%+ com 30+ cadastros",
+    signalDropTitle: "{{source}} caiu {{percent}}",
+    signalDropDetail:
+      "{{signups}} cadastros contra {{prior}} antes ({{payers}} primeiros pagantes).",
+    signalDropRule: "Regra: Origem caiu 10%+ com 20+ cadastros",
+    signalCoverageTitle: "{{percent}} dos cadastros sem origem conhecida",
+    signalCoverageDetail:
+      "{{unknown}} de {{total}} cadastros chegaram sem origem externa atribuída.",
+    signalCoverageRule: "Regra: Cobertura de origens conhecidas abaixo de 70%",
+    signalNewTitle: "Nova origem: {{source}} ({{signups}} cadastros)",
+    signalNewDetail:
+      "{{signups}} cadastros (0 no período anterior) e {{payers}} primeiros pagantes.",
+    signalNewRule: "Regra: Nova origem com 10+ cadastros",
+    signalOpenSignups: "Ver {{count}} cadastros",
+    signalOpenPayers: "Ver {{count}} pagantes",
+    moreBreakdowns: "Mais detalhamentos",
   },
 };

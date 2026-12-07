@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   widget: {
     answer: "Gli incassi netti del periodo sono stati pari a {{amount}}.",
     loadingReport: "Caricamento del rapporto sui ricavi…",
-    operatingTitle: "Incassi",
+    operatingTitle: "Quanto abbiamo incassato?",
     currencyBasis: "Importi approssimativi in USD. Date in UTC.",
     today: "Oggi",
     todayInProgress: "La giornata è ancora in corso.",
@@ -224,6 +224,76 @@ export const translations: typeof enTranslations = {
     },
     empty: "Nessun incasso o rimborso in questo periodo",
     includeInternal: "Includi admin",
+    answerZeroBoth:
+      "Nessun pagamento incassato in questo periodo (anche il periodo precedente era {{prior}}).",
+    answerZeroNoPrior: "Nessun pagamento incassato in questo periodo.",
+    answerZeroFromPrior:
+      "Nessun pagamento incassato in questo periodo, in calo da {{prior}} nel periodo precedente.",
+    answerFromZero:
+      "Incassati {{current}} netti in questo periodo (da {{prior}} nel periodo precedente).",
+    answerUp:
+      "Incassati {{current}} netti, +{{change}} rispetto a {{prior}} nel periodo precedente.",
+    answerDown:
+      "Incassati {{current}} netti, -{{change}} rispetto a {{prior}} nel periodo precedente.",
+    answerSteady:
+      "Incassati {{current}} netti, invariato rispetto a {{prior}} nel periodo precedente.",
+    preset7dComplete: "7 gg completi",
+    preset30dComplete: "30 gg completi",
+    presetThisMonth: "Questo mese",
+    preset90d: "90 gg",
+    exportCsv: "Esporta CSV",
+    copyCsv: "Copia CSV",
+    copiedCsv: "CSV copiato",
+    copyFailed: "Impossibile copiare il CSV",
+    widenTo90Days: "Estendi a 90 giorni",
+    resetFilters: "Reimposta filtri",
+    todayPaceLabel: "Oggi finora ({{day}} fino alle {{time}} UTC)",
+    todayPaceHeadline: "{{net}} netti in {{count}} pagamenti",
+    todayPaceDetail: "Lordo {{gross}}, rimborsi {{refunds}}",
+    todayPaceOpen: "Vedi oggi",
+    whyMrrTitle: "Perché il MRR si è mosso",
+    whyMrrSubtitle:
+      "Ricavi ricorrenti da apertura a chiusura e motivi di cancellazione",
+    mrrOpening: "MRR iniziale",
+    mrrNew: "Nuovi abbonamenti ({{count}})",
+    mrrExpansion: "Espansione ({{count}})",
+    mrrContraction: "Contrazione ({{count}})",
+    mrrChurned: "Cancellazioni ({{count}})",
+    mrrClosing: "MRR finale",
+    mrrNoMovement: "Nessun movimento MRR di abbonamenti in questo periodo.",
+    cancellationsTitle: "Motivi di cancellazione",
+    cancellationsEmpty: "Nessuna cancellazione in questo periodo.",
+    cancellationCount: "{{count}} cancellati",
+    cancellationUnspecified: "Nessun motivo indicato",
+    needsYouTitle: "Richiede attenzione",
+    needsYouSubtitle: "{{count}} elementi da controllare",
+    needsYouEmptyTitle: "Nulla richiede attenzione in questo periodo",
+    needsYouEmptyDetail:
+      "Verificati contestazioni, rinnovi falliti e periodi di grazia, rimborsi oltre il 5% e cancellazioni.",
+    attentionDisputesTitle: "{{count}} contestazioni aperte",
+    attentionDisputesDetail:
+      "Le contestazioni aperte nel periodo richiedono verifica.",
+    attentionDisputesRule: "Regola: Qualsiasi contestazione aperta nel periodo",
+    attentionDisputesAction: "Apri pagamenti",
+    attentionFailedTitle: "{{failed}} pagamenti falliti",
+    attentionFailedWithGraceTitle:
+      "{{failed}} pagamenti falliti, {{grace}} in grazia",
+    attentionFailedDetail:
+      "Addebiti o rinnovi falliti nel periodo di grazia rischiano la perdita di accesso.",
+    attentionFailedRule: "Regola: Pagamenti falliti o rinnovi in grazia",
+    attentionFailedAction: "Verifica falliti",
+    attentionRefundsTitle: "Rimborsi a {{amount}}",
+    attentionRefundsDetail:
+      "Il tasso di rimborso è {{rate}} degli incassi lordi nel periodo.",
+    attentionRefundsRule: "Regola: Tasso di rimborso pari o superiore al 5%",
+    attentionRefundsAction: "Vedi rimborsi",
+    attentionChurnTitle: "{{count}} abbonamenti terminati",
+    attentionChurnDetail:
+      "Controlla gli abbonamenti terminati e i motivi di cancellazione.",
+    attentionChurnRule: "Regola: Abbonamenti terminati nel periodo",
+    attentionChurnAction: "Vedi cancellati",
+    planAll: "Tutti i piani",
+    customDates: "Date personalizzate",
   },
   enums: {
     kind: {

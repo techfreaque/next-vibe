@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
   widget: {
     answer: "Dana bersih yang diterima pada periode ini sebesar {{amount}}.",
     loadingReport: "Memuat pendapatan operasional…",
-    operatingTitle: "Penerimaan pembayaran",
+    operatingTitle: "Berapa yang terkumpul?",
     currencyBasis:
       "Nominal berupa perkiraan dalam USD. Tanggal menggunakan UTC.",
     today: "Hari ini",
@@ -228,6 +228,78 @@ export const translations: typeof enTranslations = {
     },
     empty: "Tidak ada penerimaan atau pengembalian dana pada periode ini",
     includeInternal: "Sertakan admin",
+    answerZeroBoth:
+      "Tidak ada pembayaran terkumpul di periode ini (periode sebelumnya juga {{prior}}).",
+    answerZeroNoPrior: "Tidak ada pembayaran terkumpul di periode ini.",
+    answerZeroFromPrior:
+      "Tidak ada pembayaran terkumpul di periode ini, turun dari {{prior}} di periode sebelumnya.",
+    answerFromZero:
+      "Terkumpul {{current}} bersih di periode ini (naik dari {{prior}} sebelumnya).",
+    answerUp:
+      "Terkumpul {{current}} bersih, naik {{change}} dari {{prior}} di periode sebelumnya.",
+    answerDown:
+      "Terkumpul {{current}} bersih, turun {{change}} dari {{prior}} di periode sebelumnya.",
+    answerSteady:
+      "Terkumpul {{current}} bersih, tetap dibanding {{prior}} di periode sebelumnya.",
+    preset7dComplete: "7 h penuh",
+    preset30dComplete: "30 h penuh",
+    presetThisMonth: "Bulan ini",
+    preset90d: "90 h",
+    exportCsv: "Ekspor CSV",
+    copyCsv: "Salin CSV",
+    copiedCsv: "CSV disalin",
+    copyFailed: "Gagal menyalin CSV",
+    widenTo90Days: "Perluas ke 90 hari",
+    resetFilters: "Reset filter",
+    todayPaceLabel: "Hari ini sejauh ini ({{day}} hingga {{time}} UTC)",
+    todayPaceHeadline: "{{net}} bersih dari {{count}} pembayaran",
+    todayPaceDetail: "Kotor {{gross}}, pengembalian {{refunds}}",
+    todayPaceOpen: "Lihat hari ini",
+    whyMrrTitle: "Mengapa MRR berubah",
+    whyMrrSubtitle:
+      "Pendapatan berulang dari pembukaan hingga penutupan serta alasan pembatalan",
+    mrrOpening: "MRR awal",
+    mrrNew: "Langganan baru ({{count}})",
+    mrrExpansion: "Ekspansi ({{count}})",
+    mrrContraction: "Penurunan ({{count}})",
+    mrrChurned: "Dibatalkan ({{count}})",
+    mrrClosing: "MRR akhir",
+    mrrNoMovement: "Tidak ada pergerakan MRR langganan di periode ini.",
+    cancellationsTitle: "Alasan pembatalan",
+    cancellationsEmpty: "Tidak ada pembatalan langganan di periode ini.",
+    cancellationCount: "{{count}} dibatalkan",
+    cancellationUnspecified: "Tidak ada alasan diberikan",
+    needsYouTitle: "Perlu perhatian Anda",
+    needsYouSubtitle: "{{count}} item untuk diperiksa",
+    needsYouEmptyTitle: "Tidak ada yang perlu perhatian di periode ini",
+    needsYouEmptyDetail:
+      "Memeriksa sengketa, perpanjangan gagal dan masa tenggang, rasio pengembalian di atas 5%, serta pembatalan.",
+    attentionDisputesTitle: "{{count}} sengketa terbuka",
+    attentionDisputesDetail:
+      "Sengketa yang dibuka pada periode terpilih memerlukan tinjauan bukti.",
+    attentionDisputesRule: "Aturan: Setiap sengketa yang dibuka pada periode",
+    attentionDisputesAction: "Buka pembayaran",
+    attentionFailedTitle: "{{failed}} pembayaran gagal",
+    attentionFailedWithGraceTitle:
+      "{{failed}} pembayaran gagal, {{grace}} di masa tenggang",
+    attentionFailedDetail:
+      "Tagihan atau perpanjangan gagal di masa tenggang berisiko kehilangan akses.",
+    attentionFailedRule:
+      "Aturan: Pembayaran gagal atau perpanjangan aktif di masa tenggang",
+    attentionFailedAction: "Tinjau yang gagal",
+    attentionRefundsTitle: "Pengembalian mencapai {{amount}}",
+    attentionRefundsDetail:
+      "Rasio pengembalian adalah {{rate}} dari penerimaan kotor periode ini.",
+    attentionRefundsRule:
+      "Aturan: Rasio pengembalian minimal 5% dari penerimaan kotor",
+    attentionRefundsAction: "Lihat pengembalian",
+    attentionChurnTitle: "{{count}} langganan berakhir",
+    attentionChurnDetail:
+      "Tinjau langganan yang berakhir dan alasan pembatalan.",
+    attentionChurnRule: "Aturan: Langganan yang berakhir pada periode",
+    attentionChurnAction: "Lihat yang dibatalkan",
+    planAll: "Semua paket",
+    customDates: "Tanggal khusus",
   },
   enums: {
     kind: {

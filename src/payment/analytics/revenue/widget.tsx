@@ -9,11 +9,9 @@ import {
   CurrenciesArr,
 } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { Platform } from "next-vibe/platforms/platforms";
 import {
   type AnalyticsFilterChip,
   AnalyticsSegmented,
-  AnalyticsToolbar,
   BreakdownTable,
   type BreakdownTableRow,
   KpiGrid,
@@ -24,15 +22,23 @@ import {
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
+import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
+import { X } from "next-vibe/ui/components/icons/X";
+import { Input } from "next-vibe/ui/components/input";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { Progress, ProgressIndicator } from "next-vibe/ui/components/progress";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import {
   StatusPill,
   type StatusPillVariant,
 } from "next-vibe/ui/components/status-pill";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
   useWidgetContext,
@@ -41,7 +47,6 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetOnSubmit,
-  useWidgetPlatform,
   useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
@@ -59,24 +64,32 @@ import {
 } from "next-vibe/unified-ui/analytics/format";
 import type { BreakdownRow } from "next-vibe/unified-ui/analytics/schema";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import {
+  type BridgeStep,
+  DashboardBridgeList,
+  DashboardPaceCard,
+  DashboardSignalGrid,
+  type DashboardSignalItem,
+} from "next-vibe/unified-ui/templates/dashboard/blocks";
 import { useDashboardTemplate } from "next-vibe/unified-ui/templates/dashboard/context";
 import {
   AnalyticsEvidenceRows,
   AnalyticsEvidenceSheet,
 } from "next-vibe/unified-ui/templates/dashboard/evidence";
 import { DashboardLayout } from "next-vibe/unified-ui/templates/dashboard/layout";
-import { scopedTranslation as analyticsTemplateTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import { type JSX, useId, useState } from "react";
+import { type JSX, useId, useMemo, useState } from "react";
 
-import { ReportAnalyticsPeriod } from "@/finance/report-analytics-period";
-import { reportDay } from "@/finance/report-period";
+import { DocumentTextExportButton } from "@/finance/document-text-export";
+import { reportDay, reportPeriodRange } from "@/finance/report-period";
 import { ProductIds, productsRepository } from "@/products/repository-client";
 import { SubscriptionStatusAdminFilter } from "@/subscription/admin/enum";
 import {
+  CancellationReason,
   SubscriptionPlan,
   type SubscriptionPlanValue,
 } from "@/subscription/enum";
+import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18n";
 
 import {
   PaymentProvider,
@@ -96,6 +109,107 @@ const DAY_MS = 86_400_000;
 type RevenueEvidenceMetric = NonNullable<
   RevenueReportRequestOutput["evidence"]
 >["metric"];
+
+function completeDaysWindow(days: number): { from: string; to: string } {
+  const now = new Date();
+  const todayUtc = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  const yesterday = new Date(todayUtc - DAY_MS);
+  const start = new Date(yesterday.getTime() - (days - 1) * DAY_MS);
+  return { from: reportDay(start), to: reportDay(yesterday) };
+}
+
+function csvCell(value: string | number | null | undefined): string {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+function buildRevenueCsv(data: RevenueReportResponseOutput): {
+  filename: string;
+  content: string;
+} {
+  const lines: string[] = [
+    ["section", "label", "amount_usd", "count", "refunds_usd", "notes"]
+      .map(csvCell)
+      .join(","),
+    [
+      "summary",
+      "Gross collections",
+      data.kpis.grossRevenueUsd.value,
+      data.kpis.payingCustomers.value,
+      "",
+      `${data.window.from} to ${data.window.to} UTC`,
+    ]
+      .map(csvCell)
+      .join(","),
+    [
+      "summary",
+      "Refunds",
+      data.kpis.refundsUsd.value,
+      "",
+      data.kpis.refundsUsd.value,
+      "",
+    ]
+      .map(csvCell)
+      .join(","),
+    ["summary", "Net collections", data.kpis.netRevenueUsd.value, "", "", ""]
+      .map(csvCell)
+      .join(","),
+    [
+      "summary",
+      "MRR",
+      data.kpis.mrrUsd.value,
+      data.kpis.activeSubscriptions.value,
+      "",
+      "",
+    ]
+      .map(csvCell)
+      .join(","),
+    ...data.byProcessor.map((row) =>
+      [
+        "processor",
+        row.key ?? "none",
+        row.metrics.revenueUsd ?? 0,
+        row.metrics.payments ?? 0,
+        row.metrics.refundsUsd ?? 0,
+        "",
+      ]
+        .map(csvCell)
+        .join(","),
+    ),
+    ...data.byPlan.map((row) =>
+      [
+        "plan",
+        row.key ?? "none",
+        row.metrics.revenueUsd ?? 0,
+        row.metrics.payments ?? 0,
+        row.metrics.refundsUsd ?? 0,
+        "",
+      ]
+        .map(csvCell)
+        .join(","),
+    ),
+    ...data.recentPayments.map((payment) =>
+      [
+        "payment",
+        payment.id,
+        payment.usd,
+        1,
+        "",
+        `${payment.provider} ${payment.currency} ${payment.amount} ${payment.createdAt}`,
+      ]
+        .map(csvCell)
+        .join(","),
+    ),
+  ];
+  return {
+    filename: `collections-${data.window.from}-to-${data.window.to}.csv`,
+    content: `${lines.join("\n")}\n`,
+  };
+}
 
 function RevenueEvidence({
   window: period,
@@ -230,7 +344,9 @@ function formatRevenueWindow(
   to: string,
   locale: CountryLanguage,
 ): string {
-  return formatPeriod(from, to, locale);
+  return from === to
+    ? formatDocDate(from, locale)
+    : formatPeriod(from, to, locale);
 }
 
 function bucketEnd(start: string, bucket: "day" | "week" | "month"): string {
@@ -269,6 +385,8 @@ const KINDS = [
 
 const PLANS: readonly string[] = Object.values(SubscriptionPlan);
 const PROVIDERS: readonly string[] = Object.values(PaymentProvider);
+const CANCELLATION_REASONS: readonly (typeof CancellationReason)[keyof typeof CancellationReason][] =
+  Object.values(CancellationReason);
 
 function asPlan(key: string | null): typeof SubscriptionPlanValue | undefined {
   return Object.values(SubscriptionPlan).find((plan) => plan === key);
@@ -280,6 +398,12 @@ function asProvider(
   return Object.values(PaymentProvider).find((p) => p === key);
 }
 
+function asCancellationReason(
+  key: string,
+): (typeof CancellationReason)[keyof typeof CancellationReason] | undefined {
+  return CANCELLATION_REASONS.find((reason) => reason === key);
+}
+
 export function RevenueReportWidget({
   field: { children },
 }: {
@@ -288,15 +412,13 @@ export function RevenueReportWidget({
   const locale = useWidgetLocale();
   const intlLocale = toIntlLocale(locale);
   const t = useWidgetTranslation<typeof definitions.GET>();
+  const { t: subT } = subscriptionTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definitions.GET>();
   const onSubmit = useWidgetOnSubmit();
   const value = useWidgetValue<typeof definitions.GET>();
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
-  const compactFilters =
-    useWidgetPlatform() === Platform.NEXT_PAGE && isInteractive;
   const dashboard = useDashboardTemplate();
-  const { t: dashboardT } = analyticsTemplateTranslation.scopedT(locale);
   const [evidence, setEvidence] = useState<{
     metric: RevenueEvidenceMetric;
     window: RevenueReportResponseOutput["window"];
@@ -348,13 +470,61 @@ export function RevenueReportWidget({
     form.setValue("includeInternal", next, { shouldDirty: true });
     submit();
   };
+  const setGranularity = (next: AnalyticsGranularityValue): void => {
+    form.setValue("granularity", next, { shouldDirty: true });
+    submit();
+  };
+
+  const applyCustomBounds = (fromDay: string, toDay: string): void => {
+    setPeriodDrill(undefined);
+    form.setValue("range", AnalyticsRange.CUSTOM, { shouldDirty: true });
+    form.setValue("from", fromDay, { shouldDirty: true });
+    form.setValue("to", toDay, { shouldDirty: true });
+    submit();
+  };
+
+  const preset7d = completeDaysWindow(7);
+  const preset30d = completeDaysWindow(30);
+  const preset90d = completeDaysWindow(90);
+  const thisMonthBounds = ((): { from: string; to: string } => {
+    const r = reportPeriodRange("thisMonth");
+    return { from: reportDay(r.from), to: reportDay(r.to) };
+  })();
+
+  const activeRange = form.watch("range");
+  const activeFrom = form.watch("from") ?? value?.window.from;
+  const activeTo = form.watch("to") ?? value?.window.to;
+
+  const activePreset = ((): "7d" | "30d" | "thisMonth" | "90d" | "custom" => {
+    if (
+      activeRange === AnalyticsRange.LAST_90_DAYS ||
+      (activeFrom === preset90d.from && activeTo === preset90d.to)
+    ) {
+      return "90d";
+    }
+    if (activeFrom === preset7d.from && activeTo === preset7d.to) {
+      return "7d";
+    }
+    if (activeFrom === preset30d.from && activeTo === preset30d.to) {
+      return "30d";
+    }
+    if (
+      activeFrom === thisMonthBounds.from &&
+      activeTo === thisMonthBounds.to
+    ) {
+      return "thisMonth";
+    }
+    return "custom";
+  })();
+
   const activePeriod =
     periodDrill &&
-    form.watch("range") === AnalyticsRange.CUSTOM &&
+    activeRange === AnalyticsRange.CUSTOM &&
     form.watch("from") === periodDrill.from &&
     form.watch("to") === periodDrill.to
       ? periodDrill
       : undefined;
+
   const drillBucket = (chart: RevenueChart, start: string): void => {
     if (!value) {
       return;
@@ -378,6 +548,7 @@ export function RevenueReportWidget({
     form.setValue("to", toDay, { shouldDirty: true });
     submit();
   };
+
   const chartPeriod = (
     chart: RevenueChart,
   ): TimeSeriesChartProps["activePeriod"] => {
@@ -418,6 +589,7 @@ export function RevenueReportWidget({
             },
       },
     );
+
   const openSubscriptions = (
     status:
       | typeof SubscriptionStatusAdminFilter.ACTIVE
@@ -499,11 +671,6 @@ export function RevenueReportWidget({
   const hasCollections =
     !!kpis && (kpis.grossRevenueUsd.value !== 0 || kpis.refundsUsd.value !== 0);
 
-  const setGranularity = (next: AnalyticsGranularityValue): void => {
-    form.setValue("granularity", next, { shouldDirty: true });
-    submit();
-  };
-
   const showToday = (): void => {
     const today = reportDay(new Date());
     form.setValue("range", AnalyticsRange.CUSTOM, { shouldDirty: true });
@@ -511,6 +678,63 @@ export function RevenueReportWidget({
     form.setValue("to", today, { shouldDirty: true });
     setGranularity(AnalyticsGranularity.DAY);
   };
+
+  const csvExport = useMemo(
+    () => (value ? buildRevenueCsv(value) : null),
+    [value],
+  );
+
+  const formatUsd = (amount: number): string =>
+    formatMoney(amount, REPORT_CURRENCY, locale);
+  const formatCount = (n: number): string =>
+    formatAnalyticsValue(n, { locale });
+  const formatSignedUsd = (amount: number): string =>
+    amount > 0
+      ? `+${formatUsd(amount)}`
+      : amount < 0
+        ? `-${formatUsd(Math.abs(amount))}`
+        : formatUsd(0);
+
+  // Non-tautological answer sentence (never "$0.00, compared with $0.00.")
+  const answerSentence = ((): string | undefined => {
+    if (!kpis || !win) {
+      return undefined;
+    }
+    const current = kpis.netRevenueUsd.value;
+    const prior = kpis.netRevenueUsd.previous;
+    const currentText = formatUsd(current);
+
+    if (prior === null) {
+      return current === 0
+        ? t("widget.answerZeroNoPrior")
+        : t("widget.answer", { amount: currentText });
+    }
+    const priorText = formatUsd(prior);
+    if (current === 0 && prior === 0) {
+      return t("widget.answerZeroBoth", { prior: priorText });
+    }
+    if (current === 0 && prior > 0) {
+      return t("widget.answerZeroFromPrior", { prior: priorText });
+    }
+    if (prior === 0 && current > 0) {
+      return t("widget.answerFromZero", {
+        current: currentText,
+        prior: priorText,
+      });
+    }
+    const diff = current - prior;
+    if (Math.abs(diff) < 0.005) {
+      return t("widget.answerSteady", {
+        current: currentText,
+        prior: priorText,
+      });
+    }
+    return t(diff > 0 ? "widget.answerUp" : "widget.answerDown", {
+      current: currentText,
+      change: formatUsd(Math.abs(diff)),
+      prior: priorText,
+    });
+  })();
 
   const keyLabel = (key: string | null): string => {
     if (key === null) {
@@ -592,6 +816,7 @@ export function RevenueReportWidget({
       t("widget.label.rate", { currency: r.currency, rate: String(r.usdRate) }),
     )
     .join(", ");
+
   const currencySublabel = (row: BreakdownRow): string | undefined => {
     const code = CurrenciesArr.find((c) => c === row.key);
     if (!code || code === REPORT_CURRENCY) {
@@ -638,7 +863,6 @@ export function RevenueReportWidget({
         parts.push(keyLabel(payment.plan));
       }
       parts.push(t(payment.provider));
-      // Web shows the status pill; CLI/MCP have no marker, so name it there.
       if (!collected && !isInteractive) {
         parts.unshift(t(payment.status));
       }
@@ -683,211 +907,594 @@ export function RevenueReportWidget({
   const subscriptionRevenue =
     kindTotal("newSubscription") + kindTotal("renewal");
 
+  // Today so far pace strip (separate from complete-day comparison)
+  const paceCard = value?.todayPace ? (
+    <DashboardPaceCard
+      label={t("widget.todayPaceLabel", {
+        day: formatDocDate(value.todayPace.day, locale),
+        time: value.todayPace.asOfUtc,
+      })}
+      headline={t("widget.todayPaceHeadline", {
+        net: formatUsd(value.todayPace.netUsd),
+        count: formatCount(value.todayPace.paymentCount),
+      })}
+      detail={t("widget.todayPaceDetail", {
+        gross: formatUsd(value.todayPace.grossUsd),
+        refunds: formatUsd(value.todayPace.refundsUsd),
+      })}
+      action={
+        isInteractive ? (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs"
+            onClick={showToday}
+          >
+            {t("widget.todayPaceOpen")}
+            <ChevronRight className="ml-0.5 size-3.5" aria-hidden="true" />
+          </Button>
+        ) : undefined
+      }
+    />
+  ) : undefined;
+
+  // MRR Movement Bridge + Cancellation Reasons + Needs you here rail
+  const mrrBridge = value?.mrrBridge;
+  const hasMrrMovement =
+    !!mrrBridge &&
+    (mrrBridge.openingMrrUsd !== 0 ||
+      mrrBridge.closingMrrUsd !== 0 ||
+      mrrBridge.newMrrUsd !== 0 ||
+      mrrBridge.expansionMrrUsd !== 0 ||
+      mrrBridge.contractionMrrUsd !== 0 ||
+      mrrBridge.churnedMrrUsd !== 0);
+
+  const mrrSteps: BridgeStep[] = mrrBridge
+    ? (() => {
+        const afterNew = mrrBridge.openingMrrUsd + mrrBridge.newMrrUsd;
+        const afterExp = afterNew + mrrBridge.expansionMrrUsd;
+        const afterCon = Math.max(0, afterExp - mrrBridge.contractionMrrUsd);
+        const steps: BridgeStep[] = [
+          {
+            id: "opening",
+            label: t("widget.mrrOpening"),
+            valueLabel: formatUsd(mrrBridge.openingMrrUsd),
+            start: 0,
+            end: mrrBridge.openingMrrUsd,
+            kind: "base",
+          },
+          {
+            id: "new",
+            label: t("widget.mrrNew", {
+              count: formatCount(mrrBridge.newCount),
+            }),
+            valueLabel: formatSignedUsd(mrrBridge.newMrrUsd),
+            start: mrrBridge.openingMrrUsd,
+            end: afterNew,
+            kind: "positive",
+          },
+        ];
+        if (mrrBridge.expansionMrrUsd > 0 || mrrBridge.expansionCount > 0) {
+          steps.push({
+            id: "expansion",
+            label: t("widget.mrrExpansion", {
+              count: formatCount(mrrBridge.expansionCount),
+            }),
+            valueLabel: formatSignedUsd(mrrBridge.expansionMrrUsd),
+            start: afterNew,
+            end: afterExp,
+            kind: "positive",
+          });
+        }
+        if (mrrBridge.contractionMrrUsd > 0 || mrrBridge.contractionCount > 0) {
+          steps.push({
+            id: "contraction",
+            label: t("widget.mrrContraction", {
+              count: formatCount(mrrBridge.contractionCount),
+            }),
+            valueLabel: formatSignedUsd(-mrrBridge.contractionMrrUsd),
+            start: afterExp,
+            end: afterCon,
+            kind: "negative",
+          });
+        }
+        steps.push(
+          {
+            id: "churned",
+            label: t("widget.mrrChurned", {
+              count: formatCount(mrrBridge.churnedCount),
+            }),
+            valueLabel: formatSignedUsd(-mrrBridge.churnedMrrUsd),
+            start: afterCon,
+            end: mrrBridge.closingMrrUsd,
+            kind: "negative",
+          },
+          {
+            id: "closing",
+            label: t("widget.mrrClosing"),
+            valueLabel: formatUsd(mrrBridge.closingMrrUsd),
+            start: 0,
+            end: mrrBridge.closingMrrUsd,
+            kind: "total",
+          },
+        );
+        return steps;
+      })()
+    : [];
+
+  const cancellationReasons = value?.cancellationReasons ?? [];
+  const maxLostMrr = Math.max(
+    1,
+    ...cancellationReasons.map((item) => item.lostMrrUsd || item.count),
+  );
+
+  // "Needs you here" attention items derived strictly from returned metrics
+  const attentionItems: DashboardSignalItem[] = kpis
+    ? (() => {
+        const items: DashboardSignalItem[] = [];
+        if (kpis.disputes.value > 0) {
+          items.push({
+            id: "disputes",
+            tone: "negative",
+            category: t("widget.kpi.disputes"),
+            title: t("widget.attentionDisputesTitle", {
+              count: formatCount(kpis.disputes.value),
+            }),
+            detail: t("widget.attentionDisputesDetail"),
+            rule: t("widget.attentionDisputesRule"),
+            actionLabel: t("widget.attentionDisputesAction"),
+            onAction: isInteractive ? (): void => openProcessor() : undefined,
+          });
+        }
+        const graceCount = value?.graceSubscriptions ?? 0;
+        if (kpis.failedPayments.value > 0 || graceCount > 0) {
+          items.push({
+            id: "failed-payments",
+            tone: "warning",
+            category: t("widget.kpi.failedPayments"),
+            title:
+              graceCount > 0
+                ? t("widget.attentionFailedWithGraceTitle", {
+                    failed: formatCount(kpis.failedPayments.value),
+                    grace: formatCount(graceCount),
+                  })
+                : t("widget.attentionFailedTitle", {
+                    failed: formatCount(kpis.failedPayments.value),
+                  }),
+            detail: t("widget.attentionFailedDetail"),
+            rule: t("widget.attentionFailedRule"),
+            actionLabel: t("widget.attentionFailedAction"),
+            onAction: isInteractive
+              ? (): void => openProcessor({ status: PaymentStatus.FAILED })
+              : undefined,
+          });
+        }
+        const refundRate =
+          kpis.grossRevenueUsd.value > 0
+            ? kpis.refundsUsd.value / kpis.grossRevenueUsd.value
+            : kpis.refundsUsd.value > 0
+              ? 1
+              : 0;
+        if (kpis.refundsUsd.value > 0 && refundRate >= 0.05) {
+          items.push({
+            id: "refunds",
+            tone: "warning",
+            category: t("widget.kpi.refundsUsd"),
+            title: t("widget.attentionRefundsTitle", {
+              amount: formatUsd(kpis.refundsUsd.value),
+            }),
+            detail: t("widget.attentionRefundsDetail", {
+              rate: formatAnalyticsValue(refundRate, {
+                format: "percent",
+                locale,
+              }),
+            }),
+            rule: t("widget.attentionRefundsRule"),
+            actionLabel: t("widget.attentionRefundsAction"),
+            onAction:
+              isInteractive && !isLoading
+                ? (): void => openEvidence("refunds")
+                : undefined,
+          });
+        }
+        if (kpis.churnedSubscriptions.value > 0) {
+          items.push({
+            id: "churn",
+            tone: "info",
+            category: t("widget.kpi.churnedSubscriptions"),
+            title: t("widget.attentionChurnTitle", {
+              count: formatCount(kpis.churnedSubscriptions.value),
+            }),
+            detail: t("widget.attentionChurnDetail"),
+            rule: t("widget.attentionChurnRule"),
+            actionLabel: t("widget.attentionChurnAction"),
+            onAction: isInteractive
+              ? (): void =>
+                  openSubscriptions(SubscriptionStatusAdminFilter.CANCELED)
+              : undefined,
+          });
+        }
+        return items;
+      })()
+    : [];
+
+  const whyAndAttention =
+    kpis && win && value ? (
+      <Div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <Div className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4">
+          <Div className="space-y-0.5">
+            <H2 className="text-sm font-semibold">{t("widget.whyMrrTitle")}</H2>
+            <Span className="block text-xs text-muted-foreground">
+              {t("widget.whyMrrSubtitle")}
+            </Span>
+          </Div>
+          {hasMrrMovement ? (
+            <DashboardBridgeList steps={mrrSteps} />
+          ) : (
+            <Div className="rounded-lg border border-dashed bg-muted/20 px-3.5 py-3">
+              <P className="text-xs text-muted-foreground">
+                {t("widget.mrrNoMovement")}
+              </P>
+            </Div>
+          )}
+          <Div className="space-y-2 border-t pt-3">
+            <Span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("widget.cancellationsTitle")}
+            </Span>
+            {cancellationReasons.length === 0 ? (
+              <Span className="block text-xs text-muted-foreground">
+                {t("widget.cancellationsEmpty")}
+              </Span>
+            ) : (
+              <Div className="flex flex-col gap-2">
+                {cancellationReasons.map((item) => {
+                  const reasonEnum = asCancellationReason(item.reason);
+                  const reasonLabel = reasonEnum
+                    ? subT(reasonEnum)
+                    : item.reason === "unspecified"
+                      ? t("widget.cancellationUnspecified")
+                      : item.reason;
+                  const widthPct = Math.max(
+                    6,
+                    Math.min(
+                      100,
+                      ((item.lostMrrUsd || item.count) / maxLostMrr) * 100,
+                    ),
+                  );
+                  return (
+                    <Div key={item.reason} className="space-y-1">
+                      <Div className="flex items-baseline justify-between gap-2 text-xs">
+                        <Span className="truncate font-medium">
+                          {reasonLabel}
+                        </Span>
+                        <Span className="shrink-0 tabular-nums text-muted-foreground">
+                          {t("widget.cancellationCount", {
+                            count: formatCount(item.count),
+                          })}
+                          {item.lostMrrUsd > 0
+                            ? ` · ${formatUsd(item.lostMrrUsd)}`
+                            : ""}
+                        </Span>
+                      </Div>
+                      <Progress
+                        value={widthPct}
+                        className="h-1.5 rounded bg-muted/60"
+                      >
+                        <ProgressIndicator
+                          value={widthPct}
+                          className="bg-destructive/75"
+                        />
+                      </Progress>
+                    </Div>
+                  );
+                })}
+              </Div>
+            )}
+          </Div>
+        </Div>
+
+        <DashboardSignalGrid
+          title={t("widget.needsYouTitle")}
+          subtitle={
+            attentionItems.length > 0
+              ? t("widget.needsYouSubtitle", {
+                  count: formatCount(attentionItems.length),
+                })
+              : undefined
+          }
+          signals={attentionItems}
+          emptyTitle={t("widget.needsYouEmptyTitle")}
+          emptyDetail={t("widget.needsYouEmptyDetail")}
+          columns="stack"
+        />
+      </Div>
+    ) : undefined;
+
   return (
     <DashboardLayout
       title={t("widget.operatingTitle")}
-      answer={
-        kpis && win
-          ? dashboard && kpis.netRevenueUsd.previous !== null
-            ? dashboardT("evidence.revenueCompared", {
-                current: formatMoney(
-                  kpis.netRevenueUsd.value,
-                  REPORT_CURRENCY,
-                  locale,
-                ),
-                prior: formatMoney(
-                  kpis.netRevenueUsd.previous,
-                  REPORT_CURRENCY,
-                  locale,
-                ),
-              })
-            : t("widget.answer", {
-                amount: formatMoney(
-                  kpis.netRevenueUsd.value,
-                  REPORT_CURRENCY,
-                  locale,
-                ),
-              })
-          : undefined
-      }
+      answer={answerSentence}
       scope={t("widget.currencyBasis")}
       scopeDetail={
-        win && win.to >= reportOpenedOn ? t("widget.todayInProgress") : ""
+        win && win.to >= reportOpenedOn ? t("widget.todayInProgress") : undefined
       }
+      pace={paceCard}
       backButton={
         isInteractive && <NavigateButtonWidget field={children.backButton} />
       }
       controls={
-        <>
-          <Div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-            {win && (
-              <Div className="min-w-0 space-y-1 text-xs text-muted-foreground">
-                {!dashboard && (
-                  <Div className="flex flex-wrap gap-x-2 gap-y-1 tabular-nums">
-                    <Span className="font-medium text-foreground">
-                      {formatRevenueWindow(win.from, win.to, locale)}
-                    </Span>
-                    {win.to >= reportOpenedOn && (
-                      <Span>{t("widget.todayInProgress")}</Span>
-                    )}
-                    {win.previousFrom && win.previousTo && (
-                      <Span>
-                        {t("analytics.chart.comparedTo", {
-                          period: formatRevenueWindow(
-                            win.previousFrom,
-                            win.previousTo,
-                            locale,
-                          ),
-                        })}
-                      </Span>
-                    )}
-                    <Span>{t(`analytics.chart.groupedBy.${win.bucket}`)}</Span>
-                  </Div>
-                )}
-                {compactFilters && !filtersOpen && filters.length > 0 && (
-                  <Div className="flex flex-wrap gap-x-3 gap-y-1 @3xl:hidden">
-                    {filters.map(({ key, label, value: filterValue }) => (
-                      <Span key={key} className="break-words">
-                        {label}: {filterValue}
-                      </Span>
-                    ))}
-                  </Div>
-                )}
-              </Div>
-            )}
-            {compactFilters && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 @3xl:hidden"
-                aria-controls={filtersId}
-                aria-expanded={filtersOpen}
-                onClick={() => setFiltersOpen(!filtersOpen)}
-              >
-                {t("widget.filterDisclosure")}
-                <ChevronDown
-                  className={cn("size-4", filtersOpen && "rotate-180")}
-                  aria-hidden="true"
-                />
-              </Button>
-            )}
-          </Div>
-          <Div
-            id={filtersId}
-            className={cn(
-              compactFilters && !filtersOpen && "hidden @3xl:block",
-            )}
-          >
-            <AnalyticsToolbar
-              rangeControls={
-                <ReportAnalyticsPeriod
-                  range={form.watch("range")}
-                  from={form.watch("from")}
-                  to={form.watch("to")}
-                  applied={win}
-                  onChange={({ range, from, to }) => {
-                    form.setValue("range", range, { shouldDirty: true });
-                    form.setValue("from", from, { shouldDirty: true });
-                    form.setValue("to", to, { shouldDirty: true });
-                    submit();
-                  }}
-                />
-              }
-              locale={locale}
-              isLoading={isLoading}
-              onRefresh={isInteractive ? submit : undefined}
-              value={{
-                range: form.watch("range"),
-                granularity: form.watch("granularity"),
-                from: form.watch("from"),
-                to: form.watch("to"),
-              }}
-              onChange={(patch) => {
-                if (patch.range !== undefined) {
-                  form.setValue("range", patch.range, { shouldDirty: true });
-                }
-                if (patch.granularity !== undefined) {
-                  form.setValue("granularity", patch.granularity, {
-                    shouldDirty: true,
-                  });
-                }
-                if (patch.from !== undefined) {
-                  form.setValue("from", patch.from, { shouldDirty: true });
-                }
-                if (patch.to !== undefined) {
-                  form.setValue("to", patch.to, { shouldDirty: true });
-                }
-                submit();
-              }}
-              filters={filters}
-              onClearFilters={clearFilters}
-            >
-              {isInteractive && (
-                <>
-                  <AnalyticsSegmented
-                    label={t("widget.filter.kind")}
-                    value={kind}
-                    onSelect={setKind}
-                    options={KINDS.map((option) => ({
-                      value: option,
-                      label: t(option),
-                    }))}
-                  />
-                  <AnalyticsSegmented
-                    label={t("widget.filter.provider")}
-                    value={provider ?? ALL}
-                    onSelect={(next) => setProvider(asProvider(next))}
-                    options={[
-                      { value: ALL, label: t("widget.extra.processorAll") },
-                      ...Object.values(PaymentProvider).map((option) => ({
-                        value: option,
-                        label: t(option),
-                      })),
-                    ]}
-                  />
-                  <AnalyticsSegmented
-                    label={t("widget.filter.currency")}
-                    value={currency ?? ALL}
-                    onSelect={(next) =>
-                      setCurrency(CurrenciesArr.find((code) => code === next))
-                    }
-                    options={[
-                      { value: ALL, label: t("widget.extra.currencyAll") },
-                      ...CurrenciesArr.map((code) => ({
-                        value: code,
-                        label: code,
-                      })),
-                    ]}
-                  />
+        <Div className="flex min-w-0 flex-col gap-2">
+          {win && (
+            <Div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
+              <Span className="font-medium text-foreground">
+                {formatRevenueWindow(win.from, win.to, locale)}
+              </Span>
+              {win.to >= reportOpenedOn && (
+                <Span>{t("widget.todayInProgress")}</Span>
+              )}
+              {win.previousFrom && win.previousTo && (
+                <Span>
+                  {t("analytics.chart.comparedTo", {
+                    period: formatRevenueWindow(
+                      win.previousFrom,
+                      win.previousTo,
+                      locale,
+                    ),
+                  })}
+                </Span>
+              )}
+              {(!dashboard || win.to >= reportOpenedOn) && (
+                <Span>{t("widget.currencyBasis")}</Span>
+              )}
+            </Div>
+          )}
+
+          {isInteractive && (
+            <Div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-2">
+              <Div className="flex min-w-0 flex-wrap items-center gap-1">
+                {(
+                  [
+                    {
+                      id: "7d" as const,
+                      label: t("widget.preset7dComplete"),
+                      onClick: () =>
+                        applyCustomBounds(preset7d.from, preset7d.to),
+                    },
+                    {
+                      id: "30d" as const,
+                      label: t("widget.preset30dComplete"),
+                      onClick: () =>
+                        applyCustomBounds(preset30d.from, preset30d.to),
+                    },
+                    {
+                      id: "thisMonth" as const,
+                      label: t("widget.presetThisMonth"),
+                      onClick: () =>
+                        applyCustomBounds(
+                          thisMonthBounds.from,
+                          thisMonthBounds.to,
+                        ),
+                    },
+                    {
+                      id: "90d" as const,
+                      label: t("widget.preset90d"),
+                      onClick: () =>
+                        applyCustomBounds(preset90d.from, preset90d.to),
+                    },
+                  ] as const
+                ).map((preset) => (
                   <Button
+                    key={preset.id}
                     type="button"
                     size="sm"
+                    variant={activePreset === preset.id ? "secondary" : "ghost"}
+                    disabled={isLoading}
+                    onClick={preset.onClick}
+                    className="h-8 px-2.5 text-xs"
+                  >
+                    {preset.label}
+                  </Button>
+                ))}
+              </Div>
+
+              <Div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant={
+                    filtersOpen || filters.length > 0 ? "secondary" : "outline"
+                  }
+                  size="sm"
+                  className="h-8 gap-1 text-xs"
+                  aria-controls={filtersId}
+                  aria-expanded={filtersOpen}
+                  onClick={() => setFiltersOpen((open) => !open)}
+                >
+                  {t("widget.filterDisclosure")}
+                  <ChevronDown
+                    className={cn("size-3.5", filtersOpen && "rotate-180")}
+                    aria-hidden="true"
+                  />
+                </Button>
+                <Button
+                  type="button"
+                  variant={includeInternal ? "secondary" : "ghost"}
+                  size="sm"
+                  aria-pressed={includeInternal}
+                  disabled={isLoading}
+                  onClick={() => setInternal(!includeInternal)}
+                  className="hidden h-8 px-2.5 text-xs md:inline-flex"
+                >
+                  {t("widget.includeInternal")}
+                </Button>
+                {csvExport && (
+                  <DocumentTextExportButton
                     variant="outline"
-                    onClick={showToday}
-                    disabled={isLoading}
-                  >
-                    {t("widget.today")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    aria-pressed={includeInternal}
-                    disabled={isLoading}
-                    onClick={() => setInternal(!includeInternal)}
-                    className={
-                      includeInternal
-                        ? "h-auto whitespace-nowrap rounded-md border bg-background px-2.5 py-1 text-xs font-medium text-foreground shadow-sm"
-                        : "h-auto whitespace-nowrap rounded-md border border-dashed px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                    }
-                  >
-                    {t("widget.includeInternal")}
-                  </Button>
-                </>
+                    filename={csvExport.filename}
+                    content={csvExport.content}
+                    mimeType="text/csv;charset=utf-8"
+                    downloadLabel={t("widget.exportCsv")}
+                    copyLabel={t("widget.copyCsv")}
+                    copiedLabel={t("widget.copiedCsv")}
+                    copyErrorLabel={t("widget.copyFailed")}
+                  />
+                )}
+              </Div>
+            </Div>
+          )}
+
+          {filters.length > 0 && (
+            <Div className="flex flex-wrap items-center gap-1.5 text-xs">
+              {filters.map(({ key, label, value: filterValue, onRemove }) => (
+                <Button
+                  key={key}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 gap-1 rounded-full px-2.5 text-xs"
+                  onClick={onRemove}
+                >
+                  <Span>{`${label}: ${filterValue}`}</Span>
+                  <X className="size-3" aria-hidden="true" />
+                </Button>
+              ))}
+              {isInteractive && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-xs text-muted-foreground"
+                  onClick={clearFilters}
+                >
+                  {t("widget.resetFilters")}
+                </Button>
               )}
-            </AnalyticsToolbar>
-          </Div>
-        </>
+            </Div>
+          )}
+
+          {isInteractive && filtersOpen && (
+            <Div
+              id={filtersId}
+              className="flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-3"
+            >
+              <Div className="flex flex-wrap items-center gap-3">
+                <AnalyticsSegmented
+                  label={t("widget.filter.kind")}
+                  value={kind}
+                  onSelect={setKind}
+                  options={KINDS.map((option) => ({
+                    value: option,
+                    label: t(option),
+                  }))}
+                />
+                <AnalyticsSegmented
+                  label={t("widget.filter.provider")}
+                  value={provider ?? ALL}
+                  onSelect={(next) => setProvider(asProvider(next))}
+                  options={[
+                    { value: ALL, label: t("widget.extra.processorAll") },
+                    ...Object.values(PaymentProvider).map((option) => ({
+                      value: option,
+                      label: t(option),
+                    })),
+                  ]}
+                />
+                <AnalyticsSegmented
+                  label={t("widget.filter.currency")}
+                  value={currency ?? ALL}
+                  onSelect={(next) =>
+                    setCurrency(CurrenciesArr.find((code) => code === next))
+                  }
+                  options={[
+                    { value: ALL, label: t("widget.extra.currencyAll") },
+                    ...CurrenciesArr.map((code) => ({
+                      value: code,
+                      label: code,
+                    })),
+                  ]}
+                />
+                <AnalyticsSegmented
+                  label={t("widget.filter.plan")}
+                  value={plan ?? ALL}
+                  onSelect={(next) => setPlan(asPlan(next))}
+                  options={[
+                    { value: ALL, label: t("widget.planAll") },
+                    ...Object.values(SubscriptionPlan).map((option) => ({
+                      value: option,
+                      label: t(option),
+                    })),
+                  ]}
+                />
+              </Div>
+
+              <Div className="flex flex-wrap items-center gap-3 border-t pt-2.5">
+                <Div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <Span className="text-muted-foreground">
+                    {t("widget.customDates")}
+                  </Span>
+                  <Input
+                    type="date"
+                    aria-label={t("analytics.from.label")}
+                    value={activeFrom ?? ""}
+                    onChange={(event) => {
+                      const nextFrom = event.target.value;
+                      if (nextFrom && activeTo) {
+                        applyCustomBounds(nextFrom, activeTo);
+                      }
+                    }}
+                    className="h-8 w-36 text-xs"
+                  />
+                  <Input
+                    type="date"
+                    aria-label={t("analytics.to.label")}
+                    value={activeTo ?? ""}
+                    onChange={(event) => {
+                      const nextTo = event.target.value;
+                      if (activeFrom && nextTo) {
+                        applyCustomBounds(activeFrom, nextTo);
+                      }
+                    }}
+                    className="h-8 w-36 text-xs"
+                  />
+                </Div>
+                <AnalyticsSegmented
+                  label={t("analytics.granularity.label")}
+                  value={form.watch("granularity") ?? AnalyticsGranularity.AUTO}
+                  onSelect={(next) => setGranularity(next)}
+                  options={[
+                    {
+                      value: AnalyticsGranularity.AUTO,
+                      label: t("analytics.granularity.auto"),
+                    },
+                    {
+                      value: AnalyticsGranularity.DAY,
+                      label: t("analytics.granularity.day"),
+                    },
+                    {
+                      value: AnalyticsGranularity.WEEK,
+                      label: t("analytics.granularity.week"),
+                    },
+                    {
+                      value: AnalyticsGranularity.MONTH,
+                      label: t("analytics.granularity.month"),
+                    },
+                  ]}
+                />
+                <Button
+                  type="button"
+                  variant={includeInternal ? "secondary" : "outline"}
+                  size="sm"
+                  aria-pressed={includeInternal}
+                  disabled={isLoading}
+                  onClick={() => setInternal(!includeInternal)}
+                  className="h-8 px-2.5 text-xs md:hidden"
+                >
+                  {t("widget.includeInternal")}
+                </Button>
+              </Div>
+            </Div>
+          )}
+        </Div>
       }
       measures={
         kpis &&
@@ -895,6 +1502,7 @@ export function RevenueReportWidget({
         value && (
           <KpiGrid columns={4}>
             <KpiTile
+              wrapLabel
               label={t("widget.kpi.grossRevenueUsd")}
               value={kpis.grossRevenueUsd.value}
               previous={kpis.grossRevenueUsd.previous}
@@ -927,6 +1535,7 @@ export function RevenueReportWidget({
               }
             />
             <KpiTile
+              wrapLabel
               label={t("widget.kpi.refundsUsd")}
               value={kpis.refundsUsd.value}
               previous={kpis.refundsUsd.previous}
@@ -943,6 +1552,7 @@ export function RevenueReportWidget({
               locale={locale}
             />
             <KpiTile
+              wrapLabel
               label={t("widget.kpi.netRevenueUsd")}
               value={kpis.netRevenueUsd.value}
               previous={kpis.netRevenueUsd.previous}
@@ -957,9 +1567,16 @@ export function RevenueReportWidget({
               locale={locale}
             />
             <KpiTile
+              wrapLabel
               label={t("widget.kpi.mrrUsd")}
               value={kpis.mrrUsd.value}
               previous={kpis.mrrUsd.previous}
+              onClick={
+                isInteractive && !isLoading
+                  ? () =>
+                      openSubscriptions(SubscriptionStatusAdminFilter.ACTIVE)
+                  : undefined
+              }
               format="currency"
               currency={REPORT_CURRENCY}
               hint={subHint(t("widget.extra.mrrHint"))}
@@ -970,6 +1587,7 @@ export function RevenueReportWidget({
           </KpiGrid>
         )
       }
+      why={whyAndAttention}
     >
       {kpis && win && value && (
         <>
@@ -1022,15 +1640,31 @@ export function RevenueReportWidget({
               title={t("widget.empty")}
               message={t("widget.emptyHint")}
             >
-              {isInteractive && filters.length > 0 && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={clearFilters}
-                >
-                  {t("analytics.chart.clearFilters")}
-                </Button>
+              {isInteractive && (
+                <Div className="flex flex-wrap gap-2">
+                  {activePreset !== "90d" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        applyCustomBounds(preset90d.from, preset90d.to)
+                      }
+                    >
+                      {t("widget.widenTo90Days")}
+                    </Button>
+                  )}
+                  {filters.length > 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={clearFilters}
+                    >
+                      {t("widget.resetFilters")}
+                    </Button>
+                  )}
+                </Div>
               )}
             </ResultBanner>
           )}

@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   widget: {
     answer: "In diesem Zeitraum gingen netto {{amount}} ein.",
     loadingReport: "Umsatzbericht wird geladen…",
-    operatingTitle: "Zahlungseingänge",
+    operatingTitle: "Wie viel wurde eingenommen?",
     currencyBasis:
       "Beträge in ungefährer USD-Umrechnung. Datumsangaben in UTC.",
     today: "Heute",
@@ -224,6 +224,76 @@ export const translations: typeof enTranslations = {
     },
     empty: "Keine Zahlungseingänge oder Erstattungen im Zeitraum",
     includeInternal: "Admins einbeziehen",
+    answerZeroBoth:
+      "Keine Zahlungen in diesem Zeitraum eingegangen (Vorzeitraum ebenfalls {{prior}}).",
+    answerZeroNoPrior: "Keine Zahlungen in diesem Zeitraum eingegangen.",
+    answerZeroFromPrior:
+      "Keine Zahlungen in diesem Zeitraum eingegangen, gegenüber {{prior}} im Vorzeitraum.",
+    answerFromZero:
+      "{{current}} netto in diesem Zeitraum eingenommen (zuvor {{prior}}).",
+    answerUp:
+      "{{current}} netto eingenommen, {{change}} mehr als {{prior}} im Vorzeitraum.",
+    answerDown:
+      "{{current}} netto eingenommen, {{change}} weniger als {{prior}} im Vorzeitraum.",
+    answerSteady:
+      "{{current}} netto eingenommen, unverändert gegenüber {{prior}} im Vorzeitraum.",
+    preset7dComplete: "7 Tage voll",
+    preset30dComplete: "30 Tage voll",
+    presetThisMonth: "Dieser Monat",
+    preset90d: "90 Tage",
+    exportCsv: "CSV exportieren",
+    copyCsv: "CSV kopieren",
+    copiedCsv: "CSV kopiert",
+    copyFailed: "CSV konnte nicht kopiert werden",
+    widenTo90Days: "Auf 90 Tage erweitern",
+    resetFilters: "Filter zurücksetzen",
+    todayPaceLabel: "Heute bisher ({{day}} bis {{time}} UTC)",
+    todayPaceHeadline: "{{net}} netto aus {{count}} Zahlungen",
+    todayPaceDetail: "Brutto {{gross}}, Erstattungen {{refunds}}",
+    todayPaceOpen: "Heute ansehen",
+    whyMrrTitle: "Warum sich der MRR bewegt hat",
+    whyMrrSubtitle:
+      "Wiederkehrender Umsatz von Periodenbeginn bis Ende sowie Kündigungsgründe",
+    mrrOpening: "Anfangs-MRR",
+    mrrNew: "Neue Abos ({{count}})",
+    mrrExpansion: "Erweiterung ({{count}})",
+    mrrContraction: "Herabstufung ({{count}})",
+    mrrChurned: "Kündigungen ({{count}})",
+    mrrClosing: "End-MRR",
+    mrrNoMovement: "Keine MRR-Bewegung bei Abos in diesem Zeitraum.",
+    cancellationsTitle: "Warum gekündigt wurde",
+    cancellationsEmpty: "Keine Abo-Kündigungen in diesem Zeitraum.",
+    cancellationCount: "{{count}} gekündigt",
+    cancellationUnspecified: "Kein Grund angegeben",
+    needsYouTitle: "Hier braucht es Sie",
+    needsYouSubtitle: "{{count}} Punkte zu prüfen",
+    needsYouEmptyTitle: "In diesem Zeitraum ist nichts offen",
+    needsYouEmptyDetail:
+      "Geprüft wurden Rückbuchungen, fehlgeschlagene Verlängerungen und Kulanzfristen, Erstattungen ab 5% sowie Kündigungen.",
+    attentionDisputesTitle: "{{count}} offene Rückbuchungen",
+    attentionDisputesDetail:
+      "Im Zeitraum geöffnete Rückbuchungen brauchen Belege.",
+    attentionDisputesRule: "Regel: Jede Rückbuchung im Zeitraum",
+    attentionDisputesAction: "Zahlungen öffnen",
+    attentionFailedTitle: "{{failed}} fehlgeschlagene Zahlungen",
+    attentionFailedWithGraceTitle:
+      "{{failed}} fehlgeschlagene Zahlungen, {{grace}} in Kulanzfrist",
+    attentionFailedDetail:
+      "Fehlgeschlagene Abbuchungen oder Verlängerungen in der Kulanzfrist gefährden den Zugang.",
+    attentionFailedRule:
+      "Regel: Fehlgeschlagene Zahlungen oder aktive Kulanzfristen",
+    attentionFailedAction: "Fehlgeschlagene prüfen",
+    attentionRefundsTitle: "Erstattungen bei {{amount}}",
+    attentionRefundsDetail:
+      "Erstattungsquote liegt bei {{rate}} der Bruttoeinnahmen im Zeitraum.",
+    attentionRefundsRule: "Regel: Erstattungsquote ab 5% der Bruttoeinnahmen",
+    attentionRefundsAction: "Erstattungen ansehen",
+    attentionChurnTitle: "{{count}} Abos beendet",
+    attentionChurnDetail: "Beendete Abos und Kündigungsgründe prüfen.",
+    attentionChurnRule: "Regel: Im Zeitraum beendete Abos",
+    attentionChurnAction: "Gekündigte ansehen",
+    planAll: "Alle Tarife",
+    customDates: "Eigener Zeitraum",
   },
   enums: {
     kind: {
