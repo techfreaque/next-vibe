@@ -2,6 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "CRM",
+  tags: {
+    crm: "CRM",
+    pipeline: "Pipeline",
+    opportunity: "Opportunità",
+    activity: "Attività",
+    stage: "Fase",
+    report: "Report",
+  },
   enums: {
     opportunityStatus: {
       open: "Aperta",
@@ -12,14 +20,603 @@ export const translations: typeof enTranslations = {
       call: "Telefonata",
       email: "Email",
       meeting: "Incontro",
-      todo: "Attività",
+      todo: "Da fare",
+    },
+    activityDue: {
+      overdue: "Scaduta",
+      today: "In scadenza oggi",
+      week: "In scadenza questa settimana",
     },
   },
   stages: {
     new: "Nuova",
     qualified: "Qualificata",
-    proposal: "Offerta inviata",
+    proposal: "Preventivo inviato",
     negotiation: "Trattativa",
     won: "Vinta",
+  },
+  errors: {
+    validation: {
+      title: "Controlli i dati inseriti",
+      description: "Alcuni valori mancano o sono fuori dai limiti.",
+    },
+    unauthorized: {
+      title: "Accesso richiesto",
+      description: "Acceda per lavorare sulla pipeline.",
+    },
+    forbidden: {
+      title: "Accesso negato",
+      description:
+        "Il Suo ruolo in questa azienda non consente questa operazione.",
+    },
+    notFound: {
+      title: "Opportunità non trovata",
+      description: "L'opportunità non esiste o appartiene a un'altra azienda.",
+    },
+    conflict: {
+      title: "Al momento non è possibile",
+      description:
+        "Il record è stato modificato nel frattempo. Lo ricarichi e riprovi.",
+    },
+    server: {
+      title: "Errore del server",
+      description: "Non è stato possibile salvare la modifica. Riprovi.",
+    },
+    unknown: {
+      title: "Errore imprevisto",
+      description: "Qualcosa non ha funzionato. Riprovi.",
+    },
+    network: {
+      title: "Nessuna connessione",
+      description: "Controlli la connessione e riprovi.",
+    },
+    unsavedChanges: {
+      title: "Modifiche non salvate",
+      description: "Prima salvi o scarti le modifiche.",
+    },
+    noCompany: "Prima crei un'azienda o ne entri a far parte.",
+    stageNotFound: "La fase non esiste o appartiene a un'altra azienda.",
+    activityNotFound: "L'attività non esiste o appartiene a un'altra azienda.",
+    stageInUse:
+      "In questa fase ci sono ancora opportunità aperte. Prima le sposti in un'altra fase.",
+    lastStage: "La pipeline deve avere almeno una fase attiva.",
+    reorderMismatch: "Indichi ogni fase attiva una sola volta.",
+    stageNameRequired: "Dia un nome alla fase.",
+    invalidReference:
+      "Fase, commerciale o contatto non appartengono a questa azienda.",
+    lostReasonRequired: "Indichi perché l'opportunità è stata persa.",
+    notOpen: "Un'opportunità chiusa non può cambiare fase. Prima la riapra.",
+    alreadyOpen: "L'opportunità è già aperta.",
+    alreadyWon: "L'opportunità è già vinta.",
+    alreadyLost: "L'opportunità è già segnata come persa.",
+    quoteExists: "Questa opportunità ha già un preventivo.",
+    quoteNeedsCustomer:
+      "Il preventivo richiede un cliente. Prima inserisca un'azienda, un referente o un'email.",
+    alreadyDone: "Questa attività è già completata.",
+    invalidPeriod:
+      "La data di inizio deve essere uguale o precedente alla data di fine.",
+  },
+  fields: {
+    companyId: {
+      label: "Azienda",
+      description: "L'azienda di cui gestisce la pipeline.",
+      placeholder: "Scelga un'azienda",
+    },
+    search: {
+      label: "Cerca",
+      description: "Titolo, cliente, referente o email.",
+      placeholder: "Cerchi un'opportunità",
+    },
+    stageId: {
+      label: "Fase",
+      description: "Fase della pipeline.",
+      placeholder: "Scelga una fase",
+    },
+    status: {
+      label: "Stato",
+      description: "Aperta, vinta o persa.",
+      placeholder: "Qualsiasi stato",
+    },
+    mine: {
+      label: "Solo le mie",
+      description: "Solo ciò che è assegnato a Lei.",
+    },
+    ownerUserId: {
+      label: "Commerciale",
+      description:
+        "Chi segue questa opportunità. Deve essere un membro dell'azienda.",
+      placeholder: "Scelga un commerciale",
+    },
+    page: {
+      label: "Pagina",
+      description: "Numero di pagina.",
+    },
+    pageSize: {
+      label: "Per pagina",
+      description: "Righe per pagina.",
+    },
+    opportunityId: {
+      label: "Opportunità",
+      description: "L'opportunità in questione.",
+      placeholder: "Scelga un'opportunità",
+    },
+    title: {
+      label: "Opportunità",
+      description: 'Cosa vuole vendere, ad es. "20 sedie da ufficio".',
+      placeholder: "20 sedie da ufficio per Rossi S.r.l.",
+    },
+    partnerId: {
+      label: "Cliente",
+      description:
+        "Contatto esistente. Lasci vuoto per un nuovo potenziale cliente.",
+      placeholder: "Scelga un contatto",
+    },
+    contactName: {
+      label: "Referente",
+      description: "La persona con cui parla.",
+      placeholder: "Giulia Bianchi",
+    },
+    companyName: {
+      label: "Azienda cliente",
+      description: "Ragione sociale del potenziale cliente.",
+      placeholder: "Rossi S.r.l.",
+    },
+    email: {
+      label: "Email",
+      description: "Email del referente.",
+      placeholder: "giulia@example.com",
+    },
+    phone: {
+      label: "Telefono",
+      description: "Numero di telefono del referente.",
+      placeholder: "+39 02 1234567",
+    },
+    expectedRevenue: {
+      label: "Ricavo previsto",
+      description: "Importo netto che prevede di fatturare.",
+      placeholder: "4800",
+    },
+    currency: {
+      label: "Valuta",
+      description: "Valuta del ricavo previsto.",
+      placeholder: "EUR",
+    },
+    probability: {
+      label: "Probabilità (%)",
+      description:
+        "Probabilità di chiudere, da 0 a 100. Se vuota vale quella della fase.",
+      placeholder: "25",
+    },
+    expectedCloseDate: {
+      label: "Chiusura prevista",
+      description: "Quando prevede la decisione.",
+      placeholder: "2026-12-31",
+    },
+    source: {
+      label: "Provenienza",
+      description: "Da dove arriva il contatto, ad es. fiera o sito web.",
+      placeholder: "Sito web",
+    },
+    tags: {
+      label: "Tag",
+      description: "Etichette brevi per ordinare e ritrovare le opportunità.",
+      placeholder: "Aggiunga un tag",
+    },
+    description: {
+      label: "Note",
+      description: "Note interne sulla trattativa.",
+      placeholder: "Consegna necessaria entro marzo.",
+    },
+    lostReason: {
+      label: "Motivo della perdita",
+      description: "Perché il cliente ha detto no.",
+      placeholder: "Prezzo troppo alto",
+    },
+    name: {
+      label: "Nome della fase",
+      description: "Appare come colonna nella pipeline.",
+      placeholder: "Demo fissata",
+    },
+    stageProbability: {
+      label: "Probabilità (%)",
+      description:
+        "Probabilità assegnata alle opportunità che entrano in questa fase.",
+      placeholder: "40",
+    },
+    isWonStage: {
+      label: "Fase di vittoria",
+      description: "Un'opportunità spostata qui risulta vinta.",
+    },
+    isFolded: {
+      label: "Compressa",
+      description: "Mostra la colonna compressa nel kanban.",
+    },
+    stageIds: {
+      label: "Ordine delle fasi",
+      description: "Gli ID di tutte le fasi attive nel nuovo ordine.",
+    },
+    activityId: {
+      label: "Attività",
+      description: "L'attività in questione.",
+      placeholder: "Scelga un'attività",
+    },
+    kind: {
+      label: "Tipo",
+      description: "Telefonata, email, incontro o cosa da fare.",
+      placeholder: "Scelga un tipo",
+    },
+    summary: {
+      label: "Oggetto",
+      description: "Cosa bisogna fare.",
+      placeholder: "Chiamare per il preventivo",
+    },
+    note: {
+      label: "Nota",
+      description: "Dettagli per chi se ne occupa.",
+      placeholder: "Chiedere la data di consegna.",
+    },
+    dueDate: {
+      label: "Scadenza",
+      description: "Entro quando va fatto.",
+      placeholder: "2026-12-10",
+    },
+    assignedUserId: {
+      label: "Assegnata a",
+      description: "Il membro dell'azienda che se ne occupa. Se vuoto, Lei.",
+      placeholder: "Scelga un membro",
+    },
+    due: {
+      label: "Scadenza",
+      description: "Scadute, in scadenza oggi o questa settimana.",
+      placeholder: "Qualsiasi data",
+    },
+    includeDone: {
+      label: "Includi completate",
+      description: "Mostra anche le attività completate.",
+    },
+    from: {
+      label: "Dal",
+      description: "Primo giorno del periodo per le trattative vinte e perse.",
+      placeholder: "2026-01-01",
+    },
+    to: {
+      label: "Al",
+      description: "Ultimo giorno del periodo per le trattative vinte e perse.",
+      placeholder: "2026-12-31",
+    },
+  },
+  response: {
+    id: "ID",
+    canWrite: "Modificabile",
+    total: "Totale",
+    title: "Opportunità",
+    customer: "Cliente",
+    stageName: "Fase",
+    status: "Stato",
+    expectedRevenue: "Ricavo previsto",
+    weightedRevenue: "Ricavo ponderato",
+    currency: "Valuta",
+    probability: "Probabilità (%)",
+    expectedCloseDate: "Chiusura prevista",
+    ownerName: "Commerciale",
+    nextActivityDate: "Prossima attività",
+    nextActivityOverdue: "Scaduta",
+    estimateId: "Preventivo",
+    revenueTotals: "Ricavo previsto",
+    weightedTotals: "Ricavo ponderato",
+    stageCounts: "Opportunità per fase",
+    stages: "Fasi",
+    stage: "Fase",
+    name: "Nome",
+    sequence: "Ordine",
+    isWonStage: "Fase di vittoria",
+    isFolded: "Compressa",
+    openCount: "Opportunità aperte",
+    opportunity: "Opportunità",
+    activity: "Attività",
+    activities: "Attività",
+    kind: "Tipo",
+    summary: "Oggetto",
+    note: "Nota",
+    dueDate: "Scadenza",
+    assignedName: "Assegnata a",
+    doneAt: "Completata il",
+    opportunityTitle: "Opportunità",
+    contactName: "Referente",
+    companyName: "Azienda cliente",
+    email: "Email",
+    phone: "Telefono",
+    source: "Provenienza",
+    tags: "Tag",
+    description: "Note",
+    lostReason: "Motivo della perdita",
+    wonAt: "Vinta il",
+    lostAt: "Persa il",
+    createdAt: "Creata il",
+    estimateNumber: "Numero preventivo",
+    estimateStatus: "Stato del preventivo",
+    estimateTotal: "Totale preventivo",
+    partnerCreated: "Contatto creato",
+    count: "Numero",
+    wonCount: "Vinte",
+    lostCount: "Perse",
+    winRate: "Tasso di conversione (%)",
+    avgDaysToWin: "Giorni medi alla chiusura",
+    wonRevenue: "Ricavo acquisito",
+    byStage: "Pipeline aperta per fase",
+    byOwner: "Per commerciale",
+    periodFrom: "Dal",
+    periodTo: "Al",
+  },
+  stageList: {
+    title: "Fasi della pipeline",
+    titleShort: "Fasi",
+    description:
+      "Le colonne della pipeline con il loro ordine e la probabilità di chiusura.",
+    success: {
+      title: "Fasi caricate",
+      description: "Le fasi della pipeline sono aggiornate.",
+    },
+    widget: {
+      empty: "Ancora nessuna fase.",
+      add: "Aggiungi fase",
+      reorder: "Cambia ordine",
+      edit: "Modifica",
+      archive: "Archivia",
+      wonBadge: "Fase di vittoria",
+      foldedBadge: "Compressa",
+      openCount: "{{count}} aperte",
+      moveUp: "Sposta su",
+      moveDown: "Sposta giù",
+    },
+  },
+  stageCreate: {
+    title: "Aggiungi fase",
+    titleShort: "Aggiungi fase",
+    description: "Aggiunga una colonna alla pipeline.",
+    success: {
+      title: "Fase aggiunta",
+      description: "La fase ora compare nella pipeline.",
+    },
+  },
+  stageUpdate: {
+    title: "Modifica fase",
+    titleShort: "Modifica fase",
+    description: "Rinomini una fase o ne cambi la probabilità.",
+    success: {
+      title: "Fase salvata",
+      description: "Le modifiche sono state salvate.",
+    },
+  },
+  stageReorder: {
+    title: "Riordina le fasi",
+    titleShort: "Riordina",
+    description: "Stabilisca l'ordine delle colonne della pipeline.",
+    success: {
+      title: "Ordine salvato",
+      description: "La pipeline mostra le fasi nel nuovo ordine.",
+    },
+  },
+  stageArchive: {
+    title: "Archivia fase",
+    titleShort: "Archivia",
+    description:
+      "Tolga una fase dalla pipeline. È possibile solo se non contiene opportunità aperte.",
+    success: {
+      title: "Fase archiviata",
+      description: "La fase non compare più nella pipeline.",
+    },
+    widget: {
+      consequence:
+        "La colonna sparisce dalla pipeline. Le opportunità vinte e perse conservano il loro storico.",
+    },
+  },
+  opportunityCreate: {
+    title: "Nuova opportunità",
+    titleShort: "Nuova",
+    description: "Aggiunga una trattativa alla pipeline.",
+    success: {
+      title: "Opportunità creata",
+      description: "Ora compare nella pipeline.",
+    },
+    widget: {
+      sectionDeal: "Trattativa",
+      sectionCustomer: "Cliente",
+    },
+  },
+  opportunityList: {
+    title: "Pipeline",
+    titleShort: "Pipeline",
+    description:
+      "Le trattative aperte per fase, con ricavo previsto, ricavo ponderato e prossima attività.",
+    success: {
+      title: "Pipeline caricata",
+      description: "La pipeline è aggiornata.",
+    },
+    widget: {
+      presetMine: "La mia pipeline",
+      presetWon: "Vinte",
+      presetLost: "Perse",
+      empty: "Ancora nessuna opportunità.",
+      emptyHint: "Aggiunga la prima trattativa per avviare la pipeline.",
+      noCompany: "Crei un'azienda o ne entri a far parte per usare il CRM.",
+      expected: "Previsto",
+      weighted: "Ponderato",
+      noActivity: "Nessuna attività pianificata",
+      kanban: "Kanban",
+      list: "Elenco",
+    },
+  },
+  opportunityGet: {
+    title: "Opportunità",
+    titleShort: "Opportunità",
+    description:
+      "Una trattativa con fase, cliente, ricavo, attività e preventivo.",
+    success: {
+      title: "Opportunità caricata",
+      description: "L'opportunità è aggiornata.",
+    },
+    widget: {
+      select: "Apri",
+      edit: "Modifica",
+      markWon: "Segna come vinta",
+      markLost: "Segna come persa",
+      reopen: "Riapri",
+      createQuote: "Nuovo preventivo",
+      openQuote: "Apri preventivo",
+      scheduleActivity: "Pianifica attività",
+      markDone: "Fatto",
+      deal: "Trattativa",
+      customer: "Cliente",
+      quote: "Preventivo",
+      activities: "Attività",
+      noActivities: "Niente in programma. Pianifichi il prossimo passo.",
+      noValue: "Non indicato",
+      overdue: "Scaduta",
+      moveFailed: "Non è stato possibile cambiare fase.",
+    },
+  },
+  opportunityUpdate: {
+    title: "Modifica opportunità",
+    titleShort: "Modifica",
+    description: "Modifichi la trattativa, il cliente o il ricavo.",
+    success: {
+      title: "Opportunità salvata",
+      description: "Le modifiche sono state salvate.",
+    },
+  },
+  opportunityMove: {
+    title: "Sposta in un'altra fase",
+    titleShort: "Sposta",
+    description:
+      "Sposti un'opportunità in un'altra fase. Vale la probabilità della fase, a meno che non ne imposti una Sua.",
+    success: {
+      title: "Fase cambiata",
+      description: "L'opportunità è passata alla nuova fase.",
+    },
+  },
+  opportunityWon: {
+    title: "Segna come vinta",
+    titleShort: "Vinta",
+    description: "Chiuda la trattativa come vinta.",
+    success: {
+      title: "Trattativa vinta",
+      description: "L'opportunità risulta vinta.",
+    },
+    widget: {
+      consequence:
+        "L'opportunità passa alla fase di vittoria con probabilità del 100 %.",
+    },
+  },
+  opportunityLost: {
+    title: "Segna come persa",
+    titleShort: "Persa",
+    description: "Chiuda la trattativa come persa e indichi il motivo.",
+    success: {
+      title: "Segnata come persa",
+      description: "L'opportunità è chiusa come persa.",
+    },
+    widget: {
+      consequence:
+        "L'opportunità esce dalla pipeline aperta. Potrà riaprirla in seguito.",
+    },
+  },
+  opportunityReopen: {
+    title: "Riapri",
+    titleShort: "Riapri",
+    description: "Riporti un'opportunità vinta o persa nella pipeline aperta.",
+    success: {
+      title: "Riaperta",
+      description: "L'opportunità è di nuovo aperta.",
+    },
+    widget: {
+      consequence:
+        "L'opportunità torna aperta nella sua fase. Se era vinta, torna all'ultima fase prima della vittoria.",
+    },
+  },
+  opportunityQuote: {
+    title: "Nuovo preventivo",
+    titleShort: "Preventivo",
+    description:
+      "Crei una bozza di preventivo per questa opportunità. Se manca un contatto collegato, viene creato dai dati del cliente.",
+    success: {
+      title: "Preventivo creato",
+      description: "Una bozza di preventivo è collegata all'opportunità.",
+    },
+    widget: {
+      consequence:
+        "Crea una bozza di preventivo per il cliente. Aggiunga le righe e lo invii dal preventivo.",
+    },
+  },
+  activityCreate: {
+    title: "Pianifica attività",
+    titleShort: "Pianifica",
+    description: "Programmi il prossimo passo su un'opportunità.",
+    success: {
+      title: "Attività pianificata",
+      description: "Compare sull'opportunità e tra le Sue attività.",
+    },
+  },
+  activityList: {
+    title: "Attività",
+    titleShort: "Attività",
+    description:
+      "Telefonate, email, incontri e cose da fare in tutta la pipeline.",
+    success: {
+      title: "Attività caricate",
+      description: "Le Sue attività sono aggiornate.",
+    },
+    widget: {
+      presetOverdue: "Le mie scadute",
+      presetToday: "Oggi",
+      presetWeek: "Questa settimana",
+      empty: "Nessuna attività corrisponde.",
+      markDone: "Fatto",
+    },
+  },
+  activityDone: {
+    title: "Segna attività come fatta",
+    titleShort: "Fatto",
+    description: "Registri che l'attività è stata svolta.",
+    success: {
+      title: "Attività completata",
+      description: "Passa allo storico dell'opportunità.",
+    },
+  },
+  activityUpdate: {
+    title: "Modifica attività",
+    titleShort: "Modifica",
+    description: "Cambi tipo, oggetto, scadenza o assegnatario.",
+    success: {
+      title: "Attività salvata",
+      description: "Le modifiche sono state salvate.",
+    },
+  },
+  pipelineReport: {
+    title: "Analisi della pipeline",
+    titleShort: "Analisi",
+    description:
+      "Pipeline aperta per fase, trattative vinte e perse nel periodo, tasso di conversione e giorni alla chiusura, per commerciale.",
+    success: {
+      title: "Analisi caricata",
+      description: "I dati sono calcolati dalle Sue opportunità.",
+    },
+    widget: {
+      openPipeline: "Pipeline aperta",
+      closed: "Chiuse nel periodo",
+      noOwner: "Non assegnata",
+      empty: "Ancora nessuna opportunità.",
+      days: "{{days}} giorni",
+    },
+  },
+  widget: {
+    back: "Indietro",
+    cancel: "Annulla",
+    save: "Salva",
+    create: "Crea",
+    confirm: "Conferma",
+    openOpportunity: "Apri opportunità",
+    openPipeline: "Apri pipeline",
+    noValue: "Non indicato",
   },
 };

@@ -28,6 +28,17 @@ export const {
   TODO: "enums.activityKind.todo",
 });
 
+/** Due-date filter for the activity list (not stored). */
+export const {
+  enum: CrmActivityDue,
+  options: CrmActivityDueOptions,
+  Value: CrmActivityDueValue,
+} = createEnumOptions(scopedTranslation, {
+  OVERDUE: "enums.activityDue.overdue",
+  TODAY: "enums.activityDue.today",
+  WEEK: "enums.activityDue.week",
+});
+
 // DB enum arrays for Drizzle (stored values are the enum translation keys)
 export const OpportunityStatusDB = [
   OpportunityStatus.OPEN,
@@ -39,4 +50,9 @@ export const CrmActivityKindDB = [
   CrmActivityKind.EMAIL,
   CrmActivityKind.MEETING,
   CrmActivityKind.TODO,
+] as const;
+export const CrmActivityDueDB = [
+  CrmActivityDue.OVERDUE,
+  CrmActivityDue.TODAY,
+  CrmActivityDue.WEEK,
 ] as const;

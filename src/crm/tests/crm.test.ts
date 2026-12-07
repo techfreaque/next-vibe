@@ -1,0 +1,585 @@
+/**
+ * CRM pipeline rules on a real database: default stages, stage probability
+ * on move, won via the won stage, lost needs a reason, reopen, activities,
+ * the analysis matching the opportunity rows, cross-company and read-only
+ * access.
+ */
+
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { count, eq } from "drizzle-orm";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
+
+import { CompanyMemberRole } from "@/companies/enum";
+
+import activityDone from "../activity/[activityId]/done/definition";
+import activityCreate from "../activity/create/definition";
+import activityList from "../activity/list/definition";
+import { crmStages } from "../db";
+import {
+  CrmActivityDue,
+  CrmActivityKind,
+  OpportunityStatus,
+} from "../enum";
+import opportunityGet from "../opportunity/[opportunityId]/get/definition";
+import opportunityLost from "../opportunity/[opportunityId]/lost/definition";
+import opportunityMove from "../opportunity/[opportunityId]/move/definition";
+import opportunityReopen from "../opportunity/[opportunityId]/reopen/definition";
+import opportunityUpdate from "../opportunity/[opportunityId]/update/definition";
+import opportunityCreate from "../opportunity/create/definition";
+import pipeline from "../opportunity/list/definition";
+import pipelineReport from "../report/pipeline/definition";
+import stageArchive from "../stage/[stageId]/archive/definition";
+import stageCreate from "../stage/create/definition";
+import stageList from "../stage/list/definition";
+import { createCrmCompany, deleteCrmCompany } from "./fixture";
+
+const TIMEOUT = 60_000;
+
+function dayOffset(days: number): string {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+describe("CRM pipeline", () => {
+  let admin: JwtPrivatePayloadType;
+  let viewer: JwtPrivatePayloadType;
+  let outsider: JwtPrivatePayloadType;
+  let companyId = "";
+  let foreignCompanyId = "";
+  const cleanups: (() => Promise<void>)[] = [];
+  const stageIds: Record<string, string> = {};
+  const ids: Record<string, string> = {};
+
+  beforeAll(async () => {
+    admin = await resolveTestAdminUser();
+    const tag = crypto.randomUUID().slice(0, 8);
+    const viewerUser = await createTestUser(
+      `crm-viewer-${tag}@example.com`,
+      "CRM Viewer",
+    );
+    const outsiderUser = await createTestUser(
+      `crm-outsider-${tag}@example.com`,
+      "CRM Outsider",
+    );
+    expect(viewerUser.success && outsiderUser.success).toBe(true);
+    if (!viewerUser.success || !outsiderUser.success) {
+      return;
+    }
+    viewer = viewerUser.data.user;
+    outsider = outsiderUser.data.user;
+    cleanups.push(() => deleteTestUser(viewerUser.data.user.id));
+    cleanups.push(() => deleteTestUser(outsiderUser.data.user.id));
+    const created = await createCrmCompany({
+      ownerUserId: admin.id,
+      name: `CRM test ${tag}`,
+      members: [{ userId: viewer.id, role: CompanyMemberRole.VIEWER }],
+    });
+    const foreign = await createCrmCompany({
+      ownerUserId: outsider.id,
+      name: `CRM foreign ${tag}`,
+    });
+    expect(created && foreign).toBeTruthy();
+    if (!created || !foreign) {
+      return;
+    }
+    companyId = created;
+    foreignCompanyId = foreign;
+    cleanups.unshift(() => deleteCrmCompany(created));
+    cleanups.unshift(() => deleteCrmCompany(foreign));
+  }, TIMEOUT);
+
+  afterAll(async () => {
+    for (const cleanup of cleanups) {
+      await cleanup();
+    }
+  }, TIMEOUT);
+
+  const createOpportunity = (
+    title: string,
+    expectedRevenue: number,
+    user: JwtPrivatePayloadType = admin,
+  ) =>
+    sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: opportunityCreate.POST,
+      data: { companyId, title, expectedRevenue, currency: "EUR" },
+      user,
+    });
+
+  const move = (opportunityId: string, stageId: string, probability?: number) =>
+    sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: opportunityMove.POST,
+      urlPathParams: { opportunityId },
+      data: { stageId, probability },
+      user: admin,
+    });
+
+  it(
+    "creates the default stages once, named in the viewer's locale",
+    async () => {
+      const first = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: stageList.GET,
+        data: { companyId },
+        user: admin,
+      });
+      const second = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: stageList.GET,
+        data: { companyId },
+        user: viewer,
+      });
+      expect(first.success && second.success).toBe(true);
+      if (!first.success || !second.success) {
+        return;
+      }
+      expect(first.data.stages.map((stage) => [stage.name, stage.probability]))
+        .toEqual([
+          ["New", 10],
+          ["Qualified", 25],
+          ["Proposal sent", 50],
+          ["Negotiation", 75],
+          ["Won", 100],
+        ]);
+      expect(first.data.stages.at(-1)?.isWonStage).toBe(true);
+      expect(second.data.stages.map((stage) => stage.id)).toEqual(
+        first.data.stages.map((stage) => stage.id),
+      );
+      expect(second.data.canWrite).toBe(false);
+      const [rows] = await db
+        .select({ value: count() })
+        .from(crmStages)
+        .where(eq(crmStages.companyId, companyId));
+      expect(rows?.value).toBe(5);
+      const [stored] = await db
+        .select({ nameKey: crmStages.nameKey, name: crmStages.name })
+        .from(crmStages)
+        .where(eq(crmStages.id, first.data.stages[0]?.id ?? ""));
+      expect(stored).toEqual({ nameKey: "stages.new", name: null });
+      for (const [index, key] of [
+        "new",
+        "qualified",
+        "proposal",
+        "negotiation",
+        "won",
+      ].entries()) {
+        stageIds[key] = first.data.stages[index]?.id ?? "";
+      }
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "moves apply the stage probability unless it was set by hand",
+    async () => {
+      const a = await createOpportunity("Office chairs", 1000);
+      const b = await createOpportunity("Standing desks", 2000);
+      const c = await createOpportunity("Meeting room", 3000);
+      expect(a.success && b.success && c.success).toBe(true);
+      if (!a.success || !b.success || !c.success) {
+        return;
+      }
+      expect(a.data.opportunity).toMatchObject({
+        stageId: stageIds.new,
+        stageName: "New",
+        probability: 10,
+        status: OpportunityStatus.OPEN,
+      });
+      ids.a = a.data.opportunity.id;
+      ids.b = b.data.opportunity.id;
+      ids.c = c.data.opportunity.id;
+
+      const moved = await move(ids.a, stageIds.qualified ?? "");
+      expect(moved.success && moved.data.opportunity.probability).toBe(25);
+
+      const manual = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityUpdate.PATCH,
+        urlPathParams: { opportunityId: ids.b },
+        data: { probability: 60 },
+        user: admin,
+      });
+      expect(manual.success).toBe(true);
+      const kept = await move(ids.b, stageIds.proposal ?? "");
+      expect(kept.success && kept.data.opportunity).toMatchObject({
+        stageName: "Proposal sent",
+        probability: 60,
+      });
+      const explicit = await move(ids.b, stageIds.proposal ?? "", 55);
+      expect(explicit.success && explicit.data.opportunity.probability).toBe(
+        55,
+      );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "wins a deal moved into the won stage",
+    async () => {
+      const won = await move(ids.c ?? "", stageIds.won ?? "");
+      expect(won.success && won.data.opportunity).toMatchObject({
+        status: OpportunityStatus.WON,
+        probability: 100,
+      });
+      const record = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityGet.GET,
+        urlPathParams: { opportunityId: ids.c ?? "" },
+        user: admin,
+      });
+      expect(record.success && record.data.wonAt).toBeTruthy();
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "refuses lost without a reason, accepts it with one, and reopens",
+    async () => {
+      const d = await createOpportunity("Lamps", 500);
+      expect(d.success).toBe(true);
+      if (!d.success) {
+        return;
+      }
+      ids.d = d.data.opportunity.id;
+      const noReason = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityLost.POST,
+        urlPathParams: { opportunityId: ids.d },
+        data: { lostReason: "   " },
+        user: admin,
+      });
+      expect(noReason.success).toBe(false);
+
+      const lost = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityLost.POST,
+        urlPathParams: { opportunityId: ids.d },
+        data: { lostReason: "Price too high" },
+        user: admin,
+      });
+      expect(lost.success && lost.data.opportunity).toMatchObject({
+        status: OpportunityStatus.LOST,
+        probability: 0,
+      });
+      const movedLost = await move(ids.d, stageIds.qualified ?? "");
+      expect(movedLost.success).toBe(false);
+
+      // A second lost deal, reopened: it returns OPEN to its stage.
+      const e = await createOpportunity("Shelves", 800);
+      expect(e.success).toBe(true);
+      if (!e.success) {
+        return;
+      }
+      ids.e = e.data.opportunity.id;
+      await move(ids.e, stageIds.negotiation ?? "");
+      await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityLost.POST,
+        urlPathParams: { opportunityId: ids.e },
+        data: { lostReason: "Bought elsewhere" },
+        user: admin,
+      });
+      const reopened = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityReopen.POST,
+        urlPathParams: { opportunityId: ids.e },
+        user: admin,
+      });
+      expect(reopened.success && reopened.data.opportunity).toMatchObject({
+        status: OpportunityStatus.OPEN,
+        stageName: "Negotiation",
+        probability: 75,
+      });
+      const again = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityReopen.POST,
+        urlPathParams: { opportunityId: ids.e },
+        user: admin,
+      });
+      expect(!again.success && again.errorType).toBe(
+        ErrorResponseTypes.CONFLICT,
+      );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "shows the next activity, flags overdue ones and marks them done",
+    async () => {
+      const created = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: activityCreate.POST,
+        data: {
+          opportunityId: ids.a ?? "",
+          kind: CrmActivityKind.CALL,
+          summary: "Call about the offer",
+          dueDate: dayOffset(-2),
+        },
+        user: admin,
+      });
+      expect(created.success).toBe(true);
+      if (!created.success) {
+        return;
+      }
+      const list = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: pipeline.GET,
+        data: { companyId, page: 1, pageSize: 80 },
+        user: admin,
+      });
+      expect(list.success).toBe(true);
+      if (!list.success) {
+        return;
+      }
+      const row = list.data.opportunities.find((item) => item.id === ids.a);
+      expect(row).toMatchObject({
+        nextActivityDate: dayOffset(-2),
+        nextActivityOverdue: true,
+      });
+
+      const overdue = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: activityList.GET,
+        data: {
+          companyId,
+          mine: true,
+          due: CrmActivityDue.OVERDUE,
+          page: 1,
+          pageSize: 50,
+        },
+        user: admin,
+      });
+      expect(
+        overdue.success &&
+          overdue.data.activities.map((activity) => activity.id),
+      ).toEqual([created.data.activity.id]);
+      const today = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: activityList.GET,
+        data: { companyId, due: CrmActivityDue.TODAY, page: 1, pageSize: 50 },
+        user: admin,
+      });
+      expect(today.success && today.data.total).toBe(0);
+
+      const done = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: activityDone.POST,
+        urlPathParams: { activityId: created.data.activity.id },
+        user: admin,
+      });
+      expect(done.success && done.data.activity.doneAt).toBeTruthy();
+      const twice = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: activityDone.POST,
+        urlPathParams: { activityId: created.data.activity.id },
+        user: admin,
+      });
+      expect(!twice.success && twice.errorType).toBe(
+        ErrorResponseTypes.CONFLICT,
+      );
+      const record = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityGet.GET,
+        urlPathParams: { opportunityId: ids.a ?? "" },
+        user: admin,
+      });
+      expect(record.success && record.data.activities[0]?.doneAt).toBeTruthy();
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "computes the analysis from the opportunity rows",
+    async () => {
+      const report = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: pipelineReport.GET,
+        data: { companyId },
+        user: viewer,
+      });
+      const open = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: pipeline.GET,
+        data: {
+          companyId,
+          status: OpportunityStatus.OPEN,
+          page: 1,
+          pageSize: 80,
+        },
+        user: viewer,
+      });
+      expect(report.success && open.success).toBe(true);
+      if (!report.success || !open.success) {
+        return;
+      }
+      // Open: A 1000 @ 25 % (Qualified), B 2000 @ 55 % (Proposal sent),
+      // E 800 @ 75 % (Negotiation). C won, D lost.
+      const stage = (name: string) =>
+        report.data.byStage.find((row) => row.stageName === name);
+      expect(stage("New")).toMatchObject({ count: 0, expectedRevenue: 0 });
+      expect(stage("Qualified")).toMatchObject({
+        count: 1,
+        expectedRevenue: 1000,
+        weightedRevenue: 250,
+      });
+      expect(stage("Proposal sent")).toMatchObject({
+        count: 1,
+        expectedRevenue: 2000,
+        weightedRevenue: 1100,
+      });
+      expect(stage("Negotiation")).toMatchObject({
+        count: 1,
+        expectedRevenue: 800,
+        weightedRevenue: 600,
+      });
+      expect(report.data.openCount).toBe(3);
+      expect(report.data.openRevenue).toEqual([
+        { currency: "EUR", amount: 3800 },
+      ]);
+      expect(report.data.openWeighted).toEqual([
+        { currency: "EUR", amount: 1950 },
+      ]);
+      // The same figures straight from the pipeline rows.
+      const rows = open.data.opportunities;
+      expect(rows.length).toBe(report.data.openCount);
+      expect(rows.reduce((sum, row) => sum + (row.expectedRevenue ?? 0), 0))
+        .toBe(3800);
+      expect(rows.reduce((sum, row) => sum + (row.weightedRevenue ?? 0), 0))
+        .toBe(1950);
+      expect(open.data.revenueTotals).toEqual([
+        { currency: "EUR", amount: "3800.00" },
+      ]);
+      expect(open.data.weightedTotals).toEqual([
+        { currency: "EUR", amount: "1950.00" },
+      ]);
+      // Won 1 (C), lost 1 (D): win rate 1/2. E was reopened.
+      expect(report.data.wonCount).toBe(1);
+      expect(report.data.lostCount).toBe(1);
+      expect(report.data.winRate).toBe(50);
+      expect(report.data.wonRevenue).toEqual([
+        { currency: "EUR", amount: 3000 },
+      ]);
+      expect(report.data.avgDaysToWin).not.toBeNull();
+      const owner = report.data.byOwner.find(
+        (row) => row.ownerUserId === admin.id,
+      );
+      expect(owner).toMatchObject({
+        openCount: 3,
+        wonCount: 1,
+        lostCount: 1,
+        winRate: 50,
+      });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "refuses archiving a stage with open deals and keeps the pipeline usable",
+    async () => {
+      const inUse = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: stageArchive.POST,
+        urlPathParams: { stageId: stageIds.qualified ?? "" },
+        user: admin,
+      });
+      expect(!inUse.success && inUse.errorType).toBe(
+        ErrorResponseTypes.CONFLICT,
+      );
+      const created = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: stageCreate.POST,
+        data: { companyId, name: "Demo booked", probability: 40 },
+        user: admin,
+      });
+      expect(created.success).toBe(true);
+      if (!created.success) {
+        return;
+      }
+      expect(created.data.stage.sequence).toBe(60);
+      const archived = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: stageArchive.POST,
+        urlPathParams: { stageId: created.data.stage.id },
+        user: admin,
+      });
+      expect(archived.success && archived.data.stage.isActive).toBe(false);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "keeps companies apart and viewers read-only",
+    async () => {
+      const foreignRead = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityGet.GET,
+        urlPathParams: { opportunityId: ids.a ?? "" },
+        user: outsider,
+      });
+      expect(!foreignRead.success && foreignRead.errorType).toBe(
+        ErrorResponseTypes.FORBIDDEN,
+      );
+      const foreignMove = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityMove.POST,
+        urlPathParams: { opportunityId: ids.a ?? "" },
+        data: { stageId: stageIds.new ?? "" },
+        user: outsider,
+      });
+      expect(foreignMove.success).toBe(false);
+      const foreignList = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: pipeline.GET,
+        data: { companyId, page: 1, pageSize: 80 },
+        user: outsider,
+      });
+      expect(!foreignList.success && foreignList.errorType).toBe(
+        ErrorResponseTypes.FORBIDDEN,
+      );
+      // A stage of another company cannot be used for a move.
+      const ownList = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: stageList.GET,
+        data: { companyId: foreignCompanyId },
+        user: outsider,
+      });
+      expect(ownList.success).toBe(true);
+      const foreignStage = ownList.success ? ownList.data.stages[0]?.id : "";
+      const crossStage = await move(ids.a ?? "", foreignStage ?? "");
+      expect(crossStage.success).toBe(false);
+
+      const viewerCreate = await createOpportunity("Viewer deal", 10, viewer);
+      expect(!viewerCreate.success && viewerCreate.errorType).toBe(
+        ErrorResponseTypes.FORBIDDEN,
+      );
+      const viewerMove = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityMove.POST,
+        urlPathParams: { opportunityId: ids.a ?? "" },
+        data: { stageId: stageIds.new ?? "" },
+        user: viewer,
+      });
+      expect(!viewerMove.success && viewerMove.errorType).toBe(
+        ErrorResponseTypes.FORBIDDEN,
+      );
+      const viewerRead = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityGet.GET,
+        urlPathParams: { opportunityId: ids.a ?? "" },
+        user: viewer,
+      });
+      expect(viewerRead.success && viewerRead.data.canWrite).toBe(false);
+    },
+    TIMEOUT,
+  );
+});

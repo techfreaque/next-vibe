@@ -1,0 +1,122 @@
+/**
+ * CRM Opportunity Update Repository
+ */
+
+import "server-only";
+
+import { eq } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { crmOpportunities } from "../../../db";
+import { isCompanyMember } from "../../../shared/access";
+import { crmDay } from "../../../shared/definition-shared";
+import { companyPartnerExists } from "../../../shared/opportunity";
+import { runOpportunityAction } from "../../action";
+import type {
+  CrmOpportunityUpdateRequestOutput,
+  CrmOpportunityUpdateResponseOutput,
+} from "./definition";
+
+function text(value: string | undefined): string | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+export class CrmOpportunityUpdateRepository {
+  static async updateOpportunity(
+    opportunityId: string,
+    userId: string,
+    data: CrmOpportunityUpdateRequestOutput,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CrmOpportunityUpdateResponseOutput>> {
+    return runOpportunityAction(
+      opportunityId,
+      userId,
+      logger,
+      locale,
+      "update",
+      async ({ tx, opportunity, companyId, t }) => {
+        if (
+          (data.partnerId &&
+            !(await companyPartnerExists(tx, companyId, data.partnerId))) ||
+          (data.ownerUserId &&
+            !(await isCompanyMember(tx, companyId, data.ownerUserId)))
+        ) {
+          return fail({
+            message: t("errors.invalidReference"),
+            errorType: ErrorResponseTypes.BAD_REQUEST,
+          });
+        }
+        const values: Partial<typeof crmOpportunities.$inferInsert> = {
+          updatedAt: new Date(),
+        };
+        if (data.title !== undefined) {
+          values.title = data.title;
+        }
+        if (data.partnerId !== undefined) {
+          values.partnerId = data.partnerId;
+        }
+        if (data.ownerUserId !== undefined) {
+          values.ownerUserId = data.ownerUserId;
+        }
+        const companyName = text(data.companyName);
+        if (companyName !== undefined) {
+          values.companyName = companyName;
+        }
+        const contactName = text(data.contactName);
+        if (contactName !== undefined) {
+          values.contactName = contactName;
+        }
+        const email = text(data.email);
+        if (email !== undefined) {
+          values.email = email;
+        }
+        const phone = text(data.phone);
+        if (phone !== undefined) {
+          values.phone = phone;
+        }
+        const source = text(data.source);
+        if (source !== undefined) {
+          values.source = source;
+        }
+        const description = text(data.description);
+        if (description !== undefined) {
+          values.description = description;
+        }
+        if (data.expectedRevenue !== undefined) {
+          values.expectedRevenue =
+            data.expectedRevenue === null
+              ? null
+              : data.expectedRevenue.toFixed(2);
+        }
+        if (data.currency !== undefined) {
+          values.currency = data.currency;
+        }
+        if (data.probability !== undefined) {
+          values.probability = data.probability;
+        }
+        if (data.expectedCloseDate !== undefined) {
+          values.expectedCloseDate = crmDay(data.expectedCloseDate);
+        }
+        if (data.tags !== undefined) {
+          values.tags = data.tags;
+        }
+        await tx
+          .update(crmOpportunities)
+          .set(values)
+          .where(eq(crmOpportunities.id, opportunity.id));
+        return undefined;
+      },
+    );
+  }
+}
