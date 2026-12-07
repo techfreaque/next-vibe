@@ -37,6 +37,13 @@ export function DashboardLayout({
 }: DashboardLayoutProps): JSX.Element {
   const dashboard = useDashboardTemplate();
   if (dashboard) {
+    const caption = (
+      <ToolReadCaption
+        scopeText={scopeDetail === undefined ? scope : undefined}
+      >
+        {scopeDetail}
+      </ToolReadCaption>
+    );
     return (
       <WidgetShell layout="page">
         <WidgetHeader
@@ -46,22 +53,20 @@ export function DashboardLayout({
           backButton={backButton}
           actions={actions}
         />
-        {(answer || lead || measures) && (
+        {answer || lead || measures ? (
           <Div className="flex min-w-0 flex-col gap-3 rounded-xl border border-primary/20 bg-card p-3 sm:gap-4 sm:p-5">
             {answer && (
               <P className="max-w-3xl text-lg font-semibold leading-snug sm:text-2xl">
                 {answer}
               </P>
             )}
+            {caption}
             {lead}
             {measures}
           </Div>
+        ) : (
+          caption
         )}
-        <ToolReadCaption
-          scopeText={scopeDetail === undefined ? scope : undefined}
-        >
-          {scopeDetail}
-        </ToolReadCaption>
         {controls}
         {children}
       </WidgetShell>

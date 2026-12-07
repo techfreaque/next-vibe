@@ -996,7 +996,9 @@ export function RevenueReportWidget({
                 evidence.applied.provider
                   ? t(evidence.applied.provider)
                   : undefined,
-                evidence.applied.currency ?? undefined,
+                evidence.applied.currency
+                  ? `${t("widget.filter.currency")} · ${evidence.applied.currency}`
+                  : undefined,
                 evidence.applied.plan ? t(evidence.applied.plan) : undefined,
                 evidence.applied.includeInternal
                   ? t("widget.includeInternal")
