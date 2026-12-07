@@ -38,6 +38,11 @@ const MAX_SESSION_MS = 60_000;
  */
 const CONTINUOUS_WINDOW_MS = 2_000;
 const CONTINUOUS_SAMPLE_INTERVAL_US = 16_000;
+/**
+ * Minimum continuous window-timer overrun (ms) that confirms the event loop
+ * actually stalled across a window cut before the external ticker fired.
+ */
+const WINDOW_TIMER_STALL_MS = 50;
 /** Sample explicit phase-only captures at JSC's default rate. */
 const SAMPLE_INTERVAL_US = 1000;
 /** Baseline gap threshold between samples in a busy streak. */
@@ -110,6 +115,8 @@ declare global {
   var __vibeOpenPhases: Set<PhaseWindow> | undefined;
   /** Set once continuous sampling runs (the server's lag monitor turns it on) */
   var __vibeProfilerContinuous: EndpointLogger | null | undefined;
+  /** True when the server's event-loop ticker confirms stalls for continuous reports. */
+  var __vibeProfilerRequireTimerStall: boolean | undefined;
   /** Summary of the most recently released session */
   var __vibeProfilerPending: Promise<void> | undefined;
   /** Recent window closes (profile materialization + summarize), newest last */
@@ -425,7 +432,10 @@ function startSession(
     resolveDone = resolve;
   });
   const startedAt = Date.now();
+  const windowStartedPerf = performance.now();
   const continuous = Boolean(globalThis.__vibeProfilerContinuous);
+  const requireTimerStall =
+    continuous && Boolean(globalThis.__vibeProfilerRequireTimerStall);
   const session: ProfileSession = {
     released: false,
     // Keep an active phase across windows and keep its label during the tail.
@@ -451,7 +461,18 @@ function startSession(
   };
   const hardStop = setTimeout(session.release, MAX_SESSION_MS);
   const windowTimer = continuous
-    ? setTimeout(session.release, CONTINUOUS_WINDOW_MS)
+    ? setTimeout(() => {
+        const overrunMs =
+          performance.now() - (windowStartedPerf + CONTINUOUS_WINDOW_MS);
+        if (!session.timerStall && overrunMs >= WINDOW_TIMER_STALL_MS) {
+          const endedAt = Date.now();
+          session.timerStall = {
+            startedAt: Math.max(startedAt, Math.round(endedAt - overrunMs)),
+            endedAt,
+          };
+        }
+        session.release();
+      }, CONTINUOUS_WINDOW_MS)
     : null;
 
   void (async (): Promise<void> => {
@@ -489,7 +510,18 @@ function startSession(
         coreEnv.NODE_ENV === Environment.DEVELOPMENT
           ? DEV_STALL_REPORT_MS
           : STALL_REPORT_MS;
-      if (session.phases.length > 0 && stall.streakMs >= reportThresholdMs) {
+      // Coarse continuous sampling (16 ms cadence -> 32 ms streak gap) can
+      // stitch consecutive short async turns separated by fast I/O or timer
+      // yields into a synthetic >= 200 ms streak with no event-loop block.
+      // When paired with the server's event-loop ticker, require a real timer
+      // stall before logging a cron-bookkeeping stall.
+      const confirmedStall =
+        !requireTimerStall || session.timerStall !== undefined;
+      if (
+        session.phases.length > 0 &&
+        stall.streakMs >= reportThresholdMs &&
+        confirmedStall
+      ) {
         const { earliestStreakStartMs, latestStreakEndMs } = stall;
         // The profiler's phase list covers its entire window. Match the
         // streak bounds against the task registry too, including startup
@@ -614,11 +646,16 @@ export class PhaseProfiler {
    * cron phase. Prod 2026-11-15..18: ~80% of lag rows had no task running and
    * no request in flight, so nothing named their cause. Idempotent.
    */
-  static startContinuous(logger: EndpointLogger): void {
+  static startContinuous(
+    logger: EndpointLogger,
+    options?: { requireTimerStall?: boolean },
+  ): void {
     if (typeof Bun === "undefined" || globalThis.__vibeProfilerContinuous) {
       return;
     }
     globalThis.__vibeProfilerContinuous = logger;
+    globalThis.__vibeProfilerRequireTimerStall =
+      options?.requireTimerStall ?? false;
     const current = globalThis.__vibePhaseProfiler;
     if (!current || current.released) {
       globalThis.__vibePhaseProfiler = startSession(logger);
@@ -628,9 +665,28 @@ export class PhaseProfiler {
   /** Stop continuous sampling (tests); phase sessions keep working. */
   static stopContinuous(): void {
     globalThis.__vibeProfilerContinuous = null;
+    globalThis.__vibeProfilerRequireTimerStall = false;
     const current = globalThis.__vibePhaseProfiler;
     if (current && !current.released && openPhases().size === 0) {
       current.release();
+    }
+  }
+
+  /**
+   * Record an observed event-loop timer stall on the active session without
+   * forcing a flush (keeps cron-stall confirmation accurate even when a
+   * larger stall already won the current lag-monitor window).
+   */
+  static recordTimerStall(startedAt: number, endedAt: number): void {
+    const current = globalThis.__vibePhaseProfiler;
+    if (current && !current.released && current.startedAt <= endedAt) {
+      const existing = current.timerStall;
+      if (
+        !existing ||
+        endedAt - startedAt > existing.endedAt - existing.startedAt
+      ) {
+        current.timerStall = { startedAt, endedAt };
+      }
     }
   }
 
@@ -641,9 +697,13 @@ export class PhaseProfiler {
    */
   static async flush(at: number, stallEndedAt?: number): Promise<void> {
     const current = globalThis.__vibePhaseProfiler;
-    if (current && !current.released && current.startedAt <= at) {
+    if (
+      current &&
+      !current.released &&
+      current.startedAt <= (stallEndedAt ?? at)
+    ) {
       if (stallEndedAt !== undefined) {
-        current.timerStall = { startedAt: at, endedAt: stallEndedAt };
+        PhaseProfiler.recordTimerStall(at, stallEndedAt);
       }
       current.release();
     }

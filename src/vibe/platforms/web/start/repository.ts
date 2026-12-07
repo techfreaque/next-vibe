@@ -855,8 +855,10 @@ export class ServerStartRepository {
       enablePgResultDiagnostics();
       // Sample the JS thread all the time, so each lag row below names the
       // code that blocked the loop (most prod stalls ran outside any cron
-      // phase, where the phase-only profiler saw nothing).
-      PhaseProfiler.startContinuous(logger);
+      // phase, where the phase-only profiler saw nothing). The 50 ms ticker
+      // below confirms every real stall so coarse 16 ms samples never stitch
+      // healthy async cron turns into a false-positive stall warning.
+      PhaseProfiler.startContinuous(logger, { requireTimerStall: true });
 
       // The histogram says HOW long the loop was blocked, not WHEN or by what.
       // A 50ms ticker records the longest stall of each 5s window with its
@@ -936,70 +938,73 @@ export class ServerStartRepository {
         maxTickerDelayMs = Math.max(maxTickerDelayMs, stallMs);
         tickerSamples++;
         const nextSchedulerSample = sampleScheduler();
-        if (stallMs >= stallCaptureMs && stallMs > (worstStall?.ms ?? 0)) {
-          const before = schedulerReadBeforeStall(
-            lastSchedulerSample,
-            precedingSchedulerSample,
-            now - stallMs,
-          );
+        if (stallMs >= stallCaptureMs) {
           const endedAt = Date.now();
           const startedAt = endedAt - stallMs;
-          // Running now, or finished up to 1 s before the stall began: the
-          // probe runs only after the stall, when its cause may be done.
-          const probed = ServerStartRepository.runningTasksProbe?.(
-            startedAt,
-            endedAt,
-          );
-          worstStall = {
-            ms: stallMs,
-            startedAt,
-            endedAt,
-            scheduler: readSchedulerAfterStall(
-              nextSchedulerSample,
-              sampleScheduler,
-              now,
-            ).then((sample) => {
-              const readWindow = schedulerReadWindow(
-                before,
-                sample,
-                now - stallMs,
+          PhaseProfiler.recordTimerStall(startedAt, endedAt);
+          if (stallMs > (worstStall?.ms ?? 0)) {
+            const before = schedulerReadBeforeStall(
+              lastSchedulerSample,
+              precedingSchedulerSample,
+              now - stallMs,
+            );
+            // Running now, or finished up to 1 s before the stall began: the
+            // probe runs only after the stall, when its cause may be done.
+            const probed = ServerStartRepository.runningTasksProbe?.(
+              startedAt,
+              endedAt,
+            );
+            worstStall = {
+              ms: stallMs,
+              startedAt,
+              endedAt,
+              scheduler: readSchedulerAfterStall(
+                nextSchedulerSample,
+                sampleScheduler,
                 now,
-              );
-              const bracketed = readWindow.coverage === "bracketed";
-              return {
-                counters: bracketed
-                  ? threadSchedulerDelta(before?.counters, sample.counters)
-                  : undefined,
-                readCoverage: readWindow.coverage,
-                sampleIntervalMs: before
-                  ? Math.round(sample.readStartedAt - before.readStartedAt)
-                  : undefined,
-                outsideStallMs: readWindow.outsideStallMs,
-                beforeReadMs: before
-                  ? Math.round(before.readElapsedMs)
-                  : undefined,
-                afterReadMs: Math.round(sample.readElapsedMs),
-                afterStartedAfterStall: sample.readStartedAt >= now,
-                // The read interval can include time outside the stall. It
-                // can still reveal bursts diluted by the five-second average.
-                stallHostCpuStealPct: bracketed
-                  ? hostCpuStealPercent(before?.host, sample.host)
-                  : undefined,
-              };
-            }),
-            runningTasks: probed?.labels ?? [],
-            taskTimings: probed?.timings ?? "",
-            taskOverlaps: probed?.overlaps ?? [],
-            webProxyBound: ServerStartRepository.wsServerHandle !== null,
-            recentRequests: summarizeRecentRequests(),
-            inFlightRequestsAtRecovery: summarizeInFlightRequests(),
-            largeResponses: summarizeLargeResponses(startedAt, endedAt),
-            nativeBodyReads: summarizeNativeBodyReads(startedAt, endedAt),
-            pgResultDecodes: summarizePgResultDecodes(startedAt, endedAt),
-          };
-          // Close the sampling window that covered the stall now, so its
-          // stack is summarized before the lag row below is written.
-          void PhaseProfiler.flush(startedAt, endedAt);
+              ).then((sample) => {
+                const readWindow = schedulerReadWindow(
+                  before,
+                  sample,
+                  now - stallMs,
+                  now,
+                );
+                const bracketed = readWindow.coverage === "bracketed";
+                return {
+                  counters: bracketed
+                    ? threadSchedulerDelta(before?.counters, sample.counters)
+                    : undefined,
+                  readCoverage: readWindow.coverage,
+                  sampleIntervalMs: before
+                    ? Math.round(sample.readStartedAt - before.readStartedAt)
+                    : undefined,
+                  outsideStallMs: readWindow.outsideStallMs,
+                  beforeReadMs: before
+                    ? Math.round(before.readElapsedMs)
+                    : undefined,
+                  afterReadMs: Math.round(sample.readElapsedMs),
+                  afterStartedAfterStall: sample.readStartedAt >= now,
+                  // The read interval can include time outside the stall. It
+                  // can still reveal bursts diluted by the five-second average.
+                  stallHostCpuStealPct: bracketed
+                    ? hostCpuStealPercent(before?.host, sample.host)
+                    : undefined,
+                };
+              }),
+              runningTasks: probed?.labels ?? [],
+              taskTimings: probed?.timings ?? "",
+              taskOverlaps: probed?.overlaps ?? [],
+              webProxyBound: ServerStartRepository.wsServerHandle !== null,
+              recentRequests: summarizeRecentRequests(),
+              inFlightRequestsAtRecovery: summarizeInFlightRequests(),
+              largeResponses: summarizeLargeResponses(startedAt, endedAt),
+              nativeBodyReads: summarizeNativeBodyReads(startedAt, endedAt),
+              pgResultDecodes: summarizePgResultDecodes(startedAt, endedAt),
+            };
+            // Close the sampling window that covered the stall now, so its
+            // stack is summarized before the lag row below is written.
+            void PhaseProfiler.flush(startedAt, endedAt);
+          }
         }
       }, STALL_TICK_MS);
       void stallTicker;

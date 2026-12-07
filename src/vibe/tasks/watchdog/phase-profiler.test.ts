@@ -263,6 +263,66 @@ describe("PhaseProfiler", () => {
     }
   });
 
+  it("skips unconfirmed continuous cron streaks when paired with the event-loop ticker", async () => {
+    const previousEnv = coreEnv.NODE_ENV;
+    coreEnv.NODE_ENV = Environment.PRODUCTION;
+    const warn = mock<EndpointLogger["warn"]>();
+    const logger = { ...createEndpointLogger(false, defaultLocale), warn };
+    const sampler = fixtureSampler(256, 16);
+    PhaseProfiler.startContinuous(logger, { requireTimerStall: true });
+    try {
+      const end = PhaseProfiler.hold("cron-prep:boot-burst", logger);
+      await Bun.sleep(20);
+      const sampling = sampler.completeAtWindowEnd();
+      const firstAt = Date.now();
+      end();
+      await PhaseProfiler.flush(firstAt);
+      await sampling;
+      expect(PhaseProfiler.profileCovering(firstAt)?.streakMs).toBe(256);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      PhaseProfiler.stopContinuous();
+      sampler.restore();
+      coreEnv.NODE_ENV = previousEnv;
+    }
+  });
+
+  it("reports continuous cron streaks once recordTimerStall confirms an event-loop stall", async () => {
+    const previousEnv = coreEnv.NODE_ENV;
+    coreEnv.NODE_ENV = Environment.PRODUCTION;
+    const warn = mock<EndpointLogger["warn"]>();
+    const logger = { ...createEndpointLogger(false, defaultLocale), warn };
+    const sampler = fixtureSampler(256, 16);
+    PhaseProfiler.startContinuous(logger, { requireTimerStall: true });
+    try {
+      const end = PhaseProfiler.hold("cron-post:real-stall", logger);
+      await Bun.sleep(20);
+      const sampling = sampler.completeAtWindowEnd();
+      const stallStartedAt = Date.now();
+      await Bun.sleep(20);
+      const stallEndedAt = Date.now();
+      PhaseProfiler.recordTimerStall(stallStartedAt, stallEndedAt);
+      end();
+      await PhaseProfiler.flush(stallStartedAt);
+      await sampling;
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        "[EventLoop] Stall profiled in a window with cron bookkeeping",
+        expect.objectContaining({
+          streakMs: 256,
+          timerAlignedStall: expect.objectContaining({
+            startedAt: stallStartedAt,
+            endedAt: stallEndedAt,
+          }),
+        }),
+      );
+    } finally {
+      PhaseProfiler.stopContinuous();
+      sampler.restore();
+      coreEnv.NODE_ENV = previousEnv;
+    }
+  });
+
   it("captures the real blocked stack with the Bun sampler", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
     PhaseProfiler.startContinuous(logger);
