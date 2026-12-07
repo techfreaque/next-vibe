@@ -42,6 +42,7 @@ export function TurnCreditLimitInput({
     <Div className="flex items-center gap-2">
       <Input
         type="text"
+        name="turnCreditLimit"
         keyboardType="numeric"
         value={draft ?? value.toString()}
         aria-label={t("post.turnCreditLimit.label")}

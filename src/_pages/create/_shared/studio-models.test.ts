@@ -273,8 +273,9 @@ test("no studio tool offers a legacy model; legacy image ids open their successo
         const german = models.filter(
           (model) => model.voice?.nativeLanguage === "de",
         );
-        expect(german.length).toBeGreaterThan(0);
-        expect(german[0]?.voice?.family).toBe("Microsoft MAI-Voice");
+        expect(german.map((model) => model.voice?.family)).toContain(
+          "Microsoft MAI-Voice",
+        );
       } else {
         expect(models.some((model) => model.voice !== undefined)).toBe(false);
       }

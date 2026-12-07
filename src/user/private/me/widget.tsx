@@ -520,6 +520,7 @@ function ChatPrefsSection(): JSX.Element {
           subtitle={t("widget.chatPrefs.searchProviderHint")}
           control={
             <Select
+              name="searchProvider"
               value={settings?.searchProvider ?? SearchProvider.AUTO}
               onValueChange={handleSearchProvider}
             >
@@ -545,6 +546,7 @@ function ChatPrefsSection(): JSX.Element {
               <Div className="flex items-center gap-2">
                 <Input
                   type="text"
+                  name="turnStepLimit"
                   keyboardType="numeric"
                   value={stepLimitDraft ?? settings.turnStepLimit.toString()}
                   aria-label={tChat("post.turnStepLimit.label")}
@@ -596,6 +598,7 @@ function ChatPrefsSection(): JSX.Element {
             subtitle={tChat("post.detailsDisplay.description")}
             control={
               <Select
+                name="detailsDisplay"
                 value={normalizeDetailsDisplay(settings.detailsDisplay)}
                 onValueChange={handleDetailsDisplay}
               >
@@ -626,6 +629,7 @@ function ChatPrefsSection(): JSX.Element {
             subtitle={tChat("post.codingAgent.description")}
             control={
               <Select
+                name="codingAgent"
                 value={settings.codingAgent ?? "claude-code"}
                 onValueChange={(value): void => {
                   const opt = CODING_AGENT_OPTIONS.find(
@@ -1004,6 +1008,7 @@ function AvatarUploadButton({
       <Input
         ref={inputRef}
         type="file"
+        name="avatar"
         accept="image/jpeg,image/png,image/webp,image/gif"
         className="hidden"
         onChange={(e): void => {
