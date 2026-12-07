@@ -66,6 +66,7 @@ import {
   isRetryableTtsStatus,
   isTtsAvailabilityRejection,
 } from "../text-to-speech/provider-retry";
+import { describeAudioContainer } from "./audio-container";
 import { DEFAULT_STT_MODEL_SELECTION } from "./constants";
 import type {
   SpeechToTextPostRequestInput,
@@ -975,11 +976,17 @@ export class SpeechToTextRepository {
           },
         });
       } else {
+        // What the bytes really are, so a provider rejecting the audio can be
+        // told apart from a truncated or mislabelled recording.
+        const container = describeAudioContainer(
+          new Uint8Array(await normalizedFile.arrayBuffer()),
+        );
         logger.error("[STT] Transcription API error", {
           ...evidence,
           error: errorText,
           normalizedMime,
           fileSize: file.size,
+          audioContainer: { ...container },
         });
       }
       return {

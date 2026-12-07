@@ -194,6 +194,40 @@ function setup(nanoResponse = limited): SttFixture {
   };
 }
 
+describe("STT provider audio rejection", () => {
+  afterEach(() => {
+    mock.restore();
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
+  });
+
+  it("logs what the rejected file really is", async () => {
+    // Prod WruUs9bn937V2a2-: NanoGPT answered "Audio validation failed" for a
+    // 78 KB audio/mp4 and the row could not say what the bytes were.
+    const { error, submit } = setup(() =>
+      Response.json(
+        {
+          error: {
+            message: "Audio validation failed",
+            type: "invalid_request_error",
+            code: "AUDIO_VALIDATION_FAILED",
+          },
+        },
+        { status: 400 },
+      ),
+    );
+    await submit();
+    expect(error).toHaveBeenCalledWith(
+      "[STT] Transcription API error",
+      expect.objectContaining({
+        target: "nanoGPT",
+        status: 400,
+        normalizedMime: "audio/wav",
+        audioContainer: expect.objectContaining({ container: "unknown" }),
+      }),
+    );
+  });
+});
+
 describe("STT NanoGPT rate limit", () => {
   afterEach(() => {
     mock.restore();
