@@ -52,7 +52,7 @@ import {
   keepsExplicitMediaModel,
   resolveMediaReference,
 } from "../shared/media-generation";
-import { DEFAULT_VIDEO_DURATION_SECONDS, VIDEO_GEN_ALIAS } from "./constants";
+import { VIDEO_GEN_ALIAS } from "./constants";
 import {
   type VideoGenerationPostRequestInput,
   type VideoGenerationPostRequestOutput,
@@ -63,8 +63,8 @@ import {
   filterVideoGenModels,
   getVideoGenModelById,
   isRetiredVideoModel,
-  resolveVideoClipSeconds,
   resolveVideoGenRouteForImageInput,
+  resolveVideoRequest,
   videoClipCredits,
   videoGenModelDefinitions,
   videoGenModelRequiresImage,
@@ -91,6 +91,7 @@ type GeneratedVideo = {
   /** Real upstream USD charge (no markup), when the provider reports one. */
   upstreamCostUsd?: number;
   durationSeconds?: number;
+  outputResolution?: string;
   /** Provider request/job/generation ID for dashboard charge matching. */
   providerJobId?: string;
 } & (
@@ -198,18 +199,21 @@ export class VideoGenerationRepository {
     toolExecutionContext: ToolExecutionContext,
     platform: Platform,
   ): Promise<ResponseType<VideoGenerationPostResponseOutput>> {
+    const saveToStudio =
+      !toolExecutionContext.threadId &&
+      (data.saveToStudio ?? (platform === Platform.NEXT_API || platform === Platform.NEXT_PAGE));
     return MediaStudioRepository.run({
-      save: !toolExecutionContext.threadId && data.saveToStudio,
+      save: saveToStudio,
       kind: "video",
       model: data.model,
       title: data.prompt,
-      settings: toStudioSettings(data),
+      settings: toStudioSettings({ ...data, quotedCredits: undefined }),
       user,
       locale,
       logger,
       generate: ({ progress: onProgress, recordProviderJobId }) =>
         VideoGenerationRepository.generateVideo(
-          { ...data, saveToStudio: undefined },
+          data,
           user,
           locale,
           logger,
@@ -335,13 +339,16 @@ export class VideoGenerationRepository {
     // Veo accepts shorter text and bookend clips, but its reference-image
     // mode requires eight seconds. Price that length before dispatch and
     // let callers correct an explicit shorter duration before they spend.
-    const requiresEightSeconds =
-      videoModel.apiProvider === ApiProvider.OPENROUTER &&
-      (videoModel.providerModel === "google/veo-3.1-fast" ||
-        videoModel.providerModel === "google/veo-3.1") &&
-      data.frameReferences?.some(
-        (frame) => frame.role === undefined || frame.role === "reference",
-      );
+    const { durationSeconds, resolution, requiresEightSeconds, referenceImageCount, creditCost } =
+      resolveVideoRequest(videoModel, data);
+    const verifiedStudioQuote =
+      data.saveToStudio === true && !toolExecutionContext.threadId ? data.quotedCredits : undefined;
+    if (verifiedStudioQuote !== undefined && verifiedStudioQuote !== creditCost) {
+      return fail({
+        message: t("post.errors.conflict.description"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
     // AI and MCP callers get the nearest supported length (here: 8) instead
     // of a refusal; only a person who picked the length corrects it first.
     const snapsDuration = platform === Platform.AI || platform === Platform.MCP;
@@ -360,13 +367,6 @@ export class VideoGenerationRepository {
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
     }
-    const rawDuration = requiresEightSeconds
-      ? 8
-      : (data.duration ?? DEFAULT_VIDEO_DURATION_SECONDS);
-
-    // Clamp to the route's range, then snap to its listed durations.
-    const durationSeconds = resolveVideoClipSeconds(videoModel, rawDuration);
-
     // Snap aspect ratio to nearest supported
     let aspectRatio = data.aspectRatio;
     if (
@@ -401,14 +401,6 @@ export class VideoGenerationRepository {
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
     }
-
-    // Per-second rate (resolution override first) x seconds x markup,
-    // rounded UP to 0.1 credit (never under-bills).
-    const creditCost = videoClipCredits(
-      videoModel,
-      durationSeconds,
-      data.resolution,
-    );
 
     logger.debug("[VideoGen] Starting video generation", {
       model: data.model,
@@ -511,7 +503,7 @@ export class VideoGenerationRepository {
             prompt: data.prompt,
             durationSeconds,
             aspectRatio: aspectRatio,
-            resolution: data.resolution,
+            resolution,
             inputImageUrl: resolvedSeedImageUrl,
             signal: toolExecutionContext.abortSignal,
             onProviderJobId,
@@ -562,9 +554,13 @@ export class VideoGenerationRepository {
           generationResult = await generateVideoWithUnbottled({
             // The remote instance cannot read our storage: send the resolved
             // references (data URIs for own files), never our portable paths.
-            input: resolvedFrameReferences
-              ? { ...data, frameReferences: resolvedFrameReferences }
-              : data,
+            input: {
+              ...data,
+              resolution,
+              saveToStudio: undefined,
+              quotedCredits: undefined,
+              frameReferences: resolvedFrameReferences ?? data.frameReferences,
+            },
             user,
             locale,
             logger,
@@ -579,7 +575,7 @@ export class VideoGenerationRepository {
             prompt: data.prompt,
             durationSeconds: durationSeconds,
             aspectRatio: aspectRatio,
-            resolution: data.resolution,
+            resolution,
             frameReferences: resolvedFrameReferences,
             negativePrompt: data.negativePrompt,
 
@@ -645,9 +641,7 @@ export class VideoGenerationRepository {
             providerModel: videoModel.providerModel,
             prompt: data.prompt,
             durationSeconds,
-            // Unset, AI/ML API renders 720p; the route's first resolution is
-            // the one creditCostPerSecond prices.
-            resolution: data.resolution ?? videoModel.supportedResolutions?.[0],
+            resolution,
             generateAudio: videoModel.generateAudio ?? false,
             onProviderJobId,
             logger,
@@ -662,7 +656,7 @@ export class VideoGenerationRepository {
             prompt: data.prompt,
             durationSeconds,
             aspectRatio,
-            resolution: data.resolution,
+            resolution,
             negativePrompt: data.negativePrompt,
             generateAudio: videoModel.generateAudio ?? true,
             inputImageUrl: resolvedSeedImageUrl,
@@ -746,6 +740,7 @@ export class VideoGenerationRepository {
       // still bills carries that cost on its delivered clips (failed-job factor).
       // The ledger keeps the reported cost as is.
       let finalCreditCost =
+        verifiedStudioQuote ??
         generated.creditCost ??
         chargeMediaGeneration({
           apiProvider: videoModel.apiProvider,
@@ -777,8 +772,27 @@ export class VideoGenerationRepository {
       let videoUrl: string | undefined = generated.videoUrl;
       // Measured clip length (mp4 mvhd) of what was actually delivered.
       let measuredSeconds: number | undefined;
-      let undelivered: Extract<MediaDownload, { delivered: false }> | null =
-        null;
+      let undelivered: Extract<MediaDownload, { delivered: false }> | null = null;
+      const rejectShortStudioClip = (
+        deliveredSeconds: number | undefined,
+      ): ResponseType<never> | undefined => {
+        if (
+          verifiedStudioQuote === undefined ||
+          billableVideoSeconds(durationSeconds, deliveredSeconds) >= durationSeconds
+        ) {
+          return undefined;
+        }
+        logger.error("[VideoGen] Delivered clip shorter than the Studio quote", {
+          model: videoModel.id,
+          provider: videoModel.apiProvider,
+          requestedSeconds: durationSeconds,
+          deliveredSeconds,
+        });
+        return fail({
+          message: t("post.errors.generationFailedUnknown"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      };
       try {
         const storage = getStorageAdapter();
         let videoBuffer: Buffer | null = null;
@@ -815,8 +829,11 @@ export class VideoGenerationRepository {
           }
         }
         if (videoBuffer) {
-          measuredSeconds =
-            ext === "mp4" ? readMp4DurationSeconds(videoBuffer) : undefined;
+          measuredSeconds = ext === "mp4" ? readMp4DurationSeconds(videoBuffer) : undefined;
+          const shortClip = rejectShortStudioClip(measuredSeconds ?? generated.durationSeconds);
+          if (shortClip) {
+            return shortClip;
+          }
           const uploadResult = await storage.uploadFile(videoBuffer, {
             filename: `generated-video-${Date.now()}.${ext}`,
             mimeType: `video/${ext}`,
@@ -826,6 +843,10 @@ export class VideoGenerationRepository {
           });
           videoUrl = uploadResult.url;
         } else if (!undelivered) {
+          const shortClip = rejectShortStudioClip(generated.durationSeconds);
+          if (shortClip) {
+            return shortClip;
+          }
           // eslint-disable-next-line restricted/restricted-syntax -- intentional throw to fall through to catch
           throw new Error("Remote video not readable from this instance");
         }
@@ -882,7 +903,7 @@ export class VideoGenerationRepository {
         if (videoModel.apiProvider !== ApiProvider.UNBOTTLED) {
           finalCreditCost = Math.min(
             finalCreditCost,
-            videoClipCredits(videoModel, billableSeconds, data.resolution),
+            videoClipCredits(videoModel, billableSeconds, resolution, referenceImageCount),
           );
         }
         finalDurationSeconds = billableSeconds;
@@ -951,6 +972,7 @@ export class VideoGenerationRepository {
         videoUrl,
         creditCost: finalCreditCost,
         durationSeconds: finalDurationSeconds,
+        outputResolution: generated.outputResolution ?? resolution,
       });
     } finally {
       await releaseHold?.(holdSettled);

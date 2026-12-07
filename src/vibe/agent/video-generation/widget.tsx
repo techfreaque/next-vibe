@@ -43,6 +43,8 @@ import type { VideoGenModelSelection } from "./models";
 import {
   getBestVideoGenModel,
   getVideoGenModelById,
+  resolveVideoGenRouteForImageInput,
+  resolveVideoRequest,
   VideoGenModelId,
 } from "./models";
 
@@ -138,14 +140,14 @@ export function VideoGenerationContainer({
   const availability = useProviderAvailability();
   const { t } = scopedTranslation.scopedT(locale);
   const [showModelSelector, setShowModelSelector] = useState(false);
-  const [workingSelection, setWorkingSelection] = useState<
-    AnyRoleModelSelection | undefined
-  >(undefined);
+  const [workingSelection, setWorkingSelection] = useState<AnyRoleModelSelection | undefined>(
+    undefined,
+  );
 
   const currentModelId = form?.watch("model");
-  const currentDuration = form?.watch("duration") ?? 5;
+  const requestedDuration = form?.watch("duration");
   const currentAspectRatio = form?.watch("aspectRatio");
-  const currentResolution = form?.watch("resolution");
+  const requestedResolution = form?.watch("resolution");
   const currentFrameImages = form?.watch("frameReferences") ?? [];
 
   const firstFrameEntry = currentFrameImages.find((f) => f.role === "first");
@@ -169,14 +171,8 @@ export function VideoGenerationContainer({
     };
   }, [currentModelId]);
 
-  const defaultModelSelection = useMemo(():
-    | VideoGenModelSelection
-    | undefined => {
-    const m = getBestVideoGenModel(
-      DEFAULT_VIDEO_GEN_MODEL_SELECTION,
-      user,
-      availability,
-    );
+  const defaultModelSelection = useMemo((): VideoGenModelSelection | undefined => {
+    const m = getBestVideoGenModel(DEFAULT_VIDEO_GEN_MODEL_SELECTION, user, availability);
     if (!m) {
       return undefined;
     }
@@ -194,10 +190,21 @@ export function VideoGenerationContainer({
     (defaultModelSelection?.selectionType === ModelSelectionType.MANUAL
       ? defaultModelSelection.manualModelId
       : undefined);
-  const resolvedModel = resolvedModelId
-    ? getVideoGenModelById(resolvedModelId)
-    : undefined;
+  const resolvedModel = resolvedModelId ? getVideoGenModelById(resolvedModelId) : undefined;
   const resolvedVideoBased = resolvedModel;
+  const requestRoute =
+    resolvedModel && currentFrameImages.length > 0
+      ? resolveVideoGenRouteForImageInput(resolvedModel)
+      : resolvedModel;
+  const videoRequest = requestRoute
+    ? resolveVideoRequest(requestRoute, {
+        duration: requestedDuration,
+        resolution: requestedResolution,
+        frameReferences: currentFrameImages,
+      })
+    : undefined;
+  const currentDuration = videoRequest?.durationSeconds ?? requestedDuration;
+  const currentResolution = videoRequest?.resolution ?? requestedResolution;
   const isI2VModel = resolvedModel?.inputs.includes("image") ?? false;
   const supportsLastFrame =
     resolvedVideoBased?.supportedFrameImages?.includes("last_frame") ?? false;
@@ -227,12 +234,8 @@ export function VideoGenerationContainer({
 
   // When model changes, reset duration/aspectRatio/resolution to valid defaults
   useEffect(() => {
-    if (!resolvedModel) {
+    if (!resolvedModel || isDisabled) {
       return;
-    }
-    const validDurations = durationPresets.map((p) => p.seconds);
-    if (!validDurations.includes(currentDuration)) {
-      form?.setValue("duration", validDurations[0] ?? 5);
     }
     if (
       aspectRatioOptions.length > 0 &&
@@ -249,14 +252,13 @@ export function VideoGenerationContainer({
       form?.setValue("resolution", resolutionOptions[0]);
     }
   }, [
-    durationPresets,
     aspectRatioOptions,
     resolutionOptions,
-    currentDuration,
     currentAspectRatio,
     currentResolution,
     form,
     resolvedModel,
+    isDisabled,
   ]);
 
   const appendStyle = (style: string): void => {
@@ -319,186 +321,203 @@ export function VideoGenerationContainer({
       </Div>
 
       <Div className="flex flex-col gap-4 px-4 pb-4">
-        <FormAlertWidget field={{}} />
-
-        {/* Frame images - only for I2V models */}
-        {isI2VModel && (
-          <Div className="flex flex-col gap-1.5">
-            <Span className="text-xs font-medium text-muted-foreground">
-              {t("post.frameReferences.label")}
-            </Span>
-            <Input
-              type="url"
-              placeholder={t("post.frameReferences.placeholder")}
-              value={currentFirstFrameUrl}
-              disabled={isDisabled}
-              onChange={(e) => setFrameByRole("first", e.target.value)}
-            />
-            {supportsLastFrame && (
-              <Input
-                type="url"
-                placeholder={t("post.frameReferences.placeholder")}
-                value={currentLastFrameUrl}
-                disabled={isDisabled}
-                onChange={(e) => setFrameByRole("last", e.target.value)}
-              />
-            )}
-            <Span className="text-[10px] text-muted-foreground/70">
-              {t("post.frameReferences.description")}
-            </Span>
-          </Div>
-        )}
-
-        {/* Negative prompt - only when model supports it */}
-        {supportsNegativePrompt && (
-          <TextareaFieldWidget
-            fieldName="negativePrompt"
-            field={children.negativePrompt}
-          />
-        )}
-
-        {/* Prompt */}
-        <Div className="flex flex-col gap-1.5">
-          <TextareaFieldWidget fieldName="prompt" field={children.prompt} />
-          {/* Style chips */}
-          <Div className="flex flex-wrap gap-1.5">
-            {STYLE_CHIPS.map((style) => (
-              <Button
-                key={style}
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-6 px-2 text-[10px] rounded-full"
-                disabled={isDisabled}
-                onClick={() => appendStyle(style)}
-              >
-                {style}
-              </Button>
-            ))}
-          </Div>
-        </Div>
-
-        {/* Duration presets - dynamic per model */}
-        <Div className="flex flex-col gap-1.5">
-          <Span className="text-xs font-medium text-muted-foreground">
-            {t("post.duration.label")}
-          </Span>
-          <Div className="flex gap-2">
-            {durationPresets.map((preset) => (
-              <Button
-                key={preset.seconds}
-                type="button"
-                variant={
-                  currentDuration === preset.seconds ? "default" : "outline"
-                }
-                size="sm"
-                className="flex-1 h-auto py-2 flex flex-col gap-0.5"
-                disabled={isDisabled}
-                onClick={() => form?.setValue("duration", preset.seconds)}
-              >
-                <Span className="text-xs font-medium">{preset.label}</Span>
-                <Span className="text-[10px] opacity-70">
-                  {preset.sublabel}
-                </Span>
-              </Button>
-            ))}
-          </Div>
-        </Div>
-
-        {/* Aspect ratio - only shown when model supports multiple ratios */}
-        {aspectRatioOptions.length > 1 && (
-          <Div className="flex flex-col gap-1.5">
-            <Span className="text-xs font-medium text-muted-foreground">
-              {t("post.aspectRatio.label")}
-            </Span>
-            <Div className="flex flex-wrap gap-1.5">
-              {aspectRatioOptions.map((ratio) => (
-                <Button
-                  key={ratio}
-                  type="button"
-                  variant={currentAspectRatio === ratio ? "default" : "outline"}
-                  size="sm"
-                  className="h-7 px-3 text-xs"
-                  disabled={isDisabled}
-                  onClick={() => form?.setValue("aspectRatio", ratio)}
-                >
-                  {ratio}
-                </Button>
-              ))}
-            </Div>
-          </Div>
-        )}
-
-        {/* Resolution - only shown when model supports multiple resolutions */}
-        {resolutionOptions.length > 1 && (
-          <Div className="flex flex-col gap-1.5">
-            <Span className="text-xs font-medium text-muted-foreground">
-              {t("post.resolution.label")}
-            </Span>
-            <Div className="flex flex-wrap gap-1.5">
-              {resolutionOptions.map((res) => (
-                <Button
-                  key={res}
-                  type="button"
-                  variant={currentResolution === res ? "default" : "outline"}
-                  size="sm"
-                  className="h-7 px-3 text-xs"
-                  disabled={isDisabled}
-                  onClick={() => form?.setValue("resolution", res)}
-                >
-                  {res}
-                </Button>
-              ))}
-            </Div>
-          </Div>
-        )}
-
-        {/* Model selector */}
-        <Div className="flex flex-col gap-1.5">
-          <Div className="flex items-center justify-between">
-            <Div className="flex items-center gap-1.5">
-              <Span className="text-xs font-medium text-muted-foreground">
-                {t("post.model.label")}
-              </Span>
-              {isI2VModel && (
-                <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
-                  Image-to-Video
+        {isDisabled && !result?.videoUrl && (
+          <Div className="flex flex-col gap-2 text-sm">
+            {form?.watch("prompt") && <Span>{form.watch("prompt")}</Span>}
+            <Div className="flex flex-wrap gap-2">
+              {currentDuration !== undefined && (
+                <Badge variant="outline">
+                  {t("post.duration.label")}{" "}
+                  {requestedDuration !== undefined && requestedDuration !== currentDuration
+                    ? `${requestedDuration} s → ${currentDuration} s`
+                    : `${currentDuration} s`}
+                </Badge>
+              )}
+              {currentResolution && (
+                <Badge variant="outline">
+                  {t("post.resolution.label")} {currentResolution}
                 </Badge>
               )}
             </Div>
-            {resolvedModelId && (
-              <ModelCreditDisplay
-                modelId={resolvedModelId}
-                variant="badge"
-                badgeVariant="secondary"
-                className="text-[10px] h-5"
-                locale={locale}
-              />
-            )}
           </Div>
-          <ModelSelectorTrigger
-            modelSelection={modelSelection ?? null}
-            allowedRoles={["video-gen"]}
-            defaultModelSelection={defaultModelSelection}
-            placeholder={t("post.model.label")}
-            onClick={isDisabled ? undefined : () => setShowModelSelector(true)}
-            locale={locale}
-            user={user}
-          />
-        </Div>
+        )}
+        {!isDisabled && (
+          <>
+            <FormAlertWidget field={{}} />
 
-        {/* Generate button */}
-        <Div className="flex gap-2">
-          <NavigateButtonWidget field={children.backButton} />
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{
-              text: "post.submitButton.text",
-              loadingText: "post.submitButton.loadingText",
-              icon: "video",
-              variant: "primary",
-            }}
-          />
-        </Div>
+            {/* Frame images - only for I2V models */}
+            {isI2VModel && (
+              <Div className="flex flex-col gap-1.5">
+                <Span className="text-xs font-medium text-muted-foreground">
+                  {t("post.frameReferences.label")}
+                </Span>
+                <Input
+                  type="url"
+                  placeholder={t("post.frameReferences.placeholder")}
+                  value={currentFirstFrameUrl}
+                  disabled={isDisabled}
+                  onChange={(e) => setFrameByRole("first", e.target.value)}
+                />
+                {supportsLastFrame && (
+                  <Input
+                    type="url"
+                    placeholder={t("post.frameReferences.placeholder")}
+                    value={currentLastFrameUrl}
+                    disabled={isDisabled}
+                    onChange={(e) => setFrameByRole("last", e.target.value)}
+                  />
+                )}
+                <Span className="text-[10px] text-muted-foreground/70">
+                  {t("post.frameReferences.description")}
+                </Span>
+              </Div>
+            )}
+
+            {/* Negative prompt - only when model supports it */}
+            {supportsNegativePrompt && (
+              <TextareaFieldWidget fieldName="negativePrompt" field={children.negativePrompt} />
+            )}
+
+            {/* Prompt */}
+            <Div className="flex flex-col gap-1.5">
+              <TextareaFieldWidget fieldName="prompt" field={children.prompt} />
+              {/* Style chips */}
+              <Div className="flex flex-wrap gap-1.5">
+                {STYLE_CHIPS.map((style) => (
+                  <Button
+                    key={style}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-6 px-2 text-[10px] rounded-full"
+                    disabled={isDisabled}
+                    onClick={() => appendStyle(style)}
+                  >
+                    {style}
+                  </Button>
+                ))}
+              </Div>
+            </Div>
+
+            {/* Duration presets - dynamic per model */}
+            <Div className="flex flex-col gap-1.5">
+              <Span className="text-xs font-medium text-muted-foreground">
+                {t("post.duration.label")}
+              </Span>
+              <Div className="flex gap-2">
+                {durationPresets.map((preset) => (
+                  <Button
+                    key={preset.seconds}
+                    type="button"
+                    variant={currentDuration === preset.seconds ? "default" : "outline"}
+                    size="sm"
+                    className="flex-1 h-auto py-2 flex flex-col gap-0.5"
+                    disabled={isDisabled}
+                    onClick={() => form?.setValue("duration", preset.seconds)}
+                  >
+                    <Span className="text-xs font-medium">{preset.label}</Span>
+                    <Span className="text-[10px] opacity-70">{preset.sublabel}</Span>
+                  </Button>
+                ))}
+              </Div>
+            </Div>
+
+            {/* Aspect ratio - only shown when model supports multiple ratios */}
+            {aspectRatioOptions.length > 1 && (
+              <Div className="flex flex-col gap-1.5">
+                <Span className="text-xs font-medium text-muted-foreground">
+                  {t("post.aspectRatio.label")}
+                </Span>
+                <Div className="flex flex-wrap gap-1.5">
+                  {aspectRatioOptions.map((ratio) => (
+                    <Button
+                      key={ratio}
+                      type="button"
+                      variant={currentAspectRatio === ratio ? "default" : "outline"}
+                      size="sm"
+                      className="h-7 px-3 text-xs"
+                      disabled={isDisabled}
+                      onClick={() => form?.setValue("aspectRatio", ratio)}
+                    >
+                      {ratio}
+                    </Button>
+                  ))}
+                </Div>
+              </Div>
+            )}
+
+            {/* Resolution - only shown when model supports multiple resolutions */}
+            {resolutionOptions.length > 1 && (
+              <Div className="flex flex-col gap-1.5">
+                <Span className="text-xs font-medium text-muted-foreground">
+                  {t("post.resolution.label")}
+                </Span>
+                <Div className="flex flex-wrap gap-1.5">
+                  {resolutionOptions.map((res) => (
+                    <Button
+                      key={res}
+                      type="button"
+                      variant={currentResolution === res ? "default" : "outline"}
+                      size="sm"
+                      className="h-7 px-3 text-xs"
+                      disabled={isDisabled}
+                      onClick={() => form?.setValue("resolution", res)}
+                    >
+                      {res}
+                    </Button>
+                  ))}
+                </Div>
+              </Div>
+            )}
+
+            {/* Model selector */}
+            <Div className="flex flex-col gap-1.5">
+              <Div className="flex items-center justify-between">
+                <Div className="flex items-center gap-1.5">
+                  <Span className="text-xs font-medium text-muted-foreground">
+                    {t("post.model.label")}
+                  </Span>
+                  {isI2VModel && (
+                    <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
+                      Image-to-Video
+                    </Badge>
+                  )}
+                </Div>
+                {resolvedModelId && (
+                  <ModelCreditDisplay
+                    modelId={resolvedModelId}
+                    variant="badge"
+                    badgeVariant="secondary"
+                    className="text-[10px] h-5"
+                    locale={locale}
+                  />
+                )}
+              </Div>
+              <ModelSelectorTrigger
+                modelSelection={modelSelection ?? null}
+                allowedRoles={["video-gen"]}
+                defaultModelSelection={defaultModelSelection}
+                placeholder={t("post.model.label")}
+                onClick={isDisabled ? undefined : () => setShowModelSelector(true)}
+                locale={locale}
+                user={user}
+              />
+            </Div>
+
+            {/* Generate button */}
+            <Div className="flex gap-2">
+              <NavigateButtonWidget field={children.backButton} />
+              <SubmitButtonWidget<typeof definition.POST>
+                field={{
+                  text: "post.submitButton.text",
+                  loadingText: "post.submitButton.loadingText",
+                  icon: "video",
+                  variant: "primary",
+                }}
+              />
+            </Div>
+          </>
+        )}
 
         {/* Generating state */}
         {isSubmitting && (
@@ -563,9 +582,9 @@ export function VideoGenerationContainer({
                   {currentAspectRatio}
                 </Badge>
               )}
-              {currentResolution && (
+              {(result.outputResolution ?? requestedResolution) && (
                 <Badge variant="outline" className="text-[10px]">
-                  {currentResolution}
+                  {result.outputResolution ?? requestedResolution}
                 </Badge>
               )}
               {result.creditCost !== undefined && (

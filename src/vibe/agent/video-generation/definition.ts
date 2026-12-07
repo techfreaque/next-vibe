@@ -25,7 +25,12 @@ import { z } from "zod";
 import { mediaUrlSchema } from "../chat/storage/storage-url";
 import { VIDEO_GEN_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
-import { VideoGenModelId } from "./models";
+import {
+  getVideoGenModelById,
+  resolveVideoGenRouteForImageInput,
+  resolveVideoRequest,
+  VideoGenModelId,
+} from "./models";
 
 const VideoGenerationContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VideoGenerationContainer })),
@@ -65,7 +70,18 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
-  dynamicCredits: ({ response }) => response?.creditCost,
+  dynamicCredits: ({ request, response }) => {
+    if (typeof response?.creditCost === "number") {
+      return response.creditCost;
+    }
+    if (!request?.model) {
+      return undefined;
+    }
+    const model = getVideoGenModelById(request.model);
+    const route =
+      model && request.frameReferences?.length ? resolveVideoGenRouteForImageInput(model) : model;
+    return route ? resolveVideoRequest(route, request).creditCost : undefined;
+  },
 
   fields: customWidgetObject({
     render: VideoGenerationContainer,
@@ -77,6 +93,13 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
         schema: z.boolean().optional(),
+      }),
+      quotedCredits: requestField(scopedTranslation, {
+        hidden: true,
+        hiddenForPlatforms: [Platform.AI, Platform.MCP, Platform.CRON],
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        schema: z.number().positive().optional(),
       }),
 
       // === REQUEST FIELDS ===
@@ -105,10 +128,7 @@ const { POST } = createEndpoint({
         description: "post.duration.description",
         columns: 12,
         options: [],
-        // Offered to AI and MCP callers too: models kept sending it while it
-        // was hidden and the strict check rejected the whole call (prod
-        // 2026-12-06, AB_fTIGfcL2haOX3, GLM "duration": 5). The repository
-        // snaps any value to the nearest length the route supports.
+        // The repository snaps the requested length to one the route supports.
         schema: z.number().int().min(1).max(120).optional(),
       }),
       aspectRatio: requestField(scopedTranslation, {
@@ -140,7 +160,6 @@ const { POST } = createEndpoint({
         description: "post.resolution.description",
         columns: 12,
         options: [],
-        hiddenForPlatforms: [Platform.AI, Platform.MCP],
         schema: z.string().optional(),
       }),
       frameReferences: requestField(scopedTranslation, {
@@ -201,6 +220,11 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "post.response.durationSeconds",
         schema: z.number().optional(),
+      }),
+      outputResolution: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.resolution.label",
+        schema: z.string().optional(),
       }),
       /** Async job ID for polling */
       jobId: responseField(scopedTranslation, {

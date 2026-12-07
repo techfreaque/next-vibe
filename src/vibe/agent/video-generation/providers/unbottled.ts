@@ -33,10 +33,10 @@ export async function generateVideoWithUnbottled(params: {
     videoUrl: string;
     creditCost: number;
     durationSeconds?: number;
+    outputResolution?: string;
   }>
 > {
-  const { input, user, logger, locale, toolExecutionContext, platform } =
-    params;
+  const { input, user, logger, locale, toolExecutionContext, platform } = params;
 
   const remoteResult = await runEndpointAsSystemProvider({
     definition: definitions.POST,
@@ -64,6 +64,7 @@ export async function generateVideoWithUnbottled(params: {
       videoUrl: remoteResult.data.videoUrl,
       creditCost,
       durationSeconds: remoteResult.data.durationSeconds,
+      outputResolution: remoteResult.data.outputResolution,
     },
   };
 }

@@ -14,6 +14,28 @@ import { VideoGenerationRepository } from "./repository";
 
 afterEach(() => mock.restore());
 
+it("quotes Grok Lite with the requested duration, resolution and first frame", () => {
+  const model = models.getVideoGenModelById(models.VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE);
+  if (!model) {
+    return expect(model).toBeDefined();
+  }
+  const firstFrame = { role: "first" as const, url: "https://example.test/frame.png" };
+  const request = {
+    model: model.id,
+    duration: 10,
+    frameReferences: [firstFrame],
+  };
+  expect(models.cheapestVideoResolution(model)).toBe("480p");
+  expect(definition.POST.dynamicCredits?.({ request })).toBe(57.3);
+  expect(definition.POST.dynamicCredits?.({ request: { ...request, duration: 20 } })).toBe(84.6);
+  expect(
+    definition.POST.dynamicCredits?.({
+      request: { ...request, duration: 15, resolution: "1080p" },
+    }),
+  ).toBe(575.6);
+  expect(definition.POST.dynamicCredits?.({ request, response: { creditCost: 66 } })).toBe(66);
+});
+
 it.each([models.VideoGenModelId.SORA_2, models.VideoGenModelId.SORA_2_PRO])(
   "keeps a retired %s request out of the model picker and refuses it before billing",
   async (model) => {

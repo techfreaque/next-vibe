@@ -19,6 +19,7 @@ import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
 import * as modelsLabProvider from "./providers/modelslab";
+import * as openRouterProvider from "./providers/openrouter";
 import { VideoGenerationRepository } from "./repository";
 
 afterEach(() => mock.restore());
@@ -44,19 +45,16 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
       roles: [UserPermissionRole.CUSTOMER],
     };
     const releaseCalls: boolean[] = [];
-    const balance = spyOn(media, "checkMediaBalance").mockImplementation(
-      async () =>
-        success({
-          tCredits,
-          holdId: "hold-kling-1",
-          releaseHold: async (settled = false) => {
-            releaseCalls.push(settled);
-          },
-        }),
+    const balance = spyOn(media, "checkMediaBalance").mockImplementation(async () =>
+      success({
+        tCredits,
+        holdId: "hold-kling-1",
+        releaseHold: async (settled = false) => {
+          releaseCalls.push(settled);
+        },
+      }),
     );
-    const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
-      success(undefined),
-    );
+    const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(success(undefined));
     spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
       Object.assign(
         mock(async () => new Response(new Uint8Array([0, 0, 0, 8]), { status: 200 })),
@@ -124,5 +122,94 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     expect(provider).toHaveBeenCalledTimes(2);
     expect(deduct).toHaveBeenCalledTimes(1);
     expect(releaseCalls).toEqual([true, false]);
+  });
+
+  it("verifies Studio quotes, bills the catalog quote for a full clip, and refuses a short clip", async () => {
+    const model = models.VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE;
+    const { t } = scopedTranslation.scopedT("en-US");
+    const { t: tCredits } = creditsTranslation.scopedT("en-US");
+    const logger = createEndpointLogger(false, "en-US");
+    const user = {
+      isPublic: false as const,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const releaseHold = mock(async (_settled?: boolean) => undefined);
+    const balance = spyOn(media, "checkMediaBalance").mockResolvedValue(
+      success({ tCredits, holdId: "studio-hold", releaseHold }),
+    );
+    const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(success(undefined));
+    const provider = spyOn(openRouterProvider, "generateVideoWithOpenRouter").mockResolvedValue(
+      success({ videoUrl: "https://example.test/clip.mp4", upstreamCostUsd: 2.11 }),
+    );
+    let seconds = 15;
+    spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
+      Object.assign(
+        mock(async () => {
+          const mp4 = Buffer.alloc(36);
+          mp4.writeUInt32BE(36, 0);
+          mp4.write("moov", 4);
+          mp4.writeUInt32BE(28, 8);
+          mp4.write("mvhd", 12);
+          mp4.writeUInt32BE(1_000, 28);
+          mp4.writeUInt32BE(seconds * 1_000, 32);
+          return new Response(mp4, { status: 200 });
+        }),
+        { preconnect: fetch.preconnect },
+      ),
+    );
+    const upload = spyOn(storageIndex.getStorageAdapter(), "uploadFile").mockResolvedValue({
+      fileId: "clip.mp4",
+      url: "https://example.test/stored.mp4",
+      metadata: {
+        id: "clip.mp4",
+        filename: "clip.mp4",
+        originalFilename: "clip.mp4",
+        mimeType: "video/mp4",
+        size: 36,
+        uploadedAt: new Date(),
+        threadId: "test",
+      },
+    });
+    const generate = (quotedCredits: number) =>
+      VideoGenerationRepository.generateVideo(
+        definition.POST.requestSchema.parse({
+          model,
+          prompt: "A paper boat drifting down a stream",
+          duration: 15,
+          saveToStudio: true,
+          quotedCredits,
+        }),
+        user,
+        "en-US",
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+        Platform.NEXT_API,
+      );
+    expect(await generate(575.6)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+    expect(balance).not.toHaveBeenCalled();
+    expect(provider).not.toHaveBeenCalled();
+
+    expect(await generate(81.9)).toMatchObject({
+      success: true,
+      data: { creditCost: 81.9, outputResolution: "480p", durationSeconds: 15 },
+    });
+    expect(provider.mock.calls[0]?.[0]).toMatchObject({ resolution: "480p" });
+    expect(deduct.mock.calls[0]?.[1]).toBe(81.9);
+    expect(deduct.mock.calls[0]?.[7]).toBe(2.11);
+
+    seconds = 4;
+    expect(await generate(81.9)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(deduct).toHaveBeenCalledTimes(1);
+    expect(releaseHold.mock.calls).toEqual([[true], [false]]);
   });
 });

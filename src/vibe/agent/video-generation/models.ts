@@ -31,6 +31,9 @@ import {
   ModelSelectionType,
 } from "../skills/enum";
 
+/** Requested length before applying provider and input-mode constraints. */
+export const DEFAULT_VIDEO_DURATION_SECONDS = 5;
+
 export enum VideoGenModelId {
   WAN_2_7_T2V = "wan-2-7-t2v",
   WAN_2_6_I2V = "wan-2-6-i2v",
@@ -3344,9 +3347,73 @@ export function videoClipCredits(
     Partial<Pick<VideoGenModelOption, "apiProvider" | "providerModel">>,
   durationSeconds: number,
   resolution: string | undefined,
+  referenceImageCount = 0,
 ): number {
   const perSecond =
-    (resolution ? route.pricingByResolution?.[resolution] : undefined) ??
-    route.creditCostPerSecond;
-  return chargeForRouteCredits(route, perSecond * durationSeconds);
+    (resolution ? route.pricingByResolution?.[resolution] : undefined) ?? route.creditCostPerSecond;
+  // OpenRouter charges $0.01 for the Grok Lite first frame, in addition to
+  // the output seconds. Provider prices here are in provider credits.
+  const imageCredits =
+    route.providerModel === "x-ai/grok-imagine-video-1.5-lite"
+      ? Math.min(referenceImageCount, 1)
+      : 0;
+  return chargeForRouteCredits(route, perSecond * durationSeconds + imageCredits);
+}
+
+export function cheapestVideoResolution(
+  route: VideoGenModelOption | undefined,
+): string | undefined {
+  if (!route?.supportedResolutions?.length) {
+    return undefined;
+  }
+  const resolutions = route.supportedResolutions;
+  const price = (resolution: string): number =>
+    route.pricingByResolution?.[resolution] ?? route.creditCostPerSecond;
+  return resolutions.reduce((cheapest, resolution) =>
+    price(resolution) < price(cheapest) ? resolution : cheapest,
+  );
+}
+
+export function resolveVideoRequest(
+  route: VideoGenModelOption,
+  request: {
+    duration?: number;
+    resolution?: string;
+    saveToStudio?: boolean;
+    frameReferences?: ReadonlyArray<{ role?: "first" | "last" | "reference" }>;
+  },
+): {
+  durationSeconds: number;
+  resolution: string | undefined;
+  requiresEightSeconds: boolean;
+  referenceImageCount: number;
+  creditCost: number;
+} {
+  const requiresEightSeconds =
+    route.apiProvider === ApiProvider.OPENROUTER &&
+    (route.providerModel === "google/veo-3.1-fast" || route.providerModel === "google/veo-3.1") &&
+    (request.frameReferences?.some(
+      (frame) => frame.role === undefined || frame.role === "reference",
+    ) ??
+      false);
+  const durationSeconds = resolveVideoClipSeconds(
+    route,
+    requiresEightSeconds ? 8 : (request.duration ?? DEFAULT_VIDEO_DURATION_SECONDS),
+  );
+  const resolution =
+    request.resolution ??
+    (request.saveToStudio ? cheapestVideoResolution(route) : undefined) ??
+    (route.providerModel === "x-ai/grok-imagine-video-1.5-lite"
+      ? "480p"
+      : route.apiProvider === ApiProvider.AIMLAPI
+        ? route.supportedResolutions?.[0]
+        : undefined);
+  const referenceImageCount = request.frameReferences?.length ?? 0;
+  return {
+    durationSeconds,
+    resolution,
+    requiresEightSeconds,
+    referenceImageCount,
+    creditCost: videoClipCredits(route, durationSeconds, resolution, referenceImageCount),
+  };
 }
