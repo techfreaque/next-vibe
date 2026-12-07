@@ -54,6 +54,18 @@ interface ScrappeyResponse {
 /** Scrappey render mode: a full browser (default) or a plain HTTP request. */
 type ScrapeMode = "browser" | "request";
 
+/**
+ * Verified target HTTP statuses that a headless browser cannot bypass:
+ * permanent resource absences (404, 410, 451) and Cloudflare origin
+ * infrastructure/TLS/DNS failures (521, 523, 525, 526, 530; prod
+ * `yM6fG744NllD3z5M`: verified 526 on request lane while browser sat until 50s).
+ * Anti-bot and transient statuses (401, 403, 429, 500, 502, 503, 504, 520,
+ * 522, 524) intentionally stay excluded so the browser lane can still win.
+ */
+const TERMINAL_VERIFIED_TARGET_STATUSES: ReadonlySet<number> = new Set([
+  404, 410, 451, 521, 523, 525, 526, 530,
+]);
+
 const SCRAPPEY_REQUEST_COMMAND = "request.get";
 
 interface ScrapeResponseEvidence {
@@ -960,8 +972,8 @@ class FetchUrlService {
       (!first.result.ok &&
         first.result.solutionVerified === true &&
         first.result.failureStage === "target-status" &&
-        (first.result.targetStatusCode === 404 ||
-          first.result.targetStatusCode === 410))
+        first.result.targetStatusCode !== undefined &&
+        TERMINAL_VERIFIED_TARGET_STATUSES.has(first.result.targetStatusCode))
     ) {
       (first.lane === "browser" ? requestCancel : browserCancel).abort();
       await (first.lane === "browser" ? requestRun : browserRun);

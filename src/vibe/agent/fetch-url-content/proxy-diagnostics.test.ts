@@ -2318,4 +2318,83 @@ describe("Quiet browser hedge", () => {
       restore();
     }
   });
+
+  it("cancels a quiet browser when the hedged request verifies Cloudflare origin TLS 526 (prod yM6fG744NllD3z5M)", async () => {
+    const restore = withShortHedge();
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "test-scrappey-key";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const seen: ScrapeAttempt["mode"][] = [];
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    const url = `https://invalid-cert-${crypto.randomUUID()}.test/page`;
+    const invalidSsl = (): Promise<Response> =>
+      Promise.resolve(
+        Response.json(
+          {
+            solution: {
+              verified: true,
+              statusCode: 526,
+              currentUrl: url,
+              response: "<html><body>Invalid SSL certificate</body></html>",
+            },
+            timeElapsed: 2170,
+            data: "success",
+          },
+          { status: 200 },
+        ),
+      );
+    const fixture = laneFetch(invalidSsl, hanging, seen);
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+      fetchUrl(target, fixture),
+    );
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: {
+          fetchedUrl: url,
+          statusCode: 526,
+          content: "",
+        },
+      });
+      expect(seen).toEqual(["browser", "request"]);
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[Fetch URL] Site returned a refusal",
+        expect.objectContaining({
+          failureStage: "target-status",
+          targetStatusCode: 526,
+          phases: [
+            expect.objectContaining({
+              mode: "browser",
+              cancelledByHedge: true,
+              deadlineFired: false,
+            }),
+            expect.objectContaining({
+              mode: "request",
+              failureStage: "target-status",
+              targetStatusCode: 526,
+            }),
+          ],
+        }),
+      );
+    } finally {
+      scrape.mockRestore();
+      error.mockRestore();
+      info.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+      restore();
+    }
+  });
 });
