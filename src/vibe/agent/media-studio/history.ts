@@ -28,8 +28,12 @@ import { v1MediaJobs } from "@/v1/db";
 import { V1_MEDIA_JOB_STALE_MS } from "@/v1/shared/constants";
 
 import { chatMessages, chatThreads } from "../chat/db";
-import { ThreadStatus } from "../chat/enum";
-import { readStoredChatMediaResult as readStudioChatResult } from "../chat/storage/tool-media-result";
+import { ChatMessageRole, ThreadStatus } from "../chat/enum";
+import {
+  normalizeStoredVideoCall,
+  readStoredChatMediaResult as readStudioChatResult,
+} from "../chat/storage/tool-media-result";
+import { storedVideoResultFilter } from "../chat/storage/video-result-filter";
 import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../image-upscale/constants";
 import {
@@ -103,14 +107,22 @@ export function chatFilter(
   user: JwtPayloadType,
   kind: CreateKind | undefined,
 ): SQL | undefined {
-  const tools = kind ? [...TOOL_NAMES[kind]] : Object.values(TOOL_NAMES).flat();
+  const otherTools = (
+    kind ? TOOL_NAMES[kind] : Object.values(TOOL_NAMES).flat()
+  ).filter((name) => name !== VIDEO_GEN_ALIAS);
   return and(
     ownsThread(user),
     ne(chatThreads.status, ThreadStatus.DELETED),
     ne(chatThreads.rootFolderId, DefaultFolderId.INCOGNITO),
-    inArray(
-      sql<string>`${chatMessages.metadata}->'toolCall'->>'toolName'`,
-      tools,
+    eq(chatMessages.role, ChatMessageRole.TOOL),
+    or(
+      otherTools.length
+        ? inArray(
+            sql<string>`${chatMessages.metadata}->'toolCall'->>'toolName'`,
+            otherTools,
+          )
+        : undefined,
+      !kind || kind === "video" ? storedVideoResultFilter() : undefined,
     ),
     sql`${chatMessages.metadata}->'toolCall'->'result' IS NOT NULL`,
     sql`(${chatMessages.metadata}->'toolCall'->'result'->'mediaDeleted') IS DISTINCT FROM 'true'::jsonb`,
@@ -258,7 +270,8 @@ async function chatHistory(
     .orderBy(...newestFirst(chatMessages.createdAt, chatMessages.id))
     .limit(limit);
   const entries = rows.flatMap((row): StudioEntry[] => {
-    const call = row.metadata?.toolCall;
+    const storedCall = row.metadata?.toolCall;
+    const call = storedCall && normalizeStoredVideoCall(storedCall);
     const mediaKind = CREATE_KINDS.find(
       (k) => call !== undefined && TOOL_NAMES[k].includes(call.toolName),
     );
@@ -280,7 +293,11 @@ async function chatHistory(
         kind: mediaKind,
         title: upscale
           ? `${String(args.data?.scale ?? DEFAULT_UPSCALE_FACTOR)}x`
-          : (args.data?.prompt ?? args.data?.text ?? row.title).slice(0, 160),
+          : (
+              args.data?.prompt?.trim() ||
+              args.data?.text?.trim() ||
+              row.title
+            ).slice(0, 160),
         status: "completed",
         deletable: true,
         createdAt: row.createdAt.toISOString(),

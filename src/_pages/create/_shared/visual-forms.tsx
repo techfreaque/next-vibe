@@ -16,9 +16,11 @@ import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
 import videoDefinitions from "next-vibe/agent/video-generation/definition";
 import { scopedTranslation as videoTranslation } from "next-vibe/agent/video-generation/i18n";
 import {
+  cheapestVideoResolution,
   getVideoGenModelById,
   resolveVideoClipSeconds,
-  videoClipCredits,
+  resolveVideoGenRouteForImageInput,
+  resolveVideoRequest,
   VideoGenModelId,
 } from "next-vibe/agent/video-generation/models";
 import { Details } from "next-vibe/ui/components/details";
@@ -30,6 +32,7 @@ import { P } from "next-vibe/ui/components/typography";
 import {
   useWidgetForm,
   useWidgetLocale,
+  useWidgetOnSubmit,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
@@ -252,17 +255,39 @@ export function StudioVideo({
   models: StudioModel[];
 }): JSX.Element {
   const form = useWidgetForm<typeof videoDefinitions.POST>();
+  const submit = useWidgetOnSubmit();
   const result = useWidgetValue<typeof videoDefinitions.POST>();
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const id = useWatch({ control: form?.control, name: "model" });
   const model = models.find((m) => m.id === id);
-  const route = id ? getVideoGenModelById(id) : undefined;
+  const selectedRoute = id ? getVideoGenModelById(id) : undefined;
+  const frames = useWatch({ control: form?.control, name: "frameReferences" });
+  const route =
+    selectedRoute && frames?.length
+      ? resolveVideoGenRouteForImageInput(selectedRoute)
+      : selectedRoute;
   const requested =
     useWatch({ control: form?.control, name: "duration" }) ??
     route?.defaultDurationSeconds ??
     5;
-  const seconds = route ? resolveVideoClipSeconds(route, requested) : requested;
+  const selectedResolution = useWatch({
+    control: form?.control,
+    name: "resolution",
+  });
+  const quote = route
+    ? resolveVideoRequest(route, {
+        saveToStudio: true,
+        duration: requested,
+        resolution:
+          selectedResolution &&
+          route.supportedResolutions?.includes(selectedResolution)
+            ? selectedResolution
+            : undefined,
+        frameReferences: frames,
+      })
+    : undefined;
+  const seconds = quote?.durationSeconds ?? requested;
   const durationOptions = [
     ...new Set(
       (route?.supportedDurations?.length
@@ -271,17 +296,15 @@ export function StudioVideo({
       ).map((s) => (route ? resolveVideoClipSeconds(route, s) : s)),
     ),
   ].toSorted((a, b) => a - b);
-  const resolution = useWatch({ control: form?.control, name: "resolution" });
+  const resolution = quote?.resolution;
   const ratio = useWatch({ control: form?.control, name: "aspectRatio" });
   const ratios = videoRatios.filter(
     (v) =>
       !route?.supportedAspectRatios || route.supportedAspectRatios.includes(v),
   );
   const prompt = useWatch({ control: form?.control, name: "prompt" }) ?? "";
-  const frames =
-    useWatch({ control: form?.control, name: "frameReferences" }) ?? [];
   const updateFrame = (role: "first" | "last", url: string): void => {
-    const next = frames.filter((frame) => frame.role !== role);
+    const next = (frames ?? []).filter((frame) => frame.role !== role);
     if (url) {
       next.push({ role, url });
     }
@@ -298,10 +321,23 @@ export function StudioVideo({
       kind="video"
       models={models}
       model={model}
-      cost={route ? videoClipCredits(route, seconds, resolution) : undefined}
+      cost={quote?.creditCost}
+      videoQuote={
+        quote && {
+          seconds,
+          resolution,
+          onSubmit: () => {
+            form?.setValue("resolution", resolution, dirty);
+            form?.setValue("duration", seconds, dirty);
+            form?.setValue("quotedCredits", quote.creditCost, dirty);
+            submit?.();
+          },
+        }
+      }
       ready={
+        !!quote &&
         !!prompt.trim() &&
-        (!model?.requiresImage || frames.some((f) => f.role === "first"))
+        (!model?.requiresImage || !!frames?.some((f) => f.role === "first"))
       }
       onModel={(value) => {
         const next = Object.values(VideoGenModelId).find((v) => v === value);
@@ -316,7 +352,7 @@ export function StudioVideo({
           dirty,
         );
         form?.setValue("aspectRatio", undefined, dirty);
-        form?.setValue("resolution", undefined, dirty);
+        form?.setValue("resolution", cheapestVideoResolution(option), dirty);
         form?.setValue("frameReferences", undefined, dirty);
         form?.setValue("negativePrompt", undefined, dirty);
       }}
@@ -336,7 +372,7 @@ export function StudioVideo({
       {model?.requiresImage ? (
         <ReferenceInput
           label={t("reference")}
-          value={frames.find((f) => f.role === "first")?.url}
+          value={frames?.find((f) => f.role === "first")?.url}
           onChange={(url) => updateFrame("first", url)}
           requiredHint={t("startImageRequired")}
         />
@@ -376,14 +412,14 @@ export function StudioVideo({
             {optionalFirstFrame && (
               <ReferenceInput
                 label={t("reference")}
-                value={frames.find((f) => f.role === "first")?.url}
+                value={frames?.find((f) => f.role === "first")?.url}
                 onChange={(url) => updateFrame("first", url)}
               />
             )}
             {lastFrame && (
               <ReferenceInput
                 label={t("lastFrame")}
-                value={frames.find((f) => f.role === "last")?.url}
+                value={frames?.find((f) => f.role === "last")?.url}
                 onChange={(url) => updateFrame("last", url)}
               />
             )}

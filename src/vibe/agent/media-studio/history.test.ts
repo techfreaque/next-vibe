@@ -1,3 +1,4 @@
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -15,6 +16,8 @@ import { createE2EFreeGuest } from "../ai-stream/testing/e2e-credit-user";
 import { db } from "next-vibe/database";
 import { sql } from "drizzle-orm";
 
+import { chatMessages, chatThreads } from "../chat/db";
+import { ChatMessageRole } from "../chat/enum";
 import { studioGenerations } from "./db";
 import {
   decodeHistoryCursor,
@@ -109,6 +112,75 @@ it("leaves no history card when a run is refused for missing credits", async () 
     });
     expect(result.success).toBe(false);
     expect(await recentStudioHistory(user)).toEqual([]);
+  } finally {
+    await guest.remove();
+  }
+});
+
+it("counts the completed chat video once when execute-tool defers its result", async () => {
+  const guest = await createE2EFreeGuest("studio-history-video-tool");
+  const user: JwtPayloadType = {
+    isPublic: true,
+    leadId: guest.leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  try {
+    const threadId = crypto.randomUUID();
+    await db.insert(chatThreads).values({
+      id: threadId,
+      title: "Mountain trail",
+      leadId: guest.leadId,
+      rootFolderId: DefaultFolderId.PRIVATE,
+    });
+    const toolCall = {
+      toolCallId: "video-tool-call",
+      toolName: "execute-tool",
+      args: {
+        toolName: "generate_video",
+        input: { prompt: "Mountain trail", duration: 10 },
+      },
+    };
+    await db.insert(chatMessages).values([
+      {
+        threadId,
+        role: ChatMessageRole.TOOL,
+        metadata: {
+          toolCall: {
+            ...toolCall,
+            result: { result: { jobId: "pending-video" } },
+          },
+        },
+      },
+      {
+        threadId,
+        role: ChatMessageRole.TOOL,
+        metadata: {
+          toolCall: {
+            ...toolCall,
+            result: {
+              videoUrl: "https://example.com/trail.mp4",
+              creditCost: 12.3,
+            },
+          },
+        },
+      },
+    ]);
+    const page = await studioHistoryPage(user, {
+      kind: "video",
+      page: 1,
+      limit: 12,
+    });
+    expect(page.totalCount).toBe(1);
+    expect(page.items).toMatchObject([
+      {
+        source: "chat",
+        kind: "video",
+        title: "Mountain trail",
+        url: "https://example.com/trail.mp4",
+        credits: 12.3,
+        settings: { prompt: "Mountain trail", duration: 10 },
+      },
+    ]);
   } finally {
     await guest.remove();
   }

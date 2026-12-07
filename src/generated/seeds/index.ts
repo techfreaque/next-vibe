@@ -56,6 +56,8 @@ export async function getSeedModule(
       return (await import("../../vibe/agent/chat/folders/[rootFolderId]/seeds")) as EnvironmentSeeds;
     case "embeddings":
       return (await import("../../vibe/agent/cortex/embeddings/seeds")) as EnvironmentSeeds;
+    case "media-studio":
+      return (await import("../../vibe/agent/media-studio/seeds")) as EnvironmentSeeds;
     case "refusal-index":
       return (await import("../../vibe/agent/refusal-index/seeds")) as EnvironmentSeeds;
     case "skills":
@@ -98,6 +100,7 @@ export function getAllSeedModuleNames(): string[] {
     "users",
     "[rootFolderId]",
     "embeddings",
+    "media-studio",
     "refusal-index",
     "skills",
     "dataflow",

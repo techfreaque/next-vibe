@@ -18,6 +18,16 @@ import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-conse
 import { ModelPicker } from "next-vibe/agent/models/widget/model-picker";
 import { hasVariableSttPrice } from "next-vibe/agent/speech-to-text/models";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "next-vibe/ui/components/alert-dialog";
 import { Button, buttonVariants } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Gift } from "next-vibe/ui/components/icons/Gift";
@@ -265,6 +275,7 @@ export function StudioForm({
   model,
   onModel,
   cost,
+  videoQuote,
   rate,
   ready,
   children,
@@ -278,6 +289,7 @@ export function StudioForm({
   model?: StudioModel;
   onModel: (id: string) => void;
   cost: number | undefined;
+  videoQuote?: { seconds: number; resolution?: string; onSubmit: () => void };
   /** Per-unit price shown next to the estimate when it differs from the model's (a cloned voice). */
   rate?: number;
   ready: boolean;
@@ -335,11 +347,31 @@ export function StudioForm({
   const submit = useWidgetOnSubmit();
   const consent = useUncensoredConsent(user, logger);
   const [open, setOpen] = useState(false);
+  const [confirmVideo, setConfirmVideo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const needsConsent =
     isUncensoredContent(model?.content) && consent.consented !== true;
   const Icon = STUDIO_ICONS[kind];
   const disabled = !!submitting || !ready || !model || blocked;
+  const videoQuoteText =
+    videoQuote && displayedCost !== undefined
+      ? t("videoQuote", {
+          resolution: videoQuote.resolution ?? t("modelDefault"),
+          seconds: videoQuote.seconds,
+          price: t("credits", {
+            amount: formatCreditAmount(displayedCost, locale),
+          }),
+        })
+      : undefined;
+  const submitGeneration = (): void => {
+    if (!videoQuote) {
+      submit?.();
+    } else if (displayedCost !== undefined && displayedCost > 100) {
+      setConfirmVideo(true);
+    } else {
+      videoQuote.onSubmit();
+    }
+  };
   return (
     <Div className="flex min-w-0 flex-col gap-5 p-4 sm:gap-6 sm:p-6">
       {leading}
@@ -400,41 +432,56 @@ export function StudioForm({
       ) : (
         <FormAlertWidget field={{}} />
       )}
-      <Div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <Div className="flex items-baseline justify-between gap-2 sm:flex-col sm:items-start sm:gap-1">
-          <Span className="text-xs text-muted-foreground">{t("estimate")}</Span>
-          <Span className="text-sm font-semibold tabular-nums">
-            {variablePrice
-              ? modelsT("creditDisplay.badge.variablePrice")
-              : displayedCost !== undefined
-                ? t("credits", {
-                    amount: formatCreditAmount(displayedCost, locale),
-                  })
-                : kind === "speech" && model
-                  ? t("units.speech", {
-                      amount: formatCreditAmount(rate ?? model.rate, locale),
+      <Div
+        className={cn(
+          "flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center",
+          videoQuoteText ? "sm:justify-end" : "sm:justify-between",
+        )}
+      >
+        {!videoQuoteText && (
+          <Div className="flex items-baseline justify-between gap-2 sm:flex-col sm:items-start sm:gap-1">
+            <Span className="text-xs text-muted-foreground">
+              {t("estimate")}
+            </Span>
+            <Span className="text-sm font-semibold tabular-nums">
+              {variablePrice
+                ? modelsT("creditDisplay.badge.variablePrice")
+                : displayedCost !== undefined
+                  ? t("credits", {
+                      amount: formatCreditAmount(displayedCost, locale),
                     })
-                  : t("estimatePending")}
-            {displayedCost !== undefined &&
-              formatCreditsAsMoney(displayedCost, locale) && (
+                  : kind === "speech" && model
+                    ? t("units.speech", {
+                        amount: formatCreditAmount(rate ?? model.rate, locale),
+                      })
+                    : t("estimatePending")}
+              {displayedCost !== undefined &&
+                formatCreditsAsMoney(displayedCost, locale) && (
+                  <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                    {formatCreditsAsMoney(displayedCost, locale)}
+                  </Span>
+                )}
+              {kind === "speech" && model && cost !== undefined && (
                 <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                  {formatCreditsAsMoney(displayedCost, locale)}
+                  {t("units.speech", {
+                    amount: formatCreditAmount(rate ?? model.rate, locale),
+                  })}
                 </Span>
               )}
-            {kind === "speech" && model && cost !== undefined && (
-              <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                {t("units.speech", {
-                  amount: formatCreditAmount(rate ?? model.rate, locale),
-                })}
-              </Span>
-            )}
-          </Span>
-        </Div>
+            </Span>
+          </Div>
+        )}
         <Button
-          type={needsConsent ? "button" : "submit"}
+          type={needsConsent || kind === "video" ? "button" : "submit"}
           data-testid="endpoint-submit"
           disabled={disabled}
-          onClick={needsConsent ? () => setOpen(true) : undefined}
+          onClick={
+            needsConsent
+              ? () => setOpen(true)
+              : videoQuote
+                ? submitGeneration
+                : undefined
+          }
           variant={outOfCredits ? "outline" : "default"}
           className="min-h-11 gap-2 rounded-lg px-5"
         >
@@ -446,11 +493,18 @@ export function StudioForm({
           ) : (
             <>
               <Icon className="size-4" />
-              {blocked && displayedCost !== undefined
-                ? t("needsCredits", {
-                    amount: formatCreditAmount(displayedCost, locale),
-                  })
-                : (submitLabel ?? t(SUBMIT[kind]))}
+              <Span className="flex flex-col items-center whitespace-normal">
+                {blocked && displayedCost !== undefined
+                  ? t("needsCredits", {
+                      amount: formatCreditAmount(displayedCost, locale),
+                    })
+                  : (submitLabel ?? t(SUBMIT[kind]))}
+                {videoQuoteText && !blocked && (
+                  <Span className="text-xs font-normal tabular-nums">
+                    {videoQuoteText}
+                  </Span>
+                )}
+              </Span>
             </>
           )}
         </Button>
@@ -472,6 +526,28 @@ export function StudioForm({
         </Span>
       )}
       {result}
+      {videoQuote && (
+        <AlertDialog open={confirmVideo} onOpenChange={setConfirmVideo}>
+          <AlertDialogContent className="w-[calc(100%-2rem)] rounded-xl">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("videoConfirmTitle")}</AlertDialogTitle>
+              <AlertDialogDescription>{videoQuoteText}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="min-h-11">
+                {t("cancel")}
+              </AlertDialogCancel>
+              <AlertDialogAction
+                className="min-h-11"
+                disabled={disabled}
+                onClick={videoQuote.onSubmit}
+              >
+                {t("submitVideo")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
       <UncensoredConsentDialog
         open={open}
         locale={locale}
@@ -485,7 +561,7 @@ export function StudioForm({
           if (res.success) {
             setOpen(false);
             setError(null);
-            submit?.();
+            submitGeneration();
           } else {
             setError(res.message);
           }

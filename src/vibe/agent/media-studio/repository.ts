@@ -68,7 +68,6 @@ export class MediaStudioRepository {
           .where(eq(studioGenerations.id, id));
         return;
       }
-      created = true;
       await db.insert(studioGenerations).values({
         id,
         kind,
@@ -81,6 +80,7 @@ export class MediaStudioRepository {
         leadId: user.isPublic ? user.leadId : null,
         ...values,
       });
+      created = true;
     };
     const progress: StudioProgress = async (status) => {
       await save({ status }).catch((error: Error) => {
@@ -120,7 +120,8 @@ export class MediaStudioRepository {
       });
     const refused = result.success
       ? result.isErrorResponse === true
-      : result.errorType.errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode ||
+      : result.errorType.errorCode ===
+          ErrorResponseTypes.PAYMENT_REQUIRED.errorCode ||
         result.errorType.errorCode === ErrorResponseTypes.FORBIDDEN.errorCode;
     if (refused) {
       if (created) {

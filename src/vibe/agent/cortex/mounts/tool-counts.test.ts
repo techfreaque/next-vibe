@@ -28,13 +28,22 @@ const MIGRATION_PATH = resolve(
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE chat_threads (id uuid PRIMARY KEY, user_id uuid, title text);
+    CREATE TABLE chat_threads (
+      id uuid PRIMARY KEY, user_id uuid, title text,
+      status text NOT NULL DEFAULT 'enums.threadStatus.active',
+      root_folder_id text NOT NULL DEFAULT 'private'
+    );
     CREATE TABLE chat_messages (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       thread_id uuid NOT NULL,
       role text NOT NULL DEFAULT 'user',
       metadata jsonb,
       content text,
+      created_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE studio_generations (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, kind text,
+      status text, title text, url text, credits double precision,
       created_at timestamp NOT NULL DEFAULT now()
     );
   `);
@@ -46,7 +55,7 @@ beforeAll(async () => {
   await pg.exec(migrationSql);
 
   await pg.query(
-    "INSERT INTO chat_threads VALUES ($1, $2, 'Owner thread'), ($3, $4, 'Other thread')",
+    "INSERT INTO chat_threads (id, user_id, title) VALUES ($1, $2, 'Owner thread'), ($3, $4, 'Other thread')",
     [threadId, owner, otherThreadId, otherUser],
   );
 
@@ -151,4 +160,33 @@ it("uses the partial attachments index for upload counts", async () => {
   );
   const uploadPlan = uploadExplain.rows.map((r) => r["QUERY PLAN"]).join("\n");
   expect(uploadPlan).toContain("chat_messages_thread_attachments_idx");
+});
+
+it("lists stored videos from execute-tool completions, native chat and Studio", async () => {
+  await pg.query(
+    `INSERT INTO chat_messages (thread_id, role, metadata, created_at) VALUES
+      ($1, 'tool', '{"toolCall":{"toolName":"execute-tool","args":{"toolName":"generate_video","input":{"prompt":"old clip"}},"result":{"result":{"videoUrl":"https://example.com/old.mp4","durationSeconds":10,"creditCost":12.3}}}}'::jsonb, '2026-01-03'),
+      ($1, 'tool', '{"toolCall":{"toolName":"execute-tool","args":{"toolName":"generate_video"},"result":{"result":{"jobId":"dispatch"}}}}'::jsonb, '2026-01-04'),
+      ($1, 'tool', '{"toolCall":{"toolName":"execute-tool","args":{"toolName":"generate_video"},"result":{"result":{"mediaDeleted":true,"videoUrl":"https://example.com/deleted.mp4"}}}}'::jsonb, '2026-01-05'),
+      ($1, 'tool', '{"toolCall":{"toolName":"video_gen","args":{"prompt":""},"result":{"file":"https://example.com/native.mp4"}}}'::jsonb, '2026-01-06')`,
+    [threadId],
+  );
+  await pg.query(
+    `INSERT INTO studio_generations (user_id, kind, status, title, url, credits, created_at)
+     VALUES ($1, 'video', 'completed', 'Studio clip', 'https://example.com/studio.mp4', 16.8, '2026-01-07'),
+            ($2, 'video', 'completed', 'Other clip', 'https://example.com/other.mp4', 2, '2026-01-07')`,
+    [owner, otherUser],
+  );
+  const { listGenPath, readGenPath } = await import("./gens");
+  const items = await listGenPath(owner, "/gens/video/2026-01");
+  expect(items.map((item) => item.path)).toEqual([
+    expect.stringContaining("studio-clip"),
+    expect.stringContaining("owner-thread"),
+    expect.stringContaining("old-clip"),
+  ]);
+  const path = items.at(-1)?.path ?? "";
+  expect((await readGenPath(owner, path))?.content).toContain(
+    "durationSeconds: 10",
+  );
+  expect(await readGenPath(otherUser, path)).toBeNull();
 });

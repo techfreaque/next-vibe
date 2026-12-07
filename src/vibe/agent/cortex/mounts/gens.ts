@@ -3,59 +3,71 @@ import "server-only";
 /**
  * Gens Virtual Mount
  * Exposes AI-generated media (images, audio, video) as markdown files
- * at /gens/<type>/<YYYY-MM>/<prompt-slug>-<messageId>.md
- * Reconstructed from chatMessages where toolCall.toolName is a generation tool.
+ * at /gens/<type>/<YYYY-MM>/<prompt-slug>-<id>.md.
  */
-import { and, desc, eq, isNotNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  isNotNull,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
+import { z } from "zod";
 
 import { chatMessages, chatThreads } from "../../chat/db";
-import { ChatMessageRole } from "../../chat/enum";
+import { ChatMessageRole, ThreadStatus } from "../../chat/enum";
+import { isDeletedMediaResult } from "../../chat/storage/deleted-media";
+import {
+  normalizeStoredVideoCall,
+  readStoredChatMediaResult,
+} from "../../chat/storage/tool-media-result";
+import { storedVideoResultFilter } from "../../chat/storage/video-result-filter";
+import { studioGenerations } from "../../media-studio/db";
+import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
 import type { VirtualListEntry, VirtualReadResult } from "./resolver";
 
 /**
  * Generation tool names and their media types
  */
 const GEN_TOOLS = {
-  generate_image: "images",
-  generate_music: "audio",
-  generate_video: "video",
+  images: "generate_image",
+  audio: "generate_music",
+  video: VIDEO_GEN_ALIAS,
 } as const;
-
-type GenType = (typeof GEN_TOOLS)[keyof typeof GEN_TOOLS];
-type GenToolName = keyof typeof GEN_TOOLS;
-
-const GEN_TYPE_FOLDERS: GenType[] = ["images", "audio", "video"];
+const GEN_TYPE_FOLDERS = ["images", "audio", "video"] as const;
+type GenType = (typeof GEN_TYPE_FOLDERS)[number];
 
 function isGenType(value: string): value is GenType {
-  return GEN_TYPE_FOLDERS.includes(value as GenType);
-}
-
-function getGenToolNames(): string[] {
-  return Object.keys(GEN_TOOLS);
+  return GEN_TYPE_FOLDERS.some((folder) => folder === value);
 }
 
 interface GenRow {
-  messageId: string;
-  toolName: GenToolName;
+  id: string;
+  toolName: string;
   prompt: string;
   mediaType: GenType;
   mediaUrl: string;
   creditCost?: number;
   durationSeconds?: number;
-  threadId: string;
-  threadTitle: string;
+  threadId?: string;
+  threadTitle?: string;
   generatedAt: Date;
 }
 
-interface GenToolResult {
-  audioUrl?: string;
-  imageUrl?: string;
-  videoUrl?: string;
-  url?: string;
-  creditCost?: number;
-  durationSeconds?: number;
-}
+const genToolArgs = z.object({ prompt: z.string().optional() });
+const legacyGenResult = z.object({
+  audioUrl: z.string().optional(),
+  imageUrl: z.string().optional(),
+  url: z.string().optional(),
+  creditCost: z.number().optional(),
+  durationSeconds: z.number().optional(),
+});
 
 /**
  * Slugify a string for path segments
@@ -77,24 +89,44 @@ function toMonthFolder(date: Date): string {
   return date.toISOString().slice(0, 7);
 }
 
-/**
- * Extract media URL from a generation tool result
- */
-function extractMediaUrl(result: GenToolResult): string | null {
-  return (
-    result.audioUrl ?? result.imageUrl ?? result.videoUrl ?? result.url ?? null
+function chatGenFilter(userId: string, type?: GenType): SQL | undefined {
+  const toolName = sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName')`;
+  return and(
+    eq(chatThreads.userId, userId),
+    ne(chatThreads.status, ThreadStatus.DELETED),
+    ne(chatThreads.rootFolderId, DefaultFolderId.INCOGNITO),
+    eq(chatMessages.role, ChatMessageRole.TOOL),
+    isNotNull(chatMessages.metadata),
+    sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
+    or(
+      !type || type === "images"
+        ? sql`${toolName} = ${GEN_TOOLS.images}`
+        : undefined,
+      !type || type === "audio"
+        ? sql`${toolName} = ${GEN_TOOLS.audio}`
+        : undefined,
+      !type || type === "video" ? storedVideoResultFilter() : undefined,
+    ),
   );
 }
 
-/**
- * Load all AI-generated media for a user from tool messages
- */
-async function loadUserGens(userId: string): Promise<GenRow[]> {
-  const toolNames = getGenToolNames();
+function studioVideoFilter(userId: string): SQL | undefined {
+  return and(
+    eq(studioGenerations.userId, userId),
+    eq(studioGenerations.kind, "video"),
+    eq(studioGenerations.status, "completed"),
+    isNotNull(studioGenerations.url),
+  );
+}
 
-  const rows = await db
+async function loadUserGens(
+  userId: string,
+  type: GenType,
+  id?: string,
+): Promise<GenRow[]> {
+  const chat = db
     .select({
-      messageId: chatMessages.id,
+      id: chatMessages.id,
       metadata: chatMessages.metadata,
       createdAt: chatMessages.createdAt,
       threadId: chatMessages.threadId,
@@ -104,73 +136,92 @@ async function loadUserGens(userId: string): Promise<GenRow[]> {
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
     .where(
       and(
-        eq(chatThreads.userId, userId),
-        eq(chatMessages.role, ChatMessageRole.TOOL),
-        isNotNull(chatMessages.metadata),
-        or(
-          ...toolNames.map(
-            (name) =>
-              sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName') = ${name}`,
-          ),
-        ),
-        sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
+        chatGenFilter(userId, type),
+        id ? eq(chatMessages.id, id) : undefined,
       ),
     )
     .orderBy(desc(chatMessages.createdAt))
     .limit(500);
 
-  const gens: GenRow[] = [];
-
-  for (const row of rows) {
-    const meta = row.metadata as {
-      toolCall?: {
-        toolName: string;
-        args?: { prompt?: string };
-        result?: GenToolResult;
-        status?: string;
-      };
-    } | null;
-
-    if (!meta?.toolCall) {
-      continue;
+  const studio =
+    type === "video"
+      ? db
+          .select({
+            id: studioGenerations.id,
+            title: studioGenerations.title,
+            url: studioGenerations.url,
+            credits: studioGenerations.credits,
+            createdAt: studioGenerations.createdAt,
+          })
+          .from(studioGenerations)
+          .where(
+            and(
+              studioVideoFilter(userId),
+              id ? eq(studioGenerations.id, id) : undefined,
+            ),
+          )
+          .orderBy(desc(studioGenerations.createdAt))
+          .limit(500)
+      : [];
+  const [rows, studioRows] = await Promise.all([chat, studio]);
+  const chatGens = rows.flatMap((row): GenRow[] => {
+    const storedCall = row.metadata?.toolCall;
+    if (
+      !storedCall ||
+      storedCall.error ||
+      storedCall.status === "failed" ||
+      storedCall.status === "pending" ||
+      isDeletedMediaResult(storedCall.result)
+    ) {
+      return [];
     }
-
-    const { toolName, args, result, status } = meta.toolCall;
-    if (status === "failed" || !result) {
-      continue;
-    }
-
-    const prompt = args?.prompt;
-    if (!prompt) {
-      continue;
-    }
-
-    const mediaUrl = extractMediaUrl(result);
-    if (!mediaUrl) {
-      continue;
-    }
-
-    const genToolName = toolName as GenToolName;
-    const mediaType = GEN_TOOLS[genToolName];
-    if (!mediaType) {
-      continue;
-    }
-
-    gens.push({
-      messageId: row.messageId,
-      toolName: genToolName,
-      prompt,
-      mediaType,
-      mediaUrl,
-      creditCost: result.creditCost,
-      durationSeconds: result.durationSeconds,
-      threadId: row.threadId,
-      threadTitle: row.threadTitle ?? "Untitled",
-      generatedAt: row.createdAt,
-    });
-  }
-
-  return gens;
+    const call =
+      type === "video" ? normalizeStoredVideoCall(storedCall) : storedCall;
+    const args = genToolArgs.safeParse(call.args);
+    const prompt =
+      args.data?.prompt?.trim() || (type === "video" ? row.threadTitle : null);
+    const video = type === "video" ? readStoredChatMediaResult(call) : null;
+    const legacy =
+      type !== "video"
+        ? legacyGenResult.safeParse(call.result).data
+        : undefined;
+    const mediaUrl =
+      video?.url ?? legacy?.audioUrl ?? legacy?.imageUrl ?? legacy?.url;
+    return prompt && mediaUrl
+      ? [
+          {
+            id: row.id,
+            toolName: GEN_TOOLS[type],
+            prompt,
+            mediaType: type,
+            mediaUrl,
+            creditCost: video?.creditCost ?? legacy?.creditCost,
+            durationSeconds: video?.durationSeconds ?? legacy?.durationSeconds,
+            threadId: row.threadId,
+            threadTitle: row.threadTitle,
+            generatedAt: row.createdAt,
+          },
+        ]
+      : [];
+  });
+  const studioGens = studioRows.flatMap((row): GenRow[] =>
+    row.url
+      ? [
+          {
+            id: row.id,
+            toolName: VIDEO_GEN_ALIAS,
+            prompt: row.title,
+            mediaType: "video",
+            mediaUrl: row.url,
+            creditCost: row.credits ?? undefined,
+            generatedAt: row.createdAt,
+          },
+        ]
+      : [],
+  );
+  return [...chatGens, ...studioGens]
+    .toSorted((a, b) => b.generatedAt.getTime() - a.generatedAt.getTime())
+    .slice(0, 500);
 }
 
 /**
@@ -212,10 +263,7 @@ export async function readGenPath(
   if (!uuidMatch) {
     return null;
   }
-  const messageId = uuidMatch[1];
-
-  const allGens = await loadUserGens(userId);
-  const gen = allGens.find((g) => g.messageId === messageId);
+  const [gen] = await loadUserGens(userId, typeSegment, uuidMatch[1]);
   if (!gen) {
     return null;
   }
@@ -233,8 +281,10 @@ export async function readGenPath(
     `mediaType: "${gen.mediaType}"`,
     `mediaUrl: "${gen.mediaUrl}"`,
     `tool: "${gen.toolName}"`,
-    `threadId: "${gen.threadId}"`,
-    `threadTitle: "${gen.threadTitle.replaceAll('"', '\\"')}"`,
+    ...(gen.threadId ? [`threadId: "${gen.threadId}"`] : []),
+    ...(gen.threadTitle
+      ? [`threadTitle: "${gen.threadTitle.replaceAll('"', '\\"')}"`]
+      : []),
     `generatedAt: "${gen.generatedAt.toISOString()}"`,
     ...(gen.creditCost !== undefined ? [`creditCost: ${gen.creditCost}`] : []),
     ...(gen.durationSeconds !== undefined
@@ -254,7 +304,7 @@ export async function readGenPath(
     `| --- | --- |`,
     `| Type | ${gen.mediaType} |`,
     `| Tool | \`${gen.toolName}\` |`,
-    `| Thread | ${gen.threadTitle} |`,
+    ...(gen.threadTitle ? [`| Thread | ${gen.threadTitle} |`] : []),
     `| Generated | ${gen.generatedAt.toISOString().slice(0, 10)} |`,
     ...(gen.creditCost !== undefined
       ? [`| Credits | ${gen.creditCost} |`]
@@ -298,8 +348,7 @@ export async function listGenPath(
       return [];
     }
 
-    const allGens = await loadUserGens(userId);
-    const typeGens = allGens.filter((g) => g.mediaType === typeSegment);
+    const typeGens = await loadUserGens(userId, typeSegment);
 
     // Group by month
     const monthSet = new Set<string>();
@@ -338,15 +387,13 @@ export async function listGenPath(
       return [];
     }
 
-    const allGens = await loadUserGens(userId);
+    const allGens = await loadUserGens(userId, typeSegment);
     const monthGens = allGens.filter(
-      (g) =>
-        g.mediaType === typeSegment &&
-        toMonthFolder(g.generatedAt) === monthSegment,
+      (g) => toMonthFolder(g.generatedAt) === monthSegment,
     );
 
     return monthGens.map((g) => {
-      const slug = `${slugify(g.prompt)}-${g.messageId}`;
+      const slug = `${slugify(g.prompt)}-${g.id}`;
       return {
         name: `${slug}.md`,
         path: `/gens/${typeSegment}/${monthSegment}/${slug}.md`,
@@ -369,25 +416,16 @@ export async function getGenCounts(
   // COUNT in SQL — the previous impl loaded up to 500 FULL metadata rows just to
   // take `.length` for a per-turn "gens: N" system-prompt number. Callers only
   // read `.total`; byType is left empty rather than paying the row scan.
-  const toolNames = getGenToolNames();
-  const [row] = await db
-    .select({ total: sql<number>`COUNT(*)` })
-    .from(chatMessages)
-    .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
-    .where(
-      and(
-        eq(chatThreads.userId, userId),
-        eq(chatMessages.role, ChatMessageRole.TOOL),
-        isNotNull(chatMessages.metadata),
-        or(
-          ...toolNames.map(
-            (name) =>
-              sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName') = ${name}`,
-          ),
-        ),
-        sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
-      ),
-    );
-
-  return { total: Number(row?.total ?? 0), byType: {} };
+  const [[chat], [studio]] = await Promise.all([
+    db
+      .select({ total: count() })
+      .from(chatMessages)
+      .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
+      .where(chatGenFilter(userId)),
+    db
+      .select({ total: count() })
+      .from(studioGenerations)
+      .where(studioVideoFilter(userId)),
+  ]);
+  return { total: (chat?.total ?? 0) + (studio?.total ?? 0), byType: {} };
 }

@@ -26,7 +26,11 @@ import { SttModelId } from "next-vibe/agent/speech-to-text/models";
 import ttsDefinitions from "next-vibe/agent/text-to-speech/definition";
 import { TtsModelId } from "next-vibe/agent/text-to-speech/models";
 import videoDefinitions from "next-vibe/agent/video-generation/definition";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+import {
+  cheapestVideoResolution,
+  getVideoGenModelById,
+  VideoGenModelId,
+} from "next-vibe/agent/video-generation/models";
 import { Div } from "next-vibe/ui/components/div";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useSearchParams } from "next-vibe/ui/hooks/use-navigation";
@@ -196,6 +200,12 @@ function GenerationForm({
         : undefined;
       const preset =
         parsed?.success && canUse(parsed.data.model) ? parsed.data : undefined;
+      const route = getVideoGenModelById(preset?.model ?? id);
+      const resolution =
+        preset?.resolution &&
+        route?.supportedResolutions?.includes(preset.resolution)
+          ? preset.resolution
+          : cheapestVideoResolution(route);
       return (
         <EndpointsPage
           {...props}
@@ -204,9 +214,15 @@ function GenerationForm({
           endpointOptions={{
             create: {
               formOptions: { persistForm: false },
-              initialState: preset
-                ? { ...preset, saveToStudio: true }
-                : { model: id, prompt, saveToStudio: true },
+              initialState: {
+                model: id,
+                prompt,
+                ...preset,
+                resolution,
+                duration: preset?.duration ?? route?.defaultDurationSeconds,
+                quotedCredits: undefined,
+                saveToStudio: true,
+              },
               mutationOptions,
             },
           }}
