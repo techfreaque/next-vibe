@@ -15,11 +15,6 @@ import type { IconKey } from "../unified-ui/widgets/form-fields/icon-field/icons
 import { getAdminToolRole, hasUiPathParameter } from "./admin-classification";
 import type { CategoryDefinitionSerialized } from "./category-types";
 import { scopedTranslation } from "./jobs/i18n";
-import {
-  isLibraryEntry,
-  type LibraryCatalogEntry,
-  libraryPageHref,
-} from "./library/schema";
 import { type ResolvedUiMeta, resolveUiMeta } from "./ui-meta";
 
 const jobIcons: Record<UiJobId, IconKey> = {
@@ -64,97 +59,6 @@ export function countCatalogJobs(
     }
   }
   return counts;
-}
-
-/** Use one control per destination and prefer the direct list to its picker aliases. */
-export function groupDirectoryTools(
-  entries: readonly LibraryCatalogEntry[],
-  locale: CountryLanguage,
-): ReadonlyMap<UiJobId, LibraryCatalogEntry[]> {
-  const tools = entries.filter(isLibraryEntry);
-  const directRoutes = new Set(
-    tools.filter(({ picker }) => !picker).map(({ route }) => route),
-  );
-  const destinations = new Set<string>();
-  return Map.groupBy(
-    tools.filter((entry) => {
-      const href = libraryPageHref(entry, locale);
-      if (!href && entry.picker && directRoutes.has(entry.picker.route)) {
-        return false;
-      }
-      const destination = href ?? entry.picker?.route ?? entry.route;
-      if (destinations.has(destination)) {
-        return false;
-      }
-      destinations.add(destination);
-      return true;
-    }),
-    (entry) => entry.job,
-  );
-}
-
-const hiddenHighlightRoutes = new Set([
-  "whop-catalog-sync",
-  "model-catalog-scan",
-  "cortex-tree",
-]);
-
-export function isTopLevelHighlightEntry(entry: LibraryCatalogEntry): boolean {
-  if (entry.kind === "action" && entry.recordOf !== undefined) {
-    return false;
-  }
-  return !hiddenHighlightRoutes.has(entry.route);
-}
-
-/** Use the authorized landing order for the job preview and shortcuts. */
-export function directoryShortcuts(
-  tools: readonly LibraryCatalogEntry[],
-  limit: number,
-): LibraryCatalogEntry[] {
-  const candidates = tools.filter(isTopLevelHighlightEntry);
-  const pool = candidates.length ? candidates : tools;
-  const declared = pool.filter(
-    ({ directoryPriority }) => directoryPriority !== undefined,
-  );
-  const titles = new Set<string>();
-  return (declared.length ? declared : pool)
-    .filter(({ title }) => {
-      if (titles.has(title)) {
-        return false;
-      }
-      titles.add(title);
-      return true;
-    })
-    .slice(0, limit);
-}
-
-/** Partition every tool in a job into reconciled sub-groups summing exactly to tools.length. */
-export function jobSubgroups(
-  tools: readonly LibraryCatalogEntry[],
-  maxDisplayed = 4,
-): {
-  groups: { label: string; count: number }[];
-  remainder: number;
-  total: number;
-} {
-  const counts = new Map<string, number>();
-  for (const entry of tools) {
-    const label = entry.categoryLabel;
-    counts.set(label, (counts.get(label) ?? 0) + 1);
-  }
-  const sorted = [...counts.entries()]
-    .map(([label, count]) => ({ label, count }))
-    .toSorted(
-      (left, right) =>
-        right.count - left.count || left.label.localeCompare(right.label),
-    );
-  const groups = sorted.slice(0, maxDisplayed);
-  const displayed = groups.reduce((sum, group) => sum + group.count, 0);
-  return {
-    groups,
-    remainder: tools.length - displayed,
-    total: tools.length,
-  };
 }
 
 export function isSelfCatalogActor(

@@ -270,16 +270,30 @@ describe("E2E: /tools tool browser", () => {
       await gotoReady(TOOLS_PAGE, () =>
         page.locator("[data-tools-launcher] [data-tools-app]").first().waitFor(),
       );
-      const job = page.getByTestId("directory-job-close-month");
-      await gotoReady(`${TOOLS_PAGE}?shell=library`, async () => {
-        await waitForToolsShell(page);
-        await job.waitFor();
-      });
-      await job.press("Enter");
-      await page.waitForURL(
-        (url) => url.searchParams.get("job") === "close-month",
+      // A retired Library job link opens the app that owns the job's tools.
+      await gotoReady(`${TOOLS_PAGE}?shell=library&job=close-month`, () =>
+        waitForToolsShell(page),
       );
-      const report = page.getByTestId("directory-tool-coa-profit-loss");
+      await page.waitForURL(
+        (url) =>
+          /\/tools\/.+/.test(url.pathname) &&
+          !url.searchParams.has("job") &&
+          !url.searchParams.has("shell"),
+      );
+      const appHome = new URL(page.url()).pathname;
+      const [menuPrefix = "", menuSuffix = ""] = String(
+        shellT("appMenu", { app: "|" }),
+      )
+        .split("|")
+        .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const appMenuName = new RegExp(`^${menuPrefix}.+${menuSuffix}$`);
+      await page
+        .getByRole("button", { name: appMenuName })
+        .filter({ visible: true })
+        .press("Enter");
+      const report = page
+        .getByRole("menuitem")
+        .filter({ has: page.locator('[data-tools-route="coa-profit-loss"]') });
       await report.press("Enter");
       await page.waitForURL(
         (url) =>
@@ -292,8 +306,12 @@ describe("E2E: /tools tool browser", () => {
       });
       await trail.locator('[aria-current="page"]').waitFor();
       await page.goBack();
-      await report.waitFor();
-      expect(new URL(page.url()).searchParams.get("job")).toBe("close-month");
+      await page.waitForURL((url) => url.pathname === appHome);
+      expect(new URL(page.url()).searchParams.has("job")).toBe(false);
+      await page.goBack();
+      await page.waitForURL((url) => url.pathname.endsWith(TOOLS_PAGE));
+      await page.locator("[data-tools-launcher] [data-tools-app]").first().waitFor();
+      expect(new URL(page.url()).searchParams.has("job")).toBe(false);
       for (const route of [
         "grant-credits",
         "payment-processor",

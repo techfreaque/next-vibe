@@ -227,10 +227,14 @@ async function openSearch(page: Page) {
 
 async function checkNarrowerDirectory(fixtures: E2EFixtures): Promise<void> {
   const { page } = fixtures;
-  await openDocument(fixtures, "/tools?shell=library");
+  await openDocument(fixtures, "/tools");
   await waitForToolsShell(page);
-  await page.getByTestId("directory-job-ai-media").click();
-  await page.getByTestId(`directory-tool-${refusalAlias}`).waitFor();
+  // The launcher offers the public leaderboard's app, never the invoice list.
+  const launcher = page.locator("[data-tools-launcher]");
+  await launcher.locator(`[data-tools-route="${refusalAlias}"]`).waitFor();
+  expect(
+    await launcher.locator(`[data-tools-route="${invoiceAlias}"]`).count(),
+  ).toBe(0);
   const { dialog, input, result } = await openSearch(page);
   await input.fill(invoiceAlias);
   await page.waitForURL(

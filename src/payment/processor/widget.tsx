@@ -6,7 +6,6 @@ import {
   formatCurrency,
   formatDate,
 } from "next-vibe/core/i18n/core/localization-utils";
-import { LibraryPaymentViewContext } from "next-vibe/help-tool/library/payment-view-context";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
@@ -44,7 +43,7 @@ import {
 } from "next-vibe/unified-ui/templates/collection/workspace";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import { type JSX, useContext, useState } from "react";
+import { type JSX, useState } from "react";
 
 import {
   PaymentProviderDB,
@@ -138,7 +137,6 @@ export function PaymentProcessorWidget({
     () => form.getValues("transactionId") ?? null,
   );
   const collectionPage = useCollectionPage();
-  const libraryPreset = useContext(LibraryPaymentViewContext);
   const collection = form.watch("collection");
   const [phoneFilters, setPhoneFilters] = useState(false);
   const platform = useWidgetPlatform();
@@ -559,10 +557,7 @@ export function PaymentProcessorWidget({
             values: data.collectionTotals,
           }
         }
-        views={(libraryPreset
-          ? []
-          : (definitions.GET.ui?.savedViews ?? [])
-        ).map((preset) => {
+        views={(definitions.GET.ui?.savedViews ?? []).map((preset) => {
           const filter = preset.filters[0];
           const value =
             filter?.operator === "equals" ? filter.value : undefined;
@@ -668,22 +663,18 @@ export function PaymentProcessorWidget({
           );
           submitPage(next.page ?? 1, Boolean(next.export));
         }}
-        searchField={
-          libraryPreset
-            ? false
-            : {
-                label: t("search.query"),
-                placeholder: t("widget.transactionSearch"),
-                maxLength: 200,
-              }
-        }
+        searchField={{
+          label: t("search.query"),
+          placeholder: t("widget.transactionSearch"),
+          maxLength: 200,
+        }}
         loading={
           isFetching ||
           Boolean(data.collectionScope && data.collectionScope !== scopeKey)
         }
         exportError={response?.success === false}
-        toolbarLeading={libraryPreset ? undefined : modeBar}
-        filters={libraryPreset ? undefined : filters}
+        toolbarLeading={modeBar}
+        filters={filters}
         selectionMode="multiple"
       />
     );
@@ -698,7 +689,7 @@ export function PaymentProcessorWidget({
           isInteractive && <NavigateButtonWidget field={children.backButton} />
         }
       />
-      {!libraryPreset && data && !isWebhooks && statusCounts.length > 0 && (
+      {data && !isWebhooks && statusCounts.length > 0 && (
         <Div className="grid min-w-0 grid-cols-3 gap-2">
           {[
             {
@@ -739,7 +730,7 @@ export function PaymentProcessorWidget({
           ))}
         </Div>
       )}
-      {!libraryPreset && canFilter && filters}
+      {canFilter && filters}
       {response?.success === false && !isFetching && (
         <EmptyBlock
           className="rounded-xl border"

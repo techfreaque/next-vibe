@@ -248,7 +248,6 @@ export const translations: typeof enTranslations = {
     openDestination: "Otvoriť „{{title}}“",
     sectionLabel: "Správa sekcie „{{title}}“",
     navigation: "Navigácia nástrojov",
-    breadcrumbs: "Umiestnenie nástroja",
     favorites: "Obľúbené",
     viewFavorites: "Zobraziť všetky",
     noFavorites: "Zatiaľ nemáte obľúbené nástroje",

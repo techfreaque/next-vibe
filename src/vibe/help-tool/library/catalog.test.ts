@@ -13,12 +13,7 @@ import {
   getAdminCategoryLandings,
 } from "../admin-catalog-model";
 import { classifyAdminCatalog } from "../admin-classification";
-import {
-  directoryShortcuts,
-  groupDirectoryTools,
-  jobSubgroups,
-  scopeToolsPageCatalog,
-} from "../jobs";
+import { scopeToolsPageCatalog } from "../jobs";
 import { translations } from "../palette/i18n/en";
 import { parseSearch, rankTools } from "../palette/model";
 import {
@@ -30,12 +25,12 @@ import {
   routeKey,
 } from "../palette/record-targets";
 import { filterMetaForUser } from "../repository/meta-filter";
-import { scopedTranslation } from "./i18n";
 import {
   isLibraryEntry,
-  libraryPageHref,
   type LibraryCatalog,
+  type LibraryCatalogEntry,
   libraryCatalogSchema,
+  libraryPageHref,
 } from "./schema";
 
 const companyId = "e1a34a97-dfeb-4a46-8b49-2dd1aac257a1";
@@ -46,11 +41,12 @@ const customer: JwtPayloadType = {
   roles: [UserPermissionRole.CUSTOMER],
 };
 
-test("Library totals interpolate the real count", () => {
-  const { t } = scopedTranslation.scopedT("en-US");
-  expect(String(t("count", { count: 3 }))).toBe("Tools (3)");
-  expect(String(t("allCount", { count: 3 }))).toBe("All tools (3)");
-});
+/** The entries the app menus and Search can show, grouped by job. */
+function entriesByJob(
+  entries: readonly LibraryCatalogEntry[],
+): Map<LibraryCatalogEntry["job"], LibraryCatalogEntry[]> {
+  return Map.groupBy(entries.filter(isLibraryEntry), ({ job }) => job);
+}
 
 function libraryFor(
   user: JwtPayloadType,
@@ -153,7 +149,7 @@ test("the authorized directory provides the task destinations in one job each", 
     companyId,
     locale: "en-US",
   });
-  const jobs = groupDirectoryTools(catalog.entries, "en-US");
+  const jobs = entriesByJob(catalog.entries);
   const byRoute = new Map(
     [...jobs.values()].flat().map((entry) => [entry.route, entry]),
   );
@@ -180,77 +176,14 @@ test("the authorized directory provides the task destinations in one job each", 
   expect(byRoute.get("referral-stats")?.job).toBe("my-account");
   expect(byRoute.get("referral/payout/GET")?.job).toBe("grow");
   expect(byRoute.get("vibe-sense-graphs")?.job).toBe("grow");
-  expect(byRoute.has("user-view")).toBe(false);
-  expect(byRoute.has("payment-invoice-get")).toBe(false);
-  expect(byRoute.has("pos-order-get")).toBe(false);
   expect(byRoute.has("pos-order-list")).toBe(true);
 
   const operations = jobs.get("operations") ?? [];
-  expect(directoryShortcuts(operations, 3).map(({ route }) => route)).toEqual([
-    "error-logs",
-    "task-list",
-    "remote-connections",
-  ]);
-  expect(directoryShortcuts(operations, 8).map(({ route }) => route)).toEqual([
-    "error-logs",
-    "task-list",
-    "remote-connections",
-    "ssh-connections-list",
-    "system-settings",
-    "companies-list",
-    "task-health",
-    "cron-stats",
-  ]);
-  expect(
-    directoryShortcuts(jobs.get("grow") ?? [], 3).map(({ route }) => route),
-  ).toEqual(["leads-list", "campaign-stats", "vibe-sense-graphs"]);
-  expect(
-    directoryShortcuts(jobs.get("ai-media") ?? [], 3).map(({ route }) => route),
-  ).toEqual(["models", "coding-agent-list", "ai-stream"]);
-  expect(
-    directoryShortcuts(jobs.get("ai-media") ?? [], 8).map(({ route }) => route),
-  ).toContain("ai-stream");
-  expect(
-    directoryShortcuts(jobs.get("get-paid") ?? [], 4).map(({ route }) => route),
-  ).toEqual([
-    "payment-invoice-list",
-    "payment-processor",
-    "referral/admin/payouts/GET",
-    "subscription-admin-list",
-  ]);
-  expect(
-    directoryShortcuts(jobs.get("help-customer") ?? [], 3).map(
-      ({ route }) => route,
-    ),
-  ).toEqual(["users-list", "system-mail-inbox", "pos-order-list"]);
-  expect(
-    directoryShortcuts(jobs.get("help-customer") ?? [], 5).some(
-      ({ route }) => route === "grant-credits",
-    ),
-  ).toBe(false);
-  expect(
-    directoryShortcuts(jobs.get("close-month") ?? [], 5).some(
-      ({ route }) => route === "assets-create",
-    ),
-  ).toBe(false);
-  for (const [, tools] of jobs) {
-    const summary = jobSubgroups(tools, 4);
-    const sum =
-      summary.groups.reduce((acc, group) => acc + group.count, 0) +
-      summary.remainder;
-    expect(sum).toBe(tools.length);
-  }
-
-  expect(
-    jobSubgroups(operations, Number.MAX_SAFE_INTEGER).groups.map(
-      ({ label }) => label,
-    ),
-  ).toContain("Account & access");
-  expect(
-    jobSubgroups(operations, Number.MAX_SAFE_INTEGER).groups.map(
-      ({ label }) => label,
-    ),
-  ).not.toContain("My account");
+  const operationLabels = new Set(
+    operations.map(({ categoryLabel }) => categoryLabel),
+  );
+  expect(operationLabels.has("Account & access")).toBe(true);
+  expect(operationLabels.has("My account")).toBe(false);
 
   const getPaidRoutes = new Set((jobs.get("get-paid") ?? []).map(({ route }) => route));
   expect(getPaidRoutes.has("payment/invoice/line/add/POST")).toBe(false);
@@ -300,11 +233,8 @@ test("the authorized directory provides the task destinations in one job each", 
     companyId,
     locale: "en-US",
   });
-  const changedOperations =
-    groupDirectoryTools(narrowed.entries, "en-US").get("operations") ?? [];
-  expect(
-    directoryShortcuts(changedOperations, 3).map(({ route }) => route),
-  ).toEqual(["health", "task-list", "remote-connections"]);
+  const changedOperations = entriesByJob(narrowed.entries).get("operations") ?? [];
+  expect(changedOperations.some(({ route }) => route === "health")).toBe(true);
   expect(changedOperations.some(({ route }) => route === "error-logs")).toBe(
     false,
   );
@@ -322,7 +252,7 @@ test("Library entry and job counts include eligible public reads in the customer
         (scope === "platform" && publicPlatformRead === true),
     ),
   ).toBe(true);
-  const groups = groupDirectoryTools(catalog.entries, "en-US");
+  const groups = entriesByJob(catalog.entries);
   const aiMedia = groups.get("ai-media") ?? [];
   expect(aiMedia).toContainEqual(
     expect.objectContaining({
@@ -343,9 +273,7 @@ test("Library entry and job counts include eligible public reads in the customer
   expect(upscaleIndex).toBeGreaterThan(generateIndex);
   expect(refusalIndex).toBeGreaterThan(upscaleIndex);
   expect(
-    directoryShortcuts(groups.get("my-account") ?? [], 3).every(
-      ({ scope }) => scope === "self",
-    ),
+    (groups.get("my-account") ?? []).every(({ scope }) => scope === "self"),
   ).toBe(true);
   expect(new Set(catalog.entries.map(({ route }) => route)).size).toBe(
     catalog.entries.length,

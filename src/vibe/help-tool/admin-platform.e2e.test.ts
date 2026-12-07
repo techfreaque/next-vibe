@@ -22,13 +22,11 @@ import { scopedTranslation as widgetTranslation } from "../unified-ui/hooks/i18n
 import { scopedTranslation as controlPanelTranslation } from "../unified-ui/templates/control-panel/i18n";
 import helpEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
-import { scopedTranslation as libraryTranslation } from "./library/i18n";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { toolsShellNavigation, waitForToolsShell } from "./shell/test-helpers";
 
 const { t } = scopedTranslation.scopedT(E2E_LOCALE);
 const { t: shellT } = shellTranslation.scopedT(E2E_LOCALE);
-const { t: libraryT } = libraryTranslation.scopedT(E2E_LOCALE);
 const { t: controlPanelT } = controlPanelTranslation.scopedT(E2E_LOCALE);
 const root = "/tools";
 const smokeDirectory = "scratchpad/codex/unified-nav";
@@ -103,17 +101,37 @@ describe("E2E: whole-platform administration", () => {
           .getAttribute("aria-current"),
       ).toBe("page");
       await launcherTiles(page).first().waitFor();
+
+      // Retired Library links land on a real page and leave no dead URL.
       await gotoReady(`${root}?shell=library`, () =>
-        page
-          .getByRole("heading", { name: libraryT("library"), exact: true })
-          .waitFor(),
+        launcherTiles(page).first().waitFor(),
       );
-      await page
-        .getByRole("heading", {
-          name: shellT("pinned"),
-          exact: true,
-        })
-        .waitFor();
+      await page.waitForURL(
+        (url) => url.pathname.endsWith(root) && !url.searchParams.has("shell"),
+      );
+      const accountingRoute = await page
+        .locator('[data-tools-launcher] [data-tools-app="accounting"]')
+        .getAttribute("data-tools-route");
+      expect(accountingRoute).toBeTruthy();
+      await gotoReady(`${root}?job=close-month`, () => waitForToolsShell(page));
+      await page.waitForURL(
+        (url) =>
+          url.pathname.endsWith(`${root}/${accountingRoute}`) &&
+          !url.searchParams.has("job"),
+      );
+      await page.goBack();
+      await page.waitForURL(
+        (url) => url.pathname.endsWith(root) && !url.searchParams.has("job"),
+      );
+      await launcherTiles(page).first().waitFor();
+      await gotoReady(
+        `${root}?shell=library&job=close-month&jobView=coa-trial-balance`,
+        () => page.locator("#admin-tool-coa-trial-balance").waitFor(),
+      );
+      expect(new URL(page.url()).pathname).toBe(
+        `/${E2E_LOCALE}${root}/coa-trial-balance`,
+      );
+      expect(new URL(page.url()).searchParams.has("jobView")).toBe(false);
       await gotoReady(`${root}?cat=accounting`, catalogSearchReady(page));
 
       const filtered = await searchWorkspace(fixtures, "trial balance");
@@ -165,7 +183,7 @@ describe("E2E: whole-platform administration", () => {
   );
 
   e2e.it(
-    "walks the dark desktop Library, phone You menu and chat picker",
+    "walks the dark desktop launcher and an app, phone You menu and chat picker",
     async (fixtures) => {
       const { capture, gotoReady, page } = fixtures;
       await authAtlas(fixtures, await resolveTestAdminUser());
@@ -185,11 +203,9 @@ describe("E2E: whole-platform administration", () => {
         animations: "disabled",
       });
 
-      await gotoReady(`${root}?shell=library`, () =>
-        page
-          .getByRole("heading", { name: libraryT("library"), exact: true })
-          .waitFor(),
-      );
+      await launcherTiles(page).first().click();
+      await page.waitForURL((url) => /\/tools\/.+/.test(url.pathname));
+      await page.locator('[id^="admin-tool-"]').first().waitFor();
       await page.screenshot({
         path: `${smokeDirectory}/category-desktop-dark.png`,
         animations: "disabled",
@@ -384,7 +400,7 @@ describe("E2E: whole-platform administration", () => {
   );
 
   e2e.it(
-    "persists a tool pin and recent on the directory",
+    "persists a tool pin in the favorites list",
     async (fixtures) => {
       const { capture, cleanup, gotoReady, page } = fixtures;
       const viewer = await createE2ECreditUser("shell-pin", 0);
@@ -395,19 +411,13 @@ describe("E2E: whole-platform administration", () => {
         gotoReady(`${root}/${toolRoute}`, () =>
           page.locator(`[id="admin-tool-${toolRoute}"]`).waitFor(),
         );
-      const goToDirectory = (): Promise<void> =>
-        gotoReady(`${root}?shell=library`, () =>
-          // Self-only viewers get "Your library", everyone else "Library".
-          page
-            .getByRole("heading", { name: libraryT("library"), exact: true })
-            .or(
-              page.getByRole("heading", {
-                name: libraryT("yourLibrary"),
-                exact: true,
-              }),
-            )
-            .waitFor(),
-        );
+      const catalog = page.locator("#admin-catalog");
+      // The favorites list, once its first row has rendered.
+      const goToFavorites = (): Promise<void> =>
+        gotoReady(`${root}?catalog=all&sf=webPinned`, async () => {
+          await catalogSearchReady(page)();
+          await catalog.getByRole("button").first().waitFor();
+        });
       const unpin = page.getByRole("button", {
         name: shellT("unpin"),
         exact: true,
@@ -435,12 +445,10 @@ describe("E2E: whole-platform administration", () => {
         value: false,
       });
       await pin.waitFor();
-      await goToDirectory();
-      const recent = page.getByRole("region", {
-        name: shellT("recent"),
-        exact: true,
-      });
-      await recent.getByText(toolTitle, { exact: true }).waitFor();
+      await goToFavorites();
+      expect(
+        await catalog.getByRole("button", { name: toolTitle, exact: true }).count(),
+      ).toBe(0);
       await openProfile();
       await pin.waitFor();
       const pinned = await capture(settings.POST, () => pin.click());
@@ -454,14 +462,11 @@ describe("E2E: whole-platform administration", () => {
         value: true,
       });
       await unpin.waitFor();
-      await goToDirectory();
-      await page
-        .getByRole("region", { name: shellT("pinned"), exact: true })
-        .getByText(toolTitle, { exact: true })
+      await goToFavorites();
+      await catalog
+        .getByRole("button", { name: toolTitle, exact: true })
+        .first()
         .waitFor();
-      expect(await recent.getByText(toolTitle, { exact: true }).count()).toBe(
-        0,
-      );
     },
     90_000,
   );
@@ -495,11 +500,7 @@ describe("E2E: whole-platform administration", () => {
       .getByRole("button", { name: shellT("backToTools"), exact: true })
       .click();
     await page.waitForURL((url) => url.pathname.endsWith("/tools"));
-    await page
-      .getByRole("heading", { name: libraryT("library"), exact: true })
-      .or(launcherTiles(page).first())
-      .first()
-      .waitFor();
+    await launcherTiles(page).first().waitFor();
 
     const preview = new URLSearchParams({
       view: UserPermissionRole.CUSTOMER,

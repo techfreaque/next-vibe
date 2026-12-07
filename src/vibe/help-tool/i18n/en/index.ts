@@ -246,7 +246,6 @@ export const translations = {
     openDestination: "Open {{title}}",
     sectionLabel: "Manage {{title}}",
     navigation: "Tool navigation",
-    breadcrumbs: "Tool location",
     favorites: "Favorites",
     viewFavorites: "View all",
     noFavorites: "No favorite tools yet",

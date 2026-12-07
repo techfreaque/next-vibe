@@ -249,7 +249,6 @@ export const translations: typeof enTranslations = {
     openDestination: "Buka {{title}}",
     sectionLabel: "Kelola {{title}}",
     navigation: "Navigasi alat",
-    breadcrumbs: "Lokasi alat",
     favorites: "Favorit",
     viewFavorites: "Lihat semua",
     noFavorites: "Belum ada alat favorit",

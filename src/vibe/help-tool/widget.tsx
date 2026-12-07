@@ -95,8 +95,10 @@ import { LocalePickerDialog } from "@/_pages/_components/locale-picker";
 import { getLocaleLabel } from "@/_pages/_components/locale-picker/model";
 import { ThemeToggleDropdown } from "@/_pages/_components/theme-toggle";
 import {
+  clearLegacyLibraryLink,
   clearToolsPalette,
   copyToolDestinationSearchParams,
+  parseLegacyLibraryLink,
   parseToolsPageState,
   parseToolsShellState,
   readEndpointSearchParams,
@@ -111,7 +113,6 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 import { scopedTranslation as companyTranslation } from "@/companies/i18n";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
-import paymentsDefinition from "@/payment/processor/definition";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 import {
@@ -134,7 +135,6 @@ import {
 } from "../core/core-utils/path";
 import type { NavigationStackEntry } from "../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
-import type { UiJobId } from "../core/definition/endpoints-meta";
 import { coreClientEnv } from "../core/env-client";
 import { parseError } from "../core/utils/parse-error";
 import { EXECUTE_TOOL_ALIAS } from "../execute-tool/constants";
@@ -194,11 +194,8 @@ import {
   readWorkspaceCompanyOverride,
 } from "./erp-company-scope";
 import { scopedTranslation } from "./i18n";
-import { catalogJobs, isSelfCatalogActor } from "./jobs";
-import { LibraryPaymentViewContext } from "./library/payment-view-context";
+import { isSelfCatalogActor } from "./jobs";
 import type { LibraryCatalog } from "./library/schema";
-import type { LibraryView } from "./library/views";
-import { ToolsLibrary } from "./library/widget";
 import { categoryLabel, localizedLabel } from "./localized-label";
 import { scopedTranslation as paletteTranslation } from "./palette/i18n";
 import { SearchPalette } from "./palette/widget";
@@ -214,7 +211,6 @@ import {
   shortcutEntry,
   shortcutTitles,
 } from "./shell/shortcut-model";
-import { ToolsShortcuts } from "./shell/shortcuts";
 import { ToolsShell } from "./shell/widget";
 import { ToolsYou } from "./shell/you";
 import {
@@ -851,7 +847,7 @@ export function HelpToolsWidget(): JSX.Element {
       ) {
         historyBack();
       } else {
-        setSidebarPath([], "webPinned", "home", { mode: "library" });
+        setSidebarPath([], "webPinned", "home", { mode: "today" });
       }
     },
   };
@@ -1311,11 +1307,7 @@ export function HelpToolsWidget(): JSX.Element {
       path: string[],
       filter?: StatsFilter,
       mode: "home" | "directory" = "home",
-      shell?: {
-        mode: "library" | "today" | "you";
-        job?: UiJobId;
-        view?: string;
-      },
+      shell?: { mode: "today" | "you" },
     ): void => {
       setSidebarPathRaw(path);
       const sp = copyToolDestinationSearchParams(effectiveSearchRef.current);
@@ -1323,16 +1315,9 @@ export function HelpToolsWidget(): JSX.Element {
       sp.delete("sub");
       sp.delete("p");
       sp.delete("shell");
-      sp.delete("job");
-      sp.delete("jobView");
-      if (shell) {
-        sp.set("shell", shell.mode);
-        if (shell.job) {
-          sp.set("job", shell.job);
-          if (shell.view) {
-            sp.set("jobView", shell.view);
-          }
-        }
+      clearLegacyLibraryLink(sp);
+      if (shell?.mode === "you") {
+        sp.set("shell", "you");
       }
       setShowDirectory(mode === "directory");
       if (mode === "directory") {
@@ -2010,6 +1995,66 @@ export function HelpToolsWidget(): JSX.Element {
     await navigateToLocalTool(toolName, navigate);
   };
 
+  // ── Retired Library links ──────────────────────────────────────────────────
+  // `?shell=library`, `?job=` and `?jobView=` rewrite to the launcher in place
+  // (so Back never returns to the dead link), then open the job view's tool or
+  // the app that owns most of the job's tools.
+  const legacyLibraryLink = isAdminLayout
+    ? parseLegacyLibraryLink(searchParams)
+    : undefined;
+  const legacyLinkKey = legacyLibraryLink
+    ? `${pathname}?${routerSearch}`
+    : undefined;
+  const legacyNeedsCatalog =
+    !!legacyLibraryLink?.job &&
+    !legacyLibraryLink.tool &&
+    !toolAliasFromPathname(pathname);
+  const legacyCatalogReady = !legacyNeedsCatalog || !!libraryCatalog;
+  const resolveLegacyLibraryLink = useEffectEvent((): void => {
+    const link = parseLegacyLibraryLink(effectiveSearchRef.current);
+    if (!link) {
+      return;
+    }
+    const onTool = !!toolAliasFromPathname(effectivePathnameRef.current);
+    const search = new URLSearchParams(effectiveSearchRef.current);
+    clearLegacyLibraryLink(search);
+    writeSilentUrl(effectivePathnameRef.current, search);
+    if (onTool || activeInstanceId) {
+      return;
+    }
+    if (link.tool) {
+      void handleOpenTool(link.tool, { data: {}, fromShell: true });
+      return;
+    }
+    if (!link.job || !libraryCatalog) {
+      return;
+    }
+    const jobRoutes = libraryCatalog.entries
+      .filter(({ job }) => job === link.job)
+      .map(({ route }) => route);
+    const owner = buildToolsApps(libraryCatalog, CATEGORY_REGISTRY, locale)
+      .map((app) => ({
+        app,
+        count: jobRoutes.filter((route) => app.routes.has(route)).length,
+      }))
+      .filter(({ count }) => count > 0)
+      .toSorted((left, right) => right.count - left.count)[0]?.app;
+    if (owner) {
+      void handleOpenTool(owner.defaultRoute, {
+        data:
+          owner.defaultScope === "company" && libraryCatalog.companyId
+            ? { companyId: libraryCatalog.companyId }
+            : {},
+        fromShell: true,
+      });
+    }
+  });
+  useEffect(() => {
+    if (legacyLinkKey && legacyCatalogReady) {
+      resolveLegacyLibraryLink();
+    }
+  }, [legacyLinkKey, legacyCatalogReady]);
+
   // ── Catalog overview drill-down ────────────────────────────────────────────
   // The overview report is embedded in the catalog root. Its drill-downs open
   // the target tool as the selected tool (URL /tools/<alias>?arg.*), so Back
@@ -2203,11 +2248,7 @@ export function HelpToolsWidget(): JSX.Element {
         sp.delete("p");
         sp.delete("catalog");
         sp.delete("shell");
-        sp.delete("job");
-        sp.delete("jobView");
-        if (!instanceId && !sp.get("q")) {
-          sp.set("shell", "library");
-        }
+        clearLegacyLibraryLink(sp);
         writeCatalogFilter(sp, newFilter);
         setShowDirectory(false);
         form.setValue("category", undefined, { shouldDirty: true });
@@ -2764,7 +2805,6 @@ export function HelpToolsWidget(): JSX.Element {
       canOpenLocalEndpoint(selectedAdminEndpoint) &&
       (!urlNavStack?.current ||
         canOpenLocalEndpoint(urlNavStack.current.endpoint));
-    const showShellLibrary = shellState.mode === "library" && !activeInstanceId;
     const isSearching = searchQuery.trim().length > 0;
     const requestedCategory = sidebarPath[0];
     const activeCatKey =
@@ -2857,20 +2897,9 @@ export function HelpToolsWidget(): JSX.Element {
         });
       }
     };
-    const openLibrary = (job?: UiJobId, view?: string): void => {
-      if (activeInstanceId) {
-        setSidebarPath([], "all", "directory");
-        return;
-      }
-      setSidebarPath([], "webPinned", "home", {
-        mode: "library",
-        job,
-        view,
-      });
-    };
     const browseDirectory = (category?: string): void => {
       if (!category && !activeInstanceId) {
-        openLibrary();
+        goHome();
       } else {
         setSidebarPath(category ? [category] : [], "all", "directory");
       }
@@ -2900,8 +2929,13 @@ export function HelpToolsWidget(): JSX.Element {
       const category = pageDestination?.category ?? activeCatKey;
       if (category && shellState.mode === "legacy") {
         selectCategory(category);
+      } else if (activeInstanceId) {
+        setSidebarPath([], "all", "directory");
+      } else if (currentApp && currentApp.defaultRoute !== baseRoute) {
+        // Odoo: leaving a page returns to its app, the app to the launcher.
+        openApp(currentApp);
       } else {
-        openLibrary(shellState.job ?? pageEntry?.job, shellState.jobView);
+        goHome();
       }
     };
     const scopeOptions: { value: StatsFilter; label: string }[] = [
@@ -3189,14 +3223,6 @@ export function HelpToolsWidget(): JSX.Element {
       ? (localizedLabel(breadcrumbCategory.labels, locale) ??
         breadcrumbCategory.label)
       : humanCategoryName(navCategory ?? "");
-    const activeJob =
-      showShellLibrary &&
-      libraryCatalog?.jobs.some(({ id }) => id === shellState.job)
-        ? shellState.job
-        : undefined;
-    const breadcrumbJob = catalogJobs(locale).find(
-      ({ id }) => id === (pageEndpoint ? pageEntry?.job : activeJob),
-    );
     const toolTitle =
       pageEndpoint &&
       (pageEntry?.title ??
@@ -3392,10 +3418,6 @@ export function HelpToolsWidget(): JSX.Element {
               : [],
           )
         : undefined;
-    const shortcuts =
-      showShellLibrary && !pageEndpoint && !activeJob
-        ? preferenceShortcuts
-        : undefined;
     const recentEntries = preferenceShortcuts?.recent ?? [];
     const recentTitles = shortcutTitles(recentEntries);
     const recents = recentEntries.map((entry) => ({
@@ -3413,44 +3435,6 @@ export function HelpToolsWidget(): JSX.Element {
       openLabel: t("catalog.openRecord"),
       loadingLabel: t("aiTools.modal.loading"),
     };
-    const renderLibraryView = ({
-      id,
-      entry,
-      args,
-    }: LibraryView): JSX.Element | undefined => {
-      if (
-        !args ||
-        entry.scope !== "platform" ||
-        getPreferredToolName(paymentsDefinition.GET) !==
-          getPreferredName(entry.route) ||
-        !canOpenLocalEndpoint(paymentsDefinition.GET)
-      ) {
-        return undefined;
-      }
-      const input = paymentsDefinition.GET.requestSchema.safeParse(args);
-      if (!input.success) {
-        return undefined;
-      }
-      return (
-        <AdminRecordContext.Provider value={toolAdminContext}>
-          <LibraryPaymentViewContext.Provider value>
-            <EndpointsPage
-              {...toolPageProps}
-              key={`${visibleScope}:${id}`}
-              endpoint={{ GET: paymentsDefinition.GET }}
-              navigationOverride={catalogOverviewNavigation}
-              endpointOptions={{
-                read: {
-                  initialState: input.data,
-                  formOptions: { persistForm: false },
-                },
-              }}
-            />
-          </LibraryPaymentViewContext.Provider>
-        </AdminRecordContext.Provider>
-      );
-    };
-
     const mainContent = (
       <Div
         id={
@@ -3582,62 +3566,6 @@ export function HelpToolsWidget(): JSX.Element {
         ) : isHome ? (
           libraryCatalog ? (
             <ToolsAppLauncher locale={locale} apps={apps} onOpen={openApp} />
-          ) : catalogLoading ? (
-            <LoadingBlock announce message={t("aiTools.modal.loading")} />
-          ) : (
-            <EmptyBlock
-              title={
-                catalogError ? t("catalog.loadError") : t("catalog.noTools")
-              }
-              action={
-                catalogError
-                  ? { label: t("catalog.retry"), onClick: triggerRefetch }
-                  : undefined
-              }
-            />
-          )
-        ) : showShellLibrary ? (
-          libraryCatalog ? (
-            <ToolsLibrary
-              catalog={libraryCatalog}
-              locale={locale}
-              user={shellUser}
-              job={shellState.job}
-              view={shellState.jobView}
-              onSelectJob={openLibrary}
-              onOpenTool={openShellTool}
-              renderView={renderLibraryView}
-              homeShortcuts={
-                shortcuts && (
-                  <ToolsShortcuts
-                    locale={locale}
-                    {...shortcuts}
-                    onOpen={({ route, scope }) =>
-                      openShellTool(
-                        route,
-                        scope === "company" && libraryCatalog.companyId
-                          ? { companyId: libraryCatalog.companyId }
-                          : undefined,
-                      )
-                    }
-                    onVisitPage={({ route }) => {
-                      if (
-                        recentStorageId &&
-                        recentTools?.key === recentStorageId
-                      ) {
-                        const ids = recentToolIds(recentTools.ids, route);
-                        setLocalItem(
-                          recentStorageId,
-                          JSON.stringify(ids),
-                          logger,
-                        );
-                        setRecentTools({ key: recentStorageId, ids });
-                      }
-                    }}
-                  />
-                )
-              }
-            />
           ) : catalogLoading ? (
             <LoadingBlock announce message={t("aiTools.modal.loading")} />
           ) : (
@@ -3869,14 +3797,14 @@ export function HelpToolsWidget(): JSX.Element {
             ? shellT("youDestination")
             : currentApp
               ? undefined
-              : toolTitle || breadcrumbJob?.name
+              : toolTitle || undefined
         }
         contextCaption={contextCaption}
         navigationKey={
           isRestoringTool
             ? undefined
             : (pageAlias ??
-              `${shellState.mode}:${activeJob ?? activeCatKey ?? ""}:${shellState.jobView ?? activeSubKey ?? ""}`)
+              `${shellState.mode}:${activeCatKey ?? ""}:${activeSubKey ?? ""}`)
         }
         hydrated={hydrated}
         company={companyInToolbar}

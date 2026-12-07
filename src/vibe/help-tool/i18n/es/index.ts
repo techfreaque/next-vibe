@@ -250,7 +250,6 @@ export const translations: typeof enTranslations = {
     openDestination: "Abrir {{title}}",
     sectionLabel: "Gestionar {{title}}",
     navigation: "Navegación de herramientas",
-    breadcrumbs: "Ruta de la herramienta",
     favorites: "Favoritas",
     viewFavorites: "Ver todas",
     noFavorites: "Aún no tienes herramientas favoritas",

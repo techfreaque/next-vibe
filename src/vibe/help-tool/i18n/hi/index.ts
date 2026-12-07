@@ -237,7 +237,6 @@ export const translations: typeof enTranslations = {
     openDestination: "{{title}} खोलें",
     sectionLabel: "{{title}} मैनेज करें",
     navigation: "टूल नेविगेशन",
-    breadcrumbs: "टूल की जगह",
     favorites: "पसंदीदा",
     viewFavorites: "सब देखें",
     noFavorites: "अभी कोई पसंदीदा टूल नहीं",

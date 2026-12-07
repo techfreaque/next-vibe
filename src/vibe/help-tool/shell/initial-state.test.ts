@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 
 import {
+  clearLegacyLibraryLink,
   copyCatalogSearchParams,
+  parseLegacyLibraryLink,
   parseToolsInitialState,
   parseToolsPageState,
   parseToolsShellState,
@@ -33,9 +35,7 @@ test("reads shell and legacy catalog state alongside explicitly bound endpoint a
   });
 
   expect(parseToolsShellState(search)).toEqual({
-    mode: "library",
-    job: "close-month",
-    jobView: "coa-profit-loss",
+    mode: "legacy",
     paletteOpen: true,
     paletteQuery: "profit",
   });
@@ -69,12 +69,14 @@ test("binds a result destination while preserving the previous open palette entr
   expect(
     parseToolsShellState(withEndpointSearchParams(previous, args)).paletteQuery,
   ).toBe("profit");
-  expect(parseToolsShellState(destination)).toMatchObject({
-    mode: "library",
-    job: "close-month",
-    jobView: "coa-profit-loss",
+  expect(parseToolsShellState(destination)).toEqual({
+    mode: "today",
     paletteOpen: false,
     paletteQuery: "",
+  });
+  expect(parseLegacyLibraryLink(destination)).toEqual({
+    job: "close-month",
+    tool: "coa-profit-loss",
   });
   expect(readEndpointSearchParams(destination)).toEqual({
     companyId: "selected-company",
@@ -83,20 +85,42 @@ test("binds a result destination while preserving the previous open palette entr
   expect(copyCatalogSearchParams(previous).has("arg.companyId")).toBe(false);
 });
 
-test("ignores invalid shell selectors and preserves legacy tool route syntax", () => {
-  expect(
-    parseToolsShellState(
-      new URLSearchParams(
-        "shell=library&job=constructor&jobView=unrelated&lens=customer&paletteQuery=ignored",
-      ),
-    ),
-  ).toEqual({
-    mode: "library",
-    job: undefined,
-    jobView: undefined,
+test("retired Library links resolve to the launcher, the job's app or the job view's tool", () => {
+  const retired = new URLSearchParams(
+    "shell=library&job=constructor&jobView=payment-processor:failed&lens=customer&paletteQuery=ignored",
+  );
+  expect(parseToolsShellState(retired)).toEqual({
+    mode: "today",
     paletteOpen: false,
     paletteQuery: "",
   });
+  expect(parseLegacyLibraryLink(retired)).toEqual({
+    job: undefined,
+    tool: "payment-processor",
+  });
+  expect(
+    parseLegacyLibraryLink(new URLSearchParams("job=close-month")),
+  ).toEqual({ job: "close-month", tool: undefined });
+  for (const search of ["shell=library", "shell=today", "jobView="]) {
+    expect(parseLegacyLibraryLink(new URLSearchParams(search))).toEqual({
+      job: undefined,
+      tool: undefined,
+    });
+  }
+  for (const search of ["", "shell=you", "shell=menu", "cat=accounting"]) {
+    expect(
+      parseLegacyLibraryLink(new URLSearchParams(search)),
+    ).toBeUndefined();
+  }
+  const cleaned = new URLSearchParams(
+    "shell=library&job=close-month&jobView=coa-profit-loss&palette=1&arg.from=2026-01-01",
+  );
+  clearLegacyLibraryLink(cleaned);
+  expect(cleaned.toString()).toBe("palette=1&arg.from=2026-01-01");
+  const you = new URLSearchParams("shell=you&job=grow");
+  clearLegacyLibraryLink(you);
+  expect(you.toString()).toBe("shell=you");
+
   expect(toolAliasFromPathname("/en-US/tools/coa-profit-loss")).toBe(
     "coa-profit-loss",
   );
@@ -105,13 +129,20 @@ test("ignores invalid shell selectors and preserves legacy tool route syntax", (
   );
 });
 
-test("defaults to Today and restores explicit Library, You and previous catalog routes", () => {
+test("defaults to the launcher and restores You and previous catalog routes", () => {
   expect(parseToolsShellState(new URLSearchParams()).mode).toBe("today");
   expect(
     parseToolsShellState(new URLSearchParams("palette=1&paletteQuery=users"))
       .mode,
   ).toBe("today");
-  for (const search of ["shell=today", "lens=accountant", "sf=webPinned"]) {
+  for (const search of [
+    "shell=today",
+    "shell=library",
+    "job=operations",
+    "shell=library&job=operations&lens=accountant",
+    "lens=accountant",
+    "sf=webPinned",
+  ]) {
     expect(parseToolsShellState(new URLSearchParams(search)).mode).toBe(
       "today",
     );
@@ -133,17 +164,6 @@ test("defaults to Today and restores explicit Library, You and previous catalog 
   for (const search of ["shell=you", "shell=menu"]) {
     expect(parseToolsShellState(new URLSearchParams(search)).mode).toBe("you");
   }
-  expect(parseToolsShellState(new URLSearchParams("job=operations")).mode).toBe(
-    "library",
-  );
-  expect(
-    parseToolsShellState(
-      new URLSearchParams("shell=library&job=operations&lens=accountant"),
-    ),
-  ).toMatchObject({
-    mode: "library",
-    job: "operations",
-  });
 });
 
 test("opts genuine customer Today reads into the local plan snapshot", () => {
@@ -156,7 +176,11 @@ test("opts genuine customer Today reads into the local plan snapshot", () => {
   expect(
     parseToolsPageState(new URLSearchParams(), customer).includeAccountPlan,
   ).toBe(true);
-  for (const search of ["shell=library", "shell=you", "q=receipts"]) {
+  expect(
+    parseToolsPageState(new URLSearchParams("shell=library"), customer)
+      .includeAccountPlan,
+  ).toBe(true);
+  for (const search of ["shell=you", "q=receipts"]) {
     expect(
       parseToolsPageState(new URLSearchParams(search), customer)
         .includeAccountPlan,

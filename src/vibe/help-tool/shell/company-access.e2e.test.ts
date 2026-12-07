@@ -13,7 +13,6 @@ import { scopedTranslation as billT } from "@/payment/bill/list/i18n";
 
 import { createE2ECreditUser } from "../../agent/ai-stream/testing/e2e-credit-user";
 import { scopedTranslation as widgetTranslation } from "../../unified-ui/hooks/i18n";
-import { scopedTranslation as libraryTranslation } from "../library/i18n";
 import { scopedTranslation as shellTranslation } from "./i18n";
 
 describe("Tools membership access", () => {
@@ -75,7 +74,6 @@ describe("Tools membership access", () => {
       const { t: toolsT } = shellTranslation.scopedT("en-US");
       const { t: listT } = billT.scopedT("en-US");
       const { t: stateT } = widgetTranslation.scopedT("en-US");
-      const { t: libraryT } = libraryTranslation.scopedT("en-US");
       const main = page.getByRole("main");
       const recordBill = main.getByRole("button", {
         name: listT("widget.newBill"),
@@ -89,15 +87,22 @@ describe("Tools membership access", () => {
         .locator('#admin-tools-toolbar[data-admin-ready="true"]')
         .getByRole("button", { name: toolsT("apps"), exact: true })
         .waitFor();
-      await page.locator("[data-tools-launcher] [data-tools-app]").first().waitFor();
-      await visit("/tools?shell=library");
-      await page.getByTestId("directory-job-pay-bills").waitFor();
-      expect(await page.getByTestId("directory-tool-error-logs").count()).toBe(
-        0,
-      );
+      const launcher = page.locator("[data-tools-launcher]");
+      const tile = (app: string) => launcher.locator(`[data-tools-app="${app}"]`);
+      await launcher.locator("[data-tools-app]").first().waitFor();
+      // The company's books open; platform operations never get a tile.
+      await tile("accounting").waitFor();
+      await tile("finance").waitFor();
+      for (const app of ["serviceHealth", "devTools"]) {
+        expect(await tile(app).count()).toBe(0);
+      }
       expect(
-        await page.getByTestId("directory-tool-payment-processor").count(),
+        await launcher.locator('[data-tools-route="payment-processor"]').count(),
       ).toBe(0);
+      // A retired Library link resolves to the same launcher.
+      await visit("/tools?shell=library");
+      await tile("accounting").waitFor();
+      expect(new URL(page.url()).searchParams.has("shell")).toBe(false);
       await visit(toolPath(workspace.companyId));
       await recordBill.click();
       await page.waitForURL((url) =>
@@ -117,10 +122,10 @@ describe("Tools membership access", () => {
 
       await authAtlas(fixtures, personal.user);
       await visit("/tools?shell=library");
-      await page
-        .getByRole("heading", { name: libraryT("yourLibrary"), exact: true })
-        .waitFor();
-      expect(await page.getByTestId("directory-job-pay-bills").count()).toBe(0);
+      await tile("account").waitFor();
+      for (const app of ["accounting", "finance"]) {
+        expect(await tile(app).count()).toBe(0);
+      }
       await visit(toolPath(workspace.companyId));
       await denied.waitFor();
       expect(await recordBill.count()).toBe(0);

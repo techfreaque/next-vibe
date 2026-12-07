@@ -248,7 +248,6 @@ export const translations: typeof enTranslations = {
     openDestination: "Otwórz „{{title}}”",
     sectionLabel: "Sekcja „{{title}}”",
     navigation: "Nawigacja po narzędziach",
-    breadcrumbs: "Ścieżka narzędzia",
     favorites: "Ulubione",
     viewFavorites: "Zobacz wszystkie",
     noFavorites: "Nie masz jeszcze ulubionych narzędzi",

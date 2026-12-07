@@ -62,9 +62,8 @@ const FILTER_PARAM_KEYS = [
 ];
 
 export interface ToolsShellState {
-  mode: "library" | "today" | "you" | "legacy";
-  job?: UiJobId;
-  jobView?: string;
+  /** `today` is the app launcher; `legacy` keeps old category/search links. */
+  mode: "today" | "you" | "legacy";
   paletteOpen: boolean;
   paletteQuery: string;
 }
@@ -73,7 +72,6 @@ export function parseToolsShellState(
   search: SearchParamsReader,
   canPreview = true,
 ): ToolsShellState {
-  const job = search.get("job");
   const shell = search.get("shell");
   const filter = search.get("sf");
   const legacyView =
@@ -85,25 +83,57 @@ export function parseToolsShellState(
     positiveInt(search.get("p")) !== undefined ||
     positiveInt(search.get("ps")) !== undefined;
   const mode =
-    shell === "library" || shell === "today" || shell === "you"
-      ? shell
-      : shell === "menu"
-        ? "you"
-        : legacyView
-          ? "legacy"
-          : job && isCatalogJob(job)
-            ? "library"
-            : "today";
-  const activeJob =
-    mode === "library" && job && isCatalogJob(job) ? job : undefined;
+    shell === "you" || shell === "menu"
+      ? "you"
+      : legacyView
+        ? "legacy"
+        : "today";
   const paletteOpen = search.get("palette") === "1";
   return {
     mode,
-    job: activeJob,
-    jobView: activeJob ? search.get("jobView") || undefined : undefined,
     paletteOpen,
     paletteQuery: paletteOpen ? (search.get("paletteQuery") ?? "") : "",
   };
+}
+
+/**
+ * Retired Library links (`?shell=library`, `?shell=today`, `?job=`,
+ * `?jobView=`). The page rewrites them once: a job view opens its tool, a job
+ * opens the app that owns most of its tools, anything else is the launcher.
+ */
+export interface LegacyLibraryLink {
+  job?: UiJobId;
+  tool?: string;
+}
+
+export function parseLegacyLibraryLink(
+  search: SearchParamsReader,
+): LegacyLibraryLink | undefined {
+  const shell = search.get("shell");
+  const job = search.get("job");
+  const jobView = search.get("jobView");
+  if (
+    shell !== "library" &&
+    shell !== "today" &&
+    job === null &&
+    jobView === null
+  ) {
+    return undefined;
+  }
+  // Library view ids were `<route>` or `<route>:<saved view>`.
+  const tool = jobView?.split(":")[0]?.trim();
+  return {
+    job: job && isCatalogJob(job) ? job : undefined,
+    tool: tool || undefined,
+  };
+}
+
+export function clearLegacyLibraryLink(search: URLSearchParams): void {
+  search.delete("job");
+  search.delete("jobView");
+  if (search.get("shell") === "library" || search.get("shell") === "today") {
+    search.delete("shell");
+  }
 }
 
 export function clearToolsPalette(search: URLSearchParams): void {
