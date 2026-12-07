@@ -1,7 +1,7 @@
 /**
- * E2E: text-to-speech tool page — real browser against the running server.
+ * E2E: text-to-speech forms in a browser against the running server.
  * Provider calls record once into src/generated/ai-fixtures/http-cache/e2e-vibe-agent-text-to-speech-<test>/
- * and replay on every later run (delete the folder to re-record).
+ * and replay on later runs. Re-record only the affected request/response pair.
  *
  * Voices need OPENAI_API_KEY, EDEN_AI_API_KEY or ELEVENLABS_API_KEY (or a
  * system inference provider). Without one the page must say exactly that —
@@ -59,11 +59,13 @@ describe("E2E: text to speech", () => {
   });
 
   e2e.it("blocks an empty text before sending", async ({ open }) => {
-    const form = await open(endpoint);
+    const form = await open(endpoint, { path: "/create/speech" });
+    expect(await form.field("text").locator("textarea").inputValue()).toBe("");
+    expect(await form.submitButton.isVisible()).toBe(true);
+    expect(await form.submitButton.isDisabled()).toBe(true);
 
-    const result = await form.submit();
-    expect(result.sent).toBe(false);
-    if (result.sent) return;
-    expect(Object.keys(result.fieldErrors)).toEqual(["text"]);
+    await form.fill({ text: "   " });
+    expect(await form.submitButton.isDisabled()).toBe(true);
+    expect(form.calls).toHaveLength(0);
   });
 });
