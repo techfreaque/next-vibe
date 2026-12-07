@@ -11,9 +11,15 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { ThreadStreamingState } from "../../../../enum";
 import { scopedTranslation } from "./i18n";
 
-const thread = { rootFolderId: DefaultFolderId.PRIVATE };
+const thread = {
+  rootFolderId: DefaultFolderId.PRIVATE,
+  streamingState: ThreadStreamingState.STREAMING,
+  streamingRunId: "run-fixture",
+  updatedAt: new Date(Date.now() - 2_000),
+};
 const limit = mock<() => Promise<(typeof thread)[]>>();
 const where = (): { limit: typeof limit } => ({ limit });
 const from = (): { where: typeof where } => ({ where });
@@ -49,7 +55,8 @@ it("distinguishes a missing thread from a missing message during delete", async 
   setHttpSecurityContext(logger, request.headers, undefined, request);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   limit.mockResolvedValueOnce([]).mockResolvedValueOnce([thread]);
-  limit.mockResolvedValueOnce([]);
+  // Message lookup in the thread, then the id across all threads.
+  limit.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
 
   const missingThread = await MessageRepository.deleteMessage(
     params,
@@ -104,6 +111,12 @@ it("distinguishes a missing thread from a missing message during delete", async 
         operation: "delete-message",
         actor: "authenticated",
         rootFolder: DefaultFolderId.PRIVATE,
+        deleteEvidence: {
+          messageInOtherThread: false,
+          threadStreamingState: ThreadStreamingState.STREAMING,
+          threadHasStreamingRun: true,
+          threadUpdatedAgeMs: expect.any(Number),
+        },
       },
     ],
   ]);

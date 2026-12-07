@@ -309,10 +309,25 @@ export class MessageRepository {
         .limit(1);
 
       if (!existingMessage) {
+        // Prod 12-07 17:21 (aD8f_F + client Fy3NhD): an empty assistant leaf
+        // the client held for 17 s was missing on the server. Whether the id
+        // lives in another thread and whether this thread was mid-stream tell
+        // a stale client id from a delete that raced the row's insert.
+        const [elsewhere] = await db
+          .select({ threadId: chatMessages.threadId })
+          .from(chatMessages)
+          .where(eq(chatMessages.id, urlPathParams.messageId))
+          .limit(1);
         logger.warn("[Chat] Message missing from thread during delete", {
           operation: "delete-message",
           actor,
           rootFolder: thread.rootFolderId,
+          deleteEvidence: {
+            messageInOtherThread: elsewhere !== undefined,
+            threadStreamingState: thread.streamingState,
+            threadHasStreamingRun: thread.streamingRunId !== null,
+            threadUpdatedAgeMs: Date.now() - thread.updatedAt.getTime(),
+          },
         });
         return withHttpFailureSource(
           logger,
