@@ -36,7 +36,7 @@ import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import settingsDefinition from "../../../chat/settings/definition";
 import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
 import { getEnvAvailability } from "../../../env-availability";
-import { ApiProvider } from "../../../models/models";
+import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
 import { ModelSelectionType } from "../../../skills/enum";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
 import { TtsModelId } from "../../../text-to-speech/models";
@@ -49,6 +49,8 @@ import {
 } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import { createOpenUncensored } from "../../providers/openuncensored";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
+import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import streamDefinition from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
 import { MidStreamCompactingHandler } from "../compacting/mid-stream";
@@ -435,6 +437,17 @@ it("finishes queued speech before stopping a completed tool turn", async () => {
   });
   voice.setThreadId(p.threadId);
   p.ttsHandler = voice;
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 0,
+      permanent: 100,
+      expiring: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
   spyOn(CreditRepository, "deductCreditsForTTS").mockResolvedValue(success({}));
   const speechDraining = Promise.withResolvers<void>();
   const flush = voice.flush.bind(voice);
@@ -1106,6 +1119,10 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
       { toolName: "generate_image", args: { prompt: "Draw a goldfinch." } },
       { toolName: "rename-thread", args: { title: "Trip plans" } },
       { toolName: "web-search", args: { query: "Vienna train schedules" } },
+      {
+        toolName: "cortex-edit",
+        args: { path: "/documents/trip.txt", find: "Vienna", replace: "Graz" },
+      },
     ],
   });
   const modelConfig = chatModelOptionsPool.find(
@@ -1369,6 +1386,46 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     deniedToolIds: new Set(["cortex-search"]),
   });
   expect(Object.keys(withoutCortex.tools ?? {})).toEqual(["execute-tool"]);
+
+  const flagshipCortex = await ToolsSetupHandler.setupStreamingTools({
+    ...cortexSetup,
+    modelConfig,
+  });
+  const flagshipEditSchema = asSchema(
+    flagshipCortex.tools?.["cortex-edit"]?.inputSchema,
+  );
+  expect((await flagshipEditSchema.jsonSchema).required).toContain("path");
+  expect(
+    (await flagshipEditSchema.validate?.({ find: "Vienna", replace: "Graz" }))
+      ?.success,
+  ).toBe(false);
+  const editTurn = streamText({
+    model,
+    prompt: "Replace Vienna with Graz in my trip notes.",
+    tools: flagshipCortex.tools,
+  });
+  expect(await editTurn.toolResults).toMatchObject([
+    { toolName: "cortex-edit", output: { status: "waiting_for_confirmation" } },
+  ]);
+  expect(JSON.parse(requestBodies.at(-1) ?? "{}")).toMatchObject({
+    tools: expect.arrayContaining([
+      expect.objectContaining({
+        function: expect.objectContaining({
+          name: "cortex-edit",
+          parameters: expect.objectContaining({
+            required: expect.arrayContaining(["path"]),
+          }),
+        }),
+      }),
+    ]),
+  });
+  expect(dispatch).toHaveBeenCalledTimes(2);
+  const deniedFlagshipEdit = await ToolsSetupHandler.setupStreamingTools({
+    ...cortexSetup,
+    modelConfig,
+    deniedToolIds: new Set(["cortex-edit"]),
+  });
+  expect(deniedFlagshipEdit.tools?.["cortex-edit"]).toBeUndefined();
 
   const uncensoredModel = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
   const uncensored = await ToolsSetupHandler.setupStreamingTools({
@@ -2040,7 +2097,7 @@ it.each([true, false])(
       apiProvider: ApiProvider.OPENROUTER,
       providerModel: "moonshotai/kimi-k3",
     };
-    loop.p.provider = createOpenRouter({
+    const router = createOpenRouter({
       apiKey: "fixture",
       fetch: Object.assign(
         async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
@@ -2050,6 +2107,16 @@ it.each([true, false])(
         { preconnect: fetch.preconnect },
       ),
     });
+    loop.p.provider = {
+      chat: (modelId) => router.chat(modelId),
+      generationAttempts: new OpenRouterGenerationAttempts({
+        recorder: {
+          started: () => Promise.resolve(),
+          ended: () => Promise.resolve(),
+        },
+        modelId: loop.p.modelConfig.id,
+      }),
+    };
     if (capped) {
       reserve.mockImplementation(async ({ minimum }) =>
         success({
@@ -2535,6 +2602,62 @@ it("sends high reasoning effort on OpenUncensored's flagship GLM route", async (
     reasoning_effort: "high",
   });
   expect(notice).not.toHaveBeenCalled();
+});
+
+it("reserves for the host it pins when the host costs more than the listed OpenUncensored route", async () => {
+  const modelConfig = chatModelOptionsPool.find(
+    (candidate) =>
+      candidate.id === ChatModelId.GLM_5_3_UNCENSORED &&
+      candidate.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!modelConfig) {
+    expect.unreachable("missing OpenUncensored GLM 5.3 route");
+  }
+  const creditBalance = 5.2;
+  const promptTokens = 12_000;
+  const { loop, notice, replay, requestBodies, reserve } = makeToolLoop({
+    modelConfig,
+    creditBalance,
+    finalAnswerAfter: 1,
+  });
+  const tariff = {
+    input_per_mtok: 1.2,
+    output_per_mtok: 3,
+    cache_read_per_mtok: 0.3,
+  };
+  const catalog = mock(async (): Promise<Response> =>
+    Response.json({
+      id: modelConfig.providerModel,
+      providers: [{ name: "priced-fixture", status: "online", pricing: tariff }],
+    }),
+  );
+  loop.p.provider = createOpenUncensored(
+    loop.p.logger,
+    Object.assign(replay, { preconnect: fetch.preconnect }),
+    undefined,
+    modelConfig,
+    Object.assign(catalog, { preconnect: fetch.preconnect }),
+  );
+  loop.p.messages = [{ role: "user", content: "prompt ".repeat(promptTokens / 2) }];
+  loop.p.tools = undefined;
+
+  await loop.run();
+
+  expect(notice).not.toHaveBeenCalled();
+  expect(catalog).toHaveBeenCalledTimes(1);
+  expect(requestBodies).toHaveLength(1);
+  const request = z.object({ max_tokens: z.number(), routing: z.json() })
+    .parse(JSON.parse(requestBodies[0] ?? "{}"));
+  expect(request.routing).toEqual({ only: ["priced-fixture"], allow_fallbacks: false });
+  const highestCharge = upstreamCostToCredits(
+    ((promptTokens * tariff.input_per_mtok +
+      request.max_tokens * tariff.output_per_mtok) *
+      OPENUNCENSORED_SETTLEMENT_MULTIPLIER) /
+      1_000_000,
+  );
+  expect(reserve).toHaveBeenCalledTimes(1);
+  expect(reserve.mock.calls[0]?.[0].desired).toBeGreaterThanOrEqual(highestCharge);
+  expect(reserve.mock.calls[0]?.[0].desired).toBeLessThanOrEqual(creditBalance);
 });
 
 it.each([

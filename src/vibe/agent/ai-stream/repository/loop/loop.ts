@@ -59,6 +59,7 @@ import { formatCreditAmount } from "@/products/credit-money";
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import { findTrailingRepetitionLoop } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
+import type { ChatModelOption } from "../../models";
 import {
   GARBLED_REPLACE_HEADER,
   GARBLED_RETRY_MARKER_KEY,
@@ -68,6 +69,7 @@ import {
   UPSTREAM_BODY_READ_RETRY_RULE,
 } from "../../providers/openrouter/garbled-guard";
 import {
+  getOpenUncensoredBudgetModel,
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
@@ -341,6 +343,7 @@ export class StreamLoop implements StreamLoopState {
     messages: ModelMessage[],
     priorPromptEstimate: number,
     stepNumber: number,
+    budgetModel: ChatModelOption,
   ): { cap: OutputCap; inputTokens: number } {
     const { modelConfig, modelCost, ctx, logger } = this.p;
     const inputTokens =
@@ -348,7 +351,7 @@ export class StreamLoop implements StreamLoopState {
       Math.max(0, ctx.lastStepInputTokens - priorPromptEstimate);
     const remainingCredits = this.remainingCredits();
     const cap = computeOutputCap({
-      model: modelConfig,
+      model: budgetModel,
       modelCost,
       remainingCredits,
       inputTokens,
@@ -392,10 +395,18 @@ export class StreamLoop implements StreamLoopState {
       ...this.lastPromptMessages,
       ...lastStep.response.messages,
     ];
+    const budgetModel = this.wireBillingModel
+      ? await getOpenUncensoredBudgetModel(
+          this.wireBillingModel,
+          this.p.modelConfig,
+          this.p.streamAbortController.signal,
+        )
+      : this.p.modelConfig;
     const beforePrep = this.checkNextStepBudget(
       nextMessages,
       priorPromptEstimate,
       stepNumber,
+      budgetModel,
     );
     if (beforePrep.cap.kind === "unaffordable") {
       return null;
@@ -414,6 +425,7 @@ export class StreamLoop implements StreamLoopState {
       messages,
       priorPromptEstimate,
       stepNumber,
+      budgetModel,
     );
     if (cap.kind === "unaffordable") {
       return null;
@@ -422,7 +434,7 @@ export class StreamLoop implements StreamLoopState {
     // pool (parallel turns, sub-agents) must not be able to spend its credits.
     const endHold = this.p.timing?.stepPreparation(stepNumber, "creditHoldMs");
     const held = await this.creditHolds
-      .reserve({ inputTokens, cap })
+      .reserve({ inputTokens, cap, budgetModel })
       .finally(() => endHold?.());
     if (held.kind !== "granted") {
       const { ctx, logger, modelConfig, threadId } = this.p;
@@ -552,6 +564,12 @@ export class StreamLoop implements StreamLoopState {
       t,
       dailyLimitMessage,
     } = this.p;
+    const languageModel = this.p.provider.chat(modelConfig.providerModel);
+    const budgetModel = await getOpenUncensoredBudgetModel(
+      languageModel,
+      modelConfig,
+      this.p.streamAbortController.signal,
+    );
     // JSON-reparse sanitizes tool results containing Drizzle dates before the
     // SDK validates messages. Price the same prompt we will actually send.
     const cleaned =
@@ -566,7 +584,7 @@ export class StreamLoop implements StreamLoopState {
     const remainingCredits = this.remainingCredits();
     const inputTokens = this.estimateStepInput(messages);
     let cap = computeOutputCap({
-      model: modelConfig,
+      model: budgetModel,
       modelCost,
       remainingCredits,
       inputTokens,
@@ -580,7 +598,11 @@ export class StreamLoop implements StreamLoopState {
     if (cap.kind !== "unaffordable") {
       // The first request reserves like every later one (TurnCreditHolds).
       const endHold = this.p.timing?.phase("initialCreditHold");
-      const held = await this.creditHolds.reserve({ inputTokens, cap });
+      const held = await this.creditHolds.reserve({
+        inputTokens,
+        cap,
+        budgetModel,
+      });
       endHold?.();
       if (held.kind === "failed") {
         const error = fail({
@@ -731,6 +753,7 @@ export class StreamLoop implements StreamLoopState {
     }
     setPhase("streaming");
     await this.runInner(
+      languageModel,
       messages,
       this.applyStepOutputCap(cap, inputTokens, 0),
       setPhase,
@@ -738,12 +761,12 @@ export class StreamLoop implements StreamLoopState {
   }
 
   private async runInner(
+    languageModel: ReturnType<StreamLoopParams["provider"]["chat"]>,
     messages: ModelMessage[],
     initialMaxOutputTokens: number | undefined,
     setPhase: (phase: ActiveLoopPhase) => void,
   ): Promise<void> {
     const {
-      provider,
       modelConfig,
       streamAbortController,
       systemPrompt,
@@ -869,7 +892,6 @@ export class StreamLoop implements StreamLoopState {
       providerOptions[ApiProvider.OPENUNCENSORED] = { reasoningEffort: "high" };
     }
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
-    const languageModel = provider.chat(modelConfig.providerModel);
     if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
       this.wireBillingModel = languageModel;
     }

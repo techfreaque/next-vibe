@@ -130,6 +130,7 @@ describe("shared TTS synthesis fallback", () => {
 
   it("correlates an interrupted audio body and delivers the fallback", async () => {
     const calls: string[] = [];
+    let sentAudio = false;
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
       const result = await run((url) => {
@@ -138,7 +139,12 @@ describe("shared TTS synthesis fallback", () => {
           return Promise.resolve(
             new Response(
               new ReadableStream({
-                start(controller): void {
+                pull(controller): void {
+                  if (!sentAudio) {
+                    sentAudio = true;
+                    controller.enqueue(new Uint8Array([0x49, 0x44, 0x33]));
+                    return;
+                  }
                   controller.error(
                     new DOMException("body timeout", "TimeoutError"),
                   );
@@ -163,6 +169,9 @@ describe("shared TTS synthesis fallback", () => {
             requestCount: 1,
             lastResponseStatus: 200,
             lastResponseAtMs: expect.any(Number),
+            lastResponseBodyBytes: 3,
+            lastResponseFirstBodyAtMs: expect.any(Number),
+            lastResponseLastBodyAtMs: expect.any(Number),
             providerRequestId: "interrupted-audio-fixture",
             errorName: "TimeoutError",
             cancellationSource: null,

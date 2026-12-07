@@ -175,6 +175,7 @@ export class ToolsSetupHandler {
       switch (modelConfig.providerModel) {
         case "glm-5.3-uncensored":
           nativeCandidates = [
+            CORTEX_EDIT_ALIAS,
             FETCH_URL_ALIAS,
             IMAGE_GEN_ALIAS,
             THREAD_RENAME_ALIAS,

@@ -45,10 +45,12 @@ import {
 import {
   ApiProvider,
   calculateTokenCostUsd,
+  isModelOptionTokenBased,
   type ModelOptionBase,
   upstreamCostToCredits,
 } from "../../models/models";
 import { mergeProviderJobIds } from "../../shared/provider-job-id";
+import type { ChatModelOption } from "../models";
 import { AbortReason } from "../repository/core/constants";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
@@ -145,6 +147,33 @@ export async function takeOpenUncensoredCharge(
   return model instanceof OpenUncensoredChatModel
     ? model.takeCharge(operation)
     : null;
+}
+
+/** Price a hold at the tariff that the next request will pin. */
+export async function getOpenUncensoredBudgetModel(
+  languageModel: string | { provider: string },
+  model: ChatModelOption,
+  signal: AbortSignal,
+): Promise<ChatModelOption> {
+  if (
+    !(languageModel instanceof OpenUncensoredChatModel) ||
+    !isModelOptionTokenBased(model)
+  ) {
+    return model;
+  }
+  const rates = await languageModel.quoteNextCall(signal);
+  if (!rates) {
+    return model;
+  }
+  return {
+    ...model,
+    inputTokenCost: Math.max(model.inputTokenCost, rates.input),
+    outputTokenCost: Math.max(model.outputTokenCost, rates.output),
+    cacheReadTokenCost: Math.max(
+      model.cacheReadTokenCost ?? 0,
+      rates.cacheRead ?? rates.input,
+    ),
+  };
 }
 
 /** Chars of one prompt part; media counts as a fixed vision overhead. */
@@ -338,6 +367,8 @@ function missingPriceEvidence(
 }
 
 class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
+  private nextCallQuote?: NonNullable<OpenUncensoredAttempt["routingQuote"]>;
+
   private readonly hostPrices = new Map<
     string,
     ReturnType<OpenUncensoredChatModel["lookupHostPrice"]>
@@ -846,20 +877,42 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       : undefined;
   }
 
+  private canQuoteModel(): boolean {
+    return (
+      this.listedRoute?.providerModel === this.modelId &&
+      MODELS_REQUIRING_PRICED_HOST.has(this.modelId)
+    );
+  }
+
+  async quoteNextCall(signal: AbortSignal): Promise<HostPriceLookup["rates"]> {
+    if (!this.canQuoteModel()) {
+      return;
+    }
+    const quote = await fetchOpenUncensoredPricedHost(
+      this.modelId,
+      this.fetchImpl,
+      signal,
+    );
+    this.nextCallQuote = quote;
+    return quote.status === "found" ? quote.rates : undefined;
+  }
+
   private async beginPricedCall(options: CallOptions): Promise<{
     options: CallOptions;
     quote: OpenUncensoredAttempt["routingQuote"];
   }> {
+    const prequoted = this.nextCallQuote;
+    this.nextCallQuote = undefined;
     const quote =
-      this.listedRoute?.providerModel === this.modelId &&
-      MODELS_REQUIRING_PRICED_HOST.has(this.modelId) &&
+      this.canQuoteModel() &&
       options.providerOptions?.[ApiProvider.OPENUNCENSORED]?.routing ===
         undefined
-        ? await fetchOpenUncensoredPricedHost(
+        ? (prequoted ??
+          (await fetchOpenUncensoredPricedHost(
             this.modelId,
             this.fetchImpl,
             options.abortSignal,
-          )
+          )))
         : undefined;
     this.attempts.beginCall(quote);
     if (quote?.status !== "found") {

@@ -120,6 +120,7 @@ export class TurnCreditHolds {
     spentBefore: number;
     granted: number;
     inputTokens: number;
+    budgetModel: ChatModelOption;
     /** Output characters streamed by this request so far. */
     streamedChars: number;
     /** Lowered once at the tool phase (toolPhaseStarted). */
@@ -139,12 +140,13 @@ export class TurnCreditHolds {
   async reserve(params: {
     inputTokens: number;
     cap: AffordableCap;
+    budgetModel: ChatModelOption;
   }): Promise<RequestHoldOutcome> {
     const { ctx, modelConfig, modelCost, model, user, locale, logger } =
       this.state.p;
-    const { inputTokens } = params;
+    const { budgetModel, inputTokens } = params;
     const { desired, minimum } = requestHoldCredits({
-      model: modelConfig,
+      model: budgetModel,
       modelCost,
       inputTokens,
       cap: params.cap,
@@ -201,6 +203,7 @@ export class TurnCreditHolds {
       spentBefore: spentNow,
       granted,
       inputTokens,
+      budgetModel,
       streamedChars: 0,
       shrunk: false,
     };
@@ -210,7 +213,7 @@ export class TurnCreditHolds {
     // Other in-flight requests of the pool hold the rest: this request runs
     // inside its own grant, never on credits another request reserved.
     const cap = computeOutputCap({
-      model: modelConfig,
+      model: budgetModel,
       modelCost,
       remainingCredits: granted,
       inputTokens,
@@ -260,9 +263,10 @@ export class TurnCreditHolds {
       return this.pendingShrink ?? undefined;
     }
     current.shrunk = true;
-    const { modelConfig, modelCost, logger } = this.state.p;
+    const { modelCost, logger } = this.state.p;
+    const { budgetModel } = current;
     const { minimum } = requestHoldCredits({
-      model: modelConfig,
+      model: budgetModel,
       modelCost,
       inputTokens: current.inputTokens,
       cap: { kind: "uncapped" },
@@ -279,12 +283,12 @@ export class TurnCreditHolds {
       usage?.outputTokens && usage.outputTokens > 0
         ? usage.outputTokens
         : Math.ceil(outputChars / CONSERVATIVE_CHARS_PER_TOKEN) +
-          minAffordableOutputTokens(modelConfig);
+          minAffordableOutputTokens(budgetModel);
     const estimate = Math.max(
       minimum,
       ceilTenth(
-        worstCaseInputCredits(modelConfig, inputTokens) +
-          worstCaseOutputCredits(modelConfig, outputTokens, inputTokens),
+        worstCaseInputCredits(budgetModel, inputTokens) +
+          worstCaseOutputCredits(budgetModel, outputTokens, inputTokens),
       ),
     );
     if (estimate + 1e-9 >= current.granted) {

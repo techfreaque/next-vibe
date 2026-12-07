@@ -223,17 +223,26 @@ export class TtsSynthesis {
         requestCount: number;
         lastResponseStatus: number | null;
         lastResponseAtMs: number | null;
+        lastResponseBodyBytes: number | null;
+        lastResponseFirstBodyAtMs: number | null;
+        lastResponseLastBodyAtMs: number | null;
         providerRequestId: string | null;
       } = {
         requestCount: 0,
         lastResponseStatus: null,
         lastResponseAtMs: null,
+        lastResponseBodyBytes: null,
+        lastResponseFirstBodyAtMs: null,
+        lastResponseLastBodyAtMs: null,
         providerRequestId: null,
       };
       const fetchImpl: TtsFetchImpl = async (url, init) => {
         transport.requestCount++;
         transport.lastResponseStatus = null;
         transport.lastResponseAtMs = null;
+        transport.lastResponseBodyBytes = null;
+        transport.lastResponseFirstBodyAtMs = null;
+        transport.lastResponseLastBodyAtMs = null;
         transport.providerRequestId = null;
         const response = await params.fetchImpl(url, { ...init, signal });
         transport.lastResponseStatus = response.status;
@@ -245,7 +254,32 @@ export class TtsSynthesis {
         ) {
           transport.providerRequestId = requestId;
         }
-        return response;
+        if (
+          !response.ok ||
+          !response.body ||
+          (model.apiProvider !== ApiProvider.OPENROUTER &&
+            model.apiProvider !== ApiProvider.NANO_GPT)
+        ) {
+          return response;
+        }
+        // A gateway can send 200 long before it sends audio. Observe the
+        // body as the caller reads it so a later abort identifies the stall.
+        transport.lastResponseBodyBytes = 0;
+        const body = response.body.pipeThrough(
+          new TransformStream<Uint8Array, Uint8Array>({
+            transform(chunk, controller): void {
+              if (chunk.byteLength > 0) {
+                const nowMs = Math.round(performance.now() - startedAt);
+                transport.lastResponseBodyBytes =
+                  (transport.lastResponseBodyBytes ?? 0) + chunk.byteLength;
+                transport.lastResponseFirstBodyAtMs ??= nowMs;
+                transport.lastResponseLastBodyAtMs = nowMs;
+              }
+              controller.enqueue(chunk);
+            },
+          }),
+        );
+        return new Response(body, response);
       };
       try {
         const result = await TtsSynthesis.callProvider(
