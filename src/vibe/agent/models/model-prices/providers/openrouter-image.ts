@@ -17,9 +17,9 @@
  *   "768" / "1k" / "2k" / "4k" - resolution tiers → supportedResolutions and
  *                                pricingByResolution ("768px", "1024px", ...);
  *                                the base row is the smallest uncovered resolution
- *   anything else              - (high_resolution, low_1k, style_references, ...)
- *                                ignored for tiers; used as base (cheapest) only
- *                                when there is no base row
+ *   quality + resolution       - use the configured request default if known
+ *   anything else              - ignored for tiers; used as base (cheapest)
+ *                                only when there is no base row
  *
  * Token-based image models (gemini image-preview, gpt-5-image, etc.) defined with
  * inputTokenCost/outputTokenCost are priced by openrouter-token instead.
@@ -83,6 +83,10 @@ type EndpointsFetchResult =
 
 const BASE_URL = "https://openrouter.ai/api/v1/images/models";
 const ENDPOINT_FETCH_CONCURRENCY = 4;
+// Our FLUX 3.1 requests omit quality and resolution, so OpenRouter bills high at 1K.
+const DEFAULT_PRICE_VARIANTS = new Map([
+  ["black-forest-labs/flux-3-1-image", "high_1k"],
+]);
 
 /**
  * Convert an OpenRouter resolution token ("1K", "1.5k", "4K", "768") to pixels
@@ -105,7 +109,10 @@ function pxLabel(px: number): string {
 }
 
 /** Derive the per-image USD price and resolution tiers from one endpoint. */
-function parseEndpointPrice(endpoint: ImageEndpoint): EndpointPriceResult {
+function parseEndpointPrice(
+  endpoint: ImageEndpoint,
+  defaultVariant: string | undefined,
+): EndpointPriceResult {
   const outputRows = endpoint.pricing.filter(
     (row) => row.billable === "output_image",
   );
@@ -128,6 +135,13 @@ function parseEndpointPrice(endpoint: ImageEndpoint): EndpointPriceResult {
   }
 
   const baseRow = priced.find((row) => row.variant === undefined);
+
+  if (defaultVariant) {
+    const defaultRow = priced.find((row) => row.variant === defaultVariant);
+    return defaultRow
+      ? { ok: true, parsed: { usdPerImage: defaultRow.cost_usd } }
+      : { ok: false, reason: `no price for default variant ${defaultVariant}` };
+  }
 
   // Megapixel pricing: 1 MP default, no resolution tiers.
   if (priced.some((row) => row.unit === "megapixel")) {
@@ -195,14 +209,17 @@ function parseEndpointPrice(endpoint: ImageEndpoint): EndpointPriceResult {
 }
 
 /** Pick the cheapest per-image endpoint; report the first failure reason otherwise. */
-function parseModelPrice(endpoints: ImageEndpoint[]): EndpointPriceResult {
+function parseModelPrice(
+  endpoints: ImageEndpoint[],
+  defaultVariant: string | undefined,
+): EndpointPriceResult {
   if (endpoints.length === 0) {
     return { ok: false, reason: "no endpoints" };
   }
   let best: ParsedImageModel | null = null;
   const reasons: string[] = [];
   for (const endpoint of endpoints) {
-    const result = parseEndpointPrice(endpoint);
+    const result = parseEndpointPrice(endpoint, defaultVariant);
     if (!result.ok) {
       reasons.push(`${endpoint.provider_slug}: ${result.reason}`);
       continue;
@@ -391,7 +408,10 @@ export class OpenRouterImagePriceFetcher extends PriceFetcher {
         priceFailureReasons.set(providerModel, result.reason);
         return;
       }
-      const price = parseModelPrice(result.endpoints);
+      const price = parseModelPrice(
+        result.endpoints,
+        DEFAULT_PRICE_VARIANTS.get(providerModel),
+      );
       if (price.ok) {
         priceMap.set(providerModel, price.parsed);
       } else {

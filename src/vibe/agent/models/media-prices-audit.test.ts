@@ -62,8 +62,8 @@ describe("audited media prices (2026-12-03)", () => {
     ) {
       return;
     }
-    // https://replicate.com/meta/musicgen (2026-12-03): p50price "$0.046" -> 4.6 cr.
-    expect(replicate.creditCostPerClip).toBe(4.6);
+    // https://replicate.com/meta/musicgen (2026-12-07): p50price "$0.035" -> 3.5 cr.
+    expect(replicate.creditCostPerClip).toBe(3.5);
     // The unbottled relay row refreshes from prod (markup moves); it must
     // never resell below the upstream clip price.
     expect(unbottled.creditCostPerClip ?? 0).toBeGreaterThanOrEqual(

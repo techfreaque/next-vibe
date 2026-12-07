@@ -3245,9 +3245,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.25012, // updated: 2026-12-06 from openrouter-api
-        outputTokenCost: 0.50024, // updated: 2026-12-06 from openrouter-api
-        cacheReadTokenCost: 0.02072, // updated: 2026-12-06 from openrouter-api
+        inputTokenCost: 0.89, // updated: 2026-12-07 from openrouter-endpoints (Relace)
+        outputTokenCost: 1.5069, // updated: 2026-12-07 from openrouter-endpoints (Relace)
+        cacheReadTokenCost: 0.2, // updated: 2026-12-07 from openrouter-endpoints (Relace)
       },
       {
         id: ChatModelId.DEEPSEEK_V4_PRO,
@@ -6489,25 +6489,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "minimax/minimax-m3.1-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.075, // updated: 2026-11-26 from openrouter-api
-        outputTokenCost: 0.3, // updated: 2026-11-13 from openrouter-api
-        pricingTiers: [
-          {
-            utcStart: 1500,
-            utcEnd: 100,
-            inputTokenCost: 0.075,
-            outputTokenCost: 0.3,
-            cacheReadTokenCost: 0.0075,
-          },
-          {
-            utcStart: 100,
-            utcEnd: 1500,
-            inputTokenCost: 0.15,
-            outputTokenCost: 0.6,
-            cacheReadTokenCost: 0.015,
-          },
-        ], // updated: 2026-11-24 from openrouter-api
-        cacheReadTokenCost: 0.0075, // updated: 2026-11-26 from openrouter-api
+        // Inferact's standard tariff is flat. The timed discount is specific
+        // to the MiniMax-hosted endpoint, which this route does not pin.
+        inputTokenCost: 0.135, // updated: 2026-12-07 from openrouter-endpoints
+        outputTokenCost: 0.54, // updated: 2026-12-07 from openrouter-endpoints
+        cacheReadTokenCost: 0.0135, // updated: 2026-12-07 from openrouter-endpoints
       },
     ],
     utilities: [
