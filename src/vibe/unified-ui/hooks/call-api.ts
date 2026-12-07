@@ -1339,7 +1339,9 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           waitedForVisibleMs,
         };
         retryOf = previous ? previous.diag.requestId : requestId;
-        retryCount += 1;
+        // Waiting for a hidden tab to become visible is a visibility recovery,
+        // not a visible transport retry; keep the visible retry budget intact
+        // so the first post-wake request can recover if it hits a stale socket.
         continue;
       }
       diag.hiddenRecovery = {
@@ -1472,12 +1474,14 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         retryCount += 1;
         removePageHide?.();
         removePageHide = undefined;
-        diag.deferredFailureContext = {
-          ...requestProgress(diag),
-          ...(interruptedResponse
-            ? networkFailureContext(diag, durationMs)
-            : {}),
-        };
+        if (!previous) {
+          diag.deferredFailureContext = {
+            ...requestProgress(diag),
+            ...(interruptedResponse
+              ? networkFailureContext(diag, durationMs)
+              : {}),
+          };
+        }
         pendingRetry = previous ?? {
           result,
           diag,

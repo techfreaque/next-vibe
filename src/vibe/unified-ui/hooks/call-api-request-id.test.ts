@@ -1926,7 +1926,10 @@ describe("request id propagation", () => {
         const { callApi } = await import("./call-api");
         const rows: LogRow[] = [];
         const before = sentHeaders.length;
-        fetchFailures = recovers ? 1 : 2;
+        // Hidden recovery gives the first visible post-wake request its own
+        // visible transport retry budget, so permanent failure takes 3 failures
+        // (1 hidden + 1 post-wake stale socket + 1 visible retry).
+        fetchFailures = recovers ? 1 : 3;
         if (recovers) {
           queuedResponses.push(
             Response.json({
@@ -1955,11 +1958,12 @@ describe("request id propagation", () => {
         const ids = sentHeaders
           .slice(before)
           .map((headers) => headers[REQUEST_ID_HEADER_NAME]);
-        expect(ids).toHaveLength(2);
+        expect(ids).toHaveLength(recovers ? 2 : 3);
         const failures = rows.filter(
           (row) => row.message === "Endpoint transport failed: GET request",
         );
         expect(failures).toHaveLength(recovers ? 0 : 2);
+        const finalId = ids.at(-1);
         const firstReport = recovers
           ? rows.find(
               (row) => row.message === "Endpoint request completed on retry",
@@ -1968,9 +1972,9 @@ describe("request id propagation", () => {
         expect(firstReport?.metadata).toContainEqual(
           expect.objectContaining({
             requestId: ids[0],
-            retryRequestId: ids[1],
+            retryRequestId: finalId,
             retryOutcome: recovers ? "succeeded" : "failed",
-            hiddenTabRecoveryRequestId: ids[1],
+            hiddenTabRecoveryRequestId: finalId,
             hiddenTabRecovered: recovers,
             waitedForVisibleMs: suspended,
             visibilityAtFailure: "hidden",
@@ -2004,6 +2008,105 @@ describe("request id propagation", () => {
       }
     },
   );
+
+  it("gives a hidden read woken into a stale socket one visible retry and recovers", async () => {
+    const originalDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const originalOnline = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    const waiting = Promise.withResolvers<void>();
+    const events = new EventTarget();
+    const doc = {
+      visibilityState: "hidden",
+      addEventListener(type: string, fn: EventListener): void {
+        events.addEventListener(type, fn);
+        waiting.resolve();
+      },
+      removeEventListener: events.removeEventListener.bind(events),
+    };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: doc,
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
+    const started = 1_795_454_400_000;
+    const suspended = 20 * 60 * 1000;
+    const clock = spyOn(Date, "now").mockReturnValue(started);
+    try {
+      const { callApi } = await import("./call-api");
+      const rows: LogRow[] = [];
+      const before = sentHeaders.length;
+      // Attempt 1 fails while hidden, Attempt 2 fails on a stale post-wake
+      // socket while visible, Attempt 3 succeeds.
+      fetchFailures = 2;
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: creditsDefinition.GET.examples.responses?.default,
+        }),
+      );
+      const pending = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await waiting.promise;
+      clock.mockReturnValue(started + suspended);
+      doc.visibilityState = "visible";
+      events.dispatchEvent(new Event("visibilitychange"));
+      expect((await pending).success).toBe(true);
+      const ids = sentHeaders
+        .slice(before)
+        .map((headers) => headers[REQUEST_ID_HEADER_NAME]);
+      expect(ids).toHaveLength(3);
+      expect(
+        rows.filter(
+          (row) => row.message === "Endpoint transport failed: GET request",
+        ),
+      ).toHaveLength(0);
+      expect(
+        rows.find(
+          (row) => row.message === "Endpoint request completed on retry",
+        )?.metadata,
+      ).toContainEqual(
+        expect.objectContaining({
+          requestId: ids[0],
+          retryRequestId: ids[2],
+          retryOutcome: "succeeded",
+          hiddenTabRecovered: true,
+          waitedForVisibleMs: suspended,
+        }),
+      );
+    } finally {
+      clock.mockRestore();
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      Object.defineProperty(
+        globalThis,
+        "document",
+        originalDocument ?? { configurable: true, value: undefined },
+      );
+      Object.defineProperty(
+        navigator,
+        "onLine",
+        originalOnline ?? { configurable: true, value: undefined },
+      );
+    }
+  });
 
   it.each([true, false])(
     "keeps a hidden read pending until its document can retry, or is discarded (%s)",
