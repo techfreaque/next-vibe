@@ -14,16 +14,31 @@ import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { deserializeNavigationData } from "next-vibe/unified-ui/hooks/use-url-nav-stack";
 
 import { CreditTransactionType } from "@/credits/enum";
+import bankListDefinition from "@/finance/bank/list/definition";
+import funnelReportDefinition from "@/leads/analytics/funnel/definition";
 import { NotificationType } from "@/notifications/enum";
 import type { NotificationItem } from "@/notifications/list/definition";
+import revenueReportDefinition from "@/payment/analytics/revenue/definition";
+import billListDefinition from "@/payment/bill/list/definition";
+import posDashboardDefinition from "@/pos/dashboard/definition";
+import posOrderListDefinition from "@/pos/order/list/definition";
+import subscriptionListDefinition from "@/subscription/admin/list/definition";
+import usersListDefinition from "@/users/list/definition";
 
 import type { LibraryCatalogEntry } from "../library/schema";
 import {
+  computePriorDelta,
+  formatUtcDayLabel,
+  formatUtcTime,
   getAccountQueue,
   getAccountTodayDestinations,
   getAccountUsage,
+  getAdminBriefingDrill,
   getOperationsQueue,
   getTodaySource,
+  resolveAccountHeadlineState,
+  resolveAdminHeadlineState,
+  shouldCollapseAccountQueues,
 } from "./model";
 
 const admin: JwtPrivatePayloadType = {
@@ -231,4 +246,153 @@ test("Today links to authorized account destinations and binds the memory folder
       ({ entry }) => entry.route,
     ),
   ).toEqual(["test-personal-invoices"]);
+});
+
+describe("Today headline and briefing helpers", () => {
+  test("admin headline resolves to answer immediately once remaining items are known", () => {
+    expect(
+      resolveAdminHeadlineState({
+        remaining: 1455,
+        areaCount: 2,
+        queuePending: true,
+        queuePartial: true,
+        noCompany: false,
+        view: "all",
+      }),
+    ).toEqual({ kind: "attention", remaining: 1455, areaCount: 2 });
+
+    expect(
+      resolveAdminHeadlineState({
+        remaining: 0,
+        areaCount: 0,
+        queuePending: false,
+        queuePartial: false,
+        noCompany: false,
+        view: "all",
+      }),
+    ).toEqual({ kind: "clear" });
+
+    expect(
+      resolveAdminHeadlineState({
+        remaining: 0,
+        areaCount: 0,
+        queuePending: true,
+        queuePartial: false,
+        noCompany: false,
+        view: "all",
+      }),
+    ).toEqual({ kind: "question" });
+
+    expect(
+      resolveAdminHeadlineState({
+        remaining: 0,
+        areaCount: 0,
+        queuePending: false,
+        queuePartial: false,
+        noCompany: true,
+        view: "accountant",
+      }),
+    ).toEqual({ kind: "question" });
+  });
+
+  test("customer headline switches to available balance once credits resolve", () => {
+    expect(resolveAccountHeadlineState({ totalCredits: undefined })).toEqual({
+      kind: "question",
+    });
+    expect(resolveAccountHeadlineState({ totalCredits: 40 })).toEqual({
+      kind: "available",
+      count: 40,
+    });
+    expect(resolveAccountHeadlineState({ totalCredits: 0 })).toEqual({
+      kind: "available",
+      count: 0,
+    });
+  });
+
+  test("customer queues collapse only when both Needs you and Done are verified empty", () => {
+    expect(
+      shouldCollapseAccountQueues({
+        queueCount: 0,
+        outcomesCount: 0,
+        pending: false,
+        partial: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldCollapseAccountQueues({
+        queueCount: 1,
+        outcomesCount: 0,
+        pending: false,
+        partial: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldCollapseAccountQueues({
+        queueCount: 0,
+        outcomesCount: 1,
+        pending: false,
+        partial: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldCollapseAccountQueues({
+        queueCount: 0,
+        outcomesCount: 0,
+        pending: true,
+        partial: false,
+      }),
+    ).toBe(false);
+  });
+
+  test("computes exact prior-day deltas without inventing missing baselines", () => {
+    expect(computePriorDelta(10, null)).toEqual({ kind: "none" });
+    expect(computePriorDelta(0, 0)).toEqual({ kind: "flat", previous: 0 });
+    expect(computePriorDelta(150, 100)).toEqual({
+      kind: "percent",
+      direction: "up",
+      percent: 50,
+      previous: 100,
+    });
+    expect(computePriorDelta(75, 100)).toEqual({
+      kind: "percent",
+      direction: "down",
+      percent: 25,
+      previous: 100,
+    });
+    expect(computePriorDelta(5, 0)).toEqual({ kind: "upFromZero", previous: 0 });
+  });
+
+  test("every admin briefing KPI drill validates against its owning endpoint request schema", () => {
+    const context = {
+      day: "2026-12-07",
+      companyId: "c693c7d2-63e1-4bd0-8dcb-253ab73c5f16",
+    };
+    const cases = [
+      ["revenue", revenueReportDefinition.GET.requestSchema],
+      ["signups", usersListDefinition.GET.requestSchema],
+      ["payingCustomers", usersListDefinition.GET.requestSchema],
+      ["firstChats", funnelReportDefinition.GET.requestSchema],
+      ["bankAccounts", bankListDefinition.GET.requestSchema],
+      ["matchedBank", bankListDefinition.GET.requestSchema],
+      ["receivedBills", billListDefinition.GET.requestSchema],
+      ["openTills", posDashboardDefinition.GET.requestSchema],
+      ["tillSales", posOrderListDefinition.GET.requestSchema],
+      ["pastDue", subscriptionListDefinition.GET.requestSchema],
+    ] as const;
+
+    for (const [metric, schema] of cases) {
+      const drill = getAdminBriefingDrill(metric, context);
+      expect(drill).toBeDefined();
+      const parsed = schema.safeParse(
+        deserializeNavigationData(drill?.args ?? {}, schema),
+      );
+      expect(parsed.success).toBe(true);
+    }
+  });
+
+  test("formats UTC timestamps and day labels safely", () => {
+    expect(formatUtcTime("2026-12-07T11:24:00.000Z", "en-US")).toContain("UTC");
+    expect(formatUtcTime("not-a-date", "en-US")).toBeUndefined();
+    expect(formatUtcDayLabel("2026-12-07", "en-US")).toContain("2026");
+  });
 });

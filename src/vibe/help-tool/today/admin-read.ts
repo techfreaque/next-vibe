@@ -28,7 +28,7 @@ import {
 export const TODAY_RENEWAL_STATUS = SubscriptionStatusAdminFilter.PAST_DUE;
 const renewalInput = {
   status: [TODAY_RENEWAL_STATUS],
-  paginationInfo: { page: 1, limit: 1 },
+  paginationInfo: { page: 1, limit: 5 },
 };
 
 export function useAdminTodayData(
@@ -38,6 +38,7 @@ export function useAdminTodayData(
 ): AdminTodayData {
   const { logger, user } = viewer;
   const [day] = useState(() => reportDay(new Date()));
+  const [loadedAt, setLoadedAt] = useState(() => new Date().toISOString());
   const companyId = company?.id;
   const companyName = company?.name;
   const businessInput = useMemo(
@@ -57,7 +58,7 @@ export function useAdminTodayData(
       companyId,
       status: BillStatus.RECEIVED,
       collection: undefined,
-      pageSize: 1,
+      pageSize: 5,
     }),
     [companyId],
   );
@@ -147,9 +148,21 @@ export function useAdminTodayData(
     !!memberCompany.role &&
     memberCompany.role !== CompanyMemberRole.VIEWER;
 
+  const hasAnyData = Boolean(
+    ops.data ||
+    business.data ||
+    renewals.data ||
+    bank.data ||
+    bills.data ||
+    till.data,
+  );
+  const resolvedAt = hasAnyData ? loadedAt : undefined;
+
   return collectAdminReads({
     day,
     companyId,
+    resolvedAt,
+    onRetryTimestamp: () => setLoadedAt(new Date().toISOString()),
     operations: { ...ops, enabled: opsEnabled },
     business: { ...business, enabled: businessEnabled },
     renewals: { ...renewals, enabled: renewalsEnabled },
@@ -161,16 +174,24 @@ export function useAdminTodayData(
   });
 }
 
+export type AdminRenewalSample =
+  (typeof subscriptionList.GET.types.ResponseOutput.response.subscriptions)[number];
+export type AdminBillSample =
+  (typeof billList.GET.types.ResponseOutput.bills)[number];
+
 interface AdminTodayData {
   day: string;
+  updatedAt?: string;
   businessEnabled: boolean;
   businessData?: typeof businessOverview.GET.types.ResponseOutput;
   businessPending: boolean;
   retryBusiness: () => void;
   operationQueue?: ReturnType<typeof getOperationsQueue>;
   pastDue?: number;
+  pastDueSamples?: readonly AdminRenewalSample[];
   banks?: (typeof bankList.GET.types.ResponseOutput)["accountStatuses"];
   bills?: number;
+  billSamples?: readonly AdminBillSample[];
   tills?: typeof posDashboard.GET.types.ResponseOutput;
   canOpenTill: boolean;
   hasQueueReads: boolean;
@@ -190,6 +211,8 @@ interface TodayRead<T> {
 function collectAdminReads({
   day,
   companyId,
+  resolvedAt,
+  onRetryTimestamp,
   operations,
   business,
   renewals,
@@ -201,6 +224,8 @@ function collectAdminReads({
 }: {
   day: string;
   companyId?: string;
+  resolvedAt?: string;
+  onRetryTimestamp: () => void;
   operations: TodayRead<typeof operationsDefinition.GET.types.ResponseOutput>;
   business: TodayRead<typeof businessOverview.GET.types.ResponseOutput>;
   renewals: TodayRead<typeof subscriptionList.GET.types.ResponseOutput>;
@@ -222,6 +247,9 @@ function collectAdminReads({
       : undefined;
   const pastDue = renewals.enabled
     ? renewals.data?.paginationInfo?.totalCount
+    : undefined;
+  const pastDueSamples = renewals.enabled
+    ? renewals.data?.response.subscriptions
     : undefined;
   const bankData =
     bank.enabled && bank.data?.selectedCompanyId === companyId
@@ -251,6 +279,7 @@ function collectAdminReads({
 
   return {
     day,
+    updatedAt: businessData?.generatedAt ?? resolvedAt,
     businessEnabled: business.enabled,
     businessData,
     businessPending:
@@ -260,18 +289,22 @@ function collectAdminReads({
         business,
       ) === "pending",
     retryBusiness: (): void => {
+      onRetryTimestamp();
       void business.refetch();
     },
     operationQueue,
     pastDue,
+    pastDueSamples,
     banks: bankData?.accountStatuses,
     bills: billData?.totalCount,
+    billSamples: billData?.bills,
     tills: tillData,
     canOpenTill,
     hasQueueReads: queueReads.some(({ read }) => read.enabled),
     pending,
     partial,
     retryQueue: (): void => {
+      onRetryTimestamp();
       for (const { read, usable } of queueReads) {
         if (read.enabled && !usable) {
           void read.refetch();
