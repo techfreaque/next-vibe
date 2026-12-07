@@ -53,11 +53,11 @@ import {
 } from "./browser-transport-evidence";
 import { chunkRetryFor } from "./chunk-load-retry";
 import {
+  claimScriptFailureForPendingReload,
   currentBuildId,
   handleChunkLoadFailure,
   isChunkLoadError,
   observeChunkReloadOutcome,
-  wasChunkUrlHandledByReload,
 } from "./chunk-reload";
 import {
   claimErrorReport,
@@ -1044,7 +1044,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         if (
           script &&
           applicationBundle &&
-          wasChunkUrlHandledByReload(resource, resourceFailedAt)
+          claimScriptFailureForPendingReload(logger, {
+            resource,
+            failedAtMs: resourceFailedAt,
+            responseStatus: details.responseStatus,
+            edgeRequestId: details.edgeRequestId,
+          })
         ) {
           logger.debug(
             "Resource failed to load: <script> already handled by chunk-reload",
@@ -1088,10 +1093,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         if (
           script &&
           applicationBundle &&
-          wasChunkUrlHandledByReload(
+          claimScriptFailureForPendingReload(logger, {
             resource,
-            chunkRetrySettledAt ?? resourceFailedAt,
-          )
+            failedAtMs: chunkRetrySettledAt ?? resourceFailedAt,
+            responseStatus: details.responseStatus,
+            edgeRequestId: details.edgeRequestId,
+          })
         ) {
           logger.debug(
             "Resource failed to load: <script> already handled by chunk-reload",

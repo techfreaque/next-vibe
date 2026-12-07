@@ -235,23 +235,15 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
       parsedError,
     );
 
-    logger.error("Mutation failed", parsedError, {
-      endpoint: endpoint.path.join("/"),
-      method: endpoint.method,
-      phase,
-      requestId,
-      priorErrorKey,
-      clientModuleLoaded: phase !== "load-client",
-      statusSource: "client-error-envelope",
-      errorKey: errorResponse.errorType.errorKey,
-      status: errorResponse.errorType.errorCode,
-    });
-
     if (
       typeof window !== "undefined" &&
       (phase === "load-client" || phase === "call-api") &&
       isChunkLoadError(parsedError)
     ) {
+      // handleChunkLoadFailure owns reporting and reload recovery for browser
+      // chunk failures, matching useErrorHandler, reportRenderError, and
+      // icon-load-retry (prod judRk9kajW22qsD5: avoid duplicate "Mutation
+      // failed" error when the reload recovers cleanly).
       handleChunkLoadFailure(logger, {
         source: "mutation-executor",
         error: parsedError,
@@ -261,6 +253,18 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
           phase,
           requestId: requestId ?? null,
         },
+      });
+    } else {
+      logger.error("Mutation failed", parsedError, {
+        endpoint: endpoint.path.join("/"),
+        method: endpoint.method,
+        phase,
+        requestId,
+        priorErrorKey,
+        clientModuleLoaded: phase !== "load-client",
+        statusSource: "client-error-envelope",
+        errorKey: errorResponse.errorType.errorKey,
+        status: errorResponse.errorType.errorCode,
       });
     }
 

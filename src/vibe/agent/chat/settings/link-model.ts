@@ -10,6 +10,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { isChunkReloadPending } from "next-vibe/logger/chunk-reload";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
@@ -52,6 +53,8 @@ export function resolveLinkedChatModel(
   return best.id === requested || best.id === successor ? best.id : null;
 }
 
+export type ApplyLinkedChatModelOutcome = "applied" | "reloading" | "failed";
+
 /**
  * Make `modelId` the chat model. `fallbackSettings` seeds the settings cache
  * when the chat has not loaded it yet (SSR settings), so the composer shows
@@ -63,7 +66,7 @@ export async function applyLinkedChatModel(params: {
   user: JwtPayloadType;
   logger: EndpointLogger;
   locale: CountryLanguage;
-}): Promise<void> {
+}): Promise<ApplyLinkedChatModelOutcome> {
   const { modelId, fallbackSettings, user, logger, locale } = params;
 
   const seedCache = (): void => {
@@ -90,13 +93,21 @@ export async function applyLinkedChatModel(params: {
     locale,
   );
   if (!response.success) {
+    // A ChunkLoadError inside settings/POST already scheduled a page reload via
+    // mutation-executor -> handleChunkLoadFailure (prod Gebn-z72wz5ZcBHo).
+    // Skip redundant error logging and let the caller keep `?model=` in the URL
+    // so the reloaded page applies the linked model cleanly.
+    if (isChunkReloadPending()) {
+      return "reloading";
+    }
     logger.error("Failed to apply linked chat model", {
       modelId,
       message: response.message,
     });
     await apiClient.refetchEndpoint(settingsDefinition.GET, logger);
-    return;
+    return "failed";
   }
   // A settings fetch that raced the write may have restored the old model
   seedCache();
+  return "applied";
 }

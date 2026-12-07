@@ -13,6 +13,10 @@ import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import {
+  handleChunkLoadFailure,
+  isChunkLoadError,
+} from "../../logger/chunk-reload";
 import type { EndpointLogger } from "../../logger/types";
 import type { callApi as CallApiFn } from "./call-api";
 import { scopedTranslation as hooksTranslation } from "./i18n";
@@ -249,8 +253,11 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
     }
   }
 
+  let phase: "load-client" | "call-api" | "on-error" | "on-success" =
+    "load-client";
   try {
     const callApi = await loadCallApi();
+    phase = "call-api";
     const response = await callApi(
       endpoint,
       logger,
@@ -262,6 +269,7 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
 
     if (!response.success) {
       if (options.onError) {
+        phase = "on-error";
         options.onError({
           error: response,
           requestData,
@@ -272,6 +280,7 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
     }
 
     if (options.onSuccess) {
+      phase = "on-success";
       const onSuccessResult = await options.onSuccess(
         {
           requestData,
@@ -284,6 +293,7 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
 
       if (onSuccessResult) {
         if (options.onError) {
+          phase = "on-error";
           options.onError({
             error: onSuccessResult,
             requestData,
@@ -297,6 +307,22 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
     return response as ResponseType<TEndpoint["types"]["ResponseOutput"]>;
   } catch (err) {
     const parsedError = parseError(err);
+
+    if (
+      typeof window !== "undefined" &&
+      (phase === "load-client" || phase === "call-api") &&
+      isChunkLoadError(parsedError)
+    ) {
+      handleChunkLoadFailure(logger, {
+        source: "query-executor",
+        error: parsedError,
+        context: {
+          endpoint: endpoint.path.join("/"),
+          method: endpoint.method,
+          phase,
+        },
+      });
+    }
 
     const serverErrorConfig =
       endpoint.errorTypes?.[EndpointErrorTypes.SERVER_ERROR];

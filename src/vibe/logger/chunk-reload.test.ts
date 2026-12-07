@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 
 import {
+  claimScriptFailureForPendingReload,
   handleChunkLoadFailure,
   isChunkLoadError,
+  isChunkReloadPending,
   isPagehideAbortedChunkLoad,
   observeChunkReloadOutcome,
   resetChunkReloadForTests,
@@ -1658,6 +1660,87 @@ describe("handleChunkLoadFailure", () => {
       visibility = "visible";
       visibilityEvents.dispatchEvent(new Event("visibilitychange"));
       expect(reloads).toBe(1);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("claims sibling application-bundle script failures during a pending reload and keeps them when reload starts (prod UKPfGQ4O2Dx4ztjM)", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const started = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(started);
+    try {
+      expect(isChunkReloadPending(started)).toBe(false);
+      // Without a pending reload, standalone script failures are NOT claimed.
+      expect(
+        claimScriptFailureForPendingReload(logger, {
+          resource: "/_next/static/chunks/443754.ebe5fc6bdc76c5d3.js",
+          failedAtMs: started,
+          responseStatus: 0,
+          edgeRequestId: null,
+        }),
+      ).toBe(false);
+
+      expect(
+        handleChunkLoadFailure(logger, {
+          source: "mutation-executor",
+          error: chunkError("111787"),
+        }),
+      ).toBe(true);
+      expect(isChunkReloadPending(started)).toBe(true);
+
+      // Sibling async webpack chunk failing in the same burst is claimed and
+      // attached to secondaryChunkFailures on the pending reload record.
+      expect(
+        claimScriptFailureForPendingReload(logger, {
+          resource: "/_next/static/chunks/443754.ebe5fc6bdc76c5d3.js",
+          failedAtMs: started + 142,
+          responseStatus: 0,
+          edgeRequestId: null,
+        }),
+      ).toBe(true);
+
+      // Non-application scripts are never claimed.
+      expect(
+        claimScriptFailureForPendingReload(logger, {
+          resource: "https://cdn.example.com/widget.js",
+          failedAtMs: started + 150,
+          responseStatus: 0,
+          edgeRequestId: null,
+        }),
+      ).toBe(false);
+
+      // Trigger the reload after 800 ms: reloadRequestedAt update must preserve
+      // the attached secondaryChunkFailures instead of overwriting them.
+      clock.mockReturnValue(started + 1_000);
+      await waitForReload();
+      expect(reloads).toBe(1);
+
+      const storedRaw = session.getItem(CHUNK_RELOAD_KEY);
+      expect(storedRaw).toContain("443754.ebe5fc6bdc76c5d3.js");
+      expect(storedRaw).toContain('\\"secondaryChunkFailures\\"');
+      // Still claimed during the active reload navigation before unload.
+      expect(
+        claimScriptFailureForPendingReload(logger, {
+          resource: "/_next/static/chunks/555111.abcdef1234567890.js",
+          failedAtMs: started + 1_500,
+          responseStatus: 0,
+          edgeRequestId: null,
+        }),
+      ).toBe(true);
+      expect(calls).toHaveLength(0);
+
+      // Once the reload becomes stale (> 30 s), stop claiming script failures.
+      expect(isChunkReloadPending(started + 32_000)).toBe(false);
+      expect(
+        claimScriptFailureForPendingReload(logger, {
+          resource: "/_next/static/chunks/999000.abcdef1234567890.js",
+          failedAtMs: started + 32_000,
+          responseStatus: 0,
+          edgeRequestId: null,
+        }),
+      ).toBe(false);
     } finally {
       clock.mockRestore();
     }

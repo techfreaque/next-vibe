@@ -155,7 +155,7 @@ it("reports a caught browser chunk failure to recovery without replaying the mut
     });
     expect(result.success).toBe(false);
     expect(callApi).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
     expect(recovery).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ source: "mutation-executor", error: chunk }),

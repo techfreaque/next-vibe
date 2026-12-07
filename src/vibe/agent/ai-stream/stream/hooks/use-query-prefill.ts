@@ -26,6 +26,7 @@ import {
   useSearchParams,
   useSilentHistory,
 } from "next-vibe/ui/hooks/use-navigation";
+import { getCurrentUrl } from "next-vibe/ui/lib/location";
 import { useLayoutEffect, useRef } from "react";
 
 import { NEW_MESSAGE_ID } from "../../../chat/enum";
@@ -56,10 +57,16 @@ const SKILL_PARAM_PATTERN = /^[\w-]{1,128}$/;
 /** Hard cap so a crafted link cannot dump megabytes into storage. */
 export const PREFILL_MAX_LENGTH = 4000;
 
-export function buildPrefillUrl(pathname: string, search: string): string {
+export function buildPrefillUrl(
+  pathname: string,
+  search: string,
+  options?: { preserveModel?: boolean },
+): string {
   const params = new URLSearchParams(search);
   params.delete(PREFILL_QUERY_PARAM);
-  params.delete(PREFILL_MODEL_PARAM);
+  if (!options?.preserveModel) {
+    params.delete(PREFILL_MODEL_PARAM);
+  }
   params.delete(PREFILL_SKILL_PARAM);
   params.delete(PREFILL_REF_PARAM);
   const rest = params.toString();
@@ -122,15 +129,39 @@ export function useQueryPrefill({
       }
     }
 
+    let applyingLinkedModel = false;
     if (isNewThread && linkedModel !== null) {
       const modelId = resolveLinkedChatModel(linkedModel, user, availability);
       if (modelId !== null) {
+        applyingLinkedModel = true;
         void applyLinkedChatModel({
           modelId,
           fallbackSettings: initialSettings,
           user,
           logger,
           locale,
+        }).then((outcome) => {
+          if (outcome === "reloading") {
+            return;
+          }
+          // Strip `?model=` only once persistence settled (not during a chunk
+          // reload), so a reload triggered by a failed settings chunk keeps
+          // `?model=` in the URL and applies it on the reloaded page.
+          const currentUrl = getCurrentUrl();
+          if (currentUrl) {
+            try {
+              const parsed = new URL(currentUrl);
+              if (
+                parsed.pathname === pathname &&
+                parsed.searchParams.get(PREFILL_MODEL_PARAM) === linkedModel
+              ) {
+                replaceState(buildPrefillUrl(pathname, parsed.search));
+              }
+            } catch {
+              // Ignore malformed URLs in non-browser environments.
+            }
+          }
+          return undefined;
         });
       }
     }
@@ -143,7 +174,9 @@ export function useQueryPrefill({
       setPendingSkillId(linkedSkill);
     }
 
-    replaceState(buildPrefillUrl(pathname, search));
+    replaceState(
+      buildPrefillUrl(pathname, search, { preserveModel: applyingLinkedModel }),
+    );
   }, [
     prefill,
     linkedModel,
