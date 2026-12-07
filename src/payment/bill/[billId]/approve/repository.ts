@@ -34,7 +34,10 @@ import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
-import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  ledgerTransaction,
+  lockLedgerCompany,
+} from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import {
@@ -57,6 +60,7 @@ import {
   type GrniCleared,
   matchBillLines,
   revalueStock,
+  stockValue,
 } from "@/purchasing/order/three-way-match";
 import { TaxCalculator } from "@/tax/calculator";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
@@ -112,7 +116,9 @@ export class BillApproveRepository {
         return authResult;
       }
 
-      return await db.transaction(async (tx) => {
+      // A failure after any write (stock revaluation, journal entry) rolls
+      // the whole approval back: no partial stock or ledger changes.
+      return await ledgerTransaction(async (tx) => {
         const ledgerCompany = await lockLedgerCompany(
           tx,
           observedBill.companyId,
@@ -527,13 +533,21 @@ export class BillApproveRepository {
               currency: functionalCurrency,
               description: line.description,
             });
-            // Price difference: on-hand share revalues Inventory, the rest is COGS.
+            // Price difference: on-hand share revalues Inventory, the rest is
+            // COGS. A decrease never takes more than the stock is worth.
             const difference = TaxCalculator.roundToFour(
               toFunctional(matchedNet) - matched.grniAmount,
             );
-            const inventoryDifference = roundMoney(
+            const onHandDifference = roundMoney(
               difference * matched.inventoryShare,
             );
+            const inventoryDifference =
+              onHandDifference < 0
+                ? Math.max(
+                    onHandDifference,
+                    -(await stockValue(tx, matched.stock)),
+                  )
+                : onHandDifference;
             const cogsDifference = TaxCalculator.roundToFour(
               difference - inventoryDifference,
             );

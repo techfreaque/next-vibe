@@ -1,7 +1,20 @@
 import "server-only";
 
-import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
-import type { db } from "next-vibe/database";
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  sql,
+  TransactionRollbackError,
+} from "drizzle-orm";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
 
 import { companies } from "@/companies/db";
 
@@ -20,6 +33,32 @@ export const journalValidationMessages = {
   currency: "journalCreate.errorCurrency",
   balance: "journalCreate.errorNotBalanced",
 } satisfies Record<string, ChartOfAccountsTranslationKey>;
+
+/**
+ * Run a ledger write in one transaction where a failed result rolls back
+ * every write made before it (stock revaluation, journal lines, tags,
+ * status) and is returned as is. Returning `fail()` from a plain
+ * `db.transaction` commits the earlier writes; this does not.
+ */
+export async function ledgerTransaction<T>(
+  run: (tx: LedgerTransaction) => Promise<ResponseType<T>>,
+): Promise<ResponseType<T>> {
+  const outcome: { failure: ErrorResponseType | null } = { failure: null };
+  return await db
+    .transaction(async (tx) => {
+      const result = await run(tx);
+      if (!result.success) {
+        outcome.failure = result;
+        tx.rollback();
+      }
+      return result;
+    })
+    .catch((error: Error) =>
+      outcome.failure && error instanceof TransactionRollbackError
+        ? outcome.failure
+        : Promise.reject(error),
+    );
+}
 
 /** All journal mutations and period transitions must acquire this lock first. */
 export async function lockLedgerCompany(

@@ -407,9 +407,53 @@ export async function matchBillLines(
   return { matched };
 }
 
+/** Current value (on hand x moving-average unit cost) of each stock level. */
+async function levelValues(
+  tx: MatchTransaction,
+  stock: MatchedLine["stock"],
+): Promise<number[]> {
+  const values: number[] = [];
+  for (const level of stock) {
+    const [row] = await tx
+      .select({
+        onHand: stockLevels.quantityOnHand,
+        unitCost: stockLevels.unitCost,
+      })
+      .from(stockLevels)
+      .where(
+        and(
+          eq(stockLevels.warehouseId, level.warehouseId),
+          eq(stockLevels.productId, level.productId),
+        ),
+      )
+      .limit(1);
+    values.push(
+      row && row.onHand > 0
+        ? Math.max(0, roundMoney(row.onHand * (row.unitCost ?? 0)))
+        : 0,
+    );
+  }
+  return values;
+}
+
 /**
- * Spread a price difference over the matched stock levels by on-hand
- * quantity and move their moving-average unit cost by the same value.
+ * Value of the matched stock levels: the most a downward price difference
+ * may take out of Inventory. The rest belongs to cost of goods sold.
+ */
+export async function stockValue(
+  tx: MatchTransaction,
+  stock: MatchedLine["stock"],
+): Promise<number> {
+  return roundMoney(
+    (await levelValues(tx, stock)).reduce((sum, value) => sum + value, 0),
+  );
+}
+
+/**
+ * Spread a price difference over the matched stock levels and move their
+ * moving-average unit cost by the same value. An increase spreads by on-hand
+ * quantity; a decrease spreads by level value, so a decrease of at most
+ * `stockValue` (the caller caps it) never takes a level below a zero cost.
  */
 export async function revalueStock(
   tx: MatchTransaction,
@@ -423,12 +467,19 @@ export async function revalueStock(
   if (amount === 0 || totalUnits <= 0) {
     return;
   }
+  const values = amount < 0 ? await levelValues(tx, stock) : [];
+  const totalValue = values.reduce((sum, value) => sum + value, 0);
+  const weights =
+    amount < 0 && totalValue > 0
+      ? values
+      : stock.map((level) => toUnits(level.onHand));
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
   let remaining = roundMoney(amount);
   for (const [index, level] of stock.entries()) {
     const part =
       index === stock.length - 1
         ? remaining
-        : roundMoney((amount * toUnits(level.onHand)) / totalUnits);
+        : roundMoney((amount * (weights[index] ?? 0)) / totalWeight);
     remaining = roundMoney(remaining - part);
     await tx
       .update(stockLevels)
