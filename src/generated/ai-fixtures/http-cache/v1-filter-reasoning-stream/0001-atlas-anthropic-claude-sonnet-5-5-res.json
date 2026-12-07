@@ -1,0 +1,12 @@
+{
+  "type": "sse",
+  "status": 200,
+  "headers": {
+    "content-type": "text/event-stream"
+  },
+  "events": [
+    "data: {\"id\":\"gen-fixture-v1-filter-reasoning-stream\",\"model\":\"anthropic/claude-sonnet-5.5\",\"created\":1730000000,\"provider\":\"Anthropic\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"  \",\"reasoning\":\"Thinking through the question.\"},\"finish_reason\":null}]}",
+    "data: {\"id\":\"gen-fixture-v1-filter-reasoning-stream\",\"model\":\"anthropic/claude-sonnet-5.5\",\"created\":1730000000,\"provider\":\"Anthropic\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"content_filter\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":8,\"cost\":0.005,\"total_tokens\":28}}",
+    "data: [DONE]"
+  ]
+}

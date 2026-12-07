@@ -1,0 +1,30 @@
+{
+  "type": "json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "gen-fixture-v1-filter-empty-json",
+    "model": "anthropic/claude-sonnet-5.5",
+    "created": 1730000000,
+    "provider": "Anthropic",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": null
+        },
+        "finish_reason": "content_filter"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 20,
+      "completion_tokens": 0,
+      "cost": 0.005,
+      "total_tokens": 20
+    }
+  }
+}

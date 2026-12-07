@@ -347,7 +347,7 @@ describe("anthropicStreamEncoder", () => {
     }
     text +=
       end === "fail"
-        ? encoder.fail("provider down", totals)
+        ? encoder.fail("provider down", undefined, { totals })
         : encoder.finish("stop", totals);
     return parseSse(text);
   }

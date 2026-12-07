@@ -511,12 +511,12 @@ function chatCompletionEncoder(
       }
       return `${out}data: [DONE]\n\n`;
     },
-    fail: (message, rateLimit) =>
+    fail: (message, rateLimit, { error }) =>
       `data: ${JSON.stringify(
         openAiErrorBody(
           message,
-          rateLimit ? "rate_limit_error" : "server_error",
-          rateLimit ? "rate_limit_exceeded" : "upstream_error",
+          error?.type ?? (rateLimit ? "rate_limit_error" : "server_error"),
+          error?.code ?? (rateLimit ? "rate_limit_exceeded" : "upstream_error"),
         ),
       )}\n\ndata: [DONE]\n\n`,
     heartbeat: () => ": keepalive\n\n",

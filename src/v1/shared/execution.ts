@@ -175,6 +175,7 @@ export interface V1Call {
     outputChars: number,
     providerMetadata: ProviderMetadata | undefined,
     providerJobId?: string | undefined,
+    noCharge?: boolean,
   ) => Promise<V1Totals>;
 }
 
@@ -396,7 +397,13 @@ export async function prepareV1Call(
       logger,
       logTag: input.logTag,
       outcome,
-      bill: async (usage, outputChars, providerMetadata, providerJobId) => {
+      bill: async (
+        usage,
+        outputChars,
+        providerMetadata,
+        providerJobId,
+        noCharge,
+      ) => {
         const take = takeOpenUncensoredUsage;
         takeOpenUncensoredUsage = undefined;
         const wireCharge = await take?.();
@@ -414,6 +421,7 @@ export async function prepareV1Call(
           logger,
           logTag: input.logTag,
           wireCharge,
+          noCharge,
         });
         outcome?.addBilling(
           totals.credits,
@@ -541,6 +549,7 @@ async function bill(params: {
   logger: EndpointLogger;
   logTag: string;
   wireCharge: OpenUncensoredCharge | null | undefined;
+  noCharge: boolean | undefined;
 }): Promise<V1Totals> {
   const { user, model, usage, locale, logger } = params;
   const inputTokens = usage?.inputTokens ?? params.estimatedInputTokens;
@@ -550,7 +559,10 @@ async function bill(params: {
   const cacheWriteTokens = usage?.cacheWriteTokens ?? 0;
   // OpenUncensored settles at the HTTP attempt boundary. SDK-only providers
   // use the existing delivered-output rule.
-  if (!params.wireCharge && !v1CallDeliveredOutput(params.outputChars, usage)) {
+  if (
+    params.noCharge ||
+    (!params.wireCharge && !v1CallDeliveredOutput(params.outputChars, usage))
+  ) {
     logger.info(`[${params.logTag}] Call delivered no output - not billed`, {
       model: model.id,
       inputTokens,
@@ -643,6 +655,40 @@ function resultChars(result: InferenceResult): number {
   return Math.max(chars, result.text.length);
 }
 
+function contentFilterError(
+  call: V1Call,
+  t: V1T,
+  usage: InferenceUsage | undefined,
+  providerJobId: string | undefined,
+): V1Error {
+  call.logger.info(OperationalOutcome.V1_CONTENT_FILTER_REFUSED, {
+    logTag: call.logTag,
+    model: call.model.id,
+    apiProvider: call.model.apiProvider,
+    providerModel: call.model.providerModel,
+    usageReported: usage !== undefined,
+    providerRequestId:
+      providerJobId && /^[a-z0-9_.:-]{1,128}$/i.test(providerJobId)
+        ? providerJobId
+        : null,
+  });
+  return v1Error(
+    400,
+    t("openai.upstreamContentFiltered"),
+    "invalid_request_error",
+    "content_filter",
+  );
+}
+
+function contentFilterVerdict(httpStatus: number): V1OutcomeVerdict {
+  return {
+    status: "upstream_error",
+    errorClass: "provider_content_filter",
+    errorCode: "content_filter",
+    httpStatus,
+  };
+}
+
 /** Non-streaming run: generate, bill, return the neutral result + totals. */
 export async function runV1Generate(
   call: V1Call,
@@ -654,33 +700,69 @@ export async function runV1Generate(
 > {
   try {
     const result = await runner.generate(call.inference);
+    let finishReason = result.finishReason;
+    if (finishReason === "content_filter") {
+      // Some providers attach this finish reason to a delivered answer.
+      if (result.text.trim() === "" && result.toolCalls.length === 0) {
+        await call.bill(
+          result.usage,
+          0,
+          result.providerMetadata,
+          result.providerJobId,
+          true,
+        );
+        const error = contentFilterError(
+          call,
+          t,
+          result.usage,
+          result.providerJobId,
+        );
+        call.outcome?.settle(contentFilterVerdict(error.status));
+        return { ok: false, error };
+      }
+      finishReason = result.toolCalls.length > 0 ? "tool_calls" : "stop";
+    }
     const totals = await call.bill(
       result.usage,
       resultChars(result),
       result.providerMetadata,
       result.providerJobId,
     );
-    return { ok: true, result, totals };
+    return { ok: true, result: { ...result, finishReason }, totals };
   } catch (error) {
-    if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
-      await call.bill(undefined, 0, undefined);
-    }
+    const parsedError = parseError(error);
+    const { message } = parsedError;
     const rateLimit = extractUpstreamRateLimit(
       error instanceof Error ? error : undefined,
     );
+    const aborted = call.inference.abortSignal?.aborted === true;
+    if (
+      !aborted &&
+      !rateLimit &&
+      providerErrorTranslationKey(message) === "errors.contentFiltered"
+    ) {
+      await call.bill(undefined, 0, undefined, undefined, true);
+      const filterError = contentFilterError(call, t, undefined, undefined);
+      call.outcome?.settle(contentFilterVerdict(filterError.status));
+      return { ok: false, error: filterError };
+    }
+    if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
+      await call.bill(undefined, 0, undefined);
+    }
     if (rateLimit) {
       call.logger.warn(`[${call.logTag}] Upstream rate limited`, {
         model: call.model.id,
         apiProvider: call.inference.model.apiProvider,
         retryAfter: rateLimit.retryAfter,
         rateLimitPhase: "completion",
-        refusalDetail: { providerBudgetExhausted: rateLimit.providerBudgetExhausted },
+        refusalDetail: {
+          providerBudgetExhausted: rateLimit.providerBudgetExhausted,
+        },
       });
       const rateLimitError = upstreamRateLimitError(rateLimit, t);
       call.outcome?.settle(rateLimitVerdict(rateLimit, rateLimitError.status));
       return { ok: false, error: rateLimitError };
     }
-    const aborted = call.inference.abortSignal?.aborted === true;
     const failureClass = aborted
       ? "client_disconnect"
       : upstreamErrorClass(error instanceof Error ? error : undefined);
@@ -699,8 +781,6 @@ export async function runV1Generate(
         httpStatus: 502,
       });
     }
-    const parsedError = parseError(error);
-    const { message } = parsedError;
     call.logger.error(`[${call.logTag}] Inference failed`, parsedError, {
       model: call.model.id,
       apiProvider: call.inference.model.apiProvider,
@@ -735,7 +815,7 @@ export interface V1StreamEncoder {
   fail(
     message: string,
     rateLimit: UpstreamRateLimit | undefined,
-    totals: V1Totals,
+    result: { totals: V1Totals; error?: V1Error },
   ): string;
   /** keeps idle-timeout clients alive while the model thinks */
   heartbeat(): string;
@@ -843,7 +923,9 @@ export async function runV1Stream(
         apiProvider: run.model.apiProvider,
         retryAfter: rateLimit.retryAfter,
         rateLimitPhase: "opening-stream",
-        refusalDetail: { providerBudgetExhausted: rateLimit.providerBudgetExhausted },
+        refusalDetail: {
+          providerBudgetExhausted: rateLimit.providerBudgetExhausted,
+        },
       });
       if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
         await call.bill(undefined, 0, undefined);
@@ -880,11 +962,10 @@ export async function runV1Stream(
         }
       }, V1_HEARTBEAT_MS / 3);
 
-      let outputChars = 0;
-      let usage: InferenceUsage | undefined;
-      let providerMetadata: ProviderMetadata | undefined;
-      let providerJobId: string | undefined;
-      let finishReason: OpenAiFinishReason = "stop";
+      const output = { chars: 0, hasText: false, hasToolCall: false };
+      const terminal: {
+        finish?: Extract<InferenceStreamEvent, { type: "finish" }>;
+      } = {};
       const failure: {
         message: string | undefined;
         source: "error-event" | "exception" | undefined;
@@ -896,6 +977,7 @@ export async function runV1Stream(
         errorClass: initialFailureClass,
       };
       let abortedByClient = false;
+      let blockedByProvider = false;
       let terminalUsageDrain:
         | "finish"
         | "closed"
@@ -905,10 +987,7 @@ export async function runV1Stream(
 
       const processEvent = (event: InferenceStreamEvent): void => {
         if (event.type === "finish") {
-          usage = event.usage;
-          providerMetadata = event.providerMetadata;
-          providerJobId = event.providerJobId;
-          finishReason = event.finishReason;
+          terminal.finish = event;
           return;
         }
         if (event.type === "error") {
@@ -920,11 +999,16 @@ export async function runV1Stream(
         }
         call.outcome?.markFirstToken();
         if (event.type === "text" || event.type === "reasoning") {
-          outputChars += event.text.length;
+          output.chars += event.text.length;
+          if (event.type === "text" && event.text.trim() !== "") {
+            output.hasText = true;
+          }
         } else if (event.type === "tool-call-start") {
-          outputChars += event.name.length;
+          output.chars += event.name.length;
         } else if (event.type === "tool-call-delta") {
-          outputChars += event.argumentsDelta.length;
+          output.chars += event.argumentsDelta.length;
+        } else if (event.type === "tool-call-end") {
+          output.hasToolCall = true;
         }
         send(encoder.event(event));
       };
@@ -998,61 +1082,76 @@ export async function runV1Stream(
           void iterator.return?.().catch(() => undefined);
         }
         clearInterval(heartbeat);
-        // Bill what ran - even on provider error or client abort.
-        const totals = await call.bill(
-          usage,
-          outputChars,
-          providerMetadata,
-          providerJobId,
-        );
-        if (failure.message !== undefined) {
+        const { usage, providerMetadata, providerJobId } = terminal.finish ?? {
+          usage: undefined,
+          providerMetadata: undefined,
+          providerJobId: undefined,
+        };
+        const finishReason = terminal.finish?.finishReason ?? "stop";
+        const hasAnswer = output.hasText || output.hasToolCall;
+        const filterFinish = finishReason === "content_filter";
+        blockedByProvider =
+          !abortedByClient &&
+          !hasAnswer &&
+          failure.rateLimit === undefined &&
+          (filterFinish ||
+            (failure.message !== undefined &&
+              providerErrorTranslationKey(failure.message) ===
+                "errors.contentFiltered"));
+        // A provider block without an answer takes precedence over metered usage.
+        const totals =
+          blockedByProvider || (filterFinish && !hasAnswer)
+            ? await call.bill(usage, 0, providerMetadata, providerJobId, true)
+            : await call.bill(
+                usage,
+                output.chars,
+                providerMetadata,
+                providerJobId,
+              );
+        if (blockedByProvider) {
+          const error = contentFilterError(
+            call,
+            options.t,
+            usage,
+            providerJobId,
+          );
+          send(encoder.fail(error.message, undefined, { totals, error }));
+        } else if (failure.message !== undefined) {
           const providerRequestId =
             providerJobId && /^[a-z0-9_.:-]{1,128}$/i.test(providerJobId)
               ? providerJobId
               : null;
-          const isPreOutputContentFilter =
-            failure.source === "error-event" &&
-            !abortedByClient &&
-            outputChars === 0 &&
-            failure.rateLimit === undefined &&
-            providerErrorTranslationKey(failure.message) ===
-              "errors.contentFiltered";
-          if (isPreOutputContentFilter) {
-            call.logger.info(OperationalOutcome.V1_CONTENT_FILTER_REFUSED, {
-              logTag: call.logTag,
-              model: call.model.id,
+          call.logger.error(`[${call.logTag}] Stream failed`, {
+            model: call.model.id,
+            streamFailureEvidence: {
               apiProvider: run.model.apiProvider,
               providerModel: run.model.providerModel,
+              promptToolHistory: summarizePromptToolHistory(run.messages),
+              offeredToolCount: run.tools?.length ?? 0,
+              outputChars: output.chars,
               usageReported: usage !== undefined,
+              aborted: abortedByClient,
+              disconnectSource,
+              failureSource: failure.source,
+              upstreamFailureClass: failure.errorClass,
+              rateLimitReported: failure.rateLimit !== undefined,
+              providerBudgetExhausted:
+                failure.rateLimit?.providerBudgetExhausted ?? null,
+              acceptedFirstEvent: firstEvent !== undefined,
+              terminalUsageDrain,
               providerRequestId,
-            });
-          } else {
-            call.logger.error(`[${call.logTag}] Stream failed`, {
-              model: call.model.id,
-              streamFailureEvidence: {
-                apiProvider: run.model.apiProvider,
-                providerModel: run.model.providerModel,
-                promptToolHistory: summarizePromptToolHistory(run.messages),
-                offeredToolCount: run.tools?.length ?? 0,
-                outputChars,
-                usageReported: usage !== undefined,
-                aborted: abortedByClient,
-                disconnectSource,
-                failureSource: failure.source,
-                upstreamFailureClass: failure.errorClass,
-                rateLimitReported: failure.rateLimit !== undefined,
-                providerBudgetExhausted:
-                  failure.rateLimit?.providerBudgetExhausted ?? null,
-                acceptedFirstEvent: firstEvent !== undefined,
-                terminalUsageDrain,
-                providerRequestId,
-              },
-              error: failure.message,
-            });
-          }
-          send(encoder.fail(failure.message, failure.rateLimit, totals));
+            },
+            error: failure.message,
+          });
+          send(encoder.fail(failure.message, failure.rateLimit, { totals }));
         } else {
-          send(encoder.finish(finishReason, totals));
+          const reportedFinish =
+            filterFinish && hasAnswer
+              ? output.hasToolCall
+                ? "tool_calls"
+                : "stop"
+              : finishReason;
+          send(encoder.finish(reportedFinish, totals));
         }
         try {
           controller.close();
@@ -1063,11 +1162,13 @@ export async function runV1Stream(
         clearInterval(heartbeat);
         complete();
         call.outcome?.finishStream(
-          streamVerdict(
-            failure,
-            abortedByClient || disconnectSource !== undefined,
-            outputChars,
-          ),
+          blockedByProvider
+            ? contentFilterVerdict(200)
+            : streamVerdict(
+                failure,
+                abortedByClient || disconnectSource !== undefined,
+                output.chars,
+              ),
         );
       }
     },

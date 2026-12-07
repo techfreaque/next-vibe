@@ -795,7 +795,7 @@ export function responsesStreamEncoder(
         )
       );
     },
-    fail: (message, rateLimit, totals) => {
+    fail: (message, rateLimit, { totals, error }) => {
       const out = closeAll();
       return (
         out +
@@ -803,7 +803,9 @@ export function responsesStreamEncoder(
           response: responseObject(echo, "failed", outputSoFar(), {
             usage: responsesUsage(totals),
             error: {
-              code: rateLimit ? "rate_limit_exceeded" : "server_error",
+              code:
+                error?.code ??
+                (rateLimit ? "rate_limit_exceeded" : "server_error"),
               message,
             },
           }),

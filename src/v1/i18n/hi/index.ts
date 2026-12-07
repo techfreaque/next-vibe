@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
       "इस key ने अपनी मासिक खर्च सीमा {{limit}} क्रेडिट पूरी कर ली है ({{spent}} खर्च हुए)। यह {{resetsAt}} को फिर से चलेगी, या {{url}} पर सीमा बढ़ाएं।",
     upstreamRateLimited:
       "मॉडल प्रोवाइडर अभी अस्थायी रूप से रिक्वेस्ट सीमित कर रहा है: {{error}}",
+    upstreamContentFiltered:
+      "मॉडल प्रदाता ने यह अनुरोध रोक दिया और कोई जवाब नहीं दिया। आपके खाते से कोई क्रेडिट नहीं काटा गया।",
     upstreamFailed: "मॉडल प्रोवाइडर फ़ेल हुआ: {{error}}",
     balanceCheckFailed:
       "आपका क्रेडिट बैलेंस जाँचा नहीं जा सका। कुछ नहीं चला। दोबारा कोशिश करें।",

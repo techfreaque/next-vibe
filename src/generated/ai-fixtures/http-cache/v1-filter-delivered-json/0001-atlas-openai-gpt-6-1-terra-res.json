@@ -1,0 +1,30 @@
+{
+  "type": "json",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "gen-fixture-v1-filter-delivered-json",
+    "model": "openai/gpt-6.1-terra",
+    "created": 1730000000,
+    "provider": "OpenAI",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "A rainy evening set the scene for the detective."
+        },
+        "finish_reason": "content_filter"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 20,
+      "completion_tokens": 8,
+      "cost": 0.005,
+      "total_tokens": 28
+    }
+  }
+}

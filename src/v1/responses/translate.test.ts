@@ -376,7 +376,7 @@ describe("responsesStreamEncoder", () => {
     }
     text +=
       finish === "fail"
-        ? encoder.fail("provider down", totals)
+        ? encoder.fail("provider down", undefined, { totals })
         : encoder.finish(finish, totals);
     return parseSse(text);
   }

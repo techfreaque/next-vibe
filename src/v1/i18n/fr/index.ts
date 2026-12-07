@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "Cette clé a atteint son plafond mensuel de {{limit}} crédits (dépensé : {{spent}}). Elle refonctionne le {{resetsAt}}, ou relevez le plafond sur {{url}}.",
     upstreamRateLimited:
       "Le fournisseur du modèle limite temporairement les requêtes : {{error}}",
+    upstreamContentFiltered:
+      "Le fournisseur du modèle a bloqué la demande et n’a renvoyé aucune réponse. Aucun crédit ne vous a été débité.",
     upstreamFailed: "Le fournisseur du modèle a échoué : {{error}}",
     balanceCheckFailed:
       "Impossible de vérifier votre solde de crédits. Rien n'a été exécuté. Réessayez.",

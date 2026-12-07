@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "Questa chiave ha raggiunto il tetto di spesa mensile di {{limit}} crediti (spesi: {{spent}}). Torna attiva il {{resetsAt}}, oppure alza il tetto su {{url}}.",
     upstreamRateLimited:
       "Il fornitore del modello sta limitando temporaneamente le richieste: {{error}}",
+    upstreamContentFiltered:
+      "Il fornitore del modello ha bloccato la richiesta e non ha restituito alcuna risposta. Non ti è stato addebitato alcun credito.",
     upstreamFailed: "Il fornitore del modello ha fallito: {{error}}",
     balanceCheckFailed:
       "Non è possibile verificare il saldo di credito. Non c'era niente da scappare. Riprova.",

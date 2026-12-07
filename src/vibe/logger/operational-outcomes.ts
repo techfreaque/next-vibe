@@ -122,7 +122,7 @@ export const OperationalOutcome = {
   AIMLAPI_IMAGE_POLICY_REFUSED:
     "[AIMLAPI Images] Provider refused generation under its content policy",
   V1_CONTENT_FILTER_REFUSED:
-    "[v1] Provider refused streaming prompt under its content policy",
+    "[v1] Provider blocked the request and returned no answer",
   COMPACTING_INPUT_UNAFFORDABLE:
     "[Compacting] Input exceeded available credits before inference",
   COMPACTING_USER_CANCELLED: "[Compacting] Summarization stopped by user",

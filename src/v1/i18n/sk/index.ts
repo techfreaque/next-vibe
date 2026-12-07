@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
       "Tento kľúč dosiahol mesačný limit výdavkov {{limit}} kreditov (minuté: {{spent}}). Znova funguje od {{resetsAt}}, alebo si limit zvýš na {{url}}.",
     upstreamRateLimited:
       "Poskytovateľ modelu dočasne obmedzuje požiadavky: {{error}}",
+    upstreamContentFiltered:
+      "Poskytovateľ modelu zablokoval požiadavku a nevrátil odpoveď. Z účtu sa vám neodpočítali žiadne kredity.",
     upstreamFailed: "Poskytovateľ modelu vrátil chybu: {{error}}",
     balanceCheckFailed:
       "Zostatok kreditov sa nepodarilo overiť. Požiadavka sa nespustila. Skús znova.",

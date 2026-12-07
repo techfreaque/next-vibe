@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       "Dieser Schlüssel hat sein Monatslimit von {{limit}} Credits erreicht (verbraucht: {{spent}}). Ab {{resetsAt}} läuft er wieder, oder du erhöhst das Limit unter {{url}}.",
     upstreamRateLimited:
       "Der Modellanbieter drosselt Anfragen vorübergehend: {{error}}",
+    upstreamContentFiltered:
+      "Der Modellanbieter hat die Anfrage blockiert und keine Antwort geliefert. Dafür wurden keine Credits abgebucht.",
     upstreamFailed: "Der Modellanbieter ist fehlgeschlagen: {{error}}",
     balanceCheckFailed:
       "Dein Guthaben konnte nicht geprüft werden. Es wurde nichts ausgeführt. Versuch es erneut.",

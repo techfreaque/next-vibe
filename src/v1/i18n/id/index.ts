@@ -52,6 +52,8 @@ export const translations: typeof enTranslations = {
       "Kunci ini sudah mencapai batas bulanan {{limit}} kredit (terpakai {{spent}}). Kunci bisa dipakai lagi pada {{resetsAt}}. Batas juga bisa dinaikkan di {{url}}.",
     upstreamRateLimited:
       "Penyedia model sedang membatasi laju permintaan: {{error}}",
+    upstreamContentFiltered:
+      "Penyedia model memblokir permintaan ini dan tidak mengirim jawaban. Saldo kredit Anda tidak berkurang.",
     upstreamFailed: "Terjadi kesalahan di penyedia model: {{error}}",
     balanceCheckFailed:
       "Saldo kredit belum bisa diverifikasi. Permintaan belum dijalankan. Coba lagi.",

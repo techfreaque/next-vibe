@@ -7,6 +7,7 @@
 import type { ModelMessage } from "ai";
 import { cacheOptions } from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
 
+import { anthropicErrorType } from "../shared/anthropic";
 import type {
   V1ContentEvent,
   V1StreamEncoder,
@@ -617,11 +618,15 @@ export function anthropicStreamEncoder(
         emit("message_stop", {})
       );
     },
-    fail: (message, rateLimit) =>
+    fail: (message, rateLimit, { error }) =>
       closeAll() +
       emit("error", {
         error: {
-          type: rateLimit ? "rate_limit_error" : "api_error",
+          type: error
+            ? anthropicErrorType(error.status)
+            : rateLimit
+              ? "rate_limit_error"
+              : "api_error",
           message,
         },
       }),

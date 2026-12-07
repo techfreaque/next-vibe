@@ -49,6 +49,8 @@ export const translations = {
       "This key reached its monthly spend cap of {{limit}} credits (spent {{spent}}). It works again on {{resetsAt}}, or raise the cap at {{url}}.",
     upstreamRateLimited:
       "The model provider is temporarily rate-limiting requests: {{error}}",
+    upstreamContentFiltered:
+      "The model provider blocked this request and returned no answer. You were charged 0 credits.",
     upstreamFailed: "The model provider failed: {{error}}",
     balanceCheckFailed:
       "Could not verify your credit balance. Nothing was run. Try again.",

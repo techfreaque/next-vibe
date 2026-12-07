@@ -161,7 +161,7 @@ it.each([false, true])(
       expect(renderFailure).toHaveBeenCalledWith(
         expect.stringContaining("ReadTimeout"),
         undefined,
-        expect.objectContaining({ credits: 0.1 }),
+        { totals: expect.objectContaining({ credits: 0.1 }) },
       );
       expect(finish).not.toHaveBeenCalled();
       expect(bill).toHaveBeenCalledTimes(1);
@@ -490,8 +490,18 @@ it("counts pre-output upstream content-filter refusals on /v1 streams without lo
     },
   );
 
-  expect(await output.response.text()).toBe(`error:${refusalMessage}`);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  expect(await output.response.text()).toBe(
+    `error:${t("openai.upstreamContentFiltered")}`,
+  );
   expect(bill).toHaveBeenCalledTimes(1);
+  expect(bill).toHaveBeenCalledWith(
+    expect.objectContaining({ inputTokens: 50 }),
+    0,
+    undefined,
+    "gen-content-filter-fixture",
+    true,
+  );
   expect(error).not.toHaveBeenCalled();
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.V1_CONTENT_FILTER_REFUSED,

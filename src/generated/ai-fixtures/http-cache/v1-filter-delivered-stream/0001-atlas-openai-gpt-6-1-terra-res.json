@@ -1,0 +1,12 @@
+{
+  "type": "sse",
+  "status": 200,
+  "headers": {
+    "content-type": "text/event-stream"
+  },
+  "events": [
+    "data: {\"id\":\"gen-fixture-v1-filter-delivered-stream\",\"model\":\"openai/gpt-6.1-terra\",\"created\":1730000000,\"provider\":\"OpenAI\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"A rainy evening set the scene for the detective.\"},\"finish_reason\":null}]}",
+    "data: {\"id\":\"gen-fixture-v1-filter-delivered-stream\",\"model\":\"openai/gpt-6.1-terra\",\"created\":1730000000,\"provider\":\"OpenAI\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"content_filter\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":8,\"cost\":0.005,\"total_tokens\":28}}",
+    "data: [DONE]"
+  ]
+}
