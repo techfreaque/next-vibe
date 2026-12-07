@@ -6,8 +6,12 @@ import { errorResponseSchema } from "next-vibe/core/route/error-response.schema"
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { z } from "zod";
 
+// Every chat provider we stream from speaks the OpenAI-compatible wire format
+// (role "tool", tool_call_id, string content). Receipts used to be read for GLM
+// only, so MiniMax, MiMo and Kimi corrections that did reach the model still
+// logged as unexplained invalid arguments.
 const wirePrompt = z.object({
-  model: z.string().regex(/(?:^|\/)glm-/i),
+  model: z.string(),
   messages: z.array(z.looseObject({})),
 });
 const sdkValidationPrefix =
@@ -20,7 +24,8 @@ export function isSdkToolValidationMessage(
   const prefix = sdkValidationPrefix.exec(message)?.[0];
   return (
     prefix !== undefined &&
-    (toolName === undefined || message.startsWith(`${toolName}:`, prefix.length))
+    (toolName === undefined ||
+      message.startsWith(`${toolName}:`, prefix.length))
   );
 }
 
@@ -62,7 +67,8 @@ export function wireToolValidationReceipts(
     try {
       const error = errorResponseSchema.safeParse(JSON.parse(content)).data;
       if (
-        error?.errorType.errorKey === ErrorResponseTypes.VALIDATION_ERROR.errorKey
+        error?.errorType.errorKey ===
+        ErrorResponseTypes.VALIDATION_ERROR.errorKey
       ) {
         receipts.push(toolValidationReceipt(id, "result", error.message));
       }

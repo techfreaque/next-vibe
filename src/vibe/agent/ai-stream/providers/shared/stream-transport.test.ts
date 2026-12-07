@@ -621,9 +621,17 @@ it.each(["close", "reset", "upstream error"])(
   },
 );
 
-it.each(["structured", "sdk", "stopped", "upstream failure"])(
-  "requires a successful follow-up with the exact validation tool result (%s)",
-  async (scenario) => {
+it.each([
+  ["structured", ChatModelId.GLM_5_3_FLASH_UNCENSORED, "glm-5.3-flash-uncensored"],
+  ["sdk", ChatModelId.GLM_5_3_FLASH_UNCENSORED, "glm-5.3-flash-uncensored"],
+  ["stopped", ChatModelId.GLM_5_3_FLASH_UNCENSORED, "glm-5.3-flash-uncensored"],
+  ["upstream failure", ChatModelId.GLM_5_3_FLASH_UNCENSORED, "glm-5.3-flash-uncensored"],
+  // Not only GLM: MiniMax, MiMo and Kimi share the OpenAI tool-result wire.
+  ["structured", ChatModelId.MIMO_V2_6_FLASH_ABLITERATED, "xiaomi/mimo-v2.6-flash-abliterated"],
+  ["sdk", ChatModelId.KIMI_K3, "moonshotai/kimi-k3"],
+] as const)(
+  "requires a successful follow-up with the exact validation tool result (%s, %s)",
+  async (scenario, model, providerModel) => {
     const message = "Tool needs a body.";
     const validationError = {
       success: false,
@@ -648,9 +656,8 @@ it.each(["structured", "sdk", "stopped", "upstream failure"])(
     const wrongCall = mock<(delivered: boolean) => void>(() => undefined);
     const wrongResult = mock<(delivered: boolean) => void>(() => undefined);
     const execute = mock(async () => validationError);
-    const model = ChatModelId.GLM_5_3_FLASH_UNCENSORED;
     const result = streamText({
-      model: createOpenUncensored(logger, waitForProviderStream(fetcher, timing)).chat(model),
+      model: createOpenUncensored(logger, waitForProviderStream(fetcher, timing)).chat(providerModel),
       prompt: "fixture",
       tools: { write: tool({ inputSchema: z.object({ body: z.string() }), execute }) },
       maxRetries: 0,
