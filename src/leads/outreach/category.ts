@@ -40,7 +40,7 @@ export const category: CategoryDefinition = {
     "en-GLOBAL": "Track creator deals, campaign links and marketing costs.",
   },
   group: "analytics",
-  icon: "target",
+  icon: "megaphone",
   order: 2,
   adminPathPrefixes: ["leads/outreach", "leads/growth"],
   landing: {

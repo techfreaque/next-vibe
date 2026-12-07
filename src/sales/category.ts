@@ -49,7 +49,7 @@ export const category: CategoryDefinition = {
       "Ubah penawaran menjadi pesanan, kirim barang, dan tagih yang sudah dikirim.",
   },
   group: "business",
-  icon: "shopping-cart",
+  icon: "trending-up",
   order: 35,
   createActions: ["sales-order-create"],
   landing: {

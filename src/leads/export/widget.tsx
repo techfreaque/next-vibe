@@ -116,7 +116,7 @@ export function LeadsExportContainer({
       : t("widget.prepareFile");
 
   return (
-    <Div className="mx-auto w-full min-w-0 max-w-3xl">
+    <Div className="w-full min-w-0">
       <AdminForm
         title={t("widget.exportLeads")}
         description={t("widget.description")}

@@ -5,9 +5,11 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import { H1 } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { JSX } from "react";
 
+import { appTileTone } from "./app-tones";
 import type { ToolsApp } from "./apps";
 import { scopedTranslation } from "./i18n";
 
@@ -28,7 +30,7 @@ export function ToolsAppLauncher({
   return (
     <Div
       data-tools-launcher=""
-      className="flex min-h-full w-full min-w-0 flex-1 flex-col items-center bg-muted/30 px-3 py-8 sm:py-12"
+      className="flex min-h-full w-full min-w-0 flex-1 flex-col items-center justify-start bg-muted/30 px-3 py-8 sm:justify-center sm:py-12"
     >
       <H1 className="sr-only">{t("apps")}</H1>
       <Div className="grid w-full max-w-4xl grid-cols-3 gap-x-2 gap-y-6 sm:grid-cols-4 sm:gap-y-8 md:grid-cols-5 lg:grid-cols-6">
@@ -39,13 +41,19 @@ export function ToolsAppLauncher({
             variant="ghost"
             size="unset"
             data-tools-app={app.key}
+            data-tools-route={app.defaultRoute}
             className="group h-auto min-w-0 flex-col items-center justify-start gap-2 rounded-lg p-1.5 text-center whitespace-normal hover:bg-transparent focus-visible:ring-offset-0 [&_svg]:size-8 sm:[&_svg]:size-9"
             onClick={() => onOpen(app)}
           >
-            <Span className="grid size-16 place-items-center rounded-xl border bg-card text-primary shadow-sm transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md sm:size-[4.5rem]">
+            <Span
+              className={cn(
+                "grid size-16 place-items-center rounded-xl shadow-sm transition-transform group-hover:-translate-y-0.5 group-hover:shadow-md sm:size-[4.5rem]",
+                appTileTone(app.key),
+              )}
+            >
               <Icon icon={app.icon} className="size-8 sm:size-9" />
             </Span>
-            <Span className="line-clamp-2 min-w-0 max-w-full text-[13px] leading-tight font-normal text-foreground [overflow-wrap:anywhere]">
+            <Span className="line-clamp-2 min-w-0 max-w-full text-sm leading-tight font-normal text-foreground [overflow-wrap:anywhere]">
               {app.label}
             </Span>
           </Button>

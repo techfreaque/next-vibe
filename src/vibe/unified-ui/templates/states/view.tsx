@@ -146,7 +146,7 @@ export function ToolPageStateView({
         return (
           <Alert
             variant="warning"
-            className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 sm:mx-8"
+            className="flex flex-wrap items-center justify-between gap-3"
           >
             <Div className="min-w-0">
               <P className="font-medium">{t("failed")}</P>
@@ -199,10 +199,7 @@ export function ToolPageStateView({
         );
       }
       return (
-        <Alert
-          variant="warning"
-          className="mx-4 mt-4 flex flex-col gap-1 p-3 sm:mx-8"
-        >
+        <Alert variant="warning" className="flex flex-col gap-1 p-3">
           {[...notices].map(([key, notice]) => (
             <P key={key} className="text-sm">
               {notice}

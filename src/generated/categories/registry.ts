@@ -2211,7 +2211,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-GLOBAL": "Outreach and deals",
     },
     group: "analytics",
-    icon: "target",
+    icon: "megaphone",
     order: 2,
     defaultEntryAlias: "outreach-crm",
     landing: {
@@ -4313,7 +4313,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Aset tetap",
     },
     group: "business",
-    icon: "building",
+    icon: "briefcase",
     order: 31,
     defaultEntryAlias: "assets-list",
     landing: { destinations: ["assets-list"], actions: ["assets-create"] },
@@ -4670,7 +4670,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Penjualan",
     },
     group: "business",
-    icon: "shopping-cart",
+    icon: "trending-up",
     order: 35,
     defaultEntryAlias: "sales-orders",
     landing: {
@@ -5329,7 +5329,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Pajak",
     },
     group: "business",
-    icon: "file-text",
+    icon: "scale",
     order: 65,
     defaultEntryAlias: "tax-rate-list",
     landing: {
@@ -7160,7 +7160,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "en-GLOBAL": "My account",
     },
     group: "platform",
-    icon: "user",
+    icon: "settings-2",
     order: 99,
     defaultEntryAlias: "user-me",
     landing: {

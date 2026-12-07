@@ -29,6 +29,7 @@ import { Fragment, type JSX, type ReactNode, useEffect, useRef } from "react";
 
 import type { WorkspaceCompany } from "@/companies/_shared/workspace-company";
 
+import { appGlyphTone } from "./app-tones";
 import { scopedTranslation } from "./i18n";
 
 export interface ToolsShellMenuItem {
@@ -47,6 +48,8 @@ export interface ToolsShellMenu {
 }
 
 export interface ToolsShellApp {
+  /** Category key; picks the app's colour. */
+  key: string;
   label: string;
   icon: IconKey;
   onOpen: () => void;
@@ -87,6 +90,7 @@ function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
         variant="ghost"
         size="unset"
         aria-current={only.active ? "page" : undefined}
+        data-tools-route={only.id}
         className={cn(
           "h-12 shrink-0 rounded-none px-3 text-sm font-normal text-foreground/80 hover:bg-muted hover:text-foreground",
           only.active && "bg-muted text-foreground",
@@ -104,6 +108,7 @@ function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
           type="button"
           variant="ghost"
           size="unset"
+          data-tools-menu={menu.id}
           className={cn(
             "h-12 shrink-0 gap-1 rounded-none px-3 text-sm font-normal text-foreground/80 hover:bg-muted hover:text-foreground data-[state=open]:bg-muted",
             menu.active && "text-foreground",
@@ -123,7 +128,7 @@ function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
             onSelect={item.onSelect}
             className={cn("text-sm", item.active && "bg-muted font-medium")}
           >
-            {item.label}
+            <Span data-tools-route={item.id}>{item.label}</Span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -228,7 +233,7 @@ export function ToolsShell({
               >
                 <Icon
                   icon={app.icon}
-                  className="size-5 shrink-0 text-primary"
+                  className={cn("size-5 shrink-0", appGlyphTone(app.key))}
                 />
                 <Span className="min-w-0 truncate">{app.label}</Span>
               </Button>
@@ -271,7 +276,9 @@ export function ToolsShell({
                                 item.active && "bg-muted font-medium",
                               )}
                             >
-                              {item.label}
+                              <Span data-tools-route={item.id}>
+                                {item.label}
+                              </Span>
                             </DropdownMenuItem>
                           ))}
                         </Fragment>

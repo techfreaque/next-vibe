@@ -18,10 +18,7 @@ export function ReportTemplate(props: EndpointTemplateProps): JSX.Element {
   }
   return (
     <ReportTemplateContext.Provider value>
-      <Div
-        className="flex min-w-0 flex-1 flex-col rounded-xl border border-border/70 bg-card"
-        data-ui-template="report"
-      >
+      <Div className="flex min-w-0 flex-1 flex-col" data-ui-template="report">
         <LegacyTemplate {...props} />
       </Div>
     </ReportTemplateContext.Provider>

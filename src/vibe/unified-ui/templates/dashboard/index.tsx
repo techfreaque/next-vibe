@@ -14,7 +14,7 @@ export function DashboardTemplate(props: EndpointTemplateProps): JSX.Element {
   return (
     <DashboardTemplateContext.Provider value>
       <Div
-        className="flex min-w-0 flex-1 flex-col rounded-xl bg-muted/35"
+        className="flex min-w-0 flex-1 flex-col"
         data-ui-template="dashboard"
       >
         <LegacyTemplate {...props} />

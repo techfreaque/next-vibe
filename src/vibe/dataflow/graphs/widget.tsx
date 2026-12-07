@@ -22,6 +22,8 @@ import { X } from "next-vibe/ui/components/icons/X";
 import { Input } from "next-vibe/ui/components/input";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import React, { useCallback, useMemo } from "react";
 
 import { formatSimpleDate } from "../../core/i18n/core/localization-utils";
@@ -157,7 +159,7 @@ function GraphCard({
               </Div>
 
               {/* Slug */}
-              <P className="text-[11px] text-muted-foreground font-mono truncate mb-1.5">
+              <P className="text-xs text-muted-foreground font-mono truncate mb-1.5">
                 {graph.slug}
               </P>
 
@@ -176,7 +178,7 @@ function GraphCard({
                   ) : (
                     <User className="h-3 w-3 text-orange-500" />
                   )}
-                  <Span className="text-[11px] capitalize font-medium">
+                  <Span className="text-xs capitalize font-medium">
                     {graph.ownerType === GraphOwnerType.SYSTEM
                       ? "System"
                       : isAdmin
@@ -209,7 +211,7 @@ function GraphCard({
                       <Trash className="h-3 w-3" />
                     </Button>
                   )}
-                  <Span className="text-[11px] text-muted-foreground">
+                  <Span className="text-xs text-muted-foreground">
                     {formatSimpleDate(new Date(graph.createdAt), locale)}
                   </Span>
                 </Div>
@@ -432,40 +434,43 @@ export function GraphListContainer(): React.JSX.Element {
   // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <Div className="flex flex-col gap-5 p-4">
-      {/* Header */}
-      <Div className="flex items-center gap-2">
-        <Activity className="h-5 w-5 text-primary" />
-        <Span className="font-bold text-base">{t("list.container.title")}</Span>
-        {graphs.length > 0 && (
-          <Badge variant="secondary" className="text-xs">
-            {graphs.length}
-          </Badge>
-        )}
-        <Div className="flex-1" />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleRefresh}
-          aria-label={t("widget.refresh")}
-          className="h-8 w-8 p-0"
-        >
-          <RefreshCw
-            className={cn("h-4 w-4", isRefreshing && "animate-spin")}
-          />
-        </Button>
-        <Button
-          type="button"
-          variant="default"
-          size="sm"
-          onClick={handleCreate}
-          className="gap-1.5"
-        >
-          <Plus className="h-4 w-4" />
-          {t("widget.createGraph")}
-        </Button>
-      </Div>
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("list.container.title")}
+        titleAccessory={
+          graphs.length > 0 ? (
+            <Badge variant="secondary" className="text-xs">
+              {graphs.length}
+            </Badge>
+          ) : undefined
+        }
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={handleRefresh}
+              aria-label={t("widget.refresh")}
+            >
+              <RefreshCw
+                className={cn("h-4 w-4", isRefreshing && "animate-spin")}
+              />
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={handleCreate}
+              className="gap-1.5"
+            >
+              <Plus className="h-4 w-4" />
+              {t("widget.createGraph")}
+            </Button>
+          </>
+        }
+      />
 
       {/* Stat cards */}
       {graphs.length > 0 && (
@@ -556,6 +561,6 @@ export function GraphListContainer(): React.JSX.Element {
           t={t}
         />
       )}
-    </Div>
+    </WidgetShell>
   );
 }

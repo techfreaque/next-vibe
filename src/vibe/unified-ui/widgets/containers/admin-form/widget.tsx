@@ -52,7 +52,9 @@ export function AdminForm({
     <Div
       className={cn(
         "flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:items-center [&>*]:w-full @md:[&>*]:w-auto [&_button]:min-h-11 @md:[&_button]:min-h-0",
-        inTools ? "border-t bg-muted/15 px-4 py-3 @xl:px-5" : "@md:justify-end",
+        inTools
+          ? "border-t bg-muted/15 px-4 py-3 @3xl/page:px-6"
+          : "@md:justify-end",
       )}
     >
       {inTools ? primaryAction : secondaryActions}
@@ -62,7 +64,11 @@ export function AdminForm({
   return (
     <WidgetShell
       layout="page"
-      className={cn(width === "form" && "mx-auto max-w-3xl", className)}
+      className={cn(
+        // In /tools the page frame sets the one sheet width for every form.
+        !inTools && width === "form" && "mx-auto max-w-3xl",
+        className,
+      )}
     >
       <WidgetHeader
         size="page"
@@ -70,10 +76,6 @@ export function AdminForm({
         subtitle={description}
         backButton={backButton}
         border={!inTools}
-        className={cn(
-          inTools &&
-            "[&_h1]:[overflow-wrap:anywhere] [&_h1]:text-[1.65rem] @xl:[&_h1]:text-[1.875rem]",
-        )}
       />
       {alert ?? <FormAlertWidget field={{}} />}
       {inTools ? (
@@ -81,7 +83,7 @@ export function AdminForm({
           data-action-surface
           className="flex min-w-0 flex-col rounded-xl border bg-card"
         >
-          <Div className="flex min-w-0 flex-col gap-4 p-4 @xl:p-5">
+          <Div className="flex min-w-0 flex-col gap-4 p-4 @3xl/page:p-6">
             {fields}
           </Div>
           {footer}

@@ -84,6 +84,16 @@ import {
   readResourceRows,
 } from "../../templates/collection/projection";
 import { useResourceRead } from "../../templates/collection/resource-request";
+import {
+  type ToolPageWidth,
+  ToolTrailContext,
+  useToolPageFrame,
+} from "../../templates/control-panel/context";
+import {
+  ToolPageCaption,
+  ToolPageFrame,
+  ToolPageFrameReset,
+} from "../../templates/control-panel/frame";
 import { endpointTemplates } from "../../templates/registry";
 import {
   needsEndpointArgument,
@@ -122,18 +132,15 @@ interface ToolEndpointTemplateProps {
 
 // Collections, records and actions render a full-width control panel and
 // size their own sheet; reports and dashboards keep a reading width.
-const canvasWidths = {
-  action: "",
-  collection: "",
-  dashboard: "max-w-7xl",
-  record: "",
-  report: "max-w-6xl",
-} satisfies Record<UiKind, string>;
-const controlPanelKinds: ReadonlySet<UiKind> = new Set([
-  "action",
-  "collection",
-  "record",
-]);
+// One page frame for every kind: records and actions sit on a centred
+// sheet, lists, boards, reports and dashboards use the full width.
+const pageWidths = {
+  action: "sheet",
+  collection: "full",
+  dashboard: "full",
+  record: "sheet",
+  report: "full",
+} satisfies Record<UiKind, ToolPageWidth>;
 
 function EndpointPageContent({
   template,
@@ -145,7 +152,12 @@ function EndpointPageContent({
   return template ? (
     <ToolEndpointTemplate {...template}>{children}</ToolEndpointTemplate>
   ) : (
-    <>{children}</>
+    // Embedded pages keep their own panels and no breadcrumbs of the host page.
+    <ToolPageFrameReset>
+      <ToolTrailContext.Provider value={null}>
+        {children}
+      </ToolTrailContext.Provider>
+    </ToolPageFrameReset>
   );
 }
 
@@ -163,6 +175,7 @@ function ToolEndpointTemplate({
   children,
 }: ToolEndpointTemplateProps): React.JSX.Element {
   const queryClient = useQueryClient();
+  const parentFrame = useToolPageFrame();
   const pickerMode = usePickerCallback() !== undefined;
   const toolCompanyId = useToolCompanyId();
   const workspace = useWorkspaceCompany();
@@ -202,15 +215,30 @@ function ToolEndpointTemplate({
     back: { label: admin.browseLabel, onClick: admin.browse },
     retry: read ? (): void => void read.refetch() : undefined,
   };
+  const { t } = endpoint.scopedTranslation.scopedT(locale);
+  // The outermost tool page owns the frame; nested template pages render inline.
+  const framed = (page: React.JSX.Element): React.JSX.Element =>
+    parentFrame || pickerMode ? (
+      <ToolPageFrameReset>{page}</ToolPageFrameReset>
+    ) : (
+      <ToolPageFrame
+        locale={locale}
+        title={t(endpoint.titleShort ?? endpoint.title)}
+        width={pageWidths[ui.canvas === "workspace" ? "collection" : ui.kind]}
+        record={ui.kind === "record"}
+      >
+        {page}
+      </ToolPageFrame>
+    );
   if (state.kind === "unavailable") {
-    return (
+    return framed(
       <ToolPageStateView
         state={state}
         kind={ui.kind}
         title=""
         locale={locale}
         actions={actions}
-      />
+      />,
     );
   }
   const content = (
@@ -227,7 +255,7 @@ function ToolEndpointTemplate({
     </Template>
   );
   if (pickerMode) {
-    return content;
+    return framed(content);
   }
   const scope = currentData ? readToolScope(endpoint.path, data) : {};
   const boundCompany =
@@ -249,26 +277,22 @@ function ToolEndpointTemplate({
     updatedAt,
   };
   const inlineScope =
-    controlPanelKinds.has(ui.kind) ||
+    ui.kind === "action" ||
+    ui.kind === "collection" ||
+    ui.kind === "record" ||
     (currentData && hasInlineReadScope(endpoint.path));
-  return (
-    <Div
-      className={cn(
-        "mx-auto flex w-full min-w-0 flex-1 flex-col",
-        ui.canvas === "workspace"
-          ? canvasWidths.collection
-          : canvasWidths[ui.kind],
-      )}
-    >
+  return framed(
+    <Div className="flex w-full min-w-0 flex-1 flex-col">
       <ToolReadCaptionContext.Provider value={caption}>
         {!inlineScope && (
-          <Div className="mx-4 mt-4 border-b pb-2 sm:mx-8">
+          // Scope and freshness of reports and dashboards: under the title.
+          <ToolPageCaption>
             <ToolReadCaption />
-          </Div>
+          </ToolPageCaption>
         )}
         {content}
       </ToolReadCaptionContext.Provider>
-    </Div>
+    </Div>,
   );
 }
 

@@ -56,6 +56,8 @@ import {
   useState,
 } from "react";
 
+import { useToolPageFrame } from "../control-panel/context";
+import { ToolPageCaption } from "../control-panel/frame";
 import { scopedTranslation } from "./i18n";
 import {
   type CollectionAmount,
@@ -226,6 +228,7 @@ export function CollectionWorkspace({
   selectionMode,
   bulkActions,
 }: CollectionWorkspaceProps): JSX.Element {
+  const frame = useToolPageFrame();
   const { t } = scopedTranslation.scopedT(locale);
   const collectionPage = useCollectionPage();
   const workspace = collectionPage && selectionMode !== "picker";
@@ -624,12 +627,59 @@ export function CollectionWorkspace({
   const hasScope = scope.some(Boolean);
   const amounts = totals ? collectionAmounts(totals.values) : [];
   const rail = workspace && (views.length > 0 || Boolean(preference.saved));
+  const caption = (
+    <>
+      {workspace ? (
+        <Div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <P className="min-w-0 text-sm leading-5 font-medium tabular-nums">
+            {summary}
+          </P>
+          {totals && amounts.length > 0 && (
+            <P className="min-w-0 text-sm leading-6">
+              <Span className="text-muted-foreground">
+                {totals.label}
+                {contextSeparator}
+              </Span>
+              {list
+                .formatToParts(
+                  amounts.map((amount) =>
+                    formatCollectionAmount(amount, locale),
+                  ),
+                )
+                .map(({ type, value }, index) => (
+                  <Span
+                    key={`${type}-${index}`}
+                    className={
+                      type === "element"
+                        ? "inline-block rounded-md border bg-card px-2 font-semibold tabular-nums"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {value}
+                  </Span>
+                ))}
+            </P>
+          )}
+        </Div>
+      ) : totals && amounts.length > 0 ? (
+        <P className="text-sm font-medium tabular-nums">
+          {[totals.label, money(amounts)].join(contextSeparator)}
+        </P>
+      ) : null}
+      {hasScope && (
+        <P className="text-xs leading-relaxed text-muted-foreground">
+          {scope.filter(Boolean).join(contextSeparator)}
+        </P>
+      )}
+    </>
+  );
   return (
     <WidgetShell
       layout="page"
       className={cn(
         "min-w-0",
-        workspace &&
+        !frame &&
+          workspace &&
           "[&>div]:pt-3 [&>div]:pb-24 @lg:[&>div]:pb-8 @lg:[&>div]:pt-6",
       )}
       scroll={false}
@@ -641,64 +691,30 @@ export function CollectionWorkspace({
           workspace ? "gap-2 @lg:gap-4" : "gap-2",
         )}
       >
-        <Div
-          className={cn(
-            workspace &&
-              "flex min-w-0 flex-col gap-1 border-b pb-2 @lg:gap-2 @lg:pb-4",
-          )}
-        >
-          <WidgetHeader
-            size="page"
-            title={question}
-            actions={buttons}
-            border={false}
+        {frame ? (
+          <>
+            <WidgetHeader size="page" title={question} actions={buttons} />
+            <ToolPageCaption>{caption}</ToolPageCaption>
+          </>
+        ) : (
+          <Div
             className={cn(
-              workspace && "[&_h1]:text-[1.5rem] @xl:[&_h1]:text-[1.875rem]",
+              workspace &&
+                "flex min-w-0 flex-col gap-1 border-b pb-2 @lg:gap-2 @lg:pb-4",
             )}
-          />
-          {workspace ? (
-            <Div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-              <P className="min-w-0 text-sm leading-5 font-medium tabular-nums">
-                {summary}
-              </P>
-              {totals && amounts.length > 0 && (
-                <P className="min-w-0 text-sm leading-6">
-                  <Span className="text-muted-foreground">
-                    {totals.label}
-                    {contextSeparator}
-                  </Span>
-                  {list
-                    .formatToParts(
-                      amounts.map((amount) =>
-                        formatCollectionAmount(amount, locale),
-                      ),
-                    )
-                    .map(({ type, value }, index) => (
-                      <Span
-                        key={`${type}-${index}`}
-                        className={
-                          type === "element"
-                            ? "inline-block rounded-md border bg-card px-2 font-semibold tabular-nums"
-                            : "text-muted-foreground"
-                        }
-                      >
-                        {value}
-                      </Span>
-                    ))}
-                </P>
+          >
+            <WidgetHeader
+              size="page"
+              title={question}
+              actions={buttons}
+              border={false}
+              className={cn(
+                workspace && "[&_h1]:text-[1.5rem] @xl:[&_h1]:text-[1.875rem]",
               )}
-            </Div>
-          ) : totals && amounts.length > 0 ? (
-            <P className="text-sm font-medium tabular-nums">
-              {[totals.label, money(amounts)].join(contextSeparator)}
-            </P>
-          ) : null}
-          {hasScope && (
-            <P className="text-xs leading-relaxed text-muted-foreground">
-              {scope.filter(Boolean).join(contextSeparator)}
-            </P>
-          )}
-        </Div>
+            />
+            {caption}
+          </Div>
+        )}
         <Div
           className={cn(
             "min-w-0",

@@ -1375,7 +1375,7 @@ export function AnalyticsSegmented<TValue extends string>({
           title={option.title}
           onClick={() => onSelect(option.value)}
           className={cn(
-            "whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-colors",
+            "h-7 whitespace-nowrap rounded px-2.5 text-xs font-medium transition-colors",
             option.value === value
               ? "bg-background text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground",

@@ -49,7 +49,7 @@ export function RecordFormView({
   return (
     <Div
       data-record-form=""
-      className="@container/rf flex min-h-full min-w-0 flex-1 flex-col"
+      className="@container/rf flex min-w-0 flex-1 flex-col"
     >
       <ControlPanel
         locale={locale}
@@ -58,7 +58,7 @@ export function RecordFormView({
         actions={menu}
         below={
           hasRow ? (
-            <Div className="flex min-w-0 flex-col gap-2 @2xl/rf:flex-row @2xl/rf:items-center">
+            <Div className="flex min-w-0 flex-col gap-2 @2xl/page:flex-row @2xl/page:items-center">
               {buttons && (
                 <Div className="flex min-w-0 shrink-0 flex-row flex-wrap items-center gap-1.5">
                   {buttons}
@@ -69,22 +69,19 @@ export function RecordFormView({
           ) : undefined
         }
       />
-      <Div className="min-w-0 flex-1 bg-muted/40 px-2 py-3 @2xl/rf:px-4 @2xl/rf:py-4">
-        <Div
-          className={cn(
-            "mx-auto grid min-w-0 items-start gap-4",
-            chatter
-              ? "max-w-[96rem] @7xl/rf:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]"
-              : "max-w-5xl",
-          )}
-        >
-          <Div className="min-w-0">{children}</Div>
-          {chatter && (
-            <Div className="min-w-0 rounded-sm border bg-card p-4 @7xl/rf:sticky @7xl/rf:top-2 @7xl/rf:max-h-[calc(100dvh-7rem)] @7xl/rf:overflow-y-auto @7xl/rf:border-0 @7xl/rf:bg-transparent @7xl/rf:p-1">
-              {chatter}
-            </Div>
-          )}
-        </Div>
+      <Div
+        data-record-chatter={chatter ? "" : undefined}
+        className={cn(
+          "grid min-w-0 items-start gap-4",
+          chatter && "@7xl/rf:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]",
+        )}
+      >
+        <Div className="min-w-0">{children}</Div>
+        {chatter && (
+          <Div className="min-w-0 rounded-xl border bg-card p-4 @7xl/rf:sticky @7xl/rf:top-2 @7xl/rf:max-h-[calc(100dvh-7rem)] @7xl/rf:overflow-y-auto @7xl/rf:border-0 @7xl/rf:bg-transparent @7xl/rf:p-1">
+            {chatter}
+          </Div>
+        )}
       </Div>
     </Div>
   );
@@ -101,7 +98,8 @@ export function RecordSheet({
   return (
     <Div
       className={cn(
-        "mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-5 rounded-sm border bg-card p-4 shadow-xs @2xl/rf:p-6",
+        // toolPageTokens.sheetCard, the same card as action forms.
+        "flex w-full min-w-0 flex-col gap-5 rounded-xl border bg-card p-4 @3xl/page:p-6",
         className,
       )}
     >

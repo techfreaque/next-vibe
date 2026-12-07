@@ -121,7 +121,7 @@ export const category: CategoryDefinition = {
     "en-GLOBAL": "Review your tax regime, rates and VAT summary.",
   },
   group: "business",
-  icon: "file-text",
+  icon: "scale",
   order: 65,
   createActions: ["tax_rate_create_POST"],
   landing: {

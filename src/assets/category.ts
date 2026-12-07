@@ -8,7 +8,7 @@ export const category: CategoryDefinition = {
   job: "close-month",
   space: "assets",
   group: "business",
-  icon: "building",
+  icon: "briefcase",
   order: 31,
   label: {
     "en-US": "Fixed assets",

@@ -60,7 +60,12 @@ function matchesAlias(entry: LibraryCatalogEntry, alias: string): boolean {
   return entry.route === alias || (entry.aliases?.includes(alias) ?? false);
 }
 
-/** The tool an app opens on: its main list, like Odoo opens CRM on the pipeline. */
+/**
+ * The tool an app opens on. One rule for every app (ODOO-PATTERNS.md, "App
+ * landing"): its main collection (list or kanban), the declared one first.
+ * Only an app without any collection opens on its declared dashboard or
+ * report. Developer tools never land.
+ */
 function defaultEntry(
   entries: readonly LibraryCatalogEntry[],
   category: CategoryDefinitionSerialized | undefined,
@@ -73,10 +78,12 @@ function defaultEntry(
     const entry = entries.find((candidate) => matchesAlias(candidate, alias));
     return entry ? [entry] : [];
   });
+  const userEntries = entries.filter(({ developerTool }) => !developerTool);
   return (
     declaredEntries.find(({ kind }) => kind === "collection") ??
+    userEntries.find(({ kind }) => kind === "collection") ??
     declaredEntries[0] ??
-    entries.toSorted(
+    (userEntries.length > 0 ? userEntries : entries).toSorted(
       (left, right) => kindRank[left.kind] - kindRank[right.kind],
     )[0]
   );

@@ -8,7 +8,7 @@ export const category: CategoryDefinition = {
   job: "my-account",
   adminPathPrefixes: ["user", "api-keys"],
   group: "platform",
-  icon: "user",
+  icon: "settings-2",
   order: 99,
   label: {
     "en-US": "My account",

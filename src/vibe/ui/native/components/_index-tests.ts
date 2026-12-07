@@ -592,6 +592,13 @@ const testWidgetHeader: typeof webWidgetHeader = WidgetHeader;
 void testWidgetHeader;
 export * from "./widget-header";
 
+// slot-portal
+import type * as webSlotPortal from "../../web/components/slot-portal";
+import * as SlotPortal from "./slot-portal";
+const testSlotPortal: typeof webSlotPortal = SlotPortal;
+void testSlotPortal;
+export * from "./slot-portal";
+
 // metric-card
 import type * as webMetricCard from "../../web/components/metric-card";
 import * as MetricCard from "./metric-card";

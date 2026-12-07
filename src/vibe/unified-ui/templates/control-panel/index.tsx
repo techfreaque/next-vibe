@@ -21,13 +21,15 @@ import { X } from "next-vibe/ui/components/icons/X";
 import { Li } from "next-vibe/ui/components/li";
 import { Nav } from "next-vibe/ui/components/nav";
 import { Ol } from "next-vibe/ui/components/ol";
+import { SlotPortal } from "next-vibe/ui/components/slot-portal";
 import { Span } from "next-vibe/ui/components/span";
-import { Fragment, type JSX, type ReactNode } from "react";
+import { H1 } from "next-vibe/ui/components/typography";
+import { Fragment, type JSX, type ReactNode, useEffect } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { cn } from "../../_shared/cn";
-import { useToolTrail } from "./context";
+import { type ToolPageFrame, useToolPageFrame, useToolTrail } from "./context";
 import { scopedTranslation } from "./i18n";
 
 export type ControlPanelViewMode =
@@ -106,11 +108,11 @@ export function ControlPanelBreadcrumbs({
             </Button>
           </Li>
         )}
-        <Li
-          aria-current="page"
-          className="min-w-0 flex-1 truncate font-medium text-foreground"
-        >
-          {current}
+        <Li aria-current="page" className="min-w-0 flex-1">
+          {/* The page title: the only h1 on a tool page. */}
+          <H1 className="truncate text-base leading-6 font-medium tracking-normal text-foreground lg:text-base @max-lg/cp:text-sm">
+            {current}
+          </H1>
         </Li>
       </Ol>
     </Nav>
@@ -315,22 +317,7 @@ export function ControlPanelSelection({
   );
 }
 
-/**
- * One control panel for every collection, record and action page:
- * primary button and breadcrumbs left, search (or the selection bar) in the
- * middle, pager and view switcher right. On narrow screens the search drops
- * to its own full-width row.
- */
-export function ControlPanel({
-  locale,
-  title,
-  primary,
-  actions,
-  center,
-  end,
-  below,
-  className,
-}: {
+export interface ControlPanelProps {
   locale: CountryLanguage;
   title: string;
   /** The "New" button or the record's main action. */
@@ -341,10 +328,70 @@ export function ControlPanel({
   center?: ReactNode;
   /** Pager, view switcher, status bar. */
   end?: ReactNode;
+  /** Muted line under the main row (counts, scope). */
+  caption?: ReactNode;
   /** Second row (record status bar, action buttons). */
   below?: ReactNode;
   className?: string;
-}): JSX.Element {
+}
+
+/**
+ * The page's control panel. Inside a /tools page frame it renders nothing
+ * itself: its parts go into the frame's single panel, so a page never shows
+ * two headers. Outside a frame (embedded pages) it renders inline.
+ */
+export function ControlPanel(props: ControlPanelProps): JSX.Element {
+  const frame = useToolPageFrame();
+  return frame ? (
+    <FramedControlPanel frame={frame} {...props} />
+  ) : (
+    <ControlPanelView {...props} />
+  );
+}
+
+function FramedControlPanel({
+  frame,
+  title,
+  primary,
+  actions,
+  center,
+  end,
+  caption,
+  below,
+}: ControlPanelProps & { frame: ToolPageFrame }): JSX.Element {
+  const { setTitle, slots } = frame;
+  useEffect(() => {
+    setTitle(title);
+    return (): void => setTitle(undefined);
+  }, [setTitle, title]);
+  return (
+    <>
+      <SlotPortal target={slots.primary}>{primary}</SlotPortal>
+      <SlotPortal target={slots.actions}>{actions}</SlotPortal>
+      <SlotPortal target={slots.center}>{center}</SlotPortal>
+      <SlotPortal target={slots.end}>{end}</SlotPortal>
+      <SlotPortal target={slots.caption}>{caption}</SlotPortal>
+      <SlotPortal target={slots.below}>{below}</SlotPortal>
+    </>
+  );
+}
+
+/**
+ * Odoo's control panel layout: primary button and breadcrumbs left, search
+ * (or the selection bar) in the middle, pager and view switcher right. On
+ * narrow screens the search drops to its own full-width row.
+ */
+export function ControlPanelView({
+  locale,
+  title,
+  primary,
+  actions,
+  center,
+  end,
+  caption,
+  below,
+  className,
+}: ControlPanelProps): JSX.Element {
   const hostActions = useToolTrail()?.actions;
   return (
     <Div
@@ -359,23 +406,28 @@ export function ControlPanel({
           {primary}
           <ControlPanelBreadcrumbs locale={locale} current={title} />
           {(actions || hostActions) && (
-            <Div className="flex shrink-0 flex-row items-center gap-1">
+            <Div className="flex shrink-0 flex-row flex-wrap items-center gap-1 [&:not(:has(>:not([data-slot-host]:empty)))]:hidden">
               {actions}
               {hostActions}
             </Div>
           )}
         </Div>
         {center && (
-          <Div className="order-last w-full min-w-0 @4xl/cp:order-none @4xl/cp:w-auto @4xl/cp:max-w-xl @4xl/cp:flex-[1.4] @4xl/cp:basis-0">
+          <Div className="order-last w-full min-w-0 [&:not(:has(>:not([data-slot-host]:empty)))]:hidden @4xl/cp:order-none @4xl/cp:w-auto @4xl/cp:max-w-xl @4xl/cp:flex-[1.4] @4xl/cp:basis-0">
             {center}
           </Div>
         )}
         {end && (
-          <Div className="ms-auto flex shrink-0 flex-row items-center justify-end gap-2 @4xl/cp:flex-1 @4xl/cp:basis-0">
+          <Div className="ms-auto flex shrink-0 flex-row items-center justify-end gap-2 [&:not(:has(>:not([data-slot-host]:empty)))]:hidden @4xl/cp:flex-1 @4xl/cp:basis-0">
             {end}
           </Div>
         )}
       </Div>
+      {caption && (
+        <Div className="min-w-0 text-sm text-muted-foreground [&:not(:has(>:not([data-slot-host]:empty)))]:hidden">
+          {caption}
+        </Div>
+      )}
       {below}
     </Div>
   );

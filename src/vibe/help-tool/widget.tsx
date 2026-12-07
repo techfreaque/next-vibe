@@ -310,7 +310,7 @@ function RestoringTool({
   }, []);
   return timedOut ? (
     <EmptyBlock
-      className="mx-4 mt-6 rounded-xl border bg-card px-4 py-8 sm:mx-8"
+      className="mx-3 mt-3 rounded-xl border bg-card px-4 py-8 md:mx-4"
       title={unavailable}
       action={{ label: retry, onClick: reloadPage }}
     />
@@ -318,7 +318,7 @@ function RestoringTool({
     <Div
       aria-busy={true}
       aria-label={loading}
-      className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pb-10 pt-5 sm:px-8 sm:pt-8"
+      className="flex w-full flex-col gap-4 px-3 py-3 md:px-4"
     >
       <Skeleton className="h-4 w-40" />
       <Skeleton className="h-8 w-72 max-w-full" />
@@ -3241,6 +3241,7 @@ export function HelpToolsWidget(): JSX.Element {
             pageDestination?.category ?? pageEndpoint?.category ?? activeCatKey,
           );
     const shellApp = currentApp && {
+      key: currentApp.key,
       label: currentApp.label,
       icon: currentApp.icon,
       onOpen: (): void => openApp(currentApp),

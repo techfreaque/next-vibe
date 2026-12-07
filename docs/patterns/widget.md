@@ -141,6 +141,18 @@ export function OrderDetailWidget({ field }: WidgetProps): JSX.Element {
 }
 ```
 
+### Tool pages (/tools): one page shell
+
+Every /tools page renders inside one frame (`unified-ui/templates/control-panel/frame.tsx`): the app top bar, then ONE control panel (breadcrumbs, the page's only `h1`, buttons, search, pager, view switcher, caption row), then the body. The frame owns the page chrome, so a widget never draws it:
+
+- **Root:** `WidgetShell` (`layout="page"` or compact). Inside a tool page the outermost shell adds no padding and no width; the frame applies one scale (`toolPageTokens`: `px-3`/`px-4`, `gap-4`).
+- **Title and buttons:** `WidgetHeader size="page"`. Inside a tool page its actions move into the control panel, its subtitle and accessory into the caption row, and a record page names the record in the breadcrumb. No custom header rows, back buttons or second titles.
+- **Width:** collections, reports and dashboards are full width; records and actions sit on the centred sheet (`max-w-6xl`). Never add `mx-auto max-w-*` wrappers or page padding (`p-4`, `px-8`, `container`) at the widget root.
+- **Surface:** lists, reports and dashboards sit straight on the page; record and action forms use the one sheet card. No muted canvases.
+- **Scale:** text from the type scale (`text-xs` to `text-4xl`, no `text-[11px]`), button heights from the `Button` sizes, heading levels without gaps.
+
+`src/vibe/help-tool/shell/page-consistency.e2e.test.ts` walks every menu route at 1440 and 390 px and fails on any deviation; run it for every new tool page.
+
 ### Responsive Behavior
 
 `WidgetShell` sets `@container` on its outer div. Child components use `@container` queries:

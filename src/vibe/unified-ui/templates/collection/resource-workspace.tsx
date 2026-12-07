@@ -348,7 +348,7 @@ function Kanban({
       ];
   return (
     <Div
-      className="flex min-h-0 min-w-0 flex-1 flex-row gap-3 overflow-x-auto px-3 py-3 @3xl/rw:px-4"
+      className="flex min-h-0 min-w-0 flex-1 flex-row gap-3 overflow-x-auto pb-2"
       data-resource-kanban=""
     >
       {ordered.map((group) => {
@@ -713,7 +713,7 @@ export function ResourceWorkspace({
         </Table>
       </Div>
       <Div
-        className="flex min-w-0 flex-col gap-2 p-3 @2xl/rw:hidden"
+        className="flex min-w-0 flex-col gap-2 @2xl/rw:hidden"
         data-resource-list-compact=""
       >
         {rows.map((row) => (
@@ -733,7 +733,7 @@ export function ResourceWorkspace({
   );
 
   const content = body ? (
-    <Div className="min-w-0 p-3 @3xl/rw:p-4">{body}</Div>
+    <Div className="min-w-0">{body}</Div>
   ) : mode === "group" && groups && columnBody ? (
     <Kanban
       locale={locale}
@@ -759,7 +759,7 @@ export function ResourceWorkspace({
       columnBody={columnBody}
     />
   ) : mode === "cards" ? (
-    <Div className="grid min-w-0 grid-cols-1 gap-2 p-3 @2xl/rw:grid-cols-2 @5xl/rw:grid-cols-3 @7xl/rw:grid-cols-4 @3xl/rw:p-4">
+    <Div className="grid min-w-0 grid-cols-1 gap-2 @2xl/rw:grid-cols-2 @5xl/rw:grid-cols-3 @7xl/rw:grid-cols-4">
       {rows.map((row) => (
         <ResourceRecordCard
           key={row.key}
@@ -778,7 +778,7 @@ export function ResourceWorkspace({
   return (
     <Div
       data-resource-workspace=""
-      className="@container/rw flex min-h-full w-full min-w-0 flex-1 flex-col bg-background"
+      className="@container/rw flex w-full min-w-0 flex-1 flex-col"
     >
       <ControlPanel
         locale={locale}
@@ -797,7 +797,7 @@ export function ResourceWorkspace({
       />
       <Div
         className={cn(
-          "flex min-h-0 min-w-0 flex-1 flex-col border-t transition-opacity",
+          "flex min-h-0 min-w-0 flex-1 flex-col transition-opacity",
           loading && rows.length > 0 && "opacity-60",
         )}
         {...{ "aria-busy": loading === true }}

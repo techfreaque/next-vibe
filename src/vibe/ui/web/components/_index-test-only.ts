@@ -505,6 +505,9 @@ export { WidgetShell } from "./widget-shell";
 // widget-header
 export { WidgetHeader } from "./widget-header";
 
+// slot-portal
+export { SlotHost, SlotPortal } from "./slot-portal";
+
 // metric-card
 export { MetricCard } from "./metric-card";
 
