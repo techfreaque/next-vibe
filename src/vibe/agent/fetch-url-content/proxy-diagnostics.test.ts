@@ -2577,4 +2577,165 @@ describe("Quiet browser hedge", () => {
       agentEnv.SCRAPPEY_API_KEY = apiKey;
     }
   });
+
+  it("finishes reading a response body whose HTTP 200 headers arrive right before the headers deadline", async () => {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const write = spyOn(storage, "uploadFile").mockImplementation(() =>
+      Promise.reject(new Error("Fixture cache disabled")),
+    );
+    const originalRequestDeadline = service.REQUEST_MODE_DEADLINE_MS;
+    const originalBodyGrace = service.BODY_READ_GRACE_MS;
+    Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
+      value: 35,
+      configurable: true,
+    });
+    Object.defineProperty(service, "BODY_READ_GRACE_MS", {
+      value: 150,
+      configurable: true,
+    });
+    const url = `https://raw.githubusercontent.com/org/repo/${crypto.randomUUID()}.txt`;
+    const bodyText = JSON.stringify({
+      data: "success",
+      solution: {
+        currentUrl: url,
+        response: "<main>Completed after headers arrived near deadline</main>",
+        statusCode: 200,
+        verified: true,
+      },
+      timeElapsed: 45,
+    });
+    const fixture = Object.assign(
+      async (
+        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+      ): Promise<Response> => {
+        // Headers arrive 20 ms into the 35 ms deadline (only 15 ms remaining).
+        await Bun.sleep(20);
+        const signal = init?.signal;
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller): void {
+              const onAbort = (): void => {
+                controller.error(
+                  signal?.reason instanceof Error
+                    ? signal.reason
+                    : new DOMException("The operation timed out.", "TimeoutError"),
+                );
+              };
+              signal?.addEventListener("abort", onAbort, { once: true });
+              // Body completes 40 ms after headers (past the 35 ms headers
+              // deadline, well within the 150 ms body-read grace).
+              setTimeout(() => {
+                signal?.removeEventListener("abort", onAbort);
+                if (!signal?.aborted) {
+                  controller.enqueue(new TextEncoder().encode(bodyText));
+                  controller.close();
+                }
+              }, 40);
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    );
+    try {
+      const result = await service.fetchUrl(url, fixture);
+      expect(result).toMatchObject({
+        ok: true,
+        data: {
+          statusCode: 200,
+          content: "Completed after headers arrived near deadline",
+        },
+      });
+    } finally {
+      Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
+        value: originalRequestDeadline,
+        configurable: true,
+      });
+      Object.defineProperty(service, "BODY_READ_GRACE_MS", {
+        value: originalBodyGrace,
+        configurable: true,
+      });
+      list.mockRestore();
+      write.mockRestore();
+    }
+  });
+
+  it("still aborts with proxyBodyRead deadline when a response body stalls past the body-read grace", async () => {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const write = spyOn(storage, "uploadFile").mockImplementation(() =>
+      Promise.reject(new Error("Fixture cache disabled")),
+    );
+    const originalRequestDeadline = service.REQUEST_MODE_DEADLINE_MS;
+    const originalBrowserDeadline = service.BROWSER_DEADLINE_MS;
+    const originalBodyGrace = service.BODY_READ_GRACE_MS;
+    Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
+      value: 25,
+      configurable: true,
+    });
+    Object.defineProperty(service, "BROWSER_DEADLINE_MS", {
+      value: 25,
+      configurable: true,
+    });
+    Object.defineProperty(service, "BODY_READ_GRACE_MS", {
+      value: 40,
+      configurable: true,
+    });
+    const url = `https://raw.githubusercontent.com/org/repo/${crypto.randomUUID()}.txt`;
+    const fixture = Object.assign(
+      async (
+        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+      ): Promise<Response> => {
+        await Bun.sleep(10);
+        const signal = init?.signal;
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller): void {
+              signal?.addEventListener(
+                "abort",
+                () => {
+                  controller.error(
+                    signal.reason instanceof Error
+                      ? signal.reason
+                      : new DOMException("The operation timed out.", "TimeoutError"),
+                  );
+                },
+                { once: true },
+              );
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    );
+    try {
+      const result = await service.fetchUrl(url, fixture);
+      expect(result).toMatchObject({
+        ok: false,
+        failureStage: "proxy-body",
+        proxyBodyRead: "deadline",
+        deadlineFired: true,
+      });
+    } finally {
+      Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
+        value: originalRequestDeadline,
+        configurable: true,
+      });
+      Object.defineProperty(service, "BROWSER_DEADLINE_MS", {
+        value: originalBrowserDeadline,
+        configurable: true,
+      });
+      Object.defineProperty(service, "BODY_READ_GRACE_MS", {
+        value: originalBodyGrace,
+        configurable: true,
+      });
+      list.mockRestore();
+      write.mockRestore();
+    }
+  });
 });

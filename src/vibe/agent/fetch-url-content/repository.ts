@@ -465,6 +465,12 @@ class FetchUrlService {
   readonly BROWSER_DEADLINE_MS = 50_000;
   /** Plain-request fallback: no rendering, so a page answers in seconds. */
   readonly REQUEST_MODE_DEADLINE_MS = 25_000;
+  /**
+   * Once Scrappey has already sent response headers (e.g. an HTTP 200 body
+   * arriving right before the headers deadline), guarantee enough room to
+   * finish reading and decoding the response body instead of aborting mid-read.
+   */
+  readonly BODY_READ_GRACE_MS = 10_000;
   /** Worst case of both attempts, still under the 90 s tool timeout. */
   readonly TIMEOUT = this.BROWSER_DEADLINE_MS + this.REQUEST_MODE_DEADLINE_MS;
   /**
@@ -1045,15 +1051,60 @@ class FetchUrlService {
         : this.REQUEST_MODE_DEADLINE_MS;
     const startedAt = performance.now();
     const startedAtUtc = new Date().toISOString();
-    const deadline = AbortSignal.timeout(deadlineMs);
+    const headersDeadline = AbortSignal.timeout(deadlineMs);
+    const attemptDeadline = new AbortController();
+    const deadline = attemptDeadline.signal;
     const signal = cancel ? AbortSignal.any([deadline, cancel]) : deadline;
     const headersAtStart = { ...this.scraperHeadersReceived };
     // Measure callback delivery separately from when the fetch settles.
     let deadlineAbortMs: number | undefined;
-    const recordAbortTime = (): void => {
+    const abortAttempt = (reason: DOMException | Error): void => {
+      if (deadline.aborted) {
+        return;
+      }
       deadlineAbortMs = Math.round(performance.now() - startedAt);
+      attemptDeadline.abort(reason);
     };
-    deadline.addEventListener("abort", recordAbortTime, { once: true });
+    const onHeadersDeadlineAbort = (): void => {
+      abortAttempt(
+        headersDeadline.reason instanceof Error
+          ? headersDeadline.reason
+          : new DOMException("The operation timed out.", "TimeoutError"),
+      );
+    };
+    if (headersDeadline.aborted) {
+      onHeadersDeadlineAbort();
+    } else {
+      headersDeadline.addEventListener("abort", onHeadersDeadlineAbort, {
+        once: true,
+      });
+    }
+    let bodyDeadline: AbortSignal | undefined;
+    const onBodyDeadlineAbort = (): void => {
+      abortAttempt(
+        bodyDeadline?.reason instanceof Error
+          ? bodyDeadline.reason
+          : new DOMException("The operation timed out.", "TimeoutError"),
+      );
+    };
+    const extendForBodyRead = (): void => {
+      if (deadline.aborted || cancel?.aborted || this.BODY_READ_GRACE_MS <= 0) {
+        return;
+      }
+      const remainingMs = deadlineMs - (performance.now() - startedAt);
+      if (remainingMs >= this.BODY_READ_GRACE_MS) {
+        return;
+      }
+      headersDeadline.removeEventListener("abort", onHeadersDeadlineAbort);
+      bodyDeadline = AbortSignal.timeout(this.BODY_READ_GRACE_MS);
+      if (bodyDeadline.aborted) {
+        onBodyDeadlineAbort();
+      } else {
+        bodyDeadline.addEventListener("abort", onBodyDeadlineAbort, {
+          once: true,
+        });
+      }
+    };
     const otherAttemptsAtStart = this.activeScrappeyAttempts++;
     // Capture the cancellation synchronously so the winner can return while
     // the losing transport finishes. Each hedged lane owns its attempt list.
@@ -1081,10 +1132,12 @@ class FetchUrlService {
         fetchImpl,
         mode,
         allowTargetErrorHtml,
+        extendForBodyRead,
       );
     } finally {
       this.activeScrappeyAttempts--;
-      deadline.removeEventListener("abort", recordAbortTime);
+      headersDeadline.removeEventListener("abort", onHeadersDeadlineAbort);
+      bodyDeadline?.removeEventListener("abort", onBodyDeadlineAbort);
       cancel?.removeEventListener("abort", recordHedgeCancel);
     }
     const cancelledByHedge = cancel?.aborted === true && !deadline.aborted;
@@ -1159,6 +1212,7 @@ class FetchUrlService {
     fetchImpl: typeof globalThis.fetch,
     mode: ScrapeMode,
     allowTargetErrorHtml: boolean,
+    onHeadersReceived?: () => void,
   ): Promise<ScrappeyAttemptResult> {
     const apiUrl = `${this.SCRAPPEY_API_URL}?key=${agentEnv.SCRAPPEY_API_KEY}`;
     const proxyStartedAt = performance.now();
@@ -1178,6 +1232,7 @@ class FetchUrlService {
         }),
         signal,
       });
+      onHeadersReceived?.();
       this.scraperHeadersReceived[mode]++;
       const headersAt = performance.now();
       evidence.headersMs = Math.round(headersAt - proxyStartedAt);
