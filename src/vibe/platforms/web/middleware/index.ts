@@ -62,7 +62,10 @@ import {
   updateLeadLocale,
   UUID_REGEX,
 } from "../../../identity/middleware/lead-id/index";
-import { verifyCrawler } from "../../../identity/middleware/lead-id/verified-crawler";
+import {
+  matchDeclaredCrawler,
+  verifyCrawler,
+} from "../../../identity/middleware/lead-id/verified-crawler";
 import {
   DOCUMENT_LEAD_HEADER,
   getVisitorTelemetryEndpoint,
@@ -1082,8 +1085,58 @@ export async function middleware(
         botLikeCaller && caller.ipSource === "ha-edge"
           ? await verifyCrawler(userAgent, caller.ip)
           : null;
+      // A self-declared crawler (UA only) reading from one of our pages: the
+      // page itself was served without a guest lead (createLeadId declared
+      // crawler path), so its API reads have no identity by design. Only
+      // reads that carry our page build id qualify; direct API hits from a
+      // crawler UA stay warnings.
+      const declaredPageCrawler =
+        verifiedCrawler === null &&
+        !caller.userId &&
+        caller.reportedPageBuildId !== null
+          ? matchDeclaredCrawler(userAgent)
+          : null;
       const reason =
         leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed";
+      if (
+        declaredPageCrawler !== null &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME)
+      ) {
+        if (!isTelemetryEndpoint) {
+          void recordHttpRefusal(guardIp, route, caller, logger, requestId);
+        }
+        logger.info(OperationalOutcome.DECLARED_CRAWLER_API_READ, {
+          requestId,
+          route,
+          method: request.method,
+          crawler: declaredPageCrawler.crawler,
+          botFamily: declaredPageCrawler.botFamily,
+          identityRequestContext,
+          telemetryEndpoint,
+          reportedPageBuildId: caller.reportedPageBuildId,
+        });
+        const { t } = sharedTranslation.scopedT(locale);
+        return NextResponseClass.json(
+          {
+            ...fail({
+              message: t("errorTypes.auth_error"),
+              errorType: ErrorResponseTypes.AUTH_ERROR,
+            }),
+            error: "invalid_identity",
+          },
+          {
+            status: 401,
+            headers: {
+              "Access-Control-Allow-Origin": origin ?? "*",
+              "Access-Control-Allow-Credentials": "true",
+              "Cache-Control": "private, no-store",
+              ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
+            },
+          },
+        );
+      }
       if (
         verifiedCrawler !== null &&
         leadIdCheck === LeadIdCheckResult.MISSING &&

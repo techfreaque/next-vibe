@@ -1496,10 +1496,77 @@ it("counts a verified search crawler's leadless page reads instead of warning", 
   ]);
   expect(warn).not.toHaveBeenCalled();
 
-  // The same user agent from an address outside every crawler range warns.
+  // The same user agent from an address outside every crawler range is a
+  // self-declared crawler: its page was served without a lead too.
+  info.mockClear();
   expect((await middleware(renderRead("198.51.100.247"), options)).status).toBe(
     401,
   );
+  expect(
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.DECLARED_CRAWLER_API_READ,
+    ),
+  ).toEqual([
+    [
+      OperationalOutcome.DECLARED_CRAWLER_API_READ,
+      expect.objectContaining({ route: "credits", crawler: "google" }),
+    ],
+  ]);
+  expect(warn).not.toHaveBeenCalled();
+
+  // A direct API hit without our page build id still warns.
+  const direct = renderRead("198.51.100.248");
+  direct.headers.delete(PAGE_BUILD_HEADER_NAME);
+  expect((await middleware(direct, options)).status).toBe(401);
+  expect(warn.mock.calls.map(([message]) => message)).toEqual([
+    "API identity rejected in middleware",
+  ]);
+});
+
+it("counts self-declared crawler page reads and keeps browsers on the warning path", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+  const pageRead = (ip: string, userAgent: string): NextRequest => {
+    const incoming = apiRequestFromAddress("credits", ip);
+    incoming.headers.set("user-agent", userAgent);
+    incoming.headers.set("accept", "application/json");
+    incoming.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
+    return incoming;
+  };
+  const crawler = await middleware(
+    pageRead(
+      "198.51.100.249",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36",
+    ),
+    options,
+  );
+  expect(crawler.status).toBe(401);
+  expect(
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.DECLARED_CRAWLER_API_READ,
+    ),
+  ).toEqual([
+    [
+      OperationalOutcome.DECLARED_CRAWLER_API_READ,
+      expect.objectContaining({ crawler: "headlesschrome" }),
+    ],
+  ]);
+  expect(warn).not.toHaveBeenCalled();
+
+  const browser = await middleware(
+    pageRead(
+      "198.51.100.250",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    ),
+    options,
+  );
+  expect(browser.status).toBe(401);
   expect(warn.mock.calls.map(([message]) => message)).toEqual([
     "API identity rejected in middleware",
   ]);

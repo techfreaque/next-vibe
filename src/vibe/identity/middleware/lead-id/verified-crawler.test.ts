@@ -26,6 +26,7 @@ import {
   clearVerifiedCrawlerCache,
   type CrawlerDnsResolver,
   createVerifiedCrawlerCache,
+  matchDeclaredCrawler,
   matchesPtrSuffix,
   verifyCrawler,
 } from "./verified-crawler";
@@ -425,13 +426,83 @@ describe("lead-id middleware verified crawler bypass", () => {
     expect(lookup).not.toHaveBeenCalled();
   });
 
+  it("serves every anonymous page to declared crawlers without a guest lead", async () => {
+    spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
+    const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+      "00000000-0000-4000-8000-000000000123",
+    );
+    spyOn(crawlerVisitsModule, "recordVerifiedCrawlerVisit").mockImplementation(
+      () => undefined,
+    );
+    // Prod 2026-12-07: these crawlers provisioned 555 guest leads in one
+    // hour on exactly these pages and starved the database pool.
+    const crawlers = [
+      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; OAI-SearchBot/1.3; +https://openai.com/searchbot)", BotFamily.OPENAI],
+      ["Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36", BotFamily.AUTOMATION],
+      ["Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)", BotFamily.OTHER_AI],
+      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)", BotFamily.ANTHROPIC],
+      ["Mozilla/5.0 (compatible; SERankingBacklinksBot/1.0; +https://seranking.com/backlinks-crawler)", BotFamily.OTHER_BOT],
+      ["Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", BotFamily.GOOGLE],
+      ["Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)", BotFamily.BING],
+      ["Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)", BotFamily.OTHER_BOT],
+      ["Mozilla/5.0 (compatible; SemrushBot/7~bl; +http://www.semrush.com/bot.html)", BotFamily.OTHER_BOT],
+      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)", BotFamily.PERPLEXITY],
+      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)", BotFamily.OPENAI],
+    ] as const;
+    const paths = [
+      "/en-US/threads/incognito/new",
+      "/fr-FR/user/login",
+      "/en-US/user/signup",
+      "/en-US/subscription/overview",
+      "/en-US/subscription/buy",
+      "/en-US/help",
+      "/en-US/threads/private/new",
+    ];
+    for (const [userAgent, family] of crawlers) {
+      for (const path of paths) {
+        const response = await createLeadId(
+          new NextRequest(`https://example.test${path}`, {
+            headers: { "user-agent": userAgent, "x-forwarded-for": "192.0.2.1" },
+          }),
+          defaultLocale,
+        );
+        expect(response.status).toBe(200);
+        expect(response.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
+        expect(forwardVerifiedCrawlerDocument(new Headers(), response)).toBe(
+          true,
+        );
+      }
+      expect(matchDeclaredCrawler(userAgent)?.botFamily).toBe(family);
+    }
+    expect(create).not.toHaveBeenCalled();
+
+    // Real browsers keep guest lead creation, including device names and
+    // in-app browsers that contain bot-like words.
+    const browsers = [
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [Pinterest/iOS]",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+    ];
+    for (const userAgent of browsers) {
+      expect(matchDeclaredCrawler(userAgent)).toBeNull();
+      const response = await createLeadId(
+        new NextRequest("https://example.test/en-US/threads/incognito/new", {
+          headers: { "user-agent": userAgent, "x-forwarded-for": "192.0.2.1" },
+        }),
+        defaultLocale,
+      );
+      expect(response.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(true);
+    }
+    expect(create).toHaveBeenCalledTimes(browsers.length);
+  });
+
   it("keeps the identity path for declared crawlers outside anonymous document reads", async () => {
     spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
     const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
       "00000000-0000-4000-8000-000000000123",
     );
     const cases = [
-      ["/en-US/threads/private", "GET", {}],
       ["/en-US/story", "POST", {}],
       ["/en-US/story", "GET", { "next-action": "1" }],
       ["/en-US/story", "GET", { authorization: "Bearer fixture" }],
@@ -439,11 +510,7 @@ describe("lead-id middleware verified crawler bypass", () => {
       ["/en-US/story", "GET", { cookie: `${LEAD_ID_COOKIE_NAME}=fixture` }],
       ["/en-US/story?id=fixture", "GET", {}],
       ["/api/en-US/user/public/login", "GET", {}],
-      ["/en-US/story", "GET", { "user-agent": "otherGPTBot/1.0" }],
-      ["/en-US/user/login", "GET", { "user-agent": "HeadlessChrome/156.0.0.0" }],
-      ["/en-US/create/image", "GET", { "user-agent": "HeadlessChrome/156.0.0.0" }],
       ["/en-US/models", "GET", { "user-agent": "Chrome/156.0.0.0" }],
-      ["/en-US/models", "GET", { "user-agent": "otherOAI-SearchBot/1.0" }],
     ] as const;
     for (const [path, method, headers] of cases) {
       const request = new NextRequest(`https://example.test${path}`, {
@@ -468,11 +535,13 @@ describe("lead-id middleware verified crawler bypass", () => {
       () => undefined,
     );
 
-    // Spoofed Googlebot from untrusted IP with forged internal header:
-    // header must be stripped and normal lead creation must run.
+    // A browser UA with a forged internal header: the header must be
+    // stripped and normal lead creation must run. (A spoofed crawler UA only
+    // gets a leadless page, which grants nothing.)
     const spoofed = new NextRequest("https://example.test/en-US/story", {
       headers: {
-        "user-agent": "Googlebot/2.1",
+        "user-agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "x-forwarded-for": "127.0.0.1",
         [VERIFIED_CRAWLER_HEADER]: "1",
       },

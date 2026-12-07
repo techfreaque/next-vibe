@@ -373,9 +373,10 @@ export async function createLeadId(
   const userAgent = request.headers.get("user-agent");
   const declaredCrawler = describeDeclaredCrawlerRequest(request);
 
-  // Crawlers get full SSR HTML without a lead or a cookie. UA-only
-  // classification applies to public document routes with no carried identity.
-  // The broader crawler path continues to require network verification.
+  // Crawlers get full SSR HTML without a lead or a cookie. A self-declared
+  // crawler UA is enough for any anonymous document read with no carried
+  // identity (it only withholds a guest lead); otherwise the UA must also be
+  // network-verified.
   if (
     anonymousRead &&
     !/^\/api(?:\/|$)/.test(request.nextUrl.pathname) &&
@@ -383,7 +384,7 @@ export async function createLeadId(
   ) {
     const remainingMs = Math.max(0, deadlineMs - performance.now());
     const botFamily =
-      declaredCrawler?.scope === "public-document"
+      declaredCrawler?.scope === "anonymous-document"
         ? declaredCrawler.botFamily
         : (
             await verifyCrawler(userAgent, ipAddress, {

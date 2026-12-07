@@ -48,6 +48,8 @@ export const OperationalOutcome = {
   API_SESSION_COOKIES_CLEARED:
     "API read from the app after the browser cleared its cookies refused",
   VERIFIED_CRAWLER_API_READ: "API read from a verified search crawler refused",
+  DECLARED_CRAWLER_API_READ:
+    "API read from a self-declared crawler page refused",
   PUBLIC_MODEL_CRAWL_WITHOUT_LEAD:
     "Public model crawl served without provisioning a guest lead",
   UNREGISTERED_PROBE_READ: "API probe target returned not found",

@@ -152,7 +152,10 @@ it("keeps creating guest identities in every crawler signal mode", async () => {
   const before = await report();
   for (const mode of ["off", "shadow", "enforce"] as const) {
     protectionEnv.FREE_CRAWLER_MODE = mode;
-    const ua = `facebookexternalhit/1.1 ${crypto.randomUUID()}`;
+    // Self-declared crawlers (facebookexternalhit, *bot/) read pages without
+    // a lead. Crawler-like clients that do not declare one still get a guest
+    // identity, and those are the ones the signal counts.
+    const ua = `Uptime-Kuma/1.23 ${crypto.randomUUID()}`;
     const result = await createLeadId(
       new NextRequest("https://example.test/en-US/", {
         headers: { "user-agent": ua },

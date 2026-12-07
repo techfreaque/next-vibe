@@ -12,7 +12,8 @@
  *  2. Cached FCrDNS (reverse PTR suffix match + forward A/AAAA confirmation
  *     back to the exact client IP), bounded by a tight timeout and deduplicated
  *     across concurrent requests from the same IP.
- * Explicitly declared crawlers have a separate, public-document-only path.
+ * Self-declared crawlers (UA only) get pages without a guest lead through a
+ * separate path that never grants anything else.
  */
 
 import "server-only";
@@ -21,15 +22,11 @@ import { resolve4, resolve6, reverse } from "node:dns/promises";
 
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
-import { isCreateKind } from "@/_pages/create/_shared/create-kinds";
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { BotFamily } from "@/leads/analytics/enum";
 
 import { isPrivateAddress } from "../../../core/utils/ssrf-guard";
-import {
-  isAnonymousDocumentRead,
-  isPublicDocumentPath,
-} from "../../../platforms/web/middleware/public-document";
+import { isAnonymousDocumentRead } from "../../../platforms/web/middleware/public-document";
 import { parseIp } from "../../lead/ip-key";
 import {
   APPLE_CRAWLER_CIDRS,
@@ -247,28 +244,14 @@ export function matchVerifiedCrawlerRule(
   return null;
 }
 
-// Sitemap pages outside the degraded-document allowlist also support crawler SSR.
-const additionalCrawlerPages = new Set([
-  "create",
-  "help",
-  "skills",
-  "story/build-a-skill",
-  "subscription/overview",
-]);
-
 interface DeclaredCrawlerRequest {
   crawler: string;
   botFamily: BotFamilyValue;
-  scope:
-    | "carried-lead"
-    | "outside-anonymous-read"
-    | "outside-public-pages"
-    | "public-document";
+  scope: "carried-lead" | "outside-anonymous-read" | "anonymous-document";
 }
 
 function declaredCrawlerScope(
   request: NextRequest,
-  botFamily: BotFamilyValue,
 ): DeclaredCrawlerRequest["scope"] {
   if (request.cookies.has(LEAD_ID_COOKIE_NAME)) {
     return "carried-lead";
@@ -276,41 +259,42 @@ function declaredCrawlerScope(
   if (!isAnonymousDocumentRead(request)) {
     return "outside-anonymous-read";
   }
-  const path = request.nextUrl.pathname;
-  const route = path.match(/^\/[a-z]{2}-[A-Z]+\/(.+?)\/?$/)?.[1] ?? "";
-  // The headless cohort repeatedly reads story and model documents. Other
-  // headless automation may exercise the app's guest flows.
-  if (
-    botFamily === BotFamily.AUTOMATION &&
-    !/^(?:story|models)(?:\/|$)/.test(route)
-  ) {
-    return "outside-public-pages";
-  }
-  if (
-    !isPublicDocumentPath(path) &&
-    !additionalCrawlerPages.has(route) &&
-    !(
-      route.startsWith("create/") && isCreateKind(route.slice("create/".length))
-    )
-  ) {
-    return "outside-public-pages";
-  }
-  return "public-document";
+  // Every page renders without a lead for crawlers (verified search crawlers
+  // have read the whole site this way). A crawler read never needs a guest
+  // identity: it cannot chat or spend credits, and each lead it created took
+  // a pool connection (prod 2026-12-07 13:11 UTC: 555 declared-crawler leads
+  // in one hour on one node, mostly /threads/incognito/new and /user/login, starved
+  // the 8-connection pool and failed 603 real guest lead creations).
+  return "anonymous-document";
 }
 
-const declaredCrawlerRules = [
+/**
+ * Crawlers that name themselves in the User-Agent. Named tokens only, so a
+ * real browser never matches (no bare "bot"/"preview", which also match
+ * device names such as Cubot and in-app browsers such as Pinterest).
+ * Families mirror BOT_FAMILY_PATTERNS in src/leads/analytics/bot-sql.ts.
+ */
+const declaredCrawlerRules: readonly {
+  botFamily: BotFamilyValue;
+  pattern: RegExp;
+}[] = [
   {
     botFamily: BotFamily.OPENAI,
+    pattern: /(?:^|[\s;(])(gptbot|oai-searchbot|chatgpt-user)(?=\/|[\s;)]|$)/i,
+  },
+  {
+    botFamily: BotFamily.ANTHROPIC,
     pattern:
-      /(?:^|[\s;(])(gptbot|oai-searchbot|chatgpt-user)(?=\/|[\s;)]|$)/i,
+      /(?:^|[\s;(])(claudebot|claude-web|claude-user|claude-searchbot|anthropic-ai)(?=\/|[\s;)]|$)/i,
   },
   {
     botFamily: BotFamily.PERPLEXITY,
-    pattern: /(?:^|[\s;(])(perplexitybot)(?=\/|[\s;)]|$)/i,
+    pattern: /(?:^|[\s;(])(perplexitybot|perplexity-user)(?=\/|[\s;)]|$)/i,
   },
   {
     botFamily: BotFamily.OTHER_AI,
-    pattern: /(?:^|[\s;(])(bytespider|elevenlabscrawler)(?=\/|[\s;)]|$)/i,
+    pattern:
+      /(?:^|[\s;(])(bytespider|elevenlabscrawler|amazonbot|ccbot|cohere-ai|youbot|diffbot|ai2bot|mistralai-user|timpibot|imagesiftbot)(?=\/|[\s;)]|$)/i,
   },
   {
     botFamily: BotFamily.OTHER_BOT,
@@ -322,25 +306,47 @@ const declaredCrawlerRules = [
   },
 ];
 
-/** UA recognition applies everywhere. Lead bypass is limited to public reads. */
-export function describeDeclaredCrawlerRequest(
-  request: NextRequest,
-): DeclaredCrawlerRequest | null {
-  const userAgent = request.headers.get("user-agent");
+/**
+ * Any other self-declared crawler product token: "<Name>bot/1.0",
+ * "<Name>Crawler/2", "(compatible; <Name>Spider; ...)". The token must be a
+ * product (followed by "/") or follow "compatible;", never a device model.
+ */
+const selfDeclaredCrawlerToken =
+  /(?:(?:^|[\s;(])([a-z][\w.-]*?(?:bot|crawler|spider))\/|compatible;\s*([a-z][\w.-]*?(?:bot|crawler|spider))(?=[\s;)/]|$))/i;
+
+/** Crawler name and analytics family when the User-Agent declares a crawler. */
+export function matchDeclaredCrawler(
+  userAgent: string | null | undefined,
+): { crawler: string; botFamily: BotFamilyValue } | null {
   if (!userAgent) {
     return null;
   }
   for (const { botFamily, pattern } of declaredCrawlerRules) {
     const crawler = pattern.exec(userAgent)?.[1]?.toLowerCase();
     if (crawler) {
-      return {
-        crawler,
-        botFamily,
-        scope: declaredCrawlerScope(request, botFamily),
-      };
+      return { crawler, botFamily };
     }
   }
-  return null;
+  // Search, SEO and social crawlers that are also network-verifiable
+  // (Googlebot, Bingbot, ...). The UA alone only decides "no guest lead";
+  // verification still decides anything that trusts the crawler.
+  const verifiable = matchVerifiedCrawlerRule(userAgent);
+  if (verifiable) {
+    return { crawler: verifiable.id, botFamily: verifiable.botFamily };
+  }
+  const token = selfDeclaredCrawlerToken.exec(userAgent);
+  const crawler = (token?.[1] ?? token?.[2])?.toLowerCase();
+  return crawler ? { crawler, botFamily: BotFamily.OTHER_BOT } : null;
+}
+
+/** UA recognition applies everywhere. Lead bypass is limited to anonymous document reads. */
+export function describeDeclaredCrawlerRequest(
+  request: NextRequest,
+): DeclaredCrawlerRequest | null {
+  const declared = matchDeclaredCrawler(request.headers.get("user-agent"));
+  return declared
+    ? { ...declared, scope: declaredCrawlerScope(request) }
+    : null;
 }
 
 /** Strict DNS label-boundary suffix match (rejects "evilgooglebot.com"). */
