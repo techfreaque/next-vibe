@@ -1,0 +1,167 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Zestawienie zmian w kapitale własnym",
+  titleShort: "Kapitał własny",
+  description:
+    "Kolumnowe uzgodnienie zmian w kapitale własnym między saldem początkowym, wynikiem finansowym, dopłatami, dywidendami, rezerwami i saldem końcowym na podstawie księgi głównej.",
+  companyId: {
+    label: "Firma",
+    description:
+      "Firma, dla której obliczane jest zestawienie zmian w kapitale",
+    placeholder: "Wybierz firmę",
+  },
+  from: {
+    label: "Data od",
+    description: "Pierwszy dzień okresu sprawozdawczego",
+    placeholder: "RRRR-MM-DD",
+  },
+  to: {
+    label: "Data do",
+    description: "Ostatni dzień okresu sprawozdawczego",
+    placeholder: "RRRR-MM-DD",
+  },
+  currency: {
+    label: "Waluta",
+    placeholder: "Automatycznie",
+  },
+  response: {
+    company: "Firma",
+    currency: "Waluta",
+    from: "Data od",
+    to: "Data do",
+    rowKey: "Zmiana",
+    shareCapital: "Kapitał podstawowy",
+    reserves: "Kapitały zapasowe i rezerwowe",
+    retainedEarnings: "Zysk / strata z lat ubiegłych",
+    currentPeriodResult: "Wynik bieżącego okresu",
+    total: "Kapitał własny razem",
+    accountId: "ID konta",
+    code: "Numer",
+    name: "Konto",
+    subtype: "Podtyp",
+    column: "Składnik kapitału",
+    openingBalance: "Bilans otwarcia",
+    additions: "Zwiększenia",
+    reductions: "Zmniejszenia",
+    transfers: "Przeksięgowania / korekty",
+    periodChange: "Zmiana w okresie",
+    closingBalance: "Bilans zamknięcia",
+    openingEquity: "Kapitał początkowy",
+    closingEquity: "Kapitał końcowy",
+    computedClosingEquity: "Obliczony kapitał końcowy",
+    netChangeInEquity: "Zmiana kapitału własnego",
+    netIncome: "Wynik netto okresu",
+    totalRevenue: "Przychody razem",
+    totalExpenses: "Koszty razem",
+    capitalMovements: "Zmiany kapitału podstawowego (netto)",
+    capitalContributions: "Wpłaty na kapitał",
+    capitalReductions: "Obniżenia kapitału",
+    dividendsDistributions: "Dywidendy i wypłaty",
+    retainedEarningsMovements: "Zmiany zysku z lat ubiegłych",
+    reserveMovements: "Zmiany rezerw",
+    priorPeriodAndReserveAdjustments:
+      "Korekty lat ubiegłych i odpisy na rezerwy",
+    difference: "Różnica uzgodnienia",
+    reconciles: "Uzgodnione",
+    matrix: "Zestawienie zmian w kapitale",
+    accounts: "Zestawienie kont kapitałowych",
+  },
+  widget: {
+    selectCompany:
+      "Wybierz firmę, aby wyświetlić zestawienie zmian w kapitale własnym.",
+    back: "Wstecz",
+    switchReport: "Zmień raport",
+    navBalanceSheet: "Bilans",
+    navProfitLoss: "Rachunek zysków i strat",
+    navCashFlow: "Rachunek przepływów pieniężnych",
+    navStatementNotes: "Informacja dodatkowa",
+    navPostingReview: "Przegląd księgowań",
+    periodRange: "{{from}} do {{to}}",
+    reconciled: "Uzgodnione z bilansem",
+    discrepancy: "Różnica: {{amount}}",
+    discrepancyDetail:
+      "Obliczony kapitał końcowy różni się od księgi głównej o {{amount}}. Sprawdź księgowania.",
+    matrixSection: "Zmiany w kapitale własnym",
+    accountsSection: "Rozbicie zaksięgowanych kont kapitałowych",
+    noAccounts: "Brak sald kapitałowych w wybranym okresie.",
+    drillHint:
+      "Kliknij wiersz konta, aby otworzyć jego księgę główną za ten okres.",
+    colMovement: "Zmiana",
+    colShareCapital: "Kapitał podstawowy",
+    colReserves: "Rezerwy",
+    colRetainedEarnings: "Lata ubiegłe",
+    colCurrentResult: "Wynik bieżący",
+    colTotal: "Razem",
+    colAccount: "Konto",
+    colComponent: "Składnik",
+    colOpening: "BO",
+    colAdditions: "Zwiększenia",
+    colReductions: "Zmniejszenia",
+    colTransfers: "Przeksięgowania",
+    colClosing: "BZ",
+    rowOpeningBalance: "Bilans otwarcia",
+    rowNetIncome: "Wynik netto okresu",
+    rowCapitalContributions: "Wpłaty / (obniżenia) kapitału",
+    rowDividendsDistributions: "Dywidendy i wypłaty",
+    rowPriorPeriodAndReserves:
+      "Korekty lat ubiegłych, rezerwy i przeksięgowania",
+    rowClosingBalance: "Bilans zamknięcia",
+    noticeTitle: "Księgowy raport zarządczy",
+    noticeBody:
+      "Zestawienie zmian w kapitale własnym obliczone na podstawie księgi głównej do przeglądu księgowego. Nie jest to urzędowe sprawozdanie.",
+    downloadCsv: "Pobierz CSV",
+    copyCsv: "Kopiuj CSV",
+    copiedCsv: "CSV skopiowane",
+    copyFailed: "Nie udało się skopiować CSV. Spróbuj ponownie.",
+  },
+  tags: {
+    ledger: "Księga główna",
+    reports: "Raporty",
+    equityChanges: "Kapitał własny",
+  },
+  errors: {
+    unauthorized: {
+      title: "Brak autoryzacji",
+      description: "Wymagane logowanie, aby zobaczyć zestawienie.",
+    },
+    validation: {
+      title: "Nieprawidłowe parametry",
+      description: "Sprawdź firmę, zakres dat oraz filtr waluty.",
+    },
+    forbidden: {
+      title: "Brak dostępu",
+      description: "Nie masz uprawnień do raportów tej firmy.",
+    },
+    server: {
+      title: "Nie można obliczyć zestawienia zmian w kapitale",
+      description: "Wystąpił nieoczekiwany błąd podczas obliczeń.",
+    },
+    unknown: {
+      title: "Nieznany błąd",
+      description: "Wystąpił nieznany błąd.",
+    },
+    conflict: {
+      title: "Mieszane waluty w księdze głównej",
+      description:
+        "Zapisy obejmują wiele walut bez pełnego przeliczenia. Wybierz filtr waluty.",
+    },
+    network: {
+      title: "Błąd sieci",
+      description: "Nie można połączyć się z serwerem.",
+    },
+    notFound: {
+      title: "Nie znaleziono firmy",
+      description: "Żądana firma nie została znaleziona.",
+    },
+    unsavedChanges: {
+      title: "Niezapisane zmiany",
+      description: "Istnieją niezapisane zmiany.",
+    },
+  },
+  success: {
+    title: "Zestawienie gotowe",
+    description:
+      "Zestawienie zmian w kapitale własnym obliczone z księgi głównej.",
+  },
+};

@@ -1,0 +1,203 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    finance: "Finanza",
+    budgets: "Budget",
+    variance: "Scostamenti",
+    planning: "Pianificazione",
+  },
+  status: {
+    DRAFT: "Bozza",
+    ACTIVE: "Attivo",
+    ARCHIVED: "Archiviato",
+  },
+  accountType: {
+    REVENUE: "Ricavo",
+    EXPENSE: "Costo",
+  },
+  manageActions: {
+    CREATE_BUDGET: "Crea budget",
+    UPDATE_BUDGET: "Aggiorna budget",
+    UPSERT_LINES: "Salva righe mensili",
+    SET_STATUS: "Cambia stato",
+  },
+  manage: {
+    title: "Budget annuali e mensili",
+    titleShort: "Budget",
+    description:
+      "Definisci budget annuali e mensili aziendali per conto contabile con ambito opzionale per centro di costo.",
+    saveTitle: "Salva budget",
+    saveTitleShort: "Salva budget",
+    saveDescription:
+      "Crea o aggiorna budget, righe mensili e stati del ciclo di vita.",
+    success: "Budget caricati",
+    saveSuccess: "Budget salvato",
+  },
+  variance: {
+    title: "Scostamento budget vs. consuntivo",
+    titleShort: "Scostamento budget",
+    description:
+      "Confronta gli obiettivi di budget con i movimenti contabili registrati, evidenziando costi fuori budget e ricavi sotto obiettivo.",
+    success: "Scostamento calcolato",
+  },
+  fields: {
+    companyId: "Azienda",
+    budgetId: "Budget",
+    action: "Azione",
+    name: "Nome budget",
+    fiscalYear: "Anno fiscale",
+    currency: "Valuta",
+    status: "Stato",
+    dimensionId: "Centro di costo / dimensione",
+    accountId: "Conto contabile",
+    month: "Mese",
+    budgetAmount: "Importo budget",
+    note: "Nota",
+    lines: "Righe budget",
+    replaceAll: "Sostituisci righe esistenti",
+    fromMonth: "Dal mese",
+    toMonth: "Al mese",
+    canWrite: "Può modificare",
+    budgets: "Budget",
+    totalBudgetRevenue: "Ricavi a budget",
+    totalActualRevenue: "Ricavi consuntivi",
+    revenueVariance: "Scostamento ricavi",
+    totalBudgetExpenses: "Costi a budget",
+    totalActualExpenses: "Costi consuntivi",
+    expenseVariance: "Scostamento costi",
+    budgetNetProfit: "Utile a budget",
+    actualNetProfit: "Utile consuntivo",
+    netProfitVariance: "Scostamento utile netto",
+    overBudgetCount: "Costi fuori budget",
+    underTargetCount: "Ricavi sotto obiettivo",
+    variance: "Scostamento",
+    variancePercent: "Scost. %",
+    actualAmount: "Consuntivo",
+    monthlyTotals: "Riepilogo mensile",
+  },
+  placeholders: {
+    companyId: "Seleziona un'azienda",
+    name: "es. Budget operativo 2026",
+    currency: "EUR",
+    note: "Ipotesi o nota facoltativa",
+    budgetId: "Seleziona un budget",
+  },
+  widget: {
+    back: "Indietro",
+    selectCompany: "Seleziona un'azienda per gestire o consultare i budget.",
+    noBudgets: "Nessun budget creato per questa azienda.",
+    noLines: "Nessuna riga mensile configurata per questo budget.",
+    noVarianceData: "Nessun budget selezionato o disponibile per il report.",
+    openVariance: "Budget vs. consuntivo",
+    openManage: "Gestisci budget",
+    openDimensions: "Centri di costo",
+    createBudgetTitle: "Nuovo budget",
+    createBudgetBtn: "Crea budget",
+    activateBtn: "Attiva",
+    archiveBtn: "Archivia",
+    allStatuses: "Tutti gli stati",
+    companyWide: "Intera azienda",
+    budgetsSection: "Budget ({{count}})",
+    linesSection: "Righe mensili ({{count}})",
+    monthlySection: "Riepilogo mensile ({{from}} – {{to}})",
+    revenueSection: "Ricavi",
+    expensesSection: "Costi",
+    colName: "Budget",
+    colYear: "Anno",
+    colCurrency: "Valuta",
+    colDimension: "Ambito",
+    colStatus: "Stato",
+    colRevenueBudget: "Obiettivo ricavi",
+    colExpenseBudget: "Limite costi",
+    colActions: "Azioni",
+    colAccount: "Conto",
+    colMonth: "Mese",
+    colBudget: "Budget",
+    colActual: "Consuntivo",
+    colVariance: "Scostamento",
+    colVariancePct: "Scost. %",
+    colAlert: "Stato",
+    colNetBudget: "Netto budget",
+    colNetActual: "Netto consuntivo",
+    overBudgetBadge: "Fuori budget",
+    underTargetBadge: "Sotto obiettivo",
+    favorableBadge: "Favorevole",
+    unfavorableBadge: "Sfavorevole",
+    onTrackBadge: "In linea",
+    totalRevenueRow: "Totale ricavi",
+    totalExpensesRow: "Totale costi",
+    netProfitRow: "Utile netto",
+    monthLabel: "Mese {{month}}",
+    periodLabel: "AF {{year}} · M{{from}}–M{{to}}",
+    drillHint:
+      "Fai clic su un conto per consultare le registrazioni del mastro.",
+    downloadCsv: "Esporta CSV",
+    copyCsv: "Copia CSV",
+    copiedCsv: "Copiato",
+    copyFailed: "Copia non riuscita",
+    excludedOtherCurrencies:
+      "{{count}} riga/he in altre valute senza conversione in {{currency}} sono state escluse.",
+    alertsBannerTitle:
+      "{{over}} riga/he di costo fuori budget, {{under}} riga/he di ricavo sotto obiettivo",
+    readOnlyHint:
+      "È richiesto il ruolo di contabile per creare o modificare budget.",
+  },
+  validation: {
+    budgetNotFound: "Budget non trovato per questa azienda.",
+    foreignResource: "La risorsa appartiene a un'altra azienda.",
+    dimensionNotFound: "Centro di costo / dimensione non trovata.",
+    dimensionInactive:
+      "Impossibile associare un budget a una dimensione inattiva.",
+    invalidAccount:
+      "Ogni riga di budget deve riferirsi a un conto attivo e movimentabile di questa azienda.",
+    invalidMonthRange:
+      "Il mese iniziale deve essere minore o uguale al mese finale.",
+    duplicateAccountMonth:
+      "Ogni combinazione conto e mese può comparire una sola volta.",
+    missingRequiredFields: "Campi obbligatori mancanti per l'azione scelta.",
+    invalidCurrency: "La valuta deve essere un codice ISO valido di 3 lettere.",
+  },
+  errors: {
+    unauthorized: {
+      title: "Accesso richiesto",
+      description:
+        "Devi accedere per visualizzare budget e report sugli scostamenti.",
+    },
+    validation: {
+      title: "Richiesta budget non valida",
+      description: "Verifica i campi inviati e riprova.",
+    },
+    forbidden: {
+      title: "Accesso negato",
+      description:
+        "Non disponi dei permessi per visualizzare o modificare i budget di questa azienda.",
+    },
+    notFound: {
+      title: "Non trovato",
+      description: "Il budget o la dimensione richiesta non è stata trovata.",
+    },
+    conflict: {
+      title: "Conflitto",
+      description:
+        "Questa operazione è in conflitto con lo stato attuale del budget.",
+    },
+    server: {
+      title: "Errore del server",
+      description:
+        "Si è verificato un errore imprevisto durante l'elaborazione dei budget.",
+    },
+    network: {
+      title: "Errore di rete",
+      description: "Impossibile contattare il server. Riprova.",
+    },
+    unknown: {
+      title: "Errore imprevisto",
+      description: "Si è verificato un errore imprevisto.",
+    },
+    unsavedChanges: {
+      title: "Modifiche non salvate",
+      description: "Hai modifiche al budget non salvate.",
+    },
+  },
+};
