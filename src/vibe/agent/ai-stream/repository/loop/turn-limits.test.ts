@@ -1184,6 +1184,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
         toolName: "cortex-edit",
         args: { path: "/documents/trip.txt", find: "Vienna", replace: "Graz" },
       },
+      { toolName: "cortex-read", args: { path: "/documents/trip.txt" } },
     ],
   });
   const modelConfig = chatModelOptionsPool.find(
@@ -1487,6 +1488,49 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     deniedToolIds: new Set(["cortex-edit"]),
   });
   expect(deniedFlagshipEdit.tools?.["cortex-edit"]).toBeUndefined();
+
+  const flagshipFiles = await ToolsSetupHandler.setupStreamingTools({
+    ...cortexSetup,
+    modelConfig,
+    pinnedTools: [{ toolId: "cortex-read" }],
+    availableTools: [{ toolId: "cortex-read" }],
+  });
+  const flagshipReadSchema = asSchema(
+    flagshipFiles.tools?.["cortex-read"]?.inputSchema,
+  );
+  expect((await flagshipReadSchema.jsonSchema).required).toEqual(["path"]);
+  expect(
+    (await flagshipReadSchema.validate?.({ query: "Vienna" }))?.success,
+  ).toBe(false);
+  expect(flagshipFiles.systemPrompt).toContain(
+    'Call cortex-read with {"path":"/documents/notes/plan.md"}',
+  );
+  const readTurn = streamText({
+    model,
+    prompt: "Read my trip notes.",
+    tools: flagshipFiles.tools,
+  });
+  expect(await readTurn.toolResults).toMatchObject([
+    { toolName: "cortex-read", output: { result: "fixture" } },
+  ]);
+  expect(JSON.parse(requestBodies.at(-1) ?? "{}")).toMatchObject({
+    tools: expect.arrayContaining([
+      expect.objectContaining({
+        function: expect.objectContaining({
+          name: "cortex-read",
+          parameters: expect.objectContaining({ required: ["path"] }),
+        }),
+      }),
+    ]),
+  });
+  const deniedFlagshipRead = await ToolsSetupHandler.setupStreamingTools({
+    ...cortexSetup,
+    modelConfig,
+    pinnedTools: [{ toolId: "cortex-read" }],
+    availableTools: [{ toolId: "cortex-read" }],
+    deniedToolIds: new Set(["cortex-read"]),
+  });
+  expect(deniedFlagshipRead.tools?.["cortex-read"]).toBeUndefined();
 
   const uncensoredModel = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
   const uncensored = await ToolsSetupHandler.setupStreamingTools({

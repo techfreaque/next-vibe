@@ -159,7 +159,7 @@ export const cortexFragment: SystemPromptFragment = {
         });
     };
     try {
-      const { getVirtualMountCounts } = await import("./mounts/resolver");
+      const { getCortexPromptMountCounts } = await import("./mounts/resolver");
       const currentThreadId = params.threadId;
 
       // Exclude the current thread from results via clean path prefix match.
@@ -204,11 +204,7 @@ export const cortexFragment: SystemPromptFragment = {
             });
           })(),
         ),
-        getVirtualMountCounts(
-          userId,
-          !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
-          trackQuery,
-        ),
+        getCortexPromptMountCounts(userId, trackQuery),
         trackQuery(
           "memory-context",
           loadMemoryContext(userId, localeRoots.memories, locale),
@@ -243,7 +239,7 @@ export const cortexFragment: SystemPromptFragment = {
 
       const uploadCount = counts.uploads;
       const searchCount = counts.searches;
-      const genCount = counts.gens ?? 0;
+      const genCount = counts.gens;
       const taskCount = tasks.totalCount;
 
       const endMemoryPhase = RunningTaskRegistry.beginPhase(
@@ -274,7 +270,7 @@ export const cortexFragment: SystemPromptFragment = {
         docTree,
         Math.max(0, docBudget),
         localeRoots.documents,
-        counts.documents ?? 0,
+        counts.documents,
       );
       const tree: CortexEntry[] = [
         memoriesDir,

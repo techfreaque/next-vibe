@@ -176,6 +176,7 @@ export class ToolsSetupHandler {
         case "glm-5.3-uncensored":
           nativeCandidates = [
             CORTEX_EDIT_ALIAS,
+            CORTEX_READ_ALIAS,
             FETCH_URL_ALIAS,
             IMAGE_GEN_ALIAS,
             THREAD_RENAME_ALIAS,

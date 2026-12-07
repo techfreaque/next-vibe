@@ -46,6 +46,10 @@ beforeAll(async () => {
       status text, title text, url text, credits double precision,
       created_at timestamp NOT NULL DEFAULT now()
     );
+    CREATE TABLE cortex_nodes (
+      user_id uuid NOT NULL, node_type text NOT NULL, path text NOT NULL,
+      is_deleted boolean NOT NULL DEFAULT false
+    );
   `);
 
   const migrationSql = readFileSync(MIGRATION_PATH, "utf8").replaceAll(
@@ -91,6 +95,40 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pg.close();
+});
+
+it("queries only the mount counts rendered in a Cortex prompt", async () => {
+  const { CortexNodeType } = await import("../enum");
+  const { getCortexPromptMountCounts } = await import("./resolver");
+  await pg.query(
+    `INSERT INTO cortex_nodes (user_id, node_type, path, is_deleted) VALUES
+      ($1, $3, '/documents/note.md', false),
+      ($1, $3, '/documents/deleted.md', true),
+      ($2, $3, '/documents/other.md', false)`,
+    [owner, otherUser, CortexNodeType.FILE],
+  );
+  const stages: string[] = [];
+  const start = queries.length;
+  const counts = await getCortexPromptMountCounts(owner, (stage, query) => {
+    stages.push(stage);
+    return query;
+  });
+  expect(counts).toEqual({
+    threads: { total: 1, byRoot: { private: 1 } },
+    documents: 1,
+    uploads: 1,
+    searches: 2,
+    gens: 2,
+  });
+  expect(stages.toSorted()).toEqual([
+    "document-count",
+    "generation-count",
+    "search-count",
+    "thread-count",
+    "upload-count",
+  ]);
+  // Generation counts include both chat and Studio, so five counts use six queries.
+  expect(queries.slice(start)).toHaveLength(6);
 });
 
 it("counts only completed tool rows for searches and generations and uses the partial tool index", async () => {
