@@ -17979,6 +17979,18 @@
             {
               "value": "enums.journalSourceType.REVENUE_RECOGNITION",
               "label": "enums.journalSourceType.REVENUE_RECOGNITION"
+            },
+            {
+              "value": "enums.journalSourceType.STOCK_MOVEMENT",
+              "label": "enums.journalSourceType.STOCK_MOVEMENT"
+            },
+            {
+              "value": "enums.journalSourceType.SALES_DELIVERY",
+              "label": "enums.journalSourceType.SALES_DELIVERY"
+            },
+            {
+              "value": "enums.journalSourceType.OPENING_BALANCE",
+              "label": "enums.journalSourceType.OPENING_BALANCE"
             }
           ],
           "schema": {
@@ -18445,6 +18457,18 @@
                   {
                     "value": "enums.journalSourceType.REVENUE_RECOGNITION",
                     "label": "enums.journalSourceType.REVENUE_RECOGNITION"
+                  },
+                  {
+                    "value": "enums.journalSourceType.STOCK_MOVEMENT",
+                    "label": "enums.journalSourceType.STOCK_MOVEMENT"
+                  },
+                  {
+                    "value": "enums.journalSourceType.SALES_DELIVERY",
+                    "label": "enums.journalSourceType.SALES_DELIVERY"
+                  },
+                  {
+                    "value": "enums.journalSourceType.OPENING_BALANCE",
+                    "label": "enums.journalSourceType.OPENING_BALANCE"
                   }
                 ],
                 "schema": {
@@ -444668,6 +444692,30 @@
                                 },
                                 "type": "optional"
                               },
+                              "category": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
+                              },
+                              "subCategory": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "kind": {
                                 "def": {
                                   "type": "enum",
@@ -445094,6 +445142,30 @@
                               },
                               "type": "optional"
                             },
+                            "category": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "subCategory": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
+                            },
                             "kind": {
                               "def": {
                                 "type": "enum",
@@ -445359,429 +445431,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": [
-            "ai",
-            "mcp",
-            "cron",
-            "remote-skill",
-            "cli",
-            "cli-package"
-          ],
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "adminHomeTasks": {
-          "type": "text",
-          "label": "Začať úlohu",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "record",
-                  "keyType": {
-                    "def": {
-                      "type": "enum",
-                      "entries": {
-                        "all": "all",
-                        "accountant": "accountant",
-                        "ceo": "ceo",
-                        "support": "support"
-                      }
-                    },
-                    "type": "enum",
-                    "enum": {
-                      "all": "all",
-                      "accountant": "accountant",
-                      "ceo": "ceo",
-                      "support": "support"
-                    },
-                    "options": ["all", "accountant", "ceo", "support"]
-                  },
-                  "valueType": {
-                    "def": {
-                      "type": "array",
-                      "element": {
-                        "def": {
-                          "type": "object",
-                          "shape": {
-                            "key": {
-                              "def": {
-                                "type": "string"
-                              },
-                              "type": "string"
-                            },
-                            "alias": {
-                              "def": {
-                                "type": "string"
-                              },
-                              "type": "string"
-                            },
-                            "title": {
-                              "def": {
-                                "type": "string"
-                              },
-                              "type": "string"
-                            },
-                            "description": {
-                              "def": {
-                                "type": "optional",
-                                "innerType": {
-                                  "def": {
-                                    "type": "string"
-                                  },
-                                  "type": "string"
-                                }
-                              },
-                              "type": "optional"
-                            },
-                            "scope": {
-                              "def": {
-                                "type": "enum",
-                                "entries": {
-                                  "platform": "platform",
-                                  "company": "company"
-                                }
-                              },
-                              "type": "enum",
-                              "enum": {
-                                "platform": "platform",
-                                "company": "company"
-                              },
-                              "options": ["platform", "company"]
-                            },
-                            "preset": {
-                              "def": {
-                                "type": "optional",
-                                "innerType": {
-                                  "def": {
-                                    "type": "enum",
-                                    "entries": {
-                                      "today": "today",
-                                      "month": "month",
-                                      "companyMonth": "companyMonth",
-                                      "journalMonth": "journalMonth",
-                                      "topCustomers": "topCustomers"
-                                    }
-                                  },
-                                  "type": "enum",
-                                  "enum": {
-                                    "today": "today",
-                                    "month": "month",
-                                    "companyMonth": "companyMonth",
-                                    "journalMonth": "journalMonth",
-                                    "topCustomers": "topCustomers"
-                                  },
-                                  "options": [
-                                    "today",
-                                    "month",
-                                    "companyMonth",
-                                    "journalMonth",
-                                    "topCustomers"
-                                  ]
-                                }
-                              },
-                              "type": "optional"
-                            }
-                          }
-                        },
-                        "type": "object"
-                      }
-                    },
-                    "type": "array",
-                    "element": {
-                      "def": {
-                        "type": "object",
-                        "shape": {
-                          "key": {
-                            "def": {
-                              "type": "string"
-                            },
-                            "type": "string"
-                          },
-                          "alias": {
-                            "def": {
-                              "type": "string"
-                            },
-                            "type": "string"
-                          },
-                          "title": {
-                            "def": {
-                              "type": "string"
-                            },
-                            "type": "string"
-                          },
-                          "description": {
-                            "def": {
-                              "type": "optional",
-                              "innerType": {
-                                "def": {
-                                  "type": "string"
-                                },
-                                "type": "string"
-                              }
-                            },
-                            "type": "optional"
-                          },
-                          "scope": {
-                            "def": {
-                              "type": "enum",
-                              "entries": {
-                                "platform": "platform",
-                                "company": "company"
-                              }
-                            },
-                            "type": "enum",
-                            "enum": {
-                              "platform": "platform",
-                              "company": "company"
-                            },
-                            "options": ["platform", "company"]
-                          },
-                          "preset": {
-                            "def": {
-                              "type": "optional",
-                              "innerType": {
-                                "def": {
-                                  "type": "enum",
-                                  "entries": {
-                                    "today": "today",
-                                    "month": "month",
-                                    "companyMonth": "companyMonth",
-                                    "journalMonth": "journalMonth",
-                                    "topCustomers": "topCustomers"
-                                  }
-                                },
-                                "type": "enum",
-                                "enum": {
-                                  "today": "today",
-                                  "month": "month",
-                                  "companyMonth": "companyMonth",
-                                  "journalMonth": "journalMonth",
-                                  "topCustomers": "topCustomers"
-                                },
-                                "options": [
-                                  "today",
-                                  "month",
-                                  "companyMonth",
-                                  "journalMonth",
-                                  "topCustomers"
-                                ]
-                              }
-                            },
-                            "type": "optional"
-                          }
-                        }
-                      },
-                      "type": "object"
-                    }
-                  }
-                },
-                "type": "record",
-                "keyType": {
-                  "def": {
-                    "type": "enum",
-                    "entries": {
-                      "all": "all",
-                      "accountant": "accountant",
-                      "ceo": "ceo",
-                      "support": "support"
-                    }
-                  },
-                  "type": "enum",
-                  "enum": {
-                    "all": "all",
-                    "accountant": "accountant",
-                    "ceo": "ceo",
-                    "support": "support"
-                  },
-                  "options": ["all", "accountant", "ceo", "support"]
-                },
-                "valueType": {
-                  "def": {
-                    "type": "array",
-                    "element": {
-                      "def": {
-                        "type": "object",
-                        "shape": {
-                          "key": {
-                            "def": {
-                              "type": "string"
-                            },
-                            "type": "string"
-                          },
-                          "alias": {
-                            "def": {
-                              "type": "string"
-                            },
-                            "type": "string"
-                          },
-                          "title": {
-                            "def": {
-                              "type": "string"
-                            },
-                            "type": "string"
-                          },
-                          "description": {
-                            "def": {
-                              "type": "optional",
-                              "innerType": {
-                                "def": {
-                                  "type": "string"
-                                },
-                                "type": "string"
-                              }
-                            },
-                            "type": "optional"
-                          },
-                          "scope": {
-                            "def": {
-                              "type": "enum",
-                              "entries": {
-                                "platform": "platform",
-                                "company": "company"
-                              }
-                            },
-                            "type": "enum",
-                            "enum": {
-                              "platform": "platform",
-                              "company": "company"
-                            },
-                            "options": ["platform", "company"]
-                          },
-                          "preset": {
-                            "def": {
-                              "type": "optional",
-                              "innerType": {
-                                "def": {
-                                  "type": "enum",
-                                  "entries": {
-                                    "today": "today",
-                                    "month": "month",
-                                    "companyMonth": "companyMonth",
-                                    "journalMonth": "journalMonth",
-                                    "topCustomers": "topCustomers"
-                                  }
-                                },
-                                "type": "enum",
-                                "enum": {
-                                  "today": "today",
-                                  "month": "month",
-                                  "companyMonth": "companyMonth",
-                                  "journalMonth": "journalMonth",
-                                  "topCustomers": "topCustomers"
-                                },
-                                "options": [
-                                  "today",
-                                  "month",
-                                  "companyMonth",
-                                  "journalMonth",
-                                  "topCustomers"
-                                ]
-                              }
-                            },
-                            "type": "optional"
-                          }
-                        }
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "array",
-                  "element": {
-                    "def": {
-                      "type": "object",
-                      "shape": {
-                        "key": {
-                          "def": {
-                            "type": "string"
-                          },
-                          "type": "string"
-                        },
-                        "alias": {
-                          "def": {
-                            "type": "string"
-                          },
-                          "type": "string"
-                        },
-                        "title": {
-                          "def": {
-                            "type": "string"
-                          },
-                          "type": "string"
-                        },
-                        "description": {
-                          "def": {
-                            "type": "optional",
-                            "innerType": {
-                              "def": {
-                                "type": "string"
-                              },
-                              "type": "string"
-                            }
-                          },
-                          "type": "optional"
-                        },
-                        "scope": {
-                          "def": {
-                            "type": "enum",
-                            "entries": {
-                              "platform": "platform",
-                              "company": "company"
-                            }
-                          },
-                          "type": "enum",
-                          "enum": {
-                            "platform": "platform",
-                            "company": "company"
-                          },
-                          "options": ["platform", "company"]
-                        },
-                        "preset": {
-                          "def": {
-                            "type": "optional",
-                            "innerType": {
-                              "def": {
-                                "type": "enum",
-                                "entries": {
-                                  "today": "today",
-                                  "month": "month",
-                                  "companyMonth": "companyMonth",
-                                  "journalMonth": "journalMonth",
-                                  "topCustomers": "topCustomers"
-                                }
-                              },
-                              "type": "enum",
-                              "enum": {
-                                "today": "today",
-                                "month": "month",
-                                "companyMonth": "companyMonth",
-                                "journalMonth": "journalMonth",
-                                "topCustomers": "topCustomers"
-                              },
-                              "options": [
-                                "today",
-                                "month",
-                                "companyMonth",
-                                "journalMonth",
-                                "topCustomers"
-                              ]
-                            }
-                          },
-                          "type": "optional"
-                        }
-                      }
-                    },
-                    "type": "object"
-                  }
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "visibleFor": ["enums.userRole.admin"],
           "hiddenForPlatforms": [
             "ai",
             "mcp",

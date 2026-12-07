@@ -20,6 +20,8 @@ export async function getSeedModule(
       return (await import("../../chart-of-accounts/seeds")) as EnvironmentSeeds;
     case "companies":
       return (await import("../../companies/seeds")) as EnvironmentSeeds;
+    case "contacts":
+      return (await import("../../contacts/seeds")) as EnvironmentSeeds;
     case "bank":
       return (await import("../../finance/bank/seeds")) as EnvironmentSeeds;
     case "inventory":
@@ -82,6 +84,7 @@ export function getAllSeedModuleNames(): string[] {
   return [
     "chart-of-accounts",
     "companies",
+    "contacts",
     "bank",
     "inventory",
     "lead-magnet",
