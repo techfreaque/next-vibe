@@ -126,6 +126,11 @@ export const translations: typeof enTranslations = {
     description:
       "Wählen Sie den Kunden aus Ihren Kontakten. Name, E-Mail und Zahlungsziel werden übernommen.",
   },
+  paymentTermsId: {
+    label: "Zahlungsbedingungen",
+    description:
+      "Raten und Skonto. Leer lassen, dann gelten die Zahlungsbedingungen des Kunden.",
+  },
   customerId: {
     label: "Kunde",
     description: "Suchen Sie den Kunden anhand seines Namens.",

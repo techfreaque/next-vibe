@@ -92,7 +92,8 @@ export const translations: typeof enTranslations = {
   },
   unitPrice: {
     label: "Prix unitaire",
-    description: "Prix par unité (HT)",
+    description:
+      "Prix net unitaire. Laissez vide après avoir choisi un produit pour appliquer la liste de prix du client.",
     placeholder: "0.00",
   },
   taxRate: {

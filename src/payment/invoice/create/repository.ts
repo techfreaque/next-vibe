@@ -26,6 +26,11 @@ import {
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import {
+  loadActiveTerm,
+  scheduleForTerm,
+  termDueDate,
+} from "@/payment/payment-terms/shared";
+import {
   LINE_SETTLEMENT_V1,
   supportsLineCentSettlement,
 } from "@/tax/line-settlement";
@@ -83,13 +88,32 @@ export class InvoiceCreateRepository {
         const currency =
           data.currency ??
           (companyCurrency.success ? companyCurrency.data : "EUR");
-        // No due date given: the customer's payment terms decide it.
-        const dueDate = data.dueDate
-          ? new Date(data.dueDate)
-          : dueDateFromTerms(
-              new Date(),
-              partner?.customerPaymentTermsDays ?? null,
-            );
+        // Payment terms picked on the invoice win; without a typed due date
+        // the customer's terms apply. A typed due date without picked terms
+        // stays as typed.
+        const paymentTermsId =
+          data.paymentTermsId ??
+          (data.dueDate ? null : (partner?.customerPaymentTermsId ?? null));
+        if (
+          data.paymentTermsId &&
+          !(await loadActiveTerm(tx, data.companyId, data.paymentTermsId))
+        ) {
+          return fail({
+            message: t("post.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        const termsDueDate = paymentTermsId
+          ? await termDueDate(tx, data.companyId, paymentTermsId, new Date())
+          : null;
+        const dueDate =
+          termsDueDate ??
+          (data.dueDate
+            ? new Date(data.dueDate)
+            : dueDateFromTerms(
+                new Date(),
+                partner?.customerPaymentTermsDays ?? null,
+              ));
         const lineSettlement = supportsLineCentSettlement(currency)
           ? LINE_SETTLEMENT_V1
           : undefined;
@@ -133,6 +157,16 @@ export class InvoiceCreateRepository {
           });
         }
         const amount = (totalCents / 100).toFixed(2);
+        const schedule =
+          termsDueDate && paymentTermsId
+            ? await scheduleForTerm(
+                tx,
+                data.companyId,
+                paymentTermsId,
+                new Date(),
+                totalCents / 100,
+              )
+            : null;
 
         const regime = await getCompanyTaxRegime(
           tx,
@@ -159,6 +193,7 @@ export class InvoiceCreateRepository {
             status: InvoiceStatus.DRAFT,
             amount,
             partnerId: partner?.id ?? null,
+            paymentTermsId: termsDueDate ? paymentTermsId : null,
             dueDate,
             notes: data.notes ?? null,
             metadata:
@@ -166,7 +201,8 @@ export class InvoiceCreateRepository {
               partner ||
               lineSettlement ||
               data.vatTreatment ||
-              data.supplyDate
+              data.supplyDate ||
+              schedule
                 ? {
                     customerId: data.customerId,
                     // Read by the list and issue checks as a fallback.
@@ -177,6 +213,8 @@ export class InvoiceCreateRepository {
                     // Read at issue by the country compliance checks.
                     vatTreatment: data.vatTreatment,
                     supplyDate: data.supplyDate?.toISOString().slice(0, 10),
+                    // Draft schedule; recomputed on the issue date at send.
+                    paymentSchedule: schedule?.stored,
                   }
                 : null,
           })

@@ -24,6 +24,8 @@ import {
   isValidIban,
   normalizeIban,
 } from "@/payment/bill/payment-batch/sepa-pain001";
+import { paymentTerms } from "@/payment/payment-terms/db";
+import { salesPricelists } from "@/sales/db";
 import {
   checkEuVatId,
   isEuCountry,
@@ -210,4 +212,62 @@ export function partnerConflict(
     message: t("errors.duplicateCode", { code: code ?? "" }),
     errorType: ErrorResponseTypes.CONFLICT,
   });
+}
+
+/**
+ * The picked pricelist and payment terms belong to the contact's company and
+ * are active. Undefined and null (clear) pass.
+ */
+export async function validatePricingReferences(
+  client: Pick<typeof db, "select">,
+  companyId: string,
+  input: {
+    pricelistId?: string | null;
+    customerPaymentTermsId?: string | null;
+    vendorPaymentTermsId?: string | null;
+  },
+  locale: CountryLanguage,
+): Promise<ResponseType<true>> {
+  const { t } = scopedTranslation.scopedT(locale);
+  const invalid = fail({
+    message: t("errors.invalidTermsReference"),
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+  if (input.pricelistId) {
+    const [pricelist] = await client
+      .select({ id: salesPricelists.id })
+      .from(salesPricelists)
+      .where(
+        and(
+          eq(salesPricelists.id, input.pricelistId),
+          eq(salesPricelists.companyId, companyId),
+          eq(salesPricelists.isActive, true),
+        ),
+      )
+      .limit(1);
+    if (!pricelist) {
+      return invalid;
+    }
+  }
+  const termIds = [
+    input.customerPaymentTermsId,
+    input.vendorPaymentTermsId,
+  ].filter((id): id is string => Boolean(id));
+  for (const termId of termIds) {
+    const [term] = await client
+      .select({ id: paymentTerms.id })
+      .from(paymentTerms)
+      .where(
+        and(
+          eq(paymentTerms.id, termId),
+          eq(paymentTerms.companyId, companyId),
+          eq(paymentTerms.isActive, true),
+        ),
+      )
+      .limit(1);
+    if (!term) {
+      return invalid;
+    }
+  }
+  return success(true);
 }

@@ -247,6 +247,42 @@ export const partnerEditableFields = {
     columns: 4,
     schema: z.number().int().min(0).max(365).nullable().optional(),
   }),
+  pricelistId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    label: "fields.pricelistId.label" as const,
+    description: "fields.pricelistId.description" as const,
+    placeholder: "fields.pricelistId.placeholder" as const,
+    columns: 4,
+    schema: z.uuid().nullable().optional(),
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/sales/pricelist/list/definition")).default.GET,
+    labelField: "name",
+  }),
+  customerPaymentTermsId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    label: "fields.customerPaymentTermsId.label" as const,
+    description: "fields.customerPaymentTermsId.description" as const,
+    placeholder: "fields.customerPaymentTermsId.placeholder" as const,
+    columns: 4,
+    schema: z.uuid().nullable().optional(),
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/payment/payment-terms/list/definition")).default.GET,
+    labelField: "name",
+  }),
+  vendorPaymentTermsId: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    label: "fields.vendorPaymentTermsId.label" as const,
+    description: "fields.vendorPaymentTermsId.description" as const,
+    placeholder: "fields.vendorPaymentTermsId.placeholder" as const,
+    columns: 4,
+    schema: z.uuid().nullable().optional(),
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/payment/payment-terms/list/definition")).default.GET,
+    labelField: "name",
+  }),
   iban: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
     fieldType: FieldDataType.TEXT,

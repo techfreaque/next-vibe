@@ -126,6 +126,11 @@ export const translations: typeof enTranslations = {
     description:
       "Escolha o cliente nos seus contatos. Nome, e-mail e prazo de pagamento vêm dele.",
   },
+  paymentTermsId: {
+    label: "Condições de pagamento",
+    description:
+      "Parcelas e desconto por pagamento antecipado. Deixe vazio para usar as condições do cliente.",
+  },
   customerId: {
     label: "Cliente",
     description: "Busque um cliente pelo nome.",

@@ -19,7 +19,9 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { paymentBills, paymentEstimates, paymentInvoices } from "@/payment/db";
+import { termNameFor } from "@/payment/payment-terms/shared";
 import { purchasingVendors } from "@/purchasing/db";
+import { salesPricelists } from "@/sales/db";
 
 import { contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
@@ -137,8 +139,27 @@ export class PartnerGetRepository {
             )
         : [];
 
+      const [pricelist] = partner.pricelistId
+        ? await db
+            .select({ name: salesPricelists.name })
+            .from(salesPricelists)
+            .where(
+              and(
+                eq(salesPricelists.id, partner.pricelistId),
+                eq(salesPricelists.companyId, partner.companyId),
+              ),
+            )
+        : [];
+      const [customerTermsName, vendorTermsName] = await Promise.all([
+        termNameFor(db, partner.customerPaymentTermsId, locale),
+        termNameFor(db, partner.vendorPaymentTermsId, locale),
+      ]);
+
       return success({
         ...partner,
+        pricelistName: pricelist?.name ?? null,
+        customerPaymentTermsName: customerTermsName,
+        vendorPaymentTermsName: vendorTermsName,
         companyName: company?.name ?? null,
         parentName: parent?.name ?? null,
         children,

@@ -178,7 +178,8 @@ export const translations: typeof enTranslations = {
     },
     unitPrice: {
       label: "Cena jednostkowa",
-      description: "Cena netto za jednostkę przed rabatem.",
+      description:
+        "Cena netto za jednostkę przed rabatem. Po wyborze produktu zostaw puste, a cena przyjdzie z cennika klienta.",
       placeholder: "0.00",
     },
     discountPercent: {

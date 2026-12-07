@@ -19,6 +19,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { resolveUnitPrice } from "@/sales/pricing";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 import { scopedTranslation as regimeTranslation } from "@/tax/regime/i18n";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
@@ -97,11 +98,31 @@ export class InvoiceLineAddRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
+        // No price typed: the customer's pricelist (or the list price).
+        const requestedPrice =
+          data.unitPrice ??
+          (data.productId && invoice.companyId
+            ? (
+                await resolveUnitPrice(tx, {
+                  companyId: invoice.companyId,
+                  partnerId: invoice.partnerId,
+                  productId: data.productId,
+                  quantity: data.quantity ?? 1,
+                  currency: invoice.currency,
+                })
+              )?.unitPrice
+            : undefined);
+        if (requestedPrice === undefined) {
+          return fail({
+            message: t("post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         const { quantity, unitPrice, taxRate, taxAmount, lineTotal } =
           calculateInvoiceLine(
             {
               quantity: data.quantity ?? 1,
-              unitPrice: data.unitPrice,
+              unitPrice: requestedPrice,
               taxRate: data.taxRate ?? 0,
             },
             getLineSettlementPolicy(invoice.currency, invoice.metadata),

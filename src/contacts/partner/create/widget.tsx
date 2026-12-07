@@ -41,6 +41,7 @@ export function PartnerCreateWidget({
   const form = useWidgetForm<typeof definition.POST>();
   // People and extra addresses only need the fields that matter for them.
   const isChild = Boolean(form?.watch("parentId"));
+  const pickCompanyId = form?.watch("companyId");
 
   const openPartner = (): void => {
     const id = data?.partner.id;
@@ -261,6 +262,35 @@ export function PartnerCreateWidget({
                 undefined,
                 null,
               )}
+            />
+            <EntityPickerFieldWidget
+              fieldName="pricelistId"
+              field={withValue(field.children.pricelistId, undefined, null)}
+              listData={
+                pickCompanyId ? { companyId: pickCompanyId } : undefined
+              }
+            />
+            <EntityPickerFieldWidget
+              fieldName="customerPaymentTermsId"
+              field={withValue(
+                field.children.customerPaymentTermsId,
+                undefined,
+                null,
+              )}
+              listData={
+                pickCompanyId ? { companyId: pickCompanyId } : undefined
+              }
+            />
+            <EntityPickerFieldWidget
+              fieldName="vendorPaymentTermsId"
+              field={withValue(
+                field.children.vendorPaymentTermsId,
+                undefined,
+                null,
+              )}
+              listData={
+                pickCompanyId ? { companyId: pickCompanyId } : undefined
+              }
             />
             <TextFieldWidget
               fieldName="iban"

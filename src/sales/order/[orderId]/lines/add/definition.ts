@@ -1,6 +1,7 @@
 /**
  * Sales Order Line Add
- * POST: add a product or service line to a DRAFT order
+ * POST: add a product or service line to a DRAFT order. Without a unit
+ * price the order's pricelist (or the product list price) sets it.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -113,7 +114,8 @@ const { POST } = createEndpoint({
         description: "fields.unitPrice.description" as const,
         placeholder: "fields.unitPrice.placeholder" as const,
         columns: 3,
-        schema: z.coerce.number().nonnegative().max(99_999_999),
+        // Empty with a product: the price comes from the order's pricelist.
+        schema: z.coerce.number().nonnegative().max(99_999_999).optional(),
       }),
       discountPercent: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

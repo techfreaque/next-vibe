@@ -107,7 +107,8 @@ const { POST } = createEndpoint({
         description: "unitPrice.description" as const,
         placeholder: "unitPrice.placeholder" as const,
         columns: 6,
-        schema: z.coerce.number().nonnegative(),
+        // Empty with a product: the customer's pricelist sets the price.
+        schema: z.coerce.number().nonnegative().optional(),
       }),
 
       taxRate: requestField(scopedTranslation, {

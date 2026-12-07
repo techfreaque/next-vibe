@@ -170,7 +170,8 @@ export const translations: typeof enTranslations = {
     },
     unitPrice: {
       label: "यूनिट कीमत",
-      description: "डिस्काउंट से पहले प्रति यूनिट नेट कीमत।",
+      description:
+        "छूट से पहले प्रति यूनिट नेट दाम। प्रोडक्ट चुनने के बाद खाली छोड़ें तो ग्राहक की मूल्य सूची का दाम लगेगा।",
       placeholder: "0.00",
     },
     discountPercent: {

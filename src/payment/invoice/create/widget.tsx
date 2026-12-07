@@ -359,6 +359,11 @@ export function InvoiceCreateWidget({
                 fieldName="partnerId"
                 field={field.children.partnerId}
               />
+              <EntityPickerFieldWidget
+                fieldName="paymentTermsId"
+                field={field.children.paymentTermsId}
+                listData={companyId ? { companyId } : undefined}
+              />
               <Div className="flex min-w-0 flex-col items-start gap-2">
                 <Span className="text-sm font-medium">
                   {t("customerId.label")}

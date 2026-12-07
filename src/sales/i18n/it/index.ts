@@ -180,7 +180,8 @@ export const translations: typeof enTranslations = {
     },
     unitPrice: {
       label: "Prezzo unitario",
-      description: "Prezzo netto per unità, prima dello sconto.",
+      description:
+        "Prezzo netto unitario prima dello sconto. Dopo aver scelto un prodotto lasci vuoto per usare il listino del cliente.",
       placeholder: "0.00",
     },
     discountPercent: {

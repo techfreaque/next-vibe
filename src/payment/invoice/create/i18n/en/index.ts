@@ -122,6 +122,11 @@ export const translations = {
     description:
       "Pick the customer from your contacts. Name, email and payment terms come from it.",
   },
+  paymentTermsId: {
+    label: "Payment terms",
+    description:
+      "Instalments and early payment discount. Leave empty to use the customer's terms.",
+  },
   customerId: {
     label: "Customer",
     description: "Find a customer by name.",

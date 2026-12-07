@@ -159,6 +159,24 @@ export const translations: typeof enTranslations = {
       description: "Ile dni masz na zapłatę faktur tego dostawcy.",
       placeholder: "30",
     },
+    pricelistId: {
+      label: "Cennik",
+      description:
+        "Ceny klienta dla nowych pozycji ofert, zamówień i faktur. Puste = cennik domyślny firmy.",
+      placeholder: "Domyślny cennik",
+    },
+    customerPaymentTermsId: {
+      label: "Warunki płatności klienta",
+      description:
+        "Raty i skonto na fakturach dla tego klienta. Zastępują termin w dniach.",
+      placeholder: "Termin w dniach",
+    },
+    vendorPaymentTermsId: {
+      label: "Warunki płatności dostawcy",
+      description:
+        "Ustalają termin płatności nowych faktur od tego dostawcy. Zastępują termin w dniach.",
+      placeholder: "Termin w dniach",
+    },
     iban: {
       label: "IBAN",
       description:
@@ -280,6 +298,8 @@ export const translations: typeof enTranslations = {
     duplicateCode: "Symbol {{code}} ma już inny kontrahent w tej firmie.",
     partnerCompany: "Ten kontrahent należy do innej firmy niż dokument.",
     partnerNotCustomer: "Ten kontrahent nie jest oznaczony jako klient.",
+    invalidTermsReference:
+      "Ten cennik lub te warunki płatności nie istnieją w tej firmie.",
   },
   create: {
     title: "Nowy kontrahent",

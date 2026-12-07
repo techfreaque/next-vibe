@@ -28,6 +28,10 @@ import {
 } from "@/chart-of-accounts/shared/auto-post";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import {
+  partnerPaymentTermsId,
+  scheduleForTerm,
+} from "@/payment/payment-terms/shared";
 import { evaluateInvoiceIssue } from "@/tax/compliance/invoice-issue";
 import type { LegalSnapshot } from "@/tax/compliance/legal-snapshot";
 import { scopedTranslation as regimeTranslation } from "@/tax/regime/i18n";
@@ -127,6 +131,7 @@ export class InvoiceSendRepository {
           let legalNotes: string[] = [];
           let invoiceNumber = invoice.invoiceNumber;
           let journalEntryId: string | null = null;
+          let schedule: Awaited<ReturnType<typeof scheduleForTerm>> = null;
           if (invoice.companyId) {
             const regime = await getCompanyTaxRegime(
               tx,
@@ -193,6 +198,27 @@ export class InvoiceSendRepository {
                 errorType: ErrorResponseTypes.VALIDATION_ERROR,
               });
             }
+
+            // Payment terms: the schedule is fixed on the issue date for the
+            // issued total; the last instalment is the due date.
+            const paymentTermsId =
+              invoice.paymentTermsId ??
+              (invoice.dueDate
+                ? null
+                : await partnerPaymentTermsId(
+                    tx,
+                    invoice.companyId,
+                    invoice.partnerId,
+                  ));
+            schedule = paymentTermsId
+              ? await scheduleForTerm(
+                  tx,
+                  invoice.companyId,
+                  paymentTermsId,
+                  today,
+                  grossCents / 100,
+                )
+              : null;
 
             const existingNumber = invoiceNumber?.trim();
             const sequence = invoice.invoiceSequenceNumber;
@@ -339,7 +365,16 @@ export class InvoiceSendRepository {
             .update(paymentInvoices)
             .set({
               status: InvoiceStatus.OPEN,
-              ...(taxNotice || legalNotes.length > 0 || legalSnapshot
+              ...(schedule
+                ? {
+                    paymentTermsId: schedule.term.id,
+                    dueDate: schedule.dueDate,
+                  }
+                : {}),
+              ...(taxNotice ||
+              legalNotes.length > 0 ||
+              legalSnapshot ||
+              schedule
                 ? {
                     notes: [taxNotice, ...legalNotes].reduce(
                       (notes, notice) => notesWithTaxNotice(notes, notice),
@@ -349,6 +384,9 @@ export class InvoiceSendRepository {
                       {
                         ...(taxNotice ? { taxExemptionNotice: taxNotice } : {}),
                         ...(legalSnapshot ? { legal: legalSnapshot } : {}),
+                        ...(schedule
+                          ? { paymentSchedule: schedule.stored }
+                          : {}),
                       },
                     )}::jsonb`,
                   }

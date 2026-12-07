@@ -179,7 +179,8 @@ export const translations: typeof enTranslations = {
     },
     unitPrice: {
       label: "Preço unitário",
-      description: "Preço líquido por unidade antes do desconto.",
+      description:
+        "Preço líquido por unidade antes do desconto. Depois de escolher um produto, deixe vazio para usar a tabela de preços do cliente.",
       placeholder: "0.00",
     },
     discountPercent: {

@@ -162,7 +162,8 @@ export function InvoiceLineAddWidget({
     setSelectedProduct(product);
     form?.setValue("productId", product.id);
     form?.setValue("description", product.name);
-    form?.setValue("unitPrice", product.basePrice);
+    // Left empty, the server takes the customer's pricelist price.
+    form?.setValue("unitPrice", undefined);
     if (
       product.defaultTaxRate !== null &&
       product.defaultTaxRate !== undefined
@@ -177,7 +178,7 @@ export function InvoiceLineAddWidget({
     setSelectedProduct(null);
     form?.setValue("productId", undefined);
     form?.setValue("description", "");
-    form?.setValue("unitPrice", 0);
+    form?.setValue("unitPrice", undefined);
     form?.setValue("taxRate", 0);
   };
 

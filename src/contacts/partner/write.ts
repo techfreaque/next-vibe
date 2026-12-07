@@ -34,6 +34,9 @@ export interface PartnerInput {
   defaultCurrency?: string;
   customerPaymentTermsDays?: number | null;
   vendorPaymentTermsDays?: number | null;
+  pricelistId?: string | null;
+  customerPaymentTermsId?: string | null;
+  vendorPaymentTermsId?: string | null;
   iban?: string;
   bic?: string;
   tags?: string[];
@@ -122,6 +125,15 @@ export function partnerPatch(
   }
   if (input.vendorPaymentTermsDays !== undefined) {
     patch.vendorPaymentTermsDays = input.vendorPaymentTermsDays;
+  }
+  if (input.pricelistId !== undefined) {
+    patch.pricelistId = input.pricelistId;
+  }
+  if (input.customerPaymentTermsId !== undefined) {
+    patch.customerPaymentTermsId = input.customerPaymentTermsId;
+  }
+  if (input.vendorPaymentTermsId !== undefined) {
+    patch.vendorPaymentTermsId = input.vendorPaymentTermsId;
   }
   const cleanedTags = tags(input.tags);
   if (cleanedTags !== undefined) {

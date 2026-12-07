@@ -161,6 +161,24 @@ export const translations: typeof enTranslations = {
         "Nombre de jours dont vous disposez pour régler ses factures.",
       placeholder: "30",
     },
+    pricelistId: {
+      label: "Liste de prix",
+      description:
+        "Prix client pour les nouvelles lignes de devis, commande et facture. Vide = liste par défaut de l'entreprise.",
+      placeholder: "Liste par défaut",
+    },
+    customerPaymentTermsId: {
+      label: "Conditions de paiement client",
+      description:
+        "Échéances et escompte sur les factures de ce client. Remplacent le délai en jours.",
+      placeholder: "Délai en jours",
+    },
+    vendorPaymentTermsId: {
+      label: "Conditions de paiement fournisseur",
+      description:
+        "Fixent l'échéance des nouvelles factures de ce fournisseur. Remplacent le délai en jours.",
+      placeholder: "Délai en jours",
+    },
     iban: {
       label: "IBAN",
       description:
@@ -289,6 +307,8 @@ export const translations: typeof enTranslations = {
     partnerCompany:
       "Ce contact n'appartient pas à la même société que le document.",
     partnerNotCustomer: "Ce contact n'est pas enregistré comme client.",
+    invalidTermsReference:
+      "Cette liste de prix ou ces conditions de paiement n'existent pas dans cette entreprise.",
   },
   create: {
     title: "Nouveau contact",

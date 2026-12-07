@@ -88,7 +88,8 @@ export const translations: typeof enTranslations = {
   },
   unitPrice: {
     label: "Cena jednostkowa",
-    description: "Cena za jednostkę (bez VAT)",
+    description:
+      "Cena netto za jednostkę. Po wyborze produktu zostaw puste, a cena przyjdzie z cennika klienta.",
     placeholder: "0,00",
   },
   taxRate: {

@@ -101,7 +101,8 @@ export const translations: typeof enTranslations = {
   },
   unitPrice: {
     label: "यूनिट कीमत",
-    description: "प्रति यूनिट कीमत",
+    description:
+      "प्रति यूनिट नेट दाम। प्रोडक्ट चुनने के बाद खाली छोड़ें तो ग्राहक की मूल्य सूची का दाम लगेगा।",
     placeholder: "0.00",
   },
   taxRate: {

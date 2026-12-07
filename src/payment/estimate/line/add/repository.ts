@@ -19,6 +19,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { resolveUnitPrice } from "@/sales/pricing";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import { paymentEstimateLines, paymentEstimates } from "../../../db";
@@ -88,8 +89,29 @@ export class EstimateLineAddRepository {
           .select({ last: max(paymentEstimateLines.sortOrder) })
           .from(paymentEstimateLines)
           .where(eq(paymentEstimateLines.estimateId, estimate.id));
+        // No price typed: the pricelist (or the list price) decides.
+        const unitPrice =
+          data.unitPrice ??
+          (data.productId && locked.companyId
+            ? (
+                await resolveUnitPrice(tx, {
+                  companyId: locked.companyId,
+                  partnerId: locked.partnerId,
+                  pricelistId: locked.pricelistId,
+                  productId: data.productId,
+                  quantity: data.quantity ?? 1,
+                  currency: locked.currency,
+                })
+              )?.unitPrice
+            : undefined);
+        if (unitPrice === undefined) {
+          return fail({
+            message: t("post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         const values = estimateLine(
-          data,
+          { ...data, unitPrice },
           (last ?? -1) + 1,
           getLineSettlementPolicy(locked.currency, locked.metadata),
         );

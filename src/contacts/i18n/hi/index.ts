@@ -157,6 +157,24 @@ export const translations: typeof enTranslations = {
       description: "इस वेंडर के बिल चुकाने के लिए आपके पास कितने दिन हैं।",
       placeholder: "30",
     },
+    pricelistId: {
+      label: "मूल्य सूची",
+      description:
+        "नए कोटेशन, ऑर्डर और इनवॉइस लाइनों के लिए ग्राहक के दाम। खाली = कंपनी की डिफ़ॉल्ट सूची।",
+      placeholder: "कंपनी डिफ़ॉल्ट",
+    },
+    customerPaymentTermsId: {
+      label: "ग्राहक भुगतान शर्तें",
+      description:
+        "इस ग्राहक के इनवॉइस पर किस्तें और जल्दी भुगतान पर छूट। ये दिनों वाली शर्त की जगह लेती हैं।",
+      placeholder: "दिनों वाली शर्त",
+    },
+    vendorPaymentTermsId: {
+      label: "विक्रेता भुगतान शर्तें",
+      description:
+        "इस विक्रेता के नए बिलों की देय तिथि तय करती हैं। ये दिनों वाली शर्त की जगह लेती हैं।",
+      placeholder: "दिनों वाली शर्त",
+    },
     iban: {
       label: "IBAN",
       description: "पेमेंट और रिफ़ंड के लिए बैंक खाता। सेव करते समय जाँचा जाता है।",
@@ -276,6 +294,7 @@ export const translations: typeof enTranslations = {
     duplicateCode: "इस कंपनी में {{code}} पहले से किसी दूसरे संपर्क के पास है।",
     partnerCompany: "यह संपर्क दस्तावेज़ वाली कंपनी का नहीं, किसी दूसरी कंपनी का है।",
     partnerNotCustomer: "यह संपर्क ग्राहक के रूप में चिह्नित नहीं है।",
+    invalidTermsReference: "यह मूल्य सूची या भुगतान शर्तें इस कंपनी में नहीं हैं।",
   },
   create: {
     title: "नया संपर्क",

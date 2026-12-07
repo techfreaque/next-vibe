@@ -163,6 +163,24 @@ export const translations: typeof enTranslations = {
         "So viele Tage haben Sie Zeit, Rechnungen dieses Lieferanten zu bezahlen.",
       placeholder: "30",
     },
+    pricelistId: {
+      label: "Preisliste",
+      description:
+        "Kundenpreise für neue Angebots-, Auftrags- und Rechnungspositionen. Leer = Firmenstandard.",
+      placeholder: "Firmenstandard",
+    },
+    customerPaymentTermsId: {
+      label: "Zahlungsbedingungen Kunde",
+      description:
+        "Raten und Skonto auf Rechnungen an diesen Kunden. Ersetzt das Zahlungsziel in Tagen.",
+      placeholder: "Zahlungsziel in Tagen",
+    },
+    vendorPaymentTermsId: {
+      label: "Zahlungsbedingungen Lieferant",
+      description:
+        "Bestimmt die Fälligkeit neuer Eingangsrechnungen dieses Lieferanten. Ersetzt das Zahlungsziel in Tagen.",
+      placeholder: "Zahlungsziel in Tagen",
+    },
     iban: {
       label: "IBAN",
       description:
@@ -292,6 +310,8 @@ export const translations: typeof enTranslations = {
     partnerCompany:
       "Dieser Kontakt gehört zu einem anderen Unternehmen als der Beleg.",
     partnerNotCustomer: "Dieser Kontakt ist nicht als Kunde markiert.",
+    invalidTermsReference:
+      "Diese Preisliste oder Zahlungsbedingung gibt es in dieser Firma nicht.",
   },
   create: {
     title: "Neuer Kontakt",

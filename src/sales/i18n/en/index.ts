@@ -175,7 +175,8 @@ export const translations = {
     },
     unitPrice: {
       label: "Unit price",
-      description: "Net price per unit before discount.",
+      description:
+        "Net price per unit before discount. Leave empty after picking a product to use the customer's pricelist price.",
       placeholder: "0.00",
     },
     discountPercent: {

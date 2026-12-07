@@ -94,7 +94,8 @@ export const translations: typeof enTranslations = {
   },
   unitPrice: {
     label: "Harga satuan",
-    description: "Harga per unit sebelum pajak",
+    description:
+      "Harga bersih per unit. Setelah memilih produk, kosongkan untuk memakai daftar harga pelanggan.",
     placeholder: "0.00",
   },
   taxRate: {

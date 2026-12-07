@@ -92,7 +92,8 @@ export const translations: typeof enTranslations = {
   },
   unitPrice: {
     label: "Prezzo unitario",
-    description: "Prezzo per unità (IVA esclusa)",
+    description:
+      "Prezzo netto unitario. Dopo aver scelto un prodotto lasci vuoto per usare il listino del cliente.",
     placeholder: "0.00",
   },
   taxRate: {

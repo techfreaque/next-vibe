@@ -18,6 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { salesOrderLines } from "../../../../db";
 import { scopedTranslation } from "../../../../i18n";
+import { resolveUnitPrice } from "../../../../pricing";
 import {
   insertOrderLines,
   refreshOrderTotals,
@@ -60,6 +61,25 @@ export class SalesOrderLineAddRepository {
               errorType: ErrorResponseTypes.NOT_FOUND,
             });
           }
+          // No price typed: the pricelist (or the list price) decides.
+          let unitPrice = data.unitPrice;
+          if (unitPrice === undefined && data.productId) {
+            const resolved = await resolveUnitPrice(tx, {
+              companyId: order.companyId,
+              partnerId: order.partnerId,
+              pricelistId: order.pricelistId,
+              productId: data.productId,
+              quantity: data.quantity,
+              currency: order.currency,
+            });
+            unitPrice = resolved?.unitPrice;
+          }
+          if (unitPrice === undefined) {
+            return fail({
+              message: t("errors.invalidLine"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
           const [last] = await tx
             .select({ sortOrder: salesOrderLines.sortOrder })
             .from(salesOrderLines)
@@ -71,7 +91,7 @@ export class SalesOrderLineAddRepository {
             tx,
             order.id,
             order.currency,
-            [data],
+            [{ ...data, unitPrice }],
             sortOrder,
           );
           if (!inserted) {

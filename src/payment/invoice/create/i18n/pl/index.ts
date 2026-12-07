@@ -123,6 +123,10 @@ export const translations: typeof enTranslations = {
     description:
       "Wybierz klienta z kontaktów. Nazwa, e-mail i termin płatności zostaną przejęte.",
   },
+  paymentTermsId: {
+    label: "Warunki płatności",
+    description: "Raty i skonto. Zostaw puste, a obowiązują warunki klienta.",
+  },
   customerId: {
     label: "Klient",
     description: "Wyszukaj klienta według nazwy.",

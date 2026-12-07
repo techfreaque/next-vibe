@@ -22,6 +22,10 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import {
+  partnerPaymentTermsId,
+  termDueDate,
+} from "@/payment/payment-terms/shared";
+import {
   purchaseOrderLines,
   purchaseOrders,
   purchasingVendors,
@@ -185,6 +189,7 @@ export class BillCreateRepository {
                 name: purchasingVendors.name,
                 vatNumber: purchasingVendors.vatNumber,
                 paymentTermsDays: purchasingVendors.defaultPaymentTermsDays,
+                partnerId: purchasingVendors.partnerId,
               })
               .from(purchasingVendors)
               .where(
@@ -204,9 +209,25 @@ export class BillCreateRepository {
           });
         }
         const billNumber = data.billNumber?.trim() || null;
+        // No due date given: the vendor contact's payment terms (last
+        // instalment), else the vendor's payment days.
+        const vendorTermsId =
+          suppliedDueDate === undefined && vendor?.partnerId
+            ? await partnerPaymentTermsId(
+                tx,
+                data.companyId,
+                vendor.partnerId,
+                "vendor",
+              )
+            : null;
+        const termsDueDate = vendorTermsId
+          ? await termDueDate(tx, data.companyId, vendorTermsId, billDate)
+          : null;
         const dueDate =
           suppliedDueDate === undefined
-            ? (billDueDateFromTerms(billDate, vendor?.paymentTermsDays) ?? null)
+            ? (termsDueDate ??
+              billDueDateFromTerms(billDate, vendor?.paymentTermsDays) ??
+              null)
             : suppliedDueDate;
         const supplierName = vendor?.name ?? data.supplierName?.trim();
         if (!supplierName) {

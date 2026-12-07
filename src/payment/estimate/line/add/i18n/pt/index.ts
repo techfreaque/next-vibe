@@ -95,7 +95,8 @@ export const translations: typeof enTranslations = {
   },
   unitPrice: {
     label: "Preço unitário",
-    description: "Preço por unidade sem imposto",
+    description:
+      "Preço líquido por unidade. Depois de escolher um produto, deixe vazio para usar a tabela de preços do cliente.",
     placeholder: "0.00",
   },
   taxRate: {

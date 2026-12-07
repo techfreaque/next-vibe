@@ -53,6 +53,7 @@ import {
 } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import { buildInvoiceViewUrl } from "@/payment/invoice/token";
+import { invoiceTermsText } from "@/payment/payment-terms/shared";
 import { VatTreatment } from "@/tax/compliance/enum";
 import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
 
@@ -293,6 +294,10 @@ export class DocumentDeliveryService {
       }
       if (invoice.notes) {
         notes.push(invoice.notes);
+      }
+      // Payment terms: instalments and early payment discount, if any.
+      if (!isCreditNote) {
+        notes.push(...(await invoiceTermsText(db, invoice, locale)));
       }
 
       // Embed ZUGFeRD / Factur-X EN 16931 CII XML for issued invoices & credit notes

@@ -238,6 +238,21 @@ export function PartnerGetWidget({
           value: terms(result.vendorPaymentTermsDays),
         },
         {
+          key: "pricelist",
+          label: t("fields.pricelistId.label"),
+          value: result.pricelistName ?? undefined,
+        },
+        {
+          key: "customerPaymentTerms",
+          label: t("fields.customerPaymentTermsId.label"),
+          value: result.customerPaymentTermsName ?? undefined,
+        },
+        {
+          key: "vendorPaymentTerms",
+          label: t("fields.vendorPaymentTermsId.label"),
+          value: result.vendorPaymentTermsName ?? undefined,
+        },
+        {
           key: "currency",
           label: t("fields.defaultCurrency.label"),
           value: result.defaultCurrency ?? undefined,

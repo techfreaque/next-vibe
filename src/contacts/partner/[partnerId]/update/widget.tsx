@@ -98,6 +98,9 @@ export function PartnerUpdateWidget({
       opts,
     );
     form.setValue("vendorPaymentTermsDays", saved.vendorPaymentTermsDays, opts);
+    form.setValue("pricelistId", saved.pricelistId, opts);
+    form.setValue("customerPaymentTermsId", saved.customerPaymentTermsId, opts);
+    form.setValue("vendorPaymentTermsId", saved.vendorPaymentTermsId, opts);
     form.setValue("iban", saved.iban ?? undefined, opts);
     form.setValue("bic", saved.bic ?? undefined, opts);
     form.setValue("tags", saved.tags, opts);
@@ -307,6 +310,35 @@ export function PartnerUpdateWidget({
                 undefined,
                 null,
               )}
+            />
+            <EntityPickerFieldWidget
+              fieldName="pricelistId"
+              field={withValue(field.children.pricelistId, undefined, null)}
+              listData={
+                saved?.companyId ? { companyId: saved?.companyId } : undefined
+              }
+            />
+            <EntityPickerFieldWidget
+              fieldName="customerPaymentTermsId"
+              field={withValue(
+                field.children.customerPaymentTermsId,
+                undefined,
+                null,
+              )}
+              listData={
+                saved?.companyId ? { companyId: saved?.companyId } : undefined
+              }
+            />
+            <EntityPickerFieldWidget
+              fieldName="vendorPaymentTermsId"
+              field={withValue(
+                field.children.vendorPaymentTermsId,
+                undefined,
+                null,
+              )}
+              listData={
+                saved?.companyId ? { companyId: saved?.companyId } : undefined
+              }
             />
             <TextFieldWidget
               fieldName="iban"

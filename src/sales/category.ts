@@ -108,5 +108,22 @@ export const category: CategoryDefinition = {
         "id-ID": "Pesanan",
       },
     },
+    "Sales: Pricelists": {
+      icon: "tag",
+      order: 1,
+      label: {
+        "en-US": "Pricelists",
+        "en-GLOBAL": "Pricelists",
+        "de-DE": "Preislisten",
+        "pl-PL": "Cenniki",
+        "fr-FR": "Listes de prix",
+        "it-IT": "Listini prezzi",
+        "es-ES": "Tarifas",
+        "sk-SK": "Cenníky",
+        "hi-IN": "प्राइस लिस्ट",
+        "pt-BR": "Tabelas de preços",
+        "id-ID": "Daftar harga",
+      },
+    },
   },
 };

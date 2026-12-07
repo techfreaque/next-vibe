@@ -126,6 +126,11 @@ export const translations: typeof enTranslations = {
     description:
       "Vyberte odberateľa z kontaktov. Názov, e-mail a splatnosť sa prevezmú.",
   },
+  paymentTermsId: {
+    label: "Platobné podmienky",
+    description:
+      "Splátky a skonto. Nechajte prázdne a použijú sa podmienky odberateľa.",
+  },
   customerId: {
     label: "Zákazník",
     description: "Vyhľadajte zákazníka podľa mena.",

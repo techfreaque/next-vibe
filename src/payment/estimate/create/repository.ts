@@ -133,6 +133,8 @@ export class EstimateCreateRepository {
             currency,
             metadata: settlement ? { lineSettlement: settlement } : null,
             partnerId: partner?.id ?? null,
+            // New lines without a price take it from this pricelist.
+            pricelistId: partner?.pricelistId ?? null,
             customerId: data.customerId,
             customerEmail: data.customerEmail ?? partner?.email ?? undefined,
             customerName: data.customerName ?? partner?.name,

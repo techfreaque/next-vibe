@@ -185,7 +185,8 @@ export const translations: typeof enTranslations = {
     },
     unitPrice: {
       label: "Prix unitaire",
-      description: "Prix HT par unité, avant remise.",
+      description:
+        "Prix net unitaire avant remise. Laissez vide après avoir choisi un produit pour appliquer la liste de prix du client.",
       placeholder: "0.00",
     },
     discountPercent: {

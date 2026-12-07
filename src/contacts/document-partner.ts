@@ -1,7 +1,8 @@
 /**
  * Customer partner on sales documents (quotes, invoices)
  * Checks the picked partner belongs to the document's company and returns
- * the values a draft prefills: name, email, payment terms, currency.
+ * the values a draft prefills: name, email, payment terms, pricelist,
+ * currency.
  */
 
 import "server-only";
@@ -18,6 +19,9 @@ export interface DocumentCustomer {
   name: string;
   email: string | null;
   customerPaymentTermsDays: number | null;
+  /** Payment terms with instalments; wins over the days field. */
+  customerPaymentTermsId: string | null;
+  pricelistId: string | null;
   defaultCurrency: string | null;
 }
 
@@ -38,6 +42,8 @@ export async function resolveDocumentCustomer(
       email: contactPartners.email,
       isCustomer: contactPartners.isCustomer,
       customerPaymentTermsDays: contactPartners.customerPaymentTermsDays,
+      customerPaymentTermsId: contactPartners.customerPaymentTermsId,
+      pricelistId: contactPartners.pricelistId,
       defaultCurrency: contactPartners.defaultCurrency,
     })
     .from(contactPartners)
@@ -62,6 +68,8 @@ export async function resolveDocumentCustomer(
     name: partner.name,
     email: partner.email,
     customerPaymentTermsDays: partner.customerPaymentTermsDays,
+    customerPaymentTermsId: partner.customerPaymentTermsId,
+    pricelistId: partner.pricelistId,
     defaultCurrency: partner.defaultCurrency,
   };
 }

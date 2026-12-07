@@ -556,20 +556,24 @@ export async function insertSalesOrder(
     paymentTermsDays: number | null;
     notes: string | null;
     estimateId: string | null;
+    /** The quote's pricelist; else the partner's. */
+    pricelistId?: string | null;
     createdByUserId: string;
     confirmed: boolean;
     lines: readonly SalesLineInput[];
   },
 ): Promise<SalesOrder | null> {
   const orderNumber = await nextSalesNumber(tx, values.companyId, "order");
-  let paymentTermsDays = values.paymentTermsDays;
-  if (paymentTermsDays === null) {
-    const [partner] = await tx
-      .select({ days: contactPartners.customerPaymentTermsDays })
-      .from(contactPartners)
-      .where(eq(contactPartners.id, values.partnerId));
-    paymentTermsDays = partner?.days ?? null;
-  }
+  // The customer's pricelist and payment terms carry onto the order.
+  const [partner] = await tx
+    .select({
+      days: contactPartners.customerPaymentTermsDays,
+      pricelistId: contactPartners.pricelistId,
+      paymentTermsId: contactPartners.customerPaymentTermsId,
+    })
+    .from(contactPartners)
+    .where(eq(contactPartners.id, values.partnerId));
+  const paymentTermsDays = values.paymentTermsDays ?? partner?.days ?? null;
   const now = new Date();
   const [order] = await tx
     .insert(salesOrders)
@@ -587,6 +591,8 @@ export async function insertSalesOrder(
       warehouseId: values.warehouseId,
       customerReference: values.customerReference,
       paymentTermsDays,
+      pricelistId: values.pricelistId ?? partner?.pricelistId ?? null,
+      paymentTermsId: partner?.paymentTermsId ?? null,
       notes: values.notes,
       createdByUserId: values.createdByUserId,
       confirmedAt: values.confirmed ? now : null,

@@ -156,6 +156,24 @@ export const translations = {
       description: "Days you have to pay this vendor's bills.",
       placeholder: "30",
     },
+    pricelistId: {
+      label: "Pricelist",
+      description:
+        "Customer prices for new quote, order and invoice lines. Empty = company default.",
+      placeholder: "Company default",
+    },
+    customerPaymentTermsId: {
+      label: "Customer payment terms",
+      description:
+        "Instalments and early payment discount on invoices to this customer. Overrides the days above.",
+      placeholder: "Use the days",
+    },
+    vendorPaymentTermsId: {
+      label: "Vendor payment terms",
+      description:
+        "Sets the due date of new bills from this vendor. Overrides the days above.",
+      placeholder: "Use the days",
+    },
     iban: {
       label: "IBAN",
       description: "Bank account for payments and refunds. Checked on save.",
@@ -276,6 +294,8 @@ export const translations = {
     partnerCompany:
       "This contact belongs to another company than the document.",
     partnerNotCustomer: "This contact is not marked as a customer.",
+    invalidTermsReference:
+      "The pricelist or payment terms do not exist in this company.",
   },
   create: {
     title: "New contact",

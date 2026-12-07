@@ -358,6 +358,23 @@ export const category: CategoryDefinition = {
         "id-ID": "Transaksi",
       },
     },
+    "Payment terms": {
+      icon: "calendar",
+      order: 1,
+      label: {
+        "en-US": "Payment terms",
+        "en-GLOBAL": "Payment terms",
+        "de-DE": "Zahlungsbedingungen",
+        "pl-PL": "Warunki płatności",
+        "fr-FR": "Conditions de paiement",
+        "it-IT": "Termini di pagamento",
+        "es-ES": "Condiciones de pago",
+        "sk-SK": "Platobné podmienky",
+        "hi-IN": "भुगतान शर्तें",
+        "pt-BR": "Condições de pagamento",
+        "id-ID": "Syarat pembayaran",
+      },
+    },
     Providers: {
       icon: "plug",
       order: 2,

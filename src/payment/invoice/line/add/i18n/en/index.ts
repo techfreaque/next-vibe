@@ -99,7 +99,8 @@ export const translations = {
   },
   unitPrice: {
     label: "Unit price",
-    description: "Price per unit",
+    description:
+      "Net price per unit. Leave empty after picking a product to use the customer's pricelist price.",
     placeholder: "0.00",
   },
   taxRate: {

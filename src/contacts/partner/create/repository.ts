@@ -26,6 +26,7 @@ import {
   partnerConflict,
   validateParent,
   validatePartnerIdentifiers,
+  validatePricingReferences,
 } from "../shared";
 import { partnerPatch, partnerSummary } from "../write";
 import type {
@@ -65,6 +66,15 @@ export class PartnerCreateRepository {
       );
       if (!parent.success) {
         return parent;
+      }
+      const pricing = await validatePricingReferences(
+        db,
+        data.companyId,
+        data,
+        locale,
+      );
+      if (!pricing.success) {
+        return pricing;
       }
 
       const isChild = Boolean(data.parentId);

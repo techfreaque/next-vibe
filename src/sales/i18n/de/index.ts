@@ -185,7 +185,8 @@ export const translations: typeof enTranslations = {
     },
     unitPrice: {
       label: "Einzelpreis",
-      description: "Nettopreis je Einheit vor Rabatt.",
+      description:
+        "Nettopreis pro Einheit vor Rabatt. Nach der Produktwahl leer lassen, dann gilt der Preis aus der Preisliste des Kunden.",
       placeholder: "0.00",
     },
     discountPercent: {

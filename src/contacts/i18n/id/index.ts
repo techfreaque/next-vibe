@@ -159,6 +159,24 @@ export const translations: typeof enTranslations = {
       description: "Jumlah hari Anda untuk melunasi tagihan pemasok ini.",
       placeholder: "30",
     },
+    pricelistId: {
+      label: "Daftar harga",
+      description:
+        "Harga pelanggan untuk baris penawaran, pesanan, dan faktur baru. Kosong = daftar harga default perusahaan.",
+      placeholder: "Default perusahaan",
+    },
+    customerPaymentTermsId: {
+      label: "Syarat pembayaran pelanggan",
+      description:
+        "Cicilan dan diskon bayar cepat pada faktur pelanggan ini. Menggantikan jangka waktu dalam hari.",
+      placeholder: "Jangka waktu hari",
+    },
+    vendorPaymentTermsId: {
+      label: "Syarat pembayaran pemasok",
+      description:
+        "Menentukan jatuh tempo tagihan baru dari pemasok ini. Menggantikan jangka waktu dalam hari.",
+      placeholder: "Jangka waktu hari",
+    },
     iban: {
       label: "IBAN",
       description:
@@ -284,6 +302,8 @@ export const translations: typeof enTranslations = {
     partnerCompany:
       "Kontak ini milik perusahaan lain, bukan perusahaan pada dokumen.",
     partnerNotCustomer: "Kontak ini tidak ditandai sebagai pelanggan.",
+    invalidTermsReference:
+      "Daftar harga atau syarat pembayaran ini tidak ada di perusahaan ini.",
   },
   create: {
     title: "Kontak baru",

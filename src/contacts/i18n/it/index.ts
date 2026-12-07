@@ -161,6 +161,24 @@ export const translations: typeof enTranslations = {
         "Giorni a Sua disposizione per pagare le fatture del fornitore.",
       placeholder: "30",
     },
+    pricelistId: {
+      label: "Listino prezzi",
+      description:
+        "Prezzi cliente per le nuove righe di offerte, ordini e fatture. Vuoto = listino predefinito dell'azienda.",
+      placeholder: "Listino predefinito",
+    },
+    customerPaymentTermsId: {
+      label: "Termini di pagamento cliente",
+      description:
+        "Rate e sconto sulle fatture a questo cliente. Sostituiscono i giorni indicati sopra.",
+      placeholder: "Termine in giorni",
+    },
+    vendorPaymentTermsId: {
+      label: "Termini di pagamento fornitore",
+      description:
+        "Fissano la scadenza delle nuove fatture di questo fornitore. Sostituiscono i giorni indicati sopra.",
+      placeholder: "Termine in giorni",
+    },
     iban: {
       label: "IBAN",
       description:
@@ -288,6 +306,8 @@ export const translations: typeof enTranslations = {
     partnerCompany:
       "Questo contatto appartiene a un'azienda diversa da quella del documento.",
     partnerNotCustomer: "Questo contatto non è registrato come cliente.",
+    invalidTermsReference:
+      "Il listino o i termini di pagamento non esistono in questa azienda.",
   },
   create: {
     title: "Nuovo contatto",

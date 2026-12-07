@@ -27,6 +27,7 @@ import {
   requirePartnerAccess,
   validateParent,
   validatePartnerIdentifiers,
+  validatePricingReferences,
 } from "../../shared";
 import { partnerPatch, partnerSummary } from "../../write";
 import type {
@@ -69,6 +70,15 @@ export class PartnerUpdateRepository {
       );
       if (!parent.success) {
         return parent;
+      }
+      const pricing = await validatePricingReferences(
+        db,
+        partner.companyId,
+        data,
+        locale,
+      );
+      if (!pricing.success) {
+        return pricing;
       }
 
       return await db.transaction(async (tx) => {

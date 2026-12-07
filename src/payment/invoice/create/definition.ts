@@ -84,6 +84,18 @@ const { POST } = createEndpoint({
         labelField: "name",
       }),
 
+      paymentTermsId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "paymentTermsId.label" as const,
+        description: "paymentTermsId.description" as const,
+        columns: 12,
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/payment/payment-terms/list/definition")).default.GET,
+        labelField: "name",
+      }),
+
       customerId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,

@@ -177,7 +177,8 @@ export const translations: typeof enTranslations = {
     },
     unitPrice: {
       label: "Harga satuan",
-      description: "Harga bersih per unit sebelum diskon.",
+      description:
+        "Harga bersih per unit sebelum diskon. Setelah memilih produk, kosongkan untuk memakai daftar harga pelanggan.",
       placeholder: "0.00",
     },
     discountPercent: {

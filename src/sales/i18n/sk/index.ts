@@ -176,7 +176,8 @@ export const translations: typeof enTranslations = {
     },
     unitPrice: {
       label: "Jednotková cena",
-      description: "Cena bez DPH za jednotku pred zľavou.",
+      description:
+        "Čistá cena za jednotku pred zľavou. Po výbere produktu nechajte prázdne a použije sa cenník odberateľa.",
       placeholder: "0.00",
     },
     discountPercent: {

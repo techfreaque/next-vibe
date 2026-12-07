@@ -101,7 +101,8 @@ export const translations: typeof enTranslations = {
   },
   unitPrice: {
     label: "Stückpreis",
-    description: "Preis pro Einheit",
+    description:
+      "Nettopreis pro Einheit. Nach der Produktwahl leer lassen, dann gilt der Preis aus der Preisliste des Kunden.",
     placeholder: "0,00",
   },
   taxRate: {

@@ -159,6 +159,24 @@ export const translations: typeof enTranslations = {
       description: "Koľko dní máte na úhradu faktúr tohto dodávateľa.",
       placeholder: "30",
     },
+    pricelistId: {
+      label: "Cenník",
+      description:
+        "Ceny odberateľa pre nové položky ponúk, objednávok a faktúr. Prázdne = predvolený cenník firmy.",
+      placeholder: "Predvolený cenník",
+    },
+    customerPaymentTermsId: {
+      label: "Platobné podmienky odberateľa",
+      description:
+        "Splátky a skonto na faktúrach pre tohto odberateľa. Nahrádzajú splatnosť v dňoch.",
+      placeholder: "Splatnosť v dňoch",
+    },
+    vendorPaymentTermsId: {
+      label: "Platobné podmienky dodávateľa",
+      description:
+        "Určujú splatnosť nových faktúr od tohto dodávateľa. Nahrádzajú splatnosť v dňoch.",
+      placeholder: "Splatnosť v dňoch",
+    },
     iban: {
       label: "IBAN",
       description: "Účet pre platby a vrátenie peňazí. Pri uložení ho overíme.",
@@ -280,6 +298,8 @@ export const translations: typeof enTranslations = {
     duplicateCode: "Číslo {{code}} už v tejto firme používa iný kontakt.",
     partnerCompany: "Tento kontakt patrí inej firme ako doklad.",
     partnerNotCustomer: "Tento kontakt nie je označený ako odberateľ.",
+    invalidTermsReference:
+      "Tento cenník alebo platobné podmienky v tejto firme neexistujú.",
   },
   create: {
     title: "Nový kontakt",

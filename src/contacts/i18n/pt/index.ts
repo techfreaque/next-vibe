@@ -162,6 +162,24 @@ export const translations: typeof enTranslations = {
         "Quantos dias você tem para pagar as contas deste fornecedor.",
       placeholder: "30",
     },
+    pricelistId: {
+      label: "Tabela de preços",
+      description:
+        "Preços do cliente para novas linhas de orçamentos, pedidos e faturas. Vazio = tabela padrão da empresa.",
+      placeholder: "Tabela padrão",
+    },
+    customerPaymentTermsId: {
+      label: "Condições de pagamento do cliente",
+      description:
+        "Parcelas e desconto por pagamento antecipado nas faturas deste cliente. Substituem o prazo em dias.",
+      placeholder: "Prazo em dias",
+    },
+    vendorPaymentTermsId: {
+      label: "Condições de pagamento do fornecedor",
+      description:
+        "Definem o vencimento das novas faturas deste fornecedor. Substituem o prazo em dias.",
+      placeholder: "Prazo em dias",
+    },
     iban: {
       label: "IBAN",
       description:
@@ -286,6 +304,8 @@ export const translations: typeof enTranslations = {
     partnerCompany:
       "Este contato é de outra empresa, não da empresa do documento.",
     partnerNotCustomer: "Este contato não está marcado como cliente.",
+    invalidTermsReference:
+      "A tabela de preços ou as condições de pagamento não existem nesta empresa.",
   },
   create: {
     title: "Novo contato",

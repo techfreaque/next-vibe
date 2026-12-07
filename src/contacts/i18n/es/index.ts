@@ -162,6 +162,24 @@ export const translations: typeof enTranslations = {
         "Días de los que dispone para pagar las facturas de este proveedor.",
       placeholder: "30",
     },
+    pricelistId: {
+      label: "Tarifa",
+      description:
+        "Precios del cliente para nuevas líneas de presupuestos, pedidos y facturas. Vacío = tarifa por defecto de la empresa.",
+      placeholder: "Tarifa por defecto",
+    },
+    customerPaymentTermsId: {
+      label: "Condiciones de pago del cliente",
+      description:
+        "Vencimientos y descuento por pronto pago en las facturas a este cliente. Sustituyen al plazo en días.",
+      placeholder: "Plazo en días",
+    },
+    vendorPaymentTermsId: {
+      label: "Condiciones de pago del proveedor",
+      description:
+        "Fijan el vencimiento de las nuevas facturas de este proveedor. Sustituyen al plazo en días.",
+      placeholder: "Plazo en días",
+    },
     iban: {
       label: "IBAN",
       description:
@@ -287,6 +305,8 @@ export const translations: typeof enTranslations = {
     partnerCompany:
       "Este contacto pertenece a una empresa distinta de la del documento.",
     partnerNotCustomer: "Este contacto no está dado de alta como cliente.",
+    invalidTermsReference:
+      "La tarifa o las condiciones de pago no existen en esta empresa.",
   },
   create: {
     title: "Nuevo contacto",

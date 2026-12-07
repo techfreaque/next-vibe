@@ -126,6 +126,11 @@ export const translations: typeof enTranslations = {
     description:
       "Pilih pelanggan dari kontak Anda. Nama, email, dan jangka waktu pembayaran diambil darinya.",
   },
+  paymentTermsId: {
+    label: "Syarat pembayaran",
+    description:
+      "Cicilan dan diskon bayar cepat. Kosongkan untuk memakai syarat pelanggan.",
+  },
   customerId: {
     label: "Pelanggan",
     description: "Cari pelanggan berdasarkan nama.",

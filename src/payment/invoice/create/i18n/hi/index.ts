@@ -120,6 +120,10 @@ export const translations: typeof enTranslations = {
     label: "ग्राहक",
     description: "अपने संपर्कों से ग्राहक चुनें। नाम, ईमेल और पेमेंट टर्म्स उसी से आते हैं।",
   },
+  paymentTermsId: {
+    label: "भुगतान शर्तें",
+    description: "किस्तें और जल्दी भुगतान पर छूट। खाली छोड़ें तो ग्राहक की शर्तें लागू होंगी।",
+  },
   customerId: {
     label: "ग्राहक",
     description: "नाम से ग्राहक खोजें।",
