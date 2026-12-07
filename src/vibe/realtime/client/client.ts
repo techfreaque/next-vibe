@@ -745,7 +745,18 @@ function reportDrop(
       reconnectHandshakeMs: lateOpen.handshakeMs,
     }),
   };
-  const isCleanUnloadClose = pendingDrop?.code === 1001 && pendingDrop.wasClean;
+  // Firefox aborts connecting sockets cleanly (code 1006, wasClean: true, no
+  // error event) during a reload/navigation shortly before `pagehide` fires
+  // (prod `iT-2azRJU5o_pPou`: 650-733 ms before `pagehide`, 0 failed retries).
+  const isCleanUnloadClose =
+    pendingDrop !== null &&
+    pendingDrop.wasClean &&
+    (pendingDrop.code === 1001 ||
+      (pendingDrop.code === WS_ABNORMAL_CLOSE_CODE &&
+        pendingDrop.connectedForMs === null &&
+        pendingDrop.socketErrorPhase === null &&
+        !pendingDrop.handshakeTimedOut &&
+        failedHandshakesDuringDrop === 0));
   const isPlannedRestartBeforeFailure =
     (pendingDrop?.plannedRestart === true ||
       pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&

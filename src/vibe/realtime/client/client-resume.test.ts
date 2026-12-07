@@ -146,7 +146,7 @@ it("resumes a reopened channel and requests a refetch when replay is dropped", a
   };
   try {
     expect(subscribeFrames(socket, channel).at(-1)?.since).toBe(15);
-    writeSubscriptionReplay(
+    await writeSubscriptionReplay(
       (frame) => {
         if (frame.startsWith('{"type":"batch"')) {
           return 0;

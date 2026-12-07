@@ -862,6 +862,51 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         subscriptionRetrySent: true,
       },
     });
+
+    // Firefox navigation/reload teardown (prod iT-2azRJU5o_pPou): a connecting
+    // socket closes cleanly (1006, wasClean: true, no error event) shortly
+    // before pagehide while Retry 1 is still in flight (0 failed retries).
+    // Count it as WS_CLOSED_ON_UNLOAD rather than a page-leave error.
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    fakeWindow.dispatchEvent(new Event("pageshow"));
+    const errorsBeforeFirefoxUnload = errors.length;
+    const firefoxConnecting = TestSocket.sockets.at(-1);
+    firefoxConnecting?.drop(1006, "", true);
+    jest.advanceTimersByTime(650);
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    expect(errors).toHaveLength(errorsBeforeFirefoxUnload);
+    expect(info.at(-1)).toMatchObject({
+      message: "[WS Client] Socket closed on page unload",
+      context: {
+        code: 1006,
+        wasClean: true,
+        connectedForMs: null,
+        socketErrorPhase: null,
+        failedHandshakesDuringDrop: 0,
+        dropReportTrigger: "pagehide",
+      },
+    });
+
+    // An unclean connecting-socket 1006 (or one that fired an error event)
+    // still reports a page-leave error on pagehide.
+    fakeWindow.dispatchEvent(new Event("pageshow"));
+    TestSocket.sockets.at(-1)?.open();
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    fakeWindow.dispatchEvent(new Event("pageshow"));
+    const uncleanConnecting = TestSocket.sockets.at(-1);
+    uncleanConnecting?.dispatchEvent(new Event("error"));
+    uncleanConnecting?.drop(1006, "", true);
+    jest.advanceTimersByTime(650);
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    expect(errors).toHaveLength(errorsBeforeFirefoxUnload + 1);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection was still down when the page left",
+      context: {
+        code: 1006,
+        socketErrorPhase: "handshake",
+        dropReportTrigger: "pagehide",
+      },
+    });
   } finally {
     for (const unsubscribe of replayUnsubscribers) {
       unsubscribe();
