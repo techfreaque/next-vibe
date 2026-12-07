@@ -41,6 +41,13 @@ export const translations: typeof enTranslations = {
     download: {
       label: "Télécharger le fichier",
     },
+    missingDownload: {
+      title: "Fichier introuvable",
+      description: "Aucun fichier à l'emplacement {{path}}.",
+      filesHeading: "Fichiers dans {{folder}} :",
+      noFiles: "Le dossier {{folder}} ne contient aucun fichier.",
+      openCortex: "Ouvrir Cortex",
+    },
     emptyFile: "Ce fichier est vide.",
     response: {
       path: { content: "Chemin" },

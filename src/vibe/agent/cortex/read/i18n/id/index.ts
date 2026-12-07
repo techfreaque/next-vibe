@@ -40,6 +40,13 @@ export const translations: typeof enTranslations = {
     download: {
       label: "Unduh file",
     },
+    missingDownload: {
+      title: "File tidak ditemukan",
+      description: "Tidak ada file di {{path}}.",
+      filesHeading: "File di {{folder}}:",
+      noFiles: "Folder {{folder}} belum berisi file.",
+      openCortex: "Buka Cortex",
+    },
     emptyFile: "File ini kosong.",
     response: {
       path: { content: "Jalur" },

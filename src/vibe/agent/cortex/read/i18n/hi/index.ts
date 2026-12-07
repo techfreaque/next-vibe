@@ -39,6 +39,13 @@ export const translations: typeof enTranslations = {
     download: {
       label: "फ़ाइल डाउनलोड करें",
     },
+    missingDownload: {
+      title: "फ़ाइल नहीं मिली",
+      description: "{{path}} पर कोई फ़ाइल नहीं है।",
+      filesHeading: "{{folder}} में ये फ़ाइलें हैं:",
+      noFiles: "{{folder}} में कोई फ़ाइल नहीं है।",
+      openCortex: "Cortex खोलें",
+    },
     emptyFile: "यह फ़ाइल खाली है।",
     response: {
       path: { content: "पाथ" },

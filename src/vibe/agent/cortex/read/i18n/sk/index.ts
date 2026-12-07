@@ -41,6 +41,13 @@ export const translations: typeof enTranslations = {
     download: {
       label: "Stiahnuť súbor",
     },
+    missingDownload: {
+      title: "Súbor sa nenašiel",
+      description: "Súbor {{path}} neexistuje.",
+      filesHeading: "Súbory v priečinku {{folder}}:",
+      noFiles: "Priečinok {{folder}} neobsahuje žiadne súbory.",
+      openCortex: "Otvoriť Cortex",
+    },
     emptyFile: "Tento súbor je prázdny.",
     response: {
       path: { content: "Cesta" },

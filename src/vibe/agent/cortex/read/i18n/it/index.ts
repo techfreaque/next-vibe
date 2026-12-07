@@ -41,6 +41,13 @@ export const translations: typeof enTranslations = {
     download: {
       label: "Scarica il file",
     },
+    missingDownload: {
+      title: "File non trovato",
+      description: "Nessun file in {{path}}.",
+      filesHeading: "File presenti in {{folder}}:",
+      noFiles: "La cartella {{folder}} non contiene file.",
+      openCortex: "Apri Cortex",
+    },
     emptyFile: "Questo file è vuoto.",
     response: {
       path: { content: "Sentiero" },

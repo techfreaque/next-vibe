@@ -4,6 +4,7 @@ import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   createFileResponse,
+  createStreamingResponse,
   ErrorResponseTypes,
   fail,
   fileResponseSecurityHeaders,
@@ -18,6 +19,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  * Cortex Read Repository
  * Reads files from both the document workspace and virtual mounts
  */
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -34,12 +36,18 @@ import {
   getRemovedTemplatePaths,
   isVirtualWritable,
   isWritablePath,
+  listChildren,
   normalizePath,
   normalizeToCanonicalPath,
+  parentPath,
 } from "../repository";
 import type { CortexReadResponseOutput } from "./definition";
 import type { CortexReadT } from "./i18n";
 import { type ReadLineRange, readLineRange } from "./line-range";
+import {
+  buildMissingDownloadPage,
+  isDirectDownloadNavigation,
+} from "./missing-download-page";
 
 export class CortexReadRepository {
   /**
@@ -51,6 +59,7 @@ export class CortexReadRepository {
     startLine,
     maxLines,
     locale,
+    request,
     ...params
   }: {
     userId: string;
@@ -58,6 +67,8 @@ export class CortexReadRepository {
     locale: CountryLanguage;
     path: string;
     download?: boolean;
+    /** The incoming HTTP request, when there is one (not for AI/MCP/CLI). */
+    request?: Request;
     logger: EndpointLogger;
     t: CortexReadT;
   } & ReadLineRange): Promise<HandlerResponse<CortexReadResponseOutput>> {
@@ -69,6 +80,23 @@ export class CortexReadRepository {
       maxLines: download ? undefined : maxLines,
     });
     if (!result.success) {
+      if (
+        download &&
+        request &&
+        result.errorType.errorKey === ErrorResponseTypes.NOT_FOUND.errorKey &&
+        isDirectDownloadNavigation(request)
+      ) {
+        const page = await CortexReadRepository.missingDownloadPage({
+          userId: params.userId,
+          path: params.path,
+          locale,
+          logger: params.logger,
+          t: params.t,
+        });
+        if (page) {
+          return page;
+        }
+      }
       return result;
     }
     const { responsePath, content } = result.data;
@@ -92,6 +120,43 @@ export class CortexReadRepository {
         responsePath,
       ),
     });
+  }
+
+  /**
+   * The owner opened a download link by hand (pasted, edited, bookmarked)
+   * for a workspace file that does not exist. The browser shows this answer
+   * as the page: name the missing path and list the folder's real files as
+   * download links instead of a raw JSON 404. Virtual mounts keep the JSON
+   * refusal (their paths are ours to keep stable).
+   */
+  private static async missingDownloadPage({
+    userId,
+    path: rawPath,
+    locale,
+    logger,
+    t,
+  }: {
+    userId: string;
+    path: string;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    t: CortexReadT;
+  }): Promise<HandlerResponse<CortexReadResponseOutput> | null> {
+    const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
+    if (!isWritablePath(path, locale)) {
+      return null;
+    }
+    const folder = parentPath(path);
+    const filePaths = (await listChildren(userId, folder))
+      .filter((node) => node.nodeType === CortexNodeType.FILE)
+      .map((node) => node.path);
+    logger.info(OperationalOutcome.CORTEX_MISSING_DOWNLOAD_NAVIGATED, {
+      endpoint: "cortex-read",
+      listedFiles: filePaths.length,
+    });
+    return createStreamingResponse(
+      buildMissingDownloadPage({ locale, path, folder, filePaths, t }),
+    );
   }
 
   static async readFile({

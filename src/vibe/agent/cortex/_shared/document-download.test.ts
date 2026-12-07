@@ -32,7 +32,7 @@ describe("Cortex document download", () => {
         "/documents/Übersicht 1.html",
       ),
     ).toBe(
-      "https://unbottled.ai/api/de-DE/vibe/agent/cortex/read?path=%2Fdocuments%2F%C3%9Cbersicht+1.html&download=true",
+      "https://unbottled.ai/api/de-DE/vibe/agent/cortex/read?download=true&path=%2Fdocuments%2F%C3%9Cbersicht+1.html",
     );
   });
 

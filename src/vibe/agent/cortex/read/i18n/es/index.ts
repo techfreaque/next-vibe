@@ -40,6 +40,13 @@ export const translations: typeof enTranslations = {
     download: {
       label: "Descargar el archivo",
     },
+    missingDownload: {
+      title: "Archivo no encontrado",
+      description: "No hay ningún archivo en {{path}}.",
+      filesHeading: "Archivos en {{folder}}:",
+      noFiles: "{{folder}} no tiene archivos.",
+      openCortex: "Abrir Cortex",
+    },
     emptyFile: "Este archivo está vacío.",
     response: {
       path: { content: "Camino" },

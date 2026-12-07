@@ -1,7 +1,7 @@
 /**
  * Cortex document downloads (pure, client-safe).
  *
- * `GET /api/<locale>/vibe/agent/cortex/read?path=<path>&download=true` answers
+ * `GET /api/<locale>/vibe/agent/cortex/read?download=true&path=<path>` answers
  * with the file itself (owner-only, like every Cortex read) instead of JSON:
  * the right Content-Type and `Content-Disposition: attachment` with the
  * file's own name. The read result carries this link as `downloadUrl`, so the
@@ -50,15 +50,19 @@ export function cortexDocumentFilename(path: string): string {
   return /\.[A-Za-z0-9]{1,10}$/.test(safe) ? safe : `${safe}.md`;
 }
 
-/** Stable download link for a Cortex file (relative to `origin`). */
+/**
+ * Stable download link for a Cortex file (relative to `origin`). The path is
+ * the LAST parameter: people copy a link and swap the file name at its end
+ * to fetch a sibling file, which must not cut off the download flag.
+ */
 export function cortexDownloadUrl(
   origin: string,
   locale: string,
   path: string,
 ): string {
   const params = new URLSearchParams({
-    path,
     [CORTEX_DOWNLOAD_PARAM]: "true",
+    path,
   });
   return `${origin.replace(/\/$/, "")}/api/${locale}/vibe/agent/cortex/read?${params.toString()}`;
 }

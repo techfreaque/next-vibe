@@ -38,6 +38,13 @@ export const translations = {
     download: {
       label: "Download the file",
     },
+    missingDownload: {
+      title: "File not found",
+      description: "There is no file at {{path}}.",
+      filesHeading: "These files are in {{folder}}:",
+      noFiles: "There are no files in {{folder}}.",
+      openCortex: "Open Cortex",
+    },
     emptyFile: "This file is empty.",
     response: {
       path: { content: "Path" },

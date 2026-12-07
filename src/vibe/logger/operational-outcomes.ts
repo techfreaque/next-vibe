@@ -39,6 +39,8 @@ export const OperationalOutcome = {
   DELETED_THREAD_ATTACHMENT_NAVIGATED:
     "Deleted thread attachment navigation returned not found",
   CORTEX_LOGIN_REDIRECT: "Cortex download redirected to sign in",
+  CORTEX_MISSING_DOWNLOAD_NAVIGATED:
+    "Cortex download opened by hand for a missing file listed its folder",
   EXTERNAL_FETCHER_ATTACHMENT_REFUSED:
     "External fetcher thread attachment read refused",
   CREDENTIALLESS_CREDITS_READ:
