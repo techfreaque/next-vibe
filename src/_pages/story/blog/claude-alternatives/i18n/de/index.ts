@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Claude gehört zu den besten Schreibern und Programmierern überhaupt. Es gehen ihm aber auch im ungünstigsten Moment die Nachrichten aus, und seine Nutzungsrichtlinie verbietet erotischen Chat in jedem Tarif.",
-    p2: "Es gibt also zwei Arten von Alternativen: andere Mainstream-Assistenten für den Moment, in dem Sie ans Limit stoßen, und unzensierte Modelle für das, was Claude ablehnt. Hier sind beide, geprüft am {{date}}. Wir bieten Claude ebenfalls an und sagen deshalb, wo es weiter vorne liegt.",
+    p2: "Es gibt also zwei Arten von Alternativen: andere Mainstream-Assistenten für den Moment, in dem du ans Limit stößt, und unzensierte Modelle für das, was Claude ablehnt. Hier sind beide, geprüft am {{date}}. Wir bieten Claude ebenfalls an und sagen deshalb, wo es weiter vorne liegt.",
   },
   subject: {
     title: "Claude heute",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     filter:
       "Filter: Die Nutzungsrichtlinie verbietet sexuell explizite Inhalte und erotischen Chat sowie Inhalte, die drastische Gewalt verherrlichen. Eine Stufe für Erwachsene gibt es nicht.",
     privacy:
-      "Datenschutz: Sie entscheiden, ob Chats das Modell trainieren. Mit Training werden anonymisierte Chats bis zu fünf Jahre gespeichert, ohne 30 Tage.",
+      "Datenschutz: Du entscheidest, ob deine Chats das Modell trainieren. Mit Training werden anonymisierte Chats bis zu fünf Jahre gespeichert, ohne 30 Tage.",
     extra:
       "Medien: keine Bild- oder Videoerzeugung. Claude zeichnet Diagramme und Schaubilder per Code und hat einen Sprachmodus.",
   },
@@ -48,13 +48,13 @@ export const translations: typeof enTranslations = {
       "Preis. Mehr Nutzung heißt Max für $100 oder Ultra für $200 im Monat.",
   },
   criteria: {
-    title: "Was Sie vor dem Wechsel vergleichen sollten",
+    title: "Was du vor dem Wechsel vergleichen solltest",
     intro: "Fünf Fragen entscheiden.",
-    one: "Qualität: Schreiben, Programmieren und logisches Denken an Ihren eigenen Aufgaben, nicht an Benchmarks.",
+    one: "Qualität: Schreiben, Programmieren und logisches Denken an deinen eigenen Aufgaben, nicht an Benchmarks.",
     two: "Limits: Nachrichtendeckel, Rücksetzfenster oder Bezahlung nach Verbrauch ohne Deckel.",
     three:
-      "Filter: Was das Modell ablehnt, und ob Sie ein anderes wählen können.",
-    four: "Datenschutz: Trainingseinstellungen, Speicherdauer und was auf Ihrem Gerät bleibt.",
+      "Filter: Was das Modell ablehnt, und ob du ein anderes wählen kannst.",
+    four: "Datenschutz: Trainingseinstellungen, Speicherdauer und was auf deinem Gerät bleibt.",
     five: "Extras: Bilder, Video, Websuche, eine API und was jedes davon kostet.",
   },
   table: {
@@ -63,12 +63,12 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: Claude plus Modelle ohne seine Regeln",
     intro:
-      "{{modelCount}} Modelle in einem Chat, Claude inklusive. Sie wechseln das Modell pro Nachricht und behalten den Thread.",
+      "{{modelCount}} Modelle in einem Chat, Claude inklusive. Du wechselst das Modell pro Nachricht und behältst den Thread.",
     models:
       "Modelle: {{uncensored}} unzensierte neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
-    fit: "Kein 5-Stunden-Fenster: Sie zahlen pro Nachricht aus einem Guthaben und machen weiter, solange Credits da sind. Bilder, Video und Musik laufen über dasselbe Guthaben.",
+    fit: "Kein 5-Stunden-Fenster: Du zahlst pro Nachricht aus einem Guthaben und machst weiter, solange Credits da sind. Bilder, Video und Musik laufen über dasselbe Guthaben.",
     privacy:
-      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher Ihres Browsers, kein Konto nötig.",
+      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig.",
     price:
       "Preis: {{guestCredits}} Gratis-Credits im Monat ohne Konto, {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter. Abos: {{planList}}.",
     api: "API: OpenAI- und Anthropic-kompatible Endpunkte, Claude inklusive. Jeder Kauf schaltet sie frei.",
@@ -94,9 +94,9 @@ export const translations: typeof enTranslations = {
   stay: {
     title: "Wann Claude trotzdem die richtige Wahl ist",
     intro: "Für viel Arbeit ist es das.",
-    one: "Sie programmieren den ganzen Tag in Claude Code, und der Tarif deckt das ab.",
-    two: "Sie arbeiten in Projects und wollen Anthropics eigene Apps auf jedem Gerät.",
-    three: "Ihre Texte berühren nie Inhalte, die die Richtlinie verbietet.",
+    one: "Du programmierst den ganzen Tag in Claude Code, und der Tarif deckt das ab.",
+    two: "Du arbeitest in Projects und willst Anthropics eigene Apps auf jedem Gerät.",
+    three: "Deine Texte berühren nie Inhalte, die die Richtlinie verbietet.",
   },
   faq: {
     title: "FAQ",
@@ -114,11 +114,11 @@ export const translations: typeof enTranslations = {
     },
     privacy: {
       q: "Welche Claude-Alternative ist am privatesten?",
-      a: "Ein lokales Modell in LM Studio oder Ollama schickt Ihren Prompt nirgendwohin. Bei gehosteten Diensten achten Sie auf ein Training-Opt-out und kurze Speicherdauer. Inkognito auf {{appName}} hält den Chatverlauf in Ihrem Browser.",
+      a: "Ein lokales Modell in LM Studio oder Ollama schickt deinen Prompt nirgendwohin. Bei gehosteten Diensten achte auf ein Training-Opt-out und kurze Speicherdauer. Inkognito auf {{appName}} hält den Chatverlauf in deinem Browser.",
     },
     move: {
       q: "Kann ich Claude nach dem Wechsel weiter nutzen?",
-      a: "Ja. {{appName}}, OpenRouter, NanoGPT und Poe bieten alle Claude-Modelle an. Nutzen Sie Claude für das, was es am besten kann, und wechseln Sie für den Rest das Modell.",
+      a: "Ja. {{appName}}, OpenRouter, NanoGPT und Poe bieten alle Claude-Modelle an. Nutz Claude für das, was es am besten kann, und wechsle für den Rest das Modell.",
     },
   },
   cta: {

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Chub hat die größte offene Bibliothek an Figurenkarten im Netz. Seit Sommer 2026 hat es auch eine Bezahlschranke nur für Krypto, ein kleines tägliches Gratiskontingent und keine offizielle iPhone-App.",
-    p2: "Also: Wohin mit Ihren Figuren? Jede Option unten haben wir am {{date}} an ihren eigenen Seiten geprüft. Wir sind eine davon und sagen auch, wo Chub weiter vorne liegt.",
+    p2: "Also: Wohin mit deinen Figuren? Jede Option unten haben wir am {{date}} an ihren eigenen Seiten geprüft. Wir sind eine davon und sagen auch, wo Chub weiter vorne liegt.",
   },
   subject: {
     title: "Chub AI heute",
@@ -31,9 +31,9 @@ export const translations: typeof enTranslations = {
     filter:
       "Filter: Chub nennt sich unzensiert und schränkt Figuren nicht ein. Karten sind als SFW oder NSFW markiert, die NSFW-Suche ist in manchen Regionen gesperrt.",
     privacy:
-      "Datenschutz: Laut Chub wurden die Mars-Modelle nicht mit Chub-Chats trainiert. Mit eigenem Backend gilt für alles, was Sie senden, die Richtlinie dieses Anbieters.",
+      "Datenschutz: Laut Chub wurden die Mars-Modelle nicht mit Chub-Chats trainiert. Mit eigenem Backend gilt für alles, was du schickst, die Richtlinie dieses Anbieters.",
     extra:
-      "Gratisweg: ein paar Testnachrichten und ein kleines Tageskontingent auf einem Basismodell, oder Sie binden einen eigenen API-Schlüssel oder ein lokales Modell an.",
+      "Gratisweg: ein paar Testnachrichten und ein kleines Tageskontingent auf einem Basismodell, oder du bindest einen eigenen API-Schlüssel oder ein lokales Modell an.",
   },
   why: {
     title: "Warum Nutzer sich umsehen",
@@ -43,17 +43,17 @@ export const translations: typeof enTranslations = {
     mobile:
       "Keine offizielle App. Chubs iOS-Eintrag ist verschwunden, Nachahmer-Apps nutzen jetzt seinen Namen.",
     setup:
-      "Hürden beim Einrichten. Eine gute Sitzung setzt immer noch voraus, dass Sie sich mit Presets, Modellen und Kontexteinstellungen auskennen.",
+      "Hürden beim Einrichten. Eine gute Sitzung setzt immer noch voraus, dass du dich mit Presets, Modellen und Kontexteinstellungen auskennst.",
   },
   criteria: {
-    title: "Was Sie vor dem Umzug prüfen sollten",
-    intro: "Fünf Fragen entscheiden, wo Ihre Figuren landen.",
-    one: "Karten: Lassen sich Chubs PNG- oder JSON-Karten importieren, oder bauen Sie alles neu?",
+    title: "Was du vor dem Umzug prüfen solltest",
+    intro: "Fünf Fragen entscheiden, wo deine Figuren landen.",
+    one: "Karten: Lassen sich Chubs PNG- oder JSON-Karten importieren, oder baust du alles neu?",
     two: "Gedächtnis: Lorebooks, angeheftete Fakten oder Zusammenfassungen, die eine lange Geschichte zusammenhalten.",
     three:
       "Filter: Welche Inhalte für Erwachsene jede Stufe erlaubt, und ob es eine Altersprüfung gibt.",
-    four: "Preis: Gratiskontingent, Pauschaltarif oder Bezahlung pro Nachricht, und wie Sie bezahlen können.",
-    five: "Geräte: Browser, Handy-App oder eine lokale Installation, die Sie selbst pflegen.",
+    four: "Preis: Gratiskontingent, Pauschaltarif oder Bezahlung pro Nachricht, und wie du bezahlen kannst.",
+    five: "Geräte: Browser, Handy-App oder eine lokale Installation, die du selbst pflegst.",
   },
   table: {
     title: "Alle im direkten Vergleich",
@@ -61,16 +61,16 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: Figuren auf jedem Modell",
     intro:
-      "{{modelCount}} Modelle in einem Chat. Ihre Figur bleibt, das Modell dahinter kann pro Nachricht wechseln.",
+      "{{modelCount}} Modelle in einem Chat. Deine Figur bleibt, das Modell dahinter kann pro Nachricht wechseln.",
     models:
       "Modelle: {{uncensored}} unzensierte neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
-    fit: "Figuren: Starten Sie den Rollenspiel-Skill oder bauen Sie Ihre eigene Figur als Skill, dann teilen Sie sie oder behalten sie privat. Das Gedächtnis trägt Fakten über Chats hinweg.",
+    fit: "Figuren: Starte den Rollenspiel-Skill oder bau deine eigene Figur als Skill, dann teil sie oder behalte sie für dich. Das Gedächtnis trägt Fakten über Chats hinweg.",
     privacy:
-      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher Ihres Browsers, kein Konto nötig.",
+      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig.",
     price:
       "Preis: {{guestCredits}} Gratis-Credits im Monat ohne Konto, {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter. Abos: {{planList}}, bezahlt per Karte oder Krypto. Credit-Pakete stocken ein aktives Abo auf.",
     api: "API: dieselben Modelle über OpenAI- und Anthropic-kompatible Endpunkte. Jeder Kauf schaltet sie frei.",
-    weak: "Wo Chub gewinnt: Die Kartenbibliothek ist weit größer, und es gibt Lorebooks mit Stichwort-Triggern. Unser Kartenimport übernimmt die Figur, aber nicht ihr Lorebook. Wichtiges Hintergrundwissen tragen Sie selbst in die Beschreibung ein.",
+    weak: "Wo Chub gewinnt: Die Kartenbibliothek ist weit größer, und es gibt Lorebooks mit Stichwort-Triggern. Unser Kartenimport übernimmt die Figur, aber nicht ihr Lorebook. Wichtiges Hintergrundwissen trägst du selbst in die Beschreibung ein.",
     ownLink: "{{ownModel}} ansehen",
     skillLink: "Rollenspiel-Skill starten",
   },
@@ -92,20 +92,20 @@ export const translations: typeof enTranslations = {
   stay: {
     title: "Wann Chub trotzdem die richtige Wahl ist",
     intro: "Manchmal ist das Original das bessere Angebot.",
-    one: "Sie wollen die größte öffentliche Bibliothek an Community-Karten und Lorebooks an einem Ort.",
-    two: "Sie betreiben schon ein eigenes Backend. Dafür taugt Chub als kostenloses Frontend.",
+    one: "Du willst die größte öffentliche Bibliothek an Community-Karten und Lorebooks an einem Ort.",
+    two: "Du betreibst schon ein eigenes Backend. Dafür taugt Chub als kostenloses Frontend.",
     three:
-      "Sie zahlen ohnehin in Krypto und wollen unbegrenzte Nachrichten in einem Pauschaltarif.",
+      "Du zahlst ohnehin in Krypto und willst unbegrenzte Nachrichten in einem Pauschaltarif.",
   },
   faq: {
     title: "FAQ",
     best: {
       q: "Was ist die beste Alternative zu Chub AI?",
-      a: "Kommt darauf an, was Ihnen fehlt. Eine große Figurenbibliothek im Browser: Janitor AI oder Character Tavern. Volle Kontrolle mit eigenen Karten und Lorebooks: SillyTavern oder RisuAI. Ein Begleiter, der sich an Sie erinnert: Kindroid oder Nomi. Figuren auf unzensierten, offenen und Mainstream-Modellen mit einem Guthaben: {{appName}}.",
+      a: "Kommt darauf an, was dir fehlt. Eine große Figurenbibliothek im Browser: Janitor AI oder Character Tavern. Volle Kontrolle mit eigenen Karten und Lorebooks: SillyTavern oder RisuAI. Ein Begleiter, der sich an dich erinnert: Kindroid oder Nomi. Figuren auf unzensierten, offenen und Mainstream-Modellen mit einem Guthaben: {{appName}}.",
     },
     free: {
       q: "Gibt es eine kostenlose Alternative zu Chub AI?",
-      a: "Ja. Perchance und Character Tavern sind im Browser gratis. SillyTavern, RisuAI und KoboldCpp sind freie Software: Sie zahlen nur das Modell oder betreiben es lokal. {{appName}} gibt {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter.",
+      a: "Ja. Perchance und Character Tavern sind im Browser gratis. SillyTavern, RisuAI und KoboldCpp sind freie Software: Du zahlst nur das Modell oder betreibst es lokal. {{appName}} gibt {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter.",
     },
     filter: {
       q: "Welche Chub-Alternativen erlauben NSFW-Rollenspiel?",
@@ -113,15 +113,15 @@ export const translations: typeof enTranslations = {
     },
     privacy: {
       q: "Welche Alternative hält mein Rollenspiel privat?",
-      a: "Ein lokales Setup: SillyTavern oder KoboldCpp mit einem Modell auf dem eigenen PC schickt kein Wort nach außen. Gehostet bleiben Inkognito-Chats auf {{appName}} im lokalen Speicher Ihres Browsers. Jedes gehostete Modell sieht trotzdem die Nachrichten, die es beantwortet.",
+      a: "Ein lokales Setup: SillyTavern oder KoboldCpp mit einem Modell auf dem eigenen PC schickt kein Wort nach außen. Gehostet bleiben Inkognito-Chats auf {{appName}} im lokalen Speicher deines Browsers. Jedes gehostete Modell sieht trotzdem die Nachrichten, die es beantwortet.",
     },
     move: {
       q: "Kann ich meine Chub-Figuren mitnehmen?",
-      a: "Ja, sobald Sie die Kartendatei haben (.png oder .json). Einen Karten-Download beschreibt Chub in seiner Doku nicht, schauen Sie also auf der Seite der Figur nach. SillyTavern, RisuAI und Agnaistic importieren die Karte unverändert. Auf {{appName}} melden Sie sich an, legen einen Skill an und wählen „Karte importieren“. Karten im Format V1, V2 und V3 bringen Name, Beschreibung, Persönlichkeit, Szenario, erste Nachricht, Beispieldialoge und Tags mit, bei PNG-Karten wird das Bild zum Avatar. Lorebooks, alternative Begrüßungen und Skripte bleiben draußen. Jede Figur lässt sich als V2-Karte wieder exportieren.",
+      a: "Ja, sobald du die Kartendatei hast (.png oder .json). Einen Karten-Download beschreibt Chub in seiner Doku nicht, schau also auf der Seite der Figur nach. SillyTavern, RisuAI und Agnaistic importieren die Karte unverändert. Auf {{appName}} meldest du dich an, legst einen Skill an und wählst „Karte importieren“. Karten im Format V1, V2 und V3 bringen Name, Beschreibung, Persönlichkeit, Szenario, erste Nachricht, Beispieldialoge und Tags mit, bei PNG-Karten wird das Bild zum Avatar. Lorebooks, alternative Begrüßungen und Skripte bleiben draußen. Jede Figur lässt sich als V2-Karte wieder exportieren.",
     },
   },
   cta: {
-    title: "Ihre Figuren. Jedes Modell.",
+    title: "Deine Figuren. Jedes Modell.",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Rollenspiel starten und das Modell wechseln, wenn die Geschichte es verlangt.",
     start: "Rollenspiel starten",

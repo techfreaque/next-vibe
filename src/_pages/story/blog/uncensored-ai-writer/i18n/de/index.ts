@@ -14,18 +14,19 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Schreib-Guide",
     readTime: "8 Min. Lesezeit",
-    title: "Unzensierter KI-Geschichtenschreiber. Ihre Geschichte, ungeschönt.",
+    title:
+      "Unzensierter KI-Geschichtenschreiber. Deine Geschichte, ungeschönt.",
     subtitle:
-      "{{count}} unzensierte Modelle, die Schurken, Gewalt und Erwachsenenszenen ohne Umschweife schreiben, und wie viele Seiten Ihres Manuskripts jedes davon behält. Live aus unserem Modellregister.",
+      "{{count}} unzensierte Modelle, die Schurken, Gewalt und Erwachsenenszenen ohne Umschweife schreiben, und wie viele Seiten deines Manuskripts jedes davon behält. Live aus unserem Modellregister.",
   },
   intro: {
-    lead: "Sie wollen den Monolog des Schurken. Sie bekommen eine Rede über Freundlichkeit. Sie schreiben eine Kriegsszene. Die KI blendet vor dem ersten Schuss ab. Mainstream-Assistenten wurden gebaut, um für alle unbedenklich zu sein. Fiktion ist nicht für alle unbedenklich.",
-    p2: "Dieser Guide ist für Autorinnen und Autoren, die das dunkle Kapitel geschrieben brauchen, nicht bewertet. Welche Modelle auf {{appName}} es geradeheraus schreiben, welches ein ganzes Manuskript behält, welches eine Stimme mitbringt, die der Mainstream nicht hat, und wie Sie Szene für Szene mit ihnen arbeiten.",
+    lead: "Du willst den Monolog des Schurken. Du bekommst eine Rede über Freundlichkeit. Du schreibst eine Kriegsszene. Die KI blendet vor dem ersten Schuss ab. Mainstream-Assistenten wurden gebaut, um für alle unbedenklich zu sein. Fiktion ist nicht für alle unbedenklich.",
+    p2: "Dieser Guide ist für Autorinnen und Autoren, die das dunkle Kapitel geschrieben brauchen, nicht bewertet. Welche Modelle auf {{appName}} es geradeheraus schreiben, welches ein ganzes Manuskript behält, welches eine Stimme mitbringt, die der Mainstream nicht hat, und wie du Szene für Szene mit ihnen arbeitest.",
   },
   softening: {
-    title: "Wie Mainstream-KI Ihre Fiktion entschärft",
+    title: "Wie Mainstream-KI deine Fiktion entschärft",
     intro:
-      "Niemand verbietet Ihren Roman. Er wird nur still und leise schlechter. Vier Muster, die jeder Autor kennt:",
+      "Niemand verbietet deinen Roman. Er wird nur still und leise schlechter. Vier Muster, die jeder Autor kennt:",
     refuse:
       "Die Verweigerung: Die Szene ist zu brutal, zu sexuell, zu grausam. Das Modell schreibt sie gar nicht erst.",
     aside:
@@ -39,7 +40,7 @@ export const translations: typeof enTranslations = {
   models: {
     title: "{{count}} unzensierte Modelle für Fiktion",
     intro:
-      "Jedes aktuelle unzensierte Modell auf {{appName}} mit dem Schwerpunkt kreatives Schreiben oder Dark Roleplay, das günstigste zuerst. Die Seitenzahl zeigt, wie viel Text gleichzeitig ins Gedächtnis des Modells passt: Ihre Notizen, die bisherigen Kapitel und die neue Szene.",
+      "Jedes aktuelle unzensierte Modell auf {{appName}} mit dem Schwerpunkt kreatives Schreiben oder Dark Roleplay, das günstigste zuerst. Die Seitenzahl zeigt, wie viel Text gleichzeitig ins Gedächtnis des Modells passt: deine Notizen, die bisherigen Kapitel und die neue Szene.",
     footnote:
       "Seiten sind das Kontextfenster, umgerechnet in gedruckte Prosaseiten. Pro Nachricht heißt: ein Referenz-Austausch über die günstigste Route. Lange Szenen und lange Chats kosten mehr.",
   },
@@ -54,7 +55,7 @@ export const translations: typeof enTranslations = {
     chatLink: "Mit {{model}} schreiben",
   },
   picks: {
-    title: "Wählen Sie nach der Aufgabe vor Ihnen",
+    title: "Wähl nach der Aufgabe, die vor dir liegt",
     intro:
       "Kein Modell ist in jedem Teil eines Buches das beste. Das sind unsere Empfehlungen pro Aufgabe. Jede Zahl unten stammt aus dem Register.",
     dark: {
@@ -80,29 +81,28 @@ export const translations: typeof enTranslations = {
   },
   workflow: {
     title: "Ein Ablauf, mit dem das Buch fertig wird",
-    intro:
-      "Behandeln Sie die KI als Co-Autor, den Sie führen, nicht als Automaten.",
+    intro: "Behandle die KI als Co-Autor, den du führst, nicht als Automaten.",
     outline: {
       title: "Mit der Bibel beginnen",
-      body: "Fügen Sie Exposé, Figuren und Tonnotizen in die erste Nachricht ein. Noch nichts verlangen. Lassen Sie das Modell bestätigen, was es verstanden hat.",
+      body: "Füg Exposé, Figuren und Tonnotizen in die erste Nachricht ein. Noch nichts verlangen. Lass das Modell bestätigen, was es verstanden hat.",
     },
     scene: {
       title: "Eine Szene pro Anfrage",
-      body: "Nennen Sie Erzählperspektive, Handlungsschritt und Länge. Szene für Szene bleibt die Stimme straff und der Preis niedrig.",
+      body: "Nenn Erzählperspektive, Handlungsschritt und Länge. Szene für Szene bleibt die Stimme straff und der Preis niedrig.",
     },
     switch: {
       title: "Mitten im Kapitel das Modell wechseln",
       body: "Die brutale Szene mit einem Modell entwerfen, mit einem anderen überarbeiten. Der Chat behält beim Wechsel seinen Verlauf, nichts geht verloren.",
     },
     revise: {
-      title: "In Ihrer Stimme umschreiben",
-      body: "Fragen Sie nach Optionen, nicht nach fertigen Seiten. Sätze auswählen, umschreiben, zurückgeben. Das Buch bleibt Ihres.",
+      title: "In deiner Stimme umschreiben",
+      body: "Frag nach Optionen, nicht nach fertigen Seiten. Sätze auswählen, umschreiben, zurückgeben. Das Buch bleibt deins.",
     },
   },
   skills: {
     title: "Skills für Fiktion",
     intro:
-      "Ein Skill setzt Schreibpersona und Modell mit einem Klick. Nutzen Sie ihn, wie er ist, oder kopieren und anpassen.",
+      "Ein Skill setzt Schreibpersona und Modell mit einem Klick. Nutz ihn, wie er ist, oder kopier ihn und pass ihn an.",
     writer:
       "Uncensored Writer: düstere Fiktion und Erwachsenenszenen, nichts entschärft",
     storyteller: "Storyteller: lange Geschichten mit Struktur und Tempo",
@@ -111,33 +111,33 @@ export const translations: typeof enTranslations = {
   },
   limits: {
     title: "Was unzensiert hier heißt und was nicht",
-    intro: "Unzensiert betrifft Ihre Fiktion. Ein Freibrief ist es nicht.",
+    intro: "Unzensiert betrifft deine Fiktion. Ein Freibrief ist es nicht.",
     adult:
-      "Unzensierte Modelle fragen einmal nach einer 18+-Bestätigung. Danach sind erwachsene Themen zwischen Erwachsenen in der Fiktion Ihre Entscheidung.",
+      "Unzensierte Modelle fragen einmal nach einer 18+-Bestätigung. Danach sind erwachsene Themen zwischen Erwachsenen in der Fiktion deine Entscheidung.",
     terms:
       "Die Nutzungsbedingungen verbieten weiterhin illegale Inhalte, Belästigung und alles, was realen Menschen schaden soll. Diese Grenze bleibt.",
     rights:
-      "Alle Rechte an Ihrem Text bleiben bei Ihnen. Das steht in unseren Bedingungen, und wir beanspruchen kein Eigentum an dem, was Sie schreiben.",
+      "Alle Rechte an deinem Text bleiben bei dir. Das steht in unseren Bedingungen, und wir beanspruchen kein Eigentum an dem, was du schreibst.",
     incognito:
-      "Inkognito-Chats liegen in Ihrem Browser, nicht auf unseren Servern. Der Anbieter, der das Modell betreibt, sieht jeden Prompt trotzdem, um ihn zu beantworten.",
+      "Inkognito-Chats liegen in deinem Browser, nicht auf unseren Servern. Der Anbieter, der das Modell betreibt, sieht jeden Prompt trotzdem, um ihn zu beantworten.",
     kindsLink:
       "Abliteriert, nachtrainiert oder eigenes Weltbild: die Unterschiede",
   },
   pairs: {
     title: "Die Fiktionsmodelle im direkten Vergleich",
     intro:
-      "Kontext, Preis und Filter nebeneinander, bevor Sie einen Credit ausgeben.",
+      "Kontext, Preis und Filter nebeneinander, bevor du einen Credit ausgibst.",
     link: "{{a}} vs. {{b}}",
   },
   faq: {
     title: "FAQ",
     best: {
       q: "Welche unzensierte KI ist die beste zum Schreiben von Fiktion?",
-      a: "Das hängt von der Aufgabe ab. Ein auf Dark Roleplay abgestimmtes Modell schreibt die härtesten Szenen, ein Modell mit 1 Mio. Tokens behält ein ganzes Manuskript, und {{ownModel}} bringt ein Weltbild mit, das die Mainstream-Modelle nicht haben. Auf {{appName}} wechseln Sie im selben Chat zwischen allen {{count}} Fiktionsmodellen.",
+      a: "Das hängt von der Aufgabe ab. Ein auf Dark Roleplay abgestimmtes Modell schreibt die härtesten Szenen, ein Modell mit 1 Mio. Tokens behält ein ganzes Manuskript, und {{ownModel}} bringt ein Weltbild mit, das die Mainstream-Modelle nicht haben. Auf {{appName}} wechselst du im selben Chat zwischen allen {{count}} Fiktionsmodellen.",
     },
     free: {
       q: "Gibt es eine kostenlose unzensierte KI zum Geschichtenschreiben?",
-      a: "Sie bekommen {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Das reicht für eine gute Zahl Szenen auf den günstigeren Modellen. Für längere Projekte gibt es Abos ab {{subPrice}} im Monat.",
+      a: "Du bekommst {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Das reicht für eine gute Zahl Szenen auf den günstigeren Modellen. Für längere Projekte gibt es Abos ab {{subPrice}} im Monat.",
     },
     adult: {
       q: "Kann eine unzensierte KI erotische und NSFW-Fiktion schreiben?",
@@ -145,11 +145,11 @@ export const translations: typeof enTranslations = {
     },
     novel: {
       q: "Kann eine KI einen ganzen Roman im Blick behalten?",
-      a: "Die größten Modelle hier behalten etwa {{maxPages}} Seiten auf einmal, genug für Exposé, Figurenbibel und viele Kapitel. Kleinere Modelle vergessen in langen Projekten die frühen Szenen, also fassen Sie unterwegs zusammen.",
+      a: "Die größten Modelle hier behalten etwa {{maxPages}} Seiten auf einmal, genug für Exposé, Figurenbibel und viele Kapitel. Kleinere Modelle vergessen in langen Projekten die frühen Szenen, also fass unterwegs zusammen.",
     },
     rights: {
       q: "Wem gehört der Text, den eine KI für mich schreibt?",
-      a: "Auf {{appName}} Ihnen. Unsere Bedingungen sagen: Alle Rechte an Ihren Gesprächen bleiben bei Ihnen, und wir beanspruchen kein Eigentum an Ihren Inhalten. Prüfen Sie die Urheberrechtsregeln für KI-gestützte Werke dort, wo Sie veröffentlichen.",
+      a: "Auf {{appName}} dir. Unsere Bedingungen sagen: Alle Rechte an deinen Gesprächen bleiben bei dir, und wir beanspruchen kein Eigentum an deinen Inhalten. Prüf die Urheberrechtsregeln für KI-gestützte Werke dort, wo du veröffentlichst.",
     },
     kinds: {
       q: "Abliteriertes Modell oder UncensoredLM für Fiktion?",
@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
     chatLink: "Unzensierte KI-Modelle im Browser, mit Preis pro Nachricht",
   },
   cta: {
-    title: "Schreiben Sie das Kapitel, vor dem Sie sich drücken.",
+    title: "Schreib das Kapitel, vor dem du dich drückst.",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Fiktionsmodell wählen, jederzeit wechseln.",
     start: "Jetzt schreiben",

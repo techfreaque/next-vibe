@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chub AI vs. Character.AI: Wer gibt Ihre Charaktere frei?",
+    title: "Chub AI vs. Character.AI: Wer gibt deine Charaktere frei?",
     description:
       "Chub nutzt offene Tavern-Kartenfelder und erlaubt NSFW. Character.AI verbietet Pornografie, Kartenexport fehlt. Formate, Veröffentlichung, Datenschutz, Umzug.",
     category: "Vergleich",
@@ -15,19 +15,19 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "8 Min. Lesezeit",
-    title: "Chub AI vs. Character.AI: Wo Ihre Charaktere nicht festsitzen",
+    title: "Chub AI vs. Character.AI: Wo deine Charaktere nicht festsitzen",
     subtitle:
       "Kartenformate, Veröffentlichung, Regeln für Erwachseneninhalte und Datenschutz, aus Dokumentation und Hilfecenter beider Plattformen am {{date}}.",
   },
   intro: {
-    lead: "In einen Charakter stecken Sie schnell Monate. Die eigentliche Frage ist nicht, welche Seite heute besser chattet. Sondern ob der Charakter mitkommt, wenn sich Regeln oder Preise ändern.",
+    lead: "In einen Charakter steckst du schnell Monate. Die eigentliche Frage ist nicht, welche Seite heute besser chattet. Sondern ob der Charakter mitkommt, wenn sich Regeln oder Preise ändern.",
     p2: "Chub AI baut Charaktere aus denselben Feldern wie das offene Tavern-Kartenformat, das SillyTavern und RisuAI lesen. Character.AI nutzt ein eigenes Format und behält es auf der Plattform. Dieser Leitfaden vergleicht beide bei Mitnahme, Veröffentlichung, Erwachseneninhalten und Datenschutz, mit einem durchgespielten Umzug eines Charakters.",
   },
   answer: {
     title: "Die Kurzfassung",
-    a: "Chub AI, wenn Sie Rollenspiel für Erwachsene wollen und Charaktere auf offenen Kartenfeldern. Die hauseigenen Mars-Modelle kosten {{mars}} im Monat, alternativ binden Sie Ihren eigenen API-Schlüssel an.",
-    b: "Character.AI, wenn Sie eine große Mainstream-App mit Stimmen und ohne Einrichtung wollen und die Regeln akzeptieren: keine pornografischen Inhalte und eine Altersprüfung für alle.",
-    c: "Wenn Mitnahme zählt: Halten Sie von jedem Charakter eine eigene Kopie als Datei, egal auf welcher Seite.",
+    a: "Chub AI, wenn du Rollenspiel für Erwachsene willst und Charaktere auf offenen Kartenfeldern. Die hauseigenen Mars-Modelle kosten {{mars}} im Monat, alternativ bindest du deinen eigenen API-Schlüssel an.",
+    b: "Character.AI, wenn du eine große Mainstream-App mit Stimmen und ohne Einrichtung willst und die Regeln akzeptierst: keine pornografischen Inhalte und eine Altersprüfung für alle.",
+    c: "Wenn Mitnahme zählt: Sichere jeden Charakter zusätzlich als eigene Datei, egal auf welcher Seite.",
   },
   table: {
     title: "Direkt nebeneinander",
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       },
       models: {
         label: "Modelle",
-        a: "Die Mars-Modelle von Chub, oder Ihr Schlüssel für OpenAI, Anthropic, OpenRouter, Google oder NovelAI, oder ein lokales Kobold- bzw. Ooba-Backend.",
+        a: "Die Mars-Modelle von Chub, oder dein Schlüssel für OpenAI, Anthropic, OpenRouter, Google oder NovelAI, oder ein lokales Kobold- bzw. Ooba-Backend.",
         b: "Eigene Chat-Stile von Character.AI, etwa PipSqueak 2 in jedem Tarif sowie DeepSqueak und LongSqueak in den Bezahltarifen.",
       },
       price: {
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       format: {
         label: "Charakterformat",
         a: "Tavern-Kartenfelder: Beschreibung, Szenario, Beispieldialoge, Systemprompt, Character Book. V2-Felder brauchen den Schalter Use V2 Spec.",
-        b: "Eigenes Format. Das Feld Definition fasst bis zu {{definitionChars}} Zeichen, ob andere es sehen, entscheiden Sie.",
+        b: "Eigenes Format. Das Feld Definition fasst bis zu {{definitionChars}} Zeichen. Ob andere es sehen, entscheidest du.",
       },
       publish: {
         label: "Veröffentlichen",
@@ -85,18 +85,18 @@ export const translations: typeof enTranslations = {
     },
   },
   cost: {
-    title: "So ziehen Sie einen Charakter um",
+    title: "So ziehst du einen Charakter um",
     intro:
       "Dieselben drei Schritte gelten für beide Plattformen. Nur der erste unterscheidet sich.",
     a: "Rohtext holen. Bei Chub den Charakter-Editor öffnen und die Definitionsfelder kopieren, oder den Chat als JSONL für SillyTavern exportieren. Bei Character.AI die eigene Definition kopieren oder den Datenexport beantragen und {{exportWeeks}} Wochen warten.",
     b: "In eine Karte packen. Eine Character-Card-Datei V2 oder V3 (JSON oder PNG mit eingebetteten Daten) lesen SillyTavern, RisuAI und Chub. Name, Beschreibung, Persönlichkeit, Szenario, erste Nachricht und Beispieldialog übertragen sich eins zu eins.",
     c: "Die Datei behalten. Eine Karte auf der eigenen Festplatte übersteht Preiserhöhungen, neue Regeln und gelöschte Konten.",
-    math: "Character.AI importiert Lorebooks als JSON oder Klartext bis {{lorebookMb}} MB, dokumentiert aber keinen Charakterexport. Chub dokumentiert den Chat-Export, aber keinen Download der Kartendatei. Prüfen Sie die Charakterseite, bevor Sie sich darauf verlassen.",
+    math: "Character.AI importiert Lorebooks als JSON oder Klartext bis {{lorebookMb}} MB, dokumentiert aber keinen Charakterexport. Chub dokumentiert den Chat-Export, aber keinen Download der Kartendatei. Prüf die Charakterseite, bevor du dich darauf verlässt.",
   },
   example: {
     title: "Beispiel: ein Charakter, zwei Plattformen",
     intro:
-      "Angenommen, Sie haben diesen Charakter geschrieben und wollen ihn auf beiden Seiten, plus Sicherung:",
+      "Angenommen, du hast diesen Charakter geschrieben und willst ihn auf beiden Seiten nutzen, plus Sicherung:",
     inputLabel: "Beispielhafte Nutzereingabe, keine Modellantwort",
     input:
       "Schwester Ilse, Archivarin in einer gefluteten Abtei, tauscht verbotene Bücher gegen Klatsch. Spricht in kurzen, trockenen Sätzen. Begrüßung: Sie tropfen auf meine Handschriften.",
@@ -104,27 +104,27 @@ export const translations: typeof enTranslations = {
     aOne: "Create Character, Beschreibung, Szenario, erste Nachricht und Beispieldialoge ausfüllen, als SFW oder NSFW einstufen.",
     aTwo: "Öffentlich, Nicht gelistet oder Privat wählen, dann Mars nehmen oder den eigenen API-Schlüssel anbinden.",
     aThree:
-      "Ihre Felder entsprechen schon dem Tavern-Kartenaufbau, derselbe Text passt also direkt in SillyTavern oder RisuAI.",
+      "Deine Felder entsprechen schon dem Tavern-Kartenaufbau, derselbe Text passt also direkt in SillyTavern oder RisuAI.",
     bTitle: "Bei Character.AI",
     bOne: "Charakter anlegen, Begrüßung und Definition schreiben, Stimme wählen.",
     bTwo: "Die Definition frei von sexuellen Inhalten halten: Die Plattform erlaubt sie nicht.",
     bThree:
-      "Festlegen, ob die Definition für andere sichtbar ist. Ist sie verborgen, können nur Sie sie später herauskopieren.",
+      "Festlegen, ob die Definition für andere sichtbar ist. Ist sie verborgen, kannst nur du sie später herauskopieren.",
     bFour:
       "Denselben Text als Sicherung in eine eigene Kartendatei übertragen.",
   },
   criteria: {
-    title: "So entscheiden Sie",
+    title: "So entscheidest du",
     aTitle: "Chub AI passt, wenn",
-    aOne: "Sie Fiktion für Erwachsene oder düstere Stoffe schreiben und keinen Inhaltsfilter auf Ihren Charakteren wollen.",
-    aTwo: "Sie schon SillyTavern oder RisuAI nutzen und überall dieselben Kartenfelder wollen.",
+    aOne: "du Fiktion für Erwachsene oder düstere Stoffe schreibst und keinen Inhaltsfilter auf deinen Charakteren willst.",
+    aTwo: "du schon SillyTavern oder RisuAI nutzt und überall dieselben Kartenfelder willst.",
     aThree:
-      "Sie das Modell selbst wählen wollen, auch per eigenem API-Schlüssel oder lokal.",
+      "du das Modell selbst wählen willst, auch per eigenem API-Schlüssel oder lokal.",
     bTitle: "Character.AI passt, wenn",
-    bOne: "Sie eine ausgereifte Handy-App, Stimmen und ein riesiges Mainstream-Publikum für öffentliche Charaktere wollen.",
-    bTwo: "Ihre Geschichten innerhalb der Inhaltsregeln bleiben.",
+    bOne: "du eine ausgereifte Handy-App, Stimmen und ein riesiges Mainstream-Publikum für öffentliche Charaktere willst.",
+    bTwo: "deine Geschichten innerhalb der Inhaltsregeln bleiben.",
     bThree:
-      "Sie damit leben können, dass Ihre Charaktere bei Character.AI bleiben.",
+      "du damit leben kannst, dass deine Charaktere bei Character.AI bleiben.",
   },
   limits: {
     title: "Was dieser Vergleich nicht leisten kann",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     two: "Die Chub-Dokumentation beschreibt keinen Download der Kartendatei. Viele Nutzer berichten von einem auf den Charakterseiten, geprüft haben wir das nicht.",
     three:
       "Monatspreise und der lite-Preis von Character.AI erschienen auf der öffentlichen Tarifseite nicht in lesbarer Form. Wir nennen nur den Jahrespreis von c.ai+.",
-    four: "Ob Sie den öffentlichen Charakter eines anderen auf eine andere Seite kopieren dürfen, hängt von dessen Erlaubnis und den Bedingungen der Seiten ab. Ihre eigenen Charaktere nehmen Sie frei mit.",
+    four: "Ob du den öffentlichen Charakter eines anderen auf eine andere Seite kopieren darfst, hängt von dessen Erlaubnis und den Bedingungen der Seiten ab. Deine eigenen Charaktere nimmst du frei mit.",
   },
   us: {
     title: "Wo {{appName}} hineinpasst",
@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     models:
       "Character.AI rein: einen öffentlichen Link von Character.AI oder Talkie einfügen. Wir übernehmen, was die Seite öffentlich zeigt (Name, Avatar, Begrüßung, Beschreibung, Definition, Tags), und nennen den ursprünglichen Ersteller. Anmeldung nötig.",
     privacy:
-      "Karten raus: jeden Ihrer Charaktere als Character Card V2 im PNG- und JSON-Format exportieren, für SillyTavern, RisuAI oder Chub.",
+      "Karten raus: jeden deiner Charaktere als Character Card V2 im PNG- und JSON-Format exportieren, für SillyTavern, RisuAI oder Chub.",
     api: "Veröffentlichen: Privat, Nicht gelistet oder Öffentlich, wie auf beiden Plattformen. Unzensierte Modelle brauchen eine einmalige 18+-Bestätigung, Inkognito-Chats bleiben im Browser.",
     weak: "Wo die anderen vorn liegen: Die Kartenbibliothek von Chub und der öffentliche Katalog von Character.AI sind beide weit größer als unserer, und Character.AI hat die ausgereiftere Handy-App.",
     skillsLink: "Charaktere und Skills ansehen",
@@ -161,11 +161,11 @@ export const translations: typeof enTranslations = {
     },
     export: {
       q: "Kann ich einen Charakter aus Character.AI exportieren?",
-      a: "Character.AI dokumentiert keinen Export als Charakterkarte. Sie können Ihre Kontodaten anfordern, was {{exportWeeks}} Wochen dauert, oder die Definition Ihres eigenen Charakters von Hand kopieren.",
+      a: "Character.AI dokumentiert keinen Export als Charakterkarte. Du kannst deine Kontodaten anfordern, was {{exportWeeks}} Wochen dauert, oder die Definition deines eigenen Charakters von Hand kopieren.",
     },
     move: {
       q: "Wie ziehe ich einen Charakter von Character.AI zu Chub oder SillyTavern um?",
-      a: "Name, Begrüßung und Definition in eine neue Charakterkarte kopieren. Die Begrüßung wird zur ersten Nachricht, die Definition zu Beschreibung und Beispieldialog. Dann die Karte dort importieren, wo Sie sie brauchen.",
+      a: "Name, Begrüßung und Definition in eine neue Charakterkarte kopieren. Die Begrüßung wird zur ersten Nachricht, die Definition zu Beschreibung und Beispieldialog. Dann die Karte dort importieren, wo du sie brauchst.",
     },
     adult: {
       q: "Erlaubt Character.AI NSFW?",
@@ -200,7 +200,7 @@ export const translations: typeof enTranslations = {
     },
   },
   cta: {
-    title: "Ihre Charaktere. Ihre Dateien.",
+    title: "Deine Charaktere. Deine Dateien.",
     subtitle:
       "Karte importieren, Modell wählen, chatten. {{guestCredits}} Gratis-Credits im Monat, zum Ausprobieren ohne Konto.",
     start: "Rollenspiel starten",

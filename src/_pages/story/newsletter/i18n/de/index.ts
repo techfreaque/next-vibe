@@ -60,41 +60,39 @@ export const translations: typeof enTranslations = {
     unsubscribe: {
       title: "Abmelden",
       confirmButton: "Abmeldung bestätigen",
-      success: "Sie wurden abgemeldet",
+      success: "Du bist abgemeldet",
       error: "Abmeldung fehlgeschlagen",
     },
   },
   unsubscribe: {
     page: {
       title: "Vom Newsletter abmelden",
-      description: "Es tut uns leid, Sie gehen zu sehen",
-      subtitle: "Verwalten Sie Ihr Newsletter-Abonnement",
+      description: "Schade, dass du gehst",
+      subtitle: "Dein Newsletter-Abo im Griff",
       emailProvided: {
         title: "Abmeldung bestätigen",
-        description:
-          "Sind Sie sicher, dass Sie sich von unserem Newsletter abmelden möchten?",
+        description: "Willst du dich wirklich vom Newsletter abmelden?",
       },
       unsubscribeButton: "Abmelden",
-      subscribeText: "Haben Sie Ihre Meinung geändert?",
+      subscribeText: "Doch anders entschieden?",
       subscribeLink: "Erneut abonnieren",
       info: {
         title: "Was als Nächstes passiert",
-        description: "Hier ist, was Sie über die Abmeldung wissen müssen:",
+        description: "Das passiert nach der Abmeldung:",
         immediate: {
           title: "Sofortige Wirkung",
-          description: "Sie erhalten sofort keine Newsletter-E-Mails mehr.",
+          description: "Ab sofort bekommst du keine Newsletter-Mails mehr.",
         },
         resubscribe: {
           title: "Einfach wieder abonnieren",
-          description:
-            "Sie können jederzeit wieder abonnieren, wenn Sie Ihre Meinung ändern.",
+          description: "Ein Klick genügt, und du bist wieder dabei.",
         },
       },
       alternatives: {
-        title: "Bevor Sie gehen",
-        description: "Erwägen Sie diese Alternativen:",
+        title: "Bevor du gehst",
+        description: "Vielleicht passt eine dieser Optionen besser:",
         subscribe: "E-Mail-Häufigkeit anpassen",
-        contact: "Kontaktieren Sie uns mit Feedback",
+        contact: "Schick uns dein Feedback",
       },
     },
   },

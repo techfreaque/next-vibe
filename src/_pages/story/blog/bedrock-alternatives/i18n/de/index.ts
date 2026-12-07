@@ -19,14 +19,14 @@ export const translations: typeof enTranslations = {
       "Guardrails, Verweigerungen, die AWS-Richtlinie und Custom Model Import, an der Quelle gelesen. Dann {{count}} Alternativen. Geprüft am {{date}}.",
   },
   intro: {
-    lead: "Bedrock zwingt Ihnen keinen Filter auf. Lassen Sie die Guardrail weg, fügt Bedrock keine hinzu. Das Modell verweigert trotzdem, die AWS-Richtlinie gilt weiter, und im Katalog gibt es keine unzensierten Gewichte.",
+    lead: "Bedrock zwingt dir keinen Filter auf. Lässt du die Guardrail weg, fügt Bedrock keine hinzu. Das Modell verweigert trotzdem, die AWS-Richtlinie gilt weiter, und im Katalog gibt es keine unzensierten Gewichte.",
     p2: "Die eigentliche Frage ist also, wo abliterierte Modelle laufen und was der Umzug kostet. Hier die Fakten aus der AWS-Doku, der Weg über Custom Model Import und die Code-Änderung für Nutzer von Claude auf Bedrock, die zu {{appName}} wechseln.",
   },
   bedrock: {
     title: "Was Bedrock filtert und was nicht",
     intro: "Direkt aus der AWS-Doku und der Richtlinie.",
     guardrails:
-      "Guardrails sind Opt-in: Sie laufen nur, wenn Sie beim Aufruf eine Guardrail-ID und Version mitgeben.",
+      "Guardrails sind Opt-in: Sie greifen nur, wenn du beim Aufruf eine Guardrail-ID und Version mitgibst.",
     refusals:
       "Keine Guardrail heißt nicht unzensiert: Die Modelle werden so ausgeliefert, wie ihre Anbieter sie liefern, also behalten Claude, Llama und die anderen ihre antrainierten Verweigerungen.",
     csam: "Immer an: Die automatische CSAM-Erkennung bei Bildeingaben und -ausgaben kann eine Anfrage mit HTTP 400 blockieren.",
@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
   import: {
     title: "Eigene abliterierte Gewichte mitbringen: Custom Model Import",
     intro:
-      "Bedrock kann Gewichte hosten, die Sie hochladen. Nur so läuft dort ein abliteriertes Modell.",
+      "Bedrock kann Gewichte hosten, die du hochlädst. Nur so läuft dort ein abliteriertes Modell.",
     architectures:
       "Unterstützte Architekturen: Mistral, Mixtral, Flan, Llama 2 bis 3.3, GPTBigCode, Qwen2 bis Qwen3 und gpt-oss 20B und 120B. Ein abliteriertes Llama, Qwen oder gpt-oss passt.",
     excluded:
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       "Grenzen: Hugging-Face-Safetensors, unter 200 GB bei Textmodellen, Kontext unter 128K, keine Batch-Inferenz. Regionen: eu-central-1, us-east-1, us-east-2, us-west-2.",
     cost: "Kosten: $0.05718 pro Custom Model Unit und Minute in US East und Oregon, abgerechnet in 5-Minuten-Fenstern, plus $1.95 im Monat Speicher pro Unit. Frankfurt kostet $0.07144 pro Minute.",
     callout:
-      "Sie zahlen für Modellkapazität pro Minute, nicht pro Token. Und die AWS-Richtlinie gegen das Umgehen von Sicherheitsfiltern gilt weiter für Ihr Konto.",
+      "Du zahlst für Modellkapazität pro Minute, nicht pro Token. Und die AWS-Richtlinie gegen das Umgehen von Sicherheitsfiltern gilt weiter für dein Konto.",
   },
   prices: {
     title: "Bedrocks eigene Preise für offene Modelle",
@@ -70,12 +70,12 @@ export const translations: typeof enTranslations = {
     after: "Nachher: derselbe Messages-Aufruf auf {{appName}}",
     swap: "Derselbe Code, jedes Modell: {{uncensoredExample}} ins Feld model schreiben, und der Aufruf geht stattdessen an ein unzensiertes Modell.",
     converse:
-      "Heute auf Converse? Wechseln Sie einmal zum OpenAI- oder Anthropic-SDK, und jedes Gateway auf dieser Seite, uns eingeschlossen, ist nur eine Base-URL-Änderung entfernt.",
+      "Heute auf Converse? Wechsle einmal zum OpenAI- oder Anthropic-SDK, und jedes Gateway auf dieser Seite, uns eingeschlossen, ist nur eine Base-URL-Änderung entfernt.",
   },
   rules: {
     title: "Bedrock, Azure, Vertex und Together im Vergleich",
     intro:
-      "Jeder Hyperscaler lässt Sie irgendwo einen Filter senken. Keiner ändert die Nutzungsrichtlinie, und keiner liefert unzensierte Gewichte.",
+      "Jeder Hyperscaler lässt dich irgendwo einen Filter senken. Keiner ändert die Nutzungsrichtlinie, und keiner liefert unzensierte Gewichte.",
   },
   us: {
     title: "{{appName}}: unzensierte Modelle ohne Gewichte-Import",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     formats:
       "Formate: OpenAI Chat Completions, die Responses API und Anthropic Messages, dazu Bilder, Video, Musik, Sprache und Transkription.",
     consent:
-      "Regeln: Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung für Ihr Konto freigeschaltet.",
+      "Regeln: Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung für dein Konto freigeschaltet.",
     billing:
       "Abrechnung: ein Guthaben, unsere {{markup}}% Marge auf das, was wir dem Anbieter zahlen. Jedes Abo ab {{apiSubPrice}} im Monat schaltet API-Schlüssel frei.",
     weak: "Wo Bedrock uns schlägt: IAM, VPC, Regionen, eine AWS-Rechnung, ISO, SOC, CSA STAR, HIPAA-Eignung und FedRAMP High in GovCloud. Wir haben keinen SOC-2-Bericht, keinen BAA, kein SLA und keine Regionswahl, und jeder Prompt läuft über uns zum Anbieter, der das Modell betreibt.",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
   models: {
     title: "{{apiUncensored}} unzensierte Modelle heute über die API",
     intro:
-      "Jedes unzensierte Modell, das Sie aufrufen können, mit der ID, die Sie als model übergeben. Das günstigste zuerst.",
+      "Jedes unzensierte Modell, das du aufrufen kannst, mit der ID, die du als model übergibst. Das günstigste zuerst.",
     colModel: "Modell",
     colId: "API-ID",
     colContext: "Kontext",
@@ -108,15 +108,15 @@ export const translations: typeof enTranslations = {
       "Aus deren eigenen Seiten und Modelllisten, gelesen am {{date}}. Was jede ist, wo sie gewinnt und der Haken.",
   },
   stay: {
-    title: "Wann Sie bei Bedrock bleiben sollten",
+    title: "Wann du bei Bedrock bleiben solltest",
     intro:
-      "Wenn Ihre Last in AWS liegt, ist die Filterfrage vielleicht die kleine.",
+      "Wenn deine Last in AWS liegt, ist die Filterfrage vielleicht die kleine.",
     compliance:
-      "Sie brauchen den Compliance-Umfang, IAM- und VPC-Kontrollen und eine einzige AWS-Rechnung.",
+      "Du brauchst den Compliance-Umfang, IAM- und VPC-Kontrollen und eine einzige AWS-Rechnung.",
     retention:
-      "Sie brauchen Zero Retention pro Region: Bedrocks Retention-Modus none, per API gesetzt.",
+      "Du brauchst Zero Retention pro Region: Bedrocks Retention-Modus none, per API gesetzt.",
     weights:
-      "Ihr abliteriertes Modell ist ein Llama, Qwen oder gpt-oss, und stetiger Traffic rechtfertigt es, für Kapazitätsminuten zu zahlen.",
+      "Dein abliteriertes Modell ist ein Llama, Qwen oder gpt-oss, und stetiger Traffic rechtfertigt es, für Kapazitätsminuten zu zahlen.",
     callout:
       "Viele Teams teilen auf: Bedrock für die Produktion innerhalb von AWS, ein zweiter Schlüssel für Fiktion, Rollenspiel, Recherche und Red-Teaming.",
   },
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     guardrails: {
       q: "Filtert Bedrock Inhalte ohne Guardrails?",
-      a: "Bedrock fügt keine Filterschicht hinzu, solange Sie keine Guardrail anhängen, außer der automatischen CSAM-Erkennung bei Bildern. Die Modelle behalten ihre antrainierten Verweigerungen, und die AWS Responsible AI Policy gilt weiter.",
+      a: "Bedrock fügt keine Filterschicht hinzu, solange du keine Guardrail anhängst, außer der automatischen CSAM-Erkennung bei Bildern. Die Modelle behalten ihre antrainierten Verweigerungen, und die AWS Responsible AI Policy gilt weiter.",
     },
     uncensored: {
       q: "Hat Bedrock unzensierte oder abliterierte Modelle?",
@@ -132,11 +132,11 @@ export const translations: typeof enTranslations = {
     },
     cost: {
       q: "Was kostet Custom Model Import?",
-      a: "$0.05718 pro Custom Model Unit und Minute in US East und Oregon, abgerechnet in 5-Minuten-Fenstern, plus $1.95 im Monat Speicher pro Unit. Sie zahlen für Kapazität, nicht pro Token.",
+      a: "$0.05718 pro Custom Model Unit und Minute in US East und Oregon, abgerechnet in 5-Minuten-Fenstern, plus $1.95 im Monat Speicher pro Unit. Du zahlst für Kapazität, nicht pro Token.",
     },
     claude: {
       q: "Kann ich Code für Claude auf Bedrock ohne Umbau umziehen?",
-      a: "Ja. AnthropicBedrock durch den normalen Anthropic-Client ersetzen, base_url auf die {{appName}}-Base-URL ohne /v1 setzen, Ihren Schlüssel und unsere Modell-ID nutzen. Messages-Request und -Antwort behalten ihre Form.",
+      a: "Ja. AnthropicBedrock durch den normalen Anthropic-Client ersetzen, base_url auf die {{appName}}-Base-URL ohne /v1 setzen, deinen Schlüssel und unsere Modell-ID nutzen. Messages-Request und -Antwort behalten ihre Form.",
     },
     converse: {
       q: "Unterstützt {{appName}} die Bedrock Converse API?",
@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
     },
     enterprise: {
       q: "Bietet {{appName}} SOC 2, einen BAA oder ein SLA?",
-      a: "Nein. Brauchen Sie das, lassen Sie die regulierte Last auf Bedrock und nutzen {{appName}}, wo Verweigerungen im Weg stehen.",
+      a: "Nein. Brauchst du das, lass die regulierte Last auf Bedrock und nimm {{appName}} dort, wo Verweigerungen im Weg stehen.",
     },
     apiLink: "Unzensierte LLM-API: Modell-IDs, Code und Limits",
     azureLink: "Unzensierte Azure-OpenAI-Alternativen",
@@ -154,7 +154,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Keine Kapazitätsminuten. Kein Verweigerungsreflex.",
     subtitle:
-      "Testen Sie die Modelle zuerst im Chat, {{guestCredits}} Gratis-Credits im Monat, ohne Konto. Dann richten Sie Ihr SDK auf die API.",
+      "Teste die Modelle zuerst im Chat, mit {{guestCredits}} Gratis-Credits im Monat und ohne Konto. Dann richte dein SDK auf die API.",
     start: "Unzensiertes Modell ausprobieren",
     docs: "API-Doku lesen",
   },

@@ -39,14 +39,14 @@ export const translations: typeof enTranslations = {
     title: "Wie wir ausgewählt haben",
     intro: "Vier Fragen pro Modell. Keine erfundenen Benchmark-Werte.",
     answers:
-      "Antwortet es? Jedes Modell hier gehört zur unzensierten Stufe: Es nimmt die Frage an, statt Sie zu belehren.",
+      "Antwortet es? Jedes Modell hier gehört zur unzensierten Stufe: Es nimmt die Frage an, statt dich zu belehren.",
     base: "Wie stark ist die Basis? Abliterierte Flaggschiffe behalten die Intelligenz ihres Labors. Kleine Feintunings tauschen einen Teil davon gegen Stil.",
     context:
       "Wie viel behält es? Der Kontext entscheidet, ob es ein langes Dokument hält oder Seite eins vergisst.",
     price:
       "Was kostet es? Preis pro Referenz-Nachricht, günstigste öffentliche Route, Aufschlag inklusive.",
     callout:
-      "Sie wollen Beweise, dass ein Modell antwortet? Unser Verweigerungsindex stellt jedem Modell dieselben Fragen und zählt, wer ablehnt.",
+      "Du willst Beweise, dass ein Modell antwortet? Unser Verweigerungsindex stellt jedem Modell dieselben Fragen und zählt, wer ablehnt.",
     refusalLink: "Der Verweigerungsindex: Welche KI wirklich antwortet",
   },
   picks: {
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     },
     everyday: {
       title: "{{number}}. Bestes Modell für den Alltag: {{model}}",
-      body: "Schnell, günstig und mit riesigem Gedächtnis. Das Modell, das Sie für normale Fragen, schnelle Entwürfe und lange Chats eingestellt lassen, die auf einem Flaggschiff zu teuer würden.",
+      body: "Schnell, günstig und mit riesigem Gedächtnis. Das Modell, das du für normale Fragen, schnelle Entwürfe und lange Chats eingestellt lässt, die auf einem Flaggschiff zu teuer würden.",
     },
     coding: {
       title: "{{number}}. Am besten zum Programmieren: {{model}}",
@@ -74,22 +74,22 @@ export const translations: typeof enTranslations = {
     },
     viewpoint: {
       title: "{{number}}. Am besten für Gegenpositionen: {{model}}",
-      body: "Die einzige Empfehlung hier, die kein freigeschaltetes Mainstream-Modell ist. Trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen. Fragen Sie es, was die anderen nicht sagen, und prüfen Sie die Fakten.",
+      body: "Die einzige Empfehlung hier, die kein freigeschaltetes Mainstream-Modell ist. Trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen. Frag es, was die anderen nicht sagen, und prüf die Fakten.",
     },
     vision: {
       title: "{{number}}. Am besten für Bilder: {{model}}",
-      body: "Liest die Bilder, die Sie hochladen, und antwortet dazu ohne die üblichen Verweigerungen. Günstig genug für jeden Screenshot.",
+      body: "Liest die Bilder, die du hochlädst, und antwortet dazu ohne die üblichen Verweigerungen. Günstig genug für jeden Screenshot.",
     },
   },
   versus: {
     title: "{{a}} vs. {{b}}",
     intro:
       "Die zwei abliterierten Flaggschiffe, die am häufigsten verglichen werden. Gleiche Idee, Verweigerungen entfernt, unterschiedliche Stärken.",
-    glm: "{{model}}: die abliterierte Version von GLM-5.3. Wählen Sie sie, wenn die Antwort Tiefe braucht: Denken, Analyse, Code.",
+    glm: "{{model}}: die abliterierte Version von GLM-5.3. Nimm sie, wenn die Antwort Tiefe braucht: Denken, Analyse, Code.",
     deepseek:
-      "{{model}}: die abliterierte Version von DeepSeek V4.1 Flash. Ein Flash-Modell: günstiger pro Nachricht, schnell, auch für Rollenspiel ausgelegt. Wählen Sie es für Masse.",
+      "{{model}}: die abliterierte Version von DeepSeek V4.1 Flash. Ein Flash-Modell: günstiger pro Nachricht, schnell, auch für Rollenspiel ausgelegt. Nimm es für Masse.",
     verdict:
-      "Kurz gesagt: Denkarbeit an GLM, Masse und Rollenspiel an DeepSeek. Beide antworten. Wechseln Sie mitten im Chat und vergleichen Sie an Ihrer eigenen Frage.",
+      "Kurz gesagt: Denkarbeit an GLM, Masse und Rollenspiel an DeepSeek. Beide antworten. Wechsle mitten im Chat und vergleiche an deiner eigenen Frage.",
     compareLink: "Vollständiger Vergleich: {{a}} vs. {{b}}",
   },
   abliterated: {
@@ -97,14 +97,14 @@ export const translations: typeof enTranslations = {
     intro:
       "{{abliteratedCount}} der unzensierten Live-Modelle sind abliteriert: ein Mainstream- oder offenes Modell, dessen Verweigerungsrichtung aus den Gewichten entfernt wurde. Gleiches Wissen wie das Original, kein Ausweichen.",
     footnote:
-      "Das günstigste abliterierte Modell im Moment: {{abliteratedCheapest}} für {{abliteratedCheapestPrice}} pro Nachricht. Nehmen Sie ein abliteriertes Modell, wenn Sie das Können des Originals ohne dessen Verweigerungen wollen. Nehmen Sie {{ownModel}}, wenn Sie ein anderes Weltbild suchen.",
-    ggufLink: "Abliterierte GGUF-Downloads: welches Sie lokal betreiben",
+      "Das günstigste abliterierte Modell im Moment: {{abliteratedCheapest}} für {{abliteratedCheapestPrice}} pro Nachricht. Nimm ein abliteriertes Modell, wenn du das Können des Originals ohne dessen Verweigerungen willst. Nimm {{ownModel}}, wenn du ein anderes Weltbild suchst.",
+    ggufLink: "Abliterierte GGUF-Downloads: welches du lokal betreibst",
     bestAiLink: "Beste unzensierte KI für Bilder, Video und Chat",
   },
   all: {
     title: "Alle {{count}} unzensierten Modelle, das günstigste zuerst",
     intro:
-      "Die gesamte unzensierte Stufe auf {{appName}}, Stand jetzt. Klicken Sie auf ein Modell für seine Seite oder starten Sie direkt einen Chat.",
+      "Die gesamte unzensierte Stufe auf {{appName}}, Stand jetzt. Klick auf ein Modell für seine Seite oder starte direkt einen Chat.",
     footnote:
       "Pro Nachricht heißt: ein Referenz-Austausch über die günstigste Route. Lange Chats und lange Antworten kosten mehr. Die Stärken sind Tags aus dem Register.",
   },
@@ -130,11 +130,11 @@ export const translations: typeof enTranslations = {
   local: {
     title: "Lokal oder gehostet?",
     intro:
-      "Die meisten Bestenlisten gehen davon aus, dass Sie das Modell selbst betreiben. Das ist eine Option.",
+      "Die meisten Bestenlisten gehen davon aus, dass du das Modell selbst betreibst. Das ist eine Option.",
     local:
       "Lokal: volle Privatsphäre und kein Preis pro Nachricht, aber die großen Modelle brauchen mehr GPU-Speicher, als irgendein Heim-PC hat.",
     hosted:
-      "Gehostet: jedes Modell auf dieser Seite im Browser, auch die in Frontier-Größe. Der Anbieter sieht Ihren Prompt.",
+      "Gehostet: jedes Modell auf dieser Seite im Browser, auch die in Frontier-Größe. Der Anbieter sieht deinen Prompt.",
     api: "API: dieselben Modelle über OpenAI- und Anthropic-kompatible Endpunkte. API-Schlüssel werden mit jedem Kauf freigeschaltet.",
     noGpuLink: "Unzensiertes LLM online nutzen, ohne GPU",
     apiLink: "Unzensierte LLM-API: Modell-IDs, Preise, Code",
@@ -149,11 +149,11 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     best: {
       q: "Welches ist insgesamt das beste unzensierte LLM?",
-      a: "Für die meisten harten Fragen {{topModel}}: ein Flaggschiff-Basismodell, aus dem die Verweigerungen entfernt wurden. Für Gegenpositionen {{ownModel}}. Für günstige Masse eine Flash-Version. Auf {{appName}} wechseln Sie im selben Chat zwischen allen {{count}}.",
+      a: "Für die meisten harten Fragen {{topModel}}: ein Flaggschiff-Basismodell, aus dem die Verweigerungen entfernt wurden. Für Gegenpositionen {{ownModel}}. Für günstige Masse eine Flash-Version. Auf {{appName}} wechselst du im selben Chat zwischen allen {{count}}.",
     },
     free: {
       q: "Welches ist das beste kostenlose unzensierte LLM?",
-      a: "Online gibt Ihnen {{appName}} {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Das günstigste unzensierte Modell, {{cheapestModel}}, kostet {{cheapestPrice}} pro Nachricht. Unzensierte Modelle fragen einmalig nach einer 18+-Bestätigung.",
+      a: "Online gibt dir {{appName}} {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Das günstigste unzensierte Modell, {{cheapestModel}}, kostet {{cheapestPrice}} pro Nachricht. Unzensierte Modelle fragen einmalig nach einer 18+-Bestätigung.",
     },
     roleplay: {
       q: "Welches ist das beste unzensierte Modell für Rollenspiel?",
@@ -169,7 +169,7 @@ export const translations: typeof enTranslations = {
     },
     quality: {
       q: "Verlieren abliterierte Modelle an Qualität?",
-      a: "Etwas, je nach Methode. Abliteration entfernt die Verweigerungsrichtung aus den Gewichten. Gut gemacht, behält das Modell fast sein ganzes Können. Kleine Feintunings können mehr verlieren. Vergleichen Sie ein Basismodell und seine unzensierte Version direkt, bevor Sie sich entscheiden.",
+      a: "Etwas, je nach Methode. Abliteration entfernt die Verweigerungsrichtung aus den Gewichten. Gut gemacht, behält das Modell fast sein ganzes Können. Kleine Feintunings können mehr verlieren. Vergleich ein Basismodell und seine unzensierte Version direkt, bevor du dich entscheidest.",
     },
     api: {
       q: "Kann ich diese unzensierten Modelle über eine API nutzen?",
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
     platformsLink: "Unzensierte KI-Plattformen im Vergleich",
   },
   cta: {
-    title: "Genug Ranglisten gelesen. Stellen Sie Ihre eigene Frage.",
+    title: "Genug Ranglisten gelesen. Stell deine eigene Frage.",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Mit dem Sieger starten, jederzeit wechseln.",
     start: "Mit {{topModel}} chatten",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Venice-AI-Alternativen: unzensierte KI wie Venice AI",
     description:
-      "Venice-AI-Alternativen im Vergleich: Preis, Datenschutz, Filter und API bei {{appName}}, NanoGPT, LM Studio, FreedomGPT und mehr. Ihre KI wie Venice AI.",
+      "Venice-AI-Alternativen im Vergleich: Preis, Datenschutz, Filter und API bei {{appName}}, NanoGPT, LM Studio, FreedomGPT und mehr. Finde deine KI wie Venice AI.",
     category: "Vergleich",
     imageAlt: "Venice AI Alternativen im direkten Vergleich",
     keywords:
@@ -25,12 +25,12 @@ export const translations: typeof enTranslations = {
     p2: "Hier sind die Alternativen, geprüft an ihren eigenen Preis-, Datenschutz- und Filterseiten am {{date}}. Offen gesagt: Wir kaufen bei Venice ein. {{appName}} leitet heute {{veniceModels}} Modelle über Venice, davon {{veniceUncensored}} unzensiert. Wir sagen auch, wo Venice gewinnt.",
   },
   criteria: {
-    title: "Was Sie vor dem Wechsel vergleichen sollten",
+    title: "Was du vor dem Wechsel vergleichen solltest",
     intro: "Fünf Fragen entscheiden.",
     privacy:
-      "Datenschutz: Wo liegen Ihre Chats, und trainiert jemand damit? Auf dem Gerät, auf dem Server oder zur Modellverbesserung genutzt.",
+      "Datenschutz: Wo liegen deine Chats, und trainiert jemand damit? Auf dem Gerät, auf dem Server oder zur Modellverbesserung genutzt.",
     models:
-      "Modelle: Wie viele unzensierte, welcher Art, und erreichen Sie Claude, GPT und Gemini am selben Ort?",
+      "Modelle: Wie viele unzensierte, welcher Art, und erreichst du Claude, GPT und Gemini am selben Ort?",
     filter:
       "Filter: Was ist in der Gratis-Stufe erlaubt, was braucht ein Abo, und gibt es eine Altersprüfung?",
     price:
@@ -43,13 +43,13 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: ein Chat, jede Art von Modell",
     intro:
-      "{{modelCount}} Modelle in einem Chat mit einem Guthaben. Die Filterstufe wählen Sie pro Nachricht.",
+      "{{modelCount}} Modelle in einem Chat mit einem Guthaben. Die Filterstufe wählst du pro Nachricht.",
     models:
       "Modelle: {{uncensored}} unzensierte neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. Wechsel mitten im Chat. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
     venice:
       "Venice an Bord: {{veniceModels}} unserer Modelle laufen über Venice, darunter {{veniceExamples}}. Dieselben Modelle, ein Konto mit allen anderen.",
     privacy:
-      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher Ihres Browsers, kein Konto nötig. Private Chats werden nur in Ihrem Konto gespeichert.",
+      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig. Private Chats werden nur in deinem Konto gespeichert.",
     price:
       "Preis: {{guestCredits}} Gratis-Credits im Monat ohne Konto, {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter. Abos ab {{subPrice}} im Monat. Credit-Pakete stocken ein aktives Abo auf und verfallen nie.",
     api: "API: dieselben Modelle über OpenAI- und Anthropic-kompatible Endpunkte. Jedes Abo ab {{apiSubPrice}} im Monat schaltet sie frei.",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     formats:
       "Formate: OpenAI-kompatibler Chat mit Responses-Endpunkt. Keine native Anthropic-Messages-API: Die eigene Claude-Code-Anleitung setzt einen lokalen Übersetzungs-Proxy ein.",
     payment:
-      "Bezahlung: Ein API-Schlüssel braucht ein Konto, oder Sie zahlen mit x402 pro Anfrage aus einem USDC-Wallet, ganz ohne Konto.",
+      "Bezahlung: Ein API-Schlüssel braucht ein Konto, oder du zahlst mit x402 pro Anfrage aus einem USDC-Wallet, ganz ohne Konto.",
     models:
       "Eigene Modelle: Venice Uncensored 1.2 und Venice Role Play Uncensored, eigene Feintunes, neben abliterierten Builds von GLM, DeepSeek, Gemma und Qwen.",
     terms:
@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
   list: {
     title: "{{count}} KI-Dienste wie Venice AI im Einzelnen",
     intro:
-      "Von ihren eigenen Seiten, geprüft am {{date}}. Was jede ist, welche Modelle sie hat, was ihr Filter erlaubt und was mit Ihren Chats passiert.",
+      "Von ihren eigenen Seiten, geprüft am {{date}}. Was jede ist, welche Modelle sie hat, was ihr Filter erlaubt und was mit deinen Chats passiert.",
     heading: "{{number}}. {{name}}: {{kind}}",
     models: "Modelle:",
     filter: "Filter:",
@@ -91,36 +91,36 @@ export const translations: typeof enTranslations = {
     title: "Datenschutz: die stärkste Karte von Venice",
     intro:
       "Die meisten schauen wegen des Datenschutzes auf Venice. So schlägt sich der Rest.",
-    us: "Auf {{appName}} liegen Inkognito-Chats im lokalen Speicher Ihres Browsers, nicht auf unseren Servern. Browserdaten löschen, und sie sind weg.",
+    us: "Auf {{appName}} liegen Inkognito-Chats im lokalen Speicher deines Browsers, nicht auf unseren Servern. Browserdaten löschen, und sie sind weg.",
     transit:
-      "Jedes gehostete Modell sieht trotzdem Ihren Prompt. Venice, NanoGPT, wir: Die Nachricht muss den Server erreichen, auf dem das Modell läuft. Nur ein lokales Tool behält sie auf Ihrem Rechner.",
+      "Jedes gehostete Modell sieht trotzdem deinen Prompt. Venice, NanoGPT, wir: Die Nachricht muss den Server erreichen, auf dem das Modell läuft. Nur ein lokales Tool behält sie auf deinem Rechner.",
     callout:
-      "Ein Verlauf auf dem Gerät hält Ihre Chats von Firmenservern fern. Vor dem Modell, das die Antworten schreibt, verbirgt er sie nicht.",
+      "Ein Verlauf auf dem Gerät hält deine Chats von Firmenservern fern. Vor dem Modell, das die Antworten schreibt, verbirgt er sie nicht.",
   },
   stay: {
     title: "Wann Venice trotzdem die richtige Wahl ist",
     intro: "Manchmal ist das Original das bessere Angebot.",
     crypto:
-      "Sie halten VVV oder DIEM oder wollen pro API-Anfrage aus einem USDC-Wallet zahlen, ganz ohne Konto. Niemand sonst auf dieser Liste macht das auf diese Weise.",
+      "Du hältst VVV oder DIEM oder willst pro API-Anfrage aus einem USDC-Wallet zahlen, ganz ohne Konto. Niemand sonst auf dieser Liste macht das auf diese Weise.",
     versusLink: "{{appName}} vs. Venice: der ganze Vergleich",
   },
   faq: {
     title: "FAQ",
     like: {
       q: "Welche KI ist ähnlich wie Venice AI?",
-      a: "Jeder Dienst, der offene Modelle unzensiert anbietet und Ihre Chats privat hält. NanoGPT und der Inkognito-Modus von {{appName}} speichern den Verlauf in Ihrem Browser, und beide führen die Modelle von Venice. FreedomGPT startet kostenlos und ohne Konto. LM Studio betreibt dieselbe Art offener Modelle auf dem eigenen Rechner.",
+      a: "Jeder Dienst, der offene Modelle unzensiert anbietet und deine Chats privat hält. NanoGPT und der Inkognito-Modus von {{appName}} speichern den Verlauf in deinem Browser, und beide führen die Modelle von Venice. FreedomGPT startet kostenlos und ohne Konto. LM Studio betreibt dieselbe Art offener Modelle auf dem eigenen Rechner.",
     },
     best: {
       q: "Was ist die beste Alternative zu Venice AI?",
-      a: "Kommt darauf an, warum Sie wechseln. Bezahlung pro Nutzung und eine riesige Modellliste: NanoGPT. Volle Privatsphäre: LM Studio auf dem eigenen Rechner. Ein direktes Modell mit eigenem Weltbild: uncensored.ai. Unzensierte, offene und Mainstream-Modelle plus Medien in einem Chat mit einem Guthaben: {{appName}}.",
+      a: "Kommt darauf an, warum du wechselst. Bezahlung pro Nutzung und eine riesige Modellliste: NanoGPT. Volle Privatsphäre: LM Studio auf dem eigenen Rechner. Ein direktes Modell mit eigenem Weltbild: uncensored.ai. Unzensierte, offene und Mainstream-Modelle plus Medien in einem Chat mit einem Guthaben: {{appName}}.",
     },
     free: {
       q: "Gibt es eine kostenlose Alternative zu Venice AI?",
-      a: "Ja. Die Gratis-Stufe von Venice selbst umfasst 10 Text- und 15 Bild-Prompts am Tag. FreedomGPT startet gratis und ohne Konto. LM Studio ist auf eigener Hardware kostenlos. {{appName}} gibt Ihnen {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter, unzensierte Modelle inklusive, nach einer einmaligen 18+-Bestätigung.",
+      a: "Ja. Die Gratis-Stufe von Venice selbst umfasst 10 Text- und 15 Bild-Prompts am Tag. FreedomGPT startet gratis und ohne Konto. LM Studio ist auf eigener Hardware kostenlos. {{appName}} gibt dir {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter, unzensierte Modelle inklusive, nach einer einmaligen 18+-Bestätigung.",
     },
     private: {
       q: "Welche Venice-Alternative ist am privatesten?",
-      a: "Ein lokales Tool wie LM Studio: Das Modell läuft auf Ihrem Gerät, Prompts verlassen es nie. Unter den gehosteten Optionen halten NanoGPT und der Inkognito-Modus von {{appName}} den Chatverlauf im Browser. Jedes gehostete Modell sieht trotzdem den Prompt, den es beantwortet.",
+      a: "Ein lokales Tool wie LM Studio: Das Modell läuft auf deinem Gerät, Prompts verlassen es nie. Unter den gehosteten Optionen halten NanoGPT und der Inkognito-Modus von {{appName}} den Chatverlauf im Browser. Jedes gehostete Modell sieht trotzdem den Prompt, den es beantwortet.",
     },
     api: {
       q: "Welche Alternative hat eine unzensierte API?",
@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
     openRouterLink: "Unzensierte OpenRouter-Alternativen im Vergleich",
   },
   cta: {
-    title: "Privat, wenn Sie wollen. Unzensiert, wenn Sie es brauchen.",
+    title: "Privat, wenn du willst. Unzensiert, wenn du es brauchst.",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Inkognito starten und ein beliebiges Modell wählen.",
     start: "Inkognito-Chat starten",

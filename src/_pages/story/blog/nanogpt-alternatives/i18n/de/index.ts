@@ -46,12 +46,12 @@ export const translations: typeof enTranslations = {
       "Zuverlässigkeit. Bewertungen klagen über fehlgeschlagene Tool-Aufrufe, die trotzdem Geld kosten.",
   },
   criteria: {
-    title: "Was Sie vor dem Wechsel vergleichen sollten",
+    title: "Was du vor dem Wechsel vergleichen solltest",
     intro: "Fünf Fragen entscheiden.",
     one: "Abrechnung: pro Token, pro Nachricht, Pauschaltarif, und die Mindestaufladung.",
     two: "Modelle: Wie viele unzensierte und abliterierte, und sind Claude, GPT und Gemini auch dabei?",
     three:
-      "Datenschutz: Wer protokolliert Prompts, welche Routen erlauben Training, was bleibt auf Ihrem Gerät?",
+      "Datenschutz: Wer protokolliert Prompts, welche Routen erlauben Training, was bleibt auf deinem Gerät?",
     four: "API: OpenAI- oder Anthropic-Format, und welcher Tarif schaltet sie frei?",
     five: "Medien: Bilder, Video, Stimme und Musik mit demselben Guthaben.",
   },
@@ -61,16 +61,16 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: jede Art von Modell, ein Guthaben",
     intro:
-      "{{modelCount}} Modelle in einem Chat. Die Filterstufe wählen Sie pro Nachricht.",
+      "{{modelCount}} Modelle in einem Chat. Die Filterstufe wählst du pro Nachricht.",
     models:
       "Modelle: {{uncensored}} unzensierte neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
     fit: "NanoGPT an Bord: {{nanoGptModels}} unserer Modelle laufen über NanoGPT, darunter {{nanoGptExamples}}. Dazu {{imageModels}} Bild-, {{videoModels}} Video- und {{musicModels}} Musikmodelle mit demselben Guthaben.",
     privacy:
-      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher Ihres Browsers, kein Konto nötig.",
+      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig.",
     price:
       "Preis: {{guestCredits}} Gratis-Credits im Monat ohne Konto, {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter. Abos: {{planList}}. Credit-Pakete stocken ein aktives Abo auf und verfallen nie.",
     api: "API: OpenAI- und Anthropic-kompatible Endpunkte. Jeder Kauf schaltet sie frei.",
-    weak: "Wo wir schwächer sind: NanoGPT führt weit mehr Modelle und berechnet die meisten zum Listenpreis. Wir schlagen {{markup}} % auf, und vor dem Kauf von Credit-Paketen brauchen Sie ein Abo.",
+    weak: "Wo wir schwächer sind: NanoGPT führt weit mehr Modelle und berechnet die meisten zum Listenpreis. Wir schlagen {{markup}} % auf, und vor dem Kauf von Credit-Paketen brauchst du ein Abo.",
     ownLink: "{{ownModel}} ansehen",
     directoryLink: "Alle abliterierten Modelle mit Kontext und Preis",
   },
@@ -92,10 +92,10 @@ export const translations: typeof enTranslations = {
   stay: {
     title: "Wann NanoGPT trotzdem die richtige Wahl ist",
     intro: "Manchmal ist das Original das bessere Angebot.",
-    one: "Sie wollen die breiteste Modellliste zum Listenpreis und überhaupt kein Abo.",
-    two: "Sie zahlen kleine Beträge in Krypto, ab zehn Cent, oder wollen API-Zahlungen ohne Konto.",
+    one: "Du willst die breiteste Modellliste zum Listenpreis und überhaupt kein Abo.",
+    two: "Du zahlst kleine Beträge in Krypto, ab zehn Cent, oder willst API-Zahlungen ohne Konto.",
     three:
-      "Sie arbeiten fast nur mit offenen Modellen, und das PRO-Tokenkontingent reicht für Ihren Monat.",
+      "Du arbeitest fast nur mit offenen Modellen, und das PRO-Tokenkontingent reicht dir für den Monat.",
     versusLink: "{{appName}} vs. NanoGPT: der direkte Vergleich",
   },
   faq: {
@@ -114,11 +114,11 @@ export const translations: typeof enTranslations = {
     },
     privacy: {
       q: "Welche Alternative ist für vertrauliche Prompts am sichersten?",
-      a: "Ein lokaler Runner wie LM Studio oder Ollama hält Prompts auf Ihrem Rechner. Bei gehosteten Diensten prüfen Sie, welche vorgelagerten Anbieter sie nutzen und ob sie protokollieren. Jedes gehostete Modell sieht den Prompt, den es beantwortet.",
+      a: "Ein lokaler Runner wie LM Studio oder Ollama hält Prompts auf deinem Rechner. Bei gehosteten Diensten prüfst du, welche vorgelagerten Anbieter sie nutzen und ob sie protokollieren. Jedes gehostete Modell sieht den Prompt, den es beantwortet.",
     },
     move: {
       q: "Kann ich wechseln, ohne meinen Code umzuschreiben?",
-      a: "Größtenteils. NanoGPT, OpenRouter und {{appName}} sprechen das OpenAI-Format, Sie ändern also Basis-URL, Schlüssel und Modell-ID. {{appName}} spricht zusätzlich das Anthropic-Format.",
+      a: "Größtenteils. NanoGPT, OpenRouter und {{appName}} sprechen das OpenAI-Format, du änderst also nur Basis-URL, Schlüssel und Modell-ID. {{appName}} spricht zusätzlich das Anthropic-Format.",
     },
   },
   cta: {

@@ -149,14 +149,14 @@ export const translations: typeof enTranslations = {
     },
     uncensoredWriter: {
       title:
-        "Unzensierter KI-Geschichtenschreiber. Ihre Geschichte, ungeschönt.",
+        "Unzensierter KI-Geschichtenschreiber. Deine Geschichte, ungeschönt.",
       category: "Schreib-Guide",
       excerpt:
         "Die Modelle, die Schurken, Gewalt und Erwachsenenszenen geradeheraus schreiben, wie viele Manuskriptseiten jedes behält und ein Szene-für-Szene-Ablauf, mit dem das Buch fertig wird.",
       readTime: "8 Min. Lesezeit",
     },
     unbiasedChatbot: {
-      title: "Einen neutralen KI-Chatbot gibt es nicht. Fragen Sie mehrere.",
+      title: "Einen neutralen KI-Chatbot gibt es nicht. Frag mehrere.",
       category: "Ratgeber",
       excerpt:
         "Warum jedes Modell eine Schlagseite hat, wie Mainstream-, abliterierte und gegenläufige Modelle dieselbe Frage einordnen und vier Schritte, um in einem Chat jede Seite zu hören.",
@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
       title: "Unzensierter KI-Chat ohne Anmeldung",
       category: "Ratgeber",
       excerpt:
-        "Was Sie ohne Konto bekommen, mit welchen Modellen Sie am günstigsten starten und eine ehrliche Liste, was anonym abdeckt und was nicht.",
+        "Was du ohne Konto bekommst, mit welchen Modellen du am günstigsten startest und ehrlich aufgelistet, was anonym geht und was nicht.",
       readTime: "6 Min. Lesezeit",
     },
     noGpu: {
@@ -184,10 +184,10 @@ export const translations: typeof enTranslations = {
       readTime: "8 Min. Lesezeit",
     },
     jailbreak: {
-      title: "ChatGPT-Jailbreaks brechen immer wieder. Hören Sie auf damit.",
+      title: "ChatGPT-Jailbreaks brechen immer wieder. Lass es.",
       category: "Modell-Guide",
       excerpt:
-        "Warum DAN und jeder Prompt danach scheitert, was ein Jailbreak Sie wirklich kostet und welche unzensierten Modelle ohne antworten. Mit direktem Vergleichstest.",
+        "Warum DAN und jeder Prompt danach scheitert, was dich ein Jailbreak wirklich kostet und welche unzensierten Modelle ohne antworten. Mit direktem Vergleichstest.",
       readTime: "7 Min. Lesezeit",
     },
     freedomGptAlternatives: {
@@ -520,14 +520,14 @@ export const translations: typeof enTranslations = {
       title: "Unzensierte Modelle in Ollama: das Tag, das passt",
       category: "Lokal-Guide",
       excerpt:
-        "Wo unzensierte Modelle in Ollama liegen, wie Sie Tag-Größen vor dem Download lesen, und ein komplettes lokales Setup nur mit Befehlen aus der offiziellen Doku.",
+        "Wo unzensierte Modelle in Ollama liegen, wie du Tag-Größen vor dem Download liest und ein komplettes lokales Setup nur mit Befehlen aus der offiziellen Doku.",
       readTime: "9 Min. Lesezeit",
     },
     abliteratedModelGgufGuide: {
       title: "Abliterierte GGUF-Modelle: Quant wählen, Model Card prüfen",
       category: "Lokal-Guide",
       excerpt:
-        "Dateigröße aus Parametern und Bits pro Gewicht schätzen, eine Quantisierung wählen, die in Ihren Speicher passt, und die Model Card prüfen, bevor 20 GB über die Leitung gehen.",
+        "Dateigröße aus Parametern und Bits pro Gewicht schätzen, eine Quantisierung wählen, die in deinen Speicher passt, und die Model Card prüfen, bevor 20 GB über die Leitung gehen.",
       readTime: "9 Min. Lesezeit",
     },
     glmFlashHereticGuide: {
@@ -545,14 +545,14 @@ export const translations: typeof enTranslations = {
       readTime: "8 Min. Lesezeit",
     },
     chubAiVsCharacterAi: {
-      title: "Chub AI vs. Character.AI: Wo Ihre Charaktere nicht festsitzen",
+      title: "Chub AI vs. Character.AI: Wo deine Charaktere nicht festsitzen",
       category: "Vergleich",
       excerpt:
         "Offene Tavern-Kartenfelder und NSFW bei Chub, strenge Regeln und kein Kartenexport bei Character.AI. Formate, Veröffentlichung, Datenschutz und der Umzug eines Charakters Schritt für Schritt.",
       readTime: "8 Min. Lesezeit",
     },
     veniceVsNanoGpt: {
-      title: "Venice vs NanoGPT: Wo zahlen Sie pro Token?",
+      title: "Venice vs NanoGPT: Wo du pro Token zahlen solltest",
       category: "Vergleich",
       excerpt:
         "Tarife, Zahlungswege, Datenschutzmodi und API im direkten Vergleich, dazu GLM 5.3 Flash Uncensored mit Listenpreis aus beiden Modell-APIs, geprüft am 3. Dezember 2026.",

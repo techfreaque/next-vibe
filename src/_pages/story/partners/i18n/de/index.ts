@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
     },
   },
   product: {
-    label: "Wohin du sie schickst",
+    label: "Was du empfiehlst",
     title: "Eine KI-Plattform, die deine Community wirklich empfehlen kann",
     intro:
       "Leicht zu pitchen, weil sie genau das löst, worüber Leute sich beschweren.",

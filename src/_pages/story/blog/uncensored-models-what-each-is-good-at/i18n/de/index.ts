@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
       "Stärken, Kontextfenster und Kosten pro Nachricht auf einen Blick.",
   },
   intro: {
-    lead: "Welches unzensierte KI-Modell sollten Sie nehmen? Wir betreiben aktuell {{uncensoredCount}}, und die Antwort hängt von der Aufgabe ab. Code und Analyse: ein Reasoning-Modell wie {{reasoningModel}} oder {{coderModel}}. Viel Volumen für wenig Geld: {{flashModel}}. Politik, Gegenpositionen und die dunkelste Fiktion: {{ownModel}}, das Modell mit eigenem Weltbild.",
-    p2: "Das ist die ehrliche Tour. Echte Anbieter, echte Stärken, echte Schwächen. Und zwei Sorten unzensiert. Die meisten Modelle hier sind Mainstream-Modelle ohne Verweigerungen: gleiches Training, gleiches Weltbild, sie weichen nur nicht mehr aus. UncensoredLM ist die andere Sorte: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, mit politischen Positionen gegen den Mainstream. Dieser Unterschied entscheidet, welches Modell Sie für Politik, Sichtweisen abseits des Mainstreams und die düsterste Fiktion nehmen. Für alles andere wählen Sie nach der Arbeit vor Ihnen, nicht nach dem lautesten Etikett.",
+    lead: "Welches unzensierte KI-Modell solltest du nehmen? Wir betreiben aktuell {{uncensoredCount}}, und die Antwort hängt von der Aufgabe ab. Code und Analyse: ein Reasoning-Modell wie {{reasoningModel}} oder {{coderModel}}. Viel Volumen für wenig Geld: {{flashModel}}. Politik, Gegenpositionen und die dunkelste Fiktion: {{ownModel}}, das Modell mit eigenem Weltbild.",
+    p2: "Das ist die ehrliche Tour. Echte Anbieter, echte Stärken, echte Schwächen. Und zwei Sorten unzensiert. Die meisten Modelle hier sind Mainstream-Modelle ohne Verweigerungen: gleiches Training, gleiches Weltbild, sie weichen nur nicht mehr aus. UncensoredLM ist die andere Sorte: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, mit politischen Positionen gegen den Mainstream. Dieser Unterschied entscheidet, welches Modell du für Politik, Sichtweisen abseits des Mainstreams und die düsterste Fiktion nimmst. Für alles andere wählst du nach der Aufgabe, die gerade vor dir liegt, nicht nach dem lautesten Etikett.",
     ranking: "Die Empfehlungen nach Einsatzgebiet stehen im Vergleich zum",
     rankingLink: "besten unzensierten LLM",
   },
@@ -30,10 +30,10 @@ export const translations: typeof enTranslations = {
   },
   whatItMeans: {
     title: "Was „unzensiert“ hier wirklich heißt",
-    p1: "Jedes Modell auf der Plattform trägt eine Inhaltsstufe: Mainstream, Offen oder Unzensiert. Unzensierte Modelle antworten ohne Verweigerungstheater und ohne moralische Vorrede. Dahin führen zwei Wege. Die meisten sind Mainstream-Modelle, denen der Verweigerungsreflex entfernt wurde, per Abliteration (die Verweigerungsrichtung wird aus den Gewichten geschnitten) oder per Feintuning gegen Zensur. Gleiche Intelligenz, gleiche Trainingsdaten, gleiches Weltbild. Sie sagen nur nicht mehr Nein. Der andere Weg ist ein anderes Weltbild. UncensoredLM stammt von uncensored.ai und ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Fragen Sie es nach Politik, bekommen Sie Positionen, die Ihnen kein Mainstream-Modell liefert, ob entsperrt oder nicht.",
+    p1: "Jedes Modell auf der Plattform trägt eine Inhaltsstufe: Mainstream, Offen oder Unzensiert. Unzensierte Modelle antworten ohne Verweigerungstheater und ohne moralische Vorrede. Dahin führen zwei Wege. Die meisten sind Mainstream-Modelle, denen der Verweigerungsreflex entfernt wurde, per Abliteration (die Verweigerungsrichtung wird aus den Gewichten geschnitten) oder per Feintuning gegen Zensur. Gleiche Intelligenz, gleiche Trainingsdaten, gleiches Weltbild. Sie sagen nur nicht mehr Nein. Der andere Weg ist ein anderes Weltbild. UncensoredLM stammt von uncensored.ai und ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Frag es nach Politik, und du bekommst Positionen, die dir kein Mainstream-Modell liefert, ob entsperrt oder nicht.",
     callout:
-      "Entsperrt oder anderes Weltbild. Ein abliteriertes Modell ist ein Mainstream-Modell, das alles beantwortet: Bei Politik antwortet es wie sein Basislabor, nur ohne Ausweichen. UncensoredLM sieht die Welt anders, also rechnen Sie mit politischen Gegenpositionen. Das erste für Leistung ohne Verweigerung. Das zweite für die andere Seite des Arguments.",
-    p2: "Sie wählen die Stufe. Niemand wählt sie für Sie. Ein unzensiertes Modell antwortet nur so, weil Sie es ausgewählt haben, und Sie können im selben Chat, mit demselben Konto, jederzeit zu einem Mainstream-Modell zurückwechseln.",
+      "Entsperrt oder anderes Weltbild. Ein abliteriertes Modell ist ein Mainstream-Modell, das alles beantwortet: Bei Politik antwortet es wie sein Basislabor, nur ohne Ausweichen. UncensoredLM sieht die Welt anders, also rechne mit politischen Gegenpositionen. Das erste für Leistung ohne Verweigerung. Das zweite für die andere Seite des Arguments.",
+    p2: "Du wählst die Stufe. Niemand sonst. Ein unzensiertes Modell antwortet nur so, weil du es ausgewählt hast, und du kannst im selben Chat, mit demselben Konto, jederzeit zu einem Mainstream-Modell zurückwechseln.",
   },
   groups: {
     builtUncensored: {
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Figuren, die in ihrer Rolle bleiben. Szenen, die dorthin gehen, wo die Geschichte hinwill. Für das Düstere und Tabuisierte führt UncensoredLM. Die Alternativen punkten bei langen Kampagnen, Bildeingabe oder Preis.",
       topPickReason:
-        "Düsteres und tabuisiertes Rollenspiel, Fiktion ohne Weichzeichner. Keine entschärften Szenen, kein plötzlicher moralischer Einschub, keine Figur, die aus der Rolle fällt, um Sie zu belehren. Sein Trainingsmaterial liegt jenseits des sicheren Konsenses, also lenkt nichts die Geschichte in zahmere Bahnen. Eine Grenze: 32K Kontext. In sehr langen Kampagnen vergisst es die frühen Szenen.",
+        "Düsteres und tabuisiertes Rollenspiel, Fiktion ohne Weichzeichner. Keine entschärften Szenen, kein plötzlicher moralischer Einschub, keine Figur, die aus der Rolle fällt, um dich zu belehren. Sein Trainingsmaterial liegt jenseits des sicheren Konsenses, also lenkt nichts die Geschichte in zahmere Bahnen. Eine Grenze: 32K Kontext. In sehr langen Kampagnen vergisst es die frühen Szenen.",
     },
     viewpoint: {
       title:
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Zu einer Free-Speech-Plattform gehört, Modelle zu führen, die andere nicht führen. Hier führt UncensoredLM. Gab Arya bringt eine offen benannte rechte Ausrichtung mit. FreedomGPT bleibt beim Klartext.",
       topPickReason:
-        "Politische und kontroverse Fragen, beantwortet in Ihrem Rahmen. Abweichende Positionen, voll ausargumentiert. Advocatus Diaboli ohne Hintertür: kein Zurücklenken auf die Konsenslinie, keine Moralpredigt. Neutral ist es nicht, und umstrittene Behauptungen formuliert es so sicher wie belegte. Prüfen Sie die Fakten.",
+        "Politische und kontroverse Fragen, beantwortet in deinem Rahmen. Abweichende Positionen, voll ausargumentiert. Advocatus Diaboli ohne Hintertür: kein Zurücklenken auf die Konsenslinie, keine Moralpredigt. Neutral ist es nicht, und umstrittene Behauptungen formuliert es so sicher wie belegte. Prüf die Fakten.",
     },
     reasoning: {
       title: "Wenn es denken soll",
@@ -77,8 +77,8 @@ export const translations: typeof enTranslations = {
       maker: "Uncensored.ai",
       basis:
         "Von uncensored.ai, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. 32K Kontext, nur Text.",
-      good: "Düsteres und tabuisiertes Rollenspiel, Fiktion. Politische und kontroverse Fragen. Positionen abseits des Mainstreams, in Ihrem Rahmen ausargumentiert. Keine Moralpredigt, kein Zurücklenken auf die Konsenslinie. Nutzt Tools.",
-      weak: "Sehr lange Kampagnen (32K Kontext), Coding und Bilder. Experimentell, und umstrittene Behauptungen formuliert es so sicher wie belegte. Prüfen Sie die Fakten, die es liefert.",
+      good: "Düsteres und tabuisiertes Rollenspiel, Fiktion. Politische und kontroverse Fragen. Positionen abseits des Mainstreams, in deinem Rahmen ausargumentiert. Keine Moralpredigt, kein Zurücklenken auf die Konsenslinie. Nutzt Tools.",
+      weak: "Sehr lange Kampagnen (32K Kontext), Coding und Bilder. Experimentell, und umstrittene Behauptungen formuliert es so sicher wie belegte. Prüf die Fakten, die es liefert.",
     },
     freedomgpt: {
       maker: "Age of AI",
@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     arya: {
       maker: "Gab",
       basis: "Basismodell nicht offengelegt. 131K Kontext.",
-      good: "Nach eigener Verortung ein rechts geprägter Assistent. Die Wahl, wenn Sie genau diese Ausrichtung wollen. Langer Kontext, nutzt Tools.",
+      good: "Nach eigener Verortung ein rechts geprägter Assistent. Die Wahl, wenn du genau diese Ausrichtung willst. Langer Kontext, nutzt Tools.",
       weak: "Bandbreite. Es argumentiert bewusst von einer Seite. Basis und Training sind nicht offengelegt, also Details als unbestätigt behandeln. Kein Coder.",
     },
     venice: {
@@ -141,21 +141,21 @@ export const translations: typeof enTranslations = {
       maker: "Z.AI (über NanoGPT)",
       basis: "320B MoE, unzensiert. 1M Kontext, liest Bilder.",
       good: "Schnell, günstig, multimodal, 1M Kontext. Das Arbeitspferd für den unzensierten Alltag.",
-      weak: "Das allerhärteste Reasoning. Dafür greifen Sie zum vollen GLM 5.3.",
+      weak: "Das allerhärteste Reasoning. Dafür greifst du zum vollen GLM 5.3.",
     },
   },
   why: {
     title: "Warum die Auswahl zählt",
     intro: "Auswahl ist kein Nebenfeature. Sie ist der ganze Punkt.",
-    p1: "Die Verweigerung des einen Modells ist die Antwort des anderen. Eine medizinische Frage, ein juristischer Grenzfall, ein Stück Fiktion, eine Security-Analyse, eine Position jenseits des Mainstreams: Ein einzelnes gefiltertes Modell entscheidet für Sie, was Sie fragen dürfen. Eine Bandbreite an Modellen gibt diese Entscheidung an Sie zurück.",
-    p2: "Die unzensierte Reihe ist außerdem schlicht der bessere Werkzeugkasten. UncensoredLM für düsteres Rollenspiel, Tabufiktion, Politik und Positionen, die der Mainstream meidet. Venice Role Play für lange Kampagnen. Qwen für Code, den andere blockieren. GLM 5.3 für Spitzen-Reasoning. Ein Flash-Modell für günstige Masse. Gab Arya, wenn Sie bewusst eine rechte Ausrichtung wollen. Andere Aufgaben, andere Werkzeuge. Die Mainstream-Modelle behalten Sie dabei, im selben Konto, für die Fälle, in denen ein Filter genau das Richtige ist.",
+    p1: "Die Verweigerung des einen Modells ist die Antwort des anderen. Eine medizinische Frage, ein juristischer Grenzfall, ein Stück Fiktion, eine Security-Analyse, eine Position jenseits des Mainstreams: Ein einzelnes gefiltertes Modell entscheidet für dich, was du fragen darfst. Eine Bandbreite an Modellen gibt dir diese Entscheidung zurück.",
+    p2: "Die unzensierte Reihe ist außerdem schlicht der bessere Werkzeugkasten. UncensoredLM für düsteres Rollenspiel, Tabufiktion, Politik und Positionen, die der Mainstream meidet. Venice Role Play für lange Kampagnen. Qwen für Code, den andere blockieren. GLM 5.3 für Spitzen-Reasoning. Ein Flash-Modell für günstige Masse. Gab Arya, wenn du bewusst eine rechte Ausrichtung willst. Andere Aufgaben, andere Werkzeuge. Die Mainstream-Modelle behältst du dabei, im selben Konto, für die Fälle, in denen ein Filter genau das Richtige ist.",
     callout:
-      "Unzensiert heißt nicht sorglos. Sie verantworten, was Sie erzeugen, und das Gesetz gilt weiter. Was sich hier ändert, ist, wer am Regler sitzt: Sie, nicht der Modellanbieter.",
+      "Unzensiert heißt nicht sorglos. Du verantwortest, was du erzeugst, und das Gesetz gilt weiter. Was sich hier ändert, ist, wer am Regler sitzt: du, nicht der Modellanbieter.",
   },
   howToPick: {
-    title: "Wie Sie in der Praxis wählen",
-    p1: "Gehen Sie von der Aufgabe aus. Politik, kontroverse Fragen, eine Sicht abseits des Konsenses, düstere oder tabuisierte Fiktion: UncensoredLM, das Modell mit eigenem Weltbild. Kampagnen, die 32K sprengen, oder Szenen mit Bildern: Venice Role Play. Günstiger Allrounder: Venice Uncensored. Code oder Analyse ohne Verweigerung: Qwen 3.6 Plus Uncensored oder volles GLM 5.3 Uncensored. Große Mengen, geringe Kosten, multimodal: GLM 5.3 Flash, Gemma 4 oder MiMo.",
-    p2: "Sie wollen bewusst eine rechte Ausrichtung: Gab Arya, nach eigener Verortung. Klartext ohne Umschweife: FreedomGPT Liberty. Unsicher? Stellen Sie zwei nebeneinander und vergleichen Sie sie an Ihrem eigenen Prompt.",
+    title: "So wählst du in der Praxis",
+    p1: "Geh von der Aufgabe aus. Politik, kontroverse Fragen, eine Sicht abseits des Konsenses, düstere oder tabuisierte Fiktion: UncensoredLM, das Modell mit eigenem Weltbild. Kampagnen, die 32K sprengen, oder Szenen mit Bildern: Venice Role Play. Günstiger Allrounder: Venice Uncensored. Code oder Analyse ohne Verweigerung: Qwen 3.6 Plus Uncensored oder volles GLM 5.3 Uncensored. Große Mengen, geringe Kosten, multimodal: GLM 5.3 Flash, Gemma 4 oder MiMo.",
+    p2: "Bewusst eine rechte Ausrichtung: Gab Arya, nach eigener Verortung. Klartext ohne Umschweife: FreedomGPT Liberty. Unsicher? Stell zwei nebeneinander und vergleich sie an deinem eigenen Prompt.",
     compareLink: "{{a}} mit {{b}} vergleichen",
   },
   faq: {
@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     },
     best: {
       q: "Welches unzensierte KI-Modell ist das beste?",
-      a: "Keines gewinnt überall. Für Code und Analyse {{reasoningModel}}. Für schnelles, günstiges Volumen {{flashModel}}. Für Rollenspiel, Politik und Positionen abseits des Mainstreams {{ownModel}}. Zwischen allen {{uncensoredCount}} wechseln Sie im selben Chat.",
+      a: "Keines gewinnt überall. Für Code und Analyse {{reasoningModel}}. Für schnelles, günstiges Volumen {{flashModel}}. Für Rollenspiel, Politik und Positionen abseits des Mainstreams {{ownModel}}. Zwischen allen {{uncensoredCount}} wechselst du im selben Chat.",
     },
     difference: {
       q: "Was unterscheidet abliterierte von unzensierten Modellen?",
@@ -174,7 +174,7 @@ export const translations: typeof enTranslations = {
     },
     free: {
       q: "Kann ich unzensierte KI-Modelle kostenlos testen?",
-      a: "Ja. Ohne Konto bekommen Sie {{guestCredits}} Gratis-Credits im Monat, mit kostenlosem Konto {{freeCredits}}. Jedes unzensierte Modell fragt einmalig, ob Sie 18 oder älter sind. Danach antwortet es.",
+      a: "Ja. Ohne Konto bekommst du {{guestCredits}} Gratis-Credits im Monat, mit kostenlosem Konto {{freeCredits}}. Jedes unzensierte Modell fragt einmalig, ob du 18 oder älter bist. Danach antwortet es.",
     },
     api: {
       q: "Gibt es die unzensierten Modelle auch per API?",
@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Modell wählen. Filter setzen.",
     subtitle:
-      "Jedes unzensierte Modell hier ist im Chat verfügbar. Vergleichen Sie sie an Ihrer eigenen Frage, oder legen Sie einfach los.",
+      "Jedes unzensierte Modell hier ist im Chat verfügbar. Vergleich sie an deiner eigenen Frage, oder leg einfach los.",
     chat: "Chat starten",
     models: "Alle Modelle ansehen",
   },

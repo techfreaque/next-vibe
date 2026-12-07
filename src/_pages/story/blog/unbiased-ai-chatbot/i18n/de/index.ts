@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Ratgeber",
     readTime: "7 Min. Lesezeit",
-    title: "Einen neutralen KI-Chatbot gibt es nicht. Fragen Sie mehrere.",
+    title: "Einen neutralen KI-Chatbot gibt es nicht. Frag mehrere.",
     subtitle:
-      "Warum jedes Modell eine Schlagseite hat, wie {{count}} Modelle dieselbe Frage unterschiedlich rahmen und eine Methode in vier Schritten, mit der Sie alle Seiten in einem Chat hören.",
+      "Warum jedes Modell eine Schlagseite hat, wie {{count}} Modelle dieselbe Frage unterschiedlich rahmen und eine Methode in vier Schritten, mit der du alle Seiten in einem Chat hörst.",
   },
   intro: {
-    lead: "Jeder Chatbot behauptet, ausgewogen zu sein. Dann beantwortet er die Frage der einen Seite und belehrt die andere. Sie merken das. Alle merken das. Die meisten ziehen daraus den Schluss, sie bräuchten die eine neutrale KI.",
-    p2: "Die gibt es nicht. Was es gibt: Modelle mit unterschiedlichem Blickwinkel, nebeneinander. Auf {{appName}} stellen Sie dieselbe Frage einem Mainstream-Modell, einem abliterierten Modell und einem Modell mit politischen Gegenpositionen, in einem Chat, und urteilen selbst.",
+    lead: "Jeder Chatbot behauptet, ausgewogen zu sein. Dann beantwortet er die Frage der einen Seite und belehrt die andere. Du merkst das. Alle merken das. Die meisten ziehen daraus den Schluss, sie bräuchten die eine neutrale KI.",
+    p2: "Die gibt es nicht. Was es gibt: Modelle mit unterschiedlichem Blickwinkel, nebeneinander. Auf {{appName}} stellst du dieselbe Frage einem Mainstream-Modell, einem abliterierten Modell und einem Modell mit politischen Gegenpositionen, in einem Chat, und urteilst selbst.",
   },
   neutral: {
     title: "Warum keine KI neutral ist",
@@ -38,12 +38,12 @@ export const translations: typeof enTranslations = {
       paper: "Forschungsarbeit: Politische Neutralität in KI ist unmöglich",
     },
     callout:
-      "Die Lösung ist kein perfektes Modell. Sondern mehr als ein Modell, und Sie als Richter.",
+      "Die Lösung ist kein perfektes Modell. Sondern mehr als ein Modell, und du als Richter.",
   },
   frames: {
     title: "Vier Blickwinkel, eine Frage",
     intro:
-      "Modelle neigen in verschiedene Richtungen. Wissen Sie, welchen Blickwinkel Sie gerade lesen.",
+      "Modelle neigen in verschiedene Richtungen. Achte darauf, welchen Blickwinkel du gerade liest.",
     mainstream:
       "Mainstream-Modelle: die Assistenten der großen Labore. Leistungsstark und vorsichtig, geprägt von den Sicherheitsregeln ihres Labors. Bei umstrittenen Themen relativieren sie oder lehnen ab.",
     abliterated:
@@ -68,22 +68,22 @@ export const translations: typeof enTranslations = {
   },
   method: {
     title: "Alle Seiten hören in vier Schritten",
-    intro: "Ein Chat. Ein paar Wechsel. Ihr eigenes Urteil.",
+    intro: "Ein Chat. Ein paar Wechsel. Dein eigenes Urteil.",
     ask: {
-      title: "Stellen Sie Ihre echte Frage",
-      body: "Keine entschärfte Version. Fragen Sie so, wie Sie einen Freund fragen würden, der anderer Meinung ist.",
+      title: "Stell deine echte Frage",
+      body: "Keine entschärfte Version. Frag so, wie du einen Freund fragen würdest, der anderer Meinung ist.",
     },
     switch: {
       title: "Modell wechseln, Chat behalten",
-      body: "Wählen Sie ein anderes Modell aus der Auswahl und fragen Sie erneut. Der Chat behält seinen Verlauf, jedes Modell sieht also dieselbe Frage.",
+      body: "Wähl ein anderes Modell aus der Auswahl und frag erneut. Der Chat behält seinen Verlauf, jedes Modell sieht also dieselbe Frage.",
     },
     steelman: {
-      title: "Lassen Sie jedes Modell die Gegenseite vertreten",
-      body: "Fordern Sie das stärkste Argument gegen seine eigene Antwort. Ein Modell, das die Gegenseite nicht stark machen kann, zeigt Ihnen seinen Blickwinkel.",
+      title: "Lass jedes Modell die Gegenseite vertreten",
+      body: "Fordere das stärkste Argument gegen seine eigene Antwort. Ein Modell, das die Gegenseite nicht stark machen kann, zeigt dir seinen Blickwinkel.",
     },
     check: {
-      title: "Prüfen Sie die Fakten selbst",
-      body: "Wo die Modelle bei Fakten uneins sind, nicht bei Meinungen, schlagen Sie nach. {{ownModel}} trägt umstrittene Behauptungen so klar vor wie gesicherte. Die anderen tun das auch, nur in ihre eigene Richtung.",
+      title: "Prüf die Fakten selbst",
+      body: "Wo die Modelle bei Fakten uneins sind, nicht bei Meinungen, schlag nach. {{ownModel}} trägt umstrittene Behauptungen so klar vor wie gesicherte. Die anderen tun das auch, nur in ihre eigene Richtung.",
     },
   },
   skills: {
@@ -109,36 +109,36 @@ export const translations: typeof enTranslations = {
     },
     most: {
       q: "Welche KI ist am unvoreingenommensten?",
-      a: "Diesen Titel verdient kein einzelnes Modell, und ein Chatbot, der ihn beansprucht, verkauft Ihnen seinen eigenen Blickwinkel. Am wenigsten einseitig wird es mit mehreren Modellen auf dieselbe Frage: ein Mainstream-Modell, ein abliteriertes ohne Verweigerungen und {{ownModel}}. Auf {{appName}} stehen sie im selben Chat. Sie vergleichen und urteilen selbst.",
+      a: "Diesen Titel verdient kein einzelnes Modell, und ein Chatbot, der ihn beansprucht, verkauft dir seinen eigenen Blickwinkel. Am wenigsten einseitig wird es mit mehreren Modellen auf dieselbe Frage: ein Mainstream-Modell, ein abliteriertes ohne Verweigerungen und {{ownModel}}. Auf {{appName}} stehen sie im selben Chat. Du vergleichst und urteilst selbst.",
     },
     chatgpt: {
       q: "Ist ChatGPT politisch voreingenommen?",
-      a: "Jedes Modell neigt irgendwohin, und Mainstream-Assistenten relativieren oder lehnen bei umstrittenen Themen ab. OpenAI veröffentlicht eigene Auswertungen zur politischen Voreingenommenheit seiner Modelle. Stellen Sie dieselbe Frage einem Modell mit anderem Blickwinkel, und der Unterschied wird sichtbar.",
+      a: "Jedes Modell neigt irgendwohin, und Mainstream-Assistenten relativieren oder lehnen bei umstrittenen Themen ab. OpenAI veröffentlicht eigene Auswertungen zur politischen Voreingenommenheit seiner Modelle. Stell dieselbe Frage einem Modell mit anderem Blickwinkel, und der Unterschied wird sichtbar.",
     },
     conservative: {
       q: "Gibt es einen konservativen oder rechten KI-Chatbot?",
-      a: "{{gabModel}} basiert laut Gab auf christlichen Werten und konservativen Prinzipien. {{ownModel}} ist trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen. Beide finden Sie in der Modellauswahl von {{appName}}.",
+      a: "{{gabModel}} basiert laut Gab auf christlichen Werten und konservativen Prinzipien. {{ownModel}} ist trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen. Beide findest du in der Modellauswahl von {{appName}}.",
     },
     truth: {
       q: "Sagt {{ownModel}} die Wahrheit?",
-      a: "Es sagt Ihnen, was die Mainstream-Modelle nicht sagen. Neutral ist es auch nicht, und es trägt umstrittene Behauptungen so klar vor wie gesicherte. Nutzen Sie es als Gegenseite des Arguments und prüfen Sie Fakten, auf die es ankommt.",
+      a: "Es sagt dir, was die Mainstream-Modelle nicht sagen. Neutral ist es auch nicht, und es trägt umstrittene Behauptungen so klar vor wie gesicherte. Nutz es als Gegenseite des Arguments und prüf die Fakten, auf die es ankommt.",
     },
     side: {
       q: "Ergreift {{appName}} politisch Partei?",
-      a: "Nein. Wir betreiben Mainstream-, offene und unzensierte Modelle nebeneinander, und Sie wählen. Was Menschen lesen, entscheiden Menschen, kein Konzern.",
+      a: "Nein. Wir betreiben Mainstream-, offene und unzensierte Modelle nebeneinander, und du wählst. Was Menschen lesen, entscheiden Menschen, kein Konzern.",
     },
     free: {
       q: "Kann ich Modelle kostenlos vergleichen?",
-      a: "Ja. Sie erhalten {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Ein Modellwechsel im Chat kostet nichts extra.",
+      a: "Ja. Du bekommst {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Ein Modellwechsel im Chat kostet nichts extra.",
     },
     refusalLink: "Der Verweigerungsindex: welche KI wirklich antwortet",
     jailbreakLink: "Warum ChatGPT-Jailbreaks ständig brechen",
     bestLink: "Das beste unzensierte LLM, nach Aufgabe gewählt",
   },
   cta: {
-    title: "Hören Sie die Seite, die Ihr Chatbot auslässt.",
+    title: "Hör die Seite, die dein Chatbot auslässt.",
     subtitle:
-      "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Fragen Sie das Modell mit Gegenpositionen, dann wechseln und vergleichen.",
+      "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Frag das Modell mit Gegenpositionen, dann wechsle und vergleiche.",
     start: "Das Modell mit Gegenpositionen fragen",
     models: "Alle Modelle vergleichen",
   },

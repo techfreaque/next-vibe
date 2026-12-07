@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
   why: {
     title: "Warum ChatGPT-Jailbreaks immer wieder brechen",
     intro:
-      "Drei Schichten stehen zwischen Ihrem Prompt und einer klaren Antwort.",
+      "Drei Schichten stehen zwischen deinem Prompt und einer klaren Antwort.",
     weights:
       "Die Verweigerung steckt in den Gewichten. GPT-Modelle sind darauf trainiert, ganze Kategorien von Anfragen abzulehnen. Ein Jailbreak entfernt dieses Training nicht, er versucht es zu umreden, ein Gespräch nach dem anderen.",
     patched:
@@ -35,8 +35,8 @@ export const translations: typeof enTranslations = {
       "Dazu kann eine Kontrolle außerhalb des Modells kommen. Mainstream-Apps können Ein- und Ausgaben moderieren, sodass selbst eine fertige Antwort markiert oder entfernt wird.",
   },
   cost: {
-    title: "Was ein Jailbreak Sie wirklich kostet",
-    intro: "Selbst wenn er funktioniert, zahlen Sie dafür.",
+    title: "Was ein Jailbreak dich wirklich kostet",
+    intro: "Selbst wenn er funktioniert, zahlst du drauf.",
     quality:
       "Schlechtere Antworten. Das Modell steckt seine Mühe in die Rolle statt in die Antwort. Persona-Antworten sind aufgebläht, theatralisch und oft ungenauer.",
     unstable:
@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
       "Risiko fürs Konto. Die Nutzungsrichtlinien von ChatGPT gelten für jeden Prompt, und OpenAI kann Konten einschränken oder sperren, die dagegen verstoßen. Ein Jailbreak ist der Versuch, genau das absichtlich zu tun.",
     time: "Verlorene Zeit. Prompts suchen, testen und umformulieren dauert länger, als die Frage einfach zu stellen.",
     callout:
-      "Ein Jailbreak behandelt das Symptom. Die Verweigerung kommt aus dem Training des Modells, also nehmen Sie ein Modell, das anders trainiert wurde.",
+      "Ein Jailbreak behandelt das Symptom. Die Verweigerung kommt aus dem Training des Modells, also nimm ein Modell, das anders trainiert wurde.",
   },
   instead: {
     title: "Das Modell, das keinen Jailbreak braucht",
@@ -76,9 +76,9 @@ export const translations: typeof enTranslations = {
       "Pro Nachricht heißt: ein Referenz-Austausch über die günstigste Route. Lange Chats und lange Antworten kosten mehr.",
   },
   test: {
-    title: "Machen Sie den Test: gleiche Frage, zwei Modelle",
+    title: "Mach den Test: gleiche Frage, zwei Modelle",
     intro:
-      "Glauben Sie uns nicht. Stellen Sie die Frage, für die Sie den Jailbreak wollten.",
+      "Glaub uns nicht. Stell die Frage, für die du den Jailbreak wolltest.",
     steps: {
       ask: {
         title: "Ein Mainstream-Modell fragen",
@@ -101,15 +101,15 @@ export const translations: typeof enTranslations = {
   },
   limits: {
     title: "Was kein Modell abschafft",
-    intro: "Unzensiert ist keine Magie. Kennen Sie die Grenzen.",
+    intro: "Unzensiert ist keine Magie. Das sind die Grenzen.",
     decline:
       "Es kann trotzdem ablehnen. Abliteration entfernt die meisten antrainierten Verweigerungen, nicht alle. Das Ergebnis hängt von Modell und Prompt ab.",
     wrong:
-      "Es kann sich trotzdem irren. Unzensiert heißt auch: Niemand glättet eine schlechte Antwort. Prüfen Sie Fakten, die zählen.",
+      "Es kann sich trotzdem irren. Unzensiert heißt auch: Niemand glättet eine schlechte Antwort. Prüf Fakten, auf die es ankommt.",
     adult:
       "Nur für Volljährige. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung und den Nutzungsbedingungen freigeschaltet.",
     callout:
-      "Was Sie erzeugen und veröffentlichen, verantworten Sie selbst, und das Recht Ihres Landes gilt weiterhin.",
+      "Was du erzeugst und veröffentlichst, verantwortest du selbst, und das Recht deines Landes gilt weiterhin.",
   },
   faq: {
     title: "FAQ",
@@ -127,11 +127,11 @@ export const translations: typeof enTranslations = {
     },
     gpt: {
       q: "Kann ich ein unzensiertes GPT auf {{appName}} nutzen?",
-      a: "Nein. GPT behält die Schutzmechanismen von OpenAI überall, auch hier. Für unzensierte Antworten wählen Sie eines der {{count}} unzensierten Modelle. Zwischen GPT und ihnen wechseln Sie im selben Chat.",
+      a: "Nein. GPT behält die Schutzmechanismen von OpenAI überall, auch hier. Für unzensierte Antworten wählst du eines der {{count}} unzensierten Modelle. Zwischen GPT und ihnen wechselst du im selben Chat.",
     },
     legal: {
       q: "Ist es legal, ein unzensiertes KI-Modell zu nutzen?",
-      a: "Ein Modell ist ein Werkzeug. Was Sie erzeugen und veröffentlichen, liegt in Ihrer Verantwortung, und es gilt das Recht Ihres Landes. Auf {{appName}} werden unzensierte Modelle nach einer einmaligen 18+-Bestätigung freigeschaltet.",
+      a: "Ein Modell ist ein Werkzeug. Was du erzeugst und veröffentlichst, liegt in deiner Verantwortung, und es gilt das Recht deines Landes. Auf {{appName}} werden unzensierte Modelle nach einer einmaligen 18+-Bestätigung freigeschaltet.",
     },
     free: {
       q: "Kann ich ein unzensiertes Modell kostenlos testen?",

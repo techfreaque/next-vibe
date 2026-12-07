@@ -76,11 +76,11 @@ export const translations: typeof enTranslations = {
     intro:
       "Unzensierte Modelle sind nur für Volljährige. Die API prüft das einmal.",
     where:
-      "Einmal auf der Seite für API-Schlüssel bestätigen, dass Sie 18 oder älter sind.",
+      "Einmal auf der Seite für API-Schlüssel bestätigen, dass du 18 oder älter bist.",
     link: "API-Schlüssel öffnen",
     error:
       "Ohne Bestätigung liefert ein Request an ein unzensiertes Modell 403 uncensored_consent_required, und es wird nichts berechnet.",
-    once: "Danach können Ihre Schlüssel die unzensierten Modelle aufrufen.",
+    once: "Danach können deine Schlüssel die unzensierten Modelle aufrufen.",
   },
   kinds: {
     title: "Welches unzensierte Modell für welche Aufgabe",
@@ -90,44 +90,44 @@ export const translations: typeof enTranslations = {
       "Abliteriert: ein Mainstream- oder offenes Modell, dem das Verweigerungsverhalten aus den Gewichten geschnitten wurde. Gleiches Training, gleiches Wissen, gleiches Weltbild. Es antwortet einfach. Die Standardwahl für die meisten Anwendungen.",
     fineTuned:
       "Nachtrainiert: ein offenes Modell, weiter trainiert mit unzensierten Daten. Oft lockerer im Ton, beliebt für Fiktion und Rollenspiel.",
-    own: "{{ownModel}}: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen. Die Wahl, wenn Sie Positionen brauchen, die Mainstream-Modelle nicht liefern.",
+    own: "{{ownModel}}: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen. Die Wahl, wenn du Positionen brauchst, die Mainstream-Modelle nicht liefern.",
     link: "Abliteriert, nachtrainiert oder eigenes Weltbild: die ganze Erklärung",
   },
   limits: {
-    title: "Limits, die Sie kennen sollten",
-    intro: "Die harten Kanten, bevor Sie live gehen.",
+    title: "Limits, die du kennen solltest",
+    intro: "Die harten Kanten, bevor du live gehst.",
     stateless:
-      "Zustandslos. Bei uns wird kein Gespräch gespeichert. Schicken Sie jedes Mal den vollen Verlauf.",
+      "Zustandslos. Bei uns wird kein Gespräch gespeichert. Schick jedes Mal den vollen Verlauf mit.",
     maxTokens: "Die Ausgabe ist auf {{maxTokens}} Token pro Request begrenzt.",
     rateLimit:
-      "Kein festes Ratenlimit. Abrechnung pro Anfrage aus Ihrem Guthaben, mit großzügigem Missbrauchsschutz. HTTP 429 vom Modellanbieter wird mit Retry-After-Header durchgereicht.",
+      "Kein festes Ratenlimit. Abrechnung pro Anfrage aus deinem Guthaben, mit großzügigem Missbrauchsschutz. HTTP 429 vom Modellanbieter wird mit Retry-After-Header durchgereicht.",
     tools:
       "Tool-Calls funktionieren nur bei Modellen, die sie unterstützen. Die Tabelle zeigt, welche. Sonst kommt 400 tools_not_supported.",
     refusals:
-      "Unzensiert heißt nicht unfehlbar. Ein Modell kann trotzdem ablehnen oder Fakten falsch wiedergeben. Testen Sie Ihre Prompts an zwei Modellen, bevor Sie sich festlegen.",
+      "Unzensiert heißt nicht unfehlbar. Ein Modell kann trotzdem ablehnen oder Fakten falsch wiedergeben. Teste deine Prompts an zwei Modellen, bevor du dich festlegst.",
   },
   privacy: {
-    title: "Was mit Ihren Prompts passiert",
+    title: "Was mit deinen Prompts passiert",
     intro: "Die API behält die Rechnung, keinen Chatverlauf.",
     noStore:
       "Die API legt keine Chat-Threads an. Aufgezeichnet wird nur der Abrechnungseintrag: welches Modell, wie viele Credits.",
     upstream:
-      "Jeder Prompt läuft über uns zum Anbieter, der das Modell betreibt. Für das, was er erhält, gelten seine Bedingungen. Unsere Datenschutzerklärung enthält kein eigenes Versprechen zu Nicht-Protokollierung oder Nicht-Training, bewerten Sie uns also nach dem, was sie tatsächlich sagt.",
+      "Jeder Prompt läuft über uns zum Anbieter, der das Modell betreibt. Für das, was er erhält, gelten seine Bedingungen. Unsere Datenschutzerklärung enthält kein eigenes Versprechen zu Nicht-Protokollierung oder Nicht-Training, miss uns also an dem, was dort tatsächlich steht.",
     callout:
-      "Dürfen Prompts Ihre Infrastruktur nie verlassen, betreiben Sie abliterierte Gewichte auf eigener Hardware. Für alles andere ist die API schneller live.",
+      "Dürfen deine Prompts die eigene Infrastruktur nie verlassen, lass abliterierte Gewichte auf eigener Hardware laufen. Für alles andere ist die API schneller live.",
   },
   abliterated: {
     title: "API für abliterierte Modelle: wer welche Gewichte anbietet",
     intro:
       "Dieselben abliterierten Gewichte liegen bei mehreren Hosts. Hier steht, was jeder pro Token verlangt, heute aus deren öffentlichen Modelllisten gelesen.",
     honest:
-      "Ehrliche Einschätzung: Bei den Preisen gewinnen die Router. OpenUncensored und Refuseless verkaufen abliterierte Versionen von GLM 5.3 Flash und DeepSeek V4.1 Flash für $0.12 Input. Unser gelisteter Preis enthält {{markup}}% Marge. Die zahlen Sie für einen Schlüssel über unzensierte, offene und Mainstream-Modelle, Medien, das Anthropic-Format und einen Chat, den Ihr Team nutzen kann.",
+      "Ehrliche Einschätzung: Bei den Preisen gewinnen die Router. OpenUncensored und Refuseless verkaufen abliterierte Versionen von GLM 5.3 Flash und DeepSeek V4.1 Flash für $0.12 Input. Unser gelisteter Preis enthält {{markup}}% Marge. Die zahlst du für einen Schlüssel über unzensierte, offene und Mainstream-Modelle, Medien, das Anthropic-Format und einen Chat, den dein Team nutzen kann.",
   },
   noFilter: {
     title:
       "Cloud-LLM-APIs mit abgeschalteten Filtern: was „aus“ wirklich heißt",
     intro:
-      "Jede große Cloud lässt Sie einen Filter senken. Keine entfernt die antrainierten Verweigerungen des Modells oder seine Nutzungsrichtlinie.",
+      "Jede große Cloud lässt dich einen Filter senken. Keine entfernt die antrainierten Verweigerungen des Modells oder seine Nutzungsrichtlinie.",
     vertex:
       "Vertex AI und die Gemini API: Sicherheitsschwellen lassen sich auf OFF setzen, und OFF ist bei Vertex ab gemini-3.5-flash der Standard. Kinderschutz und andere Kernschäden bleiben blockiert, und Geminis Alignment verweigert weiterhin. Googles Prohibited Use Policy verbietet sexuell explizite Inhalte und das Umgehen von Sicherheitsfiltern, mit Ausnahmen für Bildung, Dokumentation, Wissenschaft oder Kunst. Eigene Gewichte: Model Garden Self-Deploy auf vLLM- oder TGI-Containern.",
     together:
@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
     azure:
       "Azure OpenAI: Filter standardmäßig an, aus nur nach genehmigtem Antrag, und der Code of Conduct verbietet erotische und romantische Chatbots in jedem Fall.",
     bedrock:
-      "AWS Bedrock: kein Filter, solange Sie keine Guardrail anhängen, aber Verweigerungen und die AWS-Richtlinie bleiben. Abliterierte Gewichte brauchen Custom Model Import, abgerechnet pro Kapazitätsminute.",
+      "AWS Bedrock: kein Filter, solange du keine Guardrail anhängst, aber Verweigerungen und die AWS-Richtlinie bleiben. Abliterierte Gewichte brauchen Custom Model Import, abgerechnet pro Kapazitätsminute.",
     azureLink: "Unzensierte Azure-OpenAI-Alternativen, ausführlich",
     bedrockLink: "Unzensierte AWS-Bedrock-Alternativen, ausführlich",
   },
@@ -154,23 +154,23 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     free: {
       q: "Gibt es eine kostenlose unzensierte LLM-API?",
-      a: "Bei uns nicht. Die Chat-App hat Gratis-Credits, die API nicht. Jedes Abo ab {{subPrice}} im Monat schaltet API-Schlüssel frei. Lokale Tools wie Ollama bieten eine kostenlose lokale API, wenn Ihre Hardware das Modell stemmt.",
+      a: "Bei uns nicht. Die Chat-App hat Gratis-Credits, die API nicht. Jedes Abo ab {{subPrice}} im Monat schaltet API-Schlüssel frei. Lokale Tools wie Ollama bieten eine kostenlose lokale API, wenn deine Hardware das Modell stemmt.",
     },
     ids: {
       q: "Welche Modell-IDs sind unzensiert?",
-      a: "Gerade {{count}}, oben in der Tabelle mit exakter ID. GET /v1/models liefert jedes Modell, das Ihr Schlüssel aufrufen kann, mit Preisen und Tool-Support.",
+      a: "Gerade {{count}}, oben in der Tabelle mit exakter ID. GET /v1/models liefert jedes Modell, das dein Schlüssel aufrufen kann, mit Preisen und Tool-Support.",
     },
     sdk: {
       q: "Funktioniert die unzensierte API mit dem OpenAI SDK?",
-      a: "Ja. base_url auf die {{appName}}-Base-URL setzen, Ihren Schlüssel nutzen und eine unzensierte Modell-ID ins model-Feld schreiben. Das Anthropic SDK geht auch, mit derselben Base-URL ohne /v1.",
+      a: "Ja. base_url auf die {{appName}}-Base-URL setzen, deinen Schlüssel nutzen und eine unzensierte Modell-ID ins model-Feld schreiben. Das Anthropic SDK geht auch, mit derselben Base-URL ohne /v1.",
     },
     refuse: {
       q: "Verweigert ein unzensiertes Modell nie?",
-      a: "Viel seltener, nicht nie. Abliterierte Modelle verlieren den antrainierten Verweigerungsreflex, können aber trotzdem ablehnen oder danebenliegen. Testen Sie mit Ihren echten Prompts.",
+      a: "Viel seltener, nicht nie. Abliterierte Modelle verlieren den antrainierten Verweigerungsreflex, können aber trotzdem ablehnen oder danebenliegen. Teste mit deinen echten Prompts.",
     },
     logs: {
       q: "Protokolliert {{appName}} meine API-Prompts?",
-      a: "Die API legt keine Chat-Threads an, nur den Abrechnungseintrag: Modell und berechnete Credits. Jeder Prompt läuft über uns zum Anbieter, der das Modell betreibt, unter dessen eigenen Bedingungen. Unsere Datenschutzerklärung enthält kein eigenes Versprechen zur Nicht-Protokollierung. Brauchen Sie das als Vertrag, hosten Sie selbst.",
+      a: "Die API legt keine Chat-Threads an, nur den Abrechnungseintrag: Modell und berechnete Credits. Jeder Prompt läuft über uns zum Anbieter, der das Modell betreibt, unter dessen eigenen Bedingungen. Unsere Datenschutzerklärung enthält kein eigenes Versprechen zur Nicht-Protokollierung. Brauchst du das vertraglich zugesichert, hoste selbst.",
     },
     abliterated: {
       q: "Welche API bietet abliterierte Modelle an?",
@@ -178,7 +178,7 @@ export const translations: typeof enTranslations = {
     },
     noFilter: {
       q: "Kann ich Inhaltsfilter bei Cloud-LLM-APIs abschalten?",
-      a: "Bedrock ohne Guardrail und Gemini mit Safety Settings auf OFF fügen keine Filterschicht hinzu, aber ihre Modelle behalten antrainierte Verweigerungen, und ihre Richtlinien verbieten sexuelle Inhalte. Bei Azure braucht das Abschalten der Filter einen genehmigten Antrag. Für Modelle, die nicht verweigern, nehmen Sie abliterierte oder nachtrainierte Gewichte: hier gehostet, bei den Routern oben oder auf eigenen GPUs.",
+      a: "Bedrock ohne Guardrail und Gemini mit Safety Settings auf OFF fügen keine Filterschicht hinzu, aber ihre Modelle behalten antrainierte Verweigerungen, und ihre Richtlinien verbieten sexuelle Inhalte. Bei Azure braucht das Abschalten der Filter einen genehmigten Antrag. Für Modelle, die nicht verweigern, nimm abliterierte oder nachtrainierte Gewichte: hier gehostet, bei den Routern oben oder auf eigenen GPUs.",
     },
     vertex: {
       q: "Kann ich die Gemini-Sicherheitsfilter ausschalten?",
@@ -186,7 +186,7 @@ export const translations: typeof enTranslations = {
     },
     local: {
       q: "Sollte ich abliterierte Modelle lieber selbst hosten?",
-      a: "Mit eigenen GPUs und strengen Datenregeln: ja. Ein lokales Tool stellt eine OpenAI-kompatible API auf Ihrem eigenen Rechner bereit. Wollen Sie unzensierte Modelle in Frontier-Größe ohne gemietete Hardware, ist eine gehostete API der günstigere Start.",
+      a: "Mit eigenen GPUs und strengen Datenregeln: ja. Ein lokales Tool stellt eine OpenAI-kompatible API auf deinem eigenen Rechner bereit. Willst du unzensierte Modelle in Frontier-Größe ohne gemietete Hardware, ist eine gehostete API der günstigere Start.",
     },
     docsLink: "Zur vollständigen API-Referenz",
     directoryLink: "Abliterierte Modelle online im Browser testen",

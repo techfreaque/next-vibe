@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
       },
       bedrock: {
         defaults:
-          "Kein Bedrock-Filter, solange Sie keine Guardrail anhängen. CSAM-Erkennung läuft immer.",
+          "Kein Bedrock-Filter, solange du keine Guardrail anhängst. CSAM-Erkennung läuft immer.",
         off: "Die Guardrail-ID weglassen. Die Verweigerungen des Modells selbst bleiben.",
         models: "Keine im Katalog.",
         weights:
@@ -51,8 +51,8 @@ export const translations: typeof enTranslations = {
       },
       us: {
         defaults:
-          "Sie wählen das Modell: Mainstream, offen oder unzensiert. Null Plattformzensur obendrauf.",
-        off: "Ein unzensiertes Modell wählen und einmalig bestätigen, dass Sie 18+ sind.",
+          "Du wählst das Modell: Mainstream, offen oder unzensiert. Null Plattformzensur obendrauf.",
+        off: "Ein unzensiertes Modell wählen und einmalig bestätigen, dass du 18+ bist.",
         models: "{{uncensored}} derzeit live.",
         weights: "Nicht unterstützt. Wir betreiben einen kuratierten Katalog.",
         rules:
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
         "Ein unübersichtlicher Katalog mit vielen fast identischen unzensierten IDs. Das Produkt ist zuerst Gateway.",
     },
     openUncensored: {
-      what: "API-Router für abliterierte Gewichte: 58 Text-, 20 Bild- und 3 Videomodelle mit vorausbezahltem Schlüssel. Ihr Schlüssel ist Ihr Konto.",
+      what: "API-Router für abliterierte Gewichte: 58 Text-, 20 Bild- und 3 Videomodelle mit vorausbezahltem Schlüssel. Dein Schlüssel ist dein Konto.",
       strength:
         "Keine Provision auf die Anbieterpreise. GLM 5.3 Flash Uncensored ab $0.12 / $0.50. OpenAI-, Responses- und Anthropic-Format unter einer Base-URL.",
       catch:
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
       strength:
         "Abliteriertes DeepSeek V4.1 Flash für $0.12 / $0.45 und abliteriertes GLM 5.3 Flash für $0.12 / $0.50. Chat Completions, Responses, Anthropic Messages und Embeddings.",
       catch:
-        "Keine Chat-Oberfläche. Seine Datenschutz- und Bedingungsseiten haben unseren Reader blockiert, lesen Sie sie also selbst, bevor Sie live gehen.",
+        "Keine Chat-Oberfläche. Seine Datenschutz- und Bedingungsseiten haben unseren Reader blockiert, lies sie also selbst, bevor du live gehst.",
     },
     abliterationHosts: {
       what: "Zwei weitere abliterierte APIs. NEAR AI Cloud betreibt Modelle in Hardware-Enklaven: Qwen 3.8 27B Abliterated für $0.04 / $1.35. abliteration.ai verkauft eigene abliterierte Marken ab $1 / $2.",
@@ -134,14 +134,14 @@ export const translations: typeof enTranslations = {
       strength:
         "Together: OpenAI, Responses und Anthropic Messages, Zero Data Retention im Self-Service. Fireworks: bei offenen Modellen standardmäßig keine Prompt-Logs, bis zu 6,000 Requests pro Minute.",
       catch:
-        "Die Bedingungen von Together verbieten obszöne Inhalte und Pornografie. Fireworks verlangt die Zusicherung, dass Ihr Input keine Nacktheit und nichts sexuell Anzügliches enthält.",
+        "Die Bedingungen von Together verbieten obszöne Inhalte und Pornografie. Fireworks verlangt die Zusicherung, dass dein Input keine Nacktheit und nichts sexuell Anzügliches enthält.",
     },
     selfHost: {
       what: "Abliterierte Gewichte selbst betreiben. Ollama und LM Studio auf dem Arbeitsplatzrechner, vLLM oder TGI auf eigenen GPUs. Alle sprechen das OpenAI-Chat-Completions-Format.",
       strength:
-        "Prompts verlassen Ihre Rechner nie. Jedes abliterierte GGUF- oder Safetensors-Modell, das Sie herunterladen können. Lokale Nutzung kostet nichts außer Hardware.",
+        "Prompts verlassen deine Rechner nie. Jedes abliterierte GGUF- oder Safetensors-Modell, das du herunterladen kannst. Lokale Nutzung kostet nichts außer Hardware.",
       catch:
-        "GPUs, Updates und Verfügbarkeit liegen bei Ihnen. Modelle in Frontier-Größe brauchen Rechenzentrums-Hardware.",
+        "GPUs, Updates und Verfügbarkeit liegen bei dir. Modelle in Frontier-Größe brauchen Rechenzentrums-Hardware.",
     },
   },
 };

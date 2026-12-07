@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Unzensierte Ollama-Modelle: das richtige Tag | {{appName}}",
     description:
-      "Ein unzensiertes Ollama-Modell, das in Ihren Speicher passt: Tag-Größen vor dem Download lesen, Kontext setzen, mit dokumentierten Befehlen testen.",
+      "Ein unzensiertes Ollama-Modell, das in deinen Speicher passt: Tag-Größen vor dem Download lesen, Kontext setzen, mit dokumentierten Befehlen testen.",
     category: "Lokal-Guide",
     imageAlt: "Ein unzensiertes Modell-Tag in Ollama nach Größe auswählen",
     keywords:
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Lokal-Guide",
     readTime: "9 Min. Lesezeit",
-    title: "Unzensierte Modelle in Ollama. Das Tag, das Ihr Rechner stemmt.",
+    title: "Unzensierte Modelle in Ollama. Das Tag, das dein Rechner stemmt.",
     subtitle:
-      "Das eine beste unzensierte Ollama-Modell gibt es nicht. Es gibt das beste, das in Ihren Speicher passt, eine nachvollziehbare Herkunft hat und Ihre Aufgabe erledigt. So finden Sie es und bringen es zum Laufen.",
+      "Das eine beste unzensierte Ollama-Modell gibt es nicht. Es gibt das beste, das in deinen Speicher passt, eine nachvollziehbare Herkunft hat und deine Aufgabe erledigt. So findest du es und bringst es zum Laufen.",
   },
   intro: {
     lead: '"Bestes unzensiertes Ollama-Modell" ist die falsche erste Frage. Die richtige lautet: Was passt in meinen VRAM, wer hat es gebaut und wie alt ist es? Mit diesen drei Antworten schrumpft die Liste schnell.',
-    p2: "Dieser Guide nimmt ein echtes, kleines Modell aus der offiziellen Ollama-Bibliothek als durchgehendes Beispiel, zeigt, wie Sie seine Tag-Liste vor jedem Download lesen, und richtet es mit Befehlen aus der Ollama-Doku ein. Modellantworten zitieren wir hier nicht. Den Test machen Sie selbst.",
+    p2: "Dieser Guide nimmt ein echtes, kleines Modell aus der offiziellen Ollama-Bibliothek als durchgehendes Beispiel, zeigt, wie du seine Tag-Liste vor jedem Download liest, und richtet es mit Befehlen aus der Ollama-Doku ein. Modellantworten zitieren wir hier nicht. Den Test machst du selbst.",
   },
   criteria: {
     title: "Fünf Prüfungen vor dem Download",
@@ -32,8 +32,8 @@ export const translations: typeof enTranslations = {
     fresh:
       "Es ist aktuell. Ollama zeigt, wann ein Modell zuletzt aktualisiert wurde. Ein Build von 2023 steckt auf einem Basismodell von 2023, egal was im Namen steht.",
     method:
-      "Sie wissen, wie es entstanden ist. Mit neuen Daten nachtrainiert (wie die Dolphin-Reihe) oder abliteriert (Verweigerungen aus einem bestehenden Modell herausgeschnitten)? Beides verhält sich unterschiedlich.",
-    task: "Es kann, was Sie brauchen. Nur Text oder auch Bilder, wie viel Kontext, Tool-Aufrufe ja oder nein. Die Bibliotheksseite nennt Eingaben und Kontextfenster für jedes Tag.",
+      "Du weißt, wie es entstanden ist. Mit neuen Daten nachtrainiert (wie die Dolphin-Reihe) oder abliteriert (Verweigerungen aus einem bestehenden Modell herausgeschnitten)? Beides verhält sich unterschiedlich.",
+    task: "Es kann, was du brauchst. Nur Text oder auch Bilder, wie viel Kontext, Tool-Aufrufe ja oder nein. Die Bibliotheksseite nennt Eingaben und Kontextfenster für jedes Tag.",
   },
   where: {
     title: "Wo unzensierte Modelle in Ollama liegen",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     hfTitle: "3. Jede GGUF-Datei auf Hugging Face",
     hf: "Ollama startet GGUF-Dateien direkt von Hugging Face. Die Hugging-Face-Doku nennt dieses Format, mit der Quantisierung als Tag:",
     hfNote:
-      "Ohne Quantisierung wählt Hugging Face Q4_K_M, wenn das Repo sie enthält. Wie Sie die Quantisierung selbst wählen, steht in unserem GGUF-Guide, unten verlinkt.",
+      "Ohne Quantisierung wählt Hugging Face Q4_K_M, wenn das Repo sie enthält. Wie du die Quantisierung selbst wählst, steht in unserem GGUF-Guide, unten verlinkt.",
   },
   tags: {
     title: "Erst die Tag-Liste lesen, dann laden",
@@ -58,17 +58,17 @@ export const translations: typeof enTranslations = {
     colDigest: "Digest",
     colNote: "Bedeutung",
     notes: {
-      latest: "Das bekommen Sie ohne Tag",
+      latest: "Das bekommst du ohne Tag",
       smaller: "Kleiner, schwächere Qualität",
       balanced: "Gängiger Mittelweg",
       larger: "Größer, näher an voller Qualität",
       full: "Unquantisiert, 16 Bit",
     },
     latest:
-      "Achten Sie auf die Digests. latest hat denselben Digest wie q4_0, nicht wie q4_K_M. Wer nur den Modellnamen tippt, bekommt q4_0. Für eine bestimmte Quantisierung schreiben Sie das volle Tag.",
+      "Achte auf die Digests. latest hat denselben Digest wie q4_0, nicht wie q4_K_M. Wer nur den Modellnamen tippt, bekommt q4_0. Für eine bestimmte Quantisierung schreibst du das volle Tag.",
     rule: "Faustregel aus der Tabelle: Die Downloadgröße ist die Untergrenze für den Speicherbedarf. Auf einer GPU mit 8 GB lässt das 4,4 GB große q4_K_M Platz für Kontext. Das 7,7 GB große q8_0 lässt kaum etwas übrig.",
     callout:
-      "Dasselbe Modell in sieben Größen. Kleinere Quantisierungen sparen Speicher und kosten Qualität. Größere brauchen mehr Speicher und laufen langsamer. Nehmen Sie das größte Tag, das mit Reserve noch passt.",
+      "Dasselbe Modell in sieben Größen. Kleinere Quantisierungen sparen Speicher und kosten Qualität. Größere brauchen mehr Speicher und laufen langsamer. Nimm das größte Tag, das mit Reserve noch passt.",
   },
   setup: {
     title: "Einrichtung: vier Schritte, dokumentierte Befehle",
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     },
     pull: {
       title: "Das genaue Tag laden",
-      body: "Laden Sie das Tag aus der Tabelle und lassen Sie sich anzeigen, was installiert ist.",
+      body: "Lade das Tag aus der Tabelle und lass dir anzeigen, was installiert ist.",
     },
     run: {
       title: "Starten",
@@ -99,20 +99,20 @@ export const translations: typeof enTranslations = {
       "Die Spalte PROCESSOR zeigt 100% GPU, wenn das ganze Modell auf die Grafikkarte passt, 100% CPU, wenn es im Arbeitsspeicher läuft, und eine Aufteilung wie 48%/52% CPU/GPU, wenn es nicht passt. Eine Aufteilung heißt: kleineres Tag oder kürzerer Kontext.",
   },
   example: {
-    title: "Praxisbeispiel: Ihr eigener Recherche-Assistent",
+    title: "Praxisbeispiel: dein eigener Recherche-Assistent",
     intro:
-      "Ein Modelfile verpackt ein Modell mit Ihren Einstellungen: feste Kontextgröße und ein Systemprompt. Dieses hier macht aus dem Tag oben einen sachlichen Recherche-Assistenten.",
+      "Ein Modelfile verpackt ein Modell mit deinen Einstellungen: feste Kontextgröße und ein Systemprompt. Dieses hier macht aus dem Tag oben einen sachlichen Recherche-Assistenten.",
     codeModelfile: "Als Modelfile speichern",
     codeCreate: "Bauen und starten",
     input:
-      'Beispiel-Eingabe für den Prompt: "Stelle die stärksten Argumente beider Seiten zur Prohibition in den USA dar, ohne eine Seite abzuschwächen." Eine Geschichtsfrage, bei der manche Assistenten ausweichen. Vergleichen Sie die Antwort selbst mit einem Mainstream-Modell.',
-    why: "Warum der Systemprompt zählt: Die Modelfile-Doku beschreibt SYSTEM als die Systemnachricht, die im Template des Modells gesetzt wird. Es ist Ihre Anweisung, die mit jedem Chat mitgeht. An den Gewichten ändert sie nichts.",
+      'Beispiel-Eingabe für den Prompt: "Stelle die stärksten Argumente beider Seiten zur Prohibition in den USA dar, ohne eine Seite abzuschwächen." Eine Geschichtsfrage, bei der manche Assistenten ausweichen. Vergleich die Antwort selbst mit einem Mainstream-Modell.',
+    why: "Warum der Systemprompt zählt: Die Modelfile-Doku beschreibt SYSTEM als die Systemnachricht, die im Template des Modells gesetzt wird. Es ist deine Anweisung, die mit jedem Chat mitgeht. An den Gewichten ändert sie nichts.",
     codeContext: "Standardkontext für den ganzen Server anheben",
     codeSession: "Oder nur für den aktuellen Chat",
     contextNote:
-      "Laut Ollama-FAQ liegt der Standardkontext bei 4096 Tokens. Mehr Kontext kostet mehr Speicher, prüfen Sie danach also erneut mit ollama ps.",
+      "Laut Ollama-FAQ liegt der Standardkontext bei 4096 Tokens. Mehr Kontext kostet mehr Speicher, also prüf danach erneut mit ollama ps.",
     codeShow: "Sehen, was ein Modell mitbringt",
-    codeCleanup: "Stoppen und entfernen, wenn Sie fertig sind",
+    codeCleanup: "Stoppen und entfernen, wenn du fertig bist",
   },
   limits: {
     title: "Grenzen, offen gesagt",
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
     old: "Die unzensierten Modelle der offiziellen Bibliothek sind alt. Neuere Builds liegen in Community-Namensräumen, die niemand kuratiert.",
     quant:
       "Jede Quantisierung unter 16 Bit tauscht Qualität gegen Größe. Die Tabelle zeigt die Größenseite. Die Qualitätsseite hängt von Modell und Aufgabe ab.",
-    us: "{{appName}} bindet Ihr lokales Ollama nicht an. Wenn Sie dieselbe Art Modelle ohne eigene Hardware wollen, nutzen Sie die gehosteten bei uns.",
+    us: "{{appName}} bindet dein lokales Ollama nicht an. Wenn du dieselbe Art Modelle ohne eigene Hardware willst, nutz die gehosteten bei uns.",
   },
   next: {
     title: "Wie es weitergeht",
@@ -139,19 +139,19 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     best: {
       q: "Welches ist das beste unzensierte Modell für Ollama?",
-      a: "Das neueste Modell, das mit Reserve in Ihren Speicher passt, Basismodell und Herausgeber nennt und mit einer Methode gebaut ist, die Sie verstehen. Filtern Sie zuerst über die Tag-Größen auf ollama.com nach Speicher. Eine Rangliste veröffentlichen wir nicht, weil wir die Modelle nicht gebenchmarkt haben.",
+      a: "Das neueste Modell, das mit Reserve in deinen Speicher passt, Basismodell und Herausgeber nennt und mit einer Methode gebaut ist, die du verstehst. Filtere zuerst über die Tag-Größen auf ollama.com nach Speicher. Eine Rangliste veröffentlichen wir nicht, weil wir die Modelle nicht gebenchmarkt haben.",
     },
     vram: {
       q: "Wie viel VRAM braucht ein unzensiertes Ollama-Modell?",
-      a: "Mindestens die Downloadgröße des Tags plus Platz für den Kontext. dolphin-mistral in q4_K_M ist ein 4,4-GB-Download, auf einer 8-GB-Karte sollte also Platz sein. Prüfen Sie mit ollama ps: Dort sollte 100% GPU stehen.",
+      a: "Mindestens die Downloadgröße des Tags plus Platz für den Kontext. dolphin-mistral in q4_K_M ist ein 4,4-GB-Download, auf einer 8-GB-Karte sollte also Platz sein. Prüf mit ollama ps: Dort sollte 100% GPU stehen.",
     },
     latest: {
       q: "Welche Quantisierung bekomme ich mit dem Tag latest?",
-      a: "Die, auf die der Herausgeber es gesetzt hat. Vergleichen Sie die Digests auf der Tag-Seite. Bei dolphin-mistral hat latest denselben Digest wie q4_0. Für eine bestimmte Quantisierung schreiben Sie das volle Tag.",
+      a: "Die, auf die der Herausgeber es gesetzt hat. Vergleich die Digests auf der Tag-Seite. Bei dolphin-mistral hat latest denselben Digest wie q4_0. Für eine bestimmte Quantisierung schreibst du das volle Tag.",
     },
     hf: {
       q: "Kann ich ein abliteriertes GGUF von Hugging Face in Ollama starten?",
-      a: "Ja, mit ollama run hf.co/{username}/{repository}:{quantization}, wie Hugging Face es dokumentiert. Ihre Ollama-Version muss die Architektur des Modells aber unterstützen.",
+      a: "Ja, mit ollama run hf.co/{username}/{repository}:{quantization}, wie Hugging Face es dokumentiert. Deine Ollama-Version muss die Architektur des Modells aber unterstützen.",
     },
     context: {
       q: "Wie gebe ich einem Ollama-Modell mehr Kontext?",
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
     },
     online: {
       q: "Geht es auch ganz ohne Installation?",
-      a: "Ja. {{appName}} betreibt abliterierte und unzensierte Modelle gehostet im Browser, nach einer einmaligen Bestätigung ab 18. Ihre Prompts gehen dann an einen Server, statt auf Ihrem Rechner zu bleiben.",
+      a: "Ja. {{appName}} betreibt abliterierte und unzensierte Modelle gehostet im Browser, nach einer einmaligen Bestätigung ab 18. Deine Prompts gehen dann an einen Server, statt auf deinem Rechner zu bleiben.",
     },
   },
   sources: {

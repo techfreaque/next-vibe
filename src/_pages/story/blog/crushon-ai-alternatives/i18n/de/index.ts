@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "CrushOn AI Alternativen: Figurenchat für Erwachsene (2026)",
     description:
-      "CrushOn.AI verkauft fünf Credit-Stufen bis $199.99 im Monat und darf mit Ihren Chats trainieren. Vergleich: {{appName}}, Janitor AI, SpicyChat, Chub, Nomi.",
+      "CrushOn.AI verkauft fünf Credit-Stufen bis $199.99 im Monat und darf mit deinen Chats trainieren. Vergleich: {{appName}}, Janitor AI, SpicyChat, Chub, Nomi.",
     category: "Vergleich",
     imageAlt: "CrushOn AI Alternativen für Figurenchat ab 18 im Vergleich",
     keywords:
@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     filter:
       "Filter: Ein Unfiltered-Schalter schaltet Text für Erwachsene nach einer Altersprüfung frei, per Selfie, Ausweis oder eine Zahlung von $0.99. Explizite sexuelle Bilder, realistische Bilder echter Personen und Minderjährige bleiben verboten.",
     privacy:
-      "Datenschutz: Laut Hauptrichtlinie können Chatinhalte zum Training der eigenen Modelle genutzt werden, ohne Verknüpfung mit Ihnen. Die SFW-Seite sagt das Gegenteil. Cookies speisen Werbe-Retargeting.",
+      "Datenschutz: Laut Hauptrichtlinie können Chatinhalte zum Training der eigenen Modelle genutzt werden, ohne Verknüpfung mit dir. Die SFW-Seite sagt das Gegenteil. Cookies speisen Werbe-Retargeting.",
     extra:
       "Grenzen: Der Gratis-Tarif hat 8K Gedächtnis und kurze Antworten, das längste Gedächtnis braucht Elite oder Imperial. Keine öffentliche API.",
   },
@@ -46,27 +46,27 @@ export const translations: typeof enTranslations = {
       "Training mit Chats. Die Hauptrichtlinie erlaubt, Chatinhalte zum Training der Modelle zu nutzen.",
   },
   criteria: {
-    title: "Was Sie vor dem Umzug prüfen sollten",
+    title: "Was du vor dem Umzug prüfen solltest",
     intro: "Fünf Fragen entscheiden.",
     one: "Kosten: ein fester Preis, Credits pro Modell oder Bezahlung pro Nachricht.",
     two: "Filter: Welche Inhalte für Erwachsene erlaubt sind und wie die Altersprüfung abläuft.",
     three:
-      "Gedächtnis: Erinnert sich die Figur über Tage und Chats hinweg an Sie?",
-    four: "Datenschutz: Trainiert der Dienst mit Ihren Chats, und wie lange speichert er sie?",
+      "Gedächtnis: Erinnert sich die Figur über Tage und Chats hinweg an dich?",
+    four: "Datenschutz: Trainiert der Dienst mit deinen Chats, und wie lange speichert er sie?",
     five: "Extras: Stimme, Bilder, Gruppenchats und eigene Figuren erstellen.",
   },
   table: {
     title: "Alle im direkten Vergleich",
   },
   us: {
-    title: "{{appName}}: Rollenspiel ab 18 auf dem Modell Ihrer Wahl",
+    title: "{{appName}}: Rollenspiel ab 18 auf dem Modell deiner Wahl",
     intro:
-      "{{modelCount}} Modelle in einem Chat. Ihre Figur bleibt, das Modell dahinter kann pro Nachricht wechseln.",
+      "{{modelCount}} Modelle in einem Chat. Deine Figur bleibt, das Modell dahinter kann pro Nachricht wechseln.",
     models:
       "Modelle: {{uncensored}} unzensierte neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
-    fit: "Figuren: der Rollenspiel-Skill oder Ihre eigene Figur als Skill. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung freigeschaltet, ohne Selfie oder Ausweis-Upload. Das Gedächtnis behält Fakten über Chats hinweg.",
+    fit: "Figuren: der Rollenspiel-Skill oder deine eigene Figur als Skill. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung freigeschaltet, ohne Selfie oder Ausweis-Upload. Das Gedächtnis behält Fakten über Chats hinweg.",
     privacy:
-      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher Ihres Browsers, kein Konto nötig. Private Chats werden nur in Ihrem Konto gespeichert.",
+      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig. Private Chats werden nur in deinem Konto gespeichert.",
     price:
       "Preis: {{guestCredits}} Gratis-Credits im Monat ohne Konto, {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter. Abos: {{planList}}. Ein Guthaben für jedes Modell, keine separaten Premium-Credits.",
     api: "API: dieselben Modelle über OpenAI- und Anthropic-kompatible Endpunkte. Jeder Kauf schaltet sie frei.",
@@ -92,16 +92,16 @@ export const translations: typeof enTranslations = {
   stay: {
     title: "Wann CrushOn trotzdem die richtige Wahl ist",
     intro: "Manchmal ist das Original das bessere Angebot.",
-    one: "Sie wollen eine große Bibliothek an Figuren für Erwachsene, sofort chatbereit, in einer App.",
-    two: "Sie bevorzugen eine Altersprüfung, bei der der Dienst Ihr Foto oder Ihren Ausweis nie sieht.",
+    one: "Du willst eine große Bibliothek an Figuren für Erwachsene, sofort chatbereit, in einer App.",
+    two: "Dir ist eine Altersprüfung lieber, bei der der Dienst dein Foto oder deinen Ausweis nie sieht.",
     three:
-      "Die Monats-Credits eines Tarifs decken die Modelle ab, die Sie wirklich nutzen.",
+      "Die Monats-Credits eines Tarifs decken die Modelle ab, die du wirklich nutzt.",
   },
   faq: {
     title: "FAQ",
     best: {
       q: "Was ist die beste Alternative zu CrushOn AI?",
-      a: "Eine große Figurenbibliothek für Erwachsene: Janitor AI, SpicyChat oder Chub. Ein Begleiter, der sich an Sie erinnert: Kindroid oder Nomi. Volle Kontrolle auf dem eigenen PC: SillyTavern. Unzensierte, offene und Mainstream-Modelle hinter Ihren Figuren, mit einem Guthaben: {{appName}}.",
+      a: "Eine große Figurenbibliothek für Erwachsene: Janitor AI, SpicyChat oder Chub. Ein Begleiter, der sich an dich erinnert: Kindroid oder Nomi. Volle Kontrolle auf dem eigenen PC: SillyTavern. Unzensierte, offene und Mainstream-Modelle hinter deinen Figuren, mit einem Guthaben: {{appName}}.",
     },
     free: {
       q: "Gibt es eine kostenlose Alternative zu CrushOn AI?",
@@ -113,15 +113,15 @@ export const translations: typeof enTranslations = {
     },
     privacy: {
       q: "Welche Alternative trainiert nicht mit meinen Chats?",
-      a: "Ein lokales Modell mit SillyTavern schickt Ihre Chats nirgendwohin. Gehostete Dienste unterscheiden sich, lesen Sie also jede Richtlinie. Inkognito-Chats auf {{appName}} bleiben im lokalen Speicher Ihres Browsers.",
+      a: "Ein lokales Modell mit SillyTavern schickt deine Chats nirgendwohin. Gehostete Dienste unterscheiden sich, lies also jede Richtlinie selbst. Inkognito-Chats auf {{appName}} bleiben im lokalen Speicher deines Browsers.",
     },
     move: {
       q: "Kann ich meine CrushOn-Figuren mitnehmen?",
-      a: "Kopieren Sie Beschreibung, Persönlichkeit und Begrüßung der Figur und fügen Sie sie auf der anderen Plattform in eine neue Figur ein. Auf {{appName}} wird daraus ein Skill.",
+      a: "Kopier Beschreibung, Persönlichkeit und Begrüßung der Figur und füg sie auf der anderen Plattform in eine neue Figur ein. Auf {{appName}} wird daraus ein Skill.",
     },
   },
   cta: {
-    title: "Ihre Figuren. Ihr Filter.",
+    title: "Deine Figuren. Dein Filter.",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Rollenspiel starten und das Modell wählen.",
     start: "Rollenspiel starten",

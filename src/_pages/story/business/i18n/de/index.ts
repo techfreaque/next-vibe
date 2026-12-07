@@ -233,7 +233,7 @@ export const translations: typeof enTranslations = {
     guide: "Komplette Self-Hosting-Anleitung",
     developers: "Eigene Module bauen",
     dpaIntro:
-      "Sie nutzen unsere gehostete Version mit Kunden- oder Mitarbeiterdaten?",
+      "Du verarbeitest in unserer gehosteten Version Kunden- oder Mitarbeiterdaten?",
     dpaLink: "Auftragsverarbeitungsvertrag (Art. 28 DSGVO)",
   },
   code: {

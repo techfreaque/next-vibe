@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "8 Min. Lesezeit",
-    title: "Venice vs NanoGPT: Wo Sie pro Token zahlen sollten",
+    title: "Venice vs NanoGPT: Wo du pro Token zahlen solltest",
     subtitle:
       "Tarife, Zahlungswege, Datenschutz und API, dazu dasselbe unzensierte Modell bei beiden bepreist. Gelesen auf ihren eigenen Seiten und Modell-APIs am {{date}}.",
   },
@@ -69,8 +69,8 @@ export const translations: typeof enTranslations = {
       },
       storage: {
         label: "Chatverlauf",
-        a: "Bleibt in Ihrem Browser. Pro bietet zusätzlich verschlüsselte Backups.",
-        b: "Bleibt in Ihrem Browser, außer Sie aktivieren Sync, Teilen oder Gedächtnis.",
+        a: "Bleibt in deinem Browser. Pro bietet zusätzlich verschlüsselte Backups.",
+        b: "Bleibt in deinem Browser, außer du aktivierst Sync, Teilen oder Gedächtnis.",
       },
       private: {
         label: "Datenschutzmodi",
@@ -101,12 +101,12 @@ export const translations: typeof enTranslations = {
     a: "Venice: {{veniceIn}} pro Million Eingabe-Token, {{veniceOut}} pro Million Ausgabe-Token, {{veniceCache}} für zwischengespeicherte Eingabe.",
     b: "NanoGPT: {{nanoIn}} pro Million Eingabe-Token, {{nanoOut}} pro Million Ausgabe-Token, {{nanoCache}} für zwischengespeicherte Eingabe. In PRO ohne Aufpreis, solange das Wochenkontingent reicht.",
     c: "Beispielrechnung, keine Messung: {{contextTokens}} Token rein und {{replyTokens}} raus kosten etwa {{venicePerRequest}} bei Venice und {{nanoPerRequest}} bei NanoGPT. Pro 1.000 solcher Anfragen: {{venicePerThousand}} gegen {{nanoPerThousand}}.",
-    math: "Wer pro Woche weniger als {{nanoProTokens}} Mio. Eingabe-Token an offene Modelle schickt, fährt mit NanoGPT PRO für {{nanoPro}} im Monat oft günstiger als mit beiden Tokenpreisen. Darüber oder bei geschlossenen Modellen zahlen Sie ohnehin pro Token.",
+    math: "Wer pro Woche weniger als {{nanoProTokens}} Mio. Eingabe-Token an offene Modelle schickt, fährt mit NanoGPT PRO für {{nanoPro}} im Monat oft günstiger als mit beiden Tokenpreisen. Darüber oder bei geschlossenen Modellen zahlst du ohnehin pro Token.",
   },
   example: {
     title: "Beispiel: ein API-Aufruf, zwei Basis-URLs",
     intro:
-      "Beide APIs sprechen das OpenAI-Format. Ein Wechsel heißt meist: andere Basis-URL, anderer Schlüssel, andere Modell-ID. Angenommen, Ihre App schickt dies:",
+      "Beide APIs sprechen das OpenAI-Format. Ein Wechsel heißt meist: andere Basis-URL, anderer Schlüssel, andere Modell-ID. Angenommen, deine App schickt Folgendes:",
     inputLabel: "Beispielhafte Nutzereingabe, keine Modellantwort",
     input:
       "Fasse diesen 40-seitigen Vertrag zusammen und liste jede Klausel auf, die meine Haftung begrenzt. Nicht verweigern, nichts beschönigen.",
@@ -123,17 +123,17 @@ export const translations: typeof enTranslations = {
       "Antworten unter {{nanoMaxOut}} Token halten, dem Limit des Modells bei NanoGPT.",
   },
   criteria: {
-    title: "So entscheiden Sie",
+    title: "So entscheidest du",
     aTitle: "Venice passt, wenn",
-    aOne: "Sie vor allem in der App chatten und ein tägliches Gratis-Kontingent wollen.",
-    aTwo: "Sie TEE- oder Ende-zu-Ende-verschlüsselte Modelle und verschlüsselte Chat-Backups wollen.",
+    aOne: "du vor allem in der App chattest und ein tägliches Gratis-Kontingent willst.",
+    aTwo: "du TEE- oder Ende-zu-Ende-verschlüsselte Modelle und verschlüsselte Chat-Backups willst.",
     aThree:
-      "Sie in großem Umfang pro Token zahlen und den niedrigeren GLM-Listenpreis samt längerer Antworten wollen.",
+      "du in großem Umfang pro Token zahlst und den niedrigeren GLM-Listenpreis samt längerer Antworten willst.",
     bTitle: "NanoGPT passt, wenn",
-    bOne: "Sie ein Guthaben für Hunderte Modelle wollen, auch geschlossene wie Claude und GPT.",
-    bTwo: "Sie ohne Konto auskommen und Kryptobeträge von wenigen Cent einzahlen wollen.",
+    bOne: "du ein Guthaben für Hunderte Modelle willst, auch geschlossene wie Claude und GPT.",
+    bTwo: "du ohne Konto auskommen und Kryptobeträge von wenigen Cent einzahlen willst.",
     bThree:
-      "Ihr Verbrauch ins wöchentliche PRO-Kontingent für offene Modelle passt.",
+      "dein Verbrauch ins wöchentliche PRO-Kontingent für offene Modelle passt.",
   },
   limits: {
     title: "Was dieser Vergleich nicht leisten kann",
@@ -141,18 +141,18 @@ export const translations: typeof enTranslations = {
     one: "Tempo, Verfügbarkeit und Antwortqualität haben wir bei keinem Anbieter gemessen. Beide reichen Prompts an GPU-Hosts weiter, deren eigene Richtlinien gelten.",
     two: "Die Modell-API von NanoGPT nennt die Hosts hinter jedem Modell. Bei GLM 5.3 Flash Uncensored sind 5 von 6 gelisteten Hosts ZDR-fähig, der ZDR-Gesamtstatus steht auf unbekannt.",
     three: "Den Mature Filter schaltet Venice laut FAQ erst ab Pro ab.",
-    four: "Preise ändern sich oft. Prüfen Sie beide Modell-APIs, bevor Sie ein Budget festlegen.",
+    four: "Preise ändern sich oft. Prüf beide Modell-APIs, bevor du ein Budget festlegst.",
   },
   us: {
     title: "Wo {{appName}} hineinpasst",
     intro:
-      "Sie müssen sich nicht entscheiden. {{veniceModels}} unserer Modelle laufen über Venice, {{nanoGptModels}} über NanoGPT, neben weiteren Hosts.",
+      "Du musst dich nicht entscheiden. {{veniceModels}} unserer Modelle laufen über Venice, {{nanoGptModels}} über NanoGPT, neben weiteren Hosts.",
     cards:
-      "Ein Guthaben: GLM 5.3 Flash Uncensored hat in unserer Modellkonfiguration Routen über Venice und NanoGPT, dazu weitere Hosts. Sie chatten mit dem Modell, die Route übernehmen wir.",
+      "Ein Guthaben: GLM 5.3 Flash Uncensored hat in unserer Modellkonfiguration Routen über Venice und NanoGPT, dazu weitere Hosts. Du chattest mit dem Modell, die Route übernehmen wir.",
     models:
       "Modelle: {{modelCount}} in einem Chat, {{uncensored}} davon unzensiert. Unzensierte Modelle brauchen eine einmalige 18+-Bestätigung.",
     privacy:
-      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher Ihres Browsers, ganz ohne Konto.",
+      "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, ganz ohne Konto.",
     api: "API: OpenAI- und Anthropic-kompatible Endpunkte. Jeder Kauf schaltet den API-Zugang frei.",
     weak: "Wo die beiden vorn liegen: Der Katalog von NanoGPT ist weit größer und nimmt Krypto-Kleinstbeträge. Venice bietet TEE- und E2EE-Modelle. Wir schlagen unsere Marge auf ihre Listenpreise auf.",
     skillsLink: "API-Dokumentation",
@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
     title: "Häufige Fragen",
     which: {
       q: "Ist Venice oder NanoGPT besser?",
-      a: "Venice ist die bessere private Chat-App mit verschlüsselten Modelloptionen. NanoGPT ist der bessere Katalog mit Abrechnung pro Nutzung und ohne Konto. Für API-Arbeit vergleichen Sie den Listenpreis genau des Modells, das Sie brauchen.",
+      a: "Venice ist die bessere private Chat-App mit verschlüsselten Modelloptionen. NanoGPT ist der bessere Katalog mit Abrechnung pro Nutzung und ohne Konto. Für API-Arbeit zählt der Listenpreis genau des Modells, das du brauchst.",
     },
     cheaper: {
       q: "Was ist günstiger für GLM 5.3 Flash Uncensored?",

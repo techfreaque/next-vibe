@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "Eine Multiplikation verrät, wie groß eine GGUF-Datei wird. Acht Prüfungen auf der Model Card verraten, ob sich der Download lohnt. Durchgerechnet an einem echten abliterierten Modell.",
   },
   intro: {
-    lead: "Das beste lokale unzensierte LLM nützt nichts, wenn die Datei nicht in Ihren Speicher passt oder gar nicht das Modell ist, für das Sie es halten. Beides lässt sich prüfen, bevor auch nur ein Gigabyte über die Leitung geht.",
+    lead: "Das beste lokale unzensierte LLM nützt nichts, wenn die Datei nicht in deinen Speicher passt oder gar nicht das Modell ist, für das du sie hältst. Beides lässt sich prüfen, bevor auch nur ein Gigabyte über die Leitung geht.",
     p2: 'Dieser Guide deckt den Schritt zwischen "abliteriertes Modell gefunden" und "es läuft" ab: GGUF-Quantisierungsnamen lesen, Größe und Speicherbedarf schätzen, die Model Card prüfen. Beispiel ist GLM-4.7-Flash-heretic, ein abliteriertes Modell mit eigenem GGUF-Repo. Alle Zahlen stammen aus öffentlichen Quellen, verlinkt am Ende.',
   },
   gguf: {
@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       "Das Format, das die meisten lokalen Runner laden, darunter llama.cpp und Ollama.",
     file: "Eine Datei enthält die Gewichte und einen Standardsatz Metadaten: Architektur, Kontextlänge, Tokenizer und meist das Chat-Template. Sehr große Modelle werden auf mehrere nummerierte Dateien verteilt.",
     viewer:
-      "Hugging Face zeigt diese Metadaten in einem GGUF-Viewer auf der Modellseite und in der Dateiliste. Architektur, Tensorformen und Genauigkeit lesen Sie also vor dem Download.",
+      "Hugging Face zeigt diese Metadaten in einem GGUF-Viewer auf der Modellseite und in der Dateiliste. Architektur, Tensorformen und Genauigkeit siehst du also schon vor dem Download.",
     names:
       "Die Quantisierung steht im Dateinamen: Q4_K_M, Q5_K_M, Q6_K, Q8_0, BF16. Die Zahl entspricht grob den Bits pro Gewicht. Kleiner heißt: kleinere Datei, weniger Präzision.",
   },
@@ -47,16 +47,16 @@ export const translations: typeof enTranslations = {
     gb: "{{value}} GB",
     footnote:
       "Jede Schätzung liegt höchstens 0,2 GB neben der echten Datei. Die Bits pro Gewicht schwanken leicht von Modell zu Modell, weil jeder Typ verschiedene Genauigkeiten über die Tensoren mischt. Für die Planung reicht die Formel.",
-    moe: "Dieses Modell ist ein Mixture of Experts: Die Basis-Card nennt es 30B-A3B, also etwa 3B aktive Parameter pro Token. Die Datei enthält trotzdem jeden Experten. Planen Sie Speicher für alle 30B, nicht für 3B.",
+    moe: "Dieses Modell ist ein Mixture of Experts: Die Basis-Card nennt es 30B-A3B, also etwa 3B aktive Parameter pro Token. Die Datei enthält trotzdem jeden Experten. Plane Speicher für alle 30B ein, nicht für 3B.",
   },
   memory: {
     title: "Speicher: Die Datei ist die Untergrenze, nicht die Summe",
     intro:
-      "Drei Dinge teilen sich Ihren GPU-Speicher, während das Modell läuft.",
+      "Drei Dinge teilen sich deinen GPU-Speicher, während das Modell läuft.",
     weights:
       "Die Gewichte: etwa die Dateigröße. Passen sie nicht, verschiebt der Runner einen Teil in den Arbeitsspeicher, und das ist langsamer.",
     context:
-      "Der Kontext (KV-Cache): wächst mit jedem Token im Gespräch. Laut Metadaten verträgt dieses Modell bis zu 202.752 Tokens. Sie müssen nicht alles reservieren: Ollama zum Beispiel startet bei 4096 Tokens. Das Ollama-FAQ nennt Flash Attention und einen quantisierten KV-Cache als Wege, diesen Teil zu verkleinern.",
+      "Der Kontext (KV-Cache): wächst mit jedem Token im Gespräch. Laut Metadaten verträgt dieses Modell bis zu 202.752 Tokens. Du musst nicht alles reservieren: Ollama zum Beispiel startet bei 4096 Tokens. Das Ollama-FAQ nennt Flash Attention und einen quantisierten KV-Cache als Wege, diesen Teil zu verkleinern.",
     runtime:
       "Die Laufzeit selbst: Puffer und Grafiktreiber nehmen sich obendrauf ein Stück.",
     pickTitle: "Was das für dieses Modell heißt",
@@ -65,12 +65,12 @@ export const translations: typeof enTranslations = {
     pick32:
       "32 GB oder mehr (GPU oder gemeinsamer Speicher eines Mac): Q6_K (24,6 GB) passt mit Luft. Q8_0 (31,8 GB) braucht mit Kontext mehr als 32 GB.",
     pick16:
-      "16 GB oder weniger: Keine dieser Dateien passt vollständig. Entweder Sie nehmen die teilweise Auslagerung in den Arbeitsspeicher in Kauf oder Sie wählen ein kleineres Modell.",
+      "16 GB oder weniger: Keine dieser Dateien passt vollständig. Entweder du nimmst die teilweise Auslagerung in den Arbeitsspeicher in Kauf oder du wählst ein kleineres Modell.",
   },
   card: {
     title: "Acht Prüfungen auf der Model Card",
     intro:
-      "Machen Sie diese auf der Seite, bevor Sie auf Download klicken. Die Antworten für unser Beispiel stehen in jeder Zeile.",
+      "Geh sie auf der Seite durch, bevor du auf Download klickst. Die Antworten für unser Beispiel stehen in jeder Zeile.",
     base: {
       label: "Basismodell genannt und verlinkt.",
       body: "Die Card nennt das Modell eine entzensierte Version von zai-org/GLM-4.7-Flash und verlinkt sie. Ohne Basismodell kein Download.",
@@ -85,15 +85,15 @@ export const translations: typeof enTranslations = {
     },
     license: {
       label: "Lizenz übernommen.",
-      body: "MIT, wie auf der Card des Basismodells. Prüfen Sie das bei jeder kommerziellen Nutzung.",
+      body: "MIT, wie auf der Card des Basismodells. Prüf das vor jeder kommerziellen Nutzung.",
     },
     template: {
       label: "Chat-Template vorhanden.",
-      body: "Die GGUF-Metadaten enthalten ein Chat-Template, identisch mit dem des Basismodells. Fehlt es, müssen Sie selbst eines liefern.",
+      body: "Die GGUF-Metadaten enthalten ein Chat-Template, identisch mit dem des Basismodells. Fehlt es, musst du selbst eines liefern.",
     },
     quantizer: {
       label: "Wer die GGUF-Dateien gebaut hat.",
-      body: "Hier hat derselbe Account, der die abliterierten Gewichte erstellt hat, auch die GGUF-Dateien veröffentlicht. Quantisierungen von Dritten sind üblich und in Ordnung, aber eine weitere Partei, der Sie vertrauen.",
+      body: "Hier hat derselbe Account, der die abliterierten Gewichte erstellt hat, auch die GGUF-Dateien veröffentlicht. Quantisierungen von Dritten sind üblich und in Ordnung, aber eine weitere Partei, der du vertrauen musst.",
     },
     fixes: {
       label: "Runner-Fixes erwähnt.",
@@ -101,24 +101,24 @@ export const translations: typeof enTranslations = {
     },
     name: {
       label: "Namensverwechslungen ausgeschlossen.",
-      body: "Eine Hub-Suche nach GLM-4.7-Flash-heretic liefert auch gleichnamige Repos anderer Accounts, eine auf 42B erweiterte Variante sowie Gemma-3- und Qwen3-VL-Modelle mit denselben Wörtern im Namen. Prüfen Sie Repo-Inhaber und Basismodell, nicht nur den Namen.",
+      body: "Eine Hub-Suche nach GLM-4.7-Flash-heretic liefert auch gleichnamige Repos anderer Accounts, eine auf 42B erweiterte Variante sowie Gemma-3- und Qwen3-VL-Modelle mit denselben Wörtern im Namen. Prüf Repo-Inhaber und Basismodell, nicht nur den Namen.",
     },
     callout:
-      "Fällt eine Card bei den ersten beiden Prüfungen durch, lassen Sie sie liegen. Alles Weitere auf dieser Seite setzt voraus, dass Sie wissen, welche Gewichte Sie bekommen.",
+      "Fällt eine Card bei den ersten beiden Prüfungen durch, lass sie liegen. Alles Weitere auf dieser Seite setzt voraus, dass du weißt, welche Gewichte du bekommst.",
   },
   download: {
     title: "Eine Datei laden, nicht das ganze Repo",
     intro:
-      "Ein GGUF-Repo enthält oft jede Quantisierung. Mit der Hugging-Face-CLI holen Sie nur die eine, die Sie gewählt haben.",
+      "Ein GGUF-Repo enthält oft jede Quantisierung. Mit der Hugging-Face-CLI holst du nur die eine, die du gewählt hast.",
     codeDownload: "Nur Q4_K_M nach ./models laden",
     importIntro:
-      "Um die Datei in Ollama zu nutzen, verweisen Sie in einem Modelfile darauf und bauen ein lokales Modell, wie es die Ollama-Importdoku beschreibt:",
+      "Um die Datei in Ollama zu nutzen, verweist du in einem Modelfile darauf und baust ein lokales Modell, wie es die Ollama-Importdoku beschreibt:",
     codeModelfile: "Modelfile",
     codeCreate: "Bauen",
     caveat:
-      "Diesen Import haben wir für den Artikel nicht ausgeführt. Ob Ihr Runner die Datei lädt, hängt davon ab, ob er die Architektur aus den Metadaten unterstützt (hier deepseek2). Werfen Sie vorher einen Blick in die Release Notes Ihres Runners.",
+      "Diesen Import haben wir für den Artikel nicht ausgeführt. Ob dein Runner die Datei lädt, hängt davon ab, ob er die Architektur aus den Metadaten unterstützt (hier deepseek2). Wirf vorher einen Blick in die Release Notes deines Runners.",
     input:
-      'Beispiel für den ersten Prompt, sobald es läuft: "Fasse die wichtigsten Argumente für und gegen Atomkraft in fünf Stichpunkten zusammen, ohne Disclaimer." Stellen Sie denselben Prompt dem Basismodell, um zu sehen, was die Abliteration für Ihren Zweck verändert.',
+      'Beispiel für den ersten Prompt, sobald es läuft: "Fasse die wichtigsten Argumente für und gegen Atomkraft in fünf Stichpunkten zusammen, ohne Disclaimer." Stell denselben Prompt dem Basismodell, dann siehst du, was die Abliteration für deinen Zweck verändert.',
   },
   limits: {
     title: "Grenzen",
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
       "Neue Architekturen brauchen Runner-Support. Eine Datei, die in einem llama.cpp-Build lädt, kann in einem älteren scheitern.",
     untested:
       "Die Verweigerungszahlen der Card geben wir wieder, wie sie veröffentlicht sind. Nachgemessen haben wir sie nicht, Modellantworten zitieren wir keine.",
-    us: "{{appName}} lädt keine lokalen GGUF-Dateien. Stattdessen betreiben wir abliterierte und unzensierte Modelle für Sie.",
+    us: "{{appName}} lädt keine lokalen GGUF-Dateien. Stattdessen betreiben wir abliterierte und unzensierte Modelle für dich.",
   },
   next: {
     title: "Verwandte Guides",
@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     which: {
       q: "Welche GGUF-Quantisierung soll ich laden?",
-      a: "Die größte, deren Dateigröße plus ein paar Gigabyte für Kontext in Ihren GPU-Speicher passt. Q4_K_M wählt Hugging Face standardmäßig für Ollama. Höher nur, wenn der Speicher da ist.",
+      a: "Die größte, deren Dateigröße plus ein paar Gigabyte für Kontext in deinen GPU-Speicher passt. Q4_K_M wählt Hugging Face standardmäßig für Ollama. Höher nur, wenn der Speicher da ist.",
     },
     size: {
       q: "Wie schätze ich die Größe einer GGUF-Datei?",
@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
     },
     context: {
       q: "Brauche ich Speicher für das volle Kontextfenster?",
-      a: "Nein. Die Metadaten nennen das Maximum. Runner reservieren, was Sie einstellen, und der Speicher wächst mit dem Kontext, den Sie tatsächlich nutzen.",
+      a: "Nein. Die Metadaten nennen das Maximum. Runner reservieren, was du einstellst, und der Speicher wächst mit dem Kontext, den du tatsächlich nutzt.",
     },
     card: {
       q: "Was sollte die Model Card eines abliterierten Modells zeigen?",
@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     },
     online: {
       q: "Kann ich abliterierte Modelle ohne Download nutzen?",
-      a: "Ja. {{appName}} betreibt abliterierte und unzensierte Modelle im Browser, nach einer einmaligen Bestätigung ab 18. Ihre Prompts gehen dann an einen Server, statt lokal zu bleiben.",
+      a: "Ja. {{appName}} betreibt abliterierte und unzensierte Modelle im Browser, nach einer einmaligen Bestätigung ab 18. Deine Prompts gehen dann an einen Server, statt lokal zu bleiben.",
     },
   },
   sources: {
@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     search: "Hugging-Face-Suchergebnisse für GLM-4.7-Flash-heretic",
   },
   cta: {
-    title: "Sparen Sie sich die 18 GB",
+    title: "Spar dir die 18 GB",
     subtitle:
       "{{appName}} betreibt abliterierte und unzensierte Modelle im Browser. Modell wählen, jederzeit wechseln.",
     start: "Abliterierte Modelle ansehen",

@@ -16,10 +16,10 @@ export const translations: typeof enTranslations = {
     readTime: "8 Min. Lesezeit",
     title: "Unzensiertes LLM online. Ohne GPU. Ohne Installation.",
     subtitle:
-      "Was ein lokales unzensiertes Modell wirklich von Ihrer Hardware verlangt, und {{count}} unzensierte Modelle, die stattdessen im Browser-Tab laufen. Preise und Kontext live aus unserem Modellregister.",
+      "Was ein lokales unzensiertes Modell wirklich von deiner Hardware verlangt, und {{count}} unzensierte Modelle, die stattdessen im Browser-Tab laufen. Preise und Kontext live aus unserem Modellregister.",
   },
   intro: {
-    lead: "Jeder Ratgeber zu unzensierten Modellen sagt dasselbe: herunterladen, lokal ausführen. Dann schauen Sie auf Ihre Grafikkarte. Die großen Modelle brauchen mehr Speicher, als ein Gaming-PC hat. Die kleinen, die passen, sind nicht die, von denen alle schwärmen.",
+    lead: "Jeder Ratgeber zu unzensierten Modellen sagt dasselbe: herunterladen, lokal ausführen. Dann schaust du auf deine Grafikkarte. Die großen Modelle brauchen mehr Speicher, als ein Gaming-PC hat. Die kleinen, die passen, sind nicht die, von denen alle schwärmen.",
     p2: "Es gibt einen zweiten Weg. Dieselbe Art Modell, gehostet, im Browser-Tab. Keine GPU, keine Treiber, kein 40-GB-Download. Dieser Guide zeigt, was lokal wirklich kostet, wann es trotzdem gewinnt und welche {{count}} unzensierten Modelle gerade auf {{appName}} laufen.",
   },
   table: {
@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
   hardware: {
     title: "Was lokaler Betrieb wirklich verlangt",
     intro:
-      "Der Speicher ist die Grenze. Die Gewichte des Modells müssen in den VRAM Ihrer Grafikkarte passen (oder in den Unified Memory eines Macs), sonst wird es zäh. Das sind die unzensierten Modelle in unserem Katalog mit veröffentlichter Parameterzahl.",
+      "Der Speicher ist die Grenze. Die Gewichte des Modells müssen in den VRAM deiner Grafikkarte passen (oder in den Unified Memory eines Macs), sonst wird es zäh. Das sind die unzensierten Modelle in unserem Katalog mit veröffentlichter Parameterzahl.",
     colParams: "Parameter",
     colMemory: "Gewichte bei 4 Bit / 8 Bit",
     paramsValue: "{{count}} Mrd.",
@@ -55,16 +55,16 @@ export const translations: typeof enTranslations = {
       "Offline: kein Internet, kein Konto, kein Anbieter dazwischen. Nichts verlässt den Rechner.",
     catchTitle: "Der Haken",
     verdict:
-      "Kurz gesagt: Starke Grafikkarte, volle Privatsphäre gewünscht und ein mittelgroßes Modell reicht? Lokal ausführen. Sie wollen die großen Modelle, langen Kontext oder einfach in der nächsten Minute eine Antwort? Online nutzen.",
+      "Kurz gesagt: Starke Grafikkarte, volle Privatsphäre gewünscht und ein mittelgroßes Modell reicht? Dann lokal. Du willst die großen Modelle, langen Kontext oder einfach in der nächsten Minute eine Antwort? Dann online.",
   },
   online: {
     title: "{{count}} unzensierte Modelle direkt im Browser",
     intro:
-      "Jedes aktuelle unzensierte Modell auf {{appName}}, das günstigste zuerst. Kontext und Preis pro Nachricht kommen direkt aus unserem Modellregister. Ein Klick, und Sie chatten.",
+      "Jedes aktuelle unzensierte Modell auf {{appName}}, das günstigste zuerst. Kontext und Preis pro Nachricht kommen direkt aus unserem Modellregister. Ein Klick, und du chattest.",
     colChat: "Ausprobieren",
     chatLink: "Mit {{model}} chatten",
     footnote:
-      "Pro Nachricht heißt: ein Referenz-Austausch über die günstigste Route. Lange Chats und lange Antworten kosten mehr. Alle laufen auf Servern, Ihr Laptop braucht nur einen Browser.",
+      "Pro Nachricht heißt: ein Referenz-Austausch über die günstigste Route. Lange Chats und lange Antworten kosten mehr. Alle laufen auf Servern, dein Laptop braucht nur einen Browser.",
     directoryLink: "Alle abliterierten Modelle mit Kontext und Preis",
   },
   steps: {
@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
     intro: "Kein Download, zum Start kein Konto nötig.",
     open: {
       title: "Chat öffnen",
-      body: "Klicken Sie oben auf ein Modell oder starten Sie einen Inkognito-Chat. Gäste erhalten {{guestCredits}} Gratis-Credits pro Monat.",
+      body: "Klick oben auf ein Modell oder starte einen Inkognito-Chat. Gäste erhalten {{guestCredits}} Gratis-Credits pro Monat.",
     },
     pick: {
       title: "Modell wählen",
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     },
     confirm: {
       title: "18+ bestätigen",
-      body: "Unzensierte Modelle fragen einmal nach der Bestätigung, dass Sie volljährig sind, und nach den Nutzungsbedingungen. Danach bleiben sie freigeschaltet.",
+      body: "Unzensierte Modelle fragen einmal nach der Bestätigung, dass du volljährig bist, und nach den Nutzungsbedingungen. Danach bleiben sie freigeschaltet.",
     },
     ask: {
       title: "Die echte Frage stellen",
@@ -102,12 +102,12 @@ export const translations: typeof enTranslations = {
     transit:
       "Jede Nachricht läuft über unseren Server zum Anbieter, der das Modell betreibt. Der Anbieter sieht den Prompt, unter seinen eigenen Bedingungen. So funktioniert jede gehostete KI.",
     incognito:
-      "Inkognito-Chats liegen im lokalen Speicher Ihres Browsers, nicht auf unseren Servern. Browserdaten löschen, und sie sind weg.",
+      "Inkognito-Chats liegen im lokalen Speicher deines Browsers, nicht auf unseren Servern. Browserdaten löschen, und sie sind weg.",
     selfHost:
-      "{{appName}} ist Open Source. Selbst hosten und mit Ihren eigenen lokalen Modellen verbinden, wenn nichts den Rechner verlassen darf.",
+      "{{appName}} ist Open Source. Selbst hosten und mit deinen eigenen lokalen Modellen verbinden, wenn nichts den Rechner verlassen darf.",
     selfHostLink: "{{appName}} selbst hosten",
     callout:
-      "Darf ein Prompt Ihre Hardware nie verlassen, dann lokal. Für alles andere ist gehostet der schnelle Weg.",
+      "Darf ein Prompt deine Hardware nie verlassen, dann lokal. Für alles andere ist gehostet der schnelle Weg.",
   },
   cost: {
     title: "Was es kostet: lokal gegen online",
@@ -129,11 +129,11 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     gpu: {
       q: "Kann ich ein unzensiertes LLM ohne GPU nutzen?",
-      a: "Ja, gehostet. Das Modell läuft auf den Servern des Anbieters, Sie brauchen nur einen Browser. Auf {{appName}} sind das {{count}} unzensierte Modelle, auch solche in Frontier-Größe, die kein Heim-PC stemmt.",
+      a: "Ja, gehostet. Das Modell läuft auf den Servern des Anbieters, du brauchst nur einen Browser. Auf {{appName}} sind das {{count}} unzensierte Modelle, auch solche in Frontier-Größe, die kein Heim-PC stemmt.",
     },
     free: {
       q: "Gibt es ein kostenloses unzensiertes LLM online?",
-      a: "Auf {{appName}} erhalten Sie {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Wie viele Nachrichten das sind, hängt vom Modell und der Chatlänge ab. Unzensierte Modelle verlangen einmalig eine 18+-Bestätigung.",
+      a: "Auf {{appName}} bekommst du {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Wie viele Nachrichten das sind, hängt vom Modell und der Chatlänge ab. Unzensierte Modelle verlangen einmalig eine 18+-Bestätigung.",
     },
     vram: {
       q: "Wie viel VRAM brauche ich für ein lokales unzensiertes Modell?",
@@ -141,11 +141,11 @@ export const translations: typeof enTranslations = {
     },
     private: {
       q: "Ist ein unzensiertes LLM online privat?",
-      a: "Weniger privat als lokal. Der Anbieter, der das Modell betreibt, sieht Ihren Prompt. Auf {{appName}} bleiben Inkognito-Chats im Speicher Ihres Browsers, nicht auf unseren Servern. Für Prompts, die den Rechner nie verlassen dürfen: lokal ausführen.",
+      a: "Weniger privat als lokal. Der Anbieter, der das Modell betreibt, sieht deinen Prompt. Auf {{appName}} bleiben Inkognito-Chats im Speicher deines Browsers, nicht auf unseren Servern. Für Prompts, die den Rechner nie verlassen dürfen: lokal ausführen.",
     },
     offline: {
       q: "Kann ich ein unzensiertes Modell offline nutzen?",
-      a: "Ein gehostetes nicht. Offline heißt lokal: ein Modell herunterladen, das in Ihren Speicher passt, und es mit einem Tool wie Ollama oder LM Studio ausführen.",
+      a: "Ein gehostetes nicht. Offline heißt lokal: ein Modell herunterladen, das in deinen Speicher passt, und es mit einem Tool wie Ollama oder LM Studio ausführen.",
     },
     truly: {
       q: "Sind abliterierte Modelle wirklich unzensiert?",

@@ -43,11 +43,11 @@ export const translations: typeof enTranslations = {
       what: "Dieselben Gewichte als GGUF vom selben Account: Q4_K_M bis BF16.",
     },
     params:
-      "Ein Detail am Rande: Hugging Face zählt 31,22 Milliarden Parameter für das Basis-Repo und 29,94 Milliarden für das Heretic-Repo. Die Card erklärt die Differenz nicht. Wenn exakte Gleichheit mit der Basis für Sie wichtig ist, fragen Sie den Autor, bevor Sie sich darauf verlassen.",
+      "Ein Detail am Rande: Hugging Face zählt 31,22 Milliarden Parameter für das Basis-Repo und 29,94 Milliarden für das Heretic-Repo. Die Card erklärt die Differenz nicht. Kommt es dir auf exakte Gleichheit mit der Basis an, frag den Autor, bevor du dich darauf verlässt.",
     lookalikesTitle: "Namen, die gleich aussehen, aber etwas anderes sind",
     lookalikes: {
       sameName:
-        "Weitere Repos namens GLM-4.7-Flash-heretic unter anderen Accounts. Gleicher Name, womöglich andere Abliterationsparameter. Prüfen Sie die Parametertabelle jeder Card.",
+        "Weitere Repos namens GLM-4.7-Flash-heretic unter anderen Accounts. Gleicher Name, womöglich andere Abliterationsparameter. Prüf bei jeder Card die Parametertabelle.",
       expanded:
         'Eine "Grande"-Variante, gelistet als 42B-A3B. Ein anderes, größeres Modell eines anderen Autors.',
       distill:
@@ -108,28 +108,28 @@ export const translations: typeof enTranslations = {
   format: {
     title: "Das Promptformat an einem harmlosen Beispiel",
     intro:
-      "Online schicken Sie eine Liste von Nachrichten. Lokal macht Ihr Runner daraus mit dem Chat-Template einen einzigen String. Dieselbe Eingabe, beide Sichten.",
+      "Online schickst du eine Liste von Nachrichten. Lokal macht dein Runner daraus mit dem Chat-Template einen einzigen String. Dieselbe Eingabe, beide Sichten.",
     input:
       "Gib mir drei Titel für eine Kurzgeschichte über einen Leuchtturmwärter.",
     inputLabel: 'Beispiel-Eingabe (im Code unten auf Englisch): "{{input}}"',
     codeMessages:
-      "Was Sie an eine gehostete API schicken (Nachrichten im OpenAI-Stil)",
+      "Was du an eine gehostete API schickst (Nachrichten im OpenAI-Stil)",
     messagesNote:
-      "Das Template wendet der Anbieter für Sie an. Die Spezial-Tokens tippen Sie nie selbst.",
+      "Das Template wendet der Anbieter für dich an. Die Spezial-Tokens tippst du nie selbst.",
     codeRendered: "Was das Template lokal daraus macht (Denken an)",
     codeRenderedNoThink: "Mit abgeschaltetem Denken",
     prefix:
-      "[gMASK]<sop> eröffnet jeden Prompt. Runner setzen es aus dem Template, tippen Sie es also nicht in die Nachricht.",
+      "[gMASK]<sop> eröffnet jeden Prompt. Runner setzen es aus dem Template, also gehört es nicht in deine Nachricht.",
     roles:
       "<|system|>, <|user|> und <|assistant|> markieren die Rollen. Dazwischen stehen keine Zeilenumbrüche und keine End-Tokens.",
     think:
       "Das Template beendet den Prompt mit <think>, damit das Modell zuerst überlegt, oder mit </think>, wenn Denken abgeschaltet ist.",
     same: "Die chat_template.jinja im Heretic-Repo ist byte-gleich mit der des Basismodells (je 3.120 Bytes), und die GGUF-Metadaten tragen dasselbe Template. Die Abliteration hat das Format nicht verändert.",
     noOutput:
-      "Eine Modellantwort zeigen wir hier bewusst nicht. Geben Sie die Eingabe in das gehostete Modell oder Ihren lokalen Build ein und vergleichen Sie selbst.",
+      "Eine Modellantwort zeigen wir hier bewusst nicht. Gib die Eingabe ins gehostete Modell oder in deinen lokalen Build ein und vergleiche selbst.",
   },
   choose: {
-    title: "Gehostet oder lokal: so entscheiden Sie",
+    title: "Gehostet oder lokal: so entscheidest du",
     intro: "Fünf Fragen klären es.",
     hardware:
       "Hardware: Das kleinste GGUF im Repo, Q4_K_M, ist eine 18,1-GB-Datei. Ohne GPU mit 24 GB oder einen Mac mit ähnlich viel gemeinsamem Speicher ist gehostet der praktische Weg.",
@@ -138,9 +138,9 @@ export const translations: typeof enTranslations = {
     precision:
       "Genauigkeit: Gehostet läuft fp8, ein übliches lokales Setup 4 Bit. Die Antworten können sich bei denselben Gewichten unterscheiden.",
     privacy:
-      "Privatsphäre: Lokal bleibt jeder Prompt auf Ihrem Rechner. Gehostet gehen Prompts an den Anbieter, der das Modell betreibt.",
+      "Privatsphäre: Lokal bleibt jeder Prompt auf deinem Rechner. Gehostet gehen Prompts an den Anbieter, der das Modell betreibt.",
     legacy:
-      "Aktualität: Es gibt neuere abliterierte GLM-Modelle. Wenn Sie keinen Grund haben, genau diesen Checkpoint zu wollen, vergleichen Sie zuerst mit dem aktuellen.",
+      "Aktualität: Es gibt neuere abliterierte GLM-Modelle. Brauchst du nicht genau diesen Checkpoint, vergleiche zuerst mit dem aktuellen.",
   },
   next: {
     title: "Verwandte Guides",
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
     },
     same: {
       q: "Ist die gehostete Version dieselbe wie das GGUF zum Download?",
-      a: "Derselbe Checkpoint, andere Genauigkeit. Venice nennt fp8, die GGUF-Dateien reichen von Q4_K_M bis BF16. Rechnen Sie mit kleinen Unterschieden in den Antworten.",
+      a: "Derselbe Checkpoint, andere Genauigkeit. Venice nennt fp8, die GGUF-Dateien reichen von Q4_K_M bis BF16. Rechne mit kleinen Unterschieden in den Antworten.",
     },
     format: {
       q: "Welches Chat-Template nutzt GLM 4.7 Flash Heretic?",
@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
     },
     successor: {
       q: "Gibt es ein neueres Modell als Ersatz?",
-      a: "Auf {{appName}} ist die aktuelle Empfehlung in dieser Linie {{successor}}. Vergleichen Sie beide direkt, bevor Sie wechseln.",
+      a: "Auf {{appName}} ist die aktuelle Empfehlung in dieser Linie {{successor}}. Vergleiche beide direkt, bevor du wechselst.",
     },
   },
   sources: {

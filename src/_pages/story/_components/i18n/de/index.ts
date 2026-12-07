@@ -36,6 +36,7 @@ export const translations: typeof enTranslations = {
     home: "Startseite",
     pricing: "Preise",
     selfHost: "Selbst hosten",
+    business: "Unternehmen",
     developers: "Entwickler",
     earn: "Verdienen",
     startChatting: "Chat starten",
@@ -593,8 +594,7 @@ export const translations: typeof enTranslations = {
           headline: "Deine API dokumentiert sich selbst als KI-Skill.",
           bodyPrefix:
             "Jeder öffentliche Endpoint steht in einem automatisch erzeugten Skill-Manifest, das externe KI-Agenten abrufen können. Es gibt eine Datei für Gäste und eine für angemeldete Nutzer. Endpoints sind standardmäßig enthalten. Zum Ausschließen füge",
-          bodySuffix:
-            "hinzu. Keine API-Doku mehr von Hand pflegen.",
+          bodySuffix: "hinzu. Keine API-Doku mehr von Hand pflegen.",
         },
         vibeBoard: {
           headline: "Jeder Endpoint wird zur Live-Dashboard-Kachel.",

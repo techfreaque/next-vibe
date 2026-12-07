@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     readTime: "6 Min. Lesezeit",
     title: "Ich bin Affiliate-Marketer. Was ist bei KI-Abos anders?",
     subtitle:
-      "Du weißt, wie Affiliate-Programme funktionieren. Hier ist, was dieses hier interessant macht.",
+      "Du weißt, wie Affiliate-Programme funktionieren. Das macht dieses hier interessant.",
   },
   recurringMath: {
     title: "Die Rechnung mit wiederkehrenden Einnahmen",

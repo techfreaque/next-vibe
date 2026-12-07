@@ -16,16 +16,16 @@ export const translations: typeof enTranslations = {
     readTime: "6 Min. Lesezeit",
     title: "Unzensierter KI-Chat ohne Anmeldung",
     subtitle:
-      "{{guestCredits}} Gratis-Credits im Monat für Gäste, {{modelCount}} Chat-Modelle, {{uncensored}} davon unzensiert, und ein Inkognito-Verlauf, der in Ihrem Browser bleibt.",
+      "{{guestCredits}} Gratis-Credits im Monat für Gäste, {{modelCount}} Chat-Modelle, {{uncensored}} davon unzensiert, und ein Inkognito-Verlauf, der in deinem Browser bleibt.",
   },
   intro: {
-    lead: "Öffnen Sie {{appName}} und tippen Sie los. Keine E-Mail, keine Handynummer, keine Karte. Gäste bekommen {{guestCredits}} Gratis-Credits im Monat für alle {{modelCount}} Chat-Modelle, {{uncensored}} davon unzensiert nach einer einmaligen 18+-Bestätigung. Der Inkognito-Verlauf bleibt in Ihrem Browser. Unzensiert gibt es hier in zwei Formen: Mainstream-Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    lead: "Öffne {{appName}} und tipp los. Keine E-Mail, keine Handynummer, keine Karte. Gäste bekommen {{guestCredits}} Gratis-Credits im Monat für alle {{modelCount}} Chat-Modelle, {{uncensored}} davon unzensiert nach einer einmaligen 18+-Bestätigung. Der Inkognito-Verlauf bleibt in deinem Browser. Unzensiert gibt es hier in zwei Formen: Mainstream-Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
     p2: "Weiter unten: Gast-Credits, kostenloses Konto und bezahlte Pläne live aus unserer Konfiguration, die günstigsten Einstiegsmodelle je Inhaltsstufe, was anonym hier ehrlich bedeutet und wann sich ein Konto lohnt.",
   },
   tiers: {
     title: "Ohne Anmeldung vs. kostenloses Konto vs. Pläne",
     intro:
-      "Credits und Pläne kommen live aus unserer Preiskonfiguration. Starten Sie als Gast. Ein Konto lohnt sich, wenn Sie mehr Credits oder einen synchronisierten Verlauf wollen, ein Plan, wenn Sie API-Schlüssel brauchen.",
+      "Credits und Pläne kommen live aus unserer Preiskonfiguration. Starte als Gast. Ein Konto lohnt sich, wenn du mehr Credits oder einen synchronisierten Verlauf willst, ein Plan, wenn du API-Schlüssel brauchst.",
     colTier: "Tarif",
     colPrice: "Preis",
     colCredits: "Credits / Monat",
@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     freeAccountCredits: "{{freeCredits}} ({{maxCredits}} mit Newsletter)",
   },
   guest: {
-    title: "Was Sie ohne Konto bekommen",
+    title: "Was du ohne Konto bekommst",
     intro:
       "Ohne Anmeldung heißt nicht Demo. Es ist das volle Produkt, mit Kontingent.",
     credits:
@@ -76,22 +76,22 @@ export const translations: typeof enTranslations = {
     title: "Was anonym hier bedeutet und was nicht",
     intro:
       "Privat ist nicht unsichtbar. Hier die ehrliche Fassung, ohne Versprechen, die nicht in unserer Datenschutzerklärung stehen.",
-    yesTitle: "Was bei Ihnen bleibt",
+    yesTitle: "Was bei dir bleibt",
     noEmail:
       "Kein Name, keine E-Mail, keine Handynummer. Für eine Antwort brauchen wir nichts davon.",
     incognito:
-      "Inkognito-Chats liegen in Ihrem Browser, nicht auf unseren Servern. Browserdaten löschen, und der Verlauf ist weg.",
+      "Inkognito-Chats liegen in deinem Browser, nicht auf unseren Servern. Browserdaten löschen, und der Verlauf ist weg.",
     trackers:
       "Keine Tracker von Drittanbietern, keine Werbepixel, kein Fingerprinting. Ein einziges Erstanbieter-Cookie sagt unserem Server, mit welchem Browser er spricht.",
-    noTitle: "Wer Ihre Nachricht trotzdem sieht",
+    noTitle: "Wer deine Nachricht trotzdem sieht",
     provider:
       "Der KI-Anbieter: Jede Nachricht geht über unseren Server an das Unternehmen, das das Modell betreibt. Es sieht den Prompt, um ihn zu beantworten. So funktioniert jede gehostete KI.",
     media:
-      "Generierte Medien: Bilder, Audio und Videos, die ohne Konto entstehen, speichern wir auf unseren Servern, damit Sie sie ansehen und herunterladen können. Wenn Sie sich nie registrieren, werden sie nach 4 Monaten automatisch gelöscht.",
+      "Generierte Medien: Bilder, Audio und Videos, die ohne Konto entstehen, speichern wir auf unseren Servern, damit du sie ansehen und herunterladen kannst. Registrierst du dich nie, löschen wir sie nach 4 Monaten automatisch.",
     network:
-      "Das Netzwerk: Wie jede Website sieht unser Server die Verbindung, die Ihr Browser aufbaut. Ein VPN verbirgt Ihre Adresse auch vor uns.",
+      "Das Netzwerk: Wie jede Website sieht unser Server die Verbindung, die dein Browser aufbaut. Ein VPN verbirgt deine Adresse auch vor uns.",
     callout:
-      "Ein Prompt, der Ihren Rechner nie verlassen darf? Das kann kein gehosteter Chat versprechen. Führen Sie ein Modell lokal aus oder hosten Sie selbst.",
+      "Ein Prompt, der deinen Rechner nie verlassen darf? Das kann kein gehosteter Chat versprechen. Dann lass ein Modell lokal laufen oder hoste selbst.",
     policyLink: "Datenschutzerklärung lesen",
   },
   steps: {
@@ -106,12 +106,12 @@ export const translations: typeof enTranslations = {
       body: "Günstig starten, jederzeit wechseln. Beim Modellwechsel behält der Chat seinen Verlauf.",
     },
     confirm: {
-      title: "18+ bestätigen, wenn Sie unzensiert wollen",
+      title: "18+ bestätigen, wenn du unzensiert willst",
       body: "Unzensierte Modelle fragen einmalig nach einer 18+-Bestätigung und den Nutzungsbedingungen. Mainstream- und offene Modelle brauchen nichts davon.",
     },
     ask: {
       title: "Fragen",
-      body: "{{guestCredits}} Credits im Monat. Sind sie aufgebraucht, warten Sie auf den nächsten Monat oder legen ein kostenloses Konto an.",
+      body: "{{guestCredits}} Credits im Monat. Sind sie aufgebraucht, wartest du auf den nächsten Monat oder legst ein kostenloses Konto an.",
     },
   },
   account: {
@@ -120,17 +120,18 @@ export const translations: typeof enTranslations = {
     credits:
       "Bis zu {{freeCredits}} Gratis-Credits im Monat mit bestätigter E-Mail statt {{guestCredits}}.",
     newsletter:
-      "Bestätigen Sie den Newsletter, und aus dem Monatskontingent werden {{maxCredits}} Credits: {{newsletterBonus}} Bonus-Credits obendrauf.",
-    sync: "Chats in Ihren privaten Ordnern, auf jedem Gerät, auf dem Sie angemeldet sind.",
+      "Bestätige den Newsletter, und aus dem Monatskontingent werden {{maxCredits}} Credits: {{newsletterBonus}} Bonus-Credits obendrauf.",
+    sync: "Chats in deinen privaten Ordnern, auf jedem Gerät, auf dem du angemeldet bist.",
     control:
-      "Alle Ihre Daten als JSON exportieren oder das Konto in den Einstellungen löschen. Die Löschung entfernt Ihre personenbezogenen Daten.",
+      "Alle deine Daten als JSON exportieren oder das Konto in den Einstellungen löschen. Die Löschung entfernt deine personenbezogenen Daten.",
     plans:
       "Abos ab {{subPrice}} im Monat, wenn die Gratis-Credits nicht reichen.",
   },
   stricter: {
     title: "Noch mehr Privatsphäre nötig?",
-    intro: "Wählen Sie das Setup, das zum Risiko passt.",
-    selfHost: "{{appName}} selbst hosten: Ihr Server, Ihre Logs, Ihre Regeln",
+    intro: "Wähl das Setup, das zu deinem Risiko passt.",
+    selfHost:
+      "{{appName}} selbst hosten: dein Server, deine Logs, deine Regeln",
     local: "Ein unzensiertes Modell lokal ausführen, oder online ganz ohne GPU",
     venice: "Venice AI Alternativen im Datenschutz-Vergleich",
   },
@@ -138,11 +139,11 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Gibt es einen KI-Chat ohne Anmeldung?",
-      a: "Ja. Auf {{appName}} öffnen Sie einen Chat und tippen, ohne Konto und ohne E-Mail. Gäste erhalten {{guestCredits}} Gratis-Credits im Monat für alle {{modelCount}} Chat-Modelle.",
+      a: "Ja. Auf {{appName}} öffnest du einen Chat und tippst los, ohne Konto und ohne E-Mail. Gäste erhalten {{guestCredits}} Gratis-Credits im Monat für alle {{modelCount}} Chat-Modelle.",
     },
     anonymous: {
       q: "Ist ein KI-Chat ohne Konto wirklich anonym?",
-      a: "Anonym uns gegenüber in dem Sinn, dass wir nie fragen, wer Sie sind, und der Inkognito-Verlauf in Ihrem Browser bleibt. Nicht unsichtbar: Der KI-Anbieter sieht jeden Prompt, um ihn zu beantworten, und unser Server sieht Ihre Verbindung wie jede Website.",
+      a: "Anonym uns gegenüber in dem Sinn, dass wir nie fragen, wer du bist, und der Inkognito-Verlauf in deinem Browser bleibt. Nicht unsichtbar: Der KI-Anbieter sieht jeden Prompt, um ihn zu beantworten, und unser Server sieht deine Verbindung wie jede Website.",
     },
     free: {
       q: "Ist das kostenlos?",
@@ -154,11 +155,11 @@ export const translations: typeof enTranslations = {
     },
     saved: {
       q: "Werden meine Chats gespeichert?",
-      a: "Inkognito-Chats werden nur in Ihrem Browser gespeichert, Sie finden sie also auf demselben Gerät wieder. Browserdaten löschen, und sie sind weg. Mit Konto können Sie Chats zusätzlich in private Ordner legen, die sich über alle Geräte synchronisieren.",
+      a: "Inkognito-Chats werden nur in deinem Browser gespeichert, du findest sie also auf demselben Gerät wieder. Browserdaten löschen, und sie sind weg. Mit Konto kannst du Chats zusätzlich in private Ordner legen, die sich über alle Geräte synchronisieren.",
     },
     runOut: {
       q: "Was passiert, wenn meine Gratis-Credits aufgebraucht sind?",
-      a: "Warten Sie auf das Kontingent des nächsten Monats, oder legen Sie ein kostenloses Konto an und bestätigen Ihre E-Mail für bis zu {{freeCredits}} Credits im Monat. Was Sie in diesem Monat als Gast schon verbraucht haben, wird darauf angerechnet.",
+      a: "Warte auf das Kontingent des nächsten Monats, oder leg ein kostenloses Konto an und bestätige deine E-Mail für bis zu {{freeCredits}} Credits im Monat. Was du in diesem Monat als Gast schon verbraucht hast, wird darauf angerechnet.",
     },
     chatLink: "Unzensierte KI-Modelle im Browser, mit Preis pro Nachricht",
     abliteratedLink: "Abliterierte Modelle online: direkt im Browser testen",
