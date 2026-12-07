@@ -869,6 +869,80 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     expect(infos.at(-1)).toMatchObject({
       message: "[WS Client] Subscriptions recovered after reconnect",
     });
+
+    // No stream window, but an application event 1.5 s before the close, so
+    // one hidden retry starts. Android Chrome freezes that upgrade: it never
+    // opens or closes, and no hidden handshake deadline exists outside a
+    // stream window (prod Qp5Z6PyRCFhabXTj 15:33 UTC, pendingHandshakeMs
+    // 25903, noticeableDownMs 0, visibleAtReport false). The tab stays hidden
+    // past the wall deadline: no outage error while nothing can recover it.
+    jest.advanceTimersByTime(10 * 60_000 + 1_000);
+    const errorsBeforeFrozenUpgrade = errors.length;
+    resumedAfterThrottledHold?.frame(
+      JSON.stringify({
+        channel: "idle",
+        event: "__event__",
+        data: { payload: { reply: "Before the frozen upgrade" } },
+        seq: 25,
+      }),
+    );
+    hide();
+    jest.advanceTimersByTime(1_500);
+    resumedAfterThrottledHold?.drop(1006, "");
+    jest.advanceTimersByTime(2_000);
+    const frozenUpgrade = WrappedSocket.sockets.at(-1);
+    expect(frozenUpgrade).not.toBe(resumedAfterThrottledHold);
+    expect(frozenUpgrade?.readyState).toBe(0);
+    jest.advanceTimersByTime(30_000);
+    expect(frozenUpgrade?.readyState).toBe(0);
+    expect(errors).toHaveLength(errorsBeforeFrozenUpgrade);
+    // The wake replaces the overdue upgrade and recovers past the wall clock.
+    show();
+    jest.advanceTimersByTime(3_000);
+    expect(frozenUpgrade?.closeRequest?.code).toBe(4003);
+    const recoveredAfterFrozenUpgrade = WrappedSocket.sockets.at(-1);
+    expect(recoveredAfterFrozenUpgrade).not.toBe(frozenUpgrade);
+    recoveredAfterFrozenUpgrade?.open();
+    recoveredAfterFrozenUpgrade?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 25,
+        complete: true,
+      }),
+    );
+    expect(errors).toHaveLength(errorsBeforeFrozenUpgrade);
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Subscriptions recovered after reconnect",
+    });
+
+    // The same frozen upgrade followed by a foreground that stays down for
+    // the visible budget still reports the outage.
+    jest.advanceTimersByTime(10 * 60_000 + 1_000);
+    recoveredAfterFrozenUpgrade?.frame(
+      JSON.stringify({
+        channel: "idle",
+        event: "__event__",
+        data: { payload: { reply: "Before the second frozen upgrade" } },
+        seq: 26,
+      }),
+    );
+    hide();
+    jest.advanceTimersByTime(1_500);
+    recoveredAfterFrozenUpgrade?.drop(1006, "");
+    jest.advanceTimersByTime(32_000);
+    expect(errors).toHaveLength(errorsBeforeFrozenUpgrade);
+    show();
+    jest.advanceTimersByTime(25_000);
+    expect(errors).toHaveLength(errorsBeforeFrozenUpgrade + 1);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection did not recover by the outage deadline",
+      context: {
+        dropReportTrigger: "deadline",
+        deadlineClock: "visible-online",
+        hiddenAtClose: true,
+      },
+    });
   } finally {
     dateNowSpy.mockRestore();
     jest.useRealTimers();

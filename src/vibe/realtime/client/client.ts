@@ -487,7 +487,7 @@ function updateDropVisibility(): void {
       !dropReported &&
       isTabVisible() &&
       isOnline() &&
-      hasOnlyHiddenFailedRetries()
+      (hasOnlyHiddenFailedRetries() || isHiddenRetryAwaitingWake(pendingDrop))
     ) {
       // Every failed retry so far ran while hidden. Grant the foreground wake
       // the full visible-online recovery budget instead of letting background
@@ -546,6 +546,27 @@ function hasOnlyHiddenFailedRetries(): boolean {
   );
 }
 
+/**
+ * A retry that started hidden outside a stream window has no handshake
+ * deadline while the tab stays hidden (`refreshHandshakeDeadline`): the client
+ * waits for the tab to return and then replaces the overdue upgrade. Android
+ * Chrome can freeze that upgrade without ever closing it (prod
+ * `Qp5Z6PyRCFhabXTj` 15:33 UTC: `pendingHandshakeMs: 25903`,
+ * `noticeableDownMs: 0`, `visibleAtReport: false`). Nothing can recover the
+ * socket before the wake, so the outage is measured in visible-online time
+ * like a visibility-held retry, and the wake gets the full recovery budget.
+ */
+function isHiddenRetryAwaitingWake(drop: DropInfo): boolean {
+  return (
+    drop.hiddenAtClose &&
+    drop.backgroundStreamRetryUntil === null &&
+    pendingHandshake !== null &&
+    !pendingHandshake.visibleAtStart &&
+    !pendingHandshake.timedOut &&
+    retryHandshakes.every((retry) => !retry.visibleAtStart)
+  );
+}
+
 function usesVisibleDropClock(): boolean {
   const drop = pendingDrop;
   if (drop !== null && (!drop.online || drop.sawOfflineDuringDrop)) {
@@ -562,6 +583,9 @@ function usesVisibleDropClock(): boolean {
     drop?.hiddenAtClose &&
     (drop.backgroundNetworkBlocked || drop.foregroundWakeRecoveryGranted)
   ) {
+    return true;
+  }
+  if (drop !== null && !isTabVisible() && isHiddenRetryAwaitingWake(drop)) {
     return true;
   }
   const retryUntil = drop?.backgroundStreamRetryUntil ?? null;
