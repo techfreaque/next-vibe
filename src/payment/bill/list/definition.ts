@@ -324,6 +324,11 @@ const { GET } = createEndpoint({
               label: "get.response.billTotal" as const,
               schema: z.number(),
             }),
+            openAmount: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.openAmount" as const,
+              schema: z.number().nullable(),
+            }),
             status: responseField(scopedTranslation, {
               type: WidgetType.BADGE,
               enumOptions: BillStatusOptions,
@@ -428,6 +433,7 @@ const { GET } = createEndpoint({
             dueDate: new Date("2026-11-18T00:00:00.000Z"),
             currency: "EUR",
             billTotal: 1190,
+            openAmount: 1190,
             status: BillStatus.APPROVED,
             isOverdue: true,
             createdAt: new Date("2026-11-01T00:00:00.000Z"),
@@ -453,6 +459,7 @@ const { GET } = createEndpoint({
             dueDate: new Date("2026-11-18T00:00:00.000Z"),
             currency: "EUR",
             billTotal: 1190,
+            openAmount: 1190,
             status: BillStatus.APPROVED,
             isOverdue: true,
             createdAt: new Date("2026-11-01T00:00:00.000Z"),

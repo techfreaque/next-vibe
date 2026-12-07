@@ -6,12 +6,27 @@ export const translations: typeof enTranslations = {
     title: "Bayar tagihan",
     titleShort: "Bayar tagihan",
     description:
-      "Tandai tagihan yang disetujui sebagai lunas dan bukukan jurnal pembayarannya",
+      "Bayar tagihan yang disetujui secara penuh atau sebagian. Hapus selisih kecil atau simpan kelebihan sebagai uang muka.",
     billId: {
       label: "Tagihan",
       description: "Tagihan yang akan ditandai lunas",
     },
     errors: {
+      amountPrecision:
+        "Masukkan jumlah positif dengan paling banyak empat angka desimal.",
+      alreadySettled: "Tagihan ini sudah tidak punya jumlah terbuka.",
+      overpayment: "Pembayaran melebihi jumlah terbuka tagihan.",
+      writeOffIncomplete: "Pilih akun penghapusan dan isi alasannya.",
+      writeOffWithAdvance:
+        "Satu pembayaran bisa menghapus selisih atau menyimpan kelebihan, tidak keduanya.",
+      writeOffNothingLeft:
+        "Tidak ada yang perlu dihapus: pembayaran menutup jumlah terbuka.",
+      writeOffLimit:
+        "Selisih melebihi 5% dari total dokumen. Catat pembayaran sebagian saja.",
+      writeOffAccount:
+        "Pilih akun aktif yang bisa diposting milik perusahaan ini untuk penghapusan. Akun bank, kas, piutang, utang, dan uang muka tidak diizinkan.",
+      advanceAccount:
+        "Perusahaan ini tidak punya akun uang muka pemasok yang aktif. Tambahkan akun bertipe Uang muka pemasok.",
       approvalPosting:
         "Bukukan jurnal persetujuan tagihan ini sebelum mencatat pembayaran.",
       paymentAccount: "Pilih akun bank atau kas yang aktif di perusahaan ini.",
@@ -32,7 +47,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Tagihan tidak bisa dibayar",
         description:
-          "Hanya tagihan yang sudah disetujui yang bisa ditandai lunas.",
+          "Hanya tagihan yang disetujui dengan jumlah terbuka yang bisa dibayar.",
       },
       server: {
         title: "Kesalahan server",
@@ -57,18 +72,26 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Tagihan lunas",
-      description: "Tagihan sudah ditandai lunas",
+      description: "Pembayaran tercatat di buku besar",
     },
     response: {
+      amountPaid: "Sudah dibayar",
+      openAmount: "Masih terbuka",
+      writtenOff: "Dihapus",
+      advance: "Uang muka pemasok",
       status: "Status",
       paidAt: "Dibayar pada",
     },
     widget: {
+      partialRecorded:
+        "Pembayaran sebagian tercatat. Masih terbuka {{amount}}.",
+      openAmount: "{{amount}} terbuka",
+      difference: "Selisih",
       back: "Kembali",
       details: "Rincian pembayaran",
       loadingBill: "Memuat tagihan…",
       retry: "Coba lagi",
-      submit: "Tandai lunas",
+      submit: "Catat pembayaran",
       paymentRecorded: "Pembayaran tercatat",
     },
   },
@@ -89,5 +112,26 @@ export const translations: typeof enTranslations = {
     label: "Tanggal pembayaran",
     description: "Tanggal saat pembayaran dilakukan",
     placeholder: "2024-01-31",
+  },
+  amount: {
+    label: "Jumlah dibayar",
+    description: "Kosongkan untuk membayar seluruh jumlah terbuka.",
+    placeholder: "0,00",
+  },
+  writeOffAccountId: {
+    label: "Akun penghapusan selisih",
+    description:
+      "Akun untuk selisih, misalnya biaya bank atau diskon pembayaran awal yang Anda berikan. Kosongkan jika sisanya tetap terbuka.",
+  },
+  writeOffReason: {
+    label: "Alasan penghapusan",
+    description:
+      "Tampil di jurnal, misalnya biaya bank atau diskon 2% karena bayar lebih awal.",
+    placeholder: "Biaya bank",
+  },
+  overpaymentAsAdvance: {
+    label: "Simpan kelebihan sebagai uang muka pemasok",
+    description:
+      "Mencatat jumlah di atas saldo terbuka sebagai uang muka untuk tagihan berikutnya dari pemasok ini.",
   },
 };

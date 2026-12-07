@@ -126,6 +126,8 @@ export const translations = {
       FINANCIAL_EXPENSE: "Financial Expense",
       TAX_EXPENSE: "Tax Expense",
       GOODS_RECEIVED_NOT_INVOICED: "Goods received not invoiced",
+      CUSTOMER_ADVANCE: "Customer advances received",
+      SUPPLIER_ADVANCE: "Advances paid to suppliers",
       OTHER: "Other",
     },
   },

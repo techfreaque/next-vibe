@@ -6,12 +6,26 @@ export const translations: typeof enTranslations = {
     title: "Uhradiť prijatú faktúru",
     titleShort: "Uhradiť prijatú faktúru",
     description:
-      "Označiť schválenú dodávateľskú faktúru ako uhradenú a zaúčtovať platbu",
+      "Uhraďte schválenú prijatú faktúru celú alebo čiastočne. Odpíšte malý rozdiel alebo ponechajte preplatok ako preddavok.",
     billId: {
       label: "Prijatá faktúra",
       description: "Faktúra, ktorú chcete označiť ako uhradenú.",
     },
     errors: {
+      amountPrecision:
+        "Zadajte kladnú sumu s najviac štyrmi desatinnými miestami.",
+      alreadySettled: "Táto faktúra už nemá otvorenú sumu.",
+      overpayment: "Platba presahuje otvorenú sumu faktúry.",
+      writeOffIncomplete: "Vyberte účet na odpis a zadajte dôvod.",
+      writeOffWithAdvance:
+        "Platba môže odpísať rozdiel alebo ponechať preplatok, nie oboje.",
+      writeOffNothingLeft: "Nie je čo odpísať: platba pokrýva otvorenú sumu.",
+      writeOffLimit:
+        "Rozdiel presahuje 5 % sumy dokladu. Zaznamenajte radšej čiastočnú úhradu.",
+      writeOffAccount:
+        "Vyberte aktívny analytický účet tejto firmy na odpis. Bankové, pokladničné, odberateľské, dodávateľské a preddavkové účty nie sú povolené.",
+      advanceAccount:
+        "Táto firma nemá aktívny účet poskytnutých preddavkov. Pridajte účet typu Poskytnuté preddavky.",
       approvalPosting:
         "Pred úhradou musí byť účtovný zápis o schválení faktúry zaúčtovaný.",
       paymentAccount:
@@ -32,7 +46,7 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Faktúru nemožno uhradiť",
-        description: "Ako uhradené môžete označiť iba schválené faktúry.",
+        description: "Uhradiť sa dajú len schválené faktúry s otvorenou sumou.",
       },
       server: {
         title: "Chyba servera",
@@ -57,18 +71,25 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Faktúra je uhradená",
-      description: "Faktúra bola označená ako uhradená.",
+      description: "Úhrada zaúčtovaná",
     },
     response: {
+      amountPaid: "Doteraz uhradené",
+      openAmount: "Zostáva uhradiť",
+      writtenOff: "Odpísané",
+      advance: "Preddavok dodávateľovi",
       status: "Stav",
       paidAt: "Dátum úhrady",
     },
     widget: {
+      partialRecorded: "Čiastočná úhrada zaznamenaná. Zostáva {{amount}}.",
+      openAmount: "{{amount}} otvorené",
+      difference: "Rozdiel",
       back: "Späť",
       details: "Údaje o úhrade",
       loadingBill: "Načítava sa faktúra…",
       retry: "Skúsiť znova",
-      submit: "Označiť ako uhradenú",
+      submit: "Zaznamenať úhradu",
       paymentRecorded: "Úhrada bola zaevidovaná",
     },
   },
@@ -90,5 +111,26 @@ export const translations: typeof enTranslations = {
     label: "Dátum platby",
     description: "Dátum vykonania úhrady",
     placeholder: "2024-01-31",
+  },
+  amount: {
+    label: "Uhradená suma",
+    description: "Nechajte prázdne pre úhradu celej otvorenej sumy.",
+    placeholder: "0,00",
+  },
+  writeOffAccountId: {
+    label: "Účet na odpis rozdielu",
+    description:
+      "Účet, na ktorý ide rozdiel, napríklad bankové poplatky alebo poskytnuté skonto. Nechajte prázdne, ak má zvyšok ostať otvorený.",
+  },
+  writeOffReason: {
+    label: "Dôvod odpisu",
+    description:
+      "Zobrazí sa v účtovnom zápise, napríklad bankový poplatok alebo 2 % skonto.",
+    placeholder: "Bankový poplatok",
+  },
+  overpaymentAsAdvance: {
+    label: "Preplatok ponechať ako preddavok dodávateľovi",
+    description:
+      "Suma nad otvoreným zostatkom sa zaúčtuje ako poskytnutý preddavok, ktorý sa započíta s ďalšou faktúrou tohto dodávateľa.",
   },
 };

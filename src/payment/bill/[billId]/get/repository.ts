@@ -31,6 +31,7 @@ import {
   hasSupplierBillCandidate,
   readBankBillOrigin,
 } from "@/finance/bank/followup/bill-provenance";
+import { getBillPaymentsSubquery } from "@/finance/document-balance";
 import {
   canManageCompanyDocuments,
   getDocumentCompanies,
@@ -149,6 +150,23 @@ export class BillGetRepository {
         ({ sourceType }) => sourceType === JournalSourceType.AP_PAYMENT,
       );
       const payment = payments.length === 1 ? payments[0] : undefined;
+
+      // Partial payments, write-offs and bank splits all count here.
+      const settles =
+        bill.status === BillStatus.APPROVED || bill.status === BillStatus.PAID;
+      const billPayments = getBillPaymentsSubquery(
+        db,
+        bill.companyId,
+        bill.currency,
+      );
+      const [paidRow] = settles
+        ? await db
+            .select({ paid: billPayments.paid })
+            .from(billPayments)
+            .where(sql`${billPayments.billId} = ${bill.id}`)
+        : [];
+      const paidUnits = Math.round(Number(paidRow?.paid ?? 0) * 10_000);
+      const totalUnits = Math.round(bill.total * 10_000);
 
       const taxSnapshot = z
         .object({
@@ -271,6 +289,10 @@ export class BillGetRepository {
           number: payment.number,
         },
         paidAt: bill.paidAt,
+        amountPaid: paidUnits / 10_000,
+        openAmount: settles
+          ? Math.max(0, totalUnits - paidUnits) / 10_000
+          : null,
         createdAt: bill.createdAt,
         updatedAt: bill.updatedAt,
         lines: lines.map((l) => ({

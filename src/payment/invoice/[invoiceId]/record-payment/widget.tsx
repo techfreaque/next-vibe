@@ -39,10 +39,13 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { utcDayFromPickerDate } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 import { v4 as uuidv4 } from "uuid";
@@ -377,6 +380,27 @@ export function InvoiceRecordPaymentWidget({
           />
         )}
       </AdminFormSection>
+      {companyId && (
+        <AdminFormSection title={t("widget.difference")} columns={2}>
+          <EntityPickerFieldWidget
+            fieldName="writeOffAccountId"
+            field={withValue(field.children.writeOffAccountId, undefined, null)}
+            listData={{ companyId, postableOnly: true }}
+          />
+          <TextFieldWidget
+            fieldName="writeOffReason"
+            field={withValue(field.children.writeOffReason, undefined, null)}
+          />
+          <BooleanFieldWidget
+            fieldName="overpaymentAsAdvance"
+            field={withValue(
+              field.children.overpaymentAsAdvance,
+              undefined,
+              null,
+            )}
+          />
+        </AdminFormSection>
+      )}
     </AdminForm>
   );
 }

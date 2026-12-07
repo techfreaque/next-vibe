@@ -37,6 +37,7 @@ import {
   nextAccountingDay,
 } from "@/chart-of-accounts/shared/journal-validation";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { getBillPaymentsSubquery } from "@/finance/document-balance";
 import {
   canManageDocumentsInCompanySelection,
   getDocumentCompanies,
@@ -271,6 +272,39 @@ export class BillListRepository {
           ? billRows().limit(COLLECTION_EXPORT_LIMIT + 1)
           : undefined,
       ]);
+      // Open amount per approved/paid bill on this page, read through the
+      // shared payment helper so partial payments and bank splits count.
+      const paidByBill = new Map<string, number>();
+      const settlingRows = rows.filter(
+        (row) =>
+          row.status === BillStatus.APPROVED || row.status === BillStatus.PAID,
+      );
+      for (const companyId of new Set(settlingRows.map((r) => r.companyId))) {
+        const payments = getBillPaymentsSubquery(db, companyId);
+        const ids = settlingRows
+          .filter((row) => row.companyId === companyId)
+          .map((row) => row.id);
+        const paidRows = await db
+          .select({
+            billId: payments.billId,
+            currency: payments.currency,
+            paid: payments.paid,
+          })
+          .from(payments)
+          .where(
+            sql`${payments.billId} in (${sql.join(
+              ids.map((id) => sql`${id}`),
+              sql`, `,
+            )})`,
+          );
+        for (const paidRow of paidRows) {
+          const bill = settlingRows.find((row) => row.id === paidRow.billId);
+          if (bill && bill.currency === paidRow.currency) {
+            paidByBill.set(bill.id, Math.round(Number(paidRow.paid) * 10_000));
+          }
+        }
+      }
+
       return success({
         totalCount: total,
         canReviewDuplicates,
@@ -313,6 +347,14 @@ export class BillListRepository {
         bills: rows.map(({ totalExact, ...row }) => ({
           ...row,
           billTotal: Number(totalExact),
+          openAmount:
+            row.status === BillStatus.APPROVED || row.status === BillStatus.PAID
+              ? Math.max(
+                  0,
+                  Math.round(Number(totalExact) * 10_000) -
+                    (paidByBill.get(row.id) ?? 0),
+                ) / 10_000
+              : null,
           companyName: companyNames.get(row.companyId) ?? null,
           isOverdue:
             (row.status === BillStatus.RECEIVED ||

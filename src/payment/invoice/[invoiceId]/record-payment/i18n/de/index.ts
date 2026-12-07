@@ -27,6 +27,22 @@ export const translations: typeof enTranslations = {
       message: "Statusmeldung",
     },
     errors: {
+      writeOffIncomplete:
+        "Wählen Sie ein Ausbuchungskonto und geben Sie einen Grund an.",
+      writeOffWithAdvance:
+        "Eine Zahlung kann eine Differenz ausbuchen oder eine Überzahlung behalten, nicht beides.",
+      writeOffNothingLeft:
+        "Es gibt nichts auszubuchen: Die Zahlung deckt den offenen Betrag.",
+      writeOffLimit:
+        "Die Differenz liegt über 5 % des Belegbetrags. Erfassen Sie stattdessen eine Teilzahlung.",
+      writeOffAccount:
+        "Wählen Sie ein aktives, bebuchbares Konto dieser Firma für die Ausbuchung. Bank-, Kassen-, Forderungs-, Verbindlichkeits- und Anzahlungskonten sind nicht zulässig.",
+      advanceAccount:
+        "Diese Firma hat kein aktives Konto für erhaltene Anzahlungen. Legen Sie eines mit dem Typ Erhaltene Anzahlungen an.",
+      ledgerRequired:
+        "Ausbuchungen und Anzahlungen gehen nur bei Rechnungen, die zu einer Firmenbuchhaltung gehören.",
+      advanceCustomer:
+        "Diese Rechnung nennt keinen Kunden, daher kann die Überzahlung nicht vorgemerkt werden. Verknüpfen Sie zuerst einen Kontakt.",
       receiptKeyConflict:
         "Dieser Zahlungsschlüssel gehört bereits zu einer anderen Zahlung.",
       paymentPrecision:
@@ -118,6 +134,7 @@ export const translations: typeof enTranslations = {
     automatic: "Standardkonto verwenden",
   },
   widget: {
+    difference: "Differenz",
     backToInvoices: "Zur Rechnungsliste",
     retryInvoice: "Erneut versuchen",
     loadingInvoice: "Rechnungszugriff wird geprüft…",
@@ -130,5 +147,21 @@ export const translations: typeof enTranslations = {
     notOpenTitle: "Diese Rechnung ist nicht offen",
     notOpenMessage:
       "Zahlungen gehen nur auf ausgestellte, unbezahlte Rechnungen. Stellen Sie die Rechnung zuerst aus oder öffnen Sie die richtige.",
+  },
+  writeOffAccountId: {
+    label: "Ausbuchungskonto",
+    description:
+      "Konto für die Differenz, zum Beispiel Bankspesen oder gewährtes Skonto. Leer lassen, wenn der Rest offen bleiben soll.",
+  },
+  writeOffReason: {
+    label: "Grund der Ausbuchung",
+    description:
+      "Steht im Buchungssatz, zum Beispiel Bankspesen oder 2 % Skonto.",
+    placeholder: "Bankspesen",
+  },
+  overpaymentAsAdvance: {
+    label: "Überzahlung als Kundenanzahlung behalten",
+    description:
+      "Bucht den Betrag über dem offenen Saldo als erhaltene Anzahlung, die Sie mit der nächsten Rechnung dieses Kunden verrechnen.",
   },
 };

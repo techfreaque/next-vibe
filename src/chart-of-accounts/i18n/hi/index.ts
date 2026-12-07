@@ -44,6 +44,8 @@ export const translations: typeof enTranslations = {
       FINANCIAL_EXPENSE: "फ़ाइनेंशियल ख़र्च",
       TAX_EXPENSE: "टैक्स ख़र्च",
       GOODS_RECEIVED_NOT_INVOICED: "माल मिला, बिल बाकी",
+      CUSTOMER_ADVANCE: "ग्राहकों से मिला अग्रिम",
+      SUPPLIER_ADVANCE: "आपूर्तिकर्ताओं को दिया अग्रिम",
       OTHER: "अन्य",
     },
     periodStatus: {

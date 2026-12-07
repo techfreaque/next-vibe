@@ -59,6 +59,10 @@ export const {
   TAX_EXPENSE: "enums.accountSubtype.TAX_EXPENSE",
   GOODS_RECEIVED_NOT_INVOICED:
     "enums.accountSubtype.GOODS_RECEIVED_NOT_INVOICED",
+  /** Liability: payments received from customers before or beyond an invoice. */
+  CUSTOMER_ADVANCE: "enums.accountSubtype.CUSTOMER_ADVANCE",
+  /** Asset: payments made to suppliers before or beyond a bill. */
+  SUPPLIER_ADVANCE: "enums.accountSubtype.SUPPLIER_ADVANCE",
   OTHER: "enums.accountSubtype.OTHER",
 });
 
@@ -165,6 +169,8 @@ export const AccountSubtypeDB = [
   AccountSubtype.FINANCIAL_EXPENSE,
   AccountSubtype.TAX_EXPENSE,
   AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
+  AccountSubtype.CUSTOMER_ADVANCE,
+  AccountSubtype.SUPPLIER_ADVANCE,
   AccountSubtype.OTHER,
 ] as const;
 

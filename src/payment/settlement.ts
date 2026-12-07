@@ -1,0 +1,286 @@
+/**
+ * Shared settlement building blocks for invoice receipts and bill payments:
+ * partial payments, write-offs of a small residual and over-payments parked
+ * on a customer/supplier advance account. Every builder returns balanced
+ * journal lines in transaction currency (and functional currency when the
+ * document is foreign and both rates are known).
+ */
+
+import "server-only";
+
+import { and, asc, eq, notInArray } from "drizzle-orm";
+
+import { accountNodes } from "@/chart-of-accounts/db";
+import { AccountSubtype, LineType } from "@/chart-of-accounts/enum";
+import type { AutoPostLine } from "@/chart-of-accounts/shared/auto-post";
+import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+
+/**
+ * Largest residual a payment may write off, as a share of the document
+ * total. No company setting exists for this yet; 5% covers bank charges,
+ * rounding and the usual 2-3% early-payment discounts.
+ */
+export const MAX_WRITE_OFF_SHARE = 0.05;
+
+/** Amount units used by the ledger (4 decimals). */
+export const UNITS_PER_MAJOR = 10_000;
+
+/** Non-negative ledger units, or null when the amount has more than 4 decimals. */
+export function toUnits(amount: number): number | null {
+  const units = Math.round(amount * UNITS_PER_MAJOR);
+  if (
+    !Number.isSafeInteger(units) ||
+    units < 0 ||
+    units / UNITS_PER_MAJOR !== amount
+  ) {
+    return null;
+  }
+  return units;
+}
+
+/** Ledger units of a stored decimal value (rounded, never fails). */
+export function decimalToUnits(value: number | string | null): number {
+  return Math.round(Number(value ?? 0) * UNITS_PER_MAJOR);
+}
+
+export function unitsToAmount(units: number): number {
+  return units / UNITS_PER_MAJOR;
+}
+
+/** True when the residual exceeds MAX_WRITE_OFF_SHARE of the document total. */
+export function exceedsWriteOffLimit(
+  residualUnits: number,
+  totalUnits: number,
+): boolean {
+  return residualUnits > Math.floor(Math.abs(totalUnits) * MAX_WRITE_OFF_SHARE);
+}
+
+const NON_WRITE_OFF_SUBTYPES = [
+  AccountSubtype.ACCOUNTS_RECEIVABLE,
+  AccountSubtype.ACCOUNTS_PAYABLE,
+  AccountSubtype.BANK,
+  AccountSubtype.CASH,
+  AccountSubtype.CUSTOMER_ADVANCE,
+  AccountSubtype.SUPPLIER_ADVANCE,
+];
+
+/**
+ * A write-off account must be an active postable account of the company
+ * that is not a control, cash or advance account (those would hide the
+ * residual instead of closing it).
+ */
+export async function findWriteOffAccount(
+  tx: LedgerTransaction,
+  companyId: string,
+  accountId: string,
+): Promise<string | null> {
+  const [account] = await tx
+    .select({ id: accountNodes.id })
+    .from(accountNodes)
+    .where(
+      and(
+        eq(accountNodes.id, accountId),
+        eq(accountNodes.companyId, companyId),
+        eq(accountNodes.isActive, true),
+        eq(accountNodes.isPostable, true),
+        notInArray(accountNodes.subtype, NON_WRITE_OFF_SUBTYPES),
+      ),
+    )
+    .limit(1)
+    .for("share");
+  return account?.id ?? null;
+}
+
+/** First active postable advance account of the company (lowest code). */
+export async function findAdvanceAccount(
+  tx: LedgerTransaction,
+  companyId: string,
+  subtype:
+    | typeof AccountSubtype.CUSTOMER_ADVANCE
+    | typeof AccountSubtype.SUPPLIER_ADVANCE,
+): Promise<string | null> {
+  const [account] = await tx
+    .select({ id: accountNodes.id })
+    .from(accountNodes)
+    .where(
+      and(
+        eq(accountNodes.companyId, companyId),
+        eq(accountNodes.subtype, subtype),
+        eq(accountNodes.isActive, true),
+        eq(accountNodes.isPostable, true),
+      ),
+    )
+    .orderBy(asc(accountNodes.code), asc(accountNodes.id))
+    .limit(1)
+    .for("share");
+  return account?.id ?? null;
+}
+
+/** Functional amount of transaction units at a rate (4-decimal rounding). */
+function functionalAmount(units: number, rate: number | undefined): number {
+  return Math.round(units * (rate ?? 1)) / UNITS_PER_MAJOR;
+}
+
+export interface SettlementInput {
+  /** AR: money in from a customer. AP: money out to a supplier. */
+  side: "AR" | "AP";
+  currency: string;
+  functionalCurrency: string;
+  controlAccountId: string;
+  bankOrCashSubtype: typeof AccountSubtype.BANK | typeof AccountSubtype.CASH;
+  bankOrCashFallbackSubtype?: typeof AccountSubtype.CASH;
+  bankOrCashAccountId?: string;
+  /** Money moved through bank/cash. */
+  cashUnits: number;
+  /** Amount relieved on the receivable/payable. */
+  controlUnits: number;
+  /** Residual closed without money (AR: debit, AP: credit). */
+  writeOff?: { accountId: string; units: number; description: string };
+  /** Excess parked on the advance account (AR: credit, AP: debit). */
+  advance?: { accountId: string; units: number; description: string };
+  /** Rate the document was booked at (1 doc currency = rate functional). */
+  historicalRate?: number;
+  /** Rate on the payment date. */
+  settlementRate?: number;
+}
+
+/**
+ * Balanced lines for a settlement with optional write-off and advance.
+ * Identity: cash + writeOff = control + advance.
+ * Foreign documents with both rates: control and write-off move at the
+ * historical rate, cash and advance at the settlement rate; the difference
+ * is booked as realized FX gain (credit financial income) or loss (debit
+ * financial expense).
+ */
+export function buildSettlementLines(
+  input: SettlementInput,
+): AutoPostLine[] | null {
+  const woUnits = input.writeOff?.units ?? 0;
+  const advUnits = input.advance?.units ?? 0;
+  if (
+    input.cashUnits < 0 ||
+    input.controlUnits <= 0 ||
+    woUnits < 0 ||
+    advUnits < 0 ||
+    input.cashUnits + woUnits !== input.controlUnits + advUnits
+  ) {
+    return null;
+  }
+
+  const isAr = input.side === "AR";
+  const debitOnAr = isAr ? LineType.DEBIT : LineType.CREDIT;
+  const creditOnAr = isAr ? LineType.CREDIT : LineType.DEBIT;
+  const foreign =
+    input.currency.toUpperCase() !== input.functionalCurrency.toUpperCase() &&
+    input.historicalRate !== undefined &&
+    input.settlementRate !== undefined;
+
+  const withRate = (
+    units: number,
+    rate: number | undefined,
+  ): Pick<
+    AutoPostLine,
+    "functionalAmount" | "functionalCurrency" | "exchangeRate"
+  > =>
+    foreign
+      ? {
+          functionalAmount: functionalAmount(units, rate),
+          functionalCurrency: input.functionalCurrency,
+          exchangeRate: rate,
+        }
+      : {};
+
+  const lines: AutoPostLine[] = [];
+  const control: AutoPostLine = {
+    subtype: isAr
+      ? AccountSubtype.ACCOUNTS_RECEIVABLE
+      : AccountSubtype.ACCOUNTS_PAYABLE,
+    accountNodeId: input.controlAccountId,
+    type: creditOnAr,
+    amount: unitsToAmount(input.controlUnits),
+    currency: input.currency,
+    ...withRate(input.controlUnits, input.historicalRate),
+  };
+  const cash: AutoPostLine | undefined =
+    input.cashUnits > 0
+      ? {
+          subtype: input.bankOrCashSubtype,
+          fallbackSubtype: input.bankOrCashFallbackSubtype,
+          accountNodeId: input.bankOrCashAccountId,
+          type: debitOnAr,
+          amount: unitsToAmount(input.cashUnits),
+          currency: input.currency,
+          ...withRate(input.cashUnits, input.settlementRate),
+        }
+      : undefined;
+  // Keep the established order: AR = bank first, AP = payable first.
+  if (isAr) {
+    if (cash) {
+      lines.push(cash);
+    }
+    lines.push(control);
+  } else {
+    lines.push(control);
+    if (cash) {
+      lines.push(cash);
+    }
+  }
+  if (input.writeOff && woUnits > 0) {
+    lines.push({
+      subtype: AccountSubtype.OTHER,
+      accountNodeId: input.writeOff.accountId,
+      type: debitOnAr,
+      amount: unitsToAmount(woUnits),
+      currency: input.currency,
+      description: input.writeOff.description,
+      ...withRate(woUnits, input.historicalRate),
+    });
+  }
+  if (input.advance && advUnits > 0) {
+    lines.push({
+      subtype: isAr
+        ? AccountSubtype.CUSTOMER_ADVANCE
+        : AccountSubtype.SUPPLIER_ADVANCE,
+      accountNodeId: input.advance.accountId,
+      type: creditOnAr,
+      amount: unitsToAmount(advUnits),
+      currency: input.currency,
+      description: input.advance.description,
+      ...withRate(advUnits, input.settlementRate),
+    });
+  }
+
+  if (foreign) {
+    const toFunctionalUnits = (line: AutoPostLine): number =>
+      Math.round((line.functionalAmount ?? 0) * UNITS_PER_MAJOR);
+    const debit = lines
+      .filter((line) => line.type === LineType.DEBIT)
+      .reduce((sum, line) => sum + toFunctionalUnits(line), 0);
+    const credit = lines
+      .filter((line) => line.type === LineType.CREDIT)
+      .reduce((sum, line) => sum + toFunctionalUnits(line), 0);
+    const imbalance = debit - credit;
+    const pair = `${input.currency.toUpperCase()}/${input.functionalCurrency.toUpperCase()}`;
+    if (imbalance !== 0) {
+      const amount = unitsToAmount(Math.abs(imbalance));
+      lines.push({
+        subtype:
+          imbalance > 0
+            ? AccountSubtype.FINANCIAL_INCOME
+            : AccountSubtype.FINANCIAL_EXPENSE,
+        type: imbalance > 0 ? LineType.CREDIT : LineType.DEBIT,
+        amount,
+        currency: input.functionalCurrency,
+        functionalAmount: amount,
+        functionalCurrency: input.functionalCurrency,
+        exchangeRate: 1,
+        description:
+          imbalance > 0
+            ? `Realized FX gain (${pair})`
+            : `Realized FX loss (${pair})`,
+      });
+    }
+  }
+
+  return lines;
+}

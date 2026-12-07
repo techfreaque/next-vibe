@@ -1,7 +1,10 @@
 import type { SenseTableRow } from "next-vibe/dataflow/views/table/schema";
 import { collectionScopeKey } from "next-vibe/unified-ui/templates/collection/model";
 
-import type { BillListRequestOutput, BillListResponseOutput } from "./definition";
+import type {
+  BillListRequestOutput,
+  BillListResponseOutput,
+} from "./definition";
 
 type Bill = BillListResponseOutput["bills"][number];
 
@@ -51,6 +54,8 @@ export function billCollectionScope(input: BillListRequestOutput): string {
 }
 
 /** Bill detail resolves membership against the company that owns this exact ID. */
-export function billCollectionDestination(row: Pick<Bill, "id">): { billId: string } {
+export function billCollectionDestination(row: Pick<Bill, "id">): {
+  billId: string;
+} {
   return { billId: row.id };
 }

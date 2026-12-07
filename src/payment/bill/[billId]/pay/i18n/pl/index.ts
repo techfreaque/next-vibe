@@ -15,9 +15,24 @@ export const translations: typeof enTranslations = {
     title: "Opłać fakturę",
     titleShort: "Opłać rachunek",
     description:
-      "Oznacz zatwierdzoną fakturę jako opłaconą i utwórz zapis płatności",
+      "Zapłać zatwierdzoną fakturę zakupu w całości lub w części. Odpisz drobną różnicę albo zostaw nadpłatę jako zaliczkę.",
     billId: { label: "Faktura", description: "Faktura do opłacenia" },
     errors: {
+      amountPrecision:
+        "Podaj dodatnią kwotę z najwyżej czterema miejscami po przecinku.",
+      alreadySettled: "Ta faktura nie ma już otwartej kwoty.",
+      overpayment: "Płatność przekracza otwartą kwotę faktury.",
+      writeOffIncomplete: "Wybierz konto odpisu i podaj powód.",
+      writeOffWithAdvance:
+        "Płatność może odpisać różnicę albo zostawić nadpłatę, nie obie rzeczy naraz.",
+      writeOffNothingLeft:
+        "Nie ma czego odpisać: płatność pokrywa otwartą kwotę.",
+      writeOffLimit:
+        "Różnica przekracza 5% wartości dokumentu. Zapisz płatność częściową.",
+      writeOffAccount:
+        "Wybierz aktywne konto księgowalne tej firmy do odpisu. Konta bankowe, kasowe, rozrachunkowe i zaliczkowe są niedozwolone.",
+      advanceAccount:
+        "Ta firma nie ma aktywnego konta zaliczek przekazanych. Dodaj konto typu Zaliczki przekazane dostawcom.",
       approvalPosting: "Przed płatnością zaksięguj zatwierdzenie tej faktury.",
       paymentAccount: "Wybierz aktywne konto bankowe lub kasowe tej firmy.",
       paymentPosting: "Sprawdź datę płatności, walutę firmy i konta księgowe.",
@@ -35,7 +50,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Nie można opłacić faktury",
-        description: "Tylko zatwierdzone faktury można oznaczyć jako opłacone.",
+        description:
+          "Zapłacić można tylko zatwierdzone faktury z otwartą kwotą.",
       },
       server: {
         title: "Błąd serwera",
@@ -57,18 +73,25 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Faktura opłacona",
-      description: "Faktura oznaczona jako opłacona",
+      description: "Płatność zaksięgowana",
     },
     response: {
+      amountPaid: "Zapłacono dotąd",
+      openAmount: "Pozostało",
+      writtenOff: "Odpisano",
+      advance: "Zaliczka dla dostawcy",
       status: "Status",
       paidAt: "Opłacono",
     },
     widget: {
+      partialRecorded: "Zapisano płatność częściową. Pozostaje {{amount}}.",
+      openAmount: "{{amount}} do zapłaty",
+      difference: "Różnica",
       back: "Wróć",
       details: "Szczegóły płatności",
       loadingBill: "Wczytywanie faktury…",
       retry: "Spróbuj ponownie",
-      submit: "Oznacz jako opłaconą",
+      submit: "Zapisz płatność",
       paymentRecorded: "Płatność zarejestrowana",
     },
   },
@@ -80,5 +103,26 @@ export const translations: typeof enTranslations = {
     label: "Data płatności",
     description: "Data dokonania płatności",
     placeholder: "2024-01-31",
+  },
+  amount: {
+    label: "Zapłacona kwota",
+    description: "Zostaw puste, aby zapłacić całą otwartą kwotę.",
+    placeholder: "0,00",
+  },
+  writeOffAccountId: {
+    label: "Konto odpisu różnicy",
+    description:
+      "Konto na różnicę, na przykład opłaty bankowe albo udzielone skonto. Zostaw puste, jeśli reszta ma pozostać otwarta.",
+  },
+  writeOffReason: {
+    label: "Powód odpisu",
+    description:
+      "Widoczny w zapisie księgowym, na przykład opłata bankowa albo 2% skonta.",
+    placeholder: "Opłata bankowa",
+  },
+  overpaymentAsAdvance: {
+    label: "Zostaw nadpłatę jako zaliczkę dla dostawcy",
+    description:
+      "Kwota ponad saldo trafia na zaliczki przekazane i rozliczysz ją z kolejną fakturą tego dostawcy.",
   },
 };

@@ -6,12 +6,27 @@ export const translations: typeof enTranslations = {
     title: "Registrar pagamento",
     titleShort: "Registrar pagamento",
     description:
-      "Marque uma conta aprovada como paga e faça o lançamento contábil do pagamento",
+      "Pague uma fatura de fornecedor aprovada no todo ou em parte. Dê baixa numa pequena diferença ou mantenha o excesso como adiantamento.",
     billId: {
       label: "Conta a pagar",
       description: "Conta que você quer marcar como paga",
     },
     errors: {
+      amountPrecision:
+        "Informe um valor positivo com no máximo quatro casas decimais.",
+      alreadySettled: "Esta fatura não tem mais valor em aberto.",
+      overpayment: "O pagamento excede o valor em aberto da fatura.",
+      writeOffIncomplete: "Escolha uma conta de baixa e informe o motivo.",
+      writeOffWithAdvance:
+        "Um pagamento pode baixar uma diferença ou manter um excesso, não os dois.",
+      writeOffNothingLeft:
+        "Não há nada para baixar: o pagamento cobre o valor em aberto.",
+      writeOffLimit:
+        "A diferença passa de 5% do total do documento. Registre um pagamento parcial.",
+      writeOffAccount:
+        "Escolha uma conta ativa e lançável desta empresa para a baixa. Contas de banco, caixa, clientes, fornecedores e adiantamentos não são permitidas.",
+      advanceAccount:
+        "Esta empresa não tem conta ativa de adiantamentos a fornecedores. Crie uma com o tipo Adiantamentos a fornecedores.",
       approvalPosting:
         "Registre o lançamento de aprovação desta conta antes de pagar.",
       paymentAccount:
@@ -32,7 +47,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Não é possível registrar o pagamento",
-        description: "Só é possível marcar como pagas as contas aprovadas.",
+        description:
+          "Só faturas aprovadas com valor em aberto podem ser pagas.",
       },
       server: {
         title: "Erro no servidor",
@@ -52,17 +68,27 @@ export const translations: typeof enTranslations = {
         description: "Você tem alterações que ainda não salvou",
       },
     },
-    success: { title: "Conta paga", description: "Conta marcada como paga" },
+    success: {
+      title: "Conta paga",
+      description: "Pagamento lançado na contabilidade",
+    },
     response: {
+      amountPaid: "Pago até agora",
+      openAmount: "Em aberto",
+      writtenOff: "Baixado",
+      advance: "Adiantamento ao fornecedor",
       status: "Status",
       paidAt: "Pago em",
     },
     widget: {
+      partialRecorded: "Pagamento parcial registrado. Ainda faltam {{amount}}.",
+      openAmount: "{{amount}} em aberto",
+      difference: "Diferença",
       back: "Voltar",
       details: "Detalhes do pagamento",
       loadingBill: "Carregando conta…",
       retry: "Tentar de novo",
-      submit: "Marcar como paga",
+      submit: "Registrar pagamento",
       paymentRecorded: "Pagamento registrado",
     },
   },
@@ -83,5 +109,26 @@ export const translations: typeof enTranslations = {
     label: "Data do pagamento",
     description: "Data em que o pagamento foi feito",
     placeholder: "2024-01-31",
+  },
+  amount: {
+    label: "Valor pago",
+    description: "Deixe vazio para pagar todo o valor em aberto.",
+    placeholder: "0,00",
+  },
+  writeOffAccountId: {
+    label: "Conta de baixa da diferença",
+    description:
+      "Conta que recebe a diferença, por exemplo tarifas bancárias ou um desconto financeiro concedido. Deixe vazio para manter o restante em aberto.",
+  },
+  writeOffReason: {
+    label: "Motivo da baixa",
+    description:
+      "Aparece no lançamento, por exemplo tarifa bancária ou desconto de 2% por pagamento antecipado.",
+    placeholder: "Tarifa bancária",
+  },
+  overpaymentAsAdvance: {
+    label: "Manter o excesso como adiantamento ao fornecedor",
+    description:
+      "Lança o valor acima do saldo como adiantamento para abater na próxima fatura deste fornecedor.",
   },
 };

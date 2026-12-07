@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
       notes: "Poznámky",
       journalEntryId: "Účtovný zápis",
       paidAt: "Dátum úhrady",
+      amountPaid: "Doteraz uhradené",
+      openAmount: "Zostáva uhradiť",
       createdAt: "Vytvorené",
       updatedAt: "Aktualizované",
       lines: "Položky",

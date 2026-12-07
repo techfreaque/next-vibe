@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
       dueDate: "देय तारीख",
       currency: "करेंसी",
       billTotal: "रकम",
+      openAmount: "बकाया",
+      openShort: "{{amount}} बकाया",
       status: "स्टेटस",
       createdAt: "बनाया गया",
     },

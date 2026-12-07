@@ -20,6 +20,20 @@ export const translations: typeof enTranslations = {
       message: "Stavová správa",
     },
     errors: {
+      writeOffIncomplete: "Vyberte účet na odpis a zadajte dôvod.",
+      writeOffWithAdvance:
+        "Platba môže odpísať rozdiel alebo ponechať preplatok, nie oboje.",
+      writeOffNothingLeft: "Nie je čo odpísať: platba pokrýva otvorenú sumu.",
+      writeOffLimit:
+        "Rozdiel presahuje 5 % sumy dokladu. Zaznamenajte radšej čiastočnú úhradu.",
+      writeOffAccount:
+        "Vyberte aktívny analytický účet tejto firmy na odpis. Bankové, pokladničné, odberateľské, dodávateľské a preddavkové účty nie sú povolené.",
+      advanceAccount:
+        "Táto firma nemá aktívny účet prijatých preddavkov. Pridajte účet typu Prijaté preddavky.",
+      ledgerRequired:
+        "Odpisy a preddavky fungujú len pri faktúrach, ktoré patria do účtovníctva firmy.",
+      advanceCustomer:
+        "Faktúra neuvádza odberateľa, preto preplatok nemožno ponechať. Najprv priraďte kontakt.",
       receiptKeyConflict: "Tento kľúč patrí inej úhrade.",
       paymentPrecision:
         "Zadajte kladnú sumu s najviac dvoma desatinnými miestami.",
@@ -116,6 +130,7 @@ export const translations: typeof enTranslations = {
     automatic: "Použiť predvolený účet",
   },
   widget: {
+    difference: "Rozdiel",
     backToInvoices: "Späť na faktúry",
     retryInvoice: "Skúsiť znova",
     loadingInvoice: "Overuje sa prístup k faktúre…",
@@ -128,5 +143,21 @@ export const translations: typeof enTranslations = {
     notOpenTitle: "Táto faktúra nie je otvorená",
     notOpenMessage:
       "Platbu zapíšete len na vystavenú a neuhradenú faktúru. Najprv faktúru vystavte alebo otvorte správnu.",
+  },
+  writeOffAccountId: {
+    label: "Účet na odpis rozdielu",
+    description:
+      "Účet, na ktorý ide rozdiel, napríklad bankové poplatky alebo poskytnuté skonto. Nechajte prázdne, ak má zvyšok ostať otvorený.",
+  },
+  writeOffReason: {
+    label: "Dôvod odpisu",
+    description:
+      "Zobrazí sa v účtovnom zápise, napríklad bankový poplatok alebo 2 % skonto.",
+    placeholder: "Bankový poplatok",
+  },
+  overpaymentAsAdvance: {
+    label: "Preplatok ponechať ako preddavok odberateľa",
+    description:
+      "Suma nad otvoreným zostatkom sa zaúčtuje ako prijatý preddavok, ktorý započítate s ďalšou faktúrou tohto odberateľa.",
   },
 };

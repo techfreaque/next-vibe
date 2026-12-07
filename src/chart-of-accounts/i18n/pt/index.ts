@@ -44,6 +44,8 @@ export const translations: typeof enTranslations = {
       FINANCIAL_EXPENSE: "Despesa financeira",
       TAX_EXPENSE: "Despesa tributária",
       GOODS_RECEIVED_NOT_INVOICED: "Mercadoria recebida não faturada",
+      CUSTOMER_ADVANCE: "Adiantamentos de clientes",
+      SUPPLIER_ADVANCE: "Adiantamentos a fornecedores",
       OTHER: "Outros",
     },
     periodStatus: {

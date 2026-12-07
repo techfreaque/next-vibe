@@ -21,6 +21,21 @@ export const translations: typeof enTranslations = {
       message: "Messaggio di stato",
     },
     errors: {
+      writeOffIncomplete: "Scegli un conto abbuoni e indica un motivo.",
+      writeOffWithAdvance:
+        "Un pagamento può chiudere una differenza o tenere un'eccedenza, non entrambe.",
+      writeOffNothingLeft:
+        "Non resta nulla da abbuonare: il pagamento copre l'importo aperto.",
+      writeOffLimit:
+        "La differenza supera il 5% del totale del documento. Registra invece un pagamento parziale.",
+      writeOffAccount:
+        "Scegli un conto attivo e movimentabile di questa azienda per l'abbuono. Conti banca, cassa, clienti, fornitori e anticipi non sono ammessi.",
+      advanceAccount:
+        "Questa azienda non ha un conto attivo per gli anticipi da clienti. Creane uno con il tipo Anticipi da clienti.",
+      ledgerRequired:
+        "Abbuoni e anticipi richiedono una fattura collegata alla contabilità di un'azienda.",
+      advanceCustomer:
+        "Questa fattura non indica un cliente, quindi l'eccedenza non può essere tenuta. Collega prima un contatto.",
       receiptKeyConflict: "Questa chiave è già associata a un altro pagamento.",
       paymentPrecision:
         "Inserisci un importo positivo con al massimo due decimali.",
@@ -118,6 +133,7 @@ export const translations: typeof enTranslations = {
     automatic: "Usa il conto predefinito",
   },
   widget: {
+    difference: "Differenza",
     backToInvoices: "Torna alle fatture",
     retryInvoice: "Riprova",
     loadingInvoice: "Verifica dell’accesso alla fattura…",
@@ -130,5 +146,21 @@ export const translations: typeof enTranslations = {
     notOpenTitle: "Questa fattura non è aperta",
     notOpenMessage:
       "Solo le fatture emesse e non pagate accettano pagamenti. Emetti prima la fattura o apri quella giusta.",
+  },
+  writeOffAccountId: {
+    label: "Conto abbuoni",
+    description:
+      "Conto che assorbe la differenza, per esempio spese bancarie o uno sconto cassa concesso. Lascia vuoto per tenere aperto il resto.",
+  },
+  writeOffReason: {
+    label: "Motivo dell'abbuono",
+    description:
+      "Compare sulla registrazione, per esempio spese bancarie o sconto del 2% per pagamento anticipato.",
+    placeholder: "Spese bancarie",
+  },
+  overpaymentAsAdvance: {
+    label: "Tieni l'eccedenza come anticipo cliente",
+    description:
+      "Registra l'importo oltre il saldo come anticipo da usare sulla prossima fattura di questo cliente.",
   },
 };

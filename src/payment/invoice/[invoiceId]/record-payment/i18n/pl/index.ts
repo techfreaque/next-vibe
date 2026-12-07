@@ -27,6 +27,21 @@ export const translations: typeof enTranslations = {
       message: "Komunikat statusu",
     },
     errors: {
+      writeOffIncomplete: "Wybierz konto odpisu i podaj powód.",
+      writeOffWithAdvance:
+        "Płatność może odpisać różnicę albo zostawić nadpłatę, nie obie rzeczy naraz.",
+      writeOffNothingLeft:
+        "Nie ma czego odpisać: płatność pokrywa otwartą kwotę.",
+      writeOffLimit:
+        "Różnica przekracza 5% wartości dokumentu. Zapisz płatność częściową.",
+      writeOffAccount:
+        "Wybierz aktywne konto księgowalne tej firmy do odpisu. Konta bankowe, kasowe, rozrachunkowe i zaliczkowe są niedozwolone.",
+      advanceAccount:
+        "Ta firma nie ma aktywnego konta zaliczek otrzymanych. Dodaj konto typu Zaliczki otrzymane od odbiorców.",
+      ledgerRequired:
+        "Odpisy i zaliczki działają tylko dla faktur przypisanych do księgi firmy.",
+      advanceCustomer:
+        "Faktura nie wskazuje klienta, więc nadpłaty nie da się zachować. Najpierw powiąż kontakt.",
       receiptKeyConflict: "Ten klucz jest już przypisany do innej płatności.",
       paymentPrecision:
         "Wpisz dodatnią kwotę z maksymalnie dwoma miejscami po przecinku.",
@@ -113,6 +128,7 @@ export const translations: typeof enTranslations = {
     automatic: "Użyj konta domyślnego",
   },
   widget: {
+    difference: "Różnica",
     backToInvoices: "Wróć do faktur",
     retryInvoice: "Spróbuj ponownie",
     loadingInvoice: "Sprawdzanie dostępu do faktury…",
@@ -125,5 +141,21 @@ export const translations: typeof enTranslations = {
     notOpenTitle: "Ta faktura nie jest otwarta",
     notOpenMessage:
       "Płatność zapiszesz tylko na wystawionej, nieopłaconej fakturze. Najpierw wystaw fakturę albo otwórz właściwą.",
+  },
+  writeOffAccountId: {
+    label: "Konto odpisu różnicy",
+    description:
+      "Konto na różnicę, na przykład opłaty bankowe albo udzielone skonto. Zostaw puste, jeśli reszta ma pozostać otwarta.",
+  },
+  writeOffReason: {
+    label: "Powód odpisu",
+    description:
+      "Widoczny w zapisie księgowym, na przykład opłata bankowa albo 2% skonta.",
+    placeholder: "Opłata bankowa",
+  },
+  overpaymentAsAdvance: {
+    label: "Zostaw nadpłatę jako zaliczkę odbiorcy",
+    description:
+      "Kwota ponad saldo trafia na zaliczki otrzymane i rozliczysz ją z kolejną fakturą tego klienta.",
   },
 };

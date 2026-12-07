@@ -254,6 +254,16 @@ const { GET } = createEndpoint({
         fieldType: FieldDataType.DATETIME,
         schema: z.coerce.date().nullable(),
       }),
+      amountPaid: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.amountPaid" as const,
+        schema: z.number(),
+      }),
+      openAmount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.openAmount" as const,
+        schema: z.number().nullable(),
+      }),
       createdAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.createdAt" as const,
@@ -382,6 +392,8 @@ const { GET } = createEndpoint({
         notes: null,
         journalEntryId: null,
         paidAt: null,
+        amountPaid: 0,
+        openAmount: null,
         createdAt: new Date("2024-01-15T00:00:00.000Z"),
         updatedAt: new Date("2024-01-15T00:00:00.000Z"),
         lines: [

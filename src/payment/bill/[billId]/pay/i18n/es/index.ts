@@ -6,12 +6,27 @@ export const translations: typeof enTranslations = {
     title: "Pagar factura",
     titleShort: "Pagar factura",
     description:
-      "Marca una factura aprobada como pagada y contabiliza el pago.",
+      "Paga una factura de proveedor aprobada en su totalidad o en parte. Ajusta una pequeña diferencia o guarda el exceso como anticipo.",
     billId: {
       label: "Factura",
       description: "La factura que quieres marcar como pagada.",
     },
     errors: {
+      amountPrecision:
+        "Introduce un importe positivo con cuatro decimales como máximo.",
+      alreadySettled: "Esta factura ya no tiene importe pendiente.",
+      overpayment: "El pago supera el importe pendiente de la factura.",
+      writeOffIncomplete: "Elige una cuenta de ajuste e indica un motivo.",
+      writeOffWithAdvance:
+        "Un pago puede ajustar una diferencia o guardar un exceso, no ambas cosas.",
+      writeOffNothingLeft:
+        "No queda nada que ajustar: el pago cubre el importe pendiente.",
+      writeOffLimit:
+        "La diferencia supera el 5% del total del documento. Registra un pago parcial.",
+      writeOffAccount:
+        "Elige una cuenta activa e imputable de esta empresa para el ajuste. No se admiten cuentas de banco, caja, clientes, proveedores ni anticipos.",
+      advanceAccount:
+        "Esta empresa no tiene una cuenta activa de anticipos a proveedores. Crea una con el tipo Anticipos a proveedores.",
       approvalPosting:
         "Registra el asiento de aprobación antes de pagar esta factura.",
       paymentAccount:
@@ -33,7 +48,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "No se puede pagar la factura",
         description:
-          "Solo las facturas aprobadas se pueden marcar como pagadas.",
+          "Solo se pueden pagar facturas aprobadas con importe pendiente.",
       },
       server: {
         title: "Error del servidor",
@@ -55,18 +70,25 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Factura pagada",
-      description: "La factura se marcó como pagada.",
+      description: "Pago contabilizado",
     },
     response: {
+      amountPaid: "Pagado hasta ahora",
+      openAmount: "Pendiente",
+      writtenOff: "Ajustado",
+      advance: "Anticipo al proveedor",
       status: "Estado",
       paidAt: "Fecha de pago",
     },
     widget: {
+      partialRecorded: "Pago parcial registrado. Quedan pendientes {{amount}}.",
+      openAmount: "{{amount}} pendiente",
+      difference: "Diferencia",
       back: "Atrás",
       details: "Detalles del pago",
       loadingBill: "Cargando factura…",
       retry: "Volver a intentar",
-      submit: "Marcar como pagada",
+      submit: "Registrar pago",
       paymentRecorded: "Pago registrado",
     },
   },
@@ -88,5 +110,26 @@ export const translations: typeof enTranslations = {
     label: "Fecha de pago",
     description: "Fecha en que se realizó el pago",
     placeholder: "2024-01-31",
+  },
+  amount: {
+    label: "Importe pagado",
+    description: "Déjalo vacío para pagar todo el importe pendiente.",
+    placeholder: "0,00",
+  },
+  writeOffAccountId: {
+    label: "Cuenta de ajuste",
+    description:
+      "Cuenta que absorbe la diferencia, por ejemplo comisiones bancarias o un descuento por pronto pago concedido. Déjala vacía para mantener abierto el resto.",
+  },
+  writeOffReason: {
+    label: "Motivo del ajuste",
+    description:
+      "Aparece en el asiento, por ejemplo comisión bancaria o descuento del 2% por pronto pago.",
+    placeholder: "Comisión bancaria",
+  },
+  overpaymentAsAdvance: {
+    label: "Guardar el exceso como anticipo al proveedor",
+    description:
+      "Registra el importe por encima del saldo como anticipo para aplicarlo en la próxima factura de este proveedor.",
   },
 };

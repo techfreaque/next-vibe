@@ -21,6 +21,21 @@ export const translations: typeof enTranslations = {
       message: "Mensaje de Estado",
     },
     errors: {
+      writeOffIncomplete: "Elige una cuenta de ajuste e indica un motivo.",
+      writeOffWithAdvance:
+        "Un pago puede ajustar una diferencia o guardar un exceso, no ambas cosas.",
+      writeOffNothingLeft:
+        "No queda nada que ajustar: el pago cubre el importe pendiente.",
+      writeOffLimit:
+        "La diferencia supera el 5% del total del documento. Registra un pago parcial.",
+      writeOffAccount:
+        "Elige una cuenta activa e imputable de esta empresa para el ajuste. No se admiten cuentas de banco, caja, clientes, proveedores ni anticipos.",
+      advanceAccount:
+        "Esta empresa no tiene una cuenta activa de anticipos de clientes. Crea una con el tipo Anticipos de clientes.",
+      ledgerRequired:
+        "Los ajustes y anticipos requieren una factura vinculada a la contabilidad de una empresa.",
+      advanceCustomer:
+        "Esta factura no indica cliente, así que el exceso no se puede guardar. Vincula primero un contacto.",
       receiptKeyConflict: "Esta clave ya está asociada a otro pago.",
       paymentPrecision:
         "Introduce un importe positivo con un máximo de dos decimales.",
@@ -118,6 +133,7 @@ export const translations: typeof enTranslations = {
     automatic: "Usar la cuenta predeterminada",
   },
   widget: {
+    difference: "Diferencia",
     backToInvoices: "Volver a facturas",
     retryInvoice: "Reintentar",
     loadingInvoice: "Comprobando el acceso a la factura…",
@@ -130,5 +146,21 @@ export const translations: typeof enTranslations = {
     notOpenTitle: "Esta factura no está abierta",
     notOpenMessage:
       "Solo las facturas emitidas y sin pagar admiten pagos. Emite primero la factura o abre la correcta.",
+  },
+  writeOffAccountId: {
+    label: "Cuenta de ajuste",
+    description:
+      "Cuenta que absorbe la diferencia, por ejemplo comisiones bancarias o un descuento por pronto pago concedido. Déjala vacía para mantener abierto el resto.",
+  },
+  writeOffReason: {
+    label: "Motivo del ajuste",
+    description:
+      "Aparece en el asiento, por ejemplo comisión bancaria o descuento del 2% por pronto pago.",
+    placeholder: "Comisión bancaria",
+  },
+  overpaymentAsAdvance: {
+    label: "Guardar el exceso como anticipo del cliente",
+    description:
+      "Registra el importe por encima del saldo como anticipo para aplicarlo en la próxima factura de este cliente.",
   },
 };

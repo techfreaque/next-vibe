@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
       notes: "Uwagi",
       journalEntryId: "Zapis księgowy",
       paidAt: "Opłacono",
+      amountPaid: "Zapłacono dotąd",
+      openAmount: "Pozostało",
       createdAt: "Utworzono",
       updatedAt: "Zaktualizowano",
       lines: "Pozycje",

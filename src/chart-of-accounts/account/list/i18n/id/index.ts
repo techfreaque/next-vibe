@@ -130,6 +130,8 @@ export const translations: typeof enTranslations = {
       FINANCIAL_EXPENSE: "Beban keuangan",
       TAX_EXPENSE: "Beban pajak",
       GOODS_RECEIVED_NOT_INVOICED: "Barang diterima belum ditagih",
+      CUSTOMER_ADVANCE: "Uang muka pelanggan",
+      SUPPLIER_ADVANCE: "Uang muka pemasok",
       OTHER: "Lainnya",
     },
   },

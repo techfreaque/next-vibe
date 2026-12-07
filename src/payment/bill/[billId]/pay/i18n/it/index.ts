@@ -10,12 +10,27 @@ export const translations: typeof enTranslations = {
     title: "Paga fattura",
     titleShort: "Paga fattura",
     description:
-      "Segna una fattura approvata come pagata e contabilizza il pagamento.",
+      "Paga una fattura passiva approvata in tutto o in parte. Abbuona una piccola differenza o tieni l'eccedenza come anticipo.",
     billId: {
       label: "Fattura",
       description: "La fattura da segnare come pagata.",
     },
     errors: {
+      amountPrecision:
+        "Inserisci un importo positivo con al massimo quattro decimali.",
+      alreadySettled: "Questa fattura non ha più importi aperti.",
+      overpayment: "Il pagamento supera l'importo aperto della fattura.",
+      writeOffIncomplete: "Scegli un conto abbuoni e indica un motivo.",
+      writeOffWithAdvance:
+        "Un pagamento può chiudere una differenza o tenere un'eccedenza, non entrambe.",
+      writeOffNothingLeft:
+        "Non resta nulla da abbuonare: il pagamento copre l'importo aperto.",
+      writeOffLimit:
+        "La differenza supera il 5% del totale del documento. Registra invece un pagamento parziale.",
+      writeOffAccount:
+        "Scegli un conto attivo e movimentabile di questa azienda per l'abbuono. Conti banca, cassa, clienti, fornitori e anticipi non sono ammessi.",
+      advanceAccount:
+        "Questa azienda non ha un conto attivo per gli anticipi a fornitori. Creane uno con il tipo Anticipi a fornitori.",
       approvalPosting:
         "Prima di pagare questa fattura serve la scrittura contabile di approvazione.",
       paymentAccount:
@@ -36,7 +51,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Impossibile pagare la fattura",
-        description: "Puoi segnare come pagate solo le fatture approvate.",
+        description:
+          "Si possono pagare solo fatture approvate con un importo aperto.",
       },
       server: {
         title: "Errore del server",
@@ -61,18 +77,26 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Fattura pagata",
-      description: "La fattura è stata segnata come pagata.",
+      description: "Pagamento registrato in contabilità",
     },
     response: {
+      amountPaid: "Pagato finora",
+      openAmount: "Ancora aperto",
+      writtenOff: "Abbuonato",
+      advance: "Anticipo a fornitore",
       status: "Stato",
       paidAt: "Data di pagamento",
     },
     widget: {
+      partialRecorded:
+        "Pagamento parziale registrato. Restano aperti {{amount}}.",
+      openAmount: "{{amount}} aperto",
+      difference: "Differenza",
       back: "Indietro",
       details: "Dettagli del pagamento",
       loadingBill: "Caricamento della fattura…",
       retry: "Riprova",
-      submit: "Segna come pagata",
+      submit: "Registra pagamento",
       paymentRecorded: "Pagamento registrato",
     },
   },
@@ -94,5 +118,26 @@ export const translations: typeof enTranslations = {
     label: "Data di pagamento",
     description: "Data del pagamento",
     placeholder: "2024-01-31",
+  },
+  amount: {
+    label: "Importo pagato",
+    description: "Lascia vuoto per pagare tutto l'importo aperto.",
+    placeholder: "0,00",
+  },
+  writeOffAccountId: {
+    label: "Conto abbuoni",
+    description:
+      "Conto che assorbe la differenza, per esempio spese bancarie o uno sconto cassa concesso. Lascia vuoto per tenere aperto il resto.",
+  },
+  writeOffReason: {
+    label: "Motivo dell'abbuono",
+    description:
+      "Compare sulla registrazione, per esempio spese bancarie o sconto del 2% per pagamento anticipato.",
+    placeholder: "Spese bancarie",
+  },
+  overpaymentAsAdvance: {
+    label: "Tieni l'eccedenza come anticipo a fornitore",
+    description:
+      "Registra l'importo oltre il saldo come anticipo da usare sulla prossima fattura di questo fornitore.",
   },
 };

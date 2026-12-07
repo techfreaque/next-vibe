@@ -102,6 +102,8 @@ export const translations: typeof enTranslations = {
       dueDate: "Date d'échéance",
       currency: "Devise",
       billTotal: "Montant",
+      openAmount: "Reste dû",
+      openShort: "{{amount}} restant dû",
       status: "Statut",
       createdAt: "Créée le",
     },

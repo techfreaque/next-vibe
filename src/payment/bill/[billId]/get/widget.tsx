@@ -277,6 +277,22 @@ export function BillGetWidget({
               },
             ]
           : []),
+        ...(data.openAmount !== null &&
+        data.openAmount > 0 &&
+        data.openAmount !== data.total
+          ? [
+              {
+                key: "open",
+                label: t("get.response.openAmount"),
+                value: money(data.openAmount),
+              },
+              {
+                key: "amountPaid",
+                label: t("get.response.amountPaid"),
+                value: money(data.amountPaid),
+              },
+            ]
+          : []),
         ...(data.paidAt
           ? [
               {

@@ -1,6 +1,8 @@
 /**
  * Record Manual Payment Endpoint
- * Records a manual payment against an invoice, marking it as PAID if fully settled
+ * Records a manual payment against an invoice, marking it as PAID if fully
+ * settled. A payment may write off a small residual (bank charge, early
+ * payment discount) or keep an over-payment as a customer advance.
  */
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
@@ -123,6 +125,38 @@ const { POST } = createEndpoint({
           .optional(),
       }),
 
+      writeOffAccountId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "writeOffAccountId.label" as const,
+        description: "writeOffAccountId.description" as const,
+        columns: 6,
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/chart-of-accounts/account/list/definition")).default
+            .GET,
+        labelField: "name",
+      }),
+
+      writeOffReason: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "writeOffReason.label" as const,
+        description: "writeOffReason.description" as const,
+        placeholder: "writeOffReason.placeholder" as const,
+        columns: 6,
+        schema: z.string().trim().min(1).max(200).optional(),
+      }),
+
+      overpaymentAsAdvance: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "overpaymentAsAdvance.label" as const,
+        description: "overpaymentAsAdvance.description" as const,
+        columns: 12,
+        schema: z.boolean().optional(),
+      }),
+
       // RESPONSE FIELDS
       success: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -182,6 +216,12 @@ const { POST } = createEndpoint({
       default: {
         invoiceId: "456e7890-e89b-12d3-a456-426614174000",
       },
+      discount: {
+        invoiceId: "456e7890-e89b-12d3-a456-426614174000",
+      },
+      advance: {
+        invoiceId: "456e7890-e89b-12d3-a456-426614174000",
+      },
     },
     requests: {
       default: {
@@ -189,9 +229,28 @@ const { POST } = createEndpoint({
         method: ManualPaymentMethod.BANK_TRANSFER,
         receiptKey: "bank-receipt-2024-01-15-1",
       },
+      discount: {
+        amount: 1446.48,
+        method: ManualPaymentMethod.BANK_TRANSFER,
+        writeOffAccountId: "789e0123-e89b-12d3-a456-426614174000",
+        writeOffReason: "2% early payment discount",
+      },
+      advance: {
+        amount: 1500,
+        method: ManualPaymentMethod.BANK_TRANSFER,
+        overpaymentAsAdvance: true,
+      },
     },
     responses: {
       default: {
+        success: true,
+        message: null,
+      },
+      discount: {
+        success: true,
+        message: null,
+      },
+      advance: {
         success: true,
         message: null,
       },

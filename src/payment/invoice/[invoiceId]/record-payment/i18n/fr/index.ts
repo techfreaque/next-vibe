@@ -21,6 +21,21 @@ export const translations: typeof enTranslations = {
       message: "Message d'état",
     },
     errors: {
+      writeOffIncomplete: "Choisissez un compte d'écart et indiquez un motif.",
+      writeOffWithAdvance:
+        "Un règlement peut solder un écart ou garder un excédent, pas les deux.",
+      writeOffNothingLeft:
+        "Aucun écart à solder : le règlement couvre le montant ouvert.",
+      writeOffLimit:
+        "L'écart dépasse 5 % du total du document. Enregistrez plutôt un paiement partiel.",
+      writeOffAccount:
+        "Choisissez un compte actif et imputable de cette société pour l'écart. Les comptes de banque, caisse, clients, fournisseurs et avances sont exclus.",
+      advanceAccount:
+        "Cette société n'a pas de compte actif d'avances reçues des clients. Créez-en un avec le type Avances et acomptes reçus des clients.",
+      ledgerRequired:
+        "Les écarts et avances exigent une facture rattachée à la comptabilité d'une société.",
+      advanceCustomer:
+        "Cette facture n'indique aucun client : l'excédent ne peut pas être gardé. Liez d'abord un contact.",
       receiptKeyConflict: "Cette clé est déjà associée à un autre paiement.",
       paymentPrecision:
         "Saisissez un montant positif avec deux décimales au maximum.",
@@ -118,6 +133,7 @@ export const translations: typeof enTranslations = {
     automatic: "Utiliser le compte par défaut",
   },
   widget: {
+    difference: "Écart",
     backToInvoices: "Retour aux factures",
     retryInvoice: "Réessayer",
     loadingInvoice: "Vérification de l’accès à la facture…",
@@ -130,5 +146,21 @@ export const translations: typeof enTranslations = {
     notOpenTitle: "Cette facture n'est pas ouverte",
     notOpenMessage:
       "Seules les factures émises et impayées acceptent un paiement. Émettez d'abord la facture ou ouvrez la bonne.",
+  },
+  writeOffAccountId: {
+    label: "Compte d'écart de règlement",
+    description:
+      "Compte qui reçoit la différence, par exemple des frais bancaires ou un escompte accordé. Laissez vide pour garder le reste ouvert.",
+  },
+  writeOffReason: {
+    label: "Motif de l'écart",
+    description:
+      "Affiché sur l'écriture, par exemple frais bancaires ou escompte de 2 %.",
+    placeholder: "Frais bancaires",
+  },
+  overpaymentAsAdvance: {
+    label: "Garder l'excédent en avance client",
+    description:
+      "Comptabilise le montant au delà du solde comme avance, à imputer sur la prochaine facture de ce client.",
   },
 };

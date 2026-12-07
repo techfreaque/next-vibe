@@ -20,6 +20,21 @@ export const translations: typeof enTranslations = {
       message: "Pesan status",
     },
     errors: {
+      writeOffIncomplete: "Pilih akun penghapusan dan isi alasannya.",
+      writeOffWithAdvance:
+        "Satu pembayaran bisa menghapus selisih atau menyimpan kelebihan, tidak keduanya.",
+      writeOffNothingLeft:
+        "Tidak ada yang perlu dihapus: pembayaran menutup jumlah terbuka.",
+      writeOffLimit:
+        "Selisih melebihi 5% dari total dokumen. Catat pembayaran sebagian saja.",
+      writeOffAccount:
+        "Pilih akun aktif yang bisa diposting milik perusahaan ini untuk penghapusan. Akun bank, kas, piutang, utang, dan uang muka tidak diizinkan.",
+      advanceAccount:
+        "Perusahaan ini tidak punya akun uang muka pelanggan yang aktif. Tambahkan akun bertipe Uang muka pelanggan.",
+      ledgerRequired:
+        "Penghapusan dan uang muka hanya untuk faktur yang tercatat di pembukuan perusahaan.",
+      advanceCustomer:
+        "Faktur ini tidak mencantumkan pelanggan, jadi kelebihan tidak bisa disimpan. Hubungkan kontak terlebih dahulu.",
       receiptKeyConflict:
         "Kunci bukti bayar ini sudah dipakai untuk pembayaran lain.",
       paymentPrecision:
@@ -117,6 +132,7 @@ export const translations: typeof enTranslations = {
     automatic: "Gunakan akun bawaan",
   },
   widget: {
+    difference: "Selisih",
     backToInvoices: "Kembali ke daftar faktur",
     retryInvoice: "Coba lagi",
     loadingInvoice: "Memeriksa akses ke faktur…",
@@ -129,5 +145,21 @@ export const translations: typeof enTranslations = {
     notOpenTitle: "Faktur ini tidak berstatus terbuka",
     notOpenMessage:
       "Pembayaran hanya bisa dicatat untuk faktur terbit yang belum lunas. Terbitkan faktur ini atau buka faktur yang sesuai.",
+  },
+  writeOffAccountId: {
+    label: "Akun penghapusan selisih",
+    description:
+      "Akun untuk selisih, misalnya biaya bank atau diskon pembayaran awal yang Anda berikan. Kosongkan jika sisanya tetap terbuka.",
+  },
+  writeOffReason: {
+    label: "Alasan penghapusan",
+    description:
+      "Tampil di jurnal, misalnya biaya bank atau diskon 2% karena bayar lebih awal.",
+    placeholder: "Biaya bank",
+  },
+  overpaymentAsAdvance: {
+    label: "Simpan kelebihan sebagai uang muka pelanggan",
+    description:
+      "Mencatat jumlah di atas saldo terbuka sebagai uang muka untuk faktur berikutnya dari pelanggan ini.",
   },
 };

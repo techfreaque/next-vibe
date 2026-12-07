@@ -22,8 +22,11 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useMemo } from "react";
 
@@ -74,12 +77,18 @@ export function BillPayWidget({
   );
 
   const readError = response?.success === false ? response : undefined;
-  const canPay = bill?.status === BillStatus.APPROVED;
+  const canPay =
+    bill?.status === BillStatus.APPROVED && (bill.openAmount ?? 1) > 0;
   const reference = bill
     ? [
         bill.billNumber,
         bill.supplierName,
         formatMoney(bill.total, bill.currency, locale),
+        bill.openAmount !== null && bill.openAmount !== bill.total
+          ? t("post.widget.openAmount", {
+              amount: formatMoney(bill.openAmount, bill.currency, locale),
+            })
+          : undefined,
       ]
         .filter(Boolean)
         .join(" · ")
@@ -101,26 +110,65 @@ export function BillPayWidget({
         <ResultBanner
           variant="success"
           title={t("post.widget.paymentRecorded")}
-          message={t("post.success.description")}
+          message={
+            data.status === BillStatus.APPROVED
+              ? t("post.widget.partialRecorded", {
+                  amount: bill
+                    ? formatMoney(data.openAmount, bill.currency, locale)
+                    : String(data.openAmount),
+                })
+              : t("post.success.description")
+          }
         />
       ) : canPay ? (
-        <AdminFormSection title={t("post.widget.details")} columns={2}>
-          <EntityPickerFieldWidget
-            fieldName="accountNodeId"
-            field={withValue(field.children.accountNodeId, undefined, null)}
-            listData={{
-              companyId: bill.companyId,
-              postableOnly: true,
-              subtypes: [AccountSubtype.BANK, AccountSubtype.CASH],
-            }}
-          />
-          <DateFieldWidget
-            fieldName="paidAt"
-            utcCalendarDay
-            localizedDate
-            field={withValue(field.children.paidAt, undefined, null)}
-          />
-        </AdminFormSection>
+        <>
+          <AdminFormSection title={t("post.widget.details")} columns={2}>
+            <NumberFieldWidget
+              fieldName="amount"
+              presentation="money"
+              currency={bill.currency}
+              field={withValue(field.children.amount, undefined, null)}
+            />
+            <EntityPickerFieldWidget
+              fieldName="accountNodeId"
+              field={withValue(field.children.accountNodeId, undefined, null)}
+              listData={{
+                companyId: bill.companyId,
+                postableOnly: true,
+                subtypes: [AccountSubtype.BANK, AccountSubtype.CASH],
+              }}
+            />
+            <DateFieldWidget
+              fieldName="paidAt"
+              utcCalendarDay
+              localizedDate
+              field={withValue(field.children.paidAt, undefined, null)}
+            />
+          </AdminFormSection>
+          <AdminFormSection title={t("post.widget.difference")} columns={2}>
+            <EntityPickerFieldWidget
+              fieldName="writeOffAccountId"
+              field={withValue(
+                field.children.writeOffAccountId,
+                undefined,
+                null,
+              )}
+              listData={{ companyId: bill.companyId, postableOnly: true }}
+            />
+            <TextFieldWidget
+              fieldName="writeOffReason"
+              field={withValue(field.children.writeOffReason, undefined, null)}
+            />
+            <BooleanFieldWidget
+              fieldName="overpaymentAsAdvance"
+              field={withValue(
+                field.children.overpaymentAsAdvance,
+                undefined,
+                null,
+              )}
+            />
+          </AdminFormSection>
+        </>
       ) : bill ? (
         <ResultBanner
           variant="warning"

@@ -18,6 +18,21 @@ export const translations = {
       message: "Status message",
     },
     errors: {
+      writeOffIncomplete: "Choose a write-off account and enter a reason.",
+      writeOffWithAdvance:
+        "A payment can write off a difference or keep an excess, not both.",
+      writeOffNothingLeft:
+        "Nothing is left to write off: the payment covers the open amount.",
+      writeOffLimit:
+        "The difference is above 5% of the document total. Record a part payment instead.",
+      writeOffAccount:
+        "Choose an active postable account of this company for the write-off. Bank, cash, receivable, payable and advance accounts are not allowed.",
+      advanceAccount:
+        "This company has no active customer advances account. Add one with the type Customer advances received.",
+      ledgerRequired:
+        "Write-offs and advances need an invoice that belongs to a company ledger.",
+      advanceCustomer:
+        "This invoice names no customer, so the excess cannot be kept for later. Link a contact first.",
       receiptKeyConflict:
         "This receipt key already belongs to a different payment.",
       paymentPrecision:
@@ -115,6 +130,7 @@ export const translations = {
     automatic: "Use the default account",
   },
   widget: {
+    difference: "Difference",
     backToInvoices: "Back to invoices",
     retryInvoice: "Try again",
     loadingInvoice: "Checking invoice access…",
@@ -127,5 +143,21 @@ export const translations = {
     notOpenTitle: "This invoice is not open",
     notOpenMessage:
       "Only issued, unpaid invoices take payments. Issue the invoice first, or open the right one.",
+  },
+  writeOffAccountId: {
+    label: "Write-off account",
+    description:
+      "Account that takes the difference, for example bank charges or a cash discount you granted. Leave empty to keep the rest open.",
+  },
+  writeOffReason: {
+    label: "Write-off reason",
+    description:
+      "Shown on the journal entry, for example bank charge or 2% early payment discount.",
+    placeholder: "Bank charge",
+  },
+  overpaymentAsAdvance: {
+    label: "Keep the excess as customer advance",
+    description:
+      "Books the amount above the open balance as an advance you can apply to this customer's next invoice.",
   },
 };

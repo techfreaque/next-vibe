@@ -1,6 +1,7 @@
 /**
  * AP Bill Pay Endpoint Definition
- * POST — mark an approved bill as PAID and post the payment journal entry
+ * POST: pay an approved bill in full or in part, optionally writing off a
+ * small residual or parking an over-payment as a supplier advance
  */
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
@@ -82,6 +83,16 @@ const { POST } = createEndpoint({
         labelField: "name",
       }),
 
+      amount: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "amount.label" as const,
+        description: "amount.description" as const,
+        placeholder: "amount.placeholder" as const,
+        columns: 6,
+        schema: z.coerce.number().positive().optional(),
+      }),
+
       paidAt: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.DATETIME,
@@ -90,6 +101,38 @@ const { POST } = createEndpoint({
         placeholder: "paidAt.placeholder" as const,
         columns: 6,
         schema: dateSchema.optional(),
+      }),
+
+      writeOffAccountId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "writeOffAccountId.label" as const,
+        description: "writeOffAccountId.description" as const,
+        columns: 6,
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/chart-of-accounts/account/list/definition")).default
+            .GET,
+        labelField: "name",
+      }),
+
+      writeOffReason: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "writeOffReason.label" as const,
+        description: "writeOffReason.description" as const,
+        placeholder: "writeOffReason.placeholder" as const,
+        columns: 6,
+        schema: z.string().trim().min(1).max(200).optional(),
+      }),
+
+      overpaymentAsAdvance: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "overpaymentAsAdvance.label" as const,
+        description: "overpaymentAsAdvance.description" as const,
+        columns: 12,
+        schema: z.boolean().optional(),
       }),
 
       // RESPONSE FIELDS
@@ -103,6 +146,30 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "post.response.paidAt" as const,
         schema: z.coerce.date().nullable(),
+      }),
+
+      amountPaid: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.amountPaid" as const,
+        schema: z.number(),
+      }),
+
+      openAmount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.openAmount" as const,
+        schema: z.number(),
+      }),
+
+      writtenOff: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.writtenOff" as const,
+        schema: z.number(),
+      }),
+
+      advance: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.advance" as const,
+        schema: z.number(),
       }),
     },
   }),
@@ -154,16 +221,47 @@ const { POST } = createEndpoint({
   examples: {
     urlPathParams: {
       default: { billId: "456e7890-e89b-12d3-a456-426614174000" },
+      partial: { billId: "456e7890-e89b-12d3-a456-426614174000" },
+      writeOff: { billId: "456e7890-e89b-12d3-a456-426614174000" },
     },
     requests: {
       default: {
         paidAt: "2024-01-31T10:00:00Z",
+      },
+      partial: {
+        amount: 40,
+        paidAt: "2024-01-31T10:00:00Z",
+      },
+      writeOff: {
+        amount: 99.5,
+        writeOffAccountId: "789e0123-e89b-12d3-a456-426614174000",
+        writeOffReason: "Supplier accepted the short payment",
       },
     },
     responses: {
       default: {
         status: BillStatus.PAID,
         paidAtResponse: new Date("2024-01-31T10:00:00Z"),
+        amountPaid: 100,
+        openAmount: 0,
+        writtenOff: 0,
+        advance: 0,
+      },
+      partial: {
+        status: BillStatus.APPROVED,
+        paidAtResponse: null,
+        amountPaid: 40,
+        openAmount: 60,
+        writtenOff: 0,
+        advance: 0,
+      },
+      writeOff: {
+        status: BillStatus.PAID,
+        paidAtResponse: new Date("2024-01-31T10:00:00Z"),
+        amountPaid: 99.5,
+        openAmount: 0,
+        writtenOff: 0.5,
+        advance: 0,
       },
     },
   },

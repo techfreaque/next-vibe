@@ -50,6 +50,8 @@ export const translations: typeof enTranslations = {
       notes: "नोट",
       journalEntryId: "जर्नल एंट्री",
       paidAt: "चुकाने का समय",
+      amountPaid: "अब तक चुकाया",
+      openAmount: "बकाया",
       createdAt: "बनाया गया",
       updatedAt: "अपडेट किया गया",
       lines: "लाइन आइटम",

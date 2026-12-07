@@ -23,6 +23,7 @@ const CASH_SUBTYPES = new Set<string>([
 const OTHER_CURRENT_ASSET_SUBTYPES = new Set<string>([
   AccountSubtype.CURRENT_ASSET,
   AccountSubtype.VAT_RECEIVABLE,
+  AccountSubtype.SUPPLIER_ADVANCE,
 ]);
 
 export type DuPontPrimaryDriver = "margin" | "efficiency" | "leverage" | "none";

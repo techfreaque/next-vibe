@@ -129,6 +129,8 @@ export const translations: typeof enTranslations = {
       FINANCIAL_EXPENSE: "Spese finanziarie",
       TAX_EXPENSE: "Spese fiscali",
       GOODS_RECEIVED_NOT_INVOICED: "Merci ricevute da fatturare",
+      CUSTOMER_ADVANCE: "Anticipi da clienti",
+      SUPPLIER_ADVANCE: "Anticipi a fornitori",
       OTHER: "Altro",
     },
   },

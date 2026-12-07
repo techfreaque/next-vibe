@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
       notes: "Catatan",
       journalEntryId: "Jurnal",
       paidAt: "Waktu pembayaran",
+      amountPaid: "Sudah dibayar",
+      openAmount: "Masih terbuka",
       createdAt: "Dibuat",
       updatedAt: "Diperbarui",
       lines: "Rincian item",

@@ -20,6 +20,21 @@ export const translations: typeof enTranslations = {
       message: "Mensagem de status",
     },
     errors: {
+      writeOffIncomplete: "Escolha uma conta de baixa e informe o motivo.",
+      writeOffWithAdvance:
+        "Um pagamento pode baixar uma diferença ou manter um excesso, não os dois.",
+      writeOffNothingLeft:
+        "Não há nada para baixar: o pagamento cobre o valor em aberto.",
+      writeOffLimit:
+        "A diferença passa de 5% do total do documento. Registre um pagamento parcial.",
+      writeOffAccount:
+        "Escolha uma conta ativa e lançável desta empresa para a baixa. Contas de banco, caixa, clientes, fornecedores e adiantamentos não são permitidas.",
+      advanceAccount:
+        "Esta empresa não tem conta ativa de adiantamentos de clientes. Crie uma com o tipo Adiantamentos de clientes.",
+      ledgerRequired:
+        "Baixas e adiantamentos exigem uma fatura ligada à contabilidade de uma empresa.",
+      advanceCustomer:
+        "Esta fatura não indica cliente, então o excesso não pode ser mantido. Vincule um contato primeiro.",
       receiptKeyConflict: "Essa chave de recibo já pertence a outro pagamento.",
       paymentPrecision:
         "Informe um valor positivo com até duas casas decimais.",
@@ -117,6 +132,7 @@ export const translations: typeof enTranslations = {
     automatic: "Usar a conta padrão",
   },
   widget: {
+    difference: "Diferença",
     backToInvoices: "Voltar para faturas",
     retryInvoice: "Tentar de novo",
     loadingInvoice: "Verificando o acesso à fatura…",
@@ -129,5 +145,21 @@ export const translations: typeof enTranslations = {
     notOpenTitle: "Esta fatura não está em aberto",
     notOpenMessage:
       "Só é possível registrar pagamentos de faturas emitidas e ainda em aberto. Emita a fatura ou abra a fatura correta.",
+  },
+  writeOffAccountId: {
+    label: "Conta de baixa da diferença",
+    description:
+      "Conta que recebe a diferença, por exemplo tarifas bancárias ou um desconto financeiro concedido. Deixe vazio para manter o restante em aberto.",
+  },
+  writeOffReason: {
+    label: "Motivo da baixa",
+    description:
+      "Aparece no lançamento, por exemplo tarifa bancária ou desconto de 2% por pagamento antecipado.",
+    placeholder: "Tarifa bancária",
+  },
+  overpaymentAsAdvance: {
+    label: "Manter o excesso como adiantamento do cliente",
+    description:
+      "Lança o valor acima do saldo como adiantamento para abater na próxima fatura deste cliente.",
   },
 };

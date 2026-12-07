@@ -15,6 +15,7 @@ import {
   PeriodStatus,
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 import { BillStatus } from "../enum";
 
@@ -109,6 +110,7 @@ beforeAll(async () => {
     import.meta.url,
   );
   await pg.exec(await Bun.file(reviewMigration).text());
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 afterAll(() => pg.close());
 

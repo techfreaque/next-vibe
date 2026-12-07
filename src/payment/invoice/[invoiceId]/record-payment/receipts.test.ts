@@ -13,6 +13,7 @@ import {
   PeriodStatus,
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
 
 const pg = new PGlite();
@@ -27,7 +28,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE companies (id uuid PRIMARY KEY, currency text, name text, is_active boolean);
+    CREATE TABLE companies (id uuid PRIMARY KEY, currency text, name text, is_active boolean, country text);
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid,
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
@@ -77,6 +78,7 @@ beforeAll(async () => {
     INSERT INTO accounting_periods (company_id, start_date, end_date, status)
       VALUES ('${companyId}', '2020-01-01', '2100-12-31', '${PeriodStatus.OPEN}');
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 afterAll(() => pg.close());
 

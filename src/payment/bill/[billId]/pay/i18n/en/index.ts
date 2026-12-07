@@ -4,9 +4,24 @@ export const translations = {
     title: "Pay bill",
     titleShort: "Pay bill",
     description:
-      "Mark an approved bill as paid and post the payment journal entry",
+      "Pay an approved bill in full or in part. Write off a small difference or keep an excess as supplier advance.",
     billId: { label: "Bill", description: "The bill to mark as paid" },
     errors: {
+      amountPrecision:
+        "Enter a positive amount with at most four decimal places.",
+      alreadySettled: "This bill has no open amount left.",
+      overpayment: "The payment exceeds the open amount of the bill.",
+      writeOffIncomplete: "Choose a write-off account and enter a reason.",
+      writeOffWithAdvance:
+        "A payment can write off a difference or keep an excess, not both.",
+      writeOffNothingLeft:
+        "Nothing is left to write off: the payment covers the open amount.",
+      writeOffLimit:
+        "The difference is above 5% of the document total. Record a part payment instead.",
+      writeOffAccount:
+        "Choose an active postable account of this company for the write-off. Bank, cash, receivable, payable and advance accounts are not allowed.",
+      advanceAccount:
+        "This company has no active supplier advances account. Add one with the type Advances paid to suppliers.",
       approvalPosting:
         "This bill needs a posted approval entry before payment.",
       paymentAccount:
@@ -24,7 +39,7 @@ export const translations = {
       },
       conflict: {
         title: "Bill cannot be paid",
-        description: "Only approved bills can be marked as paid.",
+        description: "Only approved bills with an open amount can be paid.",
       },
       server: {
         title: "Server error",
@@ -44,17 +59,27 @@ export const translations = {
         description: "You have unsaved changes",
       },
     },
-    success: { title: "Bill paid", description: "Bill marked as paid" },
+    success: {
+      title: "Bill paid",
+      description: "Payment posted to the ledger",
+    },
     response: {
+      amountPaid: "Paid so far",
+      openAmount: "Still open",
+      writtenOff: "Written off",
+      advance: "Supplier advance",
       status: "Status",
       paidAt: "Paid at",
     },
     widget: {
+      partialRecorded: "Part payment recorded. {{amount}} is still open.",
+      openAmount: "{{amount}} open",
+      difference: "Difference",
       back: "Back",
       details: "Payment details",
       loadingBill: "Loading bill…",
       retry: "Try again",
-      submit: "Mark as paid",
+      submit: "Record payment",
       paymentRecorded: "Payment recorded",
     },
   },
@@ -75,5 +100,26 @@ export const translations = {
     label: "Payment date",
     description: "Date the payment was made",
     placeholder: "2024-01-31",
+  },
+  amount: {
+    label: "Amount paid",
+    description: "Leave empty to pay the full open amount.",
+    placeholder: "0.00",
+  },
+  writeOffAccountId: {
+    label: "Write-off account",
+    description:
+      "Account that takes the difference, for example bank charges or a cash discount you granted. Leave empty to keep the rest open.",
+  },
+  writeOffReason: {
+    label: "Write-off reason",
+    description:
+      "Shown on the journal entry, for example bank charge or 2% early payment discount.",
+    placeholder: "Bank charge",
+  },
+  overpaymentAsAdvance: {
+    label: "Keep the excess as supplier advance",
+    description:
+      "Books the amount above the open balance as an advance to settle this supplier's next bill.",
   },
 };

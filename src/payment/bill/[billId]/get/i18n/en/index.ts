@@ -48,6 +48,8 @@ export const translations = {
       notes: "Notes",
       journalEntryId: "Journal entry",
       paidAt: "Paid at",
+      amountPaid: "Paid so far",
+      openAmount: "Still open",
       createdAt: "Created",
       updatedAt: "Updated",
       lines: "Line items",

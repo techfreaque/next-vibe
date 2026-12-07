@@ -504,7 +504,23 @@ export function BillListWidget(): JSX.Element {
           return {
             record: { recordOf: "bill", id: row.id },
             title: reference,
-            detail: `${row.supplierName} · ${shownAmount}`,
+            detail:
+              row.openAmount !== null &&
+              row.openAmount > 0 &&
+              row.openAmount < row.billTotal
+                ? `${row.supplierName} · ${shownAmount} · ${t(
+                    "get.response.openShort",
+                    {
+                      amount: formatCollectionAmount(
+                        {
+                          currency: row.currency,
+                          amount: row.openAmount.toFixed(4),
+                        },
+                        locale,
+                      ),
+                    },
+                  )}`
+                : `${row.supplierName} · ${shownAmount}`,
             amount,
             table: {
               ...table,

@@ -15,12 +15,28 @@ export const translations: typeof enTranslations = {
     title: "Rechnung bezahlen",
     titleShort: "Rechnung zahlen",
     description:
-      "Genehmigte Rechnung als bezahlt markieren und Zahlungsbuchung erstellen",
+      "Genehmigte Eingangsrechnung ganz oder teilweise bezahlen. Kleine Differenzen ausbuchen oder Überzahlungen als Anzahlung behalten.",
     billId: {
       label: "Rechnung",
       description: "Die zu bezahlende Rechnung",
     },
     errors: {
+      amountPrecision:
+        "Geben Sie einen positiven Betrag mit höchstens vier Nachkommastellen ein.",
+      alreadySettled: "Diese Rechnung hat keinen offenen Betrag mehr.",
+      overpayment: "Die Zahlung übersteigt den offenen Betrag der Rechnung.",
+      writeOffIncomplete:
+        "Wählen Sie ein Ausbuchungskonto und geben Sie einen Grund an.",
+      writeOffWithAdvance:
+        "Eine Zahlung kann eine Differenz ausbuchen oder eine Überzahlung behalten, nicht beides.",
+      writeOffNothingLeft:
+        "Es gibt nichts auszubuchen: Die Zahlung deckt den offenen Betrag.",
+      writeOffLimit:
+        "Die Differenz liegt über 5 % des Belegbetrags. Erfassen Sie stattdessen eine Teilzahlung.",
+      writeOffAccount:
+        "Wählen Sie ein aktives, bebuchbares Konto dieser Firma für die Ausbuchung. Bank-, Kassen-, Forderungs-, Verbindlichkeits- und Anzahlungskonten sind nicht zulässig.",
+      advanceAccount:
+        "Diese Firma hat kein aktives Konto für geleistete Anzahlungen. Legen Sie eines mit dem Typ Geleistete Anzahlungen an.",
       approvalPosting:
         "Vor der Zahlung muss die Freigabebuchung für diese Rechnung vorliegen.",
       paymentAccount:
@@ -42,7 +58,7 @@ export const translations: typeof enTranslations = {
       conflict: {
         title: "Rechnung kann nicht bezahlt werden",
         description:
-          "Nur freigegebene Rechnungen lassen sich als bezahlt markieren.",
+          "Nur genehmigte Rechnungen mit offenem Betrag können bezahlt werden.",
       },
       server: {
         title: "Serverfehler",
@@ -64,18 +80,25 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Rechnung bezahlt",
-      description: "Rechnung als bezahlt markiert",
+      description: "Zahlung im Hauptbuch gebucht",
     },
     response: {
+      amountPaid: "Bisher bezahlt",
+      openAmount: "Noch offen",
+      writtenOff: "Ausgebucht",
+      advance: "Lieferantenanzahlung",
       status: "Status",
       paidAt: "Bezahlt am",
     },
     widget: {
+      partialRecorded: "Teilzahlung erfasst. {{amount}} sind noch offen.",
+      openAmount: "{{amount}} offen",
+      difference: "Differenz",
       back: "Zurück",
       details: "Zahlungsdetails",
       loadingBill: "Rechnung wird geladen…",
       retry: "Erneut versuchen",
-      submit: "Als bezahlt markieren",
+      submit: "Zahlung erfassen",
       paymentRecorded: "Zahlung erfasst",
     },
   },
@@ -87,5 +110,26 @@ export const translations: typeof enTranslations = {
     label: "Zahlungsdatum",
     description: "Datum der Zahlung",
     placeholder: "2024-01-31",
+  },
+  amount: {
+    label: "Gezahlter Betrag",
+    description: "Leer lassen, um den gesamten offenen Betrag zu zahlen.",
+    placeholder: "0,00",
+  },
+  writeOffAccountId: {
+    label: "Ausbuchungskonto",
+    description:
+      "Konto für die Differenz, zum Beispiel Bankspesen oder gewährtes Skonto. Leer lassen, wenn der Rest offen bleiben soll.",
+  },
+  writeOffReason: {
+    label: "Grund der Ausbuchung",
+    description:
+      "Steht im Buchungssatz, zum Beispiel Bankspesen oder 2 % Skonto.",
+    placeholder: "Bankspesen",
+  },
+  overpaymentAsAdvance: {
+    label: "Überzahlung als Lieferantenanzahlung behalten",
+    description:
+      "Bucht den Betrag über dem offenen Saldo als geleistete Anzahlung, die mit der nächsten Rechnung dieses Lieferanten verrechnet wird.",
   },
 };

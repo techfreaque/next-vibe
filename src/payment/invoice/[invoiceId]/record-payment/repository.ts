@@ -1,5 +1,7 @@
 /**
- * Records a manual payment against an open receivable.
+ * Records a manual payment against an open receivable. Partial payments keep
+ * the invoice open; a small residual can be written off and an over-payment
+ * can be kept as a customer advance for later invoices.
  */
 
 import "server-only";
@@ -31,14 +33,17 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
-import {
-  type AutoPostLine,
-  postJournalEntry,
-} from "@/chart-of-accounts/shared/auto-post";
-import { buildRealizedFxSettlement } from "@/chart-of-accounts/shared/fx-settlement";
+import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { invoiceCustomerKey } from "@/payment/invoice/[invoiceId]/apply-advance/advances";
+import {
+  buildSettlementLines,
+  exceedsWriteOffLimit,
+  findAdvanceAccount,
+  findWriteOffAccount,
+} from "@/payment/settlement";
 
 import { paymentInvoiceReceipts, paymentInvoices } from "../../../db";
 import { InvoiceStatus, ManualPaymentMethod } from "../../../enum";
@@ -71,6 +76,24 @@ export class InvoiceRecordPaymentRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
+
+      const wantsWriteOff =
+        data.writeOffAccountId !== undefined ||
+        data.writeOffReason !== undefined;
+      if (wantsWriteOff && (!data.writeOffAccountId || !data.writeOffReason)) {
+        return fail({
+          message: t("post.errors.writeOffIncomplete"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (wantsWriteOff && data.overpaymentAsAdvance) {
+        return fail({
+          message: t("post.errors.writeOffWithAdvance"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      const hasSettlementOptions =
+        wantsWriteOff || data.overpaymentAsAdvance === true;
 
       const requestedPaidAt = data.paidAt ? new Date(data.paidAt) : undefined;
       if (requestedPaidAt && !Number.isFinite(requestedPaidAt.getTime())) {
@@ -136,12 +159,20 @@ export class InvoiceRecordPaymentRepository {
               requestDigest: createHash("sha256")
                 .update(
                   JSON.stringify([
-                    "v1",
+                    hasSettlementOptions ? "v2" : "v1",
                     invoice.id,
                     paidCents,
                     data.method,
                     requestedPaidAt?.toISOString() ?? null,
                     data.accountNodeId?.toLowerCase() ?? null,
+                    // v1 digests stay valid for plain receipts.
+                    ...(hasSettlementOptions
+                      ? [
+                          data.writeOffAccountId?.toLowerCase() ?? null,
+                          data.writeOffReason ?? null,
+                          data.overpaymentAsAdvance === true,
+                        ]
+                      : []),
                   ]),
                 )
                 .digest("hex"),
@@ -208,8 +239,14 @@ export class InvoiceRecordPaymentRepository {
           openCents = Math.round(Number(balance?.openAmount ?? 0) * 100);
         }
 
+        if (!invoice.companyId && hasSettlementOptions) {
+          return fail({
+            message: t("post.errors.ledgerRequired"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         if (
-          paidCents > openCents ||
+          (paidCents > openCents && !data.overpaymentAsAdvance) ||
           (!invoice.companyId && paidCents !== openCents)
         ) {
           return fail({
@@ -221,6 +258,14 @@ export class InvoiceRecordPaymentRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
+        if (wantsWriteOff && paidCents >= openCents) {
+          return fail({
+            message: t("post.errors.writeOffNothingLeft"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        // Amount relieved on the receivable by this receipt.
+        let settledCents = Math.min(paidCents, openCents);
 
         let journalEntryId: string | null = null;
         if (invoice.companyId) {
@@ -304,48 +349,109 @@ export class InvoiceRecordPaymentRepository {
               ? AccountSubtype.CASH
               : AccountSubtype.BANK;
 
-          let paymentLines: AutoPostLine[] = [
-            {
-              subtype: bankOrCashSubtype,
-              accountNodeId: data.accountNodeId,
-              type: LineType.DEBIT,
-              amount: data.amount,
-              currency: invoice.currency,
-            },
-            {
-              subtype: AccountSubtype.ACCOUNTS_RECEIVABLE,
-              accountNodeId: receivable.accountId,
-              type: LineType.CREDIT,
-              amount: data.amount,
-              currency: invoice.currency,
-            },
-          ];
+          let writeOff:
+            | { accountId: string; units: number; description: string }
+            | undefined;
+          let advance:
+            | { accountId: string; units: number; description: string }
+            | undefined;
+          if (data.writeOffAccountId && data.writeOffReason) {
+            const residualCents = openCents - paidCents;
+            if (
+              exceedsWriteOffLimit(
+                residualCents,
+                Math.round(Number(invoice.amount) * 100),
+              )
+            ) {
+              return fail({
+                message: t("post.errors.writeOffLimit"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
+            const writeOffAccountId = await findWriteOffAccount(
+              tx,
+              invoice.companyId,
+              data.writeOffAccountId,
+            );
+            if (!writeOffAccountId) {
+              return fail({
+                message: t("post.errors.writeOffAccount"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
+            writeOff = {
+              accountId: writeOffAccountId,
+              units: residualCents * 100,
+              description: `Write-off: ${data.writeOffReason}`,
+            };
+            settledCents = openCents;
+          }
+          if (paidCents > openCents) {
+            if (!invoiceCustomerKey(invoice)) {
+              return fail({
+                message: t("post.errors.advanceCustomer"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
+            const advanceAccountId = await findAdvanceAccount(
+              tx,
+              invoice.companyId,
+              AccountSubtype.CUSTOMER_ADVANCE,
+            );
+            if (!advanceAccountId) {
+              return fail({
+                message: t("post.errors.advanceAccount"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
+            advance = {
+              accountId: advanceAccountId,
+              units: (paidCents - openCents) * 100,
+              description: `Customer advance from invoice ${invoice.invoiceNumber ?? invoice.id}`,
+            };
+          }
 
+          let historicalRate: number | undefined;
+          let settlementRate: number | undefined;
           if (invoiceCurrency !== functionalCurrency) {
-            const historicalRate =
+            historicalRate =
               receivable.exchangeRate ??
               (receivable.functionalAmount && receivable.amount > 0
                 ? receivable.functionalAmount / receivable.amount
                 : undefined);
-            const settlementResolved = await lookupExchangeRate(
-              tx,
-              invoiceCurrency,
-              functionalCurrency,
-              paidAt,
-            );
-            if (historicalRate && settlementResolved) {
-              paymentLines = buildRealizedFxSettlement({
-                side: "AR",
-                amount: data.amount,
-                transactionCurrency: invoiceCurrency,
+            settlementRate = (
+              await lookupExchangeRate(
+                tx,
+                invoiceCurrency,
                 functionalCurrency,
-                historicalRate,
-                settlementRate: settlementResolved.rate,
-                bankOrCashSubtype,
-                bankOrCashAccountId: data.accountNodeId,
-                controlAccountId: receivable.accountId,
-              }).lines;
+                paidAt,
+              )
+            )?.rate;
+            if (historicalRate === undefined || settlementRate === undefined) {
+              historicalRate = undefined;
+              settlementRate = undefined;
             }
+          }
+
+          const paymentLines = buildSettlementLines({
+            side: "AR",
+            currency: invoice.currency,
+            functionalCurrency,
+            controlAccountId: receivable.accountId,
+            bankOrCashSubtype,
+            bankOrCashAccountId: data.accountNodeId,
+            cashUnits: paidCents * 100,
+            controlUnits: settledCents * 100,
+            writeOff,
+            advance,
+            historicalRate,
+            settlementRate,
+          });
+          if (!paymentLines) {
+            return fail({
+              message: t("post.errors.paymentPosting"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
           }
 
           journalEntryId = await postJournalEntry(
@@ -370,7 +476,7 @@ export class InvoiceRecordPaymentRepository {
           }
         }
 
-        const settled = paidCents === openCents;
+        const settled = settledCents === openCents;
         await tx
           .update(paymentInvoices)
           .set({
@@ -398,6 +504,8 @@ export class InvoiceRecordPaymentRepository {
           amount: data.amount,
           method: data.method,
           settled,
+          writeOff: data.writeOffAccountId !== undefined,
+          advance: paidCents > openCents,
         });
 
         return success(response);
