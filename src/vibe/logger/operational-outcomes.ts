@@ -81,6 +81,7 @@ export const OperationalOutcome = {
     "[AI Stream] Provider refused the turn before any output or usage",
   HEADLESS_USER_CANCELLED: "Headless child stopped before producing output",
   VISION_DESCRIPTION_USER_CANCELLED: "Vision description stopped by user",
+  VENICE_IMAGE_USER_CANCELLED: "[Venice Images] Generation stopped by user",
   VENICE_BLACK_IMAGE_REFUSED:
     "[Venice Images] Black image blocked by provider policy",
   OPENROUTER_VIDEO_POLICY_REFUSED:

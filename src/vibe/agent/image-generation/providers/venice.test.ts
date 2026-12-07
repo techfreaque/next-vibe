@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, expect, it, mock, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
-import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import {
   ErrorResponseTypes,
   success,
@@ -13,6 +16,13 @@ import sharp from "sharp";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
+import { deliverStreamCancel } from "../../ai-stream/cancel/cancel-signal";
+import {
+  AbortReason,
+  StreamAbortError,
+} from "../../ai-stream/repository/core/constants";
+import { LocalStreamRuns } from "../../ai-stream/repository/core/local-stream-runs";
+import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import * as fetchCache from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import * as availability from "../../env-availability";
@@ -546,6 +556,126 @@ it.each(["edit 422", "black policy frame", "unclassified black frame"])(
           }),
         }),
       );
+    }
+  },
+);
+
+it.each(["stop", "replacement"])(
+  "returns the correct unbilled result when Venice generation is interrupted by %s",
+  async (source) => {
+    const locale = "de-DE";
+    const { t } = scopedTranslation.scopedT(locale);
+    const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
+    const logger = createEndpointLogger(false, locale);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+    spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(success());
+    spyOn(availability, "getEnvAvailability").mockResolvedValue({
+      ...(await availability.getEnvAvailability()),
+      veniceAI: true,
+    });
+    const releaseHold = mock(async (_settled?: boolean) => undefined);
+    spyOn(mediaGeneration, "checkMediaBalance").mockResolvedValue(
+      success({
+        tCredits: creditsScopedTranslation.scopedT(locale).t,
+        holdId: "image-hold",
+        releaseHold,
+      }),
+    );
+    const settle = spyOn(mediaGeneration, "deductMediaCredits");
+    const user = {
+      isPublic: true as const,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const threadId = crypto.randomUUID();
+    const controller = new AbortController();
+    const deregister = LocalStreamRuns.register({
+      threadId,
+      runId: null,
+      ownerKey: user.leadId,
+      rootFolderId: DefaultFolderId.INCOGNITO,
+      controller,
+    });
+    const dispatch = mock(
+      (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        expect(new URL(String(input)).pathname).toBe(
+          "/api/v1/images/generations",
+        );
+        expect(init?.signal).toBe(controller.signal);
+        if (source === "stop") {
+          expect(
+            deliverStreamCancel(threadId, user, logger, () => undefined)
+              .abortedNow,
+          ).toBe(true);
+        } else {
+          controller.abort(
+            new StreamAbortError(
+              AbortReason.USER_CANCELLED,
+              undefined,
+              "replacement",
+            ),
+          );
+        }
+        return Promise.reject(controller.signal.reason);
+      },
+    );
+    spyOn(fetchCache, "createFixtureFetch").mockReturnValue(
+      Object.assign(dispatch, { preconnect: (): void => undefined }),
+    );
+
+    try {
+      const response = await ImageGenerationRepository.submit(
+        {
+          prompt: "local fixture",
+          model: ImageGenModelId.CHROMA,
+          size: ImageSize.SQUARE_1024,
+          quality: ImageQuality.STANDARD,
+        },
+        user,
+        locale,
+        logger,
+        t,
+        {
+          ...rootlessToolExecutionContext(),
+          abortSignal: controller.signal,
+          rootFolderId: DefaultFolderId.INCOGNITO,
+          threadId,
+        },
+        Platform.AI,
+      );
+
+      expect(dispatch).toHaveBeenCalledTimes(1);
+      expect(settle).not.toHaveBeenCalled();
+      expect(releaseHold).toHaveBeenCalledWith(false);
+      if (source === "stop") {
+        expect(response).toMatchObject({
+          success: false,
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          message: aiStreamT("errors.userDeclinedTool"),
+        });
+        expect(errors).not.toHaveBeenCalled();
+        expect(info).toHaveBeenCalledWith(
+          OperationalOutcome.VENICE_IMAGE_USER_CANCELLED,
+          { model: "chroma", cancelSource: "local-request" },
+        );
+      } else {
+        expect(response).toMatchObject({
+          success: false,
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+        expect(errors).toHaveBeenCalledWith("[Venice Images] Request failed", {
+          error: AbortReason.USER_CANCELLED,
+        });
+        expect(
+          info.mock.calls.some(
+            ([message]) =>
+              message === OperationalOutcome.VENICE_IMAGE_USER_CANCELLED,
+          ),
+        ).toBe(false);
+      }
+    } finally {
+      deregister();
     }
   },
 );

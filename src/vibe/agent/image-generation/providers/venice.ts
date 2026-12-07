@@ -13,6 +13,11 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import {
+  AbortReason,
+  isStreamAbort,
+} from "../../ai-stream/repository/core/constants";
+import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
 import { agentEnv } from "../../env";
 import {
   parseBase64DataUri,
@@ -446,6 +451,25 @@ export async function generateWithVenice(params: {
       veniceResponseEvidence: readVeniceResponseEvidence(response),
     });
   } catch (error) {
+    if (
+      abortSignal?.aborted &&
+      error === abortSignal.reason &&
+      error instanceof Error &&
+      isStreamAbort(error) &&
+      error.reason === AbortReason.USER_CANCELLED &&
+      (error.cancelSource === "cancel-request" ||
+        error.cancelSource === "local-request")
+    ) {
+      logger.info(OperationalOutcome.VENICE_IMAGE_USER_CANCELLED, {
+        model: providerModel,
+        cancelSource: error.cancelSource,
+      });
+      const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
+      return fail({
+        message: aiStreamT("errors.userDeclinedTool"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
     const errorMessage = parseError(error).message;
     logger.error("[Venice Images] Request failed", { error: errorMessage });
     return fail({
