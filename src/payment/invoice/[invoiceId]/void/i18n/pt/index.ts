@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
       message: "Mensagem de status",
     },
     errors: {
+      openingItem:
+        "Esta fatura veio da importação dos saldos de abertura. Reverta essa importação ou feche-a com uma nota de crédito ou um abatimento no recebimento.",
       appliedPayments:
         "Não é possível cancelar uma fatura com pagamentos ou créditos aplicados.",
       reversalPosting:

@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
       message: "Stavová správa",
     },
     errors: {
+      openingItem:
+        "Táto faktúra prišla s importom počiatočných stavov. Zrušte ten import alebo ju vyrovnajte dobropisom či odpisom pri úhrade.",
       appliedPayments:
         "Faktúru s priradenou platbou alebo uplatneným dobropisom nemožno stornovať.",
       reversalPosting:

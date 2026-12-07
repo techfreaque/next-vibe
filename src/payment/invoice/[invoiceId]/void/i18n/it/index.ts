@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
       message: "Messaggio di stato",
     },
     errors: {
+      openingItem:
+        "Questa fattura arriva dall'importazione dei saldi di apertura. Annulla l'importazione oppure chiudila con una nota di credito o uno storno all'incasso.",
       appliedPayments:
         "Una fattura con pagamenti o note di credito applicati non può essere annullata.",
       reversalPosting:

@@ -19,6 +19,8 @@ export const translations = {
       message: "Status message",
     },
     errors: {
+      openingItem:
+        "This invoice came in with the opening balances. Reverse that import, or close it with a credit note or a payment write-off.",
       appliedPayments:
         "An invoice with payments or credits applied cannot be voided.",
       reversalPosting:

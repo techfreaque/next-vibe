@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
       message: "Pesan status",
     },
     errors: {
+      openingItem:
+        "Faktur ini berasal dari impor saldo awal. Batalkan impor tersebut, atau tutup dengan nota kredit atau penghapusan saat pembayaran.",
       appliedPayments:
         "Faktur yang sudah menerima pembayaran atau alokasi kredit tidak bisa dibatalkan.",
       reversalPosting:

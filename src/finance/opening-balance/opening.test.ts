@@ -624,6 +624,20 @@ it("lets record-payment and bill pay settle imported items to zero", async () =>
     [InvoiceStatus.OPEN],
   );
   const invoiceId = invoice.rows[0]?.id ?? "";
+  // Voiding an imported item would leave its receivable in the opening entry.
+  const { InvoiceVoidRepository } =
+    await import("@/payment/invoice/[invoiceId]/void/repository");
+  const voided = await InvoiceVoidRepository.voidInvoice(
+    accountantId,
+    { invoiceId },
+    logger,
+  );
+  expect(voided.success).toBe(false);
+  if (!voided.success) {
+    expect(voided.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    expect(voided.message).toContain("opening balances");
+  }
+  expect(await receivablesAgingTotal()).toBe(120);
   const paid = await InvoiceRecordPaymentRepository.recordPayment(
     accountantId,
     { invoiceId },

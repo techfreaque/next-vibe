@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
       message: "Mensaje de Estado",
     },
     errors: {
+      openingItem:
+        "Esta factura viene de la importación de saldos de apertura. Revierte esa importación o ciérrala con una nota de crédito o un ajuste al cobrar.",
       appliedPayments:
         "No se puede anular una factura con pagos o abonos aplicados.",
       reversalPosting:

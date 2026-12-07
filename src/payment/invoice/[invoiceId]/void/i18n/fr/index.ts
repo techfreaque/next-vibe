@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
       message: "Message d'état",
     },
     errors: {
+      openingItem:
+        "Cette facture provient de la reprise des soldes d'ouverture. Annulez cette reprise, ou soldez-la par un avoir ou une passation en perte au règlement.",
       appliedPayments:
         "Une facture avec des paiements ou des avoirs imputés ne peut pas être annulée.",
       reversalPosting:

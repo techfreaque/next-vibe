@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
       message: "Komunikat statusu",
     },
     errors: {
+      openingItem:
+        "Ta faktura pochodzi z importu bilansu otwarcia. Cofnij ten import albo rozlicz ją korektą lub odpisem przy płatności.",
       appliedPayments:
         "Nie można anulować faktury z przypisanymi płatnościami lub korektami.",
       reversalPosting:

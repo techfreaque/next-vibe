@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -107,6 +107,22 @@ export class InvoiceVoidRepository {
         ) {
           return fail({
             message: t("post.errors.conflict.title"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+
+        // Imported opening items carry their receivable in the opening entry,
+        // not in their own posting: voiding would leave it in AR. Reverse the
+        // opening import, or settle with a credit note or write-off instead.
+        const [opening] = await tx
+          .select({
+            isOpeningItem: sql<boolean>`(${paymentInvoices.metadata} -> 'openingItem') is not null`,
+          })
+          .from(paymentInvoices)
+          .where(eq(paymentInvoices.id, invoice.id));
+        if (opening?.isOpeningItem) {
+          return fail({
+            message: t("post.errors.openingItem"),
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }

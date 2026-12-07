@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
       message: "Statusmeldung",
     },
     errors: {
+      openingItem:
+        "Diese Rechnung stammt aus der Eröffnungsbilanz. Machen Sie den Import rückgängig oder gleichen Sie sie per Gutschrift oder Ausbuchung bei der Zahlung aus.",
       appliedPayments:
         "Eine Rechnung mit zugeordneten Zahlungen oder Gutschriften kann nicht storniert werden.",
       reversalPosting:
