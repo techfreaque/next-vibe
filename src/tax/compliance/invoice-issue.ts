@@ -12,6 +12,7 @@ import { userAddresses, users } from "next-vibe/identity/user/db";
 import { z } from "zod";
 
 import { companies } from "@/companies/db";
+import { loadPartnerParty } from "@/contacts/party";
 
 import type { CompanyTaxRegimeValue } from "../regime/enum";
 import { ComplianceSeverity, VatTreatment } from "./enum";
@@ -103,6 +104,39 @@ export async function loadCustomerParty(
   };
 }
 
+/**
+ * The invoice's customer party: the contact partner (its INVOICE address when
+ * one exists) when the invoice has one, else the platform user's billing
+ * address. A partner of another company never resolves.
+ */
+export async function loadInvoiceCustomer(
+  reader: Reader,
+  input: {
+    companyId: string;
+    metadata: DocumentMetadata;
+    partnerId?: string | null;
+  },
+): Promise<PartySnapshot | null> {
+  const refs = z
+    .object({
+      customerId: z.string().optional(),
+      partnerId: z.uuid().optional().catch(undefined),
+    })
+    .safeParse(input.metadata);
+  const partnerId =
+    input.partnerId ?? (refs.success ? refs.data.partnerId : undefined);
+  if (partnerId) {
+    const party = await loadPartnerParty(reader, partnerId, input.companyId);
+    if (party) {
+      return party;
+    }
+  }
+  return await loadCustomerParty(
+    reader,
+    refs.success ? refs.data.customerId : undefined,
+  );
+}
+
 export interface InvoiceIssueCompliance {
   findings: ComplianceFinding[];
   /** First blocking finding, translated for the caller, or null. */
@@ -124,6 +158,8 @@ export async function evaluateInvoiceIssue(
     issueDate: Date;
     lineRates: readonly number[];
     locale: CountryLanguage;
+    /** payment_invoices.partner_id: the customer from the contact master. */
+    partnerId?: string | null;
   },
 ): Promise<InvoiceIssueCompliance> {
   const { t } = scopedTranslation.scopedT(input.locale);
@@ -133,13 +169,7 @@ export async function evaluateInvoiceIssue(
   }
   const profile = getCountryProfile(issuer.country);
   const choice = readDraftVatChoice(input.metadata);
-  const customerId = z
-    .object({ customerId: z.string().optional() })
-    .safeParse(input.metadata);
-  const customer = await loadCustomerParty(
-    reader,
-    customerId.success ? customerId.data.customerId : undefined,
-  );
+  const customer = await loadInvoiceCustomer(reader, input);
   const treatment = choice.vatTreatment ?? VatTreatment.DOMESTIC;
   const supplyDate = choice.supplyDate
     ? new Date(`${choice.supplyDate}T00:00:00.000Z`)

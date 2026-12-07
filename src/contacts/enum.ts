@@ -37,3 +37,36 @@ export const PartnerAddressTypeDB = [
   PartnerAddressType.DELIVERY,
   PartnerAddressType.OTHER,
 ] as const;
+
+/** Partner list filter: which side of the business a contact is on. */
+export const {
+  enum: PartnerRoleFilter,
+  options: PartnerRoleFilterOptions,
+  Value: PartnerRoleFilterValue,
+} = createEnumOptions(scopedTranslation, {
+  ALL: "enums.partnerRoleFilter.all",
+  CUSTOMER: "enums.partnerRoleFilter.customer",
+  VENDOR: "enums.partnerRoleFilter.vendor",
+});
+
+/** Partner list filter: active or archived contacts. */
+export const {
+  enum: PartnerStatusFilter,
+  options: PartnerStatusFilterOptions,
+  Value: PartnerStatusFilterValue,
+} = createEnumOptions(scopedTranslation, {
+  ACTIVE: "enums.partnerStatusFilter.active",
+  ARCHIVED: "enums.partnerStatusFilter.archived",
+  ALL: "enums.partnerStatusFilter.all",
+});
+
+export const PartnerRoleFilterDB = [
+  PartnerRoleFilter.ALL,
+  PartnerRoleFilter.CUSTOMER,
+  PartnerRoleFilter.VENDOR,
+] as const;
+export const PartnerStatusFilterDB = [
+  PartnerStatusFilter.ACTIVE,
+  PartnerStatusFilter.ARCHIVED,
+  PartnerStatusFilter.ALL,
+] as const;

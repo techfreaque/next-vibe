@@ -59,8 +59,7 @@ export const translations: typeof enTranslations = {
         back: "वापस",
         viewVendor: "वेंडर खोलें",
         createAnother: "एक और बनाएँ",
-        subtitle:
-          "सप्लायर एक बार जोड़ें। परचेज़ ऑर्डर और बिल उसे नाम से चुन लेते हैं।",
+        subtitle: "सप्लायर एक बार जोड़ें। परचेज़ ऑर्डर और बिल उसे नाम से चुन लेते हैं।",
         cancel: "रद्द करें",
         allVendors: "सभी वेंडर",
       },
@@ -111,6 +110,12 @@ export const translations: typeof enTranslations = {
         isActive: "सक्रिय",
         createdAt: "बनाया गया",
       },
+    },
+    partnerId: {
+      label: "संपर्क से",
+      description:
+        "किसी मौजूदा संपर्क को सप्लायर चुनें। नाम, पता और टैक्स ID उसी से लिए जाते हैं।",
+      nameRequired: "सप्लायर का नाम लिखें या कोई संपर्क चुनें।",
     },
     companyId: {
       label: "कंपनी",
@@ -214,8 +219,7 @@ export const translations: typeof enTranslations = {
         paymentTermsPrefix: "नेट",
         paymentTermsSuffix: "दिन",
         loading: "लोड हो रहा है…",
-        subtitle:
-          "जिनसे आप ख़रीदते हैं वे सप्लायर, उनकी शर्तों और संपर्क के साथ।",
+        subtitle: "जिनसे आप ख़रीदते हैं वे सप्लायर, उनकी शर्तों और संपर्क के साथ।",
         filterAll: "सभी",
         statusFilter: "वेंडर स्टेटस",
         search: "नाम, कोड, ईमेल या VAT खोजें",
@@ -532,8 +536,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "वेंडर निष्क्रिय करें",
       titleShort: "निष्क्रिय करें",
-      description:
-        "वेंडर को निष्क्रिय मार्क करें। मौजूदा परचेज़ ऑर्डर पर असर नहीं पड़ता।",
+      description: "वेंडर को निष्क्रिय मार्क करें। मौजूदा परचेज़ ऑर्डर पर असर नहीं पड़ता।",
       vendorId: {
         label: "वेंडर ID",
         description: "जिस वेंडर को निष्क्रिय करना है",
@@ -646,11 +649,9 @@ export const translations: typeof enTranslations = {
         browseWarehouses: "वेयरहाउस देखें",
         viewOrder: "परचेज़ ऑर्डर खोलें",
         backToList: "सूची पर वापस",
-        subtitle:
-          "सप्लायर चुनें और माल कहाँ जाएगा। लाइनें अगली स्क्रीन पर जोड़ें।",
+        subtitle: "सप्लायर चुनें और माल कहाँ जाएगा। लाइनें अगली स्क्रीन पर जोड़ें।",
         cancel: "रद्द करें",
-        nextStep:
-          "ड्राफ़्ट तैयार है। इसकी लाइनें जोड़ें, फिर इसे भेजा हुआ मार्क करें।",
+        nextStep: "ड्राफ़्ट तैयार है। इसकी लाइनें जोड़ें, फिर इसे भेजा हुआ मार्क करें।",
         sectionSupplier: "सप्लायर",
         sectionDelivery: "डिलीवरी",
       },
@@ -735,8 +736,7 @@ export const translations: typeof enTranslations = {
     get: {
       title: "परचेज़ ऑर्डर",
       titleShort: "ऑर्डर",
-      description:
-        "किसी कंपनी के परचेज़ ऑर्डर देखें, चाहें तो स्टेटस फ़िल्टर के साथ।",
+      description: "किसी कंपनी के परचेज़ ऑर्डर देखें, चाहें तो स्टेटस फ़िल्टर के साथ।",
       widget: {
         newOrder: "नया परचेज़ ऑर्डर",
         empty: "कोई परचेज़ ऑर्डर नहीं मिला।",
@@ -821,8 +821,7 @@ export const translations: typeof enTranslations = {
       titleShort: "ऑर्डर का ब्योरा",
       description: "सभी लाइन और रसीद हिस्ट्री के साथ परचेज़ ऑर्डर निकालें।",
       widget: {
-        precision:
-          "लाइन टोटल डिस्प्ले राउंडिंग से पहले की सप्लायर यूनिट कीमत पर बनते हैं।",
+        precision: "लाइन टोटल डिस्प्ले राउंडिंग से पहले की सप्लायर यूनिट कीमत पर बनते हैं।",
         back: "वापस",
         send: "भेजा हुआ चिह्नित करें",
         confirm: "कन्फ़र्म मार्क करें",
@@ -1196,8 +1195,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "माल प्राप्त करें",
       titleShort: "माल प्राप्त करें",
-      description:
-        "परचेज़ ऑर्डर के मुक़ाबले माल की प्राप्ति दर्ज करें। स्टॉक मूवमेंट बनते हैं।",
+      description: "परचेज़ ऑर्डर के मुक़ाबले माल की प्राप्ति दर्ज करें। स्टॉक मूवमेंट बनते हैं।",
       widget: {
         retry: "दोबारा कोशिश करें",
         loading: "ऑर्डर लोड हो रहा है…",
@@ -1275,6 +1273,7 @@ export const translations: typeof enTranslations = {
         receiptId: "रसीद ID",
         status: "परचेज़ ऑर्डर स्टेटस",
         receivedAt: "प्राप्त हुआ",
+        valuation: "लेजर एंट्री",
       },
     },
   },
@@ -1285,13 +1284,13 @@ export const translations: typeof enTranslations = {
       title: "बिल में बदलें",
       titleShort: "बिल में बदलें",
       description:
-        "पूरी तरह प्राप्त परचेज़ ऑर्डर से सप्लायर बिल बनाएँ। देनदारी पोस्ट करने के लिए बिल अप्रूव करें।",
+        "जो माल मिला है और अभी बिल नहीं हुआ, उसका सप्लायर बिल बनाता है। देय राशि बिल मंज़ूर होने पर दर्ज होती है।",
       widget: {
         back: "वापस",
         consequence:
-          "प्राप्त मात्रा के साथ बिना पोस्ट किया सप्लायर बिल बनता है। उसे बिल सेक्शन में रिव्यू करके अप्रूव करें।",
+          "मिली हुई और अब तक बिल न हुई मात्रा का एक बिना दर्ज सप्लायर बिल बनाता है। बिल्स में जांचकर मंज़ूर करें।",
         blocked:
-          "सिर्फ़ पूरी तरह प्राप्त और बिना बिल वाले ऑर्डर बदले जा सकते हैं।",
+          "सिर्फ़ वही ऑर्डर बदले जा सकते हैं जिनका माल मिला है और अभी बिल नहीं हुआ।",
         viewBill: "बिल देखें",
       },
       poId: {
@@ -1300,9 +1299,9 @@ export const translations: typeof enTranslations = {
       },
       errors: {
         validation: {
-          title: "करेंसी और ऑर्डर टोटल जाँचें",
+          title: "मुद्रा और ऑर्डर लाइनें जांचें",
           description:
-            "बिल की करेंसी सपोर्टेड होनी चाहिए और हर टोटल ऑर्डर लाइन से मेल खाना चाहिए।",
+            "बिल की मुद्रा समर्थित होनी चाहिए और हर ऑर्डर लाइन की रकम सही मेल में होनी चाहिए।",
         },
         unauthorized: {
           title: "साइन इन नहीं है",
@@ -1313,9 +1312,9 @@ export const translations: typeof enTranslations = {
           description: "इस परचेज़ ऑर्डर तक पहुँच नहीं है",
         },
         conflict: {
-          title: "ऑर्डर बिलिंग के लिए उपलब्ध नहीं",
+          title: "बिल करने को कुछ नहीं",
           description:
-            "सिर्फ़ पूरी तरह प्राप्त और बिना मौजूदा बिल वाला ऑर्डर बदला जा सकता है।",
+            "इस ऑर्डर की मिली हुई पूरी मात्रा का बिल बन चुका है, या अभी कुछ नहीं मिला।",
         },
         server: { title: "सर्वर एरर", description: "बिल नहीं बन सका" },
         unknown: {
@@ -1343,6 +1342,8 @@ export const translations: typeof enTranslations = {
         billId: "बिल ID",
         billNumber: "बिल नंबर",
         poId: "परचेज़ ऑर्डर ID",
+        lineCount: "बिल हुई लाइनें",
+        fullyBilled: "ऑर्डर का पूरा बिल बन गया",
       },
     },
   },
@@ -1515,8 +1516,7 @@ export const translations: typeof enTranslations = {
     get: {
       title: "परचेज़िंग ओवरव्यू",
       titleShort: "ओवरव्यू",
-      description:
-        "आपकी कंपनी के परचेज़ ऑर्डर और सप्लायर गतिविधि का लाइव स्नैपशॉट।",
+      description: "आपकी कंपनी के परचेज़ ऑर्डर और सप्लायर गतिविधि का लाइव स्नैपशॉट।",
       widget: {
         openValue: "खुले ऑर्डर की वैल्यू",
         settledBills: "इस महीने चुकाए बिल",
@@ -1624,8 +1624,7 @@ export const translations: typeof enTranslations = {
         },
         conflict: {
           title: "रद्द नहीं हो सकता",
-          description:
-            "सिर्फ़ ड्राफ़्ट या भेजे गए परचेज़ ऑर्डर रद्द हो सकते हैं",
+          description: "सिर्फ़ ड्राफ़्ट या भेजे गए परचेज़ ऑर्डर रद्द हो सकते हैं",
         },
         server: {
           title: "सर्वर एरर",

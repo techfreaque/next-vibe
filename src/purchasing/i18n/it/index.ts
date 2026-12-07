@@ -112,6 +112,12 @@ export const translations: typeof enTranslations = {
         createdAt: "Creato",
       },
     },
+    partnerId: {
+      label: "Da contatto",
+      description:
+        "Scelga un contatto esistente come fornitore. Nome, indirizzo e codici fiscali vengono ripresi.",
+      nameRequired: "Inserisca il nome del fornitore o scelga un contatto.",
+    },
     companyId: {
       label: "Società",
       description: "Azienda questo fornitore appartiene a",
@@ -1289,6 +1295,7 @@ export const translations: typeof enTranslations = {
         receiptId: "Ricezione di ID",
         status: "Stato dell'ordine di acquisto",
         receivedAt: "Ricevuto",
+        valuation: "Registrazione contabile",
       },
     },
   },
@@ -1299,13 +1306,13 @@ export const translations: typeof enTranslations = {
       title: "Convertire in Bill",
       titleShort: "Convertire in Bill",
       description:
-        "Crea una fattura fornitore da un ordine ricevuto per intero. Approva la fattura per contabilizzare il debito.",
+        "Crea una fattura fornitore per tutto ciò che è stato ricevuto e non ancora fatturato. Il debito si registra solo all'approvazione.",
       widget: {
         back: "Indietro",
         consequence:
-          "Crea una fattura passiva non registrata con le quantità ricevute. Controllala e approvala nelle fatture.",
+          "Crea una fattura fornitore non registrata per le quantità ricevute non ancora fatturate. Controllala e approvala tra le fatture.",
         blocked:
-          "Solo ordini ricevuti per intero e senza fattura possono essere convertiti.",
+          "Si possono convertire solo ordini con merce ricevuta non ancora fatturata.",
         viewBill: "Vedi il conto",
       },
       poId: {
@@ -1314,9 +1321,9 @@ export const translations: typeof enTranslations = {
       },
       errors: {
         validation: {
-          title: "Verifica valuta e totali",
+          title: "Controlla valuta e righe d'ordine",
           description:
-            "La valuta deve essere supportata e i totali devono coincidere con quelli delle righe.",
+            "La valuta della fattura deve essere supportata e ogni riga d'ordine deve avere importi coerenti.",
         },
         unauthorized: {
           title: "Non firmata",
@@ -1327,9 +1334,9 @@ export const translations: typeof enTranslations = {
           description: "Nessun accesso a questo ordine di acquisto",
         },
         conflict: {
-          title: "Ordine non fatturabile",
+          title: "Niente da fatturare",
           description:
-            "Puoi fatturare solo un ordine interamente ricevuto e senza fattura collegata.",
+            "Tutte le quantità ricevute di questo ordine sono già fatturate, oppure non è ancora arrivato nulla.",
         },
         server: {
           title: "Errore del server",
@@ -1360,6 +1367,8 @@ export const translations: typeof enTranslations = {
         billId: "Bill ID",
         billNumber: "Numero della fattura",
         poId: "Ordine ID",
+        lineCount: "Righe fatturate",
+        fullyBilled: "Ordine interamente fatturato",
       },
     },
   },

@@ -121,6 +121,11 @@ export const translations: typeof enTranslations = {
     description: "Perusahaan yang menerbitkan faktur ini",
     placeholder: "Masukkan ID perusahaan",
   },
+  partnerId: {
+    label: "Pelanggan",
+    description:
+      "Pilih pelanggan dari kontak Anda. Nama, email, dan jangka waktu pembayaran diambil darinya.",
+  },
   customerId: {
     label: "Pelanggan",
     description: "Cari pelanggan berdasarkan nama.",

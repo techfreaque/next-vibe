@@ -118,6 +118,11 @@ export const translations: typeof enTranslations = {
     description: "Firma wystawiająca tę fakturę",
     placeholder: "Wprowadź ID firmy",
   },
+  partnerId: {
+    label: "Klient",
+    description:
+      "Wybierz klienta z kontaktów. Nazwa, e-mail i termin płatności zostaną przejęte.",
+  },
   customerId: {
     label: "Klient",
     description: "Wyszukaj klienta według nazwy.",

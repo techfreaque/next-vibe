@@ -1,0 +1,97 @@
+/**
+ * Category definition for the Contacts module.
+ * One address book per company: customers and vendors (Odoo res.partner).
+ */
+
+import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+
+import { USER_ME_ALIAS } from "@/user/private/me/constants";
+
+import { CONTACTS_PARTNER_LIST_ALIAS } from "./partner/list/constants";
+
+export const category: CategoryDefinition = {
+  key: "contacts",
+  job: "get-paid",
+  space: "contacts",
+  label: {
+    "en-US": "Contacts",
+    "en-GLOBAL": "Contacts",
+    "de-DE": "Kontakte",
+    "pl-PL": "Kontakty",
+    "fr-FR": "Contacts",
+    "it-IT": "Contatti",
+    "es-ES": "Contactos",
+    "sk-SK": "Kontakty",
+    "hi-IN": "संपर्क",
+    "pt-BR": "Contatos",
+    "id-ID": "Kontak",
+  },
+  description: {
+    "en-US": "Customers and vendors with addresses, tax IDs and bank details.",
+    "en-GLOBAL":
+      "Customers and vendors with addresses, tax IDs and bank details.",
+    "de-DE":
+      "Kunden und Lieferanten mit Adressen, Steuernummern und Bankverbindung.",
+    "pl-PL": "Klienci i dostawcy z adresami, numerami NIP i kontami bankowymi.",
+    "fr-FR":
+      "Clients et fournisseurs avec adresses, numéros de TVA et coordonnées bancaires.",
+    "it-IT":
+      "Clienti e fornitori con indirizzi, partite IVA e coordinate bancarie.",
+    "es-ES":
+      "Clientes y proveedores con direcciones, NIF/IVA y datos bancarios.",
+    "sk-SK":
+      "Odberatelia a dodávatelia s adresami, IČ DPH a bankovým spojením.",
+    "hi-IN": "ग्राहक और वेंडर, पते, टैक्स ID और बैंक डिटेल के साथ।",
+    "pt-BR":
+      "Clientes e fornecedores com endereços, CNPJ/IVA e dados bancários.",
+    "id-ID": "Pelanggan dan pemasok dengan alamat, NPWP dan rekening bank.",
+  },
+  group: "business",
+  icon: "handshake",
+  order: 34,
+  createActions: ["contacts_partner_create_POST"],
+  landing: {
+    destinations: [CONTACTS_PARTNER_LIST_ALIAS],
+    actions: ["contacts_partner_create_POST"],
+    destinationDescriptions: {
+      [CONTACTS_PARTNER_LIST_ALIAS]: {
+        "en-US": "Everyone you sell to or buy from.",
+        "en-GLOBAL": "Everyone you sell to or buy from.",
+        "de-DE": "Alle, an die Sie verkaufen oder bei denen Sie einkaufen.",
+        "pl-PL": "Wszyscy, którym sprzedajesz i od których kupujesz.",
+        "fr-FR": "Tous ceux à qui vous vendez ou chez qui vous achetez.",
+        "it-IT": "Tutti quelli a cui vende o da cui compra.",
+        "es-ES": "Todos a quienes vende o a quienes compra.",
+        "sk-SK": "Všetci, ktorým predávate alebo od ktorých nakupujete.",
+        "hi-IN": "हर वह पार्टी जिसे आप बेचते हैं या जिससे खरीदते हैं।",
+        "pt-BR": "Todos para quem você vende ou de quem compra.",
+        "id-ID": "Semua pihak yang Anda jual atau beli.",
+      },
+    },
+  },
+  defaultEntry: {
+    [UserPermissionRole.ADMIN]: CONTACTS_PARTNER_LIST_ALIAS,
+    [UserPermissionRole.CUSTOMER]: USER_ME_ALIAS,
+    [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
+  },
+  subcategories: {
+    "Contacts: Partners": {
+      icon: "handshake",
+      order: 0,
+      label: {
+        "en-US": "Address book",
+        "en-GLOBAL": "Address book",
+        "de-DE": "Adressbuch",
+        "pl-PL": "Książka adresowa",
+        "fr-FR": "Carnet d'adresses",
+        "it-IT": "Rubrica",
+        "es-ES": "Libreta de direcciones",
+        "sk-SK": "Adresár",
+        "hi-IN": "एड्रेस बुक",
+        "pt-BR": "Agenda de contatos",
+        "id-ID": "Buku alamat",
+      },
+    },
+  },
+};

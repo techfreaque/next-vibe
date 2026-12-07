@@ -162,6 +162,10 @@ export function EstimateCreateWidget({
           />
 
           <EntityPickerFieldWidget
+            fieldName="partnerId"
+            field={withValue(field.children.partnerId, undefined, null)}
+          />
+          <EntityPickerFieldWidget
             fieldName="customerId"
             field={withValue(field.children.customerId, undefined, null)}
           />

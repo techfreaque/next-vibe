@@ -103,6 +103,10 @@ export const translations: typeof enTranslations = {
       "Filtrez par état ou affichez les factures en retard avec un solde à régler.",
     placeholder: "Tous les statuts",
   },
+  partnerId: {
+    label: "Contact",
+    description: "Afficher uniquement les documents de ce client.",
+  },
   customerId: {
     label: "ID client",
     description: "Filtrer par client",

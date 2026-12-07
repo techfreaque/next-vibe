@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  category: "Contacts",
+  tags: {
+    contacts: "contacts",
+    partner: "partenaire",
+    customer: "client",
+    vendor: "fournisseur",
+  },
   enums: {
     partnerKind: {
       company: "Société",
@@ -12,5 +19,388 @@ export const translations: typeof enTranslations = {
       delivery: "Adresse de livraison",
       other: "Autre adresse",
     },
+    partnerRoleFilter: {
+      all: "Clients et fournisseurs",
+      customer: "Clients",
+      vendor: "Fournisseurs",
+    },
+    partnerStatusFilter: {
+      active: "Actifs",
+      archived: "Archivés",
+      all: "Tous",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "Société",
+      description: "La société dont le carnet d'adresses contient ce contact.",
+    },
+    partnerId: {
+      label: "Contact",
+      description: "Le contact à ouvrir.",
+    },
+    parentId: {
+      label: "Rattaché à",
+      description:
+        "À renseigner pour un interlocuteur ou une adresse supplémentaire d'une société.",
+    },
+    kind: {
+      label: "Type",
+      description: "Une société ou une personne.",
+    },
+    addressType: {
+      label: "Type d'adresse",
+      description:
+        "Pour les interlocuteurs et adresses d'une société : qui ils sont, ou où partent factures et marchandises.",
+    },
+    name: {
+      label: "Nom",
+      description:
+        "Raison sociale de la société ou nom complet de la personne.",
+      placeholder: "Comptoir du Nord SARL",
+    },
+    code: {
+      label: "Référence",
+      description:
+        "Votre numéro de client ou de fournisseur. Unique au sein de la société.",
+      placeholder: "C-1001",
+    },
+    jobTitle: {
+      label: "Fonction",
+      description: "Poste de la personne, par exemple responsable des achats.",
+      placeholder: "Responsable des achats",
+    },
+    email: {
+      label: "E-mail",
+      description: "Adresse à laquelle partent factures et devis.",
+      placeholder: "facturation@example.com",
+    },
+    phone: {
+      label: "Téléphone",
+      description: "Numéro de téléphone principal.",
+      placeholder: "+33 1 23 45 67 89",
+    },
+    website: {
+      label: "Site web",
+      description: "Site internet de la société.",
+      placeholder: "https://example.com",
+    },
+    vatNumber: {
+      label: "N° de TVA intracommunautaire",
+      description:
+        "Avec le préfixe du pays. Obligatoire pour les factures en autoliquidation.",
+      placeholder: "FR40123456824",
+    },
+    taxId: {
+      label: "Numéro fiscal",
+      description: "Numéro fiscal national, s'il diffère du numéro de TVA.",
+      placeholder: "1234567890123",
+    },
+    registrationNumber: {
+      label: "SIREN / RCS",
+      description: "Numéro d'immatriculation au registre du commerce.",
+      placeholder: "RCS Paris 123 456 789",
+    },
+    addressLine1: {
+      label: "Adresse",
+      description: "Numéro et nom de la voie.",
+      placeholder: "12 rue de la Paix",
+    },
+    addressLine2: {
+      label: "Complément d'adresse",
+      description: "Bâtiment, étage ou c/o.",
+      placeholder: "3e étage",
+    },
+    city: {
+      label: "Ville",
+      description: "Ville ou commune.",
+      placeholder: "Paris",
+    },
+    region: {
+      label: "Région",
+      description: "Région, département ou province.",
+      placeholder: "Île-de-France",
+    },
+    postalCode: {
+      label: "Code postal",
+      description: "Code postal.",
+      placeholder: "75002",
+    },
+    country: {
+      label: "Pays",
+      description: "Code pays ISO à deux lettres.",
+      placeholder: "FR",
+    },
+    language: {
+      label: "Langue des documents",
+      description: "Langue des devis et factures envoyés à ce contact.",
+      placeholder: "fr",
+    },
+    isCustomer: {
+      label: "Client",
+      description: "Vous vendez à ce contact.",
+    },
+    isVendor: {
+      label: "Fournisseur",
+      description: "Vous achetez auprès de ce contact.",
+    },
+    defaultCurrency: {
+      label: "Devise",
+      description: "Devise par défaut des documents de ce contact.",
+      placeholder: "EUR",
+    },
+    customerPaymentTermsDays: {
+      label: "Délai de paiement client (jours)",
+      description:
+        "Nombre de jours avant l'échéance d'une facture. Sert à calculer l'échéance si vous la laissez vide.",
+      placeholder: "14",
+    },
+    vendorPaymentTermsDays: {
+      label: "Délai de paiement fournisseur (jours)",
+      description:
+        "Nombre de jours dont vous disposez pour régler ses factures.",
+      placeholder: "30",
+    },
+    iban: {
+      label: "IBAN",
+      description:
+        "Compte bancaire pour les paiements et remboursements. Vérifié à l'enregistrement.",
+      placeholder: "FR76 3000 6000 0112 3456 7890 189",
+    },
+    bic: {
+      label: "BIC",
+      description: "Code d'identification de la banque.",
+      placeholder: "AGRIFRPPXXX",
+    },
+    tags: {
+      label: "Étiquettes",
+      description:
+        "Libellés libres pour regrouper vos contacts, par exemple grossiste.",
+      placeholder: "grossiste",
+    },
+    notes: {
+      label: "Notes internes",
+      description: "Visibles uniquement par votre équipe.",
+      placeholder: "Livraison uniquement le matin.",
+    },
+    isActive: {
+      label: "Actif",
+      description:
+        "Un contact archivé garde son historique mais n'est plus proposé dans les listes de sélection.",
+    },
+    restore: {
+      label: "Restaurer",
+      description: "Réactiver un contact archivé au lieu de l'archiver.",
+    },
+    search: {
+      label: "Recherche",
+      description: "Nom, référence, e-mail ou numéro de TVA.",
+      placeholder: "Rechercher un contact",
+    },
+    role: {
+      label: "Clients ou fournisseurs",
+      description: "Afficher les clients, les fournisseurs ou les deux.",
+    },
+    status: {
+      label: "Statut",
+      description: "Contacts actifs, archivés ou tous.",
+    },
+    topLevelOnly: {
+      label: "Sociétés et personnes uniquement",
+      description:
+        "Masquer les adresses et interlocuteurs rattachés à une société.",
+    },
+    page: {
+      label: "Page",
+      description: "Numéro de page.",
+    },
+    pageSize: {
+      label: "Par page",
+      description: "Nombre de contacts par page.",
+    },
+  },
+  response: {
+    id: "ID du contact",
+    displayName: "Contact",
+    parentName: "Société",
+    partner: "Contact",
+    children: "Interlocuteurs et adresses",
+    total: "Contacts",
+    quoteCount: "Devis",
+    invoiceCount: "Factures",
+    billCount: "Factures fournisseurs",
+    vendorId: "Fiche fournisseur",
+    createdAt: "Créé le",
+    updatedAt: "Modifié le",
+    canEdit: "Modifiable",
+    selectedCompanyId: "Société",
+    currentPage: "Page",
+    pageSizeApplied: "Par page",
+    pageCount: "Pages",
+  },
+  errors: {
+    validation: {
+      title: "Vérifiez les coordonnées",
+      description: "Certains champs sont vides ou mal renseignés.",
+    },
+    network: {
+      title: "Connexion perdue",
+      description: "La requête n'a pas atteint le serveur. Réessayez.",
+    },
+    unauthorized: {
+      title: "Connexion requise",
+      description: "Connectez-vous pour gérer vos contacts.",
+    },
+    forbidden: {
+      title: "Accès refusé à cette société",
+      description:
+        "Vous n'êtes pas membre de cette société ou votre rôle est en lecture seule.",
+    },
+    notFound: {
+      title: "Contact introuvable",
+      description: "Il n'existe pas ou appartient à une autre société.",
+    },
+    server: {
+      title: "Échec de l'enregistrement des contacts",
+      description: "Erreur du serveur. Réessayez dans un instant.",
+    },
+    unknown: {
+      title: "Une erreur est survenue",
+      description: "La requête a échoué pour une raison inconnue.",
+    },
+    unsavedChanges: {
+      title: "Modifications non enregistrées",
+      description: "Enregistrez ou annulez d'abord vos modifications.",
+    },
+    conflict: {
+      title: "Référence déjà utilisée",
+      description:
+        "Un autre contact de cette société porte déjà cette référence.",
+    },
+    invalidVat:
+      "Le numéro de TVA {{value}} ne respecte pas le format de son pays.",
+    invalidIban:
+      "L'IBAN {{value}} est invalide (clé de contrôle erronée). Vérifiez la saisie.",
+    invalidEmail: "{{value}} n'est pas une adresse e-mail valide.",
+    invalidParent:
+      "Le contact de rattachement doit être une société du même carnet d'adresses.",
+    duplicateCode:
+      "La référence {{code}} est déjà attribuée à un autre contact de cette société.",
+    partnerCompany:
+      "Ce contact n'appartient pas à la même société que le document.",
+    partnerNotCustomer: "Ce contact n'est pas enregistré comme client.",
+  },
+  create: {
+    title: "Nouveau contact",
+    titleShort: "Nouveau contact",
+    description:
+      "Ajoutez un client, un fournisseur, un interlocuteur ou une adresse au carnet d'adresses de votre société.",
+    success: {
+      title: "Contact enregistré",
+      description:
+        "Vous pouvez désormais le sélectionner dans vos devis, factures et commandes.",
+    },
+  },
+  list: {
+    title: "Contacts",
+    titleShort: "Contacts",
+    description:
+      "Tous les clients et fournisseurs de votre société dans un seul carnet d'adresses. Recherche par nom, référence, e-mail ou numéro de TVA.",
+    success: {
+      title: "Contacts chargés",
+      description: "Le carnet d'adresses est à jour.",
+    },
+  },
+  get: {
+    title: "Contact",
+    titleShort: "Contact",
+    description: "Un contact avec ses interlocuteurs, adresses et documents.",
+    success: {
+      title: "Contact chargé",
+      description: "Voici les informations enregistrées.",
+    },
+  },
+  update: {
+    title: "Modifier le contact",
+    titleShort: "Modifier",
+    description:
+      "Nom, adresses, identifiants fiscaux, coordonnées bancaires et conditions de paiement.",
+    success: {
+      title: "Contact mis à jour",
+      description:
+        "Les nouveaux documents reprennent ces informations. Les documents déjà émis restent inchangés.",
+    },
+  },
+  archive: {
+    title: "Archiver le contact",
+    titleShort: "Archiver",
+    description:
+      "Retire le contact des listes de sélection. Ses devis et factures restent intacts.",
+    success: {
+      title: "Contact archivé",
+      description:
+        "Il n'apparaît plus dans les listes de sélection. Vous pouvez le restaurer à tout moment.",
+    },
+    restored: {
+      title: "Contact restauré",
+      description: "Il apparaît de nouveau dans les listes de sélection.",
+    },
+  },
+  widget: {
+    back: "Retour",
+    cancel: "Annuler",
+    save: "Enregistrer",
+    newContact: "Nouveau contact",
+    addPerson: "Ajouter un interlocuteur ou une adresse",
+    edit: "Modifier",
+    archive: "Archiver",
+    restore: "Restaurer",
+    openContact: "Ouvrir le contact",
+    allContacts: "Tous les contacts",
+    loading: "Chargement des contacts",
+    loadingOne: "Chargement du contact",
+    loadFailed: "Impossible de charger le contact",
+    retry: "Réessayer",
+    empty: "Aucun contact pour l'instant",
+    emptyHint:
+      "Ajoutez votre premier client ou fournisseur. Vos devis et factures le reprendront d'ici.",
+    noMatch: "Aucun contact ne correspond à ces filtres",
+    clearFilters: "Effacer les filtres",
+    select: "Ouvrir",
+    sectionIdentity: "Identité",
+    sectionContact: "Coordonnées",
+    sectionAddress: "Adresse",
+    sectionTax: "Fiscalité et immatriculation",
+    sectionTerms: "Conditions et banque",
+    sectionNotes: "Notes",
+    customerBadge: "Client",
+    vendorBadge: "Fournisseur",
+    archivedBadge: "Archivé",
+    activeBadge: "Actif",
+    colName: "Nom",
+    colReach: "E-mail et téléphone",
+    colPlace: "Ville",
+    colRole: "Rôle",
+    address: "Adresse",
+    terms: "Conditions de paiement",
+    netDays: "{{days}} jours net",
+    dueOnReceipt: "Payable à réception",
+    noChildren: "Aucun interlocuteur ni adresse supplémentaire.",
+    childrenTitle: "Interlocuteurs et adresses",
+    documentsTitle: "Documents",
+    quotes: "Devis",
+    invoices: "Factures",
+    bills: "Factures fournisseurs",
+    archiveTitle: "Archiver {{name}} ?",
+    archiveMessage:
+      "Il disparaît des listes de sélection. Les devis et factures existants le conservent.",
+    archiveFailed: "Impossible d'archiver le contact",
+    alreadyArchived: "Ce contact est déjà archivé",
+    restoreHint: "Restaurez-le pour le reprendre dans vos prochains documents.",
+    count: "{{shown}} sur {{total}}",
+    pageOf: "Page {{page}} sur {{pages}}",
+    previous: "Précédent",
+    next: "Suivant",
+    vatLabel: "TVA",
   },
 };

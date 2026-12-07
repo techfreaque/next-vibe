@@ -102,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Filtruj według statusu faktury lub pokaż przeterminowane faktury z kwotą do zapłaty.",
     placeholder: "Wszystkie statusy",
   },
+  partnerId: {
+    label: "Kontakt",
+    description: "Pokaż tylko dokumenty tego klienta.",
+  },
   customerId: {
     label: "ID klienta",
     description: "Filtruj według klienta",

@@ -96,6 +96,10 @@ export const translations: typeof enTranslations = {
     description: "Filtrovať podľa stavu",
     placeholder: "Všetky stavy",
   },
+  partnerId: {
+    label: "Kontakt",
+    description: "Zobraziť iba doklady tohto odberateľa.",
+  },
   customerId: {
     label: "ID zákazníka",
     description: "Filtrovať podľa zákazníka",

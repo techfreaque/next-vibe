@@ -102,6 +102,11 @@ export const translations = {
     description: "The company issuing this estimate",
     placeholder: "Enter company ID",
   },
+  partnerId: {
+    label: "Customer",
+    description:
+      "Pick the customer from your contacts. Name and email come from it.",
+  },
   customerId: {
     label: "Customer ID",
     description: "Optional: UUID of the customer",

@@ -105,6 +105,10 @@ export const translations: typeof enTranslations = {
     description: "Empresa que emite o orçamento",
     placeholder: "Informe o ID da empresa",
   },
+  partnerId: {
+    label: "Cliente",
+    description: "Escolha o cliente nos seus contatos. Nome e e-mail vêm dele.",
+  },
   customerId: {
     label: "ID do cliente",
     description: "UUID do cliente (opcional)",

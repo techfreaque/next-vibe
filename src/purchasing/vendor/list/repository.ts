@@ -24,6 +24,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { purchasingVendors } from "../../db";
 import { scopedTranslation } from "../../i18n";
+import { backfillVendorPartners } from "../partner-sync";
 import type { VendorListGetRequestOutput } from "./definition";
 
 export class VendorListRepository {
@@ -62,6 +63,8 @@ export class VendorListRepository {
         if (!authResult.success) {
           return authResult;
         }
+        // One-off, idempotent: link older vendors to the contact master.
+        await backfillVendorPartners([data.companyId], logger);
 
         const vendors = await db
           .select({
@@ -96,6 +99,7 @@ export class VendorListRepository {
       if (companyIds.length === 0) {
         return success({ vendors: [] });
       }
+      await backfillVendorPartners(companyIds, logger);
 
       const vendors = await db
         .select({

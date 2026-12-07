@@ -58,6 +58,17 @@ const { POST } = createEndpoint({
         columns: 12,
         schema: z.string().uuid(),
       }),
+      partnerId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        listEndpoint: async () =>
+          (await import("@/contacts/partner/list/definition")).default.GET,
+        labelField: "name",
+        label: "vendorCreate.partnerId.label" as const,
+        description: "vendorCreate.partnerId.description" as const,
+        columns: 12,
+        schema: z.uuid().optional(),
+      }),
       name: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
@@ -65,7 +76,7 @@ const { POST } = createEndpoint({
         description: "vendorCreate.name.description" as const,
         placeholder: "vendorCreate.name.placeholder" as const,
         columns: 8,
-        schema: z.string().min(1).max(255),
+        schema: z.string().trim().min(1).max(255).optional(),
       }),
       code: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -231,6 +242,11 @@ const { POST } = createEndpoint({
         label: "vendorCreate.post.response.isActive" as const,
         schema: z.boolean(),
       }),
+      partnerIdResponse: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "vendorCreate.partnerId.label" as const,
+        schema: z.uuid().nullable(),
+      }),
       createdAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "vendorCreate.post.response.createdAt" as const,
@@ -313,6 +329,7 @@ const { POST } = createEndpoint({
         codeResponse: "ACM-001",
         emailResponse: "orders@acme.com",
         isActive: true,
+        partnerIdResponse: "00000000-0000-0000-0000-000000000010",
         createdAt: new Date("2024-01-15T00:00:00.000Z"),
       },
     },

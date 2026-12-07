@@ -23,6 +23,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 
 import { purchasingVendors } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
+import { upsertPartnerForVendor } from "../../partner-sync";
 import type {
   VendorUpdateRequestOutput,
   VendorUpdateResponseOutput,
@@ -69,45 +70,52 @@ export class VendorUpdateRepository {
         });
       }
 
-      const [updated] = await db
-        .update(purchasingVendors)
-        .set({
-          ...(data.name !== undefined ? { name: data.name } : {}),
-          ...(data.code !== undefined ? { code: data.code } : {}),
-          ...(data.email !== undefined ? { email: data.email } : {}),
-          ...(data.phone !== undefined ? { phone: data.phone } : {}),
-          ...(data.website !== undefined ? { website: data.website } : {}),
-          ...(data.vatNumber !== undefined
-            ? { vatNumber: data.vatNumber }
-            : {}),
-          ...(data.taxId !== undefined ? { taxId: data.taxId } : {}),
-          ...(data.addressLine1 !== undefined
-            ? { addressLine1: data.addressLine1 }
-            : {}),
-          ...(data.addressLine2 !== undefined
-            ? { addressLine2: data.addressLine2 }
-            : {}),
-          ...(data.city !== undefined ? { city: data.city } : {}),
-          ...(data.region !== undefined ? { region: data.region } : {}),
-          ...(data.postalCode !== undefined
-            ? { postalCode: data.postalCode }
-            : {}),
-          ...(data.country !== undefined ? { country: data.country } : {}),
-          ...(data.defaultCurrency !== undefined
-            ? { defaultCurrency: data.defaultCurrency }
-            : {}),
-          ...(data.defaultPaymentTermsDays !== undefined
-            ? { defaultPaymentTermsDays: data.defaultPaymentTermsDays }
-            : {}),
-          ...(data.notes !== undefined ? { notes: data.notes } : {}),
-          ...(data.reverseChargeServices !== undefined
-            ? { reverseChargeServices: data.reverseChargeServices }
-            : {}),
-          ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(purchasingVendors.id, vendorId))
-        .returning();
+      const updated = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(purchasingVendors)
+          .set({
+            ...(data.name !== undefined ? { name: data.name } : {}),
+            ...(data.code !== undefined ? { code: data.code } : {}),
+            ...(data.email !== undefined ? { email: data.email } : {}),
+            ...(data.phone !== undefined ? { phone: data.phone } : {}),
+            ...(data.website !== undefined ? { website: data.website } : {}),
+            ...(data.vatNumber !== undefined
+              ? { vatNumber: data.vatNumber }
+              : {}),
+            ...(data.taxId !== undefined ? { taxId: data.taxId } : {}),
+            ...(data.addressLine1 !== undefined
+              ? { addressLine1: data.addressLine1 }
+              : {}),
+            ...(data.addressLine2 !== undefined
+              ? { addressLine2: data.addressLine2 }
+              : {}),
+            ...(data.city !== undefined ? { city: data.city } : {}),
+            ...(data.region !== undefined ? { region: data.region } : {}),
+            ...(data.postalCode !== undefined
+              ? { postalCode: data.postalCode }
+              : {}),
+            ...(data.country !== undefined ? { country: data.country } : {}),
+            ...(data.defaultCurrency !== undefined
+              ? { defaultCurrency: data.defaultCurrency }
+              : {}),
+            ...(data.defaultPaymentTermsDays !== undefined
+              ? { defaultPaymentTermsDays: data.defaultPaymentTermsDays }
+              : {}),
+            ...(data.notes !== undefined ? { notes: data.notes } : {}),
+            ...(data.reverseChargeServices !== undefined
+              ? { reverseChargeServices: data.reverseChargeServices }
+              : {}),
+            ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+            updatedAt: new Date(),
+          })
+          .where(eq(purchasingVendors.id, vendorId))
+          .returning();
+        if (row) {
+          // The contact master behind the vendor shows the same details.
+          await upsertPartnerForVendor(tx, row);
+        }
+        return row;
+      });
 
       if (!updated) {
         return fail({

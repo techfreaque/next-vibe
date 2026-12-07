@@ -19,6 +19,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  dueDateFromTerms,
+  resolveDocumentCustomer,
+} from "@/contacts/document-partner";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import {
@@ -63,12 +67,28 @@ export class InvoiceCreateRepository {
             errorType: ErrorResponseTypes.FORBIDDEN,
           });
         }
+        const partner = data.partnerId
+          ? await resolveDocumentCustomer(tx, data.partnerId, data.companyId)
+          : null;
+        if (data.partnerId && !partner) {
+          return fail({
+            message: t("post.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
         const companyCurrency = z
           .enum(CurrenciesArr)
-          .safeParse(company?.currency);
+          .safeParse(partner?.defaultCurrency ?? company?.currency);
         const currency =
           data.currency ??
           (companyCurrency.success ? companyCurrency.data : "EUR");
+        // No due date given: the customer's payment terms decide it.
+        const dueDate = data.dueDate
+          ? new Date(data.dueDate)
+          : dueDateFromTerms(
+              new Date(),
+              partner?.customerPaymentTermsDays ?? null,
+            );
         const lineSettlement = supportsLineCentSettlement(currency)
           ? LINE_SETTLEMENT_V1
           : undefined;
@@ -118,15 +138,21 @@ export class InvoiceCreateRepository {
             currency,
             status: InvoiceStatus.DRAFT,
             amount,
-            dueDate: data.dueDate ? new Date(data.dueDate) : null,
+            partnerId: partner?.id ?? null,
+            dueDate,
             notes: data.notes ?? null,
             metadata:
               data.customerId ||
+              partner ||
               lineSettlement ||
               data.vatTreatment ||
               data.supplyDate
                 ? {
                     customerId: data.customerId,
+                    // Read by the list and issue checks as a fallback.
+                    partnerId: partner?.id,
+                    customerName: partner?.name,
+                    customerEmail: partner?.email ?? undefined,
                     lineSettlement,
                     // Read at issue by the country compliance checks.
                     vatTreatment: data.vatTreatment,
@@ -168,6 +194,7 @@ export class InvoiceCreateRepository {
             id: invoice.id,
             companyId: invoice.companyId ?? null,
             customerId,
+            partnerId: invoice.partnerId,
             invoiceSequenceNumber: invoice.invoiceSequenceNumber ?? null,
             currency: invoice.currency,
             status: invoice.status,

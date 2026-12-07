@@ -116,6 +116,12 @@ export const translations: typeof enTranslations = {
         createdAt: "Data de criação",
       },
     },
+    partnerId: {
+      label: "A partir de contato",
+      description:
+        "Escolha um contato existente como fornecedor. Nome, endereço e números fiscais são copiados.",
+      nameRequired: "Informe o nome do fornecedor ou escolha um contato.",
+    },
     companyId: {
       label: "Empresa",
       description: "Empresa à qual o fornecedor está vinculado",
@@ -1304,6 +1310,7 @@ export const translations: typeof enTranslations = {
         receiptId: "ID do recebimento",
         status: "Status do pedido de compra",
         receivedAt: "Data do recebimento",
+        valuation: "Lançamento contábil",
       },
     },
   },
@@ -1314,13 +1321,13 @@ export const translations: typeof enTranslations = {
       title: "Converter em conta a pagar",
       titleShort: "Converter em conta a pagar",
       description:
-        "Gere uma conta a pagar para um pedido de compra recebido por completo. Aprove a conta para efetuar o lançamento contábil.",
+        "Cria uma fatura de fornecedor para tudo o que foi recebido e ainda não faturado. A dívida só é lançada na aprovação.",
       widget: {
         back: "Voltar",
         consequence:
-          "Cria uma conta a pagar com as quantidades recebidas, ainda sem lançamento contábil. Revise e aprove em Contas a pagar.",
+          "Cria uma fatura de fornecedor não lançada para as quantidades recebidas ainda não faturadas. Revise e aprove em faturas.",
         blocked:
-          "Só é possível converter pedidos recebidos por completo e sem conta a pagar.",
+          "Só pedidos com mercadoria recebida ainda não faturada podem ser convertidos.",
         viewBill: "Ver conta a pagar",
       },
       poId: {
@@ -1329,9 +1336,9 @@ export const translations: typeof enTranslations = {
       },
       errors: {
         validation: {
-          title: "Confira a moeda e os totais do pedido",
+          title: "Confira a moeda e as linhas do pedido",
           description:
-            "A moeda da conta a pagar deve ser aceita e cada total deve corresponder aos itens do pedido.",
+            "A moeda da fatura deve ser suportada e cada linha do pedido precisa de valores consistentes.",
         },
         unauthorized: {
           title: "Login necessário",
@@ -1342,9 +1349,9 @@ export const translations: typeof enTranslations = {
           description: "Você não tem acesso a este pedido de compra",
         },
         conflict: {
-          title: "Pedido indisponível para gerar conta a pagar",
+          title: "Nada a faturar",
           description:
-            "Só é possível converter um pedido recebido por completo que ainda não tenha uma conta a pagar.",
+            "Todas as quantidades recebidas deste pedido já foram faturadas, ou nada foi recebido ainda.",
         },
         server: {
           title: "Erro no servidor",
@@ -1375,6 +1382,8 @@ export const translations: typeof enTranslations = {
         billId: "ID da conta a pagar",
         billNumber: "Número da conta a pagar",
         poId: "ID do pedido de compra",
+        lineCount: "Linhas faturadas",
+        fullyBilled: "Pedido totalmente faturado",
       },
     },
   },

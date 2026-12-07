@@ -121,6 +121,11 @@ export const translations: typeof enTranslations = {
     description: "Firma, ktorá faktúru vystavuje",
     placeholder: "Zadajte ID firmy",
   },
+  partnerId: {
+    label: "Odberateľ",
+    description:
+      "Vyberte odberateľa z kontaktov. Názov, e-mail a splatnosť sa prevezmú.",
+  },
   customerId: {
     label: "Zákazník",
     description: "Vyhľadajte zákazníka podľa mena.",

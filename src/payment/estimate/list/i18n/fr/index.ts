@@ -90,6 +90,10 @@ export const translations: typeof enTranslations = {
     description: "Filtrer par statut",
     placeholder: "Tous les statuts",
   },
+  partnerId: {
+    label: "Contact",
+    description: "Afficher uniquement les documents de ce client.",
+  },
   customerId: {
     label: "ID du client",
     description: "Filtrer par client",

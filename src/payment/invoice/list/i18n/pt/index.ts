@@ -103,6 +103,10 @@ export const translations: typeof enTranslations = {
       "Filtre pelo status da fatura ou veja as faturas vencidas com saldo em aberto.",
     placeholder: "Todos os status",
   },
+  partnerId: {
+    label: "Contato",
+    description: "Mostrar apenas os documentos deste cliente.",
+  },
   customerId: {
     label: "ID do cliente",
     description: "Filtre por cliente.",

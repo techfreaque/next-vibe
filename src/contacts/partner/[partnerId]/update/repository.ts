@@ -1,0 +1,103 @@
+/**
+ * Partner Update Repository
+ */
+
+import "server-only";
+
+import { eq } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { CompanyMemberRole } from "@/companies/enum";
+import { syncVendorFromPartner } from "@/purchasing/vendor/partner-sync";
+
+import { contactPartners } from "../../../db";
+import { scopedTranslation } from "../../../i18n";
+import {
+  isDuplicateCodeError,
+  partnerConflict,
+  requirePartnerAccess,
+  validateParent,
+  validatePartnerIdentifiers,
+} from "../../shared";
+import { partnerPatch, partnerSummary } from "../../write";
+import type {
+  PartnerUpdateRequestOutput,
+  PartnerUpdateResponseOutput,
+} from "./definition";
+
+export class PartnerUpdateRepository {
+  static async updatePartner(
+    userId: string,
+    partnerId: string,
+    data: PartnerUpdateRequestOutput,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<PartnerUpdateResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    try {
+      const access = await requirePartnerAccess(
+        userId,
+        partnerId,
+        CompanyMemberRole.MEMBER,
+        logger,
+        locale,
+        db,
+      );
+      if (!access.success) {
+        return access;
+      }
+      const { partner } = access.data;
+      const identifiers = validatePartnerIdentifiers(data, locale);
+      if (!identifiers.success) {
+        return identifiers;
+      }
+      const parent = await validateParent(
+        db,
+        data.parentId,
+        partner.companyId,
+        partner.id,
+        locale,
+      );
+      if (!parent.success) {
+        return parent;
+      }
+
+      return await db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(contactPartners)
+          .set(partnerPatch(data))
+          .where(eq(contactPartners.id, partner.id))
+          .returning();
+        if (!row) {
+          return fail({
+            message: t("errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        // Linked vendor rows (purchasing) show the same master data.
+        await syncVendorFromPartner(tx, row);
+        logger.info("Contact partner updated", { partnerId: row.id });
+        return success({ partner: partnerSummary(row) });
+      });
+    } catch (error) {
+      const parsed = parseError(error);
+      if (isDuplicateCodeError(parsed)) {
+        return partnerConflict(data.code ?? null, locale);
+      }
+      logger.error("Failed to update contact partner", parsed);
+      return fail({
+        message: t("errors.server.title"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+}

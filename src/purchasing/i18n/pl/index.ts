@@ -114,6 +114,12 @@ export const translations: typeof enTranslations = {
         createdAt: "Utworzono",
       },
     },
+    partnerId: {
+      label: "Z kontaktu",
+      description:
+        "Wybierz istniejący kontakt jako dostawcę. Nazwa, adres i numery podatkowe zostaną przejęte.",
+      nameRequired: "Podaj nazwę dostawcy albo wybierz kontakt.",
+    },
     companyId: {
       label: "Firma",
       description: "Firma, do której należy dostawca",
@@ -1259,6 +1265,7 @@ export const translations: typeof enTranslations = {
         receiptId: "ID odbioru",
         status: "Status zamówienia",
         receivedAt: "Odebrano",
+        valuation: "Księgowanie",
       },
     },
   },
@@ -1268,21 +1275,21 @@ export const translations: typeof enTranslations = {
       title: "Konwertuj do faktury",
       titleShort: "Konwertuj na rachunek",
       description:
-        "Utwórz fakturę zakupu z w pełni przyjętego zamówienia. Zatwierdzenie faktury zaksięguje zobowiązanie.",
+        "Tworzy fakturę zakupu na wszystko, co przyjęto i jeszcze nie zafakturowano. Zobowiązanie księguje się dopiero po zatwierdzeniu.",
       widget: {
         back: "Wróć",
         consequence:
-          "Tworzy niezaksięgowaną fakturę zakupu z przyjętymi ilościami. Sprawdź i zatwierdź ją w fakturach zakupu.",
+          "Tworzy niezaksięgowaną fakturę zakupu na przyjęte, jeszcze niezafakturowane ilości. Sprawdź i zatwierdź ją w fakturach zakupu.",
         blocked:
-          "Przekształcić można tylko w pełni przyjęte zamówienia bez faktury.",
+          "Przekształcić można tylko zamówienia z przyjętym towarem, który nie jest jeszcze zafakturowany.",
         viewBill: "Pokaż fakturę",
       },
       poId: { label: "ID zamówienia", description: "Zamówienie do konwersji" },
       errors: {
         validation: {
-          title: "Sprawdź walutę i kwoty zamówienia",
+          title: "Sprawdź walutę i pozycje zamówienia",
           description:
-            "Waluta musi być obsługiwana, a kwoty muszą zgadzać się z pozycjami zamówienia.",
+            "Waluta faktury musi być obsługiwana, a każda pozycja zamówienia musi mieć spójne kwoty.",
         },
         unauthorized: {
           title: "Nie zalogowano",
@@ -1293,9 +1300,9 @@ export const translations: typeof enTranslations = {
           description: "Brak dostępu do tego zamówienia",
         },
         conflict: {
-          title: "Nie można utworzyć faktury",
+          title: "Nie ma czego fakturować",
           description:
-            "Zamówienie musi być w całości przyjęte i nie może mieć przypisanej faktury.",
+            "Wszystkie przyjęte ilości z tego zamówienia są już zafakturowane albo nic jeszcze nie przyjęto.",
         },
         server: {
           title: "Błąd serwera",
@@ -1326,6 +1333,8 @@ export const translations: typeof enTranslations = {
         billId: "ID faktury",
         billNumber: "Numer faktury",
         poId: "ID zamówienia",
+        lineCount: "Zafakturowane pozycje",
+        fullyBilled: "Zamówienie w pełni zafakturowane",
       },
     },
   },

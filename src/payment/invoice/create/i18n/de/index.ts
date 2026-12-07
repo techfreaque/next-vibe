@@ -121,6 +121,11 @@ export const translations: typeof enTranslations = {
     description: "Die Firma, die diese Rechnung ausstellt",
     placeholder: "Firmen-ID eingeben",
   },
+  partnerId: {
+    label: "Kunde",
+    description:
+      "Wählen Sie den Kunden aus Ihren Kontakten. Name, E-Mail und Zahlungsziel werden übernommen.",
+  },
   customerId: {
     label: "Kunde",
     description: "Suchen Sie den Kunden anhand seines Namens.",

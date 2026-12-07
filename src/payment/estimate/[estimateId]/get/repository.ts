@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -19,6 +19,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import {
   canManageCompanyDocuments,
   getDocumentCompanies,
@@ -80,6 +81,19 @@ export class EstimateGetRepository {
         .where(eq(paymentEstimateLines.estimateId, estimate.id))
         .orderBy(paymentEstimateLines.sortOrder);
 
+      const [partner] = estimate.partnerId
+        ? await db
+            .select({ name: contactPartners.name })
+            .from(contactPartners)
+            .where(
+              and(
+                eq(contactPartners.id, estimate.partnerId),
+                eq(contactPartners.companyId, estimate.companyId),
+              ),
+            )
+            .limit(1)
+        : [];
+
       return success({
         id: estimate.id,
         companyName: company.name,
@@ -89,7 +103,8 @@ export class EstimateGetRepository {
         status: estimate.status,
         customerId: estimate.customerId ?? null,
         customerEmail: estimate.customerEmail ?? null,
-        customerName: estimate.customerName ?? null,
+        partnerId: estimate.partnerId,
+        customerName: partner?.name ?? estimate.customerName ?? null,
         currency: estimate.currency,
         lineSettlement: getLineSettlementPolicy(
           estimate.currency,

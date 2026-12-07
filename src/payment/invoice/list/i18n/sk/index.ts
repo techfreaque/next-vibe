@@ -102,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Filtrujte podľa stavu alebo zobrazte faktúry po splatnosti so zostatkom na úhradu.",
     placeholder: "Všetky stavy",
   },
+  partnerId: {
+    label: "Kontakt",
+    description: "Zobraziť iba doklady tohto odberateľa.",
+  },
   customerId: {
     label: "ID zákazníka",
     description: "Filtrovať podľa zákazníka",

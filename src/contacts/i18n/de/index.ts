@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  category: "Kontakte",
+  tags: {
+    contacts: "kontakte",
+    partner: "geschäftspartner",
+    customer: "kunde",
+    vendor: "lieferant",
+  },
   enums: {
     partnerKind: {
       company: "Unternehmen",
@@ -12,5 +19,392 @@ export const translations: typeof enTranslations = {
       delivery: "Lieferadresse",
       other: "Weitere Adresse",
     },
+    partnerRoleFilter: {
+      all: "Kunden und Lieferanten",
+      customer: "Kunden",
+      vendor: "Lieferanten",
+    },
+    partnerStatusFilter: {
+      active: "Aktiv",
+      archived: "Archiviert",
+      all: "Alle",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "Unternehmen",
+      description:
+        "Das Unternehmen, in dessen Adressbuch dieser Kontakt steht.",
+    },
+    partnerId: {
+      label: "Kontakt",
+      description: "Der Kontakt, der geöffnet wird.",
+    },
+    parentId: {
+      label: "Gehört zu",
+      description:
+        "Für Ansprechpartner oder weitere Adressen eines Unternehmenskontakts.",
+    },
+    kind: {
+      label: "Art",
+      description: "Unternehmen oder Einzelperson.",
+    },
+    addressType: {
+      label: "Adressart",
+      description:
+        "Bei Personen und Adressen eines Unternehmens: Ansprechpartner, Rechnungs- oder Lieferadresse.",
+    },
+    name: {
+      label: "Name",
+      description:
+        "Firmenname laut Handelsregister oder vollständiger Name der Person.",
+      placeholder: "Nordwind Handels GmbH",
+    },
+    code: {
+      label: "Kunden-/Lieferantennummer",
+      description:
+        "Ihre interne Kunden- oder Lieferantennummer. Pro Unternehmen nur einmal vergeben.",
+      placeholder: "K-1001",
+    },
+    jobTitle: {
+      label: "Position",
+      description: "Funktion der Person, z. B. Leitung Einkauf.",
+      placeholder: "Leitung Einkauf",
+    },
+    email: {
+      label: "E-Mail",
+      description: "An diese Adresse gehen Rechnungen und Angebote.",
+      placeholder: "buchhaltung@example.com",
+    },
+    phone: {
+      label: "Telefon",
+      description: "Hauptnummer.",
+      placeholder: "+49 30 1234567",
+    },
+    website: {
+      label: "Website",
+      description: "Website des Unternehmens.",
+      placeholder: "https://example.com",
+    },
+    vatNumber: {
+      label: "USt-IdNr.",
+      description:
+        "Umsatzsteuer-Identifikationsnummer mit Länderkürzel. Pflicht für Rechnungen im Reverse-Charge-Verfahren.",
+      placeholder: "DE123456789",
+    },
+    taxId: {
+      label: "Steuernummer",
+      description: "Nationale Steuernummer, falls abweichend von der USt-IdNr.",
+      placeholder: "30/123/45678",
+    },
+    registrationNumber: {
+      label: "Handelsregisternummer",
+      description: "Nummer im Handels- oder Unternehmensregister.",
+      placeholder: "HRB 12345",
+    },
+    addressLine1: {
+      label: "Straße",
+      description: "Straße und Hausnummer.",
+      placeholder: "Hauptstraße 12",
+    },
+    addressLine2: {
+      label: "Adresszusatz",
+      description: "Gebäude, Stockwerk oder c/o.",
+      placeholder: "3. OG",
+    },
+    city: {
+      label: "Ort",
+      description: "Stadt oder Gemeinde.",
+      placeholder: "Berlin",
+    },
+    region: {
+      label: "Bundesland/Region",
+      description: "Bundesland, Kanton oder Provinz.",
+      placeholder: "Berlin",
+    },
+    postalCode: {
+      label: "PLZ",
+      description: "Postleitzahl.",
+      placeholder: "10115",
+    },
+    country: {
+      label: "Land",
+      description: "Zweistelliger ISO-Ländercode.",
+      placeholder: "DE",
+    },
+    language: {
+      label: "Belegsprache",
+      description:
+        "In dieser Sprache gehen Angebote und Rechnungen an den Kontakt.",
+      placeholder: "de",
+    },
+    isCustomer: {
+      label: "Kunde",
+      description: "Sie verkaufen an diesen Kontakt.",
+    },
+    isVendor: {
+      label: "Lieferant",
+      description: "Sie kaufen bei diesem Kontakt ein.",
+    },
+    defaultCurrency: {
+      label: "Währung",
+      description: "Standardwährung für Belege mit diesem Kontakt.",
+      placeholder: "EUR",
+    },
+    customerPaymentTermsDays: {
+      label: "Zahlungsziel Kunde (Tage)",
+      description:
+        "Tage bis zur Fälligkeit einer Rechnung an diesen Kunden. Bestimmt das Fälligkeitsdatum, wenn Sie es leer lassen.",
+      placeholder: "14",
+    },
+    vendorPaymentTermsDays: {
+      label: "Zahlungsziel Lieferant (Tage)",
+      description:
+        "So viele Tage haben Sie Zeit, Rechnungen dieses Lieferanten zu bezahlen.",
+      placeholder: "30",
+    },
+    iban: {
+      label: "IBAN",
+      description:
+        "Bankkonto für Zahlungen und Erstattungen. Wird beim Speichern geprüft.",
+      placeholder: "DE89 3704 0044 0532 0130 00",
+    },
+    bic: {
+      label: "BIC",
+      description: "Internationale Bankleitzahl.",
+      placeholder: "COBADEFFXXX",
+    },
+    tags: {
+      label: "Schlagwörter",
+      description: "Freie Schlagwörter zum Gruppieren, z. B. großhandel.",
+      placeholder: "großhandel",
+    },
+    notes: {
+      label: "Interne Notizen",
+      description: "Nur für Ihr Team sichtbar.",
+      placeholder: "Anlieferung nur vormittags.",
+    },
+    isActive: {
+      label: "Aktiv",
+      description:
+        "Archivierte Kontakte behalten ihre Historie, stehen aber nicht mehr zur Auswahl.",
+    },
+    restore: {
+      label: "Wiederherstellen",
+      description:
+        "Holt einen archivierten Kontakt zurück, statt ihn zu archivieren.",
+    },
+    search: {
+      label: "Suche",
+      description: "Name, Kunden-/Lieferantennummer, E-Mail oder USt-IdNr.",
+      placeholder: "Kontakte durchsuchen",
+    },
+    role: {
+      label: "Kunden oder Lieferanten",
+      description: "Kunden, Lieferanten oder beide anzeigen.",
+    },
+    status: {
+      label: "Status",
+      description: "Aktive, archivierte oder alle Kontakte.",
+    },
+    topLevelOnly: {
+      label: "Nur Unternehmen und Personen",
+      description:
+        "Blendet Adressen und Ansprechpartner aus, die unter einem Unternehmen hinterlegt sind.",
+    },
+    page: {
+      label: "Seite",
+      description: "Seitennummer.",
+    },
+    pageSize: {
+      label: "Pro Seite",
+      description: "Kontakte pro Seite.",
+    },
+  },
+  response: {
+    id: "Kontakt-ID",
+    displayName: "Kontakt",
+    parentName: "Unternehmen",
+    partner: "Kontakt",
+    children: "Ansprechpartner und Adressen",
+    total: "Kontakte",
+    quoteCount: "Angebote",
+    invoiceCount: "Rechnungen",
+    billCount: "Eingangsrechnungen",
+    vendorId: "Lieferantendatensatz",
+    createdAt: "Angelegt",
+    updatedAt: "Geändert",
+    canEdit: "Bearbeitbar",
+    selectedCompanyId: "Unternehmen",
+    currentPage: "Seite",
+    pageSizeApplied: "Pro Seite",
+    pageCount: "Seiten",
+  },
+  errors: {
+    validation: {
+      title: "Bitte Kontaktdaten prüfen",
+      description: "Einige Felder fehlen oder haben ein falsches Format.",
+    },
+    network: {
+      title: "Verbindung unterbrochen",
+      description:
+        "Die Anfrage hat den Server nicht erreicht. Bitte erneut versuchen.",
+    },
+    unauthorized: {
+      title: "Anmeldung erforderlich",
+      description: "Melden Sie sich an, um Kontakte zu bearbeiten.",
+    },
+    forbidden: {
+      title: "Kein Zugriff auf dieses Unternehmen",
+      description:
+        "Sie sind kein Mitglied dieses Unternehmens oder haben nur Leserechte.",
+    },
+    notFound: {
+      title: "Kontakt nicht gefunden",
+      description:
+        "Der Kontakt existiert nicht oder gehört zu einem anderen Unternehmen.",
+    },
+    server: {
+      title: "Kontakte konnten nicht gespeichert werden",
+      description: "Serverfehler. Bitte versuchen Sie es gleich noch einmal.",
+    },
+    unknown: {
+      title: "Etwas ist schiefgelaufen",
+      description: "Die Anfrage ist aus unbekanntem Grund fehlgeschlagen.",
+    },
+    unsavedChanges: {
+      title: "Ungespeicherte Änderungen",
+      description: "Speichern oder verwerfen Sie zuerst Ihre Änderungen.",
+    },
+    conflict: {
+      title: "Nummer bereits vergeben",
+      description:
+        "Ein anderer Kontakt in diesem Unternehmen hat bereits diese Nummer.",
+    },
+    invalidVat: "Die USt-IdNr. {{value}} passt nicht zum Format ihres Landes.",
+    invalidIban:
+      "Die Prüfziffer der IBAN {{value}} stimmt nicht. Bitte auf Tippfehler prüfen.",
+    invalidEmail: "{{value}} ist keine gültige E-Mail-Adresse.",
+    invalidParent:
+      "Übergeordnet kann nur ein Unternehmenskontakt desselben Unternehmens sein.",
+    duplicateCode:
+      "Die Nummer {{code}} ist in diesem Unternehmen schon an einen anderen Kontakt vergeben.",
+    partnerCompany:
+      "Dieser Kontakt gehört zu einem anderen Unternehmen als der Beleg.",
+    partnerNotCustomer: "Dieser Kontakt ist nicht als Kunde markiert.",
+  },
+  create: {
+    title: "Neuer Kontakt",
+    titleShort: "Neuer Kontakt",
+    description:
+      "Kunden, Lieferanten, Ansprechpartner oder Adressen im Adressbuch Ihres Unternehmens anlegen.",
+    success: {
+      title: "Kontakt gespeichert",
+      description:
+        "Er steht ab sofort in Angeboten, Rechnungen und Aufträgen zur Auswahl.",
+    },
+  },
+  list: {
+    title: "Kontakte",
+    titleShort: "Kontakte",
+    description:
+      "Alle Kunden und Lieferanten Ihres Unternehmens in einem Adressbuch. Suche nach Name, Nummer, E-Mail oder USt-IdNr.",
+    success: {
+      title: "Kontakte geladen",
+      description: "Das Adressbuch ist aktuell.",
+    },
+  },
+  get: {
+    title: "Kontakt",
+    titleShort: "Kontakt",
+    description: "Ein Kontakt mit Ansprechpartnern, Adressen und Belegen.",
+    success: {
+      title: "Kontakt geladen",
+      description: "Angezeigt werden die gespeicherten Daten.",
+    },
+  },
+  update: {
+    title: "Kontakt bearbeiten",
+    titleShort: "Kontakt bearbeiten",
+    description:
+      "Name, Adressen, Steuernummern, Bankverbindung und Konditionen ändern.",
+    success: {
+      title: "Kontakt aktualisiert",
+      description:
+        "Neue Belege verwenden die neuen Daten. Bereits ausgestellte bleiben unverändert.",
+    },
+  },
+  archive: {
+    title: "Kontakt archivieren",
+    titleShort: "Archivieren",
+    description:
+      "Nimmt einen Kontakt aus der Auswahl. Angebote, Rechnungen und Eingangsrechnungen bleiben unverändert.",
+    success: {
+      title: "Kontakt archiviert",
+      description:
+        "Er steht nicht mehr zur Auswahl. Sie können ihn jederzeit wiederherstellen.",
+    },
+    restored: {
+      title: "Kontakt wiederhergestellt",
+      description: "Er steht wieder zur Auswahl.",
+    },
+  },
+  widget: {
+    back: "Zurück",
+    cancel: "Abbrechen",
+    save: "Kontakt speichern",
+    newContact: "Neuer Kontakt",
+    addPerson: "Ansprechpartner oder Adresse hinzufügen",
+    edit: "Bearbeiten",
+    archive: "Archivieren",
+    restore: "Wiederherstellen",
+    openContact: "Kontakt öffnen",
+    allContacts: "Alle Kontakte",
+    loading: "Kontakte werden geladen",
+    loadingOne: "Kontakt wird geladen",
+    loadFailed: "Kontakt konnte nicht geladen werden",
+    retry: "Erneut versuchen",
+    empty: "Noch keine Kontakte",
+    emptyHint:
+      "Legen Sie Ihren ersten Kunden oder Lieferanten an. Angebote und Rechnungen greifen auf diese Kontakte zu.",
+    noMatch: "Kein Kontakt passt zu diesen Filtern",
+    clearFilters: "Filter zurücksetzen",
+    select: "Öffnen",
+    sectionIdentity: "Stammdaten",
+    sectionContact: "Kommunikation",
+    sectionAddress: "Adresse",
+    sectionTax: "Steuer und Register",
+    sectionTerms: "Konditionen und Bank",
+    sectionNotes: "Notizen",
+    customerBadge: "Kunde",
+    vendorBadge: "Lieferant",
+    archivedBadge: "Archiviert",
+    activeBadge: "Aktiv",
+    colName: "Name",
+    colReach: "E-Mail und Telefon",
+    colPlace: "Ort",
+    colRole: "Rolle",
+    address: "Adresse",
+    terms: "Zahlungsbedingungen",
+    netDays: "{{days}} Tage netto",
+    dueOnReceipt: "Sofort fällig",
+    noChildren: "Noch keine Ansprechpartner oder weiteren Adressen.",
+    childrenTitle: "Ansprechpartner und Adressen",
+    documentsTitle: "Belege",
+    quotes: "Angebote",
+    invoices: "Rechnungen",
+    bills: "Eingangsrechnungen",
+    archiveTitle: "{{name}} archivieren?",
+    archiveMessage:
+      "Der Kontakt verschwindet aus der Auswahl. Bestehende Angebote, Rechnungen und Eingangsrechnungen behalten ihn.",
+    archiveFailed: "Kontakt konnte nicht archiviert werden",
+    alreadyArchived: "Dieser Kontakt ist bereits archiviert",
+    restoreHint:
+      "Stellen Sie ihn wieder her, um ihn in neuen Belegen zu verwenden.",
+    count: "{{shown}} von {{total}}",
+    pageOf: "Seite {{page}} von {{pages}}",
+    previous: "Zurück",
+    next: "Weiter",
+    vatLabel: "USt-IdNr.",
   },
 };

@@ -33,6 +33,7 @@ import {
   ledgerEntryStatuses,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
@@ -128,6 +129,20 @@ export class InvoiceGetRepository {
               .limit(1)
           : [];
 
+      const [partner] =
+        invoice.partnerId && invoice.companyId
+          ? await db
+              .select({ name: contactPartners.name })
+              .from(contactPartners)
+              .where(
+                and(
+                  eq(contactPartners.id, invoice.partnerId),
+                  eq(contactPartners.companyId, invoice.companyId),
+                ),
+              )
+              .limit(1)
+          : [];
+
       const {
         payments,
         credits,
@@ -188,7 +203,9 @@ export class InvoiceGetRepository {
         remainingCredit,
         companyId: invoice.companyId ?? null,
         customerId,
+        partnerId: invoice.partnerId,
         customerName:
+          partner?.name ??
           customer?.name ??
           customer?.legalName ??
           (savedCustomer.success ? savedCustomer.data.customerName : null),

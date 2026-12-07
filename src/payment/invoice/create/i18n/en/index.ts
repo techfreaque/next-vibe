@@ -117,6 +117,11 @@ export const translations = {
     description: "The company issuing this invoice",
     placeholder: "Enter company ID",
   },
+  partnerId: {
+    label: "Customer",
+    description:
+      "Pick the customer from your contacts. Name, email and payment terms come from it.",
+  },
   customerId: {
     label: "Customer",
     description: "Find a customer by name.",

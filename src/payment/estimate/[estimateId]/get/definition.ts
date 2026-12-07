@@ -102,6 +102,11 @@ const { GET } = createEndpoint({
         label: "post.response.success" as const,
         schema: z.string().nullable(),
       }),
+      partnerId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable().optional(),
+      }),
       customerName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.success" as const,

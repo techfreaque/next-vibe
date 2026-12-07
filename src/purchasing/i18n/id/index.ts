@@ -115,6 +115,12 @@ export const translations: typeof enTranslations = {
         createdAt: "Dibuat",
       },
     },
+    partnerId: {
+      label: "Dari kontak",
+      description:
+        "Pilih kontak yang sudah ada sebagai pemasok. Nama, alamat, dan nomor pajak disalin darinya.",
+      nameRequired: "Isi nama pemasok atau pilih kontak.",
+    },
     companyId: {
       label: "Perusahaan",
       description: "Perusahaan yang mencatat pemasok ini",
@@ -1299,6 +1305,7 @@ export const translations: typeof enTranslations = {
         receiptId: "ID penerimaan barang",
         status: "Status pesanan pembelian",
         receivedAt: "Waktu penerimaan",
+        valuation: "Jurnal buku besar",
       },
     },
   },
@@ -1309,13 +1316,13 @@ export const translations: typeof enTranslations = {
       title: "Buat tagihan dari pesanan",
       titleShort: "Buat tagihan dari pesanan",
       description:
-        "Buat tagihan pemasok setelah semua barang dalam pesanan diterima. Setujui tagihan untuk membukukannya sebagai utang usaha.",
+        "Membuat tagihan pemasok untuk semua barang yang sudah diterima dan belum ditagih. Utang baru dijurnal saat tagihan disetujui.",
       widget: {
         back: "Kembali",
         consequence:
-          "Tagihan pemasok dibuat sesuai jumlah barang yang diterima dan belum dibukukan. Buka daftar tagihan untuk meninjau dan menyetujuinya.",
+          "Membuat tagihan pemasok yang belum dijurnal untuk jumlah yang diterima dan belum ditagih. Periksa dan setujui di menu tagihan.",
         blocked:
-          "Tagihan hanya bisa dibuat untuk pesanan yang barangnya sudah diterima semua dan belum memiliki tagihan.",
+          "Hanya pesanan dengan barang diterima yang belum ditagih yang bisa dikonversi.",
         viewBill: "Lihat tagihan",
       },
       poId: {
@@ -1324,9 +1331,9 @@ export const translations: typeof enTranslations = {
       },
       errors: {
         validation: {
-          title: "Periksa mata uang dan total pesanan",
+          title: "Periksa mata uang dan baris pesanan",
           description:
-            "Gunakan mata uang yang didukung dan pastikan setiap total sesuai dengan item pesanan.",
+            "Mata uang tagihan harus didukung dan setiap baris pesanan harus punya jumlah yang konsisten.",
         },
         unauthorized: {
           title: "Belum masuk",
@@ -1337,9 +1344,9 @@ export const translations: typeof enTranslations = {
           description: "Anda tidak memiliki akses ke pesanan pembelian ini",
         },
         conflict: {
-          title: "Pesanan ini belum bisa ditagih",
+          title: "Tidak ada yang ditagih",
           description:
-            "Tagihan hanya bisa dibuat jika semua barang sudah diterima dan belum ada tagihan untuk pesanan tersebut.",
+            "Semua jumlah yang diterima di pesanan ini sudah ditagih, atau belum ada barang yang diterima.",
         },
         server: {
           title: "Kesalahan server",
@@ -1370,6 +1377,8 @@ export const translations: typeof enTranslations = {
         billId: "ID tagihan",
         billNumber: "Nomor tagihan",
         poId: "ID pesanan pembelian",
+        lineCount: "Baris yang ditagih",
+        fullyBilled: "Pesanan sudah ditagih penuh",
       },
     },
   },

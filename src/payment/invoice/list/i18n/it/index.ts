@@ -102,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Filtra per stato o mostra le fatture scadute con saldo da pagare.",
     placeholder: "Tutti gli stati",
   },
+  partnerId: {
+    label: "Contatto",
+    description: "Mostra solo i documenti di questo cliente.",
+  },
   customerId: {
     label: "Cliente ID",
     description: "Filtra dal cliente",

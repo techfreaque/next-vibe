@@ -103,6 +103,10 @@ export const translations: typeof enTranslations = {
       "Saring berdasarkan status faktur, atau tampilkan faktur lewat jatuh tempo yang belum lunas.",
     placeholder: "Semua status",
   },
+  partnerId: {
+    label: "Kontak",
+    description: "Tampilkan hanya dokumen pelanggan ini.",
+  },
   customerId: {
     label: "ID pelanggan",
     description: "Saring berdasarkan pelanggan",

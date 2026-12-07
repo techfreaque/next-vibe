@@ -19,6 +19,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import { resolveDocumentCustomer } from "@/contacts/document-partner";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import {
   LINE_SETTLEMENT_V1,
@@ -67,8 +68,22 @@ export class EstimateCreateRepository {
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
         }
+        const partner = data.partnerId
+          ? await resolveDocumentCustomer(tx, data.partnerId, data.companyId)
+          : null;
+        if (data.partnerId && !partner) {
+          return fail({
+            message: t("post.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
         const currency = CurrenciesArr.find(
-          (code) => code === (data.currency ?? company.currency ?? "EUR"),
+          (code) =>
+            code ===
+            (data.currency ??
+              partner?.defaultCurrency ??
+              company.currency ??
+              "EUR"),
         );
         if (!currency) {
           return fail({
@@ -117,9 +132,10 @@ export class EstimateCreateRepository {
             status: EstimateStatus.DRAFT,
             currency,
             metadata: settlement ? { lineSettlement: settlement } : null,
+            partnerId: partner?.id ?? null,
             customerId: data.customerId,
-            customerEmail: data.customerEmail,
-            customerName: data.customerName,
+            customerEmail: data.customerEmail ?? partner?.email ?? undefined,
+            customerName: data.customerName ?? partner?.name,
             validUntil: data.validUntil ? new Date(data.validUntil) : null,
             title: data.title,
             notes: data.notes,
@@ -155,6 +171,7 @@ export class EstimateCreateRepository {
             id: estimate.id,
             companyId: estimate.companyId,
             estimateNumber: estimate.estimateNumber,
+            partnerId: estimate.partnerId,
             status: estimate.status,
             currency: estimate.currency,
             subtotal: estimate.subtotal,

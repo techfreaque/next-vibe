@@ -104,6 +104,11 @@ export const translations: typeof enTranslations = {
     description: "Perusahaan yang menerbitkan penawaran harga ini",
     placeholder: "Masukkan ID perusahaan",
   },
+  partnerId: {
+    label: "Pelanggan",
+    description:
+      "Pilih pelanggan dari kontak Anda. Nama dan email diambil darinya.",
+  },
   customerId: {
     label: "ID pelanggan",
     description: "UUID pelanggan (opsional)",

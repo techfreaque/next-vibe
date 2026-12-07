@@ -72,6 +72,18 @@ const { POST } = createEndpoint({
         labelField: "name",
       }),
 
+      partnerId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "partnerId.label" as const,
+        description: "partnerId.description" as const,
+        columns: 12,
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/contacts/partner/list/definition")).default.GET,
+        labelField: "name",
+      }),
+
       customerId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
@@ -220,6 +232,11 @@ const { POST } = createEndpoint({
             type: WidgetType.TEXT,
             label: "post.response.invoice.customerId" as const,
             schema: z.uuid().nullable(),
+          }),
+          partnerId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "partnerId.label" as const,
+            schema: z.uuid().nullable().optional(),
           }),
           invoiceSequenceNumber: responseField(scopedTranslation, {
             type: WidgetType.TEXT,

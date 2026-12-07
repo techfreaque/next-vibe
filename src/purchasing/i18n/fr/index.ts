@@ -115,6 +115,12 @@ export const translations: typeof enTranslations = {
         createdAt: "Créé le",
       },
     },
+    partnerId: {
+      label: "Depuis un contact",
+      description:
+        "Choisissez un contact existant comme fournisseur. Nom, adresse et numéros fiscaux sont repris.",
+      nameRequired: "Saisissez un nom de fournisseur ou choisissez un contact.",
+    },
     companyId: {
       label: "Entreprise",
       description: "Entreprise à laquelle appartient ce fournisseur",
@@ -1305,6 +1311,7 @@ export const translations: typeof enTranslations = {
         receiptId: "ID de la réception",
         status: "Statut du bon de commande",
         receivedAt: "Reçu le",
+        valuation: "Écriture comptable",
       },
     },
   },
@@ -1315,13 +1322,13 @@ export const translations: typeof enTranslations = {
       title: "Convertir en facture",
       titleShort: "Convertir en facture",
       description:
-        "Créez une facture fournisseur à partir d’une commande entièrement réceptionnée. La validation de la facture comptabilise la dette.",
+        "Crée une facture fournisseur pour tout ce qui a été reçu et pas encore facturé. La dette n'est comptabilisée qu'à la validation.",
       widget: {
         back: "Retour",
         consequence:
-          "Crée une facture fournisseur non comptabilisée avec les quantités reçues. Vérifiez-la et approuvez-la dans les factures.",
+          "Crée une facture fournisseur non comptabilisée pour les quantités reçues non facturées. Vérifiez-la et validez-la dans les factures.",
         blocked:
-          "Seules les commandes entièrement reçues sans facture peuvent être converties.",
+          "Seules les commandes avec des réceptions non encore facturées peuvent être converties.",
         viewBill: "Voir la facture",
       },
       poId: {
@@ -1330,9 +1337,9 @@ export const translations: typeof enTranslations = {
       },
       errors: {
         validation: {
-          title: "Vérifiez la devise et les totaux",
+          title: "Vérifiez la devise et les lignes de commande",
           description:
-            "La devise doit être prise en charge et les totaux doivent correspondre aux lignes de commande.",
+            "La devise de la facture doit être prise en charge et chaque ligne de commande doit avoir des montants cohérents.",
         },
         unauthorized: {
           title: "Non connecté",
@@ -1343,9 +1350,9 @@ export const translations: typeof enTranslations = {
           description: "Aucun accès à ce bon de commande",
         },
         conflict: {
-          title: "Facturation impossible",
+          title: "Rien à facturer",
           description:
-            "La commande doit être entièrement réceptionnée et sans facture associée.",
+            "Toutes les quantités reçues de cette commande sont déjà facturées, ou rien n'a encore été reçu.",
         },
         server: {
           title: "Erreur serveur",
@@ -1376,6 +1383,8 @@ export const translations: typeof enTranslations = {
         billId: "ID de la facture",
         billNumber: "Numéro de facture",
         poId: "ID du bon de commande",
+        lineCount: "Lignes facturées",
+        fullyBilled: "Commande entièrement facturée",
       },
     },
   },

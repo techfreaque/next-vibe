@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  category: "Kontrahenci",
+  tags: {
+    contacts: "kontakty",
+    partner: "kontrahent",
+    customer: "klient",
+    vendor: "dostawca",
+  },
   enums: {
     partnerKind: {
       company: "Firma",
@@ -12,5 +19,379 @@ export const translations: typeof enTranslations = {
       delivery: "Adres dostawy",
       other: "Inny adres",
     },
+    partnerRoleFilter: {
+      all: "Klienci i dostawcy",
+      customer: "Klienci",
+      vendor: "Dostawcy",
+    },
+    partnerStatusFilter: {
+      active: "Aktywni",
+      archived: "W archiwum",
+      all: "Wszyscy",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "Firma",
+      description: "Firma, w której bazie kontrahentów jest ten wpis.",
+    },
+    partnerId: {
+      label: "Kontrahent",
+      description: "Kontrahent do otwarcia.",
+    },
+    parentId: {
+      label: "Należy do",
+      description:
+        "Uzupełnij dla osoby kontaktowej lub dodatkowego adresu firmy.",
+    },
+    kind: {
+      label: "Rodzaj",
+      description: "Firma albo osoba fizyczna.",
+    },
+    addressType: {
+      label: "Rodzaj adresu",
+      description:
+        "Dla osób i adresów przypisanych do firmy: kim jest dana osoba albo dokąd trafiają faktury i towar.",
+    },
+    name: {
+      label: "Nazwa",
+      description: "Pełna nazwa firmy albo imię i nazwisko osoby.",
+      placeholder: "Północny Handel sp. z o.o.",
+    },
+    code: {
+      label: "Symbol",
+      description:
+        "Twój numer klienta lub dostawcy. Nie może się powtarzać w obrębie firmy.",
+      placeholder: "K-1001",
+    },
+    jobTitle: {
+      label: "Stanowisko",
+      description: "Stanowisko osoby, np. kierownik zakupów.",
+      placeholder: "Kierownik zakupów",
+    },
+    email: {
+      label: "E-mail",
+      description: "Na ten adres wysyłamy faktury i oferty.",
+      placeholder: "faktury@example.com",
+    },
+    phone: {
+      label: "Telefon",
+      description: "Główny numer telefonu.",
+      placeholder: "+48 22 123 45 67",
+    },
+    website: {
+      label: "Strona WWW",
+      description: "Strona internetowa firmy.",
+      placeholder: "https://example.com",
+    },
+    vatNumber: {
+      label: "NIP UE",
+      description:
+        "Numer VAT UE z prefiksem kraju. Wymagany na fakturach z odwrotnym obciążeniem.",
+      placeholder: "PL5261234567",
+    },
+    taxId: {
+      label: "NIP",
+      description: "Krajowy numer podatkowy, jeśli różni się od NIP UE.",
+      placeholder: "5261234567",
+    },
+    registrationNumber: {
+      label: "Numer KRS",
+      description: "Numer w KRS lub innym rejestrze przedsiębiorców.",
+      placeholder: "0000123456",
+    },
+    addressLine1: {
+      label: "Ulica",
+      description: "Ulica i numer budynku.",
+      placeholder: "ul. Marszałkowska 12",
+    },
+    addressLine2: {
+      label: "Adres, cd.",
+      description: "Budynek, piętro lub c/o.",
+      placeholder: "III piętro",
+    },
+    city: {
+      label: "Miejscowość",
+      description: "Miasto lub wieś.",
+      placeholder: "Warszawa",
+    },
+    region: {
+      label: "Województwo",
+      description: "Województwo, region lub prowincja.",
+      placeholder: "mazowieckie",
+    },
+    postalCode: {
+      label: "Kod pocztowy",
+      description: "Kod pocztowy.",
+      placeholder: "00-001",
+    },
+    country: {
+      label: "Kraj",
+      description: "Dwuliterowy kod kraju ISO.",
+      placeholder: "PL",
+    },
+    language: {
+      label: "Język dokumentów",
+      description: "W tym języku kontrahent dostaje oferty i faktury.",
+      placeholder: "pl",
+    },
+    isCustomer: {
+      label: "Klient",
+      description: "Sprzedajesz temu kontrahentowi.",
+    },
+    isVendor: {
+      label: "Dostawca",
+      description: "Kupujesz od tego kontrahenta.",
+    },
+    defaultCurrency: {
+      label: "Waluta",
+      description: "Domyślna waluta dokumentów dla tego kontrahenta.",
+      placeholder: "PLN",
+    },
+    customerPaymentTermsDays: {
+      label: "Termin płatności klienta (dni)",
+      description:
+        "Liczba dni na zapłatę faktury przez tego klienta. Wyznacza termin płatności, gdy zostawisz go pusty.",
+      placeholder: "14",
+    },
+    vendorPaymentTermsDays: {
+      label: "Termin płatności dostawcy (dni)",
+      description: "Ile dni masz na zapłatę faktur tego dostawcy.",
+      placeholder: "30",
+    },
+    iban: {
+      label: "IBAN",
+      description:
+        "Rachunek do płatności i zwrotów. Sprawdzamy go przy zapisie.",
+      placeholder: "PL61 1090 1014 0000 0712 1981 2874",
+    },
+    bic: {
+      label: "BIC/SWIFT",
+      description: "Kod identyfikacyjny banku.",
+      placeholder: "WBKPPLPPXXX",
+    },
+    tags: {
+      label: "Etykiety",
+      description: "Dowolne etykiety do grupowania kontrahentów, np. hurt.",
+      placeholder: "hurt",
+    },
+    notes: {
+      label: "Notatki wewnętrzne",
+      description: "Widzi je tylko Twój zespół.",
+      placeholder: "Dostawy tylko do południa.",
+    },
+    isActive: {
+      label: "Aktywny",
+      description:
+        "Kontrahent w archiwum zachowuje historię, ale znika z list wyboru.",
+    },
+    restore: {
+      label: "Przywróć",
+      description: "Przywraca kontrahenta z archiwum zamiast go archiwizować.",
+    },
+    search: {
+      label: "Szukaj",
+      description: "Nazwa, symbol, e-mail lub NIP UE.",
+      placeholder: "Szukaj kontrahentów",
+    },
+    role: {
+      label: "Klienci czy dostawcy",
+      description: "Pokaż klientów, dostawców albo obie grupy.",
+    },
+    status: {
+      label: "Status",
+      description: "Aktywni, w archiwum albo wszyscy kontrahenci.",
+    },
+    topLevelOnly: {
+      label: "Tylko firmy i osoby",
+      description: "Ukryj adresy i osoby kontaktowe przypisane do firm.",
+    },
+    page: {
+      label: "Strona",
+      description: "Numer strony.",
+    },
+    pageSize: {
+      label: "Na stronie",
+      description: "Liczba kontrahentów na stronie.",
+    },
+  },
+  response: {
+    id: "ID kontrahenta",
+    displayName: "Kontrahent",
+    parentName: "Firma",
+    partner: "Kontrahent",
+    children: "Osoby i adresy",
+    total: "Kontrahenci",
+    quoteCount: "Oferty",
+    invoiceCount: "Faktury",
+    billCount: "Faktury zakupowe",
+    vendorId: "Kartoteka dostawcy",
+    createdAt: "Utworzono",
+    updatedAt: "Zmieniono",
+    canEdit: "Możesz edytować",
+    selectedCompanyId: "Firma",
+    currentPage: "Strona",
+    pageSizeApplied: "Na stronie",
+    pageCount: "Stron",
+  },
+  errors: {
+    validation: {
+      title: "Sprawdź dane kontrahenta",
+      description: "Brakuje niektórych pól albo mają zły format.",
+    },
+    network: {
+      title: "Brak połączenia",
+      description: "Żądanie nie dotarło do serwera. Spróbuj ponownie.",
+    },
+    unauthorized: {
+      title: "Zaloguj się",
+      description: "Musisz być zalogowany, żeby pracować z kontrahentami.",
+    },
+    forbidden: {
+      title: "Brak dostępu do tej firmy",
+      description: "Nie należysz do tej firmy albo masz tylko prawo odczytu.",
+    },
+    notFound: {
+      title: "Nie znaleziono kontrahenta",
+      description: "Nie istnieje albo należy do innej firmy.",
+    },
+    server: {
+      title: "Nie udało się zapisać kontrahentów",
+      description: "Błąd serwera. Spróbuj za chwilę.",
+    },
+    unknown: {
+      title: "Coś poszło nie tak",
+      description: "Żądanie nie powiodło się z nieznanego powodu.",
+    },
+    unsavedChanges: {
+      title: "Niezapisane zmiany",
+      description: "Najpierw zapisz albo odrzuć zmiany.",
+    },
+    conflict: {
+      title: "Symbol jest już zajęty",
+      description: "Inny kontrahent w tej firmie ma już ten symbol.",
+    },
+    invalidVat: "NIP UE {{value}} ma zły format dla swojego kraju.",
+    invalidIban:
+      "Suma kontrolna IBAN {{value}} się nie zgadza. Sprawdź, czy nie ma literówki.",
+    invalidEmail: "{{value}} to nieprawidłowy adres e-mail.",
+    invalidParent:
+      "Kontrahent nadrzędny musi być firmą z tej samej bazy kontrahentów.",
+    duplicateCode: "Symbol {{code}} ma już inny kontrahent w tej firmie.",
+    partnerCompany: "Ten kontrahent należy do innej firmy niż dokument.",
+    partnerNotCustomer: "Ten kontrahent nie jest oznaczony jako klient.",
+  },
+  create: {
+    title: "Nowy kontrahent",
+    titleShort: "Nowy kontrahent",
+    description:
+      "Dodaj klienta, dostawcę, osobę kontaktową lub adres do bazy kontrahentów firmy.",
+    success: {
+      title: "Kontrahent zapisany",
+      description:
+        "Możesz go już wybrać na ofertach, fakturach i zamówieniach.",
+    },
+  },
+  list: {
+    title: "Kontrahenci",
+    titleShort: "Kontrahenci",
+    description:
+      "Klienci i dostawcy Twojej firmy w jednej bazie. Szukaj po nazwie, symbolu, e-mailu lub NIP UE.",
+    success: {
+      title: "Kontrahenci wczytani",
+      description: "Baza kontrahentów jest aktualna.",
+    },
+  },
+  get: {
+    title: "Kontrahent",
+    titleShort: "Kontrahent",
+    description: "Kontrahent razem z osobami, adresami i dokumentami.",
+    success: {
+      title: "Kontrahent wczytany",
+      description: "Widzisz zapisane dane.",
+    },
+  },
+  update: {
+    title: "Edytuj kontrahenta",
+    titleShort: "Edytuj kontrahenta",
+    description:
+      "Zmień nazwę, adresy, numery podatkowe, rachunek bankowy i warunki.",
+    success: {
+      title: "Kontrahent zaktualizowany",
+      description:
+        "Nowe dokumenty dostaną nowe dane. Wystawione zostają bez zmian.",
+    },
+  },
+  archive: {
+    title: "Archiwizuj kontrahenta",
+    titleShort: "Archiwizuj",
+    description:
+      "Ukryj kontrahenta na listach wyboru. Jego oferty, faktury sprzedażowe i zakupowe zostają bez zmian.",
+    success: {
+      title: "Kontrahent w archiwum",
+      description:
+        "Nie pojawia się już na listach wyboru. Możesz go przywrócić w każdej chwili.",
+    },
+    restored: {
+      title: "Kontrahent przywrócony",
+      description: "Znów pojawia się na listach wyboru.",
+    },
+  },
+  widget: {
+    back: "Wstecz",
+    cancel: "Anuluj",
+    save: "Zapisz kontrahenta",
+    newContact: "Nowy kontrahent",
+    addPerson: "Dodaj osobę lub adres",
+    edit: "Edytuj",
+    archive: "Archiwizuj",
+    restore: "Przywróć",
+    openContact: "Otwórz kontrahenta",
+    allContacts: "Wszyscy kontrahenci",
+    loading: "Wczytywanie kontrahentów",
+    loadingOne: "Wczytywanie kontrahenta",
+    loadFailed: "Nie udało się wczytać kontrahenta",
+    retry: "Spróbuj ponownie",
+    empty: "Nie masz jeszcze kontrahentów",
+    emptyHint:
+      "Dodaj pierwszego klienta lub dostawcę. Oferty i faktury biorą dane właśnie stąd.",
+    noMatch: "Żaden kontrahent nie pasuje do filtrów",
+    clearFilters: "Wyczyść filtry",
+    select: "Otwórz",
+    sectionIdentity: "Dane podstawowe",
+    sectionContact: "Kontakt",
+    sectionAddress: "Adres",
+    sectionTax: "Dane podatkowe i rejestrowe",
+    sectionTerms: "Warunki i rachunek",
+    sectionNotes: "Notatki",
+    customerBadge: "Klient",
+    vendorBadge: "Dostawca",
+    archivedBadge: "W archiwum",
+    activeBadge: "Aktywny",
+    colName: "Nazwa",
+    colReach: "E-mail i telefon",
+    colPlace: "Miejscowość",
+    colRole: "Rola",
+    address: "Adres",
+    terms: "Termin płatności",
+    netDays: "{{days}} dni",
+    dueOnReceipt: "Płatne od razu",
+    noChildren: "Brak osób kontaktowych i dodatkowych adresów.",
+    childrenTitle: "Osoby i adresy",
+    documentsTitle: "Dokumenty",
+    quotes: "Oferty",
+    invoices: "Faktury",
+    bills: "Faktury zakupowe",
+    archiveTitle: "Przenieść {{name}} do archiwum?",
+    archiveMessage:
+      "Zniknie z list wyboru. Istniejące oferty i faktury nadal będą go wskazywać.",
+    archiveFailed: "Nie udało się zarchiwizować kontrahenta",
+    alreadyArchived: "Ten kontrahent jest już w archiwum",
+    restoreHint: "Przywróć go, żeby znów używać go na nowych dokumentach.",
+    count: "{{shown}} z {{total}}",
+    pageOf: "Strona {{page}} z {{pages}}",
+    previous: "Poprzednia",
+    next: "Następna",
+    vatLabel: "NIP UE",
   },
 };

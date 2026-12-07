@@ -113,6 +113,12 @@ export const translations: typeof enTranslations = {
         createdAt: "Vytvorené",
       },
     },
+    partnerId: {
+      label: "Z kontaktu",
+      description:
+        "Vyberte existujúci kontakt ako dodávateľa. Názov, adresa a daňové čísla sa prevezmú.",
+      nameRequired: "Zadajte názov dodávateľa alebo vyberte kontakt.",
+    },
     companyId: {
       label: "Firma",
       description: "Firma, ku ktorej je dodávateľ priradený",
@@ -1303,6 +1309,7 @@ export const translations: typeof enTranslations = {
         receiptId: "ID príjemky",
         status: "Stav nákupnej objednávky",
         receivedAt: "Dátum prijatia",
+        valuation: "Zaúčtovanie",
       },
     },
   },
@@ -1311,12 +1318,13 @@ export const translations: typeof enTranslations = {
       title: "Vytvoriť prijatú faktúru",
       titleShort: "Vytvoriť prijatú faktúru",
       description:
-        "Vytvorte prijatú faktúru z úplne dodanej objednávky. Schválením faktúry zaúčtujete záväzok.",
+        "Vytvorí dodávateľskú faktúru na všetko, čo bolo prijaté a ešte nie je vyfakturované. Záväzok sa zaúčtuje až po schválení.",
       widget: {
         back: "Späť",
         consequence:
-          "Vytvorí nezaúčtovanú prijatú faktúru s prijatými množstvami. Skontrolujte a schváľte ju v prijatých faktúrach.",
-        blocked: "Previesť možno len úplne prijaté objednávky bez faktúry.",
+          "Vytvorí nezaúčtovanú dodávateľskú faktúru na prijaté, ešte nevyfakturované množstvá. Skontrolujte a schváľte ju vo faktúrach.",
+        blocked:
+          "Previesť sa dajú len objednávky s prijatým tovarom, ktorý ešte nie je vyfakturovaný.",
         viewBill: "Zobraziť prijatú faktúru",
       },
       poId: {
@@ -1325,9 +1333,9 @@ export const translations: typeof enTranslations = {
       },
       errors: {
         validation: {
-          title: "Skontrolujte menu a celkové sumy objednávky.",
+          title: "Skontrolujte menu a položky objednávky",
           description:
-            "Mena faktúry musí byť podporovaná a celkové sumy musia zodpovedať položkám objednávky.",
+            "Mena faktúry musí byť podporovaná a každá položka objednávky musí mať konzistentné sumy.",
         },
         unauthorized: {
           title: "Vyžaduje sa prihlásenie",
@@ -1338,9 +1346,9 @@ export const translations: typeof enTranslations = {
           description: "K tejto nákupnej objednávke nemáte prístup.",
         },
         conflict: {
-          title: "Z objednávky nemožno vytvoriť faktúru",
+          title: "Nie je čo fakturovať",
           description:
-            "Faktúru možno vytvoriť len z úplne dodanej objednávky, ku ktorej ešte neexistuje faktúra.",
+            "Všetky prijaté množstvá tejto objednávky sú už vyfakturované, alebo sa ešte nič neprijalo.",
         },
         server: {
           title: "Chyba servera",
@@ -1371,6 +1379,8 @@ export const translations: typeof enTranslations = {
         billId: "ID prijatej faktúry",
         billNumber: "Číslo prijatej faktúry",
         poId: "ID nákupnej objednávky",
+        lineCount: "Vyfakturované položky",
+        fullyBilled: "Objednávka úplne vyfakturovaná",
       },
     },
   },

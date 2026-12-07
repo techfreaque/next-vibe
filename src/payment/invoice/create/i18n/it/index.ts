@@ -121,6 +121,11 @@ export const translations: typeof enTranslations = {
     description: "L'azienda emette questa fattura",
     placeholder: "Entra in azienda ID",
   },
+  partnerId: {
+    label: "Cliente",
+    description:
+      "Scelga il cliente dai contatti. Nome, email e termini di pagamento vengono ripresi.",
+  },
   customerId: {
     label: "Cliente",
     description: "Cerca un cliente per nome.",

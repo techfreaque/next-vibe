@@ -103,6 +103,10 @@ export const translations: typeof enTranslations = {
     description: "यह कोटेशन जारी करने वाली कंपनी",
     placeholder: "कंपनी ID डालें",
   },
+  partnerId: {
+    label: "ग्राहक",
+    description: "अपने संपर्कों से ग्राहक चुनें। नाम और ईमेल उसी से आते हैं।",
+  },
   customerId: {
     label: "ग्राहक ID",
     description: "वैकल्पिक: ग्राहक का UUID",

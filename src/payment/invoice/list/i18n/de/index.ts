@@ -102,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Filtern Sie nach Rechnungsstatus oder zeigen Sie überfällige Rechnungen mit offenem Betrag.",
     placeholder: "Alle Status",
   },
+  partnerId: {
+    label: "Kontakt",
+    description: "Nur Belege dieses Kundenkontakts anzeigen.",
+  },
   customerId: {
     label: "Kunden-ID",
     description: "Nach Kunden filtern",

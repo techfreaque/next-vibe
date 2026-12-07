@@ -120,6 +120,12 @@ export function VendorCreateWidget({
         columns={2}
       >
         <Div className="@lg:col-span-2">
+          <EntityPickerFieldWidget
+            fieldName="partnerId"
+            field={field.children.partnerId}
+          />
+        </Div>
+        <Div className="@lg:col-span-2">
           <TextFieldWidget
             fieldName="name"
             field={withValue(field.children.name, undefined, null)}

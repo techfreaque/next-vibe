@@ -116,6 +116,10 @@ export const translations: typeof enTranslations = {
     description: "इनवॉइस जारी करने वाली कंपनी",
     placeholder: "कंपनी ID दर्ज करें",
   },
+  partnerId: {
+    label: "ग्राहक",
+    description: "अपने संपर्कों से ग्राहक चुनें। नाम, ईमेल और पेमेंट टर्म्स उसी से आते हैं।",
+  },
   customerId: {
     label: "ग्राहक",
     description: "नाम से ग्राहक खोजें।",

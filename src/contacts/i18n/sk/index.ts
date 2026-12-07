@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  category: "Adresár",
+  tags: {
+    contacts: "kontakty",
+    partner: "partner",
+    customer: "odberateľ",
+    vendor: "dodávateľ",
+  },
   enums: {
     partnerKind: {
       company: "Firma",
@@ -12,5 +19,379 @@ export const translations: typeof enTranslations = {
       delivery: "Dodacia adresa",
       other: "Iná adresa",
     },
+    partnerRoleFilter: {
+      all: "Odberatelia a dodávatelia",
+      customer: "Odberatelia",
+      vendor: "Dodávatelia",
+    },
+    partnerStatusFilter: {
+      active: "Aktívne",
+      archived: "Archivované",
+      all: "Všetky",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "Firma",
+      description: "Firma, do ktorej adresára tento kontakt patrí.",
+    },
+    partnerId: {
+      label: "Kontakt",
+      description: "Kontakt, ktorý sa otvorí.",
+    },
+    parentId: {
+      label: "Patrí k",
+      description:
+        "Vyplňte pri kontaktnej osobe alebo ďalšej adrese, ktorá patrí k firme.",
+    },
+    kind: {
+      label: "Typ",
+      description: "Firma alebo fyzická osoba.",
+    },
+    addressType: {
+      label: "Typ adresy",
+      description:
+        "Pri osobách a adresách firmy: kto to je alebo kam idú faktúry a tovar.",
+    },
+    name: {
+      label: "Názov",
+      description: "Obchodné meno firmy alebo celé meno osoby.",
+      placeholder: "Severný obchod s.r.o.",
+    },
+    code: {
+      label: "Číslo partnera",
+      description:
+        "Vaše číslo odberateľa alebo dodávateľa. V rámci firmy musí byť jedinečné.",
+      placeholder: "O-1001",
+    },
+    jobTitle: {
+      label: "Pozícia",
+      description: "Funkcia osoby, napr. vedúci nákupu.",
+      placeholder: "Vedúci nákupu",
+    },
+    email: {
+      label: "E-mail",
+      description: "Sem posielame faktúry a cenové ponuky.",
+      placeholder: "fakturacia@example.com",
+    },
+    phone: {
+      label: "Telefón",
+      description: "Hlavné telefónne číslo.",
+      placeholder: "+421 2 1234 5678",
+    },
+    website: {
+      label: "Web",
+      description: "Webová stránka firmy.",
+      placeholder: "https://example.com",
+    },
+    vatNumber: {
+      label: "IČ DPH",
+      description:
+        "Identifikačné číslo pre DPH s predponou krajiny. Povinné pri faktúrach s prenesením daňovej povinnosti.",
+      placeholder: "SK2020123456",
+    },
+    taxId: {
+      label: "DIČ",
+      description: "Daňové identifikačné číslo, ak sa líši od IČ DPH.",
+      placeholder: "2020123456",
+    },
+    registrationNumber: {
+      label: "IČO",
+      description: "IČO alebo číslo zápisu v obchodnom registri.",
+      placeholder: "12345678",
+    },
+    addressLine1: {
+      label: "Ulica",
+      description: "Ulica a číslo domu.",
+      placeholder: "Hlavná 12",
+    },
+    addressLine2: {
+      label: "Doplnok adresy",
+      description: "Budova, poschodie alebo c/o.",
+      placeholder: "3. poschodie",
+    },
+    city: {
+      label: "Mesto",
+      description: "Mesto alebo obec.",
+      placeholder: "Bratislava",
+    },
+    region: {
+      label: "Kraj",
+      description: "Kraj, spolková krajina alebo provincia.",
+      placeholder: "Bratislavský kraj",
+    },
+    postalCode: {
+      label: "PSČ",
+      description: "Poštové smerovacie číslo.",
+      placeholder: "811 01",
+    },
+    country: {
+      label: "Krajina",
+      description: "Dvojpísmenový kód krajiny podľa ISO.",
+      placeholder: "SK",
+    },
+    language: {
+      label: "Jazyk dokladov",
+      description: "V tomto jazyku dostane kontakt cenové ponuky a faktúry.",
+      placeholder: "sk",
+    },
+    isCustomer: {
+      label: "Odberateľ",
+      description: "Tomuto kontaktu predávate.",
+    },
+    isVendor: {
+      label: "Dodávateľ",
+      description: "Od tohto kontaktu nakupujete.",
+    },
+    defaultCurrency: {
+      label: "Mena",
+      description: "Predvolená mena dokladov pre tento kontakt.",
+      placeholder: "EUR",
+    },
+    customerPaymentTermsDays: {
+      label: "Splatnosť pre odberateľa (dni)",
+      description:
+        "Počet dní do splatnosti faktúry pre tohto odberateľa. Ak dátum splatnosti nevyplníte, určí sa podľa neho.",
+      placeholder: "14",
+    },
+    vendorPaymentTermsDays: {
+      label: "Splatnosť u dodávateľa (dni)",
+      description: "Koľko dní máte na úhradu faktúr tohto dodávateľa.",
+      placeholder: "30",
+    },
+    iban: {
+      label: "IBAN",
+      description: "Účet pre platby a vrátenie peňazí. Pri uložení ho overíme.",
+      placeholder: "SK31 1200 0000 1987 4263 7541",
+    },
+    bic: {
+      label: "BIC/SWIFT",
+      description: "Identifikačný kód banky.",
+      placeholder: "TATRSKBX",
+    },
+    tags: {
+      label: "Štítky",
+      description: "Voľné štítky na zoskupenie kontaktov, napr. veľkoobchod.",
+      placeholder: "veľkoobchod",
+    },
+    notes: {
+      label: "Interné poznámky",
+      description: "Vidí ich iba váš tím.",
+      placeholder: "Dodávky iba do obeda.",
+    },
+    isActive: {
+      label: "Aktívny",
+      description:
+        "Archivované kontakty si ponechajú históriu, ale v ponukách na výber sa už nezobrazujú.",
+    },
+    restore: {
+      label: "Obnoviť",
+      description: "Vráti archivovaný kontakt späť namiesto archivácie.",
+    },
+    search: {
+      label: "Hľadať",
+      description: "Názov, číslo partnera, e-mail alebo IČ DPH.",
+      placeholder: "Hľadať v adresári",
+    },
+    role: {
+      label: "Odberatelia alebo dodávatelia",
+      description: "Zobrazí odberateľov, dodávateľov alebo oboch.",
+    },
+    status: {
+      label: "Stav",
+      description: "Aktívne, archivované alebo všetky kontakty.",
+    },
+    topLevelOnly: {
+      label: "Len firmy a osoby",
+      description: "Skryje adresy a kontaktné osoby zaradené pod firmou.",
+    },
+    page: {
+      label: "Strana",
+      description: "Číslo strany.",
+    },
+    pageSize: {
+      label: "Na stranu",
+      description: "Počet kontaktov na stranu.",
+    },
+  },
+  response: {
+    id: "ID kontaktu",
+    displayName: "Kontakt",
+    parentName: "Firma",
+    partner: "Kontakt",
+    children: "Osoby a adresy",
+    total: "Kontakty",
+    quoteCount: "Cenové ponuky",
+    invoiceCount: "Faktúry",
+    billCount: "Prijaté faktúry",
+    vendorId: "Karta dodávateľa",
+    createdAt: "Vytvorené",
+    updatedAt: "Upravené",
+    canEdit: "Môžete upravovať",
+    selectedCompanyId: "Firma",
+    currentPage: "Strana",
+    pageSizeApplied: "Na stranu",
+    pageCount: "Strán",
+  },
+  errors: {
+    validation: {
+      title: "Skontrolujte údaje kontaktu",
+      description: "Niektoré polia chýbajú alebo majú nesprávny formát.",
+    },
+    network: {
+      title: "Spojenie sa prerušilo",
+      description: "Požiadavka sa nedostala na server. Skúste to znova.",
+    },
+    unauthorized: {
+      title: "Prihláste sa",
+      description: "Na prácu s kontaktmi sa musíte prihlásiť.",
+    },
+    forbidden: {
+      title: "Do tejto firmy nemáte prístup",
+      description:
+        "Nie ste členom tejto firmy alebo máte len právo na čítanie.",
+    },
+    notFound: {
+      title: "Kontakt sa nenašiel",
+      description: "Neexistuje alebo patrí inej firme.",
+    },
+    server: {
+      title: "Kontakty sa nepodarilo uložiť",
+      description: "Chyba servera. Skúste to o chvíľu znova.",
+    },
+    unknown: {
+      title: "Niečo sa pokazilo",
+      description: "Požiadavka zlyhala z neznámeho dôvodu.",
+    },
+    unsavedChanges: {
+      title: "Neuložené zmeny",
+      description: "Najprv zmeny uložte alebo zahoďte.",
+    },
+    conflict: {
+      title: "Číslo partnera už existuje",
+      description: "Iný kontakt v tejto firme už má toto číslo.",
+    },
+    invalidVat: "IČ DPH {{value}} nemá správny formát pre svoju krajinu.",
+    invalidIban:
+      "IBAN {{value}} nesedí v kontrolnom súčte. Skontrolujte preklepy.",
+    invalidEmail: "{{value}} nie je platná e-mailová adresa.",
+    invalidParent:
+      "Nadradený kontakt musí byť firma z adresára tej istej firmy.",
+    duplicateCode: "Číslo {{code}} už v tejto firme používa iný kontakt.",
+    partnerCompany: "Tento kontakt patrí inej firme ako doklad.",
+    partnerNotCustomer: "Tento kontakt nie je označený ako odberateľ.",
+  },
+  create: {
+    title: "Nový kontakt",
+    titleShort: "Nový kontakt",
+    description:
+      "Pridajte do adresára firmy odberateľa, dodávateľa, kontaktnú osobu alebo adresu.",
+    success: {
+      title: "Kontakt je uložený",
+      description:
+        "Teraz ho môžete vybrať v cenových ponukách, faktúrach a objednávkach.",
+    },
+  },
+  list: {
+    title: "Adresár",
+    titleShort: "Adresár",
+    description:
+      "Odberatelia a dodávatelia vašej firmy na jednom mieste. Hľadajte podľa názvu, čísla partnera, e-mailu alebo IČ DPH.",
+    success: {
+      title: "Adresár je načítaný",
+      description: "Údaje sú aktuálne.",
+    },
+  },
+  get: {
+    title: "Kontakt",
+    titleShort: "Kontakt",
+    description: "Kontakt s jeho osobami, adresami a dokladmi.",
+    success: {
+      title: "Kontakt je načítaný",
+      description: "Zobrazujú sa uložené údaje.",
+    },
+  },
+  update: {
+    title: "Upraviť kontakt",
+    titleShort: "Upraviť kontakt",
+    description:
+      "Zmeňte názov, adresy, daňové údaje, bankové spojenie a podmienky.",
+    success: {
+      title: "Kontakt je aktualizovaný",
+      description:
+        "Nové doklady použijú nové údaje. Vystavené doklady zostávajú bez zmeny.",
+    },
+  },
+  archive: {
+    title: "Archivovať kontakt",
+    titleShort: "Archivovať",
+    description:
+      "Skryje kontakt z ponúk na výber. Jeho cenové ponuky, vydané a prijaté faktúry sa nezmenia.",
+    success: {
+      title: "Kontakt je archivovaný",
+      description:
+        "V ponukách na výber sa už nezobrazuje. Kedykoľvek ho môžete obnoviť.",
+    },
+    restored: {
+      title: "Kontakt je obnovený",
+      description: "V ponukách na výber sa opäť zobrazuje.",
+    },
+  },
+  widget: {
+    back: "Späť",
+    cancel: "Zrušiť",
+    save: "Uložiť kontakt",
+    newContact: "Nový kontakt",
+    addPerson: "Pridať osobu alebo adresu",
+    edit: "Upraviť",
+    archive: "Archivovať",
+    restore: "Obnoviť",
+    openContact: "Otvoriť kontakt",
+    allContacts: "Všetky kontakty",
+    loading: "Načítavajú sa kontakty",
+    loadingOne: "Načítava sa kontakt",
+    loadFailed: "Kontakt sa nepodarilo načítať",
+    retry: "Skúsiť znova",
+    empty: "Zatiaľ tu nie sú žiadne kontakty",
+    emptyHint:
+      "Pridajte prvého odberateľa alebo dodávateľa. Cenové ponuky a faktúry si ich vyberajú odtiaľto.",
+    noMatch: "Týmto filtrom nezodpovedá žiadny kontakt",
+    clearFilters: "Zrušiť filtre",
+    select: "Otvoriť",
+    sectionIdentity: "Základné údaje",
+    sectionContact: "Spojenie",
+    sectionAddress: "Adresa",
+    sectionTax: "Daňové a registračné údaje",
+    sectionTerms: "Podmienky a banka",
+    sectionNotes: "Poznámky",
+    customerBadge: "Odberateľ",
+    vendorBadge: "Dodávateľ",
+    archivedBadge: "Archivovaný",
+    activeBadge: "Aktívny",
+    colName: "Názov",
+    colReach: "E-mail a telefón",
+    colPlace: "Mesto",
+    colRole: "Rola",
+    address: "Adresa",
+    terms: "Platobné podmienky",
+    netDays: "Splatnosť {{days}} dní",
+    dueOnReceipt: "Splatné ihneď",
+    noChildren: "Zatiaľ žiadne osoby ani ďalšie adresy.",
+    childrenTitle: "Osoby a adresy",
+    documentsTitle: "Doklady",
+    quotes: "Cenové ponuky",
+    invoices: "Faktúry",
+    bills: "Prijaté faktúry",
+    archiveTitle: "Archivovať {{name}}?",
+    archiveMessage:
+      "Zmizne z ponúk na výber. Existujúce cenové ponuky a faktúry ho zachovajú.",
+    archiveFailed: "Kontakt sa nepodarilo archivovať",
+    alreadyArchived: "Tento kontakt je už archivovaný",
+    restoreHint: "Obnovte ho, ak ho chcete znova použiť na nových dokladoch.",
+    count: "{{shown}} z {{total}}",
+    pageOf: "Strana {{page}} z {{pages}}",
+    previous: "Predchádzajúca",
+    next: "Ďalšia",
+    vatLabel: "IČ DPH",
   },
 };

@@ -96,6 +96,10 @@ export const translations: typeof enTranslations = {
     description: "Nach Status filtern",
     placeholder: "Alle Status",
   },
+  partnerId: {
+    label: "Kontakt",
+    description: "Nur Belege dieses Kundenkontakts anzeigen.",
+  },
   customerId: {
     label: "Kunden-ID",
     description: "Nach Kunde filtern",

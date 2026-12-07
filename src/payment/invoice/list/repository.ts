@@ -20,6 +20,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import {
   canManageDocumentsInCompanySelection,
@@ -55,7 +56,11 @@ export class InvoiceListRepository {
         selectedCompanies.map((company) => [company.id, company.name]),
       );
       const hasFilters = Boolean(
-        data.companyId || data.status || data.search || data.customerId,
+        data.companyId ||
+        data.status ||
+        data.search ||
+        data.customerId ||
+        data.partnerId,
       );
       const pageSize = data.pageSize;
       if (companyNames.size === 0) {
@@ -104,6 +109,9 @@ export class InvoiceListRepository {
         string | null
       >`coalesce(nullif(btrim(${users.publicName}), ''), nullif(btrim(${users.privateName}), ''))`;
       const customerJoin = sql`${users.id}::text = ${customerId}`;
+      const partnerName = sql<
+        string | null
+      >`nullif(btrim(${contactPartners.name}), '')`;
       const selectedStatus =
         data.status === OVERDUE_INVOICE_FILTER
           ? InvoiceStatus.OPEN
@@ -124,6 +132,9 @@ export class InvoiceListRepository {
           ? and(lt(paymentInvoices.dueDate, today), sql`${openAmount} > 0`)
           : undefined,
         data.customerId ? sql`${customerId} = ${data.customerId}` : undefined,
+        data.partnerId
+          ? eq(paymentInvoices.partnerId, data.partnerId)
+          : undefined,
         pattern
           ? or(
               ilike(paymentInvoices.invoiceNumber, pattern),
@@ -138,6 +149,7 @@ export class InvoiceListRepository {
               ilike(sql`${paymentInvoices.id}::text`, pattern),
               ilike(customerId, pattern),
               ilike(linkedCustomerName, pattern),
+              ilike(partnerName, pattern),
               ilike(customerSnapshot, pattern),
             )
           : undefined,
@@ -151,9 +163,10 @@ export class InvoiceListRepository {
             invoiceNumber: paymentInvoices.invoiceNumber,
             invoiceSequenceNumber: paymentInvoices.invoiceSequenceNumber,
             customerId: customerId.as("customer_id"),
+            partnerId: paymentInvoices.partnerId,
             customerName: sql<
               string | null
-            >`coalesce(${linkedCustomerName}, ${customerSnapshot})`.as(
+            >`coalesce(${partnerName}, ${linkedCustomerName}, ${customerSnapshot})`.as(
               "customer_name",
             ),
             currency: paymentInvoices.currency,
@@ -170,6 +183,13 @@ export class InvoiceListRepository {
           .leftJoin(payments, paymentJoin)
           .leftJoin(credits, creditJoin)
           .leftJoin(users, customerJoin)
+          .leftJoin(
+            contactPartners,
+            and(
+              eq(contactPartners.id, paymentInvoices.partnerId),
+              eq(contactPartners.companyId, paymentInvoices.companyId),
+            ),
+          )
           .where(where),
       );
       const currencyRows = await db

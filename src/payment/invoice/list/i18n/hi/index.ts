@@ -101,6 +101,10 @@ export const translations: typeof enTranslations = {
     description: "इनवॉइस स्टेटस से फ़िल्टर करें, या बकाया बैलेंस वाले ओवरड्यू इनवॉइस दिखाएँ।",
     placeholder: "सभी स्टेटस",
   },
+  partnerId: {
+    label: "संपर्क",
+    description: "सिर्फ़ इस ग्राहक के दस्तावेज़ दिखाएँ।",
+  },
   customerId: {
     label: "कस्टमर ID",
     description: "कस्टमर से फ़िल्टर करें",

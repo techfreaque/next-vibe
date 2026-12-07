@@ -106,6 +106,11 @@ export const translations: typeof enTranslations = {
     description: "L'azienda emette questa stima",
     placeholder: "Entra in azienda ID",
   },
+  partnerId: {
+    label: "Cliente",
+    description:
+      "Scelga il cliente dai contatti. Nome ed email vengono ripresi.",
+  },
   customerId: {
     label: "Cliente ID",
     description: "Opzionale: UUID del cliente",

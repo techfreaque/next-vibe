@@ -74,6 +74,7 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now()
     );
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text, private_name text);
+    CREATE TABLE contact_partners (id uuid PRIMARY KEY, company_id uuid, name text);
     CREATE TABLE payment_invoice_receipts (
       invoice_id uuid, scope_id uuid, is_company_scope boolean, receipt_key text, journal_entry_id uuid
     );

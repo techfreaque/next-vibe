@@ -110,6 +110,12 @@ export const translations = {
         createdAt: "Created",
       },
     },
+    partnerId: {
+      label: "From contact",
+      description:
+        "Pick an existing contact who supplies you. Name, address and tax IDs are copied from it.",
+      nameRequired: "Enter a vendor name or pick a contact.",
+    },
     companyId: {
       label: "Company",
       description: "Company this vendor belongs to",
@@ -1266,6 +1272,7 @@ export const translations = {
         receiptId: "Receipt ID",
         status: "Purchase order status",
         receivedAt: "Received at",
+        valuation: "Ledger booking",
       },
     },
   },
@@ -1276,12 +1283,13 @@ export const translations = {
       title: "Convert to bill",
       titleShort: "Convert to bill",
       description:
-        "Create a supplier bill from a fully received purchase order. Approve the bill to post the payable.",
+        "Create a supplier bill for everything received and not billed yet. Approve the bill to post the payable.",
       widget: {
         back: "Back",
         consequence:
-          "Creates an unposted supplier bill with the received quantities. Review and approve it under bills.",
-        blocked: "Only fully received orders without a bill can be converted.",
+          "Creates an unposted supplier bill for the received quantities not billed yet. Review and approve it under bills.",
+        blocked:
+          "Only orders with received goods that are not billed yet can be converted.",
         viewBill: "View bill",
       },
       poId: {
@@ -1290,9 +1298,9 @@ export const translations = {
       },
       errors: {
         validation: {
-          title: "Check the currency and order totals",
+          title: "Check the currency and order lines",
           description:
-            "The bill currency must be supported and each total must match the order lines.",
+            "The bill currency must be supported and every order line needs consistent amounts.",
         },
         unauthorized: {
           title: "Not signed in",
@@ -1303,9 +1311,9 @@ export const translations = {
           description: "No access to this purchase order",
         },
         conflict: {
-          title: "Order unavailable for billing",
+          title: "Nothing to bill",
           description:
-            "Only a fully received order without an existing bill can be converted.",
+            "Every received quantity on this order is already billed, or nothing was received yet.",
         },
         server: { title: "Server error", description: "Failed to create bill" },
         unknown: {
@@ -1333,6 +1341,8 @@ export const translations = {
         billId: "Bill ID",
         billNumber: "Bill number",
         poId: "Purchase order ID",
+        lineCount: "Lines billed",
+        fullyBilled: "Order fully billed",
       },
     },
   },

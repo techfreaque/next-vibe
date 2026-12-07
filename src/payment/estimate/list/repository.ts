@@ -20,6 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { getDocumentCompanies } from "@/finance/document-company-scope";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 
@@ -61,7 +62,11 @@ export class EstimateListRepository {
         selectedCompanies.map((company) => [company.id, company.name]),
       );
       const hasFilters = Boolean(
-        data.companyId || data.status || data.search || data.customerId,
+        data.companyId ||
+        data.status ||
+        data.search ||
+        data.customerId ||
+        data.partnerId,
       );
       const pageSize = data.pageSize;
       if (companyNames.size === 0) {
@@ -89,6 +94,9 @@ export class EstimateListRepository {
         data.status ? eq(paymentEstimates.status, data.status) : undefined,
         data.customerId
           ? eq(paymentEstimates.customerId, data.customerId)
+          : undefined,
+        data.partnerId
+          ? eq(paymentEstimates.partnerId, data.partnerId)
           : undefined,
         pattern
           ? or(
@@ -129,6 +137,30 @@ export class EstimateListRepository {
               .groupBy(paymentEstimateLines.estimateId)
           : [];
 
+      // Current contact name wins over the name typed on the quote.
+      const partnerIds = [
+        ...new Set(
+          rows.flatMap((row) => (row.partnerId ? [row.partnerId] : [])),
+        ),
+      ];
+      const partnerNames = new Map(
+        partnerIds.length > 0
+          ? (
+              await db
+                .select({ id: contactPartners.id, name: contactPartners.name })
+                .from(contactPartners)
+                .where(
+                  and(
+                    inArray(contactPartners.id, partnerIds),
+                    inArray(contactPartners.companyId, [
+                      ...companyNames.keys(),
+                    ]),
+                  ),
+                )
+            ).map((row) => [row.id, row.name])
+          : [],
+      );
+
       const lineCountMap = new Map(
         lineCounts.map((lc) => [lc.estimateId, Number(lc.cnt)]),
       );
@@ -157,7 +189,11 @@ export class EstimateListRepository {
           estimateNumber: e.estimateNumber,
           status: e.status,
           customerId: e.customerId ?? null,
-          customerName: e.customerName ?? null,
+          partnerId: e.partnerId ?? null,
+          customerName:
+            (e.partnerId ? partnerNames.get(e.partnerId) : undefined) ??
+            e.customerName ??
+            null,
           currency: e.currency,
           total: e.total,
           validUntil: e.validUntil ?? null,

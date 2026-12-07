@@ -104,6 +104,11 @@ export const translations: typeof enTranslations = {
     description: "L'entreprise qui émet ce devis",
     placeholder: "Saisissez l'ID de l'entreprise",
   },
+  partnerId: {
+    label: "Client",
+    description:
+      "Choisissez le client dans vos contacts. Nom et e-mail sont repris.",
+  },
   customerId: {
     label: "ID du client",
     description: "Facultatif : UUID du client",

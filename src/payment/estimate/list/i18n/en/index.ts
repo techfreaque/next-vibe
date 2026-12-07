@@ -85,6 +85,10 @@ export const translations = {
     description: "Filter by status",
     placeholder: "All statuses",
   },
+  partnerId: {
+    label: "Contact",
+    description: "Show only documents for this customer contact.",
+  },
   customerId: {
     label: "Customer ID",
     description: "Filter by customer",

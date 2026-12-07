@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  category: "Contatti",
+  tags: {
+    contacts: "contatti",
+    partner: "partner",
+    customer: "cliente",
+    vendor: "fornitore",
+  },
   enums: {
     partnerKind: {
       company: "Azienda",
@@ -12,5 +19,386 @@ export const translations: typeof enTranslations = {
       delivery: "Indirizzo di consegna",
       other: "Altro indirizzo",
     },
+    partnerRoleFilter: {
+      all: "Clienti e fornitori",
+      customer: "Clienti",
+      vendor: "Fornitori",
+    },
+    partnerStatusFilter: {
+      active: "Attivi",
+      archived: "Archiviati",
+      all: "Tutti",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "Azienda",
+      description: "L'azienda nella cui rubrica si trova questo contatto.",
+    },
+    partnerId: {
+      label: "Contatto",
+      description: "Il contatto da aprire.",
+    },
+    parentId: {
+      label: "Collegato a",
+      description:
+        "Da compilare per un referente o un indirizzo aggiuntivo di un'azienda.",
+    },
+    kind: {
+      label: "Tipo",
+      description: "Un'azienda o una persona.",
+    },
+    addressType: {
+      label: "Tipo di indirizzo",
+      description:
+        "Per referenti e indirizzi di un'azienda: chi sono, oppure dove vanno fatture e merce.",
+    },
+    name: {
+      label: "Nome",
+      description:
+        "Ragione sociale dell'azienda o nome e cognome della persona.",
+      placeholder: "Commercio Nord S.r.l.",
+    },
+    code: {
+      label: "Codice",
+      description:
+        "Il Suo codice cliente o fornitore. Univoco all'interno dell'azienda.",
+      placeholder: "C-1001",
+    },
+    jobTitle: {
+      label: "Ruolo",
+      description: "Mansione della persona, ad esempio responsabile acquisti.",
+      placeholder: "Responsabile acquisti",
+    },
+    email: {
+      label: "E-mail",
+      description: "Indirizzo a cui inviare fatture e preventivi.",
+      placeholder: "amministrazione@example.com",
+    },
+    phone: {
+      label: "Telefono",
+      description: "Numero di telefono principale.",
+      placeholder: "+39 02 1234567",
+    },
+    website: {
+      label: "Sito web",
+      description: "Sito internet dell'azienda.",
+      placeholder: "https://example.com",
+    },
+    vatNumber: {
+      label: "Partita IVA",
+      description:
+        "Partita IVA UE con prefisso del Paese. Obbligatoria per le fatture in reverse charge.",
+      placeholder: "IT12345678901",
+    },
+    taxId: {
+      label: "Codice fiscale",
+      description: "Codice fiscale, se diverso dalla partita IVA.",
+      placeholder: "RSSMRA80A01H501U",
+    },
+    registrationNumber: {
+      label: "Numero REA",
+      description: "Numero di iscrizione al registro delle imprese.",
+      placeholder: "MI-1234567",
+    },
+    addressLine1: {
+      label: "Indirizzo",
+      description: "Via e numero civico.",
+      placeholder: "Via Roma 12",
+    },
+    addressLine2: {
+      label: "Indirizzo (riga 2)",
+      description: "Edificio, piano o c/o.",
+      placeholder: "3° piano",
+    },
+    city: {
+      label: "Città",
+      description: "Città o comune.",
+      placeholder: "Milano",
+    },
+    region: {
+      label: "Regione",
+      description: "Regione, provincia o stato.",
+      placeholder: "Lombardia",
+    },
+    postalCode: {
+      label: "CAP",
+      description: "Codice di avviamento postale.",
+      placeholder: "20121",
+    },
+    country: {
+      label: "Paese",
+      description: "Codice ISO del Paese a due lettere.",
+      placeholder: "IT",
+    },
+    language: {
+      label: "Lingua dei documenti",
+      description: "Lingua di preventivi e fatture inviati a questo contatto.",
+      placeholder: "it",
+    },
+    isCustomer: {
+      label: "Cliente",
+      description: "Vende a questo contatto.",
+    },
+    isVendor: {
+      label: "Fornitore",
+      description: "Acquista da questo contatto.",
+    },
+    defaultCurrency: {
+      label: "Valuta",
+      description: "Valuta predefinita dei documenti con questo contatto.",
+      placeholder: "EUR",
+    },
+    customerPaymentTermsDays: {
+      label: "Termini di pagamento cliente (giorni)",
+      description:
+        "Giorni entro cui il cliente deve pagare la fattura. Se lascia vuota la scadenza, viene calcolata da qui.",
+      placeholder: "14",
+    },
+    vendorPaymentTermsDays: {
+      label: "Termini di pagamento fornitore (giorni)",
+      description:
+        "Giorni a Sua disposizione per pagare le fatture del fornitore.",
+      placeholder: "30",
+    },
+    iban: {
+      label: "IBAN",
+      description:
+        "Conto per pagamenti e rimborsi. Viene verificato al salvataggio.",
+      placeholder: "IT60 X054 2811 1010 0000 0123 456",
+    },
+    bic: {
+      label: "BIC",
+      description: "Codice identificativo della banca.",
+      placeholder: "BCITITMMXXX",
+    },
+    tags: {
+      label: "Etichette",
+      description:
+        "Etichette libere per raggruppare i contatti, ad esempio ingrosso.",
+      placeholder: "ingrosso",
+    },
+    notes: {
+      label: "Note interne",
+      description: "Visibili solo al Suo team.",
+      placeholder: "Consegne solo entro mezzogiorno.",
+    },
+    isActive: {
+      label: "Attivo",
+      description:
+        "I contatti archiviati conservano lo storico ma non compaiono più negli elenchi di selezione.",
+    },
+    restore: {
+      label: "Ripristina",
+      description: "Riattiva un contatto archiviato invece di archiviarlo.",
+    },
+    search: {
+      label: "Cerca",
+      description: "Nome, codice, e-mail o partita IVA.",
+      placeholder: "Cerca contatti",
+    },
+    role: {
+      label: "Clienti o fornitori",
+      description: "Mostra clienti, fornitori o entrambi.",
+    },
+    status: {
+      label: "Stato",
+      description: "Contatti attivi, archiviati o tutti.",
+    },
+    topLevelOnly: {
+      label: "Solo aziende e persone",
+      description: "Nasconde indirizzi e referenti collegati a un'azienda.",
+    },
+    page: {
+      label: "Pagina",
+      description: "Numero di pagina.",
+    },
+    pageSize: {
+      label: "Per pagina",
+      description: "Contatti per pagina.",
+    },
+  },
+  response: {
+    id: "ID contatto",
+    displayName: "Contatto",
+    parentName: "Azienda",
+    partner: "Contatto",
+    children: "Referenti e indirizzi",
+    total: "Contatti",
+    quoteCount: "Preventivi",
+    invoiceCount: "Fatture",
+    billCount: "Fatture passive",
+    vendorId: "Scheda fornitore",
+    createdAt: "Creato il",
+    updatedAt: "Modificato il",
+    canEdit: "Modificabile",
+    selectedCompanyId: "Azienda",
+    currentPage: "Pagina",
+    pageSizeApplied: "Per pagina",
+    pageCount: "Pagine",
+  },
+  errors: {
+    validation: {
+      title: "Controlli i dati del contatto",
+      description: "Alcuni campi mancano o hanno un formato errato.",
+    },
+    network: {
+      title: "Connessione persa",
+      description: "La richiesta non ha raggiunto il server. Riprovi.",
+    },
+    unauthorized: {
+      title: "Accesso richiesto",
+      description: "Acceda per gestire i contatti.",
+    },
+    forbidden: {
+      title: "Nessun accesso a questa azienda",
+      description:
+        "Non fa parte di questa azienda oppure il Suo ruolo è di sola lettura.",
+    },
+    notFound: {
+      title: "Contatto non trovato",
+      description: "Non esiste o appartiene a un'altra azienda.",
+    },
+    server: {
+      title: "Impossibile salvare i contatti",
+      description: "Errore del server. Riprovi tra poco.",
+    },
+    unknown: {
+      title: "Si è verificato un errore",
+      description:
+        "La richiesta non è andata a buon fine per un motivo sconosciuto.",
+    },
+    unsavedChanges: {
+      title: "Modifiche non salvate",
+      description: "Salvi o annulli prima le modifiche.",
+    },
+    conflict: {
+      title: "Codice già in uso",
+      description: "Un altro contatto di questa azienda ha già questo codice.",
+    },
+    invalidVat:
+      "La partita IVA {{value}} non ha il formato previsto per il suo Paese.",
+    invalidIban:
+      "L'IBAN {{value}} non supera il controllo. Verifichi eventuali errori di battitura.",
+    invalidEmail: "{{value}} non è un indirizzo e-mail valido.",
+    invalidParent:
+      "Il contatto principale deve essere un'azienda della stessa rubrica.",
+    duplicateCode:
+      "Il codice {{code}} è già assegnato a un altro contatto di questa azienda.",
+    partnerCompany:
+      "Questo contatto appartiene a un'azienda diversa da quella del documento.",
+    partnerNotCustomer: "Questo contatto non è registrato come cliente.",
+  },
+  create: {
+    title: "Nuovo contatto",
+    titleShort: "Nuovo contatto",
+    description:
+      "Aggiunga un cliente, un fornitore, un referente o un indirizzo alla rubrica della Sua azienda.",
+    success: {
+      title: "Contatto salvato",
+      description: "Ora può selezionarlo in preventivi, fatture e ordini.",
+    },
+  },
+  list: {
+    title: "Contatti",
+    titleShort: "Contatti",
+    description:
+      "Clienti e fornitori della Sua azienda in un'unica rubrica. Cerchi per nome, codice, e-mail o partita IVA.",
+    success: {
+      title: "Contatti caricati",
+      description: "La rubrica è aggiornata.",
+    },
+  },
+  get: {
+    title: "Contatto",
+    titleShort: "Contatto",
+    description: "Un contatto con i suoi referenti, indirizzi e documenti.",
+    success: {
+      title: "Contatto caricato",
+      description: "Ecco i dati salvati.",
+    },
+  },
+  update: {
+    title: "Modifica contatto",
+    titleShort: "Modifica",
+    description:
+      "Nome, indirizzi, dati fiscali, coordinate bancarie e termini di pagamento.",
+    success: {
+      title: "Contatto aggiornato",
+      description:
+        "I nuovi documenti usano i dati aggiornati. Quelli già emessi restano invariati.",
+    },
+  },
+  archive: {
+    title: "Archivia contatto",
+    titleShort: "Archivia",
+    description:
+      "Toglie il contatto dagli elenchi di selezione. Preventivi e fatture restano invariati.",
+    success: {
+      title: "Contatto archiviato",
+      description:
+        "Non compare più negli elenchi di selezione. Può ripristinarlo in qualsiasi momento.",
+    },
+    restored: {
+      title: "Contatto ripristinato",
+      description: "Compare di nuovo negli elenchi di selezione.",
+    },
+  },
+  widget: {
+    back: "Indietro",
+    cancel: "Annulla",
+    save: "Salva contatto",
+    newContact: "Nuovo contatto",
+    addPerson: "Aggiungi referente o indirizzo",
+    edit: "Modifica",
+    archive: "Archivia",
+    restore: "Ripristina",
+    openContact: "Apri contatto",
+    allContacts: "Tutti i contatti",
+    loading: "Caricamento contatti",
+    loadingOne: "Caricamento contatto",
+    loadFailed: "Impossibile caricare il contatto",
+    retry: "Riprova",
+    empty: "Ancora nessun contatto",
+    emptyHint:
+      "Aggiunga il primo cliente o fornitore. Preventivi e fatture li prendono da qui.",
+    noMatch: "Nessun contatto corrisponde ai filtri",
+    clearFilters: "Rimuovi filtri",
+    select: "Apri",
+    sectionIdentity: "Anagrafica",
+    sectionContact: "Recapiti",
+    sectionAddress: "Indirizzo",
+    sectionTax: "Dati fiscali e registro imprese",
+    sectionTerms: "Pagamenti e banca",
+    sectionNotes: "Note",
+    customerBadge: "Cliente",
+    vendorBadge: "Fornitore",
+    archivedBadge: "Archiviato",
+    activeBadge: "Attivo",
+    colName: "Nome",
+    colReach: "E-mail e telefono",
+    colPlace: "Città",
+    colRole: "Ruolo",
+    address: "Indirizzo",
+    terms: "Termini di pagamento",
+    netDays: "{{days}} giorni netti",
+    dueOnReceipt: "Pagamento a vista",
+    noChildren: "Nessun referente o indirizzo aggiuntivo.",
+    childrenTitle: "Referenti e indirizzi",
+    documentsTitle: "Documenti",
+    quotes: "Preventivi",
+    invoices: "Fatture",
+    bills: "Fatture passive",
+    archiveTitle: "Archiviare {{name}}?",
+    archiveMessage:
+      "Sparisce dagli elenchi di selezione. Preventivi e fatture esistenti lo mantengono.",
+    archiveFailed: "Impossibile archiviare il contatto",
+    alreadyArchived: "Questo contatto è già archiviato",
+    restoreHint: "Lo ripristini per usarlo di nuovo nei nuovi documenti.",
+    count: "{{shown}} di {{total}}",
+    pageOf: "Pagina {{page}} di {{pages}}",
+    previous: "Precedente",
+    next: "Successiva",
+    vatLabel: "P. IVA",
   },
 };

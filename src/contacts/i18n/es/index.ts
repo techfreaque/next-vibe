@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  category: "Contactos",
+  tags: {
+    contacts: "contactos",
+    partner: "tercero",
+    customer: "cliente",
+    vendor: "proveedor",
+  },
   enums: {
     partnerKind: {
       company: "Empresa",
@@ -12,5 +19,386 @@ export const translations: typeof enTranslations = {
       delivery: "Dirección de entrega",
       other: "Otra dirección",
     },
+    partnerRoleFilter: {
+      all: "Clientes y proveedores",
+      customer: "Clientes",
+      vendor: "Proveedores",
+    },
+    partnerStatusFilter: {
+      active: "Activos",
+      archived: "Archivados",
+      all: "Todos",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "Empresa",
+      description: "La empresa en cuya agenda está este contacto.",
+    },
+    partnerId: {
+      label: "Contacto",
+      description: "El contacto que se va a abrir.",
+    },
+    parentId: {
+      label: "Pertenece a",
+      description:
+        "Indíquelo para una persona de contacto o una dirección adicional de una empresa.",
+    },
+    kind: {
+      label: "Tipo",
+      description: "Una empresa o una persona.",
+    },
+    addressType: {
+      label: "Tipo de dirección",
+      description:
+        "Para personas y direcciones de una empresa: quiénes son o adónde van las facturas y la mercancía.",
+    },
+    name: {
+      label: "Nombre",
+      description:
+        "Razón social de la empresa o nombre completo de la persona.",
+      placeholder: "Comercial Norte S.L.",
+    },
+    code: {
+      label: "Referencia",
+      description:
+        "Su número de cliente o de proveedor. Único dentro de la empresa.",
+      placeholder: "C-1001",
+    },
+    jobTitle: {
+      label: "Cargo",
+      description: "Puesto de la persona, por ejemplo jefe de compras.",
+      placeholder: "Jefe de compras",
+    },
+    email: {
+      label: "Correo electrónico",
+      description: "Dirección a la que se envían facturas y presupuestos.",
+      placeholder: "facturacion@example.com",
+    },
+    phone: {
+      label: "Teléfono",
+      description: "Número de teléfono principal.",
+      placeholder: "+34 912 345 678",
+    },
+    website: {
+      label: "Sitio web",
+      description: "Web de la empresa.",
+      placeholder: "https://example.com",
+    },
+    vatNumber: {
+      label: "NIF-IVA",
+      description:
+        "NIF-IVA intracomunitario con prefijo del país. Obligatorio en facturas con inversión del sujeto pasivo.",
+      placeholder: "ESB12345678",
+    },
+    taxId: {
+      label: "NIF",
+      description:
+        "Número de identificación fiscal nacional, si no coincide con el NIF-IVA.",
+      placeholder: "B12345678",
+    },
+    registrationNumber: {
+      label: "Inscripción en el Registro Mercantil",
+      description: "Datos registrales o número de registro mercantil.",
+      placeholder: "Hoja M-123456",
+    },
+    addressLine1: {
+      label: "Dirección",
+      description: "Calle y número.",
+      placeholder: "Calle Mayor 12",
+    },
+    addressLine2: {
+      label: "Dirección (línea 2)",
+      description: "Edificio, piso o a la atención de.",
+      placeholder: "3.ª planta",
+    },
+    city: {
+      label: "Ciudad",
+      description: "Ciudad o municipio.",
+      placeholder: "Madrid",
+    },
+    region: {
+      label: "Provincia",
+      description: "Provincia, comunidad autónoma o región.",
+      placeholder: "Madrid",
+    },
+    postalCode: {
+      label: "Código postal",
+      description: "Código postal.",
+      placeholder: "28013",
+    },
+    country: {
+      label: "País",
+      description: "Código ISO del país de dos letras.",
+      placeholder: "ES",
+    },
+    language: {
+      label: "Idioma de los documentos",
+      description: "Idioma de los presupuestos y facturas para este contacto.",
+      placeholder: "es",
+    },
+    isCustomer: {
+      label: "Cliente",
+      description: "Usted le vende.",
+    },
+    isVendor: {
+      label: "Proveedor",
+      description: "Usted le compra.",
+    },
+    defaultCurrency: {
+      label: "Moneda",
+      description: "Moneda por defecto de los documentos con este contacto.",
+      placeholder: "EUR",
+    },
+    customerPaymentTermsDays: {
+      label: "Plazo de pago del cliente (días)",
+      description:
+        "Días hasta el vencimiento de una factura a este cliente. Si deja el vencimiento vacío, se calcula con este plazo.",
+      placeholder: "14",
+    },
+    vendorPaymentTermsDays: {
+      label: "Plazo de pago al proveedor (días)",
+      description:
+        "Días de los que dispone para pagar las facturas de este proveedor.",
+      placeholder: "30",
+    },
+    iban: {
+      label: "IBAN",
+      description:
+        "Cuenta para cobros, pagos y devoluciones. Se comprueba al guardar.",
+      placeholder: "ES91 2100 0418 4502 0005 1332",
+    },
+    bic: {
+      label: "BIC",
+      description: "Código de identificación bancaria (SWIFT).",
+      placeholder: "CAIXESBBXXX",
+    },
+    tags: {
+      label: "Etiquetas",
+      description:
+        "Etiquetas libres para agrupar contactos, por ejemplo mayorista.",
+      placeholder: "mayorista",
+    },
+    notes: {
+      label: "Notas internas",
+      description: "Solo las ve su equipo.",
+      placeholder: "Entregas solo por la mañana.",
+    },
+    isActive: {
+      label: "Activo",
+      description:
+        "Los contactos archivados conservan su historial, pero ya no aparecen en los selectores.",
+    },
+    restore: {
+      label: "Restaurar",
+      description: "Recupera un contacto archivado en lugar de archivarlo.",
+    },
+    search: {
+      label: "Buscar",
+      description: "Nombre, referencia, correo o NIF-IVA.",
+      placeholder: "Buscar contactos",
+    },
+    role: {
+      label: "Clientes o proveedores",
+      description: "Muestra clientes, proveedores o ambos.",
+    },
+    status: {
+      label: "Estado",
+      description: "Contactos activos, archivados o todos.",
+    },
+    topLevelOnly: {
+      label: "Solo empresas y personas",
+      description: "Oculta las direcciones y personas asignadas a una empresa.",
+    },
+    page: {
+      label: "Página",
+      description: "Número de página.",
+    },
+    pageSize: {
+      label: "Por página",
+      description: "Contactos por página.",
+    },
+  },
+  response: {
+    id: "ID de contacto",
+    displayName: "Contacto",
+    parentName: "Empresa",
+    partner: "Contacto",
+    children: "Personas y direcciones",
+    total: "Contactos",
+    quoteCount: "Presupuestos",
+    invoiceCount: "Facturas",
+    billCount: "Facturas de proveedor",
+    vendorId: "Ficha de proveedor",
+    createdAt: "Creado",
+    updatedAt: "Modificado",
+    canEdit: "Editable",
+    selectedCompanyId: "Empresa",
+    currentPage: "Página",
+    pageSizeApplied: "Por página",
+    pageCount: "Páginas",
+  },
+  errors: {
+    validation: {
+      title: "Revise los datos del contacto",
+      description: "Faltan campos o alguno tiene un formato incorrecto.",
+    },
+    network: {
+      title: "Conexión perdida",
+      description: "La solicitud no llegó al servidor. Inténtelo de nuevo.",
+    },
+    unauthorized: {
+      title: "Inicie sesión",
+      description: "Inicie sesión para gestionar los contactos.",
+    },
+    forbidden: {
+      title: "Sin acceso a esta empresa",
+      description: "No es miembro de esta empresa o su rol es de solo lectura.",
+    },
+    notFound: {
+      title: "Contacto no encontrado",
+      description: "No existe o pertenece a otra empresa.",
+    },
+    server: {
+      title: "No se pudieron guardar los contactos",
+      description: "Error del servidor. Inténtelo de nuevo en unos momentos.",
+    },
+    unknown: {
+      title: "Se ha producido un error",
+      description: "La solicitud ha fallado por un motivo desconocido.",
+    },
+    unsavedChanges: {
+      title: "Cambios sin guardar",
+      description: "Guarde o descarte primero los cambios.",
+    },
+    conflict: {
+      title: "Referencia ya en uso",
+      description: "Otro contacto de esta empresa ya tiene esta referencia.",
+    },
+    invalidVat:
+      "El NIF-IVA {{value}} no tiene el formato correcto para su país.",
+    invalidIban:
+      "El IBAN {{value}} no supera la comprobación. Revise si hay errores de escritura.",
+    invalidEmail: "{{value}} no es una dirección de correo válida.",
+    invalidParent:
+      "El contacto principal debe ser una empresa de la misma agenda.",
+    duplicateCode:
+      "La referencia {{code}} ya está asignada a otro contacto de esta empresa.",
+    partnerCompany:
+      "Este contacto pertenece a una empresa distinta de la del documento.",
+    partnerNotCustomer: "Este contacto no está dado de alta como cliente.",
+  },
+  create: {
+    title: "Nuevo contacto",
+    titleShort: "Nuevo contacto",
+    description:
+      "Añada un cliente, un proveedor, una persona de contacto o una dirección a la agenda de su empresa.",
+    success: {
+      title: "Contacto guardado",
+      description:
+        "Ya puede seleccionarlo en presupuestos, facturas y pedidos.",
+    },
+  },
+  list: {
+    title: "Contactos",
+    titleShort: "Contactos",
+    description:
+      "Todos los clientes y proveedores de su empresa en una sola agenda. Busque por nombre, referencia, correo o NIF-IVA.",
+    success: {
+      title: "Contactos cargados",
+      description: "La agenda está al día.",
+    },
+  },
+  get: {
+    title: "Contacto",
+    titleShort: "Contacto",
+    description: "Un contacto con sus personas, direcciones y documentos.",
+    success: {
+      title: "Contacto cargado",
+      description: "Estos son los datos guardados.",
+    },
+  },
+  update: {
+    title: "Editar contacto",
+    titleShort: "Editar",
+    description:
+      "Nombre, direcciones, datos fiscales, datos bancarios y condiciones de pago.",
+    success: {
+      title: "Contacto actualizado",
+      description:
+        "Los documentos nuevos usan los datos actualizados. Los ya emitidos no cambian.",
+    },
+  },
+  archive: {
+    title: "Archivar contacto",
+    titleShort: "Archivar",
+    description:
+      "Deja de mostrar el contacto en los selectores. Sus presupuestos y facturas no cambian.",
+    success: {
+      title: "Contacto archivado",
+      description:
+        "Ya no aparece en los selectores. Puede restaurarlo cuando quiera.",
+    },
+    restored: {
+      title: "Contacto restaurado",
+      description: "Vuelve a aparecer en los selectores.",
+    },
+  },
+  widget: {
+    back: "Volver",
+    cancel: "Cancelar",
+    save: "Guardar contacto",
+    newContact: "Nuevo contacto",
+    addPerson: "Añadir persona o dirección",
+    edit: "Editar",
+    archive: "Archivar",
+    restore: "Restaurar",
+    openContact: "Abrir contacto",
+    allContacts: "Todos los contactos",
+    loading: "Cargando contactos",
+    loadingOne: "Cargando contacto",
+    loadFailed: "No se pudo cargar el contacto",
+    retry: "Reintentar",
+    empty: "Aún no hay contactos",
+    emptyHint:
+      "Añada su primer cliente o proveedor. Los presupuestos y facturas los toman de aquí.",
+    noMatch: "Ningún contacto coincide con estos filtros",
+    clearFilters: "Quitar filtros",
+    select: "Abrir",
+    sectionIdentity: "Datos generales",
+    sectionContact: "Datos de contacto",
+    sectionAddress: "Dirección",
+    sectionTax: "Datos fiscales y registrales",
+    sectionTerms: "Condiciones y banco",
+    sectionNotes: "Notas",
+    customerBadge: "Cliente",
+    vendorBadge: "Proveedor",
+    archivedBadge: "Archivado",
+    activeBadge: "Activo",
+    colName: "Nombre",
+    colReach: "Correo y teléfono",
+    colPlace: "Ciudad",
+    colRole: "Rol",
+    address: "Dirección",
+    terms: "Condiciones de pago",
+    netDays: "{{days}} días netos",
+    dueOnReceipt: "Pago a la recepción",
+    noChildren: "Todavía no hay personas ni direcciones adicionales.",
+    childrenTitle: "Personas y direcciones",
+    documentsTitle: "Documentos",
+    quotes: "Presupuestos",
+    invoices: "Facturas",
+    bills: "Facturas de proveedor",
+    archiveTitle: "¿Archivar {{name}}?",
+    archiveMessage:
+      "Dejará de aparecer en los selectores. Los presupuestos y facturas existentes lo conservan.",
+    archiveFailed: "No se pudo archivar el contacto",
+    alreadyArchived: "Este contacto ya está archivado",
+    restoreHint: "Restáurelo para volver a usarlo en documentos nuevos.",
+    count: "{{shown}} de {{total}}",
+    pageOf: "Página {{page}} de {{pages}}",
+    previous: "Anterior",
+    next: "Siguiente",
+    vatLabel: "NIF-IVA",
   },
 };

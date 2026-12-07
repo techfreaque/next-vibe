@@ -87,6 +87,10 @@ export const translations: typeof enTranslations = {
     description: "स्थिति से फ़िल्टर करें",
     placeholder: "सभी स्थितियाँ",
   },
+  partnerId: {
+    label: "संपर्क",
+    description: "सिर्फ़ इस ग्राहक के दस्तावेज़ दिखाएँ।",
+  },
   customerId: {
     label: "ग्राहक ID",
     description: "ग्राहक से फ़िल्टर करें",

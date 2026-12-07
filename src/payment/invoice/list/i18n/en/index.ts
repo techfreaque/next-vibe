@@ -100,6 +100,10 @@ export const translations = {
       "Filter by invoice status or show overdue invoices with an outstanding balance.",
     placeholder: "All statuses",
   },
+  partnerId: {
+    label: "Contact",
+    description: "Show only documents for this customer contact.",
+  },
   customerId: {
     label: "Customer ID",
     description: "Filter by customer",

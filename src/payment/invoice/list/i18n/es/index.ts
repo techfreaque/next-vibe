@@ -102,6 +102,10 @@ export const translations: typeof enTranslations = {
       "Filtra por estado o muestra las facturas vencidas con saldo pendiente.",
     placeholder: "Todos los estados",
   },
+  partnerId: {
+    label: "Contacto",
+    description: "Mostrar solo los documentos de este cliente.",
+  },
   customerId: {
     label: "Cliente ID",
     description: "Filtro por cliente",

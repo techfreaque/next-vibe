@@ -159,6 +159,7 @@ export class InvoiceSendRepository {
               companyId: invoice.companyId,
               regime: regime.code,
               metadata: invoice.metadata,
+              partnerId: invoice.partnerId,
               issueDate: today,
               lineRates: lineRates.map((line) => line.rate),
               locale,

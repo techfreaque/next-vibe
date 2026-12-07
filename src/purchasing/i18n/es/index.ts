@@ -115,6 +115,12 @@ export const translations: typeof enTranslations = {
         createdAt: "Creado",
       },
     },
+    partnerId: {
+      label: "Desde contacto",
+      description:
+        "Elija un contacto existente como proveedor. Se copian el nombre, la dirección y los números fiscales.",
+      nameRequired: "Indique el nombre del proveedor o elija un contacto.",
+    },
     companyId: {
       label: "Company",
       description: "Empresa este vendedor pertenece a",
@@ -1292,6 +1298,7 @@ export const translations: typeof enTranslations = {
         receiptId: "Receipt ID",
         status: "Estado de la orden de compra",
         receivedAt: "Recibido",
+        valuation: "Asiento contable",
       },
     },
   },
@@ -1302,13 +1309,13 @@ export const translations: typeof enTranslations = {
       title: "Convertir en Bill",
       titleShort: "Convertir en Bill",
       description:
-        "Crea una factura de proveedor a partir de un pedido recibido por completo. Aprueba la factura para contabilizar la deuda.",
+        "Crea una factura de proveedor por todo lo recibido y aún no facturado. La deuda se contabiliza al aprobarla.",
       widget: {
         back: "Atrás",
         consequence:
-          "Crea una factura de proveedor sin contabilizar con las cantidades recibidas. Revísala y apruébala en facturas.",
+          "Crea una factura de proveedor sin contabilizar por las cantidades recibidas aún no facturadas. Revísala y apruébala en facturas.",
         blocked:
-          "Solo los pedidos recibidos por completo y sin factura se pueden convertir.",
+          "Solo se pueden convertir pedidos con mercancía recibida aún no facturada.",
         viewBill: "Ver la cuenta",
       },
       poId: {
@@ -1317,9 +1324,9 @@ export const translations: typeof enTranslations = {
       },
       errors: {
         validation: {
-          title: "Revisa la moneda y los totales",
+          title: "Revisa la moneda y las líneas del pedido",
           description:
-            "La moneda debe ser compatible y los totales deben coincidir con las líneas del pedido.",
+            "La moneda de la factura debe estar admitida y cada línea del pedido debe tener importes coherentes.",
         },
         unauthorized: {
           title: "No se registró",
@@ -1330,9 +1337,9 @@ export const translations: typeof enTranslations = {
           description: "No hay acceso a esta orden de compra",
         },
         conflict: {
-          title: "El pedido no se puede facturar",
+          title: "Nada que facturar",
           description:
-            "El pedido debe haberse recibido por completo y no tener una factura asociada.",
+            "Todas las cantidades recibidas de este pedido ya están facturadas, o aún no se ha recibido nada.",
         },
         server: {
           title: "Error del servidor",
@@ -1363,6 +1370,8 @@ export const translations: typeof enTranslations = {
         billId: "Bill ID",
         billNumber: "Número de facturas",
         poId: "Orden de compra ID",
+        lineCount: "Líneas facturadas",
+        fullyBilled: "Pedido facturado por completo",
       },
     },
   },

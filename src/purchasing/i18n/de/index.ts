@@ -115,6 +115,13 @@ export const translations: typeof enTranslations = {
         createdAt: "Erstellt",
       },
     },
+    partnerId: {
+      label: "Aus Kontakt",
+      description:
+        "Wählen Sie einen bestehenden Kontakt als Lieferanten. Name, Adresse und Steuernummern werden übernommen.",
+      nameRequired:
+        "Geben Sie einen Lieferantennamen ein oder wählen Sie einen Kontakt.",
+    },
     companyId: {
       label: "Unternehmen",
       description: "Unternehmen, dem dieser Lieferant zugeordnet ist",
@@ -1271,6 +1278,7 @@ export const translations: typeof enTranslations = {
         receiptId: "Eingangs-ID",
         status: "Bestellstatus",
         receivedAt: "Eingegangen am",
+        valuation: "Buchung im Hauptbuch",
       },
     },
   },
@@ -1280,21 +1288,21 @@ export const translations: typeof enTranslations = {
       title: "In Rechnung umwandeln",
       titleShort: "In Rechnung umwandeln",
       description:
-        "Erstellen Sie aus einer vollständig gelieferten Bestellung eine Eingangsrechnung. Die Freigabe bucht die Verbindlichkeit.",
+        "Erstellt eine Eingangsrechnung für alles, was eingegangen und noch nicht berechnet ist. Erst die Freigabe bucht die Verbindlichkeit.",
       widget: {
         back: "Zurück",
         consequence:
-          "Erstellt eine ungebuchte Eingangsrechnung mit den erhaltenen Mengen. Prüfen und freigeben unter Eingangsrechnungen.",
+          "Erstellt eine ungebuchte Eingangsrechnung über die eingegangenen, noch nicht berechneten Mengen. Prüfen und freigeben unter Eingangsrechnungen.",
         blocked:
-          "Nur vollständig erhaltene Bestellungen ohne Rechnung können umgewandelt werden.",
+          "Nur Bestellungen mit Wareneingang, der noch nicht berechnet ist, lassen sich umwandeln.",
         viewBill: "Rechnung anzeigen",
       },
       poId: { label: "Bestell-ID", description: "Umzuwandelnde Bestellung" },
       errors: {
         validation: {
-          title: "Währung und Bestellsummen prüfen",
+          title: "Währung und Bestellpositionen prüfen",
           description:
-            "Die Währung muss unterstützt werden. Die Summen müssen mit den Bestellpositionen übereinstimmen.",
+            "Die Rechnungswährung muss unterstützt sein und jede Bestellposition stimmige Beträge haben.",
         },
         unauthorized: {
           title: "Nicht angemeldet",
@@ -1305,9 +1313,9 @@ export const translations: typeof enTranslations = {
           description: "Kein Zugriff auf diese Bestellung",
         },
         conflict: {
-          title: "Bestellung kann nicht fakturiert werden",
+          title: "Nichts zu berechnen",
           description:
-            "Die Bestellung muss vollständig geliefert sein und darf noch keine Eingangsrechnung haben.",
+            "Alle eingegangenen Mengen dieser Bestellung sind bereits berechnet, oder es gab noch keinen Wareneingang.",
         },
         server: {
           title: "Serverfehler",
@@ -1338,6 +1346,8 @@ export const translations: typeof enTranslations = {
         billId: "Rechnungs-ID",
         billNumber: "Rechnungsnummer",
         poId: "Bestell-ID",
+        lineCount: "Berechnete Positionen",
+        fullyBilled: "Bestellung vollständig berechnet",
       },
     },
   },

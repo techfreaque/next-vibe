@@ -93,6 +93,10 @@ export const translations: typeof enTranslations = {
     description: "Saring menurut status",
     placeholder: "Semua status",
   },
+  partnerId: {
+    label: "Kontak",
+    description: "Tampilkan hanya dokumen pelanggan ini.",
+  },
   customerId: {
     label: "ID pelanggan",
     description: "Saring menurut pelanggan",

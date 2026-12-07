@@ -105,6 +105,10 @@ export const translations: typeof enTranslations = {
     description: "Firma, ktorá vystavuje cenovú ponuku",
     placeholder: "Zadajte ID firmy",
   },
+  partnerId: {
+    label: "Odberateľ",
+    description: "Vyberte odberateľa z kontaktov. Názov a e-mail sa prevezmú.",
+  },
   customerId: {
     label: "ID zákazníka",
     description: "Nepovinné UUID zákazníka",

@@ -112,6 +112,18 @@ const fields = customWidgetObject({
       labelField: "privateName",
     }),
 
+    partnerId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "partnerId.label" as const,
+      description: "partnerId.description" as const,
+      columns: 6,
+      schema: z.uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/contacts/partner/list/definition")).default.GET,
+      labelField: "name",
+    }),
+
     page: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.NUMBER,
@@ -223,6 +235,11 @@ const fields = customWidgetObject({
             type: WidgetType.TEXT,
             label: "get.response.customerId" as const,
             schema: z.string().nullable(),
+          }),
+          partnerId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "partnerId.label",
+            schema: z.string().nullable().optional(),
           }),
           customerName: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -338,7 +355,7 @@ const { GET } = createEndpoint({
         "amount",
         "amountDue",
       ],
-      filters: ["search", "status", "customerId"],
+      filters: ["search", "status", "customerId", "partnerId"],
       paging: {
         kind: "page",
         page: "page",
