@@ -46505,6 +46505,555 @@
     "credits": 0
   },
   {
+    "toolName": "assets-depreciation-review",
+    "title": "बही मूल्यह्रास",
+    "titleShort": "बही मूल्यह्रास",
+    "description": "एक परिसंपत्ति और महीने की समीक्षा करें। पुष्टि करने पर खर्च मुख्य बही में दर्ज होगा। कर मूल्यह्रास और अनुमान अलग रहते हैं।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "स्थायी परिसंपत्ति",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "month": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "मूल्यह्रास का महीना",
+          "description": "महीना YYYY-MM के रूप में दर्ज करें।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "companyScope": {
+          "type": "text",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive",
+          "hidden": true
+        },
+        "assetScope": {
+          "type": "text",
+          "label": "स्थायी परिसंपत्ति",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive",
+          "hidden": true
+        },
+        "assetName": {
+          "type": "text",
+          "label": "स्थायी परिसंपत्ति",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "inventoryNumber": {
+          "type": "text",
+          "label": "स्थायी परिसंपत्ति",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "monthScope": {
+          "type": "text",
+          "label": "मूल्यह्रास का महीना",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bookingDate": {
+          "type": "text",
+          "label": "बही में दर्ज करने की तारीख",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {},
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "charge": {
+          "schemaType": "object-optional",
+          "type": "container",
+          "layoutType": "grid",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "from": {
+              "type": "text",
+              "label": "गणना शुरू",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {},
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "through": {
+              "type": "text",
+              "label": "गणना की अंतिम तारीख",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {},
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "amount": {
+              "type": "text",
+              "label": "मूल्यह्रास राशि",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "currency": {
+              "type": "text",
+              "label": "कार्यात्मक मुद्रा",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {},
+                    {},
+                    {},
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "debit": {
+              "type": "text",
+              "label": "डेबिट · मूल्यह्रास व्यय",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "credit": {
+              "type": "text",
+              "label": "क्रेडिट · संचित मूल्यह्रास",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "approvalReference": {
+              "type": "text",
+              "label": "लेखाकार की मंज़ूरी का संदर्भ",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          }
+        },
+        "blocker": {
+          "type": "text",
+          "label": "प्रविष्टि रुकी हुई है",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "currency": "currency",
+                    "precision": "precision",
+                    "unsupported": "unsupported",
+                    "zero": "zero",
+                    "future": "future",
+                    "period": "period",
+                    "year": "year",
+                    "approval": "approval",
+                    "accounts": "accounts"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "currency": "currency",
+                  "precision": "precision",
+                  "unsupported": "unsupported",
+                  "zero": "zero",
+                  "future": "future",
+                  "period": "period",
+                  "year": "year",
+                  "approval": "approval",
+                  "accounts": "accounts"
+                },
+                "options": [
+                  "currency",
+                  "precision",
+                  "unsupported",
+                  "zero",
+                  "future",
+                  "period",
+                  "year",
+                  "approval",
+                  "accounts"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "previewToken": {
+          "type": "text",
+          "label": "समीक्षा का संदर्भ",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "receipt": {
+          "schemaType": "object-optional",
+          "type": "container",
+          "layoutType": "grid",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "amount": {
+              "type": "text",
+              "label": "मूल मूल्यह्रास राशि",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "currency": {
+              "type": "text",
+              "label": "कार्यात्मक मुद्रा",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {},
+                    {},
+                    {},
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "reversed": {
+              "type": "text",
+              "label": "उलटी प्रविष्टि हो चुकी है",
+              "schema": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "entries": {
+              "type": "container",
+              "child": {
+                "type": "container",
+                "layoutType": "grid",
+                "usage": {
+                  "response": true
+                },
+                "children": {
+                  "entryId": {
+                    "type": "text",
+                    "label": "मूल बही प्रविष्टि",
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "entryNumber": {
+                    "type": "text",
+                    "label": "मूल बही प्रविष्टि",
+                    "schema": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "date": {
+                    "type": "text",
+                    "label": "बही में दर्ज करने की तारीख",
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {},
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          }
+                        ]
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  }
+                },
+                "schemaType": "object"
+              },
+              "schemaType": "array",
+              "usage": {
+                "response": true
+              }
+            }
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["बही मूल्यह्रास"],
+    "aliases": ["assets-depreciation-review"],
+    "credits": 0
+  },
+  {
     "toolName": "coa-account-deactivate",
     "title": "अकाउंट निष्क्रिय करें",
     "titleShort": "निष्क्रिय करें",
@@ -116595,6 +117144,912 @@
     "category": "finance",
     "tags": ["बैंक", "बैंक मिलान"],
     "aliases": ["bank-split-match"],
+    "credits": 0
+  },
+  {
+    "toolName": "cash-book",
+    "title": "नकद बही",
+    "titleShort": "नकद बही",
+    "description": "हर नकद काउंटर और मुद्रा के लिए हाथ में नकदी और क्रमांक वाले वाउचर देखें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "deskId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "नकद काउंटर कोड",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "पेज",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "scopeCompanyId": {
+          "type": "text",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedDeskId": {
+          "type": "text",
+          "label": "नकद काउंटर कोड",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "desks": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "नकद काउंटर कोड",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "code": {
+                "type": "text",
+                "label": "नकद काउंटर कोड",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "काउंटर की मुद्रा",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountCode": {
+                "type": "text",
+                "label": "नकद खाता",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "openedOn": {
+                "type": "text",
+                "label": "खोलने की तारीख",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "openingAmount": {
+                "type": "text",
+                "label": "शुरुआती शेष",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "balance": {
+                "type": "text",
+                "label": "हाथ में नकदी",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "evidence": {
+                "type": "text",
+                "label": "सबूत का संदर्भ",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountant": {
+                "type": "text",
+                "label": "काउंटर खोलने की मंज़ूरी देने वाले बाहरी लेखाकार",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "acceptedOn": {
+                "type": "text",
+                "label": "मंज़ूरी की तारीख",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "acceptanceReference": {
+                "type": "text",
+                "label": "बाहरी मंज़ूरी का संदर्भ",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "accounts": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "बही खाता कोड",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "code": {
+                "type": "text",
+                "label": "बही खाता कोड",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "name": {
+                "type": "text",
+                "label": "बही खाता कोड",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "cash": {
+                "type": "text",
+                "label": "नकद खाता",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "vouchers": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "नकद वाउचर",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "number": {
+                "type": "text",
+                "label": "वाउचर नंबर",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyName": {
+                "type": "text",
+                "label": "कंपनी",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "direction": {
+                "type": "text",
+                "label": "नकद लेन-देन दर्ज करें",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "actions.in": "actions.in",
+                      "actions.out": "actions.out"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "actions.in": "actions.in",
+                    "actions.out": "actions.out"
+                  },
+                  "options": ["actions.in", "actions.out"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "bookedOn": {
+                "type": "text",
+                "label": "लेन-देन या काउंटर खोलने की तारीख",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "recordedAt": {
+                "type": "text",
+                "label": "दर्ज करने का समय (UTC)",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "datetime",
+                    "check": "string_format",
+                    "offset": false,
+                    "local": false,
+                    "precision": null,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amount": {
+                "type": "text",
+                "label": "राशि",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "balanceAfter": {
+                "type": "text",
+                "label": "एंट्री के बाद शेष",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reason": {
+                "type": "text",
+                "label": "भुगतान का कारण",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "counterparty": {
+                "type": "text",
+                "label": "भुगतानकर्ता या प्राप्तकर्ता",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "counterAccountCode": {
+                "type": "text",
+                "label": "प्रतिपक्ष खाता",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "evidence": {
+                "type": "text",
+                "label": "सबूत का संदर्भ",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "relationship": {
+                "type": "text",
+                "label": "अनुबंध या देनदारी का संदर्भ",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "fiscalReceipt": {
+                "type": "text",
+                "label": "बाहरी फ़िस्कल रसीद की आईडी",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "relationshipTotalEur": {
+                "type": "text",
+                "label": "अनुबंध या देनदारी की कुल राशि (EUR)",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "statutoryAmountEur": {
+                "type": "text",
+                "label": "सीमा में गिनी गई राशि (EUR)",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "statutoryRule": {
+                "type": "text",
+                "label": "नकद भुगतान सीमा का नियम",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "statutoryRateDate": {
+                "type": "text",
+                "label": "आधिकारिक विनिमय दर की तारीख",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "statutoryQuotePerEuro": {
+                "type": "text",
+                "label": "प्रति EUR नकद मुद्रा की इकाइयाँ",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "journalEntryId": {
+                "type": "text",
+                "label": "जर्नल एंट्री",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "journalNumber": {
+                "type": "text",
+                "label": "जर्नल एंट्री",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "documentNumber": {
+                "type": "text",
+                "label": "ग्राहक या आपूर्तिकर्ता का इनवॉइस नंबर",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "invoiceId": {
+                "type": "text",
+                "label": "ग्राहक या आपूर्तिकर्ता का इनवॉइस नंबर",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "billId": {
+                "type": "text",
+                "label": "ग्राहक या आपूर्तिकर्ता का इनवॉइस नंबर",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "postedBy": {
+                "type": "text",
+                "label": "दर्ज करने वाला",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "total": {
+          "type": "text",
+          "label": "वाउचर",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "text",
+          "label": "पेज",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["नकद बही"],
+    "aliases": ["cash-book"],
     "credits": 0
   },
   {

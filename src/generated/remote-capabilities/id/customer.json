@@ -2016,6 +2016,555 @@
     "credits": 0
   },
   {
+    "toolName": "assets-depreciation-review",
+    "title": "Penyusutan pembukuan",
+    "titleShort": "Penyusutan pembukuan",
+    "description": "Tinjau satu aset dan satu bulan. Konfirmasi mencatat beban di buku besar. Penyusutan fiskal dan proyeksi tetap terpisah.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Perusahaan",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Aset tetap",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "month": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Bulan penyusutan",
+          "description": "Masukkan bulan dengan format YYYY-MM.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "companyScope": {
+          "type": "text",
+          "label": "Perusahaan",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive",
+          "hidden": true
+        },
+        "assetScope": {
+          "type": "text",
+          "label": "Aset tetap",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive",
+          "hidden": true
+        },
+        "assetName": {
+          "type": "text",
+          "label": "Aset tetap",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "inventoryNumber": {
+          "type": "text",
+          "label": "Aset tetap",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "monthScope": {
+          "type": "text",
+          "label": "Bulan penyusutan",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bookingDate": {
+          "type": "text",
+          "label": "Tanggal jurnal",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {},
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "charge": {
+          "schemaType": "object-optional",
+          "type": "container",
+          "layoutType": "grid",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "from": {
+              "type": "text",
+              "label": "Perhitungan mulai",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {},
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "through": {
+              "type": "text",
+              "label": "Perhitungan sampai",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {},
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "amount": {
+              "type": "text",
+              "label": "Beban penyusutan",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "currency": {
+              "type": "text",
+              "label": "Mata uang fungsional",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {},
+                    {},
+                    {},
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "debit": {
+              "type": "text",
+              "label": "Debit · Beban penyusutan",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "credit": {
+              "type": "text",
+              "label": "Kredit · Akumulasi penyusutan",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "approvalReference": {
+              "type": "text",
+              "label": "Referensi persetujuan akuntan",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          }
+        },
+        "blocker": {
+          "type": "text",
+          "label": "Pencatatan diblokir",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "currency": "currency",
+                    "precision": "precision",
+                    "unsupported": "unsupported",
+                    "zero": "zero",
+                    "future": "future",
+                    "period": "period",
+                    "year": "year",
+                    "approval": "approval",
+                    "accounts": "accounts"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "currency": "currency",
+                  "precision": "precision",
+                  "unsupported": "unsupported",
+                  "zero": "zero",
+                  "future": "future",
+                  "period": "period",
+                  "year": "year",
+                  "approval": "approval",
+                  "accounts": "accounts"
+                },
+                "options": [
+                  "currency",
+                  "precision",
+                  "unsupported",
+                  "zero",
+                  "future",
+                  "period",
+                  "year",
+                  "approval",
+                  "accounts"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "previewToken": {
+          "type": "text",
+          "label": "Referensi peninjauan",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "receipt": {
+          "schemaType": "object-optional",
+          "type": "container",
+          "layoutType": "grid",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "amount": {
+              "type": "text",
+              "label": "Beban penyusutan awal",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "currency": {
+              "type": "text",
+              "label": "Mata uang fungsional",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {},
+                    {},
+                    {},
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "reversed": {
+              "type": "text",
+              "label": "Dibalik",
+              "schema": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "entries": {
+              "type": "container",
+              "child": {
+                "type": "container",
+                "layoutType": "grid",
+                "usage": {
+                  "response": true
+                },
+                "children": {
+                  "entryId": {
+                    "type": "text",
+                    "label": "Jurnal asli",
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "entryNumber": {
+                    "type": "text",
+                    "label": "Jurnal asli",
+                    "schema": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "date": {
+                    "type": "text",
+                    "label": "Tanggal jurnal",
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {},
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          }
+                        ]
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  }
+                },
+                "schemaType": "object"
+              },
+              "schemaType": "array",
+              "usage": {
+                "response": true
+              }
+            }
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["Penyusutan pembukuan"],
+    "aliases": ["assets-depreciation-review"],
+    "credits": 0
+  },
+  {
     "toolName": "coa-journal-entry-get",
     "title": "Ambil entri jurnal",
     "titleShort": "Entri jurnal",
@@ -12632,6 +13181,912 @@
     "instanceId": "local",
     "category": "credits",
     "tags": ["Beli kredit"],
+    "credits": 0
+  },
+  {
+    "toolName": "cash-book",
+    "title": "Buku kas",
+    "titleShort": "Buku kas",
+    "description": "Pantau uang tunai dan lihat bukti kas bernomor menurut kas dan mata uang.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Perusahaan",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "deskId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Kode kas",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Halaman",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "scopeCompanyId": {
+          "type": "text",
+          "label": "Perusahaan",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedDeskId": {
+          "type": "text",
+          "label": "Kode kas",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "desks": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "Kode kas",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "code": {
+                "type": "text",
+                "label": "Kode kas",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "Mata uang kas",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountCode": {
+                "type": "text",
+                "label": "Akun kas",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "openedOn": {
+                "type": "text",
+                "label": "Tanggal pembukaan",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "openingAmount": {
+                "type": "text",
+                "label": "Saldo awal",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "balance": {
+                "type": "text",
+                "label": "Uang tunai tersedia",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "evidence": {
+                "type": "text",
+                "label": "Referensi bukti",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountant": {
+                "type": "text",
+                "label": "Akuntan eksternal yang menyetujui pembukaan",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "acceptedOn": {
+                "type": "text",
+                "label": "Tanggal persetujuan",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "acceptanceReference": {
+                "type": "text",
+                "label": "Referensi persetujuan eksternal",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "accounts": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "Kode akun buku besar",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "code": {
+                "type": "text",
+                "label": "Kode akun buku besar",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "name": {
+                "type": "text",
+                "label": "Kode akun buku besar",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "cash": {
+                "type": "text",
+                "label": "Akun kas",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "vouchers": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "Bukti kas",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "number": {
+                "type": "text",
+                "label": "Nomor bukti kas",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyName": {
+                "type": "text",
+                "label": "Perusahaan",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "direction": {
+                "type": "text",
+                "label": "Catat transaksi kas",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "actions.in": "actions.in",
+                      "actions.out": "actions.out"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "actions.in": "actions.in",
+                    "actions.out": "actions.out"
+                  },
+                  "options": ["actions.in", "actions.out"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "bookedOn": {
+                "type": "text",
+                "label": "Tanggal transaksi atau pembukaan",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "recordedAt": {
+                "type": "text",
+                "label": "Waktu pencatatan (UTC)",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "datetime",
+                    "check": "string_format",
+                    "offset": false,
+                    "local": false,
+                    "precision": null,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amount": {
+                "type": "text",
+                "label": "Jumlah",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "balanceAfter": {
+                "type": "text",
+                "label": "Saldo setelah pencatatan",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reason": {
+                "type": "text",
+                "label": "Keperluan pembayaran",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "counterparty": {
+                "type": "text",
+                "label": "Pembayar atau penerima",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "counterAccountCode": {
+                "type": "text",
+                "label": "Akun lawan",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "evidence": {
+                "type": "text",
+                "label": "Referensi bukti",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "relationship": {
+                "type": "text",
+                "label": "Referensi kontrak atau kewajiban",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "fiscalReceipt": {
+                "type": "text",
+                "label": "ID struk fiskal eksternal",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "relationshipTotalEur": {
+                "type": "text",
+                "label": "Total nilai kontrak atau kewajiban (EUR)",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "statutoryAmountEur": {
+                "type": "text",
+                "label": "Jumlah yang diperhitungkan dalam batas (EUR)",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "statutoryRule": {
+                "type": "text",
+                "label": "Aturan batas pembayaran tunai",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "statutoryRateDate": {
+                "type": "text",
+                "label": "Tanggal kurs resmi",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "statutoryQuotePerEuro": {
+                "type": "text",
+                "label": "Satuan mata uang kas per EUR",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "journalEntryId": {
+                "type": "text",
+                "label": "Entri jurnal",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "journalNumber": {
+                "type": "text",
+                "label": "Entri jurnal",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "documentNumber": {
+                "type": "text",
+                "label": "Nomor faktur",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "invoiceId": {
+                "type": "text",
+                "label": "Nomor faktur",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "billId": {
+                "type": "text",
+                "label": "Nomor faktur",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "postedBy": {
+                "type": "text",
+                "label": "Dicatat oleh",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "total": {
+          "type": "text",
+          "label": "Bukti kas",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "text",
+          "label": "Halaman",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Buku kas"],
+    "aliases": ["cash-book"],
     "credits": 0
   },
   {

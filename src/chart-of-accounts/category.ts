@@ -187,6 +187,7 @@ export const category: CategoryDefinition = {
       "coa-balance-sheet",
       "coa-profit-loss",
       "coa-account-list",
+      "cash-book",
       "coa-journal-list",
       "coa-journal-templates",
       "coa-posting-review",

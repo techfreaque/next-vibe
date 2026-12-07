@@ -1829,6 +1829,27 @@
       "when": 1796603400000,
       "tag": "20261207003000_uncensored_consent_lead_links",
       "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1796606100000,
+      "tag": "20261207011500_asset_depreciation_postings",
+      "breakpoints": true
+    },
+    {
+      "idx": 262,
+      "version": "7",
+      "when": 1796606460000,
+      "tag": "20261207012100_cash_book",
+      "breakpoints": true
+    },
+    {
+      "idx": 263,
+      "version": "7",
+      "when": 1796607000000,
+      "tag": "20261207013000_accounting_import_applications",
+      "breakpoints": true
     }
   ]
 }

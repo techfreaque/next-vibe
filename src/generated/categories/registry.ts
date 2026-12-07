@@ -3817,6 +3817,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "coa-balance-sheet",
         "coa-profit-loss",
         "coa-account-list",
+        "cash-book",
         "coa-journal-list",
         "coa-journal-templates",
         "coa-posting-review",
@@ -8153,6 +8154,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     defaultEntryAlias: "finance-status",
     landing: {
       overview: { alias: "finance-monthly-profit", scope: "company" },
+      actions: ["accounting-import-review"],
       destinations: [
         "bank-statement-lines",
         "finance-monthly-profit",

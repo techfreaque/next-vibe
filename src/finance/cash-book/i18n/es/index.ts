@@ -1,0 +1,114 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Libro de caja",
+  description:
+    "Consulta el efectivo disponible y los comprobantes numerados por caja y moneda.",
+  company: "Empresa",
+  desk: "Código de caja",
+  deskHelp:
+    "Usa hasta 24 letras, dígitos o guiones. Cada caja tiene su propia serie por moneda.",
+  desks: "Cajas",
+  currency: "Moneda de la caja",
+  account: "Código de cuenta contable",
+  cashAccount: "Cuenta de caja",
+  counterAccount: "Contrapartida",
+  openedOn: "Fecha de apertura",
+  openingAmount: "Saldo inicial",
+  balance: "Efectivo disponible",
+  balanceAfter: "Saldo tras el asiento",
+  vouchers: "Comprobantes",
+  voucher: "Comprobante de caja",
+  page: "Página",
+  previous: "Página anterior",
+  next: "Página siguiente",
+  number: "Número de comprobante",
+  date: "Fecha del movimiento o de apertura",
+  recordedAt: "Registro (UTC)",
+  amount: "Importe",
+  reason: "Motivo del pago",
+  counterparty: "Pagador o beneficiario",
+  evidence: "Referencia del justificante",
+  evidenceHelp:
+    "Para abrir la caja, indica la referencia del arqueo. Para cada pago, indica una referencia de justificante distinta.",
+  accountant: "Profesional contable externo que aprobó la apertura",
+  acceptedOn: "Fecha de aprobación",
+  acceptance: "Referencia de la aprobación externa",
+  acceptanceTitle: "Aprobación contable externa",
+  relationship: "Referencia del contrato u obligación",
+  relationshipHelp:
+    "Usa la misma referencia en todos los pagos parciales del mismo contrato u obligación, aunque cambie la caja o la moneda.",
+  relationshipTotal: "Total del contrato u obligación (EUR)",
+  relationshipTotalHelp:
+    "Indica todo el importe adeudado, incluidas las cuotas y las sumas registradas fuera de este libro de caja.",
+  statutoryAmount: "Importe computado para el límite (EUR)",
+  statutoryRule: "Norma del límite de efectivo",
+  statutoryRateDate: "Fecha del tipo de cambio oficial",
+  statutoryQuote: "Unidades de la moneda de caja por EUR",
+  document: "Número de factura",
+  documentHelp:
+    "Indica la factura de cliente para un cobro o la de proveedor para un pago. Si no hay factura, deja el campo en blanco.",
+  fiscalReceipt: "Identificador del recibo fiscal externo",
+  fiscalHelp:
+    "Indica el identificador de un recibo ya emitido. Es obligatorio para cobros de facturas y abonos en una cuenta de ingresos.",
+  journal: "Asiento contable",
+  postedBy: "Registrado por",
+  record: "Registrar movimiento de caja",
+  recordDescription:
+    "Abre una caja o contabiliza un cobro o un pago en efectivo.",
+  openHelp:
+    "Indica el efectivo contado al inicio del día elegido. Debe coincidir con el saldo previo de la cuenta exclusiva de esa caja. Si está vacía, indica cero.",
+  confirm:
+    "He comprobado el arqueo y registrado la aprobación contable externa.",
+  confirmVoucher:
+    "He comprobado los justificantes y el importe total del acuerdo. El pago y la operación se realizaron en Eslovaquia. Si se exige recibo fiscal, ya se ha emitido.",
+  saved: "Movimiento guardado",
+  replayed: "Ya registrado",
+  emptyDesks: "Aún no hay cajas",
+  emptyVouchers: "Esta caja aún no tiene comprobantes",
+  chooseAccount: "Elegir cuenta",
+  review: "Revisar comprobante",
+  submit: "Confirmar y contabilizar",
+  actions: {
+    open: "Abrir caja",
+    in: "Entrada de efectivo",
+    out: "Salida de efectivo",
+  },
+  errors: {
+    unauthorized: "Inicia sesión para abrir el libro de caja.",
+    validation:
+      "Comprueba la fecha, la moneda, el importe y los justificantes requeridos.",
+    forbidden:
+      "El libro de caja requiere un rol activo de titular, administrador o contable de esta empresa.",
+    server: "No se pudo completar la operación de caja.",
+    unknown: "El libro de caja devolvió un resultado inesperado.",
+    conflict: "El movimiento entra en conflicto con un registro existente.",
+    network:
+      "No se pudo establecer conexión. Reintenta con la misma referencia de justificante.",
+    notFound: "No hay una caja para esta empresa y moneda.",
+    unsaved: "El movimiento tiene cambios sin guardar.",
+    duplicate: "La referencia o la caja ya se registraron con datos distintos.",
+    chronology:
+      "Usa la fecha del último comprobante, la de apertura o una fecha posterior.",
+    period:
+      "Abre el período contable de esa fecha antes de registrar efectivo.",
+    balance: "El pago dejaría la caja con saldo negativo.",
+    account:
+      "Elige una cuenta activa del tipo adecuado para esta empresa y que admita asientos.",
+    accountInUse:
+      "La cuenta ya está vinculada a otra caja. Elige una cuenta exclusiva.",
+    carry:
+      "El arqueo debe coincidir con el saldo anterior a la apertura. Resuelve antes los asientos desde esa fecha y los de otra moneda.",
+    acceptance:
+      "Registra el nombre del profesional contable externo, la fecha y la referencia de la aprobación.",
+    rule: "Falta una norma verificada o un tipo de cambio oficial para este pago. Se ha bloqueado el asiento.",
+    limit:
+      "El total del acuerdo o de los pagos supera el límite, o ha cambiado el importe declarado.",
+    document:
+      "Comprueba la factura, la moneda, el saldo pendiente y la cuenta de clientes o proveedores. En la moneda funcional se admiten cobros parciales y pagos íntegros a proveedores.",
+    fiscal:
+      "Registra el identificador del recibo fiscal emitido para este pago antes de contabilizarlo.",
+    posting:
+      "No se pudo contabilizar el asiento. Revisa las cuentas, el período y el tipo de cambio.",
+  },
+};

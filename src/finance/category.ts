@@ -50,6 +50,7 @@ export const category: CategoryDefinition = {
   order: 35,
   landing: {
     overview: { alias: "finance-monthly-profit", scope: "company" },
+    actions: ["accounting-import-review"],
     destinations: [
       "bank-statement-lines",
       "finance-monthly-profit",

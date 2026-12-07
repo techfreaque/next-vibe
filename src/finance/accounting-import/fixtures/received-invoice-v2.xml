@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rsp:responsePack xmlns:rsp="http://www.stormware.cz/schema/version_2/response.xsd"
+                  xmlns:lst="http://www.stormware.cz/schema/version_2/list.xsd"
+                  xmlns:inv="http://www.stormware.cz/schema/version_2/invoice.xsd"
+                  xmlns:typ="http://www.stormware.cz/schema/version_2/type.xsd"
+                  version="2.0" id="received-export" state="ok" ico="12345678">
+  <rsp:responsePackItem id="received" version="2.0" state="ok">
+    <lst:listInvoice version="2.0" state="ok">
+      <inv:invoice version="2.0">
+        <inv:invoiceHeader>
+          <inv:id>41</inv:id>
+          <inv:extId><typ:ids>EXT-44</typ:ids><typ:exSystemName>archive</typ:exSystemName></inv:extId>
+          <inv:invoiceType>receivedInvoice</inv:invoiceType>
+          <inv:number><typ:numberRequested>PF-2026-041</typ:numberRequested></inv:number>
+          <inv:originalDocument>SUP-26-41</inv:originalDocument>
+          <inv:symVar>000041</inv:symVar>
+          <inv:date>2026-01-15</inv:date>
+          <inv:dateTax>2026-01-12</inv:dateTax>
+          <inv:dateDue>2026-02-15</inv:dateDue>
+          <inv:text>Prevádzkový materiál</inv:text>
+          <inv:partnerIdentity>
+            <typ:id>32</typ:id>
+            <typ:address>
+              <typ:company>Žitný &amp; syn</typ:company>
+              <typ:city>Žilina</typ:city>
+              <typ:ico>15342567</typ:ico>
+              <typ:dic>2020765512</typ:dic>
+              <typ:icDph>SK2020765512</typ:icDph>
+            </typ:address>
+          </inv:partnerIdentity>
+          <inv:myIdentity><typ:address><typ:company>Vzorová firma</typ:company><typ:ico>12345678</typ:ico></typ:address></inv:myIdentity>
+          <inv:note>January reference batch</inv:note>
+        </inv:invoiceHeader>
+        <inv:invoiceDetail>
+          <inv:invoiceItem>
+            <inv:id>52</inv:id>
+            <inv:text>Prevádzkový materiál</inv:text>
+            <inv:quantity>2</inv:quantity>
+            <inv:unit>ks</inv:unit>
+            <inv:payVAT>false</inv:payVAT>
+            <inv:rateVAT>high</inv:rateVAT>
+            <inv:percentVAT>23</inv:percentVAT>
+            <inv:homeCurrency>
+              <typ:unitPrice>50.00</typ:unitPrice>
+              <typ:price>100.00</typ:price>
+              <typ:priceVAT>23.00</typ:priceVAT>
+              <typ:priceSum>123.00</typ:priceSum>
+            </inv:homeCurrency>
+          </inv:invoiceItem>
+          <inv:invoiceItem>
+            <inv:id>53</inv:id>
+            <inv:text>Poplatok</inv:text>
+            <inv:quantity>1</inv:quantity>
+            <inv:rateVAT>none</inv:rateVAT>
+            <inv:homeCurrency>
+              <typ:unitPrice>2.50</typ:unitPrice>
+              <typ:price>2.50</typ:price>
+              <typ:priceVAT>0.00</typ:priceVAT>
+              <typ:priceSum>2.50</typ:priceSum>
+            </inv:homeCurrency>
+          </inv:invoiceItem>
+        </inv:invoiceDetail>
+        <inv:invoiceSummary>
+          <inv:roundingDocument>none</inv:roundingDocument>
+          <inv:roundingVAT>none</inv:roundingVAT>
+          <inv:homeCurrency>
+            <typ:priceNone>2.50</typ:priceNone>
+            <typ:priceHigh>100.00</typ:priceHigh>
+            <typ:priceHighVAT>23.00</typ:priceHighVAT>
+            <typ:priceHighSum>123.00</typ:priceHighSum>
+            <typ:round><typ:priceRound>0</typ:priceRound></typ:round>
+          </inv:homeCurrency>
+        </inv:invoiceSummary>
+      </inv:invoice>
+    </lst:listInvoice>
+  </rsp:responsePackItem>
+</rsp:responsePack>

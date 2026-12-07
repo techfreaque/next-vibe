@@ -31,6 +31,8 @@ import {
   useAssetActionRevision,
 } from "../action-form";
 import { AssetStatus } from "../enum";
+import bookPosting from "../post-depreciation/definition";
+import { scopedTranslation as postingTranslation } from "../post-depreciation/i18n";
 import { AssetBookSchedule } from "./book-schedule";
 import commission from "./commission/definition";
 import definitions from "./definition";
@@ -173,6 +175,20 @@ export function AssetDetailWidget(): JSX.Element {
           />
         )}
       </DetailGrid>
+      {interactive && !responseOnly && asset.canManage && asset.bookPolicy && (
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start"
+          onClick={() =>
+            navigation.push(bookPosting.GET, {
+              data: { companyId: asset.assetCompanyId, assetId: asset.id },
+            })
+          }
+        >
+          {postingTranslation.scopedT(locale).t("title")}
+        </Button>
+      )}
       <AssetBookSchedule key={asset.id} asset={asset} />
       <SectionGroup
         title={t("fields.taxVerification")}
