@@ -6,6 +6,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "next-vibe/ui/components/dropdown-menu";
 import { BarChart3 } from "next-vibe/ui/components/icons/BarChart3";
@@ -15,6 +16,7 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { LayoutGrid } from "next-vibe/ui/components/icons/LayoutGrid";
 import { List } from "next-vibe/ui/components/icons/List";
+import { Settings } from "next-vibe/ui/components/icons/Settings";
 import { SquareKanban } from "next-vibe/ui/components/icons/SquareKanban";
 import { Table } from "next-vibe/ui/components/icons/Table";
 import { X } from "next-vibe/ui/components/icons/X";
@@ -239,6 +241,9 @@ export interface ControlPanelSelectionAction {
   id: string;
   label: string;
   run: () => void;
+  /** Muted hint after the label, e.g. how many selected records it applies to. */
+  detail?: string;
+  disabled?: boolean;
 }
 
 /** Replaces the search box while records are selected, like Odoo's list. */
@@ -247,16 +252,43 @@ export function ControlPanelSelection({
   count,
   onClear,
   actions,
+  bulk,
+  bulkLabel,
+  selectAll,
   extra,
 }: {
   locale: CountryLanguage;
   count: number;
   onClear: () => void;
+  /** Record actions: the first two show as buttons, the rest in the menu. */
   actions: readonly ControlPanelSelectionAction[];
+  /** Actions on the whole selection (export, server actions), in the menu. */
+  bulk?: readonly ControlPanelSelectionAction[];
+  /** Menu button label; "Actions" by default. */
+  bulkLabel?: string;
+  /** Offered while only part of the page is selected. */
+  selectAll?: { label: string; run: () => void };
   extra?: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const number = new Intl.NumberFormat(toIntlLocale(locale));
+  const overflow = actions.slice(2);
+  const menu = bulk ?? [];
+  const item = (action: ControlPanelSelectionAction): JSX.Element => (
+    <DropdownMenuItem
+      key={action.id}
+      onSelect={action.run}
+      disabled={action.disabled}
+      className="justify-between gap-4"
+    >
+      <Span className="min-w-0 truncate">{action.label}</Span>
+      {action.detail && (
+        <Span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+          {action.detail}
+        </Span>
+      )}
+    </DropdownMenuItem>
+  );
   return (
     <Div
       className="flex min-w-0 flex-row flex-wrap items-center justify-center gap-2"
@@ -277,6 +309,17 @@ export function ControlPanelSelection({
           <X className="size-3.5" aria-hidden="true" />
         </Button>
       </Div>
+      {selectAll && (
+        <Button
+          type="button"
+          variant="link"
+          size="unset"
+          className="h-8 px-1 text-sm @max-lg/cp:h-10"
+          onClick={selectAll.run}
+        >
+          {selectAll.label}
+        </Button>
+      )}
       {actions.slice(0, 2).map((action) => (
         <Button
           key={action.id}
@@ -286,29 +329,32 @@ export function ControlPanelSelection({
           className="h-8 max-w-64 px-3 text-sm @max-lg/cp:h-10"
           title={action.label}
           onClick={action.run}
+          disabled={action.disabled}
         >
           <Span className="min-w-0 truncate">{action.label}</Span>
         </Button>
       ))}
-      {actions.length > 2 && (
+      {(overflow.length > 0 || menu.length > 0) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
               variant="outline"
               size="unset"
-              className="h-8 gap-1 px-3 text-sm @max-lg/cp:h-10"
+              className="h-8 gap-1.5 px-3 text-sm @max-lg/cp:h-10"
+              data-control-panel-actions=""
             >
-              {t("actions")}
+              <Settings className="size-3.5" aria-hidden="true" />
+              {bulkLabel ?? t("actions")}
               <ChevronDown className="size-3.5" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-48">
-            {actions.slice(2).map((action) => (
-              <DropdownMenuItem key={action.id} onSelect={action.run}>
-                {action.label}
-              </DropdownMenuItem>
-            ))}
+          <DropdownMenuContent align="start" className="min-w-56 max-w-80">
+            {overflow.map(item)}
+            {overflow.length > 0 && menu.length > 0 && (
+              <DropdownMenuSeparator />
+            )}
+            {menu.map(item)}
           </DropdownMenuContent>
         </DropdownMenu>
       )}

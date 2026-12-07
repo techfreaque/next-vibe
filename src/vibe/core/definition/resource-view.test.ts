@@ -279,6 +279,11 @@ describe("resource view contract", () => {
         calendar: { basis: "instant", field: "due", timezone: "Invalid/Zone" },
       },
       { ...fixtureView, totals: "records" },
+      { ...fixtureView, sums: [{ field: "due" }] },
+      { ...fixtureView, sums: [{ field: "count" }, { field: "count" }] },
+      { ...fixtureView, sums: [{ field: "secret" }] },
+      { ...fixtureView, sums: [{ field: "count", currency: "count" }] },
+      { ...fixtureView, sums: [{ field: "count", total: "total" }] },
       { ...fixtureView, open: { ...open, path: ["elsewhere", "[recordId]"] } },
       { ...fixtureView, open: { ...open, bind: { data: { state: "state" } } } },
       {
@@ -315,6 +320,19 @@ describe("resource view contract", () => {
     expect(resolveResourceView(source, fixtureView, () => undefined).ok).toBe(
       false,
     );
+  });
+
+  test("accepts list sums on number and decimal columns", () => {
+    const summed = {
+      ...fixtureView,
+      sums: [{ field: "count" }, { field: "name", currency: "owner" }],
+    } satisfies ResourceViewConfig<never, typeof fields>;
+    const result = resolveResourceView(source, summed, findEndpoint);
+    expect(result.ok ? [] : result.issues).toEqual([]);
+    expect(result.ok && result.plan.view.sums).toEqual([
+      { field: "count" },
+      { field: "name", currency: "owner" },
+    ]);
   });
 
   test("keeps offset and cursor paging distinct from complete populations", () => {

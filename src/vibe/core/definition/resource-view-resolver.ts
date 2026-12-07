@@ -632,6 +632,21 @@ export function resolveResourceView(
       "Expected an array of currency and decimal amount strings",
     );
   }
+  if (view.sums) {
+    check(
+      exactKeys(view.sums.map(({ field }) => field)) &&
+        view.sums.every(
+          (sum) =>
+            columnMap.has(sum.field) &&
+            scalarMatches(own(row, sum.field), ["number", "string"], true) &&
+            (!sum.currency ||
+              scalarMatches(own(row, sum.currency), ["string"], true)) &&
+            (!sum.total || validTotals(schemaAt(response, sum.total))),
+        ),
+      "sums",
+      "Sums need distinct visible number or decimal columns, a string currency field and currency totals",
+    );
+  }
   if (view.measures) {
     const measureKeys = view.measures.map((measure) =>
       measure.kind === "count" ? "count" : `sum:${measure.field}`,

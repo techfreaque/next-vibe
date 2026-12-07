@@ -9,6 +9,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
+import { downloadFile } from "next-vibe/ui/lib/download";
 import { type JSX, type ReactNode, useState } from "react";
 import { z } from "zod";
 
@@ -23,6 +24,7 @@ import {
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import type { WidgetData } from "../../../core/utils/json";
+import { senseTableCsv } from "../../../dataflow/views/table/csv";
 import { Platform } from "../../../platforms/platforms";
 import {
   extractAllFields,
@@ -31,7 +33,11 @@ import {
   withValueNonStrict,
 } from "../../_shared/field-helpers";
 import { isRequestField } from "../../_shared/type-guards";
-import { useWidgetUser } from "../../_shared/use-widget-context";
+import {
+  useWidgetLogger,
+  useWidgetUser,
+} from "../../_shared/use-widget-context";
+import { apiClient } from "../../hooks/store";
 import { LazyWidgetRenderer } from "../../renderers/web/LazyWidgetRenderer";
 import { ControlPanelNewButton } from "../control-panel";
 import { scopedTranslation as panelTranslation } from "../control-panel/i18n";
@@ -40,9 +46,11 @@ import {
   type SearchFacet,
   type SearchOption,
 } from "../control-panel/search";
+import type { ResourceBulkResult } from "./bulk-actions";
 import { useCollectionCreateAction } from "./create-action";
 import { scopedTranslation } from "./i18n";
 import { groupFilterValue, KanbanColumnRows } from "./kanban-column";
+import { type ResourceSumValue, toResourceDecimal } from "./list-totals";
 import { collectionAmountSchema } from "./model";
 import {
   completeResourceGroups,
@@ -54,7 +62,11 @@ import {
   writeResourceField,
 } from "./projection";
 import { ResourceCalendar } from "./resource-calendar";
-import { resourceReferenceKey, useResourceLinks } from "./resource-links";
+import {
+  type ResourceLink,
+  resourceReferenceKey,
+  useResourceLinks,
+} from "./resource-links";
 import { resourcePage, resourcePagePatch } from "./resource-pagination";
 import {
   collectionRequestKeys,
@@ -222,6 +234,7 @@ export function DefinitionWorkspace({
   const { view } = plan;
   const slots = useCollectionSlots();
   const user = useWidgetUser();
+  const logger = useWidgetLogger();
   const resolveLink = useResourceLinks(view, locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: panelT } = panelTranslation.scopedT(locale);
@@ -597,9 +610,24 @@ export function DefinitionWorkspace({
     />
   );
 
-  // Columns and cells.
+  // Columns and cells. Summed columns: view.sums plus aggregate sum measures.
+  const sumSpecs: { field: string; currency?: string; total?: string }[] = [
+    ...(view.sums ?? []),
+    ...(view.measures ?? []).flatMap((measure) =>
+      measure.kind === "sum" &&
+      !(view.sums ?? []).some(({ field }) => field === measure.field)
+        ? [{ field: measure.field }]
+        : [],
+    ),
+  ];
   const columns: ResourceColumnView[] = plan.columns.map(({ key, field }) => {
     const label = readLabels(field);
+    const sum = sumSpecs.find((spec) => spec.field === key);
+    const server = sum?.total
+      ? z
+          .array(collectionAmountSchema)
+          .safeParse(readResourceField(result, sum.total)).data
+      : undefined;
     const numeric =
       "schema" in field &&
       field.type === WidgetType.TEXT &&
@@ -609,10 +637,45 @@ export function DefinitionWorkspace({
     return {
       id: key,
       label: label ? ownerT(label) : key,
-      align: numeric ? "end" : "start",
+      align: numeric || sum ? "end" : "start",
       tag: field.type === WidgetType.BADGE,
+      total: sum ? { server } : undefined,
     };
   });
+  const rowSums = (row: ResourceRecord): Record<string, ResourceSumValue> =>
+    Object.fromEntries(
+      sumSpecs.flatMap(({ field, currency }) => {
+        const amount = toResourceDecimal(readResourceField(row, field));
+        if (amount === undefined) {
+          return [];
+        }
+        const code = currency ? readResourceField(row, currency) : undefined;
+        return [
+          [
+            field,
+            typeof code === "string" && code
+              ? { amount, currency: code }
+              : { amount },
+          ],
+        ];
+      }),
+    );
+  // Row actions run on a selection without a form: their bound data already
+  // satisfies the target's request, and the normal mutation path runs them.
+  const runBulk = async (link: ResourceLink): Promise<ResourceBulkResult> => {
+    const response = await apiClient.mutate(
+      link.endpoint,
+      logger,
+      user,
+      link.args.data,
+      link.args.urlPathParams,
+      locale,
+      link.endpoint.options?.mutationOptions,
+    );
+    return response.success
+      ? { ok: true }
+      : { ok: false, reason: response.message };
+  };
   const dayFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
     dateStyle: "medium",
   });
@@ -762,6 +825,22 @@ export function DefinitionWorkspace({
         .map(({ key }) => key),
       open: open?.open,
       links,
+      sums: sumSpecs.length > 0 ? rowSums(row) : undefined,
+      bulk: (view.actions ?? []).flatMap((ref, index) => {
+        if (ref.method === "GET") {
+          return [];
+        }
+        const link = resolveLink(ref, row, boundRequest);
+        return link
+          ? [
+              {
+                id: `${resourceReferenceKey(ref)}-${index}`,
+                label: link.title,
+                run: (): Promise<ResourceBulkResult> => runBulk(link),
+              },
+            ]
+          : [];
+      }),
     };
   };
   const rows: ResourceRowView[] = records.map(toRowView);
@@ -1084,8 +1163,12 @@ export function DefinitionWorkspace({
         .array(collectionAmountSchema)
         .safeParse(readResourceField(result, view.totals))
     : undefined;
+  // The list footer already shows these totals under their column.
+  const totalsInFooter =
+    mode === "list" &&
+    sumSpecs.some((spec) => spec.total && spec.total === view.totals);
   const totalsNode =
-    totals?.success && totals.data.length > 0 ? (
+    !totalsInFooter && totals?.success && totals.data.length > 0 ? (
       <>
         <Span>{t("filteredTotal")}</Span>
         {totals.data.map((amount) => (
@@ -1098,6 +1181,73 @@ export function DefinitionWorkspace({
         ))}
       </>
     ) : undefined;
+
+  // Export of selected rows: the visible columns as plain values, enum
+  // labels in the viewer's language.
+  const exportCell = (
+    field: ExtractedField<string>,
+    value: WidgetData,
+  ): string | number | boolean | null => {
+    const option = readOptions(field).find(
+      (candidate) => candidate.value === value,
+    );
+    if (option) {
+      return ownerT(option.label);
+    }
+    const dateOnly =
+      "fieldType" in field && field.fieldType === FieldDataType.DATE;
+    if (value instanceof Date) {
+      return dateOnly ? value.toISOString().slice(0, 10) : value.toISOString();
+    }
+    if (
+      dateOnly &&
+      typeof value === "string" &&
+      /^\d{4}-\d{2}-\d{2}T/u.test(value)
+    ) {
+      return value.slice(0, 10);
+    }
+    return typeof value === "string" ||
+      typeof value === "boolean" ||
+      (typeof value === "number" && Number.isFinite(value))
+      ? value
+      : null;
+  };
+  const exportRows = (
+    keys: readonly string[],
+    columnIds: readonly string[],
+  ): void => {
+    const chosen = columnIds.flatMap(
+      (id) => plan.columns.find(({ key }) => key === id) ?? [],
+    );
+    const labels = chosen.map(({ key, field }) => {
+      const label = readLabels(field);
+      return label ? ownerT(label) : key;
+    });
+    const headers = chosen.map(({ key }, index) =>
+      labels.indexOf(labels[index] ?? key) === index
+        ? (labels[index] ?? key)
+        : `${labels[index] ?? key} (${key})`,
+    );
+    const csvRows = records
+      .filter(({ id }) => keys.includes(id))
+      .map(({ id, row }) => ({
+        key: id,
+        cells: Object.fromEntries(
+          chosen.map(({ key, field }, index) => [
+            headers[index] ?? key,
+            exportCell(field, readResourceField(row, key)),
+          ]),
+        ),
+      }));
+    downloadFile(
+      `${endpoint.path.join("-")}.csv`,
+      senseTableCsv(headers, csvRows, {
+        source: viewId,
+        rows: String(csvRows.length),
+      }),
+      "text/csv;charset=utf-8",
+    );
+  };
 
   return (
     <ResourceWorkspace
@@ -1138,6 +1288,19 @@ export function DefinitionWorkspace({
       }
       loading={loading}
       disabled={loading}
+      completeTotals={
+        hasCompleteResourceViewPopulation(
+          plan,
+          readResourceField(result, view.rows),
+        ) ||
+        // One page that holds every matching record.
+        ((view.paging.kind === "page" || view.paging.kind === "offset") &&
+          page.total === records.length)
+      }
+      onExport={exportRows}
+      onBulkSettled={() => {
+        void apiClient.refetchEndpointVariants(endpoint, logger);
+      }}
     />
   );
 }

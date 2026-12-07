@@ -119,6 +119,23 @@ export const resourceViewSchema = z.strictObject({
     ])
     .optional(),
   totals: fieldKey.optional(),
+  /**
+   * List footer totals per column, like Odoo's list sums. `currency` names
+   * the row field holding each row's currency; sums never mix currencies.
+   * `total` names a response field with the full-filter amounts of this
+   * column; it wins over the sum of the loaded page.
+   */
+  sums: z
+    .array(
+      z.strictObject({
+        field: fieldKey,
+        currency: fieldKey.optional(),
+        total: fieldKey.optional(),
+      }),
+    )
+    .min(1)
+    .max(16)
+    .optional(),
   company: z
     .strictObject({ request: fieldKey, response: fieldKey.optional() })
     .optional(),
@@ -349,6 +366,12 @@ type AuthoredView<
         timezone: string;
       };
   totals?: MatchingKey<TResponse, readonly CollectionAmount[] | undefined>;
+  sums?: {
+    /** A number or decimal string column. */
+    field: MatchingKey<TRow, number | string | null | undefined>;
+    currency?: MatchingKey<TRow, string | null | undefined>;
+    total?: MatchingKey<TResponse, readonly CollectionAmount[] | undefined>;
+  }[];
   company?: {
     request: MatchingKey<
       InferRequestOutput<TFields>,

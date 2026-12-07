@@ -37,6 +37,8 @@ import {
   SalesOrderStatusOptions,
 } from "../../enum";
 import { type SalesTranslationKey, scopedTranslation } from "../../i18n";
+import orderCancel from "../[orderId]/cancel/definition";
+import orderConfirm from "../[orderId]/confirm/definition";
 import orderDetail from "../[orderId]/get/definition";
 import {
   SALES_EXAMPLE_IDS,
@@ -287,9 +289,18 @@ const { GET } = createEndpoint({
       calendar: { field: "commitmentDate", basis: "date" },
       savable: ["status", "invoiceStatus"],
       presets,
+      sums: [{ field: "total", currency: "currency" }],
       open: resourceViewRef(fields, "orders", orderDetail.GET, {
         urlPathParams: { orderId: "id" },
       }),
+      actions: [
+        resourceViewRef(fields, "orders", orderConfirm.POST, {
+          urlPathParams: { orderId: "id" },
+        }),
+        resourceViewRef(fields, "orders", orderCancel.POST, {
+          urlPathParams: { orderId: "id" },
+        }),
+      ],
     },
   },
 

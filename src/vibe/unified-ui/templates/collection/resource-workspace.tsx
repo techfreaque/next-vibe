@@ -19,6 +19,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -38,6 +39,20 @@ import {
   ControlPanelViewSwitcher,
 } from "../control-panel";
 import { scopedTranslation } from "../control-panel/i18n";
+import {
+  collectResourceBulkActions,
+  type ResourceBulkAction,
+  ResourceBulkDialog,
+  type ResourceRowBulkAction,
+} from "./bulk-actions";
+import { scopedTranslation as collectionTranslation } from "./i18n";
+import {
+  type ResourceColumnSum,
+  type ResourceFooterTotals,
+  resourceFooterTotals,
+  type ResourceSumValue,
+} from "./list-totals";
+import { formatCollectionAmount } from "./workspace";
 
 export interface ResourceColumnView {
   id: string;
@@ -45,6 +60,11 @@ export interface ResourceColumnView {
   align: "start" | "end";
   /** Enum badges: cards show them as an unlabeled tag row, like Odoo. */
   tag?: boolean;
+  /**
+   * The list footer sums this column (view.sums). `server` holds the
+   * full-filter totals from the response; without it the page is summed.
+   */
+  total?: { server?: readonly ResourceColumnSum[] };
 }
 
 export interface ResourceRowLink {
@@ -69,6 +89,10 @@ export interface ResourceRowView {
   badge?: ReactNode;
   open?: () => void;
   links: readonly ResourceRowLink[];
+  /** Values of the summed columns. */
+  sums?: Readonly<Record<string, ResourceSumValue>>;
+  /** Row actions that can run on a whole selection. */
+  bulk?: readonly ResourceRowBulkAction[];
 }
 
 export interface ResourceGroupView {
@@ -116,6 +140,12 @@ export interface ResourceWorkspaceProps {
   footer?: ReactNode;
   loading?: boolean;
   disabled?: boolean;
+  /** The rows are every matching record, so page sums are full totals. */
+  completeTotals?: boolean;
+  /** Downloads the given rows with the given (visible) columns. */
+  onExport?: (keys: readonly string[], columns: readonly string[]) => void;
+  /** A bulk run ended; reload the list. */
+  onBulkSettled?: () => void;
 }
 
 /**
@@ -429,6 +459,80 @@ function Kanban({
   );
 }
 
+/** A footer sum: currency amounts like the list cells, plain numbers grouped. */
+export function formatResourceSum(
+  { amount, currency }: ResourceColumnSum,
+  locale: CountryLanguage,
+): string {
+  if (currency && /^[A-Z]{3}$/u.test(currency)) {
+    // Same look as the money cells; beyond float precision keep the exact
+    // decimal in the code format.
+    return Math.abs(Number(amount)) < 1e12
+      ? new Intl.NumberFormat(toIntlLocale(locale), {
+          style: "currency",
+          currency,
+        }).format(Number(amount))
+      : formatCollectionAmount({ amount, currency }, locale);
+  }
+  const precision = Math.min(amount.split(".")[1]?.length ?? 0, 6);
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: precision,
+    maximumFractionDigits: precision,
+  }).format(Number(amount));
+}
+
+function footerLabel(
+  totals: ResourceFooterTotals,
+  locale: CountryLanguage,
+): string {
+  const { t } = collectionTranslation.scopedT(locale);
+  switch (totals.scope) {
+    case "selection":
+      return t("totalSelected");
+    case "page":
+      return t("totalPage");
+    case "all":
+    case "mixed":
+      return t("totalAll");
+  }
+}
+
+function FooterSums({
+  sums,
+  pageOnly,
+  locale,
+}: {
+  sums: readonly ResourceColumnSum[];
+  pageOnly: boolean;
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = collectionTranslation.scopedT(locale);
+  return (
+    <Div className="flex flex-col items-end gap-0.5 tabular-nums">
+      {sums.length === 0 ? (
+        <Span className="text-muted-foreground">
+          {formatResourceSum({ amount: "0" }, locale)}
+        </Span>
+      ) : (
+        sums.map((sum) => (
+          <Span
+            key={sum.currency ?? ""}
+            className="whitespace-nowrap"
+            data-footer-sum=""
+          >
+            {formatResourceSum(sum, locale)}
+          </Span>
+        ))
+      )}
+      {pageOnly && (
+        <Span className="text-xs font-normal text-muted-foreground">
+          {t("totalPageOnly")}
+        </Span>
+      )}
+    </Div>
+  );
+}
+
 /**
  * The Odoo-pattern collection page generated from a resource view: one
  * control panel row, then a dense list, grouped list, kanban or cards.
@@ -455,8 +559,12 @@ export function ResourceWorkspace({
   footer,
   loading,
   disabled,
+  completeTotals,
+  onExport,
+  onBulkSettled,
 }: ResourceWorkspaceProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: collectionT } = collectionTranslation.scopedT(locale);
   const number = new Intl.NumberFormat(toIntlLocale(locale));
   const [selected, setSelected] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -484,6 +592,10 @@ export function ResourceWorkspace({
   const visibleColumns = columns.filter(
     ({ id }) => id === titleColumn || !hidden.has(id),
   );
+  const [bulkRun, setBulkRun] = useState<{
+    action: ResourceBulkAction<ResourceRowView>;
+    selectedCount: number;
+  }>();
   const single = selectedRows.length === 1 ? selectedRows[0] : undefined;
   const selectionActions: ControlPanelSelectionAction[] = single
     ? [
@@ -499,6 +611,35 @@ export function ResourceWorkspace({
         ...single.links,
       ]
     : [];
+  const bulkActions: ControlPanelSelectionAction[] = [
+    ...(onExport
+      ? [
+          {
+            id: "export",
+            label: collectionT("bulkExport"),
+            run: (): void =>
+              onExport(
+                selectedRows.map(({ key }) => key),
+                visibleColumns.map(({ id }) => id),
+              ),
+          },
+        ]
+      : []),
+    // One record keeps its normal action buttons, which open the form.
+    ...collectResourceBulkActions(single ? [] : selectedRows).map((action) => ({
+      id: `bulk:${action.id}`,
+      label: action.label,
+      detail:
+        action.rows.length < selectedRows.length
+          ? collectionT("bulkApplies", {
+              count: number.format(action.rows.length),
+              total: number.format(selectedRows.length),
+            })
+          : undefined,
+      run: (): void =>
+        setBulkRun({ action, selectedCount: selectedRows.length }),
+    })),
+  ];
   const center =
     selectedRows.length > 0 ? (
       <ControlPanelSelection
@@ -506,6 +647,18 @@ export function ResourceWorkspace({
         count={selectedRows.length}
         onClear={() => setSelected(new Set())}
         actions={selectionActions}
+        bulk={bulkActions}
+        bulkLabel={collectionT("bulkActions")}
+        selectAll={
+          allSelected
+            ? undefined
+            : {
+                label: collectionT("selectAllOnPage", {
+                  count: number.format(rowKeys.length),
+                }),
+                run: (): void => setSelected(new Set(rowKeys)),
+              }
+        }
       />
     ) : (
       search
@@ -672,6 +825,80 @@ export function ResourceWorkspace({
     });
   };
 
+  const totalColumns = visibleColumns.filter(({ total }) => total);
+  const footerTotals = resourceFooterTotals({
+    columns: totalColumns.map(({ id, total }) => ({
+      id,
+      server: total?.server,
+    })),
+    rows,
+    selected,
+    complete: completeTotals === true,
+  });
+  const footerText = footerTotals && footerLabel(footerTotals, locale);
+  const pageOnly = (id: string): boolean =>
+    footerTotals?.scope === "mixed" && footerTotals.cells[id]?.scope === "page";
+  const firstColumn = visibleColumns[0];
+  const labelInFirst = firstColumn !== undefined && !firstColumn.total;
+  const tableFooter = footerTotals && (
+    <TableFooter className="sticky bottom-0 z-10 border-t-2 bg-muted/60 font-semibold">
+      <TableRow className="h-10 hover:bg-transparent" data-resource-totals="">
+        <TableCell className="w-10 px-2 py-1.5">
+          {!labelInFirst && <Span className="sr-only">{footerText}</Span>}
+        </TableCell>
+        {visibleColumns.map((column, index) => {
+          const cell = footerTotals.cells[column.id];
+          return (
+            <TableCell
+              key={column.id}
+              className={cn(
+                "px-2 py-1.5 text-sm",
+                column.total && "text-end align-top",
+              )}
+            >
+              {index === 0 && labelInFirst ? (
+                <Span className="whitespace-nowrap">{footerText}</Span>
+              ) : cell ? (
+                <FooterSums
+                  sums={cell.sums}
+                  pageOnly={pageOnly(column.id)}
+                  locale={locale}
+                />
+              ) : null}
+            </TableCell>
+          );
+        })}
+        <TableCell className="w-10 p-0" />
+      </TableRow>
+    </TableFooter>
+  );
+  const compactTotals = footerTotals && (
+    <Div
+      className="flex min-w-0 flex-col gap-1 rounded-md border bg-muted/40 px-3 py-2 text-sm"
+      data-resource-totals-compact=""
+    >
+      <Span className="font-semibold">{footerText}</Span>
+      {totalColumns.map((column) => {
+        const cell = footerTotals.cells[column.id];
+        return (
+          <Div
+            key={column.id}
+            className="flex min-w-0 flex-row items-start justify-between gap-3"
+          >
+            <Span className="text-muted-foreground">{column.label}</Span>
+            {cell && (
+              <FooterSums
+                sums={cell.sums}
+                pageOnly={pageOnly(column.id)}
+                locale={locale}
+              />
+            )}
+          </Div>
+        );
+      })}
+    </Div>
+  );
+
   const list = (
     <>
       <Div className="hidden min-w-0 @2xl/rw:block" data-resource-list="">
@@ -710,6 +937,7 @@ export function ResourceWorkspace({
           <TableBody>
             {groupedList && groups ? groupRows() : rows.map(renderRow)}
           </TableBody>
+          {tableFooter}
         </Table>
       </Div>
       <Div
@@ -728,6 +956,7 @@ export function ResourceWorkspace({
             onToggle={() => toggle(row.key)}
           />
         ))}
+        {compactTotals}
       </Div>
     </>
   );
@@ -805,6 +1034,25 @@ export function ResourceWorkspace({
         {content}
       </Div>
       {footer}
+      {bulkRun && (
+        <ResourceBulkDialog
+          action={bulkRun.action}
+          selectedCount={bulkRun.selectedCount}
+          locale={locale}
+          onSettled={() => onBulkSettled?.()}
+          onClose={(succeeded) => {
+            setBulkRun(undefined);
+            // Failed records stay selected, ready for another try.
+            setSelected((previous) => {
+              const next = new Set(previous);
+              for (const key of succeeded) {
+                next.delete(key);
+              }
+              return next;
+            });
+          }}
+        />
+      )}
     </Div>
   );
 }

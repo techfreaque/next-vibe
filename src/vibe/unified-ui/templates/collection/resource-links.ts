@@ -14,6 +14,7 @@ import type {
 import { bindResourceViewRef } from "../../../core/definition/resource-view-resolver";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { permissionsRegistry } from "../../../core/permissions/registry";
+import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import { indexCatalogSearchMetadata } from "../../../help-tool/repository/catalog-search";
 import {
@@ -30,6 +31,17 @@ interface Destination {
   title: string;
 }
 
+/** A resolved row reference: its destination and the arguments bound from the row. */
+export interface ResourceLink {
+  title: string;
+  open: () => void;
+  endpoint: CreateApiEndpointAny;
+  args: {
+    data: Record<string, WidgetData>;
+    urlPathParams: Record<string, WidgetData>;
+  };
+}
+
 export function resourceReferenceKey(ref: ResourceViewRef): string {
   return [...ref.path, ref.method].join("/");
 }
@@ -41,7 +53,7 @@ export function useResourceLinks(
   ref: ResourceViewRef,
   row: ResourceRecord,
   request: ResourceRecord,
-) => { title: string; open: () => void } | undefined {
+) => ResourceLink | undefined {
   const logger = useWidgetLogger();
   const platform = useWidgetPlatform();
   const user = useWidgetUser();
@@ -143,6 +155,8 @@ export function useResourceLinks(
     return binding.ok
       ? {
           title: destination.title,
+          endpoint: destination.endpoint,
+          args: binding.args,
           open: (): void => {
             if (
               permissionsRegistry.validateEndpointAccess(

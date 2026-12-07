@@ -367,6 +367,10 @@ const { GET } = createEndpoint({
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "displayStatus" },
       totals: "collectionTotals",
+      sums: [
+        { field: "amount", currency: "currency", total: "collectionTotals" },
+        { field: "amountDue", currency: "currency" },
+      ],
       calendar: { field: "dueDate", basis: "date" },
       savable: ["status"],
       presets: [overduePreset],
