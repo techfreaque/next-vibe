@@ -1571,6 +1571,66 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   expect(Object.keys(other.tools ?? {})).toEqual(["execute-tool"]);
 });
 
+it("gives MiniMax a direct web-search schema only when the tool is visible and allowed", async () => {
+  const modelConfig = getChatModelById(ChatModelId.MINIMAX_M3_1_FLASH);
+  const query = "Vienna train schedules";
+  const { loop, requestBodies } = makeToolLoop({
+    modelConfig,
+    creditBalance: 100_000,
+    recording: [{ toolName: "web-search", args: { query } }],
+  });
+  const setup: Parameters<typeof ToolsSetupHandler.setupStreamingTools>[0] = {
+    modelConfig,
+    pinnedTools: [{ toolId: "web-search" }],
+    availableTools: [{ toolId: "web-search" }],
+    confirmationOverrides: undefined,
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    user: loop.p.user,
+    locale,
+    logger: loop.p.logger,
+    systemPrompt: "Fixture",
+    toolConfirmationResults: [],
+    toolExecutionContext: loop.p.toolExecutionContext,
+  };
+  const { tools, systemPrompt } = await ToolsSetupHandler.setupStreamingTools(setup);
+  expect(systemPrompt).toContain('Call web-search with {"query":');
+
+  const dispatch = spyOn(RouteExecuteRepository, "execute")
+    .mockResolvedValue(success({ result: "fixture" }));
+  const result = streamText({
+    model: loop.p.provider.chat(modelConfig.providerModel),
+    prompt: "Search for train schedules.",
+    tools,
+  });
+  expect(await result.toolResults).toMatchObject([
+    { toolName: "web-search", output: { result: "fixture" } },
+  ]);
+  expect(JSON.parse(requestBodies[0] ?? "{}")).toMatchObject({
+    tools: expect.arrayContaining([
+      expect.objectContaining({
+        function: expect.objectContaining({
+          name: "web-search",
+          parameters: expect.objectContaining({ required: ["query"] }),
+        }),
+      }),
+    ]),
+  });
+  expect(dispatch.mock.calls.map(([data]) => data.toolName)).toEqual([
+    "web-search",
+  ]);
+
+  const notAllowed = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    availableTools: [],
+  });
+  const notVisible = await ToolsSetupHandler.setupStreamingTools({
+    ...setup,
+    pinnedTools: [{ toolId: "generate_image" }],
+  });
+  expect(notAllowed.tools?.["web-search"]).toBeUndefined();
+  expect(notVisible.tools?.["web-search"]).toBeUndefined();
+});
+
 it("preserves a target validation error and lets the model correct an endLoop call", async () => {
   const missingTitle = { toolName: "rename-thread", callbackMode: "endLoop" };
   const { loop, replay, dispatch, stored, warnings } = makeRenameReplay([

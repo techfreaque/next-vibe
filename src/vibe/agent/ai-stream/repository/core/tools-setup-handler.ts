@@ -195,6 +195,13 @@ export class ToolsSetupHandler {
           ];
           break;
       }
+    } else if (
+      modelConfig.apiProvider === ApiProvider.OPENROUTER &&
+      modelConfig.id === ChatModelId.MINIMAX_M3_1_FLASH
+    ) {
+      // This route drops or flattens the nested web-search arguments in
+      // execute-tool. Offer its existing flat query schema when visible.
+      nativeCandidates = [WEB_SEARCH_ALIAS];
     } else if (modelConfig.id === ChatModelId.UNCENSORED_LM_V1_2) {
       nativeCandidates = [IMAGE_GEN_ALIAS];
     }
