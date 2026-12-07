@@ -29,20 +29,24 @@ export async function writeDatapoints(
   points: DataPoint[],
   options?: { skipZero?: boolean },
 ): Promise<void> {
-  const toWrite =
-    options?.skipZero === true ? points.filter((p) => p.value !== 0) : points;
-
-  if (toWrite.length === 0) {
-    return;
+  // PostgreSQL can update a conflict key only once per INSERT. Keep the last
+  // point for each bucket and acquire overlapping row locks in timestamp order.
+  const byTimestamp = new Map<number, DataPoint>();
+  for (const point of points) {
+    if (options?.skipZero !== true || point.value !== 0) {
+      byTimestamp.set(point.timestamp.getTime(), point);
+    }
   }
 
-  const rows = toWrite.map((p) => ({
-    nodeId,
-    graphId: graphId ?? null,
-    timestamp: p.timestamp,
-    value: String(p.value),
-    meta: p.meta ?? null,
-  }));
+  const rows = [...byTimestamp.entries()]
+    .toSorted(([left], [right]) => left - right)
+    .map(([, point]) => ({
+      nodeId,
+      graphId,
+      timestamp: point.timestamp,
+      value: String(point.value),
+      meta: point.meta ?? null,
+    }));
 
   // Insert in batches of 500, upsert on conflict to update values on re-runs
   const batchSize = 500;

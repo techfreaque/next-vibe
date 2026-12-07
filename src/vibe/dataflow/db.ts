@@ -16,7 +16,7 @@ import {
   pgTable,
   text,
   timestamp,
-  uniqueIndex,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -102,11 +102,9 @@ export const pipelineDatapoints = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
-    uniqueIndex("idx_pipeline_datapoints_unique").on(
-      table.nodeId,
-      table.graphId,
-      table.timestamp,
-    ),
+    unique("idx_pipeline_datapoints_unique")
+      .on(table.nodeId, table.graphId, table.timestamp)
+      .nullsNotDistinct(),
     index("idx_pipeline_datapoints_node_ts").on(table.nodeId, table.timestamp),
     index("idx_pipeline_datapoints_graph").on(table.graphId),
   ],
