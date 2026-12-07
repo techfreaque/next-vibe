@@ -9,6 +9,7 @@ import { getCurrentUrl, silentReplaceState } from "next-vibe/ui/lib/location";
 import type { JSX } from "react";
 import { useEffect, useState } from "react";
 
+import { SITE_FOOTER_ID } from "../constants";
 import type { ActiveSide } from "./split-hero";
 import { SplitHero } from "./split-hero";
 import { UniverseContent } from "./universe-content";
@@ -42,6 +43,21 @@ export function HomeClient({
   const [activeSide, setActiveSide] = useState<ActiveSide>(
     isValidTab(tabParam) ? tabParam : null,
   );
+
+  // The site footer stays hidden until a tab is picked. Hidden on the client
+  // only: the server HTML keeps the footer (and its "Featured on" backlinks)
+  // visible to crawlers and backlink checkers that do not run JS.
+  useEffect(() => {
+    const el = getElementById(SITE_FOOTER_ID);
+    if (el) {
+      el.style.display = activeSide === null ? "none" : "";
+    }
+    return (): void => {
+      if (el) {
+        el.style.display = "";
+      }
+    };
+  }, [activeSide]);
 
   // Sync active side when the ?tab= param changes (adjust state during render)
   const [prevTabParam, setPrevTabParam] = useState(tabParam);

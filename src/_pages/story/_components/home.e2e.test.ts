@@ -159,6 +159,66 @@ describe("E2E: story home", () => {
   );
 
   e2e.it(
+    "hides the footer until a tab is picked and pins the tab bar under the navbar",
+    async ({ page, gotoReady }) => {
+      await page.setViewportSize(DESKTOP);
+      await gotoReady("/story", async () => {
+        await heroHeading(page).waitFor();
+        await page
+          .locator(`#${SITE_FOOTER_ID} [data-hydrated]`)
+          .first()
+          .waitFor({ state: "attached" });
+      });
+
+      // The footer (with its "Featured on" backlinks) stays in the DOM; the
+      // client hides it until a tab is picked.
+      const footer = page.locator(`#${SITE_FOOTER_ID}`);
+      await footer.waitFor({ state: "attached" });
+      await footer.waitFor({ state: "hidden" });
+
+      const explore = page
+        .getByRole("button", { name: SIDES[0].explore, exact: true })
+        .first();
+      await explore.scrollIntoViewIfNeeded();
+      await explore.click();
+      await page.waitForURL(/[?&]tab=unbottled/);
+      await footer.waitFor({ state: "visible" });
+
+      // The sticky tab bar sits flush under the navbar (no see-through gap),
+      // is opaque and its tabs share the navbar's content edges.
+      expect(await isVisiblyRendered(page, t("home.problem.title"))).toBe(true);
+      await page.evaluate(
+        "window.scrollTo(0, document.getElementById('universe-content').getBoundingClientRect().top + window.scrollY + 400)",
+      );
+      await page.waitForTimeout(300);
+      const geo = await page.evaluate(() => {
+        const navInner = document.querySelector("div.sticky.top-0 > div");
+        const bar = document.querySelector("#universe-content > div.sticky");
+        const tabs = bar ? [...bar.querySelectorAll("button")] : [];
+        const first = tabs[0]?.getBoundingClientRect();
+        const last = tabs[tabs.length - 1]?.getBoundingClientRect();
+        const navBox = navInner?.getBoundingClientRect();
+        const pad = navInner
+          ? Number.parseFloat(getComputedStyle(navInner).paddingLeft)
+          : 0;
+        return {
+          navBottom: navBox?.bottom ?? -1,
+          navLeft: (navBox?.left ?? 0) + pad,
+          navRight: (navBox?.right ?? 0) - pad,
+          barTop: bar?.getBoundingClientRect().top ?? -1,
+          barAlpha: bar ? getComputedStyle(bar).backgroundColor : "",
+          firstLeft: first?.left ?? -1,
+          lastRight: last?.right ?? -1,
+        };
+      });
+      expect(geo.barTop).toBe(geo.navBottom);
+      expect(geo.barAlpha).not.toMatch(/\/\s*0?\.\d+\)$/);
+      expect(Math.abs(geo.firstLeft - geo.navLeft)).toBeLessThanOrEqual(1);
+      expect(Math.abs(geo.lastRight - geo.navRight)).toBeLessThanOrEqual(1);
+    },
+  );
+
+  e2e.it(
     "demo tool calls render their real widget with results",
     async ({ page, gotoReady }) => {
       await page.setViewportSize(DESKTOP);

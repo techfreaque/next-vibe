@@ -10,6 +10,7 @@ import { lazy, Suspense, useState } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 
+import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation } from "./i18n";
 import type { ActiveSide } from "./split-hero";
 
@@ -225,8 +226,13 @@ export function UniverseContent({
   return (
     <Div id="universe-content" className="relative">
       {current !== null && (
-        <Div className="sticky top-16 md:top-20 z-40 bg-background/95 backdrop-blur-lg border-b border-border/40">
-          <Div className="flex overflow-x-auto scrollbar-none">
+        <Div className="sticky top-16 z-40 bg-background border-b border-border/40">
+          <Div
+            className={cn(
+              SITE_CONTAINER,
+              "flex overflow-x-auto scrollbar-none",
+            )}
+          >
             {tabs.map((tab) => (
               <TabPill
                 key={tab.id}
