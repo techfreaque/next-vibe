@@ -11,8 +11,12 @@
 import "server-only";
 
 import type { ModelMessage, ProviderMetadata } from "ai";
-import type { ChatModelOption } from "next-vibe/agent/ai-stream/models";
+import {
+  type ChatModelOption,
+  getChatModelForUser,
+} from "next-vibe/agent/ai-stream/models";
 import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
+import { isRouteStalled } from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
 import {
   AbortReason,
   StreamAbortError,
@@ -100,12 +104,36 @@ export async function resolveV1Model(
   requested: string,
   payer: JwtPrivatePayloadType,
   t: V1T,
+  logger: EndpointLogger,
   mode: ModelResolveMode = "openai",
 ): Promise<
   { ok: true; model: ChatModelOption } | { ok: false; error: V1Error }
 > {
   const availability = await getEnvAvailability();
-  const model = resolveRequestedModel(requested, payer, availability, mode);
+  const requestedRoute = resolveRequestedModel(
+    requested,
+    payer,
+    availability,
+    mode,
+  );
+  // A route whose upstream stalled recently is passed over for the model's
+  // next route, exactly like chat turns (model-credit-phase). Prod 2026-12-07
+  // 22:46-22:49: NanoGPT's YetaLabs Kimi route was held after a stall, yet
+  // two more API calls went to it and failed.
+  const model = requestedRoute
+    ? getChatModelForUser(requestedRoute.id, payer, availability, (option) =>
+        isRouteStalled(option),
+      )
+    : undefined;
+  if (requestedRoute && model && model !== requestedRoute) {
+    logger.info("[v1] Route failover after an upstream stall", {
+      model: requestedRoute.id,
+      stalledProvider: requestedRoute.apiProvider,
+      stalledProviderModel: requestedRoute.providerModel,
+      servingProvider: model.apiProvider,
+      servingProviderModel: model.providerModel,
+    });
+  }
   if (!model) {
     return {
       ok: false,

@@ -96,7 +96,13 @@ export class V1MessagesRepository {
       );
     }
 
-    const resolved = await resolveV1Model(data.model, payer, t, "anthropic");
+    const resolved = await resolveV1Model(
+      data.model,
+      payer,
+      t,
+      logger,
+      "anthropic",
+    );
     if (!resolved.ok) {
       return anthropicErrorResponse(resolved.error);
     }

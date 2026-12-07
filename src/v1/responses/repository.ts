@@ -102,7 +102,7 @@ export class V1ResponsesRepository {
       );
     }
 
-    const resolved = await resolveV1Model(data.model, payer, t);
+    const resolved = await resolveV1Model(data.model, payer, t, logger);
     if (!resolved.ok) {
       return openAiErrorResponse(resolved.error);
     }
