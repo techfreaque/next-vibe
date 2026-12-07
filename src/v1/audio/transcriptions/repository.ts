@@ -10,6 +10,7 @@ import "server-only";
 
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { ApiProvider } from "next-vibe/agent/models/models";
+import { STT_AUTO_LANGUAGE } from "next-vibe/agent/shared/speech-language";
 import {
   SpeechToTextRepository,
   type SttSegment,
@@ -185,6 +186,12 @@ export class V1AudioTranscriptionsRepository {
       return openAiErrorResponse(consent);
     }
 
+    // OpenAI-compatible /v1/audio/transcriptions auto-detects when language is
+    // omitted instead of inheriting the user's saved chat/Studio sttLanguage.
+    const language =
+      task === "translate"
+        ? data.language
+        : (data.language ?? STT_AUTO_LANGUAGE);
     const result = await SpeechToTextRepository.transcribe(
       [data.file],
       gate.user,
@@ -192,7 +199,7 @@ export class V1AudioTranscriptionsRepository {
       logger,
       route.id,
       mediaToolContext(params.toolExecutionContext, request?.signal, undefined),
-      { language: data.language, task },
+      { language, task },
     );
     if (!result.success) {
       return openAiErrorResponse(v1ErrorFromToolFailure(result));

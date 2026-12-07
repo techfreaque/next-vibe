@@ -30,6 +30,9 @@ import { ApiProvider, resolveMediaCharge } from "next-vibe/agent/models/models";
 import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
+import { STT_AUTO_LANGUAGE } from "next-vibe/agent/shared/speech-language";
+import { SttModelId } from "next-vibe/agent/speech-to-text/models";
+import { SpeechToTextRepository } from "next-vibe/agent/speech-to-text/repository";
 import { TtsSynthesis } from "next-vibe/agent/text-to-speech/synthesis";
 import { PRIMARY_VOICE_CLONE_ROUTE } from "next-vibe/agent/text-to-speech/voices/clone-models";
 import {
@@ -708,6 +711,64 @@ describe("OpenAI-compatible media API", () => {
       });
       expect(out.response.status).toBe(400);
       expect((await errorOf(out.response)).error.message).toContain("whisper-1");
+    });
+
+    it("audio/transcriptions: omitted language passes auto to STT; explicit language passes through", async () => {
+      const clip = new File([new Uint8Array(32)], "clip.mp3", {
+        type: "audio/mpeg",
+      });
+      const sttSpy = vi
+        .spyOn(SpeechToTextRepository, "transcribe")
+        .mockImplementation(
+          (_files, _user, _locale, _logger, _model, _ctx, options) =>
+            Promise.resolve(
+              success({
+                text: "hello",
+                creditCost: 1,
+                provider: ApiProvider.NANO_GPT,
+                sttModelId: SttModelId.WHISPER_LARGE_V3,
+                confidence: undefined,
+                duration: 1,
+                language: options?.language ?? STT_AUTO_LANGUAGE,
+                segments: undefined,
+              }),
+            ),
+        );
+
+      try {
+        const omitted = await V1AudioTranscriptionsRepository.transcribe({
+          ...(await call("/audio/transcriptions", aliceKey)),
+          task: "transcribe",
+          data: {
+            model: "whisper-large-v3",
+            response_format: "verbose_json",
+            file: clip,
+          },
+        });
+        expect(omitted.response.status).toBe(200);
+        expect(sttSpy.mock.calls[0]?.[6]).toEqual({
+          language: STT_AUTO_LANGUAGE,
+          task: "transcribe",
+        });
+
+        const explicit = await V1AudioTranscriptionsRepository.transcribe({
+          ...(await call("/audio/transcriptions", aliceKey)),
+          task: "transcribe",
+          data: {
+            model: "whisper-large-v3",
+            language: "fr",
+            response_format: "verbose_json",
+            file: clip,
+          },
+        });
+        expect(explicit.response.status).toBe(200);
+        expect(sttSpy.mock.calls[1]?.[6]).toEqual({
+          language: "fr",
+          task: "transcribe",
+        });
+      } finally {
+        sttSpy.mockRestore();
+      }
     });
 
     it("turns an uploaded file into a data: URI reference", async () => {
