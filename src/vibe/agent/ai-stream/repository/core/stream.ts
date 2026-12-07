@@ -146,6 +146,10 @@ export class ToolExecutionContextImpl {
   forceAnswerNextStep = false;
   /** SDK side: the forced answer step was already granted once this turn. */
   forcedAnswerStepUsed = false;
+  /** SDK side: stopWhen ended the turn after the answer because the model's
+   *  silent rename was rejected on two steps in a row (its last rejection is
+   *  never sent back). The thread keeps its previous title. */
+  renameRepairsExhausted = false;
   /** A step ran with maxOutputTokens bounded by the wallet (output-cost-cap). */
   creditBudgetCapped = false;
   /** Output cap supplied to the SDK for the most recent model request. */

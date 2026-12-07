@@ -341,12 +341,18 @@ function makeRenameReplay(
   recording: NonNullable<Parameters<typeof makeToolLoop>[0]["recording"]>,
   asGuest = false,
   modelConfig?: ChatModelOption,
+  timing?: TurnTiming,
 ): ToolLoopFixture & {
   dispatch: Mock<typeof RouteExecuteRepository.execute>;
   stored: Mock<Writer["emitToolResult"]>;
   warnings: Mock<StreamLoop["p"]["logger"]["warn"]>;
 } {
-  const replay = makeToolLoop({ creditBalance: 100_000, recording, modelConfig });
+  const replay = makeToolLoop({
+    creditBalance: 100_000,
+    recording,
+    modelConfig,
+    timing,
+  });
   const p = replay.loop.p;
   if (!asGuest) {
     p.user = {
@@ -1987,6 +1993,71 @@ it.each(["Hello!", "<think>Pick a title.</think>"])(
     ).toBe(true);
   },
 );
+
+it("counts a rejected rename once the model's next request carried the error", async () => {
+  // Prod 12-04..12-07 (EIiTX, 67 rows): GLM sent execute-tool rename-thread
+  // with an empty input, read the error and renamed on the next step. The
+  // rename was excluded from delivery receipts, so every repair stayed a
+  // warning.
+  const timing = new TurnTiming(performance.now());
+  const empty = { toolName: rename.toolName, input: {}, callbackMode: "endLoop" };
+  const { loop, dispatch, warnings, requestBodies } = makeRenameReplay(
+    [{ args: empty }, { answer: "Hello!", args: rename }],
+    false,
+    undefined,
+    timing,
+  );
+  const info = spyOn(loop.p.logger, "info");
+
+  await loop.run();
+  timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
+
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(requestBodies[1]).toContain("input.title");
+  expect(warnings).not.toHaveBeenCalledWith(
+    "[AI Stream] Invalid model tool arguments",
+    expect.anything(),
+  );
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
+    expect.objectContaining({ targetToolName: "rename-thread" }),
+  );
+});
+
+it("says why the last rejected rename never reached the model", async () => {
+  const timing = new TurnTiming(performance.now());
+  const missingInput = { toolName: "rename-thread" };
+  const { loop, warnings } = makeRenameReplay(
+    [
+      { answer: "Hello!", args: missingInput },
+      { args: missingInput },
+    ],
+    false,
+    undefined,
+    timing,
+  );
+  const info = spyOn(loop.p.logger, "info");
+
+  await loop.run();
+  timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
+
+  expect(
+    info.mock.calls.filter(
+      ([message]) =>
+        message === OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
+    ),
+  ).toHaveLength(1);
+  const undelivered = warnings.mock.calls.filter(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(undelivered).toHaveLength(1);
+  expect(undelivered[0]?.[2]).toMatchObject({
+    undeliveredValidation: {
+      laterProviderRequests: 0,
+      turnEnd: { renameRepairsExhausted: true, endLoop: false },
+    },
+  });
+});
 
 it("asks for an answer once if the successful rename was preceded only by thinking", async () => {
   const { loop, replay, requestBodies } = makeRenameReplay([

@@ -453,13 +453,15 @@ async function logValidationFailure(
   const { logger } = state.p;
   // A clean call, or JSON the model left unfinished: either way the model gets
   // the exact error back (SDK message or tool result). Repaired arguments are
-  // ours, not the model's.
+  // ours, not the model's. The silent rename counts the same way: a rejected
+  // rename never ends the loop (loop.ts endLoopCalls skips rejected calls), so
+  // its error rides the next request. Prod 12-04..12-07 (EIiTX, jY786d,
+  // l13mPh): excluding it logged every repaired rename as unexplained.
   if (
     (wire === undefined ||
       wire.repair === "none" ||
       wire.repair === "unparsable") &&
-    !call.toolCallId.includes("::dup") &&
-    !isThreadRenameCall(call.toolName, target)
+    !call.toolCallId.includes("::dup")
   ) {
     const sdkError = evidence.modelError;
     const resultError =
@@ -518,6 +520,7 @@ function reportOnDelivery(
           turnStepLimit: ctx.reachedTurnStepLimit,
           repeatedToolCall: ctx.reachedRepeatedToolCall !== null,
           endLoop: ctx.shouldStopLoop,
+          renameRepairsExhausted: ctx.renameRepairsExhausted,
           awaitingConfirmation: ctx.stepHasToolsAwaitingConfirmation,
         },
       },

@@ -1105,6 +1105,7 @@ export class StreamLoop implements StreamLoopState {
                 steps.slice(-2).every(onlyRejectedRenames)
               ) {
                 if (ctx.sdkTurnHasAnswerText || ctx.forcedAnswerStepUsed) {
+                  ctx.renameRepairsExhausted = true;
                   return true;
                 }
                 ctx.forceAnswerNextStep = true;
