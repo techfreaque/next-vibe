@@ -719,6 +719,41 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     jest.advanceTimersByTime(200);
     expect(TestSocket.sockets.length).toBe(socketsAfterCookieLoss + 1);
 
+    // Firefox 401 upgrade rejection after mid-session cookie clearance can
+    // close the retry socket with 1006 without dispatching a prior `error`
+    // event (`socketErrorPhase: null`). Pause retries and count the same
+    // WS_SESSION_COOKIES_CLEARED outcome instead of logging on pagehide.
+    const ffCookieSocket = TestSocket.sockets.at(-1);
+    ffCookieSocket?.open();
+    jest.advanceTimersByTime(5_000);
+    const errorsBeforeFfCookieLoss = errors.length;
+    fakeDocument.cookie = "";
+    ffCookieSocket?.drop(1006, "");
+    jest.advanceTimersByTime(600);
+    const ffCookieRetrySocket = TestSocket.sockets.at(-1);
+    expect(ffCookieRetrySocket).not.toBe(ffCookieSocket);
+    ffCookieRetrySocket?.drop(1006, "");
+    const socketsAfterFfCookieLoss = TestSocket.sockets.length;
+    jest.advanceTimersByTime(30_000);
+    expect(TestSocket.sockets.length).toBe(socketsAfterFfCookieLoss);
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    expect(errors.length).toBe(errorsBeforeFfCookieLoss);
+    expect(info.at(-1)).toMatchObject({
+      message:
+        "[WS Client] Reconnect paused after session cookies were cleared",
+      context: {
+        code: 1006,
+        failedHandshakesDuringDrop: 1,
+        dropReportTrigger: "cookie-loss",
+      },
+    });
+    fakeDocument.cookie = `${CSRF_TOKEN_COOKIE_NAME}=fixture-csrf-restored-2`;
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: true }),
+    );
+    jest.advanceTimersByTime(200);
+    expect(TestSocket.sockets.length).toBe(socketsAfterFfCookieLoss + 1);
+
     // Visible browser-offline drop (prod 1-C1bOyhFP3vY6Wb): time spent offline
     // must not consume the 20s outage budget; once connectivity returns, the
     // visible tab gets the full 20s visible-online budget to recover.

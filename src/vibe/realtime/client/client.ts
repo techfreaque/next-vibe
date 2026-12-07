@@ -692,8 +692,10 @@ const MID_SESSION_COOKIE_LOSS_MAX_CONNECTED_MS = 12 * 60 * 60 * 1000;
 /**
  * Browser cookie/site-data wipe mid-session: the dropped socket opened with a
  * readable CSRF cookie less than 12 hours earlier, and a fast online handshake
- * retry then failed with 1006 after cookies disappeared on the document (prod
- * `L8Y-HbrfLLMjhvfl`: S2 rejected `/ws` with 401 `hasCookieHeader: false`).
+ * retry then failed with 1006 after cookies disappeared on the document (e.g.
+ * a 401 `/ws` upgrade rejection with no cookie header; Firefox may close with
+ * 1006 without firing a preceding `error` event, leaving `socketErrorPhase`
+ * null).
  */
 function isMidSessionCookieLossDrop(): boolean {
   return (
@@ -706,7 +708,8 @@ function isMidSessionCookieLossDrop(): boolean {
     lastFailedHandshakeContext.csrfCookieReadable === false &&
     lastFailedHandshakeCode === WS_ABNORMAL_CLOSE_CODE &&
     !lastFailedHandshakeContext.timedOut &&
-    lastFailedHandshakeContext.socketErrorPhase === "handshake" &&
+    (lastFailedHandshakeContext.socketErrorPhase === "handshake" ||
+      lastFailedHandshakeContext.socketErrorPhase === null) &&
     lastFailedHandshakeContext.onlineAtClose &&
     readHandshakeContext().csrfCookieReadable === false
   );
