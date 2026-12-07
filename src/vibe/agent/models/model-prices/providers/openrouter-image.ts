@@ -461,6 +461,7 @@ export class OpenRouterImagePriceFetcher extends PriceFetcher {
             ", ",
           );
           settingsUpdates.push({
+            apiProvider: ApiProvider.OPENROUTER,
             providerModel: providerConfig.providerModel,
             field: "pricingByResolution",
             tsLiteral: pricingLiteral,

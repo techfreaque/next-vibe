@@ -279,6 +279,7 @@ export class VenicePriceFetcher extends PriceFetcher {
         // All or nothing: a partial map would bill missing tiers the base rate.
         if (Object.keys(creditsByRes).length === resolutions.length) {
           settingsUpdates.push({
+            apiProvider: ApiProvider.VENICE_AI,
             providerModel: providerConfig.providerModel,
             field: "pricingByResolution",
             tsLiteral: JSON.stringify(creditsByRes),

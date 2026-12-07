@@ -854,6 +854,7 @@ export class ModelslabPriceFetcher extends PriceFetcher {
           );
         }
         settingsUpdates.push({
+          apiProvider: ApiProvider.MODELSLAB,
           providerModel: config.providerModel,
           field: "pricingByResolution",
           tsLiteral: JSON.stringify(pricingObj).replaceAll(",", ", "),

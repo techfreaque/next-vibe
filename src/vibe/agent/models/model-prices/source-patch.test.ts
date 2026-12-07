@@ -5,18 +5,31 @@
  * re-dated unchanged settings, and wrote Seedance's 480p rate as its base.
  */
 
-import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { describe, expect, it } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
+
 import { VideoGenModelId } from "../../video-generation/models";
-import { ApiProvider } from "../models";
-import type { ProviderEntryOperation, ProviderPriceResult } from "./providers/base";
+import {
+  ApiProvider,
+  getProviderFundingFactor,
+  getProviderSettlementFactor,
+} from "../models";
+import {
+  type ProviderEntryOperation,
+  type ProviderPriceResult,
+  roundUpPrice,
+} from "./providers/base";
 import { pickBaseResolution } from "./providers/modelslab";
-import { overlayFreshPrimaryPrices, UnbottledPriceFetcher } from "./providers/unbottled";
+import {
+  overlayFreshPrimaryPrices,
+  UnbottledPriceFetcher,
+} from "./providers/unbottled";
 import { applySettingsUpdate, updateUnbottledEntry } from "./repository";
 import { findField, formatTsLiteral, literalsEqual } from "./source-patch";
 
@@ -129,15 +142,17 @@ describe("relay row update", () => {
         expect(after).toContain(line);
       }
     }
-    expect(after).toMatch(/creditCostPerSecond: 14, \/\/ updated: \d{4}-\d{2}-\d{2} from unbottled\.ai/);
+    expect(after).toMatch(
+      /creditCostPerSecond: 14, \/\/ updated: \d{4}-\d{2}-\d{2} from unbottled\.ai/,
+    );
     expect(after).toMatch(
       /creditCostPerSecond: 14, [^\n]*\n {8}pricingByResolution: \{ "720p": 14, "1080p": 19\.5 \}, \/\/ updated: /,
     );
     expect(after).not.toContain("maxDurationSeconds: 15");
     // The primary row is untouched.
-    expect(result.content.slice(0, WAN_BLOCK.indexOf("ApiProvider.UNBOTTLED"))).toBe(
-      WAN_BLOCK.slice(0, WAN_BLOCK.indexOf("ApiProvider.UNBOTTLED")),
-    );
+    expect(
+      result.content.slice(0, WAN_BLOCK.indexOf("ApiProvider.UNBOTTLED")),
+    ).toBe(WAN_BLOCK.slice(0, WAN_BLOCK.indexOf("ApiProvider.UNBOTTLED")));
   });
 });
 
@@ -201,19 +216,24 @@ describe("literal helpers", () => {
   });
 
   it("breaks long arrays like the formatter", () => {
-    expect(formatTsLiteral('["a","b"]', "        ", "supportedSizes")).toBe('["a", "b"]');
+    expect(formatTsLiteral('["a","b"]', "        ", "supportedSizes")).toBe(
+      '["a", "b"]',
+    );
     expect(
       formatTsLiteral(
         '["1:1","4:3","3:4","16:9","9:16","3:2","2:3","21:9"]',
         "        ",
         "supportedAspectRatios",
       ),
-    ).toBe('[\n          "1:1",\n          "4:3",\n          "3:4",\n          "16:9",\n          "9:16",\n          "3:2",\n          "2:3",\n          "21:9",\n        ]');
+    ).toBe(
+      '[\n          "1:1",\n          "4:3",\n          "3:4",\n          "16:9",\n          "9:16",\n          "3:2",\n          "2:3",\n          "21:9",\n        ]',
+    );
   });
 });
 
 describe("relay pricing source", () => {
-  it("prices the relay from this run's fresh primary values", () => {
+  it("uses fresh scalar and tier prices from the primary provider when model IDs collide", () => {
+    const primaryProvider = ApiProvider.MODELSLAB;
     const fresh: ProviderPriceResult[] = [
       {
         provider: "modelslab",
@@ -223,7 +243,7 @@ describe("relay pricing source", () => {
           {
             modelId: "wan-2-7-t2v",
             name: "Wan 2.7 T2V",
-            provider: ApiProvider.MODELSLAB,
+            provider: primaryProvider,
             providerModel: "wan2.7-t2v",
             field: "creditCostPerSecond",
             value: 20,
@@ -241,10 +261,24 @@ describe("relay pricing source", () => {
         ],
         settingsUpdates: [
           {
+            apiProvider: primaryProvider,
             providerModel: "wan2.7-t2v",
             field: "pricingByResolution",
             tsLiteral: '{"720p":20, "1080p":30}',
             source: "modelslab.com",
+          },
+          {
+            apiProvider: ApiProvider.OPENROUTER,
+            providerModel: "wan2.7-t2v",
+            field: "pricingByResolution",
+            tsLiteral: '{"720p":90, "1080p":100}',
+            source: "openrouter.ai",
+          },
+          {
+            providerModel: "wan2.7-t2v",
+            field: "pricingByResolution",
+            tsLiteral: '{"720p":110, "1080p":120}',
+            source: "unqualified fixture",
           },
         ],
         failures: [],
@@ -254,29 +288,52 @@ describe("relay pricing source", () => {
       wanOp,
       {
         id: VideoGenModelId.WAN_2_7_T2V,
-        apiProvider: ApiProvider.MODELSLAB,
+        apiProvider: primaryProvider,
         providerModel: "wan2.7-t2v",
         creditCostPerSecond: 10,
         defaultDurationSeconds: 5,
       },
       fresh,
     );
-    expect(op.creditCostPerSecond).toBe(26);
-    expect(op.pricingByResolution).toEqual({ "720p": 26, "1080p": 39 });
+    const markedUp = (price: number): number =>
+      roundUpPrice(
+        price *
+          getProviderSettlementFactor(primaryProvider) *
+          getProviderFundingFactor(primaryProvider) *
+          (1 + STANDARD_MARKUP_PERCENTAGE),
+        4,
+      );
+    expect(op.creditCostPerSecond).toBe(markedUp(20));
+    expect(op.pricingByResolution).toEqual({
+      "720p": markedUp(20),
+      "1080p": markedUp(30),
+    });
   });
 
   it("tracks the tier the base cost tracked, not the cheapest one", () => {
     // Seedance 1.5 Pro: base_price is the 480p rate; the base field is 720p.
     const fresh = { "480p": 3, "720p": 6.24, "1080p": 13.92 };
-    expect(pickBaseResolution(fresh, { "480p": 3, "720p": 6.24, "1080p": 13.92 }, 6.24)).toBe("720p");
-    expect(pickBaseResolution(fresh, { "480p": 2, "1080p": 9 }, 9)).toBe("1080p");
+    expect(
+      pickBaseResolution(
+        fresh,
+        { "480p": 3, "720p": 6.24, "1080p": 13.92 },
+        6.24,
+      ),
+    ).toBe("720p");
+    expect(pickBaseResolution(fresh, { "480p": 2, "1080p": 9 }, 9)).toBe(
+      "1080p",
+    );
     expect(pickBaseResolution(fresh, undefined, undefined)).toBe("720p");
     expect(pickBaseResolution({}, undefined, 5)).toBeUndefined();
   });
 });
 
 /** The UNBOTTLED row of one model block, or null. */
-function relayRowOf(content: string, prefix: string, enumKey: string): string | null {
+function relayRowOf(
+  content: string,
+  prefix: string,
+  enumKey: string,
+): string | null {
   const start = content.indexOf(`[${prefix}.${enumKey}]: {`);
   if (start < 0) {
     return null;
@@ -284,13 +341,17 @@ function relayRowOf(content: string, prefix: string, enumKey: string): string | 
   const end = content.indexOf("\n  },", start);
   const model = content.slice(start, end);
   const relay = model.indexOf("apiProvider: ApiProvider.UNBOTTLED");
-  return relay < 0 ? null : model.slice(relay, model.indexOf("\n      },", relay));
+  return relay < 0
+    ? null
+    : model.slice(relay, model.indexOf("\n      },", relay));
 }
 
 describe("real definition files", () => {
   it("a relay refresh against the checked-in definitions keeps every non-price field", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
-    const { providerEntryOps = [] } = await new UnbottledPriceFetcher().fetch(logger);
+    const { providerEntryOps = [] } = await new UnbottledPriceFetcher().fetch(
+      logger,
+    );
     const files: Record<string, [string, string]> = {
       chat: ["ai-stream/models-definitions.ts", "ChatModelId"],
       "image-gen": ["image-generation/models.ts", "ImageGenModelId"],
@@ -304,7 +365,9 @@ describe("real definition files", () => {
     for (const [role, [path, prefix]] of Object.entries(files)) {
       const original = readFileSync(join(agentDir, path), "utf-8");
       let content = original;
-      const ops = providerEntryOps.filter((op) => op.role === role && op.action === "update");
+      const ops = providerEntryOps.filter(
+        (op) => op.role === role && op.action === "update",
+      );
       for (const op of ops) {
         content = updateUnbottledEntry(content, op).content;
       }
@@ -315,12 +378,18 @@ describe("real definition files", () => {
           continue;
         }
         checkedRows++;
-        const fields = [...before.matchAll(/^ {8}(\w+):/gm)].map((m) => m[1] ?? "");
+        const fields = [...before.matchAll(/^ {8}(\w+):/gm)].map(
+          (m) => m[1] ?? "",
+        );
         for (const field of fields) {
           if (OWNED_PRICE_FIELDS.has(field)) {
             continue;
           }
-          expect({ model: op.enumKey, field, value: findField(after ?? "", INDENT, field)?.value }).toEqual({
+          expect({
+            model: op.enumKey,
+            field,
+            value: findField(after ?? "", INDENT, field)?.value,
+          }).toEqual({
             model: op.enumKey,
             field,
             value: findField(before, INDENT, field)?.value,

@@ -355,6 +355,7 @@ export class OpenRouterVideoPriceFetcher extends PriceFetcher {
               creditsByRes[res] = this.usdToCredits(usd);
             }
             settingsUpdates.push({
+              apiProvider: ApiProvider.OPENROUTER,
               providerModel: providerConfig.providerModel,
               field: "pricingByResolution",
               tsLiteral: JSON.stringify(creditsByRes),

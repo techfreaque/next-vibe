@@ -376,8 +376,7 @@ export function overlayFreshPrimaryPrices(
     for (const update of result.settingsUpdates ?? []) {
       if (
         update.providerModel !== primary.providerModel ||
-        (update.apiProvider !== undefined &&
-          update.apiProvider !== primary.apiProvider) ||
+        update.apiProvider !== primary.apiProvider ||
         !isPricingMapField(update.field)
       ) {
         continue;
