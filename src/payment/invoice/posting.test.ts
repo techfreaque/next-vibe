@@ -65,7 +65,8 @@ beforeAll(async () => {
       amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
       due_date timestamp, paid_at timestamp, callback_token text, notes text,
       journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp,
-      partner_id uuid
+      partner_id uuid,
+      payment_terms_id uuid
     );
     CREATE TABLE payment_invoice_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, description text,
@@ -76,7 +77,7 @@ beforeAll(async () => {
       dimension_id uuid
     );
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text, private_name text);
-    CREATE TABLE contact_partners (id uuid PRIMARY KEY, company_id uuid, name text);
+    CREATE TABLE contact_partners (id uuid PRIMARY KEY, company_id uuid, name text, customer_payment_terms_id uuid, vendor_payment_terms_id uuid, pricelist_id uuid);
     CREATE TABLE payment_invoice_receipts (
       invoice_id uuid, scope_id uuid, is_company_scope boolean, receipt_key text, journal_entry_id uuid
     );

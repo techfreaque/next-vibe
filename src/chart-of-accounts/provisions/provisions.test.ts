@@ -183,7 +183,8 @@ beforeAll(async () => {
       metadata jsonb,
       created_at timestamp DEFAULT now() NOT NULL,
       updated_at timestamp DEFAULT now() NOT NULL,
-      partner_id uuid
+      partner_id uuid,
+      payment_terms_id uuid
     );
     CREATE TABLE IF NOT EXISTS accounting_provisions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

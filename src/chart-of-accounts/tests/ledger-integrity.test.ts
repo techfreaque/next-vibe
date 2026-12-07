@@ -76,7 +76,7 @@ beforeAll(async () => {
       country text NOT NULL DEFAULT 'GLOBAL', is_active boolean NOT NULL DEFAULT true
     );
     CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
-    CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, amount numeric(10,2), currency text, status text, metadata jsonb, partner_id uuid);
+    CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, amount numeric(10,2), currency text, status text, metadata jsonb, partner_id uuid, payment_terms_id uuid);
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, total numeric(10,2), currency text, status text, paid_at timestamp, bill_date timestamp, bill_number text, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, code text NOT NULL,

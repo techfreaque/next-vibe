@@ -97,7 +97,8 @@ beforeAll(async () => {
       amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
       due_date timestamp, paid_at timestamp, callback_token text, notes text,
       journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
-      partner_id uuid
+      partner_id uuid,
+      payment_terms_id uuid
     );
     CREATE TABLE payment_invoice_receipts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid NOT NULL REFERENCES payment_invoices(id),

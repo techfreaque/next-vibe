@@ -296,7 +296,8 @@ beforeAll(async () => {
       metadata jsonb,
       created_at timestamp NOT NULL DEFAULT now(),
       updated_at timestamp NOT NULL DEFAULT now(),
-      partner_id uuid
+      partner_id uuid,
+      payment_terms_id uuid
     );
     CREATE TABLE IF NOT EXISTS payment_bills (
       id uuid PRIMARY KEY,

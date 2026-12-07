@@ -98,7 +98,8 @@ beforeAll(async () => {
       callback_token text, notes text, journal_entry_id uuid,
       metadata jsonb, created_at timestamp DEFAULT now(),
       updated_at timestamp DEFAULT now(),
-      partner_id uuid
+      partner_id uuid,
+      payment_terms_id uuid
     );
     CREATE TABLE payment_invoice_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

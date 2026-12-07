@@ -71,6 +71,12 @@ export const contactPartners = pgTable(
     defaultCurrency: text("default_currency"),
     customerPaymentTermsDays: integer("customer_payment_terms_days"),
     vendorPaymentTermsDays: integer("vendor_payment_terms_days"),
+    /** Soft ref to payment_terms for sales documents (overrides the days field). */
+    customerPaymentTermsId: uuid("customer_payment_terms_id"),
+    /** Soft ref to payment_terms for supplier bills. */
+    vendorPaymentTermsId: uuid("vendor_payment_terms_id"),
+    /** Soft ref to sales_pricelists. */
+    pricelistId: uuid("pricelist_id"),
     iban: text("iban"),
     bic: text("bic"),
     /** Free tags, e.g. ["wholesale", "key account"]. */

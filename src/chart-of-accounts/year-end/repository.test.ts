@@ -892,7 +892,8 @@ test("the dated reporting routes preserve invoice and bill evidence through annu
       id uuid PRIMARY KEY, company_id uuid NOT NULL, invoice_number text NOT NULL,
       amount numeric(10,2) NOT NULL, currency text NOT NULL,
       journal_entry_id uuid,
-      partner_id uuid
+      partner_id uuid,
+      payment_terms_id uuid
     );
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_number text NOT NULL,

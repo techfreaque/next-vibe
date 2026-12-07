@@ -58,16 +58,16 @@ beforeAll(async () => {
       invited_by_user_id uuid, joined_at timestamp DEFAULT now(), created_at timestamp DEFAULT now(),
       updated_at timestamp DEFAULT now()
     );
-    CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, invoice_number text, status text NOT NULL);
-    CREATE TABLE payment_estimates (id uuid PRIMARY KEY, company_id uuid NOT NULL, estimate_number text NOT NULL);
+    CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, invoice_number text, status text NOT NULL, payment_terms_id uuid);
+    CREATE TABLE payment_estimates (id uuid PRIMARY KEY, company_id uuid NOT NULL, estimate_number text NOT NULL, pricelist_id uuid);
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_number text, supplier_name text NOT NULL, status text NOT NULL
     );
-    CREATE TABLE sales_orders (id uuid PRIMARY KEY, company_id uuid NOT NULL, order_number text NOT NULL);
+    CREATE TABLE sales_orders (id uuid PRIMARY KEY, company_id uuid NOT NULL, order_number text NOT NULL, pricelist_id uuid, payment_terms_id uuid);
     CREATE TABLE purchase_orders (id uuid PRIMARY KEY, company_id uuid NOT NULL, po_number text NOT NULL);
     CREATE TABLE journal_entries (id uuid PRIMARY KEY, company_id uuid NOT NULL, entry_number text NOT NULL);
     CREATE TABLE catalog_products (id uuid PRIMARY KEY, company_id uuid, sku text, name text NOT NULL);
-    CREATE TABLE contact_partners (id uuid PRIMARY KEY, company_id uuid NOT NULL, name text NOT NULL);
+    CREATE TABLE contact_partners (id uuid PRIMARY KEY, company_id uuid NOT NULL, name text NOT NULL, customer_payment_terms_id uuid, vendor_payment_terms_id uuid, pricelist_id uuid);
     CREATE TABLE bank_statement_lines (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, booked_date date NOT NULL, counterparty text, description text
     );

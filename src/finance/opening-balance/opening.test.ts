@@ -111,7 +111,8 @@ beforeAll(async () => {
       invoice_url text, invoice_pdf text, due_date timestamp, paid_at timestamp,
       callback_token text, notes text, journal_entry_id uuid, partner_id uuid,
       metadata jsonb, created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL
+      updated_at timestamp DEFAULT now() NOT NULL,
+      payment_terms_id uuid
     );
     CREATE TABLE payment_invoice_receipts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid NOT NULL REFERENCES payment_invoices(id),
@@ -131,7 +132,10 @@ beforeAll(async () => {
     );
     CREATE TABLE contact_partners (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, parent_id uuid, name text NOT NULL,
-      vat_number text, is_active boolean DEFAULT true NOT NULL
+      vat_number text, is_active boolean DEFAULT true NOT NULL,
+      customer_payment_terms_id uuid,
+      vendor_payment_terms_id uuid,
+      pricelist_id uuid
     );
     CREATE TABLE purchasing_vendors (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, name text NOT NULL,

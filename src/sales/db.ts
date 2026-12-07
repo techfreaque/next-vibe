@@ -6,6 +6,7 @@
 
 import { relations } from "drizzle-orm";
 import {
+  boolean,
   customType,
   index,
   integer,
@@ -90,6 +91,10 @@ export const salesOrders = pgTable(
     warehouseId: uuid("warehouse_id"),
     customerReference: text("customer_reference"),
     paymentTermsDays: integer("payment_terms_days"),
+    /** Soft ref to sales_pricelists: prices applied to new lines. */
+    pricelistId: uuid("pricelist_id"),
+    /** Soft ref to payment_terms: due dates of the order's invoices. */
+    paymentTermsId: uuid("payment_terms_id"),
     notes: text("notes"),
     subtotal: numericNumber("subtotal").notNull().default(0),
     taxAmount: numericNumber("tax_amount").notNull().default(0),
@@ -266,3 +271,57 @@ export type SalesOrderLine = z.infer<typeof selectSalesOrderLineSchema>;
 export type SalesDelivery = z.infer<typeof selectSalesDeliverySchema>;
 export type SalesDeliveryLine = z.infer<typeof selectSalesDeliveryLineSchema>;
 export type SalesOrderInvoice = z.infer<typeof selectSalesOrderInvoiceSchema>;
+
+/**
+ * Pricelists
+ * Customer-specific or volume prices: a partner points at a pricelist, and
+ * new quote/order/invoice lines take the first matching item (product or
+ * all products, min quantity, validity), as a fixed price or a discount.
+ */
+export const salesPricelists = pgTable(
+  "sales_pricelists",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    currency: text("currency").notNull().default("EUR"),
+    /** Used for partners without their own pricelist. */
+    isDefault: boolean("is_default").notNull().default(false),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [index("sales_pricelists_company_idx").on(table.companyId)],
+);
+
+export const salesPricelistItems = pgTable(
+  "sales_pricelist_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    pricelistId: uuid("pricelist_id")
+      .notNull()
+      .references(() => salesPricelists.id, { onDelete: "cascade" }),
+    /** Soft ref to catalog products; null = applies to every product. */
+    productId: uuid("product_id"),
+    minQuantity: numericNumber12("min_quantity").notNull().default(1),
+    /** Either a fixed unit price or a percentage off the list price. */
+    fixedPrice: numericNumber("fixed_price"),
+    discountPercent: numericNumber12("discount_percent"),
+    validFrom: timestamp("valid_from"),
+    validTo: timestamp("valid_to"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("sales_pricelist_items_list_idx").on(
+      table.pricelistId,
+      table.productId,
+    ),
+  ],
+);
+
+export type SalesPricelist = typeof salesPricelists.$inferSelect;
+export type SalesPricelistItem = typeof salesPricelistItems.$inferSelect;

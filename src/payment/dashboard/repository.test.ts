@@ -36,7 +36,8 @@ it("keeps dashboard amounts separated by currency and excludes bills already pai
         id uuid DEFAULT gen_random_uuid(), company_id uuid, currency text, status text,
         amount numeric(10,2), invoice_number text, invoice_sequence_number int, due_date timestamp,
         metadata jsonb, created_at timestamp DEFAULT now(),
-        partner_id uuid
+        partner_id uuid,
+        payment_terms_id uuid
       );
       CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
       CREATE TABLE journal_entries (
@@ -49,7 +50,8 @@ it("keeps dashboard amounts separated by currency and excludes bills already pai
         id uuid DEFAULT gen_random_uuid(), company_id uuid, currency text, status text,
         total numeric(12,4), estimate_number text, customer_name text,
         valid_until timestamp, created_at timestamp,
-        partner_id uuid
+        partner_id uuid,
+        pricelist_id uuid
       );
       CREATE TABLE users (id uuid PRIMARY KEY, private_name text, public_name text);
       INSERT INTO companies (id, currency) VALUES ('${companyId}', 'EUR');

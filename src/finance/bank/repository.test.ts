@@ -54,7 +54,8 @@ beforeAll(async () => {
       due_date timestamp, paid_at timestamp, callback_token text, notes text,
       journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(),
       updated_at timestamp DEFAULT now(),
-      partner_id uuid
+      partner_id uuid,
+      payment_terms_id uuid
     );
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY, company_id uuid, supplier_name text, supplier_vat_number text,

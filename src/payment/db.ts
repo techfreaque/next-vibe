@@ -221,6 +221,8 @@ export const paymentInvoices = pgTable("payment_invoices", {
   journalEntryId: uuid("journal_entry_id"),
   /** Soft ref to contact_partners (the customer master). */
   partnerId: uuid("partner_id"),
+  /** Soft ref to payment_terms: instalments and early-payment discount. */
+  paymentTermsId: uuid("payment_terms_id"),
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -420,6 +422,8 @@ export const paymentEstimates = pgTable("payment_estimates", {
   customerId: uuid("customer_id"),
   /** Soft ref to contact_partners (the customer master). */
   partnerId: uuid("partner_id"),
+  /** Soft ref to sales_pricelists used for this quote's lines. */
+  pricelistId: uuid("pricelist_id"),
   customerEmail: text("customer_email"),
   customerName: text("customer_name"),
   currency: text("currency", { enum: CurrencyDB }).notNull().default("EUR"),

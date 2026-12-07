@@ -264,3 +264,45 @@ export type PurchaseReceiptLine = z.infer<
 export type NewPurchaseReceiptLine = z.infer<
   typeof insertPurchaseReceiptLineSchema
 >;
+
+/**
+ * Vendor prices (supplier info per product)
+ * What a vendor charges for a product, from which quantity, and how long
+ * delivery takes. Feeds PO line defaults and replenishment (reorder) proposals.
+ */
+export const purchasingVendorPrices = pgTable(
+  "purchasing_vendor_prices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    vendorId: uuid("vendor_id")
+      .notNull()
+      .references(() => purchasingVendors.id, { onDelete: "cascade" }),
+    // Soft ref to catalogProducts, like purchase order lines
+    productId: uuid("product_id").notNull(),
+    vendorProductCode: text("vendor_product_code"),
+    vendorProductName: text("vendor_product_name"),
+    currency: text("currency").notNull().default("EUR"),
+    price: numericNumber("price").notNull(),
+    minQuantity: numericNumber("min_quantity").notNull().default(1),
+    leadTimeDays: integer("lead_time_days").notNull().default(0),
+    /** The vendor replenishment orders from when several are listed. */
+    isPreferred: boolean("is_preferred").notNull().default(false),
+    validFrom: timestamp("valid_from"),
+    validTo: timestamp("valid_to"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_purchasing_vendor_prices_product").on(
+      table.companyId,
+      table.productId,
+    ),
+    index("idx_purchasing_vendor_prices_vendor").on(table.vendorId),
+  ],
+);
+
+export type PurchasingVendorPrice = typeof purchasingVendorPrices.$inferSelect;

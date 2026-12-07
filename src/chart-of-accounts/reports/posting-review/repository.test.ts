@@ -197,7 +197,8 @@ beforeAll(async () => {
     CREATE TABLE payment_invoices (
       id uuid PRIMARY KEY, company_id uuid, invoice_number text, invoice_sequence_number int,
       journal_entry_id uuid, amount numeric(10,2), status text, currency text, created_at timestamp,
-      partner_id uuid
+      partner_id uuid,
+      payment_terms_id uuid
     );
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY, company_id uuid, bill_number text, supplier_name text,

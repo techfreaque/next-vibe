@@ -55,7 +55,8 @@ beforeAll(async () => {
     CREATE TABLE payment_invoices (
       id uuid PRIMARY KEY, company_id uuid, provider_invoice_id text, created_at timestamp,
       journal_entry_id uuid, currency text, status text,
-      partner_id uuid
+      partner_id uuid,
+      payment_terms_id uuid
     );
     CREATE TABLE payment_invoice_lines (invoice_id uuid, tax_rate numeric(12,4), tax_amount numeric(12,4), line_total numeric(12,4), revenue_account_id uuid, dimension_id uuid);
     CREATE TABLE company_tax_regimes (company_id uuid, effective_from date, regime text);
