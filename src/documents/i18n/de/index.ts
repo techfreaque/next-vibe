@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
       "Genau diese Datei ist bereits als {{filename}} angehängt (Datei-ID {{id}}).",
     evidence:
       "Diese Datei unterliegt als Beleg der Aufbewahrungspflicht und kann nicht gelöscht werden. Laden Sie stattdessen eine neuere Fassung hoch.",
+    recordClosed:
+      "Diese Spesenabrechnung ist gebucht, bezahlt oder storniert. Neue Dateien sind nicht mehr möglich.",
     deleteRole:
       "Nur wer die Datei hochgeladen hat, Inhaber oder Admins können sie löschen.",
     includeDeleted: "Gelöschte Dateien sehen nur Inhaber und Admins.",

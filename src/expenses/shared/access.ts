@@ -13,7 +13,8 @@
 
 import "server-only";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, or, type SQL } from "drizzle-orm";
+import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
@@ -61,6 +62,58 @@ export function isExpensesAdmin(role: MemberRole): boolean {
 /** Roles that see every report of the company. */
 export function seesAllReports(role: MemberRole): boolean {
   return isFinance(role) || role === CompanyMemberRole.VIEWER;
+}
+
+/** From submission on, receipts are the evidence the report is decided and posted on. */
+export const RECEIPT_EVIDENCE_STATUSES = [
+  ExpenseReportStatus.SUBMITTED,
+  ExpenseReportStatus.APPROVED,
+  ExpenseReportStatus.POSTED,
+  ExpenseReportStatus.PAID,
+] as const;
+
+/** Reports that take no new files: booked, paid out or abandoned. */
+const RECEIPTS_CLOSED: readonly string[] = [
+  ExpenseReportStatus.POSTED,
+  ExpenseReportStatus.PAID,
+  ExpenseReportStatus.CANCELLED,
+];
+
+/** False once the report is posted, paid or cancelled. */
+export function reportTakesReceipts(
+  report: Pick<ExpenseReport, "status">,
+): boolean {
+  return !RECEIPTS_CLOSED.includes(report.status);
+}
+
+/**
+ * True for the company's reports a caller who does not see every report
+ * (`seesAllReports` false) may read: their own and those of the employees
+ * they manage. The same rule as `reportRights().canRead`, for a column that
+ * holds report ids (e.g. an attachment's record id).
+ */
+export function isOwnOrManagedReport(
+  reportIdColumn: PgColumn,
+  companyId: string,
+  userId: string,
+  reader: ExpensesReader = db,
+): SQL {
+  const employee = alias(hrEmployees, "report_employee");
+  const manager = alias(hrEmployees, "report_manager");
+  return inArray(
+    reportIdColumn,
+    reader
+      .select({ id: expenseReports.id })
+      .from(expenseReports)
+      .innerJoin(employee, eq(employee.id, expenseReports.employeeId))
+      .leftJoin(manager, eq(manager.id, employee.managerId))
+      .where(
+        and(
+          eq(expenseReports.companyId, companyId),
+          or(eq(employee.userId, userId), eq(manager.userId, userId)),
+        ),
+      ),
+  );
 }
 
 /** A translated failure from an expenses key. */

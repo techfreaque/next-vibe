@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
       "Dokładnie ten plik jest już załączony jako {{filename}} (ID pliku {{id}}).",
     evidence:
       "Ten plik jest przechowywany jako dowód księgowy i nie można go usunąć. Zamiast tego wgraj nowszą wersję.",
+    recordClosed:
+      "To rozliczenie wydatków jest już zaksięgowane, opłacone lub anulowane. Nie dodasz do niego nowych plików.",
     deleteRole:
       "Ten plik może usunąć tylko osoba, która go wgrała, właściciel lub administrator.",
     includeDeleted: "Usunięte pliki widzą tylko właściciele i administratorzy.",

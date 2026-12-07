@@ -25,6 +25,7 @@ import {
   companyRole,
   forbidden,
   notFound,
+  recordAccess,
   serverError,
 } from "../access";
 import { readAttachment } from "../bytes";
@@ -71,6 +72,23 @@ export class AttachmentUploadRepository {
       const resolver = recordResolvers[data.recordType];
       if (!(await resolver.exists(db, data.companyId, data.recordId))) {
         return notFound(locale);
+      }
+      const record = await recordAccess(
+        userId,
+        data.companyId,
+        data.recordType,
+        data.recordId,
+        logger,
+        locale,
+      );
+      if (!record.success) {
+        return record;
+      }
+      if (!record.data.acceptsFiles) {
+        return fail({
+          message: t("errors.recordClosed"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
       }
       const [existing] = await db
         .select({

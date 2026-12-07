@@ -40,6 +40,7 @@ import {
   ATTACHMENT_WRITE_ROLES,
   companyRole,
   forbidden,
+  hiddenRecordsFilter,
   serverError,
 } from "../access";
 import {
@@ -111,6 +112,7 @@ export class AttachmentListRepository {
       // Conditions without the record type, so group counts cover every type.
       const base: (SQL | undefined)[] = [
         eq(recordAttachments.companyId, companyId),
+        hiddenRecordsFilter(role, companyId, userId),
         data.includeDeleted ? undefined : isNull(recordAttachments.deletedAt),
         data.recordId
           ? eq(recordAttachments.recordId, data.recordId)

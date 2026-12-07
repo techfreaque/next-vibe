@@ -66,6 +66,8 @@ export const translations: typeof enTranslations = {
       "Ce fichier est déjà joint sous le nom {{filename}} (identifiant {{id}}).",
     evidence:
       "Ce fichier est conservé comme pièce justificative et ne peut pas être supprimé. Joignez plutôt une version plus récente.",
+    recordClosed:
+      "Cette note de frais est comptabilisée, payée ou annulée : vous ne pouvez plus y joindre de fichier.",
     deleteRole:
       "Seuls la personne qui l'a envoyé, un propriétaire ou un administrateur peuvent supprimer ce fichier.",
     includeDeleted:

@@ -66,6 +66,8 @@ export const translations: typeof enTranslations = {
       "Este mismo archivo ya está adjunto como {{filename}} (ID de archivo {{id}}).",
     evidence:
       "Este archivo se conserva como justificante contable y no se puede eliminar. Suba una versión más reciente en su lugar.",
+    recordClosed:
+      "Este informe de gastos ya está contabilizado, pagado o anulado y no admite archivos nuevos.",
     deleteRole:
       "Solo quien subió el archivo, un propietario o un administrador puede eliminarlo.",
     includeDeleted:

@@ -28,6 +28,7 @@ import {
   findAttachment,
   forbidden,
   notFound,
+  recordAccess,
   serverError,
 } from "../../access";
 import { recordResolvers } from "../../record-resolver";
@@ -58,6 +59,17 @@ export class AttachmentDeleteRepository {
       );
       if (!role) {
         return forbidden(locale);
+      }
+      const record = await recordAccess(
+        userId,
+        attachment.companyId,
+        attachment.recordType,
+        attachment.recordId,
+        logger,
+        locale,
+      );
+      if (!record.success) {
+        return record;
       }
       const summary = (
         await recordResolvers[attachment.recordType].describe(

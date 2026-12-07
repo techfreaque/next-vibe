@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
       "Presne tento súbor je už priložený ako {{filename}} (ID súboru {{id}}).",
     evidence:
       "Tento súbor sa uchováva ako účtovný doklad a nedá sa vymazať. Nahrajte radšej novšiu verziu.",
+    recordClosed:
+      "Toto vyúčtovanie výdavkov je zaúčtované, uhradené alebo zrušené. Nové súbory k nemu už nepridáte.",
     deleteRole:
       "Tento súbor môže vymazať len ten, kto ho nahral, vlastník alebo administrátor.",
     includeDeleted: "Vymazané súbory vidia len vlastníci a administrátori.",

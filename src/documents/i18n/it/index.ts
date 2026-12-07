@@ -64,6 +64,8 @@ export const translations: typeof enTranslations = {
     duplicate: "Questo file è già allegato come {{filename}} (ID file {{id}}).",
     evidence:
       "Questo file è conservato come documento giustificativo e non si può eliminare. Carichi invece una versione aggiornata.",
+    recordClosed:
+      "Questa nota spese è già registrata, pagata o annullata e non accetta nuovi file.",
     deleteRole:
       "Solo chi ha caricato il file, un titolare o un amministratore può eliminarlo.",
     includeDeleted: "Solo titolari e amministratori vedono i file eliminati.",

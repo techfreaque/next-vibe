@@ -13,7 +13,7 @@ import type { db } from "next-vibe/database";
 import { journalEntries } from "@/chart-of-accounts/db";
 import { contactPartners } from "@/contacts/db";
 import { expenseReports } from "@/expenses/db";
-import { ExpenseReportStatus } from "@/expenses/enum";
+import { RECEIPT_EVIDENCE_STATUSES } from "@/expenses/shared/access";
 import { bankStatementLines } from "@/finance/bank/db";
 import { paymentBills, paymentEstimates, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
@@ -168,9 +168,7 @@ export const recordResolvers: Record<AttachmentRecordTypeKey, RecordResolver> =
       id: expenseReports.id,
       companyId: expenseReports.companyId,
       label: sql<string>`concat_ws(' ', ${expenseReports.reportNumber}, ${expenseReports.title})`,
-      evidence: inArray(expenseReports.status, [
-        ExpenseReportStatus.POSTED,
-        ExpenseReportStatus.PAID,
-      ]),
+      // Submitted receipts back the approval and the posting: kept from then on.
+      evidence: inArray(expenseReports.status, [...RECEIPT_EVIDENCE_STATUSES]),
     }),
   };

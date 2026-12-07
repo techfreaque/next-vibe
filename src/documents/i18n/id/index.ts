@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
       "File yang sama persis sudah dilampirkan sebagai {{filename}} (ID file {{id}}).",
     evidence:
       "File ini disimpan sebagai bukti transaksi dan tidak dapat dihapus. Unggah versi yang lebih baru sebagai gantinya.",
+    recordClosed:
+      "Laporan biaya ini sudah diposting, dibayar, atau dibatalkan, jadi tidak bisa menerima file baru.",
     deleteRole:
       "Hanya pengunggah, pemilik, atau admin yang dapat menghapus file ini.",
     includeDeleted:

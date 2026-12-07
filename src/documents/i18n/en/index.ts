@@ -63,6 +63,8 @@ export const translations = {
       "This exact file is already attached as {{filename}} (file id {{id}}).",
     evidence:
       "This file is retained as accounting evidence and cannot be deleted. Upload a newer version instead.",
+    recordClosed:
+      "This expense report is posted, paid or cancelled and takes no new files.",
     deleteRole: "Only the uploader, an owner or an admin can delete this file.",
     includeDeleted: "Only owners and admins can see deleted files.",
   },
