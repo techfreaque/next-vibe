@@ -30,12 +30,14 @@ export type PlatformMailInput = {
   subject: string;
   replyToEmail?: string;
   skipRateLimitCheck?: boolean;
+  captureSentCopy?: boolean;
 } & ({ text: string; jsx?: never } | { text?: string; jsx: JSX.Element });
 
 export interface PlatformMailResult {
   ok: boolean;
   detail: string;
   messageId?: string | undefined;
+  sentCopy?: { accountId: string; raw: Buffer };
 }
 
 export async function sendViaPlatformMailer(
@@ -61,12 +63,22 @@ export async function sendViaPlatformMailer(
       campaignType: CampaignType.SYSTEM,
       replyToEmail: input.replyToEmail,
       skipRateLimitCheck: input.skipRateLimitCheck ?? true,
-      singleAttempt: { fromEmail: PLATFORM_SENDER },
+      singleAttempt: {
+        fromEmail: PLATFORM_SENDER,
+        ...(input.captureSentCopy && { captureSentCopy: true }),
+      },
     },
     logger,
     locale,
   );
-  return result.success
-    ? { ok: true, detail: "sent", messageId: result.data.result.messageId }
-    : { ok: false, detail: result.message };
+  if (!result.success) {
+    return { ok: false, detail: result.message };
+  }
+  const { accountId, messageId, sentCopy } = result.data.result;
+  return {
+    ok: true,
+    detail: "sent",
+    messageId,
+    ...(sentCopy && { sentCopy: { accountId, raw: sentCopy } }),
+  };
 }

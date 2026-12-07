@@ -4,8 +4,15 @@ import { afterEach, expect, it, mock } from "bun:test";
 
 import type { SystemMailboxConfig } from "./config";
 
+interface Folder {
+  attribs: string[];
+  delimiter: string;
+  children: Record<string, Folder>;
+}
+
 const writes: { uids: number[]; flags: string }[] = [];
 const searches: (string | (string | number)[])[][] = [];
+const appends: { raw: Buffer; mailbox: string; flags: string[] }[] = [];
 const connection = {
   host: "mail.example.test",
   port: 993,
@@ -15,6 +22,8 @@ const connection = {
 };
 let uidValidity = 7;
 let openError: Error | null = null;
+let appendError: Error | null = null;
+let folders: Record<string, Folder> = {};
 
 class FixtureImap extends EventEmitter {
   connect(): void {
@@ -50,6 +59,19 @@ class FixtureImap extends EventEmitter {
     writes.push({ uids, flags });
     done(null);
   }
+
+  getBoxes(done: (error: null, boxes: Record<string, Folder>) => void): void {
+    done(null, folders);
+  }
+
+  append(
+    raw: Buffer,
+    options: { mailbox: string; flags: string[] },
+    done: (error: Error | null) => void,
+  ): void {
+    appends.push({ raw, ...options });
+    done(appendError);
+  }
 }
 
 mock.module("@/messenger/providers/email/imap-client/safe-imap", () => ({
@@ -66,8 +88,52 @@ mock.module("@/messenger/providers/email/imap-client/safe-imap", () => ({
 afterEach(() => {
   writes.length = 0;
   searches.length = 0;
+  appends.length = 0;
   uidValidity = 7;
   openError = null;
+  appendError = null;
+  folders = {};
+});
+
+it("appends the original message with Seen to the selectable special-use Sent path", async () => {
+  const { appendToSent } = await import("./imap-ops");
+  folders = {
+    Mail: {
+      attribs: ["\\Noselect", "\\Sent"],
+      delimiter: "/",
+      children: {
+        Envoyés: {
+          attribs: ["\\HasNoChildren", "\\sEnT"],
+          delimiter: "/",
+          children: {},
+        },
+      },
+    },
+  };
+  const raw = Buffer.from("Subject: Fixture\r\n\r\nSent copy");
+  expect(await appendToSent(connection, raw)).toBe("Mail/Envoyés");
+  expect(appends).toEqual([{ raw, mailbox: "Mail/Envoyés", flags: ["\\Seen"] }]);
+});
+
+it("reports the server APPEND rejection and redacts mailbox credentials", async () => {
+  const { appendToSent, describeSentFailure } = await import("./imap-ops");
+  const raw = Buffer.from("Subject: Fixture\r\n\r\nSent copy");
+  appendError = Object.assign(
+    new Error(
+      `Mailbox missing for ${connection.username}: ${connection.password}`,
+    ),
+    { type: "NO", textCode: "TRYCREATE" },
+  );
+  const detail = await appendToSent(connection, raw).catch((error: Error) =>
+    describeSentFailure(connection, error),
+  );
+  expect(appends).toEqual([{ raw, mailbox: "Sent", flags: ["\\Seen"] }]);
+  expect(detail).toMatchObject({
+    phase: "append",
+    responseText: "Mailbox missing for [redacted]: [redacted]",
+    status: "NO",
+    responseCode: "TRYCREATE",
+  });
 });
 
 it("stores Seen by exact UID list and confirms which messages still exist", async () => {

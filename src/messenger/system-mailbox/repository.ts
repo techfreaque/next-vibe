@@ -39,6 +39,7 @@ import {
   EmailImapAuthMethod,
   EmailSecurityType,
 } from "../providers/email/enum";
+import { toImapShape } from "../providers/email/imap-client/db";
 import {
   isMailSinkActive,
   MAIL_SINK_DIR,
@@ -60,12 +61,14 @@ import type { InboxListing, InboxMessageFull } from "./imap-ops";
 import {
   appendToSent,
   describeInboxFailure,
+  describeSentFailure,
   listInbox,
   markInboxSeen,
   readInboxMessage,
 } from "./imap-ops";
 import type { MailContentInput } from "./mail-content";
 import { buildReplyHeaders, renderMailContent } from "./mail-content";
+import type { PlatformMailResult } from "./platform-send";
 import {
   isProductionMailer,
   PLATFORM_SENDER,
@@ -86,9 +89,12 @@ export interface SystemMailboxDeps {
     logger: EndpointLogger,
   ) => Promise<void>;
   appendSent: (
-    config: SystemMailboxConfig,
-    message: ComposedMessage,
+    config: SystemMailboxConfig["imap"],
+    raw: Buffer,
   ) => Promise<string>;
+  loadPlatformImap: (
+    accountId: string,
+  ) => Promise<SystemMailboxConfig["imap"] | null>;
   countSentSince: (address: string, since: Date) => Promise<number>;
   recordSent: (
     config: SystemMailboxConfig,
@@ -116,7 +122,7 @@ export interface SystemMailboxDeps {
   sendPlatform: (
     input: { to: string; subject: string; text: string },
     logger: EndpointLogger,
-  ) => Promise<{ ok: boolean; detail: string; messageId?: string | undefined }>;
+  ) => Promise<PlatformMailResult>;
 }
 
 /**
@@ -202,10 +208,22 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
       transport.close();
     }
   },
-  appendSent: (config, message) =>
+  appendSent: (config, raw) =>
     isMailSinkActive()
       ? Promise.resolve(MAIL_SINK_DIR)
-      : appendToSent(config.imap, message.raw),
+      : appendToSent(config, raw),
+  loadPlatformImap: async (accountId) => {
+    const [account] = await db
+      .select()
+      .from(messengerAccounts)
+      .where(eq(messengerAccounts.id, accountId))
+      .limit(1);
+    if (!account) {
+      return null;
+    }
+    const imap = toImapShape(account);
+    return imap.host && imap.username && imap.password ? imap : null;
+  },
   countSentSince: async (address, since) => {
     const [row] = await db
       .select({ count: sql<number>`count(*)` })
@@ -249,7 +267,11 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
   now: () => new Date(),
   isProduction: isProductionMailer,
   sendPlatform: (input, logger) =>
-    sendViaPlatformMailer(input, logger, defaultLocale),
+    sendViaPlatformMailer(
+      { ...input, captureSentCopy: true },
+      logger,
+      defaultLocale,
+    ),
 };
 
 export interface SystemMailboxSendInput {
@@ -333,12 +355,43 @@ export class SystemMailboxRepository {
             errorType: ErrorResponseTypes.EMAIL_ERROR,
           });
         }
+        let sentFolder: string | null = null;
+        if (sent.sentCopy) {
+          const { accountId, raw } = sent.sentCopy;
+          try {
+            const imap = await deps.loadPlatformImap(accountId);
+            if (imap) {
+              const filed = await SystemMailboxRepository.fileSentCopy(
+                imap,
+                raw,
+                logger,
+                t,
+              );
+              sentFolder = filed.success ? filed.data : null;
+            } else {
+              logger.error(
+                "System mailbox Sent account has no IMAP configuration",
+                { accountId },
+              );
+            }
+          } catch (error) {
+            logger.error(
+              "System mailbox Sent account lookup failed",
+              parseError(error),
+              { accountId },
+            );
+          }
+        } else {
+          logger.error(
+            "System mailbox Sent copy unavailable after SMTP delivery",
+          );
+        }
         return success({
           messageId: sent.messageId ?? "",
           from: PLATFORM_SENDER,
           toAddress: input.to,
-          storedInSent: false,
-          sentFolder: null,
+          storedInSent: sentFolder !== null,
+          sentFolder,
           sentLastHour: 0,
           rateLimitPerHour: 0,
         });
@@ -360,6 +413,31 @@ export class SystemMailboxRepository {
       return fail({
         message: t("errors.server.description"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  private static async fileSentCopy(
+    config: SystemMailboxConfig["imap"],
+    raw: Buffer,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<string>> {
+    try {
+      return success(
+        await SystemMailboxRepository.deps.appendSent(config, raw),
+      );
+    } catch (error) {
+      logger.error(
+        "System mailbox Sent append failed",
+        describeSentFailure(
+          config,
+          error instanceof Error ? error : parseError(error),
+        ),
+      );
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.EMAIL_ERROR,
       });
     }
   }
@@ -412,12 +490,13 @@ export class SystemMailboxRepository {
         logger.error("System mailbox send not recorded");
       }
 
-      let sentFolder: string | null = null;
-      try {
-        sentFolder = await deps.appendSent(config, message);
-      } catch {
-        logger.warn("System mailbox Sent append failed");
-      }
+      const filed = await SystemMailboxRepository.fileSentCopy(
+        config.imap,
+        message.raw,
+        logger,
+        t,
+      );
+      const sentFolder = filed.success ? filed.data : null;
 
       return success({
         messageId: message.messageId,

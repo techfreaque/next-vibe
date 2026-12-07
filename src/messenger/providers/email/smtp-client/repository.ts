@@ -77,7 +77,7 @@ export interface SmtpSendParams {
   selectionCriteria: SmtpSelectionCriteria;
   skipRateLimitCheck?: boolean;
   /** Submit once through a matching campaign account using this exact sender. */
-  singleAttempt?: { fromEmail: string };
+  singleAttempt?: { fromEmail: string; captureSentCopy?: boolean };
   leadId?: string;
   campaignId?: string;
   attachments?: SmtpAttachment[];
@@ -103,6 +103,7 @@ export interface SmtpSendResult {
   accepted: string[];
   rejected: string[];
   response: string;
+  sentCopy?: Buffer;
 }
 
 export interface SmtpCapacityResponseOutput {
@@ -940,8 +941,12 @@ export class SmtpRepository {
     logger: EndpointLogger,
     t: SmtpClientT,
   ): Promise<ResponseType<SmtpSendResult>> {
-    let stage: "rate-limit" | "transport" | "compose" | "smtp-send" | "post-send" =
-      "rate-limit";
+    let stage:
+      | "rate-limit"
+      | "transport"
+      | "compose"
+      | "smtp-send"
+      | "post-send" = "rate-limit";
     try {
       if (!params.skipRateLimitCheck) {
         const rateLimitCheck = await SmtpRepository.checkRateLimit(
@@ -992,8 +997,25 @@ export class SmtpRepository {
       const resolvedSenderName = account.fromName ?? params.senderName;
       stage = "compose";
       const mailOptions = SmtpRepository.buildMailOptions(params, account);
+      // Compose once so the IMAP copy has the same MIME and Message-ID as SMTP.
+      const prepared = params.singleAttempt?.captureSentCopy
+        ? await createTransport({
+            streamTransport: true,
+            buffer: true,
+            newline: "windows",
+          }).sendMail(mailOptions)
+        : undefined;
+      const rawOptions =
+        prepared && Buffer.isBuffer(prepared.message)
+          ? {
+              raw: prepared.message,
+              envelope: prepared.envelope,
+              messageId: prepared.messageId,
+              subject: mailOptions.subject,
+            }
+          : undefined;
       stage = "smtp-send";
-      const result = await transport.sendMail(mailOptions);
+      const result = await transport.sendMail(rawOptions ?? mailOptions);
       stage = "post-send";
 
       if (result.rejected && result.rejected.length > 0) {
@@ -1075,6 +1097,7 @@ export class SmtpRepository {
         accepted: result.accepted,
         rejected: result.rejected,
         response: result.response,
+        ...(rawOptions && { sentCopy: rawOptions.raw }),
       });
     } catch (error) {
       if (
@@ -1095,8 +1118,9 @@ export class SmtpRepository {
         smtpError &&
         "command" in smtpError &&
         typeof smtpError.command === "string"
-          ? /^(?:CONN|EHLO|HELO|STARTTLS|AUTH(?: PLAIN| LOGIN| XOAUTH2| CRAM-MD5)?|MAIL FROM|RCPT TO|DATA|QUIT)$/
-              .exec(smtpError.command.trim().toUpperCase())?.[0]
+          ? /^(?:CONN|EHLO|HELO|STARTTLS|AUTH(?: PLAIN| LOGIN| XOAUTH2| CRAM-MD5)?|MAIL FROM|RCPT TO|DATA|QUIT)$/.exec(
+              smtpError.command.trim().toUpperCase(),
+            )?.[0]
           : undefined;
       const smtpStatus =
         smtpError &&

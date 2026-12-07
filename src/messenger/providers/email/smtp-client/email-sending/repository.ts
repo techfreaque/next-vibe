@@ -217,6 +217,9 @@ export class EmailSendingRepository {
           accepted: emailResponse.data.accepted,
           rejected: emailResponse.data.rejected,
           response: emailResponse.data.response,
+          ...(emailResponse.data.sentCopy && {
+            sentCopy: emailResponse.data.sentCopy,
+          }),
         },
       });
     } catch (error) {

@@ -5,7 +5,7 @@
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { MessengerAccount } from "../accounts/db";
 import { composeMessage, isValidRecipient } from "./compose";
@@ -14,6 +14,7 @@ import { resolveSystemMailboxConfig } from "./config";
 import { scopedTranslation } from "./i18n";
 import { describeImapFailure, describeInboxFailure } from "./imap-ops";
 import inboxDefinition from "./inbox/definition";
+import { PLATFORM_SENDER } from "./platform-send";
 import type { ReportQueryRunner, ReportRow } from "./report/composer";
 import { collectReportData, composeReport } from "./report/composer";
 import type { SystemMailboxDeps } from "./repository";
@@ -29,6 +30,15 @@ const ENV: SystemMailboxEnvValues = {
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
+const platformAccountId = "00000000-0000-4000-8000-000000000002";
+const platformImap = {
+  host: "platform-mail.example.test",
+  port: 993,
+  secure: true,
+  username: "platform@example.test",
+  password: "platform-fixture-password",
+};
+const platformRaw = Buffer.from("Message-ID: <platform@example.test>\r\n\r\nBody");
 
 describe("describeImapFailure", () => {
   it("keeps inbox connection codes without server text or mailbox addresses", () => {
@@ -203,12 +213,25 @@ function makeDeps(
       calls.sent.push(message.to);
       return Promise.resolve();
     },
-    appendSent: () => {
+    appendSent: (config, raw) => {
+      if (state.production) {
+        expect(config).toEqual(platformImap);
+        expect(raw).toBe(platformRaw);
+      }
       if (state.appendFails) {
-        return Promise.reject(new Error("imap down"));
+        return Promise.reject(
+          Object.assign(new Error("Mailbox temporarily unavailable"), {
+            type: "NO",
+            textCode: "UNAVAILABLE",
+          }),
+        );
       }
       calls.appended += 1;
       return Promise.resolve("Sent");
+    },
+    loadPlatformImap: (accountId) => {
+      expect(accountId).toBe(platformAccountId);
+      return Promise.resolve(platformImap);
     },
     countSentSince: () => Promise.resolve(state.sentLastHour),
     recordSent: () => {
@@ -230,7 +253,12 @@ function makeDeps(
     isProduction: () => state.production === true,
     sendPlatform: (mail) => {
       calls.platform?.push(mail.to);
-      return Promise.resolve({ ok: true, detail: "sent", messageId: "<p@x>" });
+      return Promise.resolve({
+        ok: !state.smtpFails,
+        detail: state.smtpFails ? "550 rejected" : "sent",
+        messageId: "<platform@example.test>",
+        sentCopy: { accountId: platformAccountId, raw: platformRaw },
+      });
     },
   };
 }
@@ -255,17 +283,84 @@ describe("SystemMailboxRepository.send", () => {
     });
   });
 
-  it("on production sends only through the platform mailer (hi@), never the THEA_MAIL SMTP", async () => {
+  it("files the production copy in the IMAP account selected for platform SMTP", async () => {
     const calls: Calls = { platform: [], sent: [], appended: 0, recorded: 0 };
     SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, production: true }, calls);
     const result = await SystemMailboxRepository.send(input, undefined, logger, t);
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.from).toBe("hi@unbottled.ai");
+      expect(result.data.from).toBe(PLATFORM_SENDER);
+      expect(result.data.messageId).toBe("<platform@example.test>");
+      expect(result.data.storedInSent).toBe(true);
+      expect(result.data.sentFolder).toBe("Sent");
     }
     expect(calls.platform).toEqual(["founder@example.com"]);
     expect(calls.sent).toEqual([]);
+    expect(calls.appended).toBe(1);
+    expect(calls.recorded).toBe(0);
+  });
+
+  it("reports an IMAP rejection after platform SMTP without failing delivery", async () => {
+    const calls: Calls = { platform: [], sent: [], appended: 0, recorded: 0 };
+    const error = vi.fn();
+    SystemMailboxRepository.deps = makeDeps(
+      { sentLastHour: 0, production: true, appendFails: true },
+      calls,
+    );
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      { ...logger, error },
+      t,
+    );
+    expect(result).toMatchObject({
+      success: true,
+      data: { storedInSent: false, sentFolder: null },
+    });
+    expect(calls.platform).toHaveLength(1);
+    expect(error).toHaveBeenCalledWith(
+      "System mailbox Sent append failed",
+      expect.objectContaining({
+        responseText: "Mailbox temporarily unavailable",
+        status: "NO",
+        responseCode: "UNAVAILABLE",
+      }),
+    );
+  });
+
+  it("leaves Sent untouched if platform SMTP rejects the message", async () => {
+    const calls: Calls = { platform: [], sent: [], appended: 0, recorded: 0 };
+    SystemMailboxRepository.deps = makeDeps(
+      { sentLastHour: 0, production: true, smtpFails: true },
+      calls,
+    );
+    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    expect(result.success).toBe(false);
     expect(calls.appended).toBe(0);
+  });
+
+  it("reports missing IMAP configuration for the selected SMTP account", async () => {
+    const calls: Calls = { platform: [], sent: [], appended: 0, recorded: 0 };
+    const error = vi.fn();
+    SystemMailboxRepository.deps = {
+      ...makeDeps({ sentLastHour: 0, production: true }, calls),
+      loadPlatformImap: () => Promise.resolve(null),
+    };
+    const result = await SystemMailboxRepository.send(
+      input,
+      undefined,
+      { ...logger, error },
+      t,
+    );
+    expect(result).toMatchObject({
+      success: true,
+      data: { storedInSent: false, sentFolder: null },
+    });
+    expect(calls.appended).toBe(0);
+    expect(error).toHaveBeenCalledWith(
+      "System mailbox Sent account has no IMAP configuration",
+      { accountId: platformAccountId },
+    );
   });
 
   it("blocks at the hourly limit and sends nothing", async () => {

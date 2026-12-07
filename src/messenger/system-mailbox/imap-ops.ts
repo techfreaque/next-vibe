@@ -40,6 +40,7 @@ export interface InboxListing {
 }
 
 type InboxPhase = "connect" | "open" | "search" | "fetch" | "parse";
+type SentPhase = "connect" | "list" | "append";
 
 class InboxOperationError extends Error {
   constructor(
@@ -47,6 +48,15 @@ class InboxOperationError extends Error {
     cause: Error,
   ) {
     super("IMAP inbox operation failed", { cause });
+  }
+}
+
+class SentOperationError extends Error {
+  constructor(
+    readonly phase: SentPhase,
+    cause: Error,
+  ) {
+    super("IMAP Sent operation failed", { cause });
   }
 }
 
@@ -116,11 +126,11 @@ export function describeImapFailure(
 } {
   const escapedPassword = config.password.replace(/[\\"]/g, "\\$&");
   const redact = (text: string): string =>
-    config.password
-      ? text
-          .replaceAll(escapedPassword, "[redacted]")
-          .replaceAll(config.password, "[redacted]")
-      : text;
+    [escapedPassword, config.password, config.username].reduce(
+      (redacted, credential) =>
+        credential ? redacted.replaceAll(credential, "[redacted]") : redacted,
+      text,
+    );
 
   // A dual-stack connect can reject with an empty AggregateError.message.
   // Keep the socket codes without collecting any remote addresses.
@@ -155,6 +165,20 @@ export function describeImapFailure(
       "source" in error && typeof error.source === "string"
         ? redact(error.source)
         : undefined,
+  };
+}
+
+export function describeSentFailure(
+  config: SystemMailboxConfig["imap"],
+  error: Error,
+): ReturnType<typeof describeImapFailure> & { phase: SentPhase | "unknown" } {
+  const cause =
+    error instanceof SentOperationError && error.cause instanceof Error
+      ? error.cause
+      : error;
+  return {
+    phase: error instanceof SentOperationError ? error.phase : "unknown",
+    ...describeImapFailure(config, cause),
   };
 }
 
@@ -231,13 +255,25 @@ async function withConnectedImap<T>(
   }
 }
 
-interface BoxLike {
-  special_use_attrib?: string;
-  delimiter?: string;
-}
-
-function isSentBox(box: BoxLike): boolean {
-  return (box.special_use_attrib ?? "").toLowerCase() === "\\sent";
+function findSentFolder(
+  boxes: Imap.MailBoxes | null | undefined,
+  parent?: string,
+): string | undefined {
+  for (const [name, box] of Object.entries(boxes ?? {})) {
+    const path =
+      parent === undefined ? name : `${parent}${box.delimiter}${name}`;
+    const attributes = box.attribs?.map((attribute) =>
+      attribute.replace(/^\\/, "").toLowerCase(),
+    );
+    if (attributes?.includes("sent") && !attributes.includes("noselect")) {
+      return path;
+    }
+    const child = findSentFolder(box.children, path);
+    if (child) {
+      return child;
+    }
+  }
+  return undefined;
 }
 
 function getSentFolderName(imap: Imap): Promise<string> {
@@ -247,13 +283,7 @@ function getSentFolderName(imap: Imap): Promise<string> {
         reject(err);
         return;
       }
-      for (const [name, box] of Object.entries(boxes)) {
-        if (isSentBox(box)) {
-          resolve(name);
-          return;
-        }
-      }
-      resolve("Sent");
+      resolve(findSentFolder(boxes) ?? "Sent");
     });
   });
 }
@@ -263,10 +293,13 @@ export function appendToSent(
   config: SystemMailboxConfig["imap"],
   raw: Buffer,
 ): Promise<string> {
+  let phase: SentPhase = "connect";
   return withImap(
     config,
     async (imap) => {
+      phase = "list";
       const folder = await getSentFolderName(imap);
+      phase = "append";
       await new Promise<void>((resolve, reject) => {
         imap.append(raw, { mailbox: folder, flags: ["\\Seen"] }, (err) => {
           if (err) {
@@ -279,6 +312,8 @@ export function appendToSent(
       return folder;
     },
     true,
+  ).catch((error: Error) =>
+    Promise.reject(new SentOperationError(phase, error)),
   );
 }
 
