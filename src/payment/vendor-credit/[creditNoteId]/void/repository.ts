@@ -1,7 +1,8 @@
 /**
  * Supplier Credit Note Void Repository
  * A draft is simply voided. A posted note needs every allocation and refund
- * reversed first; its posting then gets a reversing entry.
+ * reversed first; its posting then gets a reversing entry and any average
+ * cost change it made to stock is undone.
  */
 
 import "server-only";
@@ -19,6 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { vendorCreditAllocations, vendorCreditNotes } from "../../db";
 import { VendorCreditStatus } from "../../enum";
+import { undoStockRevaluations } from "../../posting";
 import {
   failWith,
   readNoteState,
@@ -87,6 +89,7 @@ export class VendorCreditVoidRepository {
                 ErrorResponseTypes.CONFLICT,
               );
             }
+            await undoStockRevaluations(tx, note.metadata);
           }
           const now = new Date();
           await tx

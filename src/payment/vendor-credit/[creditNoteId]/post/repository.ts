@@ -1,7 +1,8 @@
 /**
  * Supplier Credit Note Post Repository
- * Books the note in one balanced AP_CREDIT_NOTE entry and, while the
- * credited bill is still open, sets min(note total, bill open) against it.
+ * Books the note in one balanced AP_CREDIT_NOTE entry, moves the average
+ * cost of stock a goods price credit lands on, and, while the credited bill
+ * is still open, sets min(note total, bill open) against it.
  */
 
 import "server-only";
@@ -20,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { JournalSourceType } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { scopedTranslation as approveCopy } from "@/payment/bill/[billId]/approve/i18n";
+import { revalueStock } from "@/purchasing/order/three-way-match";
 
 import { paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
@@ -150,6 +152,12 @@ export class VendorCreditPostRepository {
             );
           }
 
+          // Average cost: the on-hand share of a goods price credit lowers
+          // the unit cost, so stock value keeps matching Inventory.
+          for (const revaluation of posting.revaluations) {
+            await revalueStock(tx, revaluation.stock, revaluation.amount);
+          }
+
           const now = new Date();
           await tx
             .update(vendorCreditNotes)
@@ -162,6 +170,15 @@ export class VendorCreditPostRepository {
                 {
                   inputVatDeductible: posting.inputVatDeductible,
                   reverseCharge: posting.reverseCharge,
+                  stockRevaluations: posting.revaluations.map(
+                    ({ stock, amount }) => ({
+                      amount,
+                      levels: stock.map(({ warehouseId, productId }) => ({
+                        warehouseId,
+                        productId,
+                      })),
+                    }),
+                  ),
                 },
               )}::jsonb`,
             })

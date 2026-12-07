@@ -14,7 +14,9 @@
  *   equity     -10,000 - 500                     = -10,500
  *   revenue       -300, COGS 120                 => profit 180
  * Then a supplier credit note 20 + 3.80 VAT on the paid bill, refunded in
- * cash: input VAT 34.20, VAT payable 22.80, bank 10,642.80.
+ * cash: input VAT 34.20, VAT payable 22.80, bank 10,642.80. Average cost
+ * splits the 20 by on hand / received: inventory 80 - 8 = 72 (4 x 18),
+ * COGS 120 - 12 = 108, GRNI stays 0.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
@@ -64,6 +66,14 @@ const CREDIT = {
   vatPayableAfter: 22.8,
   /** 10,619 + 23.80 refunded */
   bankAfter: 10_642.8,
+  /** 20 x 4 on hand / 10 received */
+  inventoryShare: 8,
+  /** 20 x 6 sold / 10 received */
+  cogsShare: 12,
+  /** 80 - 8 = 4 units x 18 */
+  inventoryAfter: 72,
+  /** 120 - 12 */
+  cogsAfter: 108,
 } as const;
 
 describe("a month of a trading company (DE)", () => {
@@ -328,8 +338,23 @@ describe("a month of a trading company (DE)", () => {
     TIMEOUT,
   );
 
-  // The credit note credits GRNI (the account the bill line cleared), which
-  // leaves GRNI at -20 after the PO was fully received and billed. See
-  // workflows/REPORT.md, finding W2.
-  it.todo("GRNI stays 0 after a supplier credit note on a fully received PO line");
+  // Average cost: the price credit of 20 lands 4/10 on the units still on
+  // hand (Inventory, average cost 18) and 6/10 on the units sold (COGS).
+  // GRNI stays 0: every received unit is billed (finding W2).
+  it(
+    "GRNI stays 0 after a supplier credit note on a fully received PO line",
+    async () => {
+      const tb = await trialBalance(company);
+      expect(tb.isBalanced).toBe(true);
+      expectAmount("trial balance GRNI after credit note", tb.balance(DE.grni), 0);
+      expectAmount("trial balance inventory after credit note", tb.balance(DE.inventory), CREDIT.inventoryAfter);
+      expectAmount("trial balance COGS after credit note", tb.balance(DE.cogs), CREDIT.cogsAfter);
+      const stock = await stockValue(company);
+      expect(stock.quantity).toBe(GOODS.poQuantity - GOODS.deliveredQuantity);
+      expectAmount("stock valuation after credit note (4 x 18)", stock.value, CREDIT.inventoryAfter);
+      const pl = await profitLoss(company);
+      expectAmount("P&L net after credit note", pl.netProfit, GOODS.grossProfit + CREDIT.cogsShare);
+    },
+    TIMEOUT,
+  );
 });
