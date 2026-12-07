@@ -2,7 +2,9 @@ import "server-only";
 
 import { and, desc, eq, gte, lt, lte, sql } from "drizzle-orm";
 
+import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
 import { CampaignType } from "@/messenger/accounts/enum";
+import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
@@ -156,15 +158,12 @@ async function sendOperationalAlert(
   body: string,
   logger: EndpointLogger,
 ): Promise<void> {
-  const { BurstAlertMail } =
-    await import("@/credits/anti-farming/burst-alert-mail");
-  const { EmailSendingRepository } =
-    await import("@/messenger/providers/email/smtp-client/email-sending/repository");
+  const html = renderBurstAlertEmailHtml({ subject, body });
   let missingAccounts = 0;
   for (const [recipientIndex, toEmail] of ALERT_RECIPIENTS.entries()) {
     const result = await EmailSendingRepository.sendEmail(
       {
-        jsx: BurstAlertMail({ subject, body }),
+        html,
         subject,
         text: body,
         toEmail,
@@ -283,7 +282,6 @@ export async function checkOperationalOutcomeAlert(
     logger.error("Operational outcome alert check failed", parseError(error));
   }
 }
-
 
 const HOST_CPU_STEAL_SUMMARY_ID = "host-cpu-steal-daily-summary";
 const DAY_MS = 24 * OUTCOME_HOUR_MS;

@@ -204,12 +204,14 @@ export async function maybeSendBurstAlert(
     const { EmailSendingRepository } =
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
     const { CampaignType } = await import("@/messenger/accounts/enum");
-    const { BurstAlertMail } = await import("./burst-alert-mail");
+    const { renderBurstAlertEmailHtml } =
+      await import("./burst-alert-mail-html");
+    const html = renderBurstAlertEmailHtml({ subject, body });
     let sentCount = 0;
     for (const to of BURST_ALERT_RECIPIENTS) {
       const result = await EmailSendingRepository.sendEmail(
         {
-          jsx: BurstAlertMail({ subject, body }),
+          html,
           subject,
           text: body,
           toEmail: to,

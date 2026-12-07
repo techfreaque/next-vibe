@@ -5,7 +5,6 @@
 
 import "server-only";
 
-import { render } from "@react-email/render";
 import {
   type Countries,
   CountriesArr,
@@ -44,8 +43,11 @@ import type {
 import { SmtpRepository } from "../repository";
 import { SmtpSendingRepository } from "../sending/repository";
 
-interface SendEmailParams {
-  jsx: JSX.Element;
+type SendEmailContent =
+  | { jsx: JSX.Element; html?: never }
+  | { html: string; jsx?: never };
+
+type SendEmailParams = SendEmailContent & {
   text?: string;
   subject: string;
   toEmail: string;
@@ -67,7 +69,7 @@ interface SendEmailParams {
   attachments?: SmtpAttachment[];
   /** Admin test sends only: deliver through this exact account. */
   accountOverride?: SmtpAccountOverride;
-}
+};
 
 interface SendEmailResult {
   result: SmtpSendResult;
@@ -127,7 +129,10 @@ export class EmailSendingRepository {
       }
       logger.debug("Email sending initiated", { locale: params.locale });
 
-      const rawHtml: string = await render(params.jsx);
+      const rawHtml: string =
+        params.html !== undefined
+          ? params.html
+          : await (await import("@react-email/render")).render(params.jsx);
 
       const localeMapping = EmailSendingRepository.mapLocaleToSelectionCriteria(
         params.locale,
