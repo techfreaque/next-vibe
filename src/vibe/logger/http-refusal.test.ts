@@ -101,6 +101,7 @@ it("keeps categorical browser evidence without retaining header values", () => {
     edgeClientHint: true,
     electronUserAgent: true,
     httpToolUserAgent: false,
+    apiCredentialPresent: false,
   });
   expect(JSON.stringify(callerEvidence)).not.toMatch(
     /fixture-extension|fixture-only|unrecognized-value/,
@@ -237,7 +238,8 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
   const curl = describe({
     "user-agent": "curl/8.22.0",
     cookie: "lead_id=fixture",
-    authorization: "Bearer fixture",
+    // The session token of the account the script created.
+    authorization: "Bearer fixture.session.token",
     origin: coreEnv.NEXT_PUBLIC_APP_URL,
     "sec-fetch-site": "same-origin",
   });
@@ -271,6 +273,17 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
   ];
   for (const headers of ownClients) {
     expect(foreignScriptRejectionOutcome(describe(headers))).toBeNull();
+  }
+  // Customers of the OpenAI/Anthropic compatible API call it from these same
+  // tools with their API key: a rejected request of theirs stays visible.
+  const apiCustomers: Record<string, string>[] = [
+    { "user-agent": "curl/8.22.0", authorization: "Bearer sk-unb-fixture" },
+    { "user-agent": "python-requests/2.32.3", "x-api-key": "sk-unb-fixture" },
+  ];
+  for (const headers of apiCustomers) {
+    const customer = describe(headers);
+    expect(customer.requestContext?.apiCredentialPresent).toBe(true);
+    expect(foreignScriptRejectionOutcome(customer)).toBeNull();
   }
   expect(foreignScriptRejectionOutcome(undefined)).toBeNull();
 });

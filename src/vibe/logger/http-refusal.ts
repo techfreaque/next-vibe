@@ -53,6 +53,13 @@ export type HttpCaller = CallerIdentity & {
     electronUserAgent: boolean;
     /** The user agent names a general-purpose HTTP tool ({@link HTTP_TOOL_USER_AGENT}). */
     httpToolUserAgent?: boolean;
+    /**
+     * An API credential other than our session token: a Bearer token that is
+     * not a session JWT, or an `x-api-key` header. The OpenAI/Anthropic
+     * compatible API's customers send their key this way from curl or
+     * python-requests.
+     */
+    apiCredentialPresent?: boolean;
   };
 };
 export type HttpRefusalLog = {
@@ -108,17 +115,20 @@ const HTTP_TOOL_USER_AGENT =
 
 /**
  * A caller whose user agent names curl, wget, python-requests or a similar
- * HTTP tool, without our page build header. Cookies or Authorization do not
- * make it ours: such a script keeps the lead cookie we set on its first call
- * and may hold a token of an account it created (prod 2026-12-07
+ * HTTP tool, without our page build header. A cookie or a session token does
+ * not make it ours: such a script keeps the lead cookie we set on its first
+ * call and may hold the session of an account it created (prod 2026-12-07
  * 185.228.3.0/24: curl walking chat, credits, newsletter and login routes
  * with a cookie jar and a fresh account). Its rejected request got the
  * correct 400/403 answer, so it is counted, not logged as our failure.
+ * An API key does: customers of the OpenAI/Anthropic compatible API call it
+ * from exactly these tools, and their rejected requests stay visible.
  */
 export function isThirdPartyHttpToolCaller(caller: HttpCaller): boolean {
   const context = caller.requestContext;
   return (
     context?.httpToolUserAgent === true &&
+    context.apiCredentialPresent !== true &&
     caller.reportedPageBuildId === null &&
     !context.electronUserAgent
   );
@@ -207,6 +217,18 @@ function classifyCallerOrigin(
   return "other";
 }
 
+function hasApiCredential(headers: Headers): boolean {
+  if (headers.has("x-api-key")) {
+    return true;
+  }
+  const authorization = headers.get("authorization");
+  if (!authorization?.startsWith("Bearer ")) {
+    return false;
+  }
+  const token = authorization.slice(7).split(BEARER_LEAD_ID_SEPARATOR, 1)[0];
+  return token !== undefined && token.length > 0 && !SESSION_JWT.test(token);
+}
+
 export function describeHttpCaller(
   request: NextRequest,
   identity?: CallerIdentity,
@@ -255,6 +277,7 @@ export function describeHttpCaller(
       edgeClientHint: /"Microsoft Edge"/.test(headers.get("sec-ch-ua") ?? ""),
       electronUserAgent: /\bElectron\//.test(userAgent ?? ""),
       httpToolUserAgent: HTTP_TOOL_USER_AGENT.test(userAgent ?? ""),
+      apiCredentialPresent: hasApiCredential(headers),
     },
   };
 }
