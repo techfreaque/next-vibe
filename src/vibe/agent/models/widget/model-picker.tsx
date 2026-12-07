@@ -66,6 +66,9 @@ import {
 import { scopedTranslation } from "../i18n";
 import { modelProviders } from "../models";
 import { ContentTierHelp, ModelRowContent } from "./model-row";
+import { CONTENT_GROUP_ORDER } from "./model-sort";
+
+export { CONTENT_GROUP_ORDER } from "./model-sort";
 
 /** One selectable model. Serializable: pages build it on the server. */
 export interface ModelPickerItem {
@@ -132,13 +135,6 @@ const DEFAULT_DIRECTION: Record<
   [ModelPickerSort.QUALITY]: ModelSortDirection.DESC,
   [ModelPickerSort.SPEED]: ModelSortDirection.DESC,
 };
-
-/** Filter-level groups lead with the least filtered models. */
-export const CONTENT_GROUP_ORDER = [
-  ContentLevel.UNCENSORED,
-  ContentLevel.OPEN,
-  ContentLevel.MAINSTREAM,
-] as const;
 
 const LICENSE_ORDER = [
   CommercialUse.ALLOWED,

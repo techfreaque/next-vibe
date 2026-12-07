@@ -129,6 +129,19 @@ import type {
 } from "../selection";
 import { ModelCreditDisplay } from "./model-credit-display";
 import { ContentTierHelp, ModelRowContent } from "./model-row";
+import {
+  CONTENT_GROUP_ORDER,
+  extractSortState,
+  getSecondarySortOptions,
+  type ModelSortAction,
+  modelSortReducer,
+  type ModelSortState,
+  resolveInitialModelSort,
+  selectionsMatch,
+  type SortDirection,
+  type SortField,
+  sortStatesEqual,
+} from "./model-sort";
 
 export { ContentTierHelp } from "./model-row";
 
@@ -670,42 +683,25 @@ function buildFilterChips({
   sortBy2,
   sortDirection2,
   t,
-  mode,
-  manualModelId,
   handleIntelligenceChange,
   handleContentChange,
   handlePriceChange,
-  setUseSkillBased,
-  updateValue,
-  buildManualSelection,
+  onRemovePrimarySort,
+  onRemoveSecondarySort,
 }: {
   intelligenceIndices: RangeIndices;
   contentIndices: RangeIndices;
   priceIndices: RangeIndices;
-  sortBy: ReturnType<typeof scopedTranslation.scopedT>["t"] extends never
-    ? never
-    : (typeof ModelSortField)[keyof typeof ModelSortField] | undefined;
-  sortDirection:
-    | (typeof ModelSortDirection)[keyof typeof ModelSortDirection]
-    | undefined;
-  sortBy2: ReturnType<typeof scopedTranslation.scopedT>["t"] extends never
-    ? never
-    : (typeof ModelSortField)[keyof typeof ModelSortField] | undefined;
-  sortDirection2:
-    | (typeof ModelSortDirection)[keyof typeof ModelSortDirection]
-    | undefined;
+  sortBy: SortField | undefined;
+  sortDirection: SortDirection | undefined;
+  sortBy2: SortField | undefined;
+  sortDirection2: SortDirection | undefined;
   t: ReturnType<typeof scopedTranslation.scopedT>["t"];
-  mode: string;
-  manualModelId: AnyModelId | undefined;
   handleIntelligenceChange: (min: number, max: number) => void;
   handleContentChange: (min: number, max: number) => void;
   handlePriceChange: (min: number, max: number) => void;
-  setUseSkillBased: (v: boolean) => void;
-  updateValue: (s: AnyRoleModelSelection | null) => void;
-  buildManualSelection: (
-    modelId: AnyModelId,
-    overrides?: Partial<Omit<FiltersModelSelection, "selectionType">>,
-  ) => AnyRoleModelSelection;
+  onRemovePrimarySort: () => void;
+  onRemoveSecondarySort: () => void;
 }): FilterChip[] {
   const chips: FilterChip[] = [];
 
@@ -749,36 +745,7 @@ function buildFilterChips({
     chips.push({
       key: "sort",
       label: `${dir} ${t(sortBy)}`,
-      onRemove: () => {
-        setUseSkillBased(false);
-        const rangeProps = {
-          intelligenceRange: getRangeFromIndices(
-            intelligenceIndices,
-            INTELLIGENCE_DISPLAY,
-          ),
-          priceRange: getRangeFromIndices(priceIndices, PRICE_DISPLAY),
-          contentRange: getRangeFromIndices(contentIndices, CONTENT_DISPLAY),
-          sortBy: undefined,
-          sortDirection: undefined,
-          sortBy2: undefined,
-          sortDirection2: undefined,
-        };
-        if (mode === ModelSelectionType.MANUAL && manualModelId) {
-          updateValue(
-            buildManualSelection(manualModelId, {
-              sortBy: undefined,
-              sortDirection: undefined,
-              sortBy2: undefined,
-              sortDirection2: undefined,
-            }),
-          );
-        } else {
-          updateValue({
-            selectionType: ModelSelectionType.FILTERS,
-            ...rangeProps,
-          });
-        }
-      },
+      onRemove: onRemovePrimarySort,
     });
   }
   if (sortBy2) {
@@ -786,35 +753,7 @@ function buildFilterChips({
     chips.push({
       key: "sort2",
       label: `then ${dir2} ${t(sortBy2)}`,
-      onRemove: () => {
-        setUseSkillBased(false);
-        const filterProps = {
-          intelligenceRange: getRangeFromIndices(
-            intelligenceIndices,
-            INTELLIGENCE_DISPLAY,
-          ),
-          priceRange: getRangeFromIndices(priceIndices, PRICE_DISPLAY),
-          contentRange: getRangeFromIndices(contentIndices, CONTENT_DISPLAY),
-          sortBy,
-          sortDirection,
-          sortBy2: undefined,
-          sortDirection2: undefined,
-        } as const;
-        if (mode === ModelSelectionType.MANUAL && manualModelId) {
-          updateValue(
-            buildManualSelection(manualModelId, {
-              sortBy2: undefined,
-              sortDirection2: undefined,
-            }),
-          );
-        } else {
-          const newSel: FiltersModelSelection = {
-            selectionType: ModelSelectionType.FILTERS,
-            ...filterProps,
-          };
-          updateValue(newSel);
-        }
-      },
+      onRemove: onRemoveSecondarySort,
     });
   }
   return chips;
@@ -987,19 +926,24 @@ export function ModelSelector({
   const availability = useProviderAvailability();
   const { t } = scopedTranslation.scopedT(locale);
   // UI state - initialize to CHARACTER_BASED if modelSelection is null or matches the character selection
-  const isMatchingCharacterSelection =
-    !!modelSelection &&
-    !!characterModelSelection &&
-    modelSelection.selectionType === ModelSelectionType.MANUAL &&
-    characterModelSelection.selectionType === ModelSelectionType.MANUAL &&
-    modelSelection.manualModelId === characterModelSelection.manualModelId;
-  const [useSkillBased, setUseSkillBased] = useState(
+  const isMatchingCharacterSelection = selectionsMatch(
+    modelSelection,
+    characterModelSelection,
+  );
+  const initialUseSkillBased =
     (!modelSelection || isMatchingCharacterSelection) &&
-      !!characterModelSelection,
+    !!characterModelSelection;
+  const [useSkillBased, setUseSkillBased] = useState(initialUseSkillBased);
+  const [sortState, setSortState] = useState<ModelSortState>(() =>
+    resolveInitialModelSort(
+      initialUseSkillBased && characterModelSelection
+        ? characterModelSelection
+        : modelSelection,
+    ),
   );
 
-  // Reset to CHARACTER_BASED when characterModelSelection changes and we have no modelSelection (or matching).
-  // Adjusted during render (tracking previous props) instead of in an effect.
+  // Sync mode/sort when props change externally (e.g. switching skill or clearing override).
+  // Never snap back to CHARACTER_BASED on user-initiated modelSelection edits.
   const [prevSelections, setPrevSelections] = useState({
     characterModelSelection,
     modelSelection,
@@ -1008,12 +952,31 @@ export function ModelSelector({
     prevSelections.characterModelSelection !== characterModelSelection ||
     prevSelections.modelSelection !== modelSelection
   ) {
+    const characterChanged =
+      prevSelections.characterModelSelection !== characterModelSelection;
+    const prevModelSelection = prevSelections.modelSelection;
+    const modelChanged = prevModelSelection !== modelSelection;
     setPrevSelections({ characterModelSelection, modelSelection });
     if (
-      (!modelSelection || isMatchingCharacterSelection) &&
-      characterModelSelection
+      characterModelSelection &&
+      (!modelSelection || (characterChanged && isMatchingCharacterSelection))
     ) {
       setUseSkillBased(true);
+      if (characterChanged) {
+        setSortState(resolveInitialModelSort(characterModelSelection));
+      }
+    } else if (
+      modelChanged &&
+      modelSelection?.selectionType === ModelSelectionType.FILTERS
+    ) {
+      const incoming = extractSortState(modelSelection);
+      if (
+        (incoming.sortBy !== undefined ||
+          prevModelSelection?.sortBy !== undefined) &&
+        !sortStatesEqual(incoming, sortState)
+      ) {
+        setSortState(incoming);
+      }
     }
   }
 
@@ -1113,29 +1076,7 @@ export function ModelSelector({
     return undefined;
   })();
 
-  // Get current sort settings from activeSelection (works for both FILTERS and MANUAL)
-  const sortBy =
-    activeSelection?.selectionType === ModelSelectionType.FILTERS ||
-    activeSelection?.selectionType === ModelSelectionType.MANUAL
-      ? activeSelection.sortBy
-      : undefined;
-  const sortDirection =
-    activeSelection?.selectionType === ModelSelectionType.FILTERS ||
-    activeSelection?.selectionType === ModelSelectionType.MANUAL
-      ? activeSelection.sortDirection
-      : undefined;
-
-  const sortBy2 =
-    activeSelection?.selectionType === ModelSelectionType.FILTERS ||
-    activeSelection?.selectionType === ModelSelectionType.MANUAL
-      ? activeSelection.sortBy2
-      : undefined;
-
-  const sortDirection2 =
-    activeSelection?.selectionType === ModelSelectionType.FILTERS ||
-    activeSelection?.selectionType === ModelSelectionType.MANUAL
-      ? activeSelection.sortDirection2
-      : undefined;
+  const { sortBy, sortDirection, sortBy2, sortDirection2 } = sortState;
 
   // Calculate filtered models and best model
   const intelligenceRange = getRangeFromIndices(
@@ -1158,10 +1099,10 @@ export function ModelSelector({
               intelligenceRange: activeSelection.intelligenceRange,
               priceRange: activeSelection.priceRange,
               contentRange: activeSelection.contentRange,
-              sortBy: activeSelection.sortBy,
-              sortDirection: activeSelection.sortDirection,
-              sortBy2: activeSelection.sortBy2,
-              sortDirection2: activeSelection.sortDirection2,
+              sortBy,
+              sortDirection,
+              sortBy2,
+              sortDirection2,
             }
           : null;
       const base = getFilteredModelsByRoleDispatch(
@@ -1226,11 +1167,12 @@ export function ModelSelector({
     if (newMode === ModelSelectionType.CHARACTER_BASED) {
       // Toggle UI state and set form value to null
       setUseSkillBased(true);
+      setSortState(resolveInitialModelSort(characterModelSelection));
       updateValue(null);
     } else {
       setUseSkillBased(false);
 
-      // Use current slider values (which reflect character filters if coming from CHARACTER_BASED)
+      // Use current slider values and active sort state
       const baseProps = {
         intelligenceRange: getRangeFromIndices(
           intelligenceIndices,
@@ -1240,6 +1182,8 @@ export function ModelSelector({
         contentRange: getRangeFromIndices(contentIndices, CONTENT_DISPLAY),
         sortBy,
         sortDirection,
+        sortBy2,
+        sortDirection2,
       };
 
       if (newMode === ModelSelectionType.MANUAL) {
@@ -1464,104 +1408,38 @@ export function ModelSelector({
     }
   };
 
-  // Sort change handlers - switch to FILTERS mode when editing (unless already in MANUAL)
-  const handleSortFieldChange = (
-    field: (typeof ModelSortField)[keyof typeof ModelSortField],
-  ): void => {
-    // Determine sane default direction based on field - always reset when changing field
-    // All fields default to DESC (highest/best first, including most expensive for price)
-    const defaultDirection = ModelSortDirection.DESC;
-
-    setUseSkillBased(false);
-    const override = { sortBy: field, sortDirection: defaultDirection };
-    if (manualModelId) {
-      updateValue(buildManualSelection(manualModelId, override));
-    } else {
+  // Sort change handler: updates sort state via pure reducer; persists in FILTERS mode
+  const applySortAction = (action: ModelSortAction): void => {
+    const nextSort = modelSortReducer(sortState, action);
+    setSortState(nextSort);
+    if (mode === ModelSelectionType.FILTERS) {
       updateValue({
         selectionType: ModelSelectionType.FILTERS,
         intelligenceRange,
         priceRange,
         contentRange,
-        sortBy2,
-        sortDirection2,
-        ...override,
+        sortBy: nextSort.sortBy,
+        sortDirection: nextSort.sortDirection,
+        sortBy2: nextSort.sortBy2,
+        sortDirection2: nextSort.sortDirection2,
       });
     }
   };
 
-  const handleSortDirectionToggle = (): void => {
-    const newDirection =
-      sortDirection === ModelSortDirection.ASC
-        ? ModelSortDirection.DESC
-        : ModelSortDirection.ASC;
-
-    setUseSkillBased(false);
-    const override = {
-      sortBy: sortBy ?? ModelSortField.INTELLIGENCE,
-      sortDirection: newDirection,
-    };
-    if (manualModelId) {
-      updateValue(buildManualSelection(manualModelId, override));
-    } else {
-      updateValue({
-        selectionType: ModelSelectionType.FILTERS,
-        intelligenceRange,
-        priceRange,
-        contentRange,
-        sortBy2,
-        sortDirection2,
-        ...override,
-      });
-    }
+  const handlePrimarySortClick = (field: SortField): void => {
+    applySortAction({ type: "selectPrimary", field });
   };
 
-  const handleSortBy2Change = (
-    field: (typeof ModelSortField)[keyof typeof ModelSortField],
-  ): void => {
-    setUseSkillBased(false);
-    const override = {
-      sortBy2: field,
-      sortDirection2: ModelSortDirection.DESC,
-    };
-    if (manualModelId) {
-      updateValue(buildManualSelection(manualModelId, override));
-    } else {
-      updateValue({
-        selectionType: ModelSelectionType.FILTERS,
-        intelligenceRange,
-        priceRange,
-        contentRange,
-        sortBy,
-        sortDirection,
-        ...override,
-      });
-    }
+  const handleSecondarySortClick = (field: SortField): void => {
+    applySortAction({ type: "selectSecondary", field });
   };
 
-  const handleSortDirection2Toggle = (): void => {
-    const newDirection =
-      sortDirection2 === ModelSortDirection.ASC
-        ? ModelSortDirection.DESC
-        : ModelSortDirection.ASC;
+  const handleRemovePrimarySort = (): void => {
+    applySortAction({ type: "removePrimary" });
+  };
 
-    setUseSkillBased(false);
-    const override = {
-      sortBy2: sortBy2 ?? ModelSortField.PRICE,
-      sortDirection2: newDirection,
-    };
-    if (manualModelId) {
-      updateValue(buildManualSelection(manualModelId, override));
-    } else {
-      updateValue({
-        selectionType: ModelSelectionType.FILTERS,
-        intelligenceRange,
-        priceRange,
-        contentRange,
-        sortBy,
-        sortDirection,
-        ...override,
-      });
-    }
+  const handleRemoveSecondarySort = (): void => {
+    applySortAction({ type: "removeSecondary" });
   };
 
   const bestFilteredModel = useMemo(() => {
@@ -1788,18 +1666,59 @@ export function ModelSelector({
       }
     };
 
-    // searchFilteredModels is already sorted; just group by primary sort label
-    const grouped: Record<string, AnyModelOptionWithVision[]> = {};
+    // Group models by primary sort label, preserving canonical tier order for Content/Intelligence
+    const buckets: Record<string, AnyModelOptionWithVision[]> = {};
     for (const model of searchFilteredModels) {
       const { label } = getSortInfo(model);
-      if (!grouped[label]) {
-        grouped[label] = [];
+      if (!buckets[label]) {
+        buckets[label] = [];
       }
-      grouped[label].push(model);
+      buckets[label].push(model);
     }
 
-    return grouped;
-  }, [searchFilteredModels, sortBy, t, availability]);
+    if (sortBy === ModelSortField.CONTENT) {
+      const tierOrder =
+        sortDirection === ModelSortDirection.ASC
+          ? [...CONTENT_GROUP_ORDER].toReversed()
+          : [...CONTENT_GROUP_ORDER];
+      const ordered: Record<string, AnyModelOptionWithVision[]> = {};
+      for (const tierValue of tierOrder) {
+        const tier = CONTENT_DISPLAY.find((d) => d.value === tierValue);
+        const label = tier ? t(tier.label) : "";
+        if (label && buckets[label]) {
+          ordered[label] = buckets[label];
+        }
+      }
+      for (const [label, list] of Object.entries(buckets)) {
+        if (!ordered[label]) {
+          ordered[label] = list;
+        }
+      }
+      return ordered;
+    }
+
+    if (sortBy === ModelSortField.INTELLIGENCE) {
+      const tiers =
+        sortDirection === ModelSortDirection.ASC
+          ? INTELLIGENCE_DISPLAY
+          : INTELLIGENCE_DISPLAY.toReversed();
+      const ordered: Record<string, AnyModelOptionWithVision[]> = {};
+      for (const tier of tiers) {
+        const label = t(tier.label);
+        if (label && buckets[label]) {
+          ordered[label] = buckets[label];
+        }
+      }
+      for (const [label, list] of Object.entries(buckets)) {
+        if (!ordered[label]) {
+          ordered[label] = list;
+        }
+      }
+      return ordered;
+    }
+
+    return buckets;
+  }, [searchFilteredModels, sortBy, sortDirection, t, availability]);
 
   // Get display models (limited or all)
   // Always grouped (by provider in default view, by tier when sort is active)
@@ -1946,14 +1865,11 @@ export function ModelSelector({
     sortBy2,
     sortDirection2,
     t,
-    mode,
-    manualModelId,
     handleIntelligenceChange,
     handleContentChange,
     handlePriceChange,
-    setUseSkillBased,
-    updateValue,
-    buildManualSelection,
+    onRemovePrimarySort: handleRemovePrimarySort,
+    onRemoveSecondarySort: handleRemoveSecondarySort,
   });
 
   return (
@@ -2211,6 +2127,7 @@ export function ModelSelector({
                     type="button"
                     variant={sortBy ? "secondary" : "outline"}
                     size="sm"
+                    data-testid="model-selector-sort-trigger"
                     className={cn(
                       "h-8 gap-1.5 text-xs shrink-0",
                       sortBy &&
@@ -2243,12 +2160,10 @@ export function ModelSelector({
                             sortBy === option.value ? "default" : "outline"
                           }
                           size="sm"
+                          aria-pressed={sortBy === option.value}
+                          data-testid={`model-selector-sort-primary-${option.value}`}
                           className="h-7 text-xs gap-1"
-                          onClick={() =>
-                            sortBy === option.value
-                              ? handleSortDirectionToggle()
-                              : handleSortFieldChange(option.value)
-                          }
+                          onClick={() => handlePrimarySortClick(option.value)}
                           disabled={readOnly}
                         >
                           {t(option.label)}
@@ -2268,9 +2183,7 @@ export function ModelSelector({
                         {t("selector.sortThen")}
                       </Span>
                       <Div className="flex flex-wrap gap-1">
-                        {ModelSortFieldOptions.filter(
-                          (o) => o.value !== sortBy,
-                        ).map((option) => (
+                        {getSecondarySortOptions(sortBy).map((option) => (
                           <Button
                             key={option.value}
                             type="button"
@@ -2278,11 +2191,11 @@ export function ModelSelector({
                               sortBy2 === option.value ? "default" : "outline"
                             }
                             size="sm"
+                            aria-pressed={sortBy2 === option.value}
+                            data-testid={`model-selector-sort-secondary-${option.value}`}
                             className="h-7 text-xs gap-1"
                             onClick={() =>
-                              sortBy2 === option.value
-                                ? handleSortDirection2Toggle()
-                                : handleSortBy2Change(option.value)
+                              handleSecondarySortClick(option.value)
                             }
                             disabled={readOnly}
                           >
