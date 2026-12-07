@@ -1150,10 +1150,12 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   onRequestId?: (requestId: string) => void,
   {
     retryReadOnlyTransport = false,
+    retryPreRequestTransport = false,
     onTransportFailureReported,
     signal,
   }: {
     retryReadOnlyTransport?: boolean;
+    retryPreRequestTransport?: boolean;
     onTransportFailureReported?: (requestId: string) => void;
     signal?: AbortSignal;
   } = {},
@@ -1317,12 +1319,18 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       diag.keepalive === true &&
       diag.phase === "fetch" &&
       interruptedResponse;
-    // An idempotent read interrupted while the tab is hidden (including a
-    // retry cut short by another brief mobile glance and immediate hide) must
-    // keep waiting for the next visible return or clean page unload rather than
-    // reporting a foreground transport error while hidden.
+    const retryablePreRequestLoss =
+      retryPreRequestTransport &&
+      diag.phase === "fetch" &&
+      interruptedResponse &&
+      isNoRequestStartTiming(diag);
+    // An idempotent read (or an automatic pre-request-aborted write whose
+    // ResourceTiming proves zero bytes left the browser, e.g. a signup magic
+    // link backgrounded before Android Chrome starts sending) interrupted
+    // while the tab is hidden must wait for the next visible return rather
+    // than reporting a foreground transport error while hidden.
     const hiddenReadLoss =
-      (isIdempotentRead &&
+      ((isIdempotentRead || retryablePreRequestLoss) &&
         interruptedResponse &&
         (currentVisibility() === "hidden" ||
           (hiddenRecoveryCount === 0 &&
@@ -1482,7 +1490,10 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       diag.phase === "fetch" &&
       interruptedResponse &&
       (isWebVitalsPost || (isTrackingPost && isNoRequestStartTiming(diag)));
-    const canRetryTransport = retryableReadFailure || retryableTelemetryFailure;
+    const canRetryTransport =
+      retryableReadFailure ||
+      retryableTelemetryFailure ||
+      retryablePreRequestLoss;
     if (interruptedResponse && typeof document !== "undefined") {
       recordBrowserTransportFailure("http", requestId, failedAt);
     }

@@ -118,7 +118,10 @@ export function SignupConfirmationStep({
             signupStatusPoll: statusPoll,
             signupStatusKnown: hasStatus.current,
           }),
-          options: { retryReadOnlyTransport: statusPoll },
+          options: {
+            retryReadOnlyTransport: statusPoll,
+            retryPreRequestTransport: Boolean(data.token),
+          },
         });
         if (revision.current !== generation) {
           return;

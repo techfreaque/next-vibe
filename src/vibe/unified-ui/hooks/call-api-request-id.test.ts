@@ -3826,6 +3826,262 @@ describe("request id propagation", () => {
     }
   });
 
+  it("recovers retryPreRequestTransport PATCH on visibility return only when ResourceTiming proves no-request-start", async () => {
+    const { coreClientEnv } = await import("../../core/env-client");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    const { resetBrowserTransportEvidenceForTests } =
+      await import("../../logger/browser-transport-evidence");
+    const { callApi } = await import("./call-api");
+    const signupDefinition = (
+      await import("../../../user/public/signup/definition")
+    ).default;
+
+    const originalIsBrowser = platform.isBrowser;
+    const prtDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "PerformanceResourceTiming",
+    );
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    platform.isBrowser = true;
+
+    class FakeResourceTiming implements PerformanceResourceTiming {
+      readonly entryType = "resource";
+      readonly connectEnd = 0;
+      readonly connectStart = 0;
+      readonly contentType = "";
+      readonly decodedBodySize = 0;
+      readonly deliveryType = "";
+      readonly domainLookupEnd = 0;
+      readonly domainLookupStart = 0;
+      readonly duration = 100;
+      readonly encodedBodySize = 0;
+      readonly fetchStart: number;
+      readonly finalResponseHeadersStart = 0;
+      readonly firstInterimResponseStart = 0;
+      readonly initiatorType = "fetch";
+      readonly name: string;
+      readonly nextHopProtocol = "";
+      readonly redirectEnd = 0;
+      readonly redirectStart = 0;
+      readonly requestStart: number;
+      readonly responseEnd: number;
+      readonly responseStart = 0;
+      readonly responseStatus = 0;
+      readonly secureConnectionStart = 0;
+      readonly serverTiming: ReadonlyArray<PerformanceServerTiming> = [];
+      readonly startTime: number;
+      readonly transferSize = 0;
+      readonly workerStart = 0;
+      constructor(url: string, startTime: number, requestStart: number) {
+        this.name = url;
+        this.startTime = startTime;
+        this.fetchStart = startTime;
+        this.requestStart = requestStart;
+        this.responseEnd = startTime + 100;
+      }
+      toJSON(): string {
+        return "";
+      }
+    }
+
+    let simulatedRequestStart = 0;
+    const appOrigin = new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin;
+    const signupUrl = `${coreClientEnv.NEXT_PUBLIC_APP_URL}/api/en-IN/user/public/signup`;
+    const getEntriesByName = spyOn(
+      performance,
+      "getEntriesByName",
+    ).mockImplementation((name) =>
+      name === signupUrl
+        ? [
+            new FakeResourceTiming(
+              signupUrl,
+              performance.now() + 1,
+              simulatedRequestStart,
+            ),
+          ]
+        : [],
+    );
+
+    const docEvents = new EventTarget();
+    const page = new EventTarget();
+    let waiting = Promise.withResolvers<void>();
+    let visibility: DocumentVisibilityState = "hidden";
+    Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+      configurable: true,
+      value: FakeResourceTiming,
+    });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        get visibilityState(): DocumentVisibilityState {
+          return visibility;
+        },
+        addEventListener: (
+          type: string,
+          listener: EventListenerOrEventListenerObject,
+        ): void => {
+          docEvents.addEventListener(type, listener);
+          if (type === "visibilitychange") {
+            waiting.resolve();
+          }
+        },
+        removeEventListener: (
+          type: string,
+          listener: EventListenerOrEventListenerObject,
+        ): void => {
+          docEvents.removeEventListener(type, listener);
+        },
+      },
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: {
+          href: `${appOrigin}/en-IN/user/signup#fixture-magic-token`,
+          origin: appOrigin,
+          pathname: "/en-IN/user/signup",
+        },
+        addEventListener: page.addEventListener.bind(page),
+        removeEventListener: page.removeEventListener.bind(page),
+      },
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => true,
+    });
+
+    try {
+      resetBrowserTransportEvidenceForTests();
+      const user = {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000004",
+        roles: [],
+      } satisfies JWTPublicPayloadType;
+
+      // 1. Visible magic-link PATCH that backgrounds mid-flight and fails with
+      // no-request-start (PCy9mx9bdG1UmgcK) waits for visible return, retries
+      // once, succeeds, and counts HTTP_RETRY (no error row).
+      simulatedRequestStart = 0;
+      visibility = "visible";
+      waiting = Promise.withResolvers<void>();
+      const recoveredRows: LogRow[] = [];
+      const beforeRecovered = sentHeaders.length;
+      const firstHiddenAttempt = Promise.withResolvers<Response>();
+      queuedResponses.push(
+        firstHiddenAttempt.promise,
+        Response.json({
+          success: true,
+          data: {
+            address: "person@example.com",
+            message: "Confirmed",
+            redirectTo: "/en-IN/threads/private/new",
+          },
+        }),
+      );
+      const pendingConfirm = callApi<CreateApiEndpointAny>(
+        signupDefinition.PATCH,
+        recordingLogger(recoveredRows),
+        user,
+        "en-IN",
+        { token: "fixture-magic-token" },
+        undefined,
+        undefined,
+        { retryPreRequestTransport: true },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      visibility = "hidden";
+      firstHiddenAttempt.reject(new TypeError("Failed to fetch"));
+      await waiting.promise;
+      visibility = "visible";
+      docEvents.dispatchEvent(new Event("visibilitychange"));
+      const recovered = await pendingConfirm;
+      expect(recovered.success).toBe(true);
+      expect(sentHeaders.length - beforeRecovered).toBe(2);
+      expect(
+        recoveredRows.filter((row) =>
+          row.message.startsWith("Endpoint transport failed"),
+        ),
+      ).toHaveLength(0);
+      expect(
+        recoveredRows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_RETRY,
+        ),
+      ).toHaveLength(1);
+
+      // 2. When requestStart > 0 (bytes may have reached the server), must NOT
+      // wait or retry even when backgrounded mid-flight with retryPreRequestTransport: true.
+      simulatedRequestStart = performance.now() + 5;
+      visibility = "visible";
+      const sentRows: LogRow[] = [];
+      const beforeSent = sentHeaders.length;
+      const sentAttempt = Promise.withResolvers<Response>();
+      queuedResponses.push(sentAttempt.promise);
+      const pendingSent = callApi<CreateApiEndpointAny>(
+        signupDefinition.PATCH,
+        recordingLogger(sentRows),
+        user,
+        "en-IN",
+        { token: "fixture-magic-token" },
+        undefined,
+        undefined,
+        { retryPreRequestTransport: true },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      visibility = "hidden";
+      sentAttempt.reject(new TypeError("Failed to fetch"));
+      const notRetried = await pendingSent;
+      expect(notRetried.success).toBe(false);
+      expect(sentHeaders.length - beforeSent).toBe(1);
+      expect(sentRows).toContainEqual(
+        expect.objectContaining({
+          level: "error",
+          message: "Endpoint transport failed: PATCH request",
+        }),
+      );
+    } finally {
+      getEntriesByName.mockRestore();
+      platform.isBrowser = originalIsBrowser;
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      if (prtDescriptor) {
+        Object.defineProperty(
+          globalThis,
+          "PerformanceResourceTiming",
+          prtDescriptor,
+        );
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      }
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+      if (navigatorDescriptor) {
+        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+    }
+  });
+
   it("server adopts a well-formed client id and mints one otherwise", async () => {
     const { resolveRequestId } = await import("../../core/route/next-handler");
     const { NextRequest } = await import("next-vibe/ui/lib/request");

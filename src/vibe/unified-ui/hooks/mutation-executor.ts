@@ -21,6 +21,8 @@ import { scopedTranslation as hooksTranslation } from "./i18n";
 interface MutationExecutorOptions<TRequest, TResponse, TUrlVariables> {
   /** Permit one transport retry when this particular payload only reads. */
   retryReadOnlyTransport?: boolean;
+  /** Permit recovery when ResourceTiming proves fetch failed before requestStart. */
+  retryPreRequestTransport?: boolean;
   /** Identifies an attempt whose canonical error row was already logged by callApi. */
   onTransportFailureReported?: (requestId: string) => void;
   /** Optional caller abort signal (e.g. user cancelling an in-flight upload). */
@@ -189,6 +191,7 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
       },
       {
         retryReadOnlyTransport: options.retryReadOnlyTransport,
+        retryPreRequestTransport: options.retryPreRequestTransport,
         onTransportFailureReported: options.onTransportFailureReported,
         signal: options.signal,
       },
