@@ -2,7 +2,9 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { setHttpSecurityContext } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { getStorageAdapter } from "../chat/storage";
 import { agentEnv } from "../env";
@@ -2999,6 +3001,68 @@ describe("Quiet browser hedge", () => {
       });
       list.mockRestore();
       write.mockRestore();
+    }
+  });
+
+  it("counts a scraper caller error for curl and warns for our clients", async () => {
+    // Prod KNanWBxhB-EYYNPO: curl asked for http://localtest.me (a public
+    // name for 127.0.0.1); the scraper answered 400 and so did we.
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const list = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const fixture = proxyResponse(() =>
+      Response.json({ error: "Invalid url" }, { status: 400 }),
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((input) =>
+      fetchUrl(input, fixture),
+    );
+    const { t } = scopedTranslation.scopedT("en-US");
+    const run = async (userAgent: string) => {
+      const logger = createEndpointLogger(false, "en-US");
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
+      const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+      const request = new NextRequest(
+        "https://example.test/api/en-US/vibe/agent/fetch-url-content",
+        { headers: { "user-agent": userAgent, cookie: "lead_id=fixture" } },
+      );
+      setHttpSecurityContext(logger, request.headers, undefined, request);
+      const result = await FetchUrlContentRepository.fetchUrl(
+        `http://localtest.me/${crypto.randomUUID()}`,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+      return { info, warn };
+    };
+    try {
+      const curl = await run("curl/8.22.0");
+      expect(curl.warn).not.toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.anything(),
+      );
+      expect(curl.info).toHaveBeenCalledWith(
+        OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED,
+        expect.objectContaining({ isCallerError: true }),
+      );
+      const app = await run("okhttp/4.12.0");
+      expect(app.warn).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({ isCallerError: true }),
+      );
+    } finally {
+      scrape.mockRestore();
+      list.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
     }
   });
 });

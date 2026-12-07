@@ -18,7 +18,9 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { httpCallerForLogger } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
@@ -1878,10 +1880,22 @@ export class FetchUrlContentRepository {
       }
 
       const isWarn = result.isCallerError;
-      (isWarn ? logger.warn : logger.error).bind(logger)(
-        result.urlRejection ? "[Fetch URL] Target rejected" : "Fetch URL error",
-        evidence,
-      );
+      // A caller error from a script that is provably not our client (prod
+      // KNanWBxhB-EYYNPO: curl probing localtest.me through the scraper) got
+      // its 400; it is counted. Our clients' caller errors keep the warning.
+      const scriptedOutcome = isWarn
+        ? foreignScriptRejectionOutcome(httpCallerForLogger(logger))
+        : null;
+      if (scriptedOutcome !== null) {
+        logger.info(scriptedOutcome, evidence);
+      } else {
+        (isWarn ? logger.warn : logger.error).bind(logger)(
+          result.urlRejection
+            ? "[Fetch URL] Target rejected"
+            : "Fetch URL error",
+          evidence,
+        );
+      }
 
       if (result.isCallerError) {
         return fail({
