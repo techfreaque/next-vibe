@@ -20,6 +20,7 @@ ROLE="${1:?usage: edge-up.sh <s1|s2> [--dry-run]}"
 DRY=0; [ "${2:-}" = "--dry-run" ] && DRY=1
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
+zone_dir_override="${EDGE_ZONE_DIR:-}"
 . "$HERE/../local-env.sh"
 : "${HA_DOMAIN:?set HA_DOMAIN}" "${HA_S1_PUBLIC:?set HA_S1_PUBLIC}" "${HA_S2_PUBLIC:?set HA_S2_PUBLIC}"
 export HA_DOMAIN HA_S1_PUBLIC HA_S2_PUBLIC
@@ -31,7 +32,11 @@ case "$ROLE" in
 esac
 EDGE_SELF_NODE="$ROLE"
 export NODE_PUBLIC_IP NODE_WG_IP EDGE_SELF_NODE
-EDGE_ZONE_DIR="${EDGE_ZONE_DIR:-/srv/ha-edge/zones}"
+if [ "$DRY" = 1 ]; then
+  EDGE_ZONE_DIR="${zone_dir_override:-$(mktemp -d)}"
+else
+  EDGE_ZONE_DIR="${zone_dir_override:-${EDGE_ZONE_DIR:-/srv/ha-edge/zones}}"
+fi
 export EDGE_ZONE_DIR
 export EDGE_NODES="${EDGE_NODES:-s1=$HA_S1_PUBLIC s2=$HA_S2_PUBLIC}"
 if [ "${EDGE_DIRECT_SCOPE:-off}" != off ]; then
@@ -64,12 +69,16 @@ named="$(python3 "$HERE/../render-config.py" "$HERE/pdns/named.conf")"
 # PowerDNS reads a single-file bind mount. Keep its inode on updates.
 printf '%s\n' "$named" > "$EDGE_ZONE_DIR/named.conf"
 chmod 644 "$EDGE_ZONE_DIR/named.conf"
-sed -e "s/@@SERIAL@@/${serial}/" "$EDGE_ZONE_DIR/zone.tmpl" \
-  | awk -v apex="$apex" -v www="$www" '/^;;APEX_A_RECORDS;;$/ { printf apex; next } /^;;WWW_A_RECORDS;;$/ { printf www; next } { print }' \
-  > "$initial"
-chmod 644 "$initial"
-mv -f "$initial" "$zone"
-echo "   rendered $zone (serial $serial, apex = both nodes)"
+# On updates the running health daemon owns the current answer set. Leave
+# its existing zone in place so a drained edge never reappears during setup.
+if [ "$DRY" = 1 ] || [ ! -s "$zone" ]; then
+  sed -e "s/@@SERIAL@@/${serial}/" "$EDGE_ZONE_DIR/zone.tmpl" \
+    | awk -v apex="$apex" -v www="$www" '/^;;APEX_A_RECORDS;;$/ { printf apex; next } /^;;WWW_A_RECORDS;;$/ { printf www; next } { print }' \
+    > "$initial"
+  chmod 644 "$initial"
+  mv -f "$initial" "$zone"
+  echo "   rendered $zone (serial $serial, apex = both nodes)"
+fi
 
 if [ "$DRY" = 1 ]; then
   echo "   DRY-RUN — would run:"
