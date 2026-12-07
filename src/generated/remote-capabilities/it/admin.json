@@ -831915,7 +831915,6 @@
           "description": "Rapporto di aspetto video in uscita",
           "columns": 12,
           "options": [],
-          "hiddenForPlatforms": ["ai", "mcp"],
           "schema": {
             "def": {
               "type": "optional",

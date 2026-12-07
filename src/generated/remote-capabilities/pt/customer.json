@@ -439438,7 +439438,6 @@
           "description": "Proporção do vídeo gerado",
           "columns": 12,
           "options": [],
-          "hiddenForPlatforms": ["ai", "mcp"],
           "schema": {
             "def": {
               "type": "optional",

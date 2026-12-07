@@ -831888,7 +831888,6 @@
           "description": "Output video aspect ratio",
           "columns": 12,
           "options": [],
-          "hiddenForPlatforms": ["ai", "mcp"],
           "schema": {
             "def": {
               "type": "optional",

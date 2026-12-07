@@ -196,6 +196,30 @@ describe("model tool arguments", () => {
     ).toEqual([]);
   });
 
+  it("accepts a requested video aspect ratio and names it for a near miss", async () => {
+    const signed: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const prompt = "A goldfinch takes off from a garden fence.";
+    expect(
+      await modelTargetIssues(
+        "generate_video",
+        { prompt, aspectRatio: "9:16" },
+        signed,
+      ),
+    ).toEqual([]);
+    const [issue] = await modelTargetIssues(
+      "generate_video",
+      { prompt, ratio: "9:16" },
+      signed,
+    );
+    expect(issue).toContain("Unknown key 'ratio' in input");
+    expect(issue).toEndWith("Use aspectRatio");
+  });
+
   it("shows which fields belong in a nullable array of tool controls", () => {
     const schema = z.object({
       availableTools: z
@@ -357,7 +381,7 @@ describe("model tool arguments", () => {
       '{"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}',
     );
     expect(accountTools.systemPrompt).toContain(
-      "it snaps to the nearest length the model supports. Omit aspectRatio and resolution.",
+      "it snaps to the nearest ratio the model supports. Omit resolution.",
     );
     expect(accountTools.systemPrompt).toContain("endLoop (stop the turn");
     expect(accountTools.systemPrompt).not.toContain("detach (");

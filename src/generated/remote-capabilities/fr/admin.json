@@ -831921,7 +831921,6 @@
           "description": "Format de la vidéo",
           "columns": 12,
           "options": [],
-          "hiddenForPlatforms": ["ai", "mcp"],
           "schema": {
             "def": {
               "type": "optional",

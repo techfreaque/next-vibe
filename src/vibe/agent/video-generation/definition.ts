@@ -141,7 +141,10 @@ const { POST } = createEndpoint({
         description: "post.aspectRatio.description",
         columns: 12,
         options: [],
-        hiddenForPlatforms: [Platform.AI, Platform.MCP],
+        // Offered to AI and MCP callers too: a model asked for a vertical
+        // clip had no field for it and sent "ratio", which the strict check
+        // rejected (prod 2026-12-07, AB_fTIGfcL2haOX3). The repository snaps
+        // any listed ratio to the nearest one the route supports.
         schema: z
           .enum([
             "16:9",

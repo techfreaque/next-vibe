@@ -439423,7 +439423,6 @@
           "description": "Proporcje wyjściowego wideo",
           "columns": 12,
           "options": [],
-          "hiddenForPlatforms": ["ai", "mcp"],
           "schema": {
             "def": {
               "type": "optional",

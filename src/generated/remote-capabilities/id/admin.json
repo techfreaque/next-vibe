@@ -831888,7 +831888,6 @@
           "description": "Rasio aspek video yang dihasilkan",
           "columns": 12,
           "options": [],
-          "hiddenForPlatforms": ["ai", "mcp"],
           "schema": {
             "def": {
               "type": "optional",

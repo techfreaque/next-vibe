@@ -87207,7 +87207,6 @@
           "description": "आउटपुट वीडियो का एस्पेक्ट रेशियो",
           "columns": 12,
           "options": [],
-          "hiddenForPlatforms": ["ai", "mcp"],
           "schema": {
             "def": {
               "type": "optional",
