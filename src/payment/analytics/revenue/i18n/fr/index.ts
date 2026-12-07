@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
     answer: "Les encaissements nets de la période s’élèvent à {{amount}}.",
     loadingReport: "Chargement du rapport des recettes…",
     operatingTitle: "Combien avons-nous encaissé ?",
-    currencyBasis: "Montants approximatifs en USD. Dates en UTC.",
+    currencyBasis: "Montants approximatifs en USD",
     today: "Aujourd’hui",
     todayInProgress: "La journée est encore en cours.",
     collectionsTrend: "Évolution des encaissements et remboursements",

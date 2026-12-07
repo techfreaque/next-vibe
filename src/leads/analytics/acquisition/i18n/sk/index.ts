@@ -116,8 +116,7 @@ export const translations: typeof enTranslations = {
       "{{percent}} neznámy zdroj ({{unknown}} z {{total}} registrácií)",
     coverageFullChip: "100% priradené",
     coverageNoSignupsChip: "Zatiaľ žiadne registrácie v tomto období",
-    completeDaysCaption:
-      "{{days}} celých dní (UTC), zarovnané podľa dňa v týždni",
+    completeDaysCaption: "{{days}} celých dní, zarovnané podľa dňa v týždni",
     todayPaceLabel: "Dnes zatiaľ ({{day}} do {{time}} UTC)",
     todayPaceHeadline: "{{signups}} registrácií, {{payers}} prvých platcov",
     todayPaceDetail:
@@ -190,5 +189,6 @@ export const translations: typeof enTranslations = {
     signalOpenSignups: "Zobraziť {{count}} registrácií",
     signalOpenPayers: "Zobraziť {{count}} platcov",
     moreBreakdowns: "Ďalšie členenia",
+    peakDayChip: "Špička: {{date}} ({{count}})",
   },
 };

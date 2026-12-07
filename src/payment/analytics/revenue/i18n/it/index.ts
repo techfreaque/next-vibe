@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     answer: "Gli incassi netti del periodo sono stati pari a {{amount}}.",
     loadingReport: "Caricamento del rapporto sui ricavi…",
     operatingTitle: "Quanto abbiamo incassato?",
-    currencyBasis: "Importi approssimativi in USD. Date in UTC.",
+    currencyBasis: "Importi approssimativi in USD",
     today: "Oggi",
     todayInProgress: "La giornata è ancora in corso.",
     collectionsTrend: "Andamento di incassi e rimborsi",

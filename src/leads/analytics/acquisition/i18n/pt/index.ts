@@ -112,8 +112,7 @@ export const translations: typeof enTranslations = {
       "{{percent}} origem desconhecida ({{unknown}} de {{total}} cadastros)",
     coverageFullChip: "100% atribuído",
     coverageNoSignupsChip: "Sem cadastros ainda neste período",
-    completeDaysCaption:
-      "{{days}} dias completos (UTC), alinhados por dia da semana",
+    completeDaysCaption: "{{days}} dias completos, alinhados por dia da semana",
     todayPaceLabel: "Hoje até agora ({{day}} até {{time}} UTC)",
     todayPaceHeadline: "{{signups}} cadastros, {{payers}} primeiros pagantes",
     todayPaceDetail:
@@ -186,5 +185,6 @@ export const translations: typeof enTranslations = {
     signalOpenSignups: "Ver {{count}} cadastros",
     signalOpenPayers: "Ver {{count}} pagantes",
     moreBreakdowns: "Mais detalhamentos",
+    peakDayChip: "Pico: {{date}} ({{count}})",
   },
 };

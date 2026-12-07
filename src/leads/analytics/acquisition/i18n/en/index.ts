@@ -95,7 +95,7 @@ export const translations = {
       "{{percent}} unknown source ({{unknown}} of {{total}} signups)",
     coverageFullChip: "100% attributed",
     coverageNoSignupsChip: "No signups yet in this period",
-    completeDaysCaption: "{{days}} complete days (UTC), weekday aligned",
+    completeDaysCaption: "{{days}} complete days, weekday aligned",
     todayPaceLabel: "Today so far ({{day}} to {{time}} UTC)",
     todayPaceHeadline: "{{signups}} signups, {{payers}} first payers",
     todayPaceDetail:
@@ -165,5 +165,6 @@ export const translations = {
     signalOpenSignups: "View {{count}} signups",
     signalOpenPayers: "View {{count}} payers",
     moreBreakdowns: "More breakdowns",
+    peakDayChip: "Peak: {{date}} ({{count}})",
   },
 };

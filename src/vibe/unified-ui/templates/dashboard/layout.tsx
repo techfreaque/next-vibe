@@ -4,10 +4,51 @@ import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import type { JSX, ReactNode } from "react";
+import { type JSX, type ReactNode, useContext } from "react";
 
 import { ToolReadCaption } from "../states/read-caption";
+import {
+  ToolReadCaptionContext,
+  type ToolReadCaptionData,
+} from "../states/read-caption-context";
 import { useDashboardTemplate } from "./context";
+
+function deduplicateCaption(
+  caption: ToolReadCaptionData | null,
+  scopeText: string | undefined,
+  scopeDetail: string | undefined,
+): ToolReadCaptionData | null {
+  if (!caption) {
+    return null;
+  }
+  const combined = [scopeText, scopeDetail].filter(Boolean).join(" ");
+  const hasTimestampUtc =
+    caption.scope.sourceTime !== undefined || caption.updatedAt !== undefined;
+  const currency =
+    caption.scope.currency && combined.includes(caption.scope.currency)
+      ? undefined
+      : caption.scope.currency;
+  const timezone =
+    caption.scope.timezone &&
+    (combined.includes(caption.scope.timezone) ||
+      (caption.scope.timezone === "UTC" && hasTimestampUtc))
+      ? undefined
+      : caption.scope.timezone;
+  if (
+    currency === caption.scope.currency &&
+    timezone === caption.scope.timezone
+  ) {
+    return caption;
+  }
+  return {
+    ...caption,
+    scope: {
+      ...caption.scope,
+      currency,
+      timezone,
+    },
+  };
+}
 
 export interface DashboardLayoutProps {
   title: string;
@@ -42,13 +83,13 @@ export function DashboardLayout({
   children,
 }: DashboardLayoutProps): JSX.Element {
   const dashboard = useDashboardTemplate();
+  const readCaption = useContext(ToolReadCaptionContext);
   if (dashboard) {
+    const dedupedCaption = deduplicateCaption(readCaption, scope, scopeDetail);
     const caption = (
-      <ToolReadCaption
-        scopeText={scopeDetail === undefined ? scope : undefined}
-      >
-        {scopeDetail}
-      </ToolReadCaption>
+      <ToolReadCaptionContext.Provider value={dedupedCaption}>
+        <ToolReadCaption scopeText={scope}>{scopeDetail}</ToolReadCaption>
+      </ToolReadCaptionContext.Provider>
     );
     return (
       <WidgetShell layout="page">
@@ -60,7 +101,7 @@ export function DashboardLayout({
           actions={actions}
         />
         {answer || pace || lead || measures ? (
-          <Div className="flex min-w-0 flex-col gap-3 rounded-xl border border-primary/20 bg-card p-3 sm:gap-4 sm:p-5">
+          <Div className="flex min-w-0 flex-col gap-3 rounded-xl border border-primary/20 bg-card p-3 sm:gap-3.5 sm:p-4">
             <Div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <Div className="min-w-0 flex-1 space-y-2">
                 {answer && (

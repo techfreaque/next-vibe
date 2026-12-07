@@ -58,10 +58,7 @@ import {
   type AnalyticsGranularityValue,
   AnalyticsRange,
 } from "next-vibe/unified-ui/analytics/enum";
-import {
-  formatAnalyticsValue,
-  formatPeriod,
-} from "next-vibe/unified-ui/analytics/format";
+import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import type { BreakdownRow } from "next-vibe/unified-ui/analytics/schema";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
@@ -77,6 +74,7 @@ import {
   AnalyticsEvidenceSheet,
 } from "next-vibe/unified-ui/templates/dashboard/evidence";
 import { DashboardLayout } from "next-vibe/unified-ui/templates/dashboard/layout";
+import { scopedTranslation as statesTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { type JSX, useId, useMemo, useState } from "react";
 
@@ -344,9 +342,14 @@ function formatRevenueWindow(
   to: string,
   locale: CountryLanguage,
 ): string {
-  return from === to
-    ? formatDocDate(from, locale)
-    : formatPeriod(from, to, locale);
+  if (from === to) {
+    return formatDocDate(from, locale);
+  }
+  const { t } = statesTranslation.scopedT(locale);
+  return t("scope.range", {
+    from: formatDocDate(from, locale),
+    to: formatDocDate(to, locale),
+  });
 }
 
 function bucketEnd(start: string, bucket: "day" | "week" | "month"): string {
@@ -1217,7 +1220,9 @@ export function RevenueReportWidget({
       answer={answerSentence}
       scope={t("widget.currencyBasis")}
       scopeDetail={
-        win && win.to >= reportOpenedOn ? t("widget.todayInProgress") : undefined
+        win && win.to >= reportOpenedOn
+          ? t("widget.todayInProgress")
+          : undefined
       }
       pace={paceCard}
       backButton={
@@ -1225,7 +1230,7 @@ export function RevenueReportWidget({
       }
       controls={
         <Div className="flex min-w-0 flex-col gap-2">
-          {win && (
+          {!dashboard && win && (
             <Div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
               <Span className="font-medium text-foreground">
                 {formatRevenueWindow(win.from, win.to, locale)}
@@ -1244,9 +1249,7 @@ export function RevenueReportWidget({
                   })}
                 </Span>
               )}
-              {(!dashboard || win.to >= reportOpenedOn) && (
-                <Span>{t("widget.currencyBasis")}</Span>
-              )}
+              <Span>{t("widget.currencyBasis")}</Span>
             </Div>
           )}
 
@@ -1608,6 +1611,7 @@ export function RevenueReportWidget({
                   locale,
                 ),
                 t("widget.currencyBasis"),
+                "UTC",
                 evidence.applied.kind !== RevenueKind.ALL
                   ? t(evidence.applied.kind)
                   : undefined,

@@ -17,6 +17,7 @@ import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Nav } from "next-vibe/ui/components/nav";
@@ -52,7 +53,7 @@ import {
 } from "next-vibe/unified-ui/analytics/enum";
 import {
   formatAnalyticsValue,
-  formatPeriod,
+  formatBucketLabel,
 } from "next-vibe/unified-ui/analytics/format";
 import { scopedTranslation as chartTranslation } from "next-vibe/unified-ui/analytics/i18n";
 import { toDayKey } from "next-vibe/unified-ui/analytics/window";
@@ -71,7 +72,7 @@ import {
 } from "next-vibe/unified-ui/templates/dashboard/evidence";
 import { DashboardLayout } from "next-vibe/unified-ui/templates/dashboard/layout";
 import { scopedTranslation as analyticsTemplateTranslation } from "next-vibe/unified-ui/templates/states/i18n";
-import { type JSX, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { FunnelReach, LeadDimension, TrafficFilter } from "../enum";
 import {
@@ -303,6 +304,8 @@ export function AcquisitionReportWidget(): JSX.Element {
     applied: LeadSegmentFilters;
   }>();
   const [expandedSources, setExpandedSources] = useState(false);
+  const [segmentOpen, setSegmentOpen] = useState(false);
+  const segmentPanelId = useId();
   const [openedDay] = useState(() => toDayKey(new Date()));
   const { t: chartT } = chartTranslation.scopedT(locale);
 
@@ -359,6 +362,26 @@ export function AcquisitionReportWidget(): JSX.Element {
       : { reached };
 
   const chips = segmentChips(filters, st, removeFilter);
+  const segmentToggle = (
+    <Button
+      type="button"
+      variant={segmentOpen || chips.length > 0 ? "secondary" : "outline"}
+      size="sm"
+      className="h-9 gap-1 text-xs"
+      aria-controls={segmentPanelId}
+      aria-expanded={segmentOpen}
+      onClick={() => setSegmentOpen((open) => !open)}
+    >
+      {t("widget.filtersTitle")}
+      {chips.length > 0
+        ? ` (${formatAnalyticsValue(chips.length, { locale })})`
+        : ""}
+      <ChevronDown
+        className={cn("size-3.5", segmentOpen && "rotate-180")}
+        aria-hidden="true"
+      />
+    </Button>
+  );
   const toolbar = (
     <AnalyticsToolbar
       locale={locale}
@@ -390,7 +413,9 @@ export function AcquisitionReportWidget(): JSX.Element {
       }}
       filters={chips}
       onClearFilters={clearFilters}
-    />
+    >
+      {segmentToggle}
+    </AnalyticsToolbar>
   );
 
   if (!value) {
@@ -466,16 +491,11 @@ export function AcquisitionReportWidget(): JSX.Element {
     },
   ];
 
-  const segmentControls = (
-    <SectionGroup
-      title={t("widget.filtersTitle")}
-      subtitle={t("widget.filtersSubtitle")}
-      collapsible
-      defaultOpen={false}
-    >
+  const segmentControls = segmentOpen ? (
+    <Div id={segmentPanelId} className="rounded-lg border bg-card p-3">
       <SegmentFilterPanel onApply={submit} applyLabel={t("widget.apply")} />
-    </SectionGroup>
-  );
+    </Div>
+  ) : null;
 
   const visibleCoverage = coverage.visitsSince ? (
     <Span className="text-xs text-muted-foreground">
@@ -544,6 +564,14 @@ export function AcquisitionReportWidget(): JSX.Element {
     formatAnalyticsValue(n, { locale });
   const formatRate = (rate: number): string =>
     formatAnalyticsValue(rate, { format: "percent", locale });
+  const formatDateRange = (fromDay: string, toDay: string): string => {
+    const fromText = formatDate(new Date(`${fromDay}T12:00:00Z`), locale, "PP");
+    if (fromDay === toDay) {
+      return fromText;
+    }
+    const toText = formatDate(new Date(`${toDay}T12:00:00Z`), locale, "PP");
+    return dashboardT("scope.range", { from: fromText, to: toText });
+  };
 
   // Deterministic answer sentence leading with signups, first payers, and change
   const answerSentence = ((): string => {
@@ -604,10 +632,9 @@ export function AcquisitionReportWidget(): JSX.Element {
             label: t("widget.bridgePrior"),
             sublabel:
               value.window.previousFrom && value.window.previousTo
-                ? formatPeriod(
+                ? formatDateRange(
                     value.window.previousFrom,
                     value.window.previousTo,
-                    locale,
                   )
                 : undefined,
             valueLabel: formatCount(bridge.priorSignups),
@@ -642,7 +669,7 @@ export function AcquisitionReportWidget(): JSX.Element {
           {
             id: "current",
             label: t("widget.bridgeCurrent"),
-            sublabel: formatPeriod(value.window.from, value.window.to, locale),
+            sublabel: formatDateRange(value.window.from, value.window.to),
             valueLabel: formatCount(bridge.currentSignups),
             start: 0,
             end: bridge.currentSignups,
@@ -1221,6 +1248,91 @@ export function AcquisitionReportWidget(): JSX.Element {
     />
   );
 
+  const signupSeries = series("signups");
+  const peakSignupIndex = signupSeries.reduce(
+    (bestIndex, count, index) =>
+      count > (signupSeries[bestIndex] ?? 0) ? index : bestIndex,
+    0,
+  );
+  const peakSignupCount = signupSeries[peakSignupIndex] ?? 0;
+  const peakSignupBucket =
+    peakSignupCount > 0 ? trend.buckets[peakSignupIndex] : undefined;
+
+  const dailyTrendChart = (
+    <TimeSeriesChart
+      title={t("widget.conversionsTitle")}
+      subtitle={t("widget.conversionsSubtitle")}
+      buckets={trend.buckets}
+      bucket={value.window.bucket}
+      variant="line"
+      locale={locale}
+      height={190}
+      actions={
+        peakSignupBucket ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 rounded-full px-2.5 text-xs tabular-nums"
+            disabled={dashboard && !evidenceEnabled}
+            onClick={() => {
+              if (dashboard) {
+                openEvidence({ metric: "signups", bucket: peakSignupBucket });
+                return;
+              }
+              const days = bucketDays(peakSignupBucket, value.window.bucket);
+              drill({
+                ...filters,
+                reached: FunnelReach.SIGNED_UP,
+                reachedFrom: days.from,
+                reachedTo: days.to,
+              });
+            }}
+          >
+            {t("widget.peakDayChip", {
+              date: formatBucketLabel(
+                peakSignupBucket,
+                value.window.bucket,
+                locale,
+              ),
+              count: formatCount(peakSignupCount),
+            })}
+          </Button>
+        ) : undefined
+      }
+      series={[
+        {
+          key: "signups",
+          label: metricLabel.signups,
+          values: signupSeries,
+          color: 2,
+        },
+        {
+          key: "payers",
+          label: metricLabel.payers,
+          values: series("payers"),
+          color: 5,
+        },
+      ]}
+      onBucketClick={
+        dashboard
+          ? evidenceEnabled
+            ? (bucket: string): void =>
+                openEvidence({ metric: "signups", bucket })
+            : undefined
+          : (bucketKey: string): void => {
+              const days = bucketDays(bucketKey, value.window.bucket);
+              drill({
+                ...filters,
+                reached: FunnelReach.SIGNED_UP,
+                reachedFrom: days.from,
+                reachedTo: days.to,
+              });
+            }
+      }
+    />
+  );
+
   const body = (
     <>
       {dashboard && evidenceSelection && evidenceWindow && (
@@ -1232,14 +1344,13 @@ export function AcquisitionReportWidget(): JSX.Element {
               : metricLabel.payers
           }
           scope={[
-            formatPeriod(
+            formatDateRange(
               evidenceDays && evidenceDays.from > evidenceWindow.from
                 ? evidenceDays.from
                 : evidenceWindow.from,
               evidenceDays && evidenceDays.to < evidenceWindow.to
                 ? evidenceDays.to
                 : evidenceWindow.to,
-              locale,
             ),
             evidenceSelection.report.sense?.context.timezone,
             evidenceSelection.target.sourceLabel,
@@ -1276,6 +1387,7 @@ export function AcquisitionReportWidget(): JSX.Element {
 
       {(!dashboard || hasActivity) && (
         <>
+          {dailyTrendChart}
           <Div className="flex min-w-0 flex-col gap-2">
             {breakdownSelector}
             {dashboard ? (
@@ -1459,45 +1571,6 @@ export function AcquisitionReportWidget(): JSX.Element {
               }}
             />
             <TimeSeriesChart
-              title={t("widget.conversionsTitle")}
-              subtitle={t("widget.conversionsSubtitle")}
-              buckets={trend.buckets}
-              bucket={value.window.bucket}
-              variant="line"
-              locale={locale}
-              height={200}
-              series={[
-                {
-                  key: "signups",
-                  label: metricLabel.signups,
-                  values: series("signups"),
-                  color: 2,
-                },
-                {
-                  key: "payers",
-                  label: metricLabel.payers,
-                  values: series("payers"),
-                  color: 5,
-                },
-              ]}
-              onBucketClick={
-                dashboard
-                  ? evidenceEnabled
-                    ? (bucket: string): void =>
-                        openEvidence({ metric: "signups", bucket })
-                    : undefined
-                  : (bucketKey: string): void => {
-                      const days = bucketDays(bucketKey, value.window.bucket);
-                      drill({
-                        ...filters,
-                        reached: FunnelReach.SIGNED_UP,
-                        reachedFrom: days.from,
-                        reachedTo: days.to,
-                      });
-                    }
-              }
-            />
-            <TimeSeriesChart
               title={t("widget.visitsTitle")}
               subtitle={t("widget.visitsSubtitle")}
               buckets={trend.buckets}
@@ -1629,11 +1702,11 @@ export function AcquisitionReportWidget(): JSX.Element {
         lead={coverageStrip}
         scopeDetail={scopeDetail}
         controls={
-          <>
+          <Div className="flex min-w-0 flex-col gap-2">
             {toolbar}
             {segmentControls}
             {visibleCoverage}
-          </>
+          </Div>
         }
         why={whyBlock}
         attention={attentionBlock}

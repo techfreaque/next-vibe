@@ -95,8 +95,7 @@ export const translations: typeof enTranslations = {
     answer: "Dana bersih yang diterima pada periode ini sebesar {{amount}}.",
     loadingReport: "Memuat pendapatan operasional…",
     operatingTitle: "Berapa yang terkumpul?",
-    currencyBasis:
-      "Nominal berupa perkiraan dalam USD. Tanggal menggunakan UTC.",
+    currencyBasis: "Nominal berupa perkiraan dalam USD",
     today: "Hari ini",
     todayInProgress: "Data hari ini masih berjalan.",
     collectionsTrend: "Tren penerimaan dan pengembalian dana",

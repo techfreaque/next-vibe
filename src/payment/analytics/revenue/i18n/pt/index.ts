@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     answer: "O valor líquido recebido no período foi de {{amount}}.",
     loadingReport: "Carregando receita operacional…",
     operatingTitle: "Quanto arrecadamos?",
-    currencyBasis: "Valores aproximados em USD. Datas em UTC.",
+    currencyBasis: "Valores aproximados em USD",
     today: "Hoje",
     todayInProgress: "O dia de hoje ainda está em andamento.",
     collectionsTrend: "Recebimentos e reembolsos ao longo do tempo",

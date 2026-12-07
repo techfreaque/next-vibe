@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     answer: "En este período se cobraron {{amount}} netos.",
     loadingReport: "Cargando el informe de ingresos…",
     operatingTitle: "¿Cuánto recaudamos?",
-    currencyBasis: "Importes aproximados en USD. Fechas en UTC.",
+    currencyBasis: "Importes aproximados en USD",
     today: "Hoy",
     todayInProgress: "El día de hoy aún está en curso.",
     collectionsTrend: "Evolución de cobros y reembolsos",

@@ -246,9 +246,7 @@ export function ReportStatement({
             </Span>
             {priorScope && (
               <Span className="block text-xs text-muted-foreground tabular-nums">
-                {comparison?.headline !== undefined
-                  ? `${scopeDates(priorScope)} · ${amount(comparison.headline)}`
-                  : t("priorPeriodHeader", { dates: scopeDates(priorScope) })}
+                {`${scopeDates(priorScope)} · ${amount(comparison?.headline ?? 0)}`}
               </Span>
             )}
           </Div>

@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { ToolReadCaptionContext } from "../states/read-caption-context";
 import {
   DashboardBridgeList,
   DashboardPaceCard,
   DashboardSignalGrid,
 } from "./blocks";
+import { DashboardTemplateContext } from "./context";
 import { DashboardLayout } from "./layout";
 
 test("the dashboard reads in answer, scope, measures, why, attention and evidence order", () => {
@@ -107,4 +109,60 @@ test("bridge list and signal grid render deterministic steps and explicit zero s
   expect(emptySignals).toContain(
     "No action signals triggered (5 rules checked)",
   );
+});
+
+test("dashboard scope line deduplicates USD and UTC tokens", () => {
+  const acquisitionHtml = renderToStaticMarkup(
+    <DashboardTemplateContext.Provider value>
+      <ToolReadCaptionContext.Provider
+        value={{
+          scope: {
+            period: { from: "2026-11-30", to: "2026-12-06" },
+            comparison: { from: "2026-11-23", to: "2026-11-29" },
+            timezone: "UTC",
+          },
+          kind: "dashboard",
+          scopeKind: "platform",
+          basis: "read",
+          locale: "en-US",
+          updatedAt: Date.parse("2026-12-07T12:27:00.000Z"),
+        }}
+      >
+        <DashboardLayout
+          title="Where customers come from"
+          answer="10 signups"
+          scopeDetail="7 complete days, weekday aligned"
+        />
+      </ToolReadCaptionContext.Provider>
+    </DashboardTemplateContext.Provider>,
+  );
+  expect(acquisitionHtml.match(/\bUTC\b/g)).toHaveLength(1);
+
+  const revenueHtml = renderToStaticMarkup(
+    <DashboardTemplateContext.Provider value>
+      <ToolReadCaptionContext.Provider
+        value={{
+          scope: {
+            period: { from: "2026-11-07", to: "2026-12-06" },
+            comparison: { from: "2026-10-08", to: "2026-11-06" },
+            currency: "USD",
+            timezone: "UTC",
+          },
+          kind: "dashboard",
+          scopeKind: "platform",
+          basis: "read",
+          locale: "en-US",
+          updatedAt: Date.parse("2026-12-07T12:25:00.000Z"),
+        }}
+      >
+        <DashboardLayout
+          title="How much did we collect?"
+          answer="Collected $100.00 net"
+          scope="Amounts are approximate USD"
+        />
+      </ToolReadCaptionContext.Provider>
+    </DashboardTemplateContext.Provider>,
+  );
+  expect(revenueHtml.match(/\bUSD\b/g)).toHaveLength(1);
+  expect(revenueHtml.match(/\bUTC\b/g)).toHaveLength(1);
 });

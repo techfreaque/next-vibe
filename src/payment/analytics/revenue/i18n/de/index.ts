@@ -97,8 +97,7 @@ export const translations: typeof enTranslations = {
     answer: "In diesem Zeitraum gingen netto {{amount}} ein.",
     loadingReport: "Umsatzbericht wird geladen…",
     operatingTitle: "Wie viel wurde eingenommen?",
-    currencyBasis:
-      "Beträge in ungefährer USD-Umrechnung. Datumsangaben in UTC.",
+    currencyBasis: "Beträge in ungefährer USD-Umrechnung",
     today: "Heute",
     todayInProgress: "Der heutige Tag ist noch nicht abgeschlossen.",
     collectionsTrend: "Zahlungseingänge und Erstattungen im Zeitverlauf",
@@ -106,7 +105,7 @@ export const translations: typeof enTranslations = {
       "Zahlungen zählen am erfassten Zahlungstag, Erstattungen am erfassten Erstattungstag.",
     showMetrics: "Weitere Kennzahlen",
     hideMetrics: "Weniger Kennzahlen",
-    emptyHint: "Ändern Sie den Zeitraum oder entfernen Sie einen Filter.",
+    emptyHint: "Ändere den Zeitraum oder entferne einen Filter.",
     filterDisclosure: "Filter",
     extra: {
       grossHint: "Abos {{subs}} · Pakete {{packs}} · ca. USD",
@@ -265,7 +264,7 @@ export const translations: typeof enTranslations = {
     cancellationsEmpty: "Keine Abo-Kündigungen in diesem Zeitraum.",
     cancellationCount: "{{count}} gekündigt",
     cancellationUnspecified: "Kein Grund angegeben",
-    needsYouTitle: "Hier braucht es Sie",
+    needsYouTitle: "Das braucht deine Aufmerksamkeit",
     needsYouSubtitle: "{{count}} Punkte zu prüfen",
     needsYouEmptyTitle: "In diesem Zeitraum ist nichts offen",
     needsYouEmptyDetail:

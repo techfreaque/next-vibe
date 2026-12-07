@@ -85,6 +85,16 @@ export function useReportComparison(
       readAt,
     ],
     enabled: Boolean(prior && !user.isPublic),
+    placeholderData: (previousData) =>
+      previousData &&
+      prior &&
+      previousData.scope.kind === scope.kind &&
+      previousData.scope.companyId === scope.companyId &&
+      previousData.scope.currency === scope.currency &&
+      previousData.scope.from === prior.from &&
+      previousData.scope.through === prior.through
+        ? previousData
+        : undefined,
     queryFn: async (): Promise<ReportComparison | null> => {
       if (!prior) {
         return null;

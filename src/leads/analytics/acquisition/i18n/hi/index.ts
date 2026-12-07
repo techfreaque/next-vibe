@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
       "{{percent}} अज्ञात स्रोत ({{total}} में से {{unknown}} साइनअप)",
     coverageFullChip: "100% स्रोत ज्ञात",
     coverageNoSignupsChip: "इस अवधि में अभी कोई साइनअप नहीं",
-    completeDaysCaption: "{{days}} पूर्ण दिन (UTC), सप्ताह के दिन के अनुसार",
+    completeDaysCaption: "{{days}} पूर्ण दिन, सप्ताह के दिन के अनुसार",
     todayPaceLabel: "आज अब तक ({{day}} को {{time}} UTC तक)",
     todayPaceHeadline: "{{signups}} साइनअप, {{payers}} पहले भुगतानकर्ता",
     todayPaceDetail:
@@ -182,5 +182,6 @@ export const translations: typeof enTranslations = {
     signalOpenSignups: "{{count}} साइनअप देखें",
     signalOpenPayers: "{{count}} भुगतानकर्ता देखें",
     moreBreakdowns: "अन्य विभाजन",
+    peakDayChip: "शिखर: {{date}} ({{count}})",
   },
 };

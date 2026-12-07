@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     answer: "Čisté inkaso za toto obdobie dosiahlo {{amount}}.",
     loadingReport: "Načítava sa prehľad tržieb…",
     operatingTitle: "Koľko sme vybrali?",
-    currencyBasis: "Sumy sú približné v USD. Dátumy sú v UTC.",
+    currencyBasis: "Sumy sú približné v USD",
     today: "Dnes",
     todayInProgress: "Dnešný deň ešte prebieha.",
     collectionsTrend: "Vývoj prijatých a vrátených platieb",

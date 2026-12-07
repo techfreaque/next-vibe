@@ -12,10 +12,10 @@ export const translations: typeof enTranslations = {
     analytics: "Analytics",
   },
   get: {
-    title: "Woher Ihre Kunden kommen",
+    title: "Woher deine Kunden kommen",
     titleShort: "Kundenquellen",
     description:
-      "Sehen Sie, wie Besucher Sie gefunden haben und aus welchen Quellen neue zahlende Kunden kamen.",
+      "Sieh, wie Besucher dich gefunden haben und aus welchen Quellen neue zahlende Kunden kamen.",
     response: {
       window: "Zeitraum",
       kpis: "Kennzahlen",
@@ -36,7 +36,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Der Bericht konnte nicht geladen werden",
-        description: "Laden Sie den Bericht zu Kundenquellen erneut.",
+        description: "Lade den Bericht zu Kundenquellen erneut.",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -105,8 +105,7 @@ export const translations: typeof enTranslations = {
     filtersSubtitle: "Grenzt jede Zahl auf dieser Seite ein.",
     apply: "Anwenden",
     empty: "Keine Leads in diesem Zeitraum.",
-    emptyHint:
-      "Wählen Sie einen anderen Zeitraum oder entfernen Sie einen Filter.",
+    emptyHint: "Wähle einen anderen Zeitraum oder entferne einen Filter.",
     visitorToSignup: "Besucher zu Registrierung",
     visitorToSignupHint: "Registrierungen geteilt durch menschliche Besuche",
     visitorToSignupNoVisits: "Keine Besuche in diesem Zeitraum erfasst",
@@ -115,7 +114,7 @@ export const translations: typeof enTranslations = {
       "{{percent}} unbekannte Quelle ({{unknown}} von {{total}} Registrierungen)",
     coverageFullChip: "100% zugeordnet",
     coverageNoSignupsChip: "Noch keine Registrierungen in diesem Zeitraum",
-    completeDaysCaption: "{{days}} vollständige Tage (UTC), wochentagsgleich",
+    completeDaysCaption: "{{days}} vollständige Tage, wochentagsgleich",
     todayPaceLabel: "Heute bisher ({{day}} bis {{time}} UTC)",
     todayPaceHeadline: "{{signups}} Registrierungen, {{payers}} Erstzahler",
     todayPaceDetail:
@@ -152,7 +151,7 @@ export const translations: typeof enTranslations = {
     bridgeUnavailableZero:
       "In mindestens einem Zeitraum gab es 0 menschliche Besuche, daher lässt sich keine Zerlegung berechnen.",
     bridgeUnavailableNoPrior:
-      "Wählen Sie einen Zeitraum mit Vorvergleich, um die Zerlegung zu berechnen.",
+      "Wähle einen Zeitraum mit Vorvergleich, um die Zerlegung zu berechnen.",
     contributionTitle: "Beitrag nach Quelle",
     contributionSubtitle:
       "Änderung der Registrierungen pro Quelle, sortiert nach Einfluss",
@@ -188,5 +187,6 @@ export const translations: typeof enTranslations = {
     signalOpenSignups: "{{count}} Registrierungen ansehen",
     signalOpenPayers: "{{count}} Zahler ansehen",
     moreBreakdowns: "Weitere Aufschlüsselungen",
+    peakDayChip: "Spitze: {{date}} ({{count}})",
   },
 };

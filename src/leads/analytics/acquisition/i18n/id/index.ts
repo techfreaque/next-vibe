@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
       "{{percent}} sumber tidak diketahui ({{unknown}} dari {{total}} pendaftaran)",
     coverageFullChip: "100% beratribusi",
     coverageNoSignupsChip: "Belum ada pendaftaran di periode ini",
-    completeDaysCaption: "{{days}} hari penuh (UTC), sejajar hari kerja",
+    completeDaysCaption: "{{days}} hari penuh, sejajar hari kerja",
     todayPaceLabel: "Hari ini sejauh ini ({{day}} hingga {{time}} UTC)",
     todayPaceHeadline: "{{signups}} pendaftaran, {{payers}} pembayar pertama",
     todayPaceDetail:
@@ -191,5 +191,6 @@ export const translations: typeof enTranslations = {
     signalOpenSignups: "Lihat {{count}} pendaftaran",
     signalOpenPayers: "Lihat {{count}} pembayar",
     moreBreakdowns: "Rincian lainnya",
+    peakDayChip: "Puncak: {{date}} ({{count}})",
   },
 };

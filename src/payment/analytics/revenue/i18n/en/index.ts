@@ -93,7 +93,7 @@ export const translations = {
     answer: "Net collections for this period were {{amount}}.",
     loadingReport: "Loading operating revenue…",
     operatingTitle: "How much did we collect?",
-    currencyBasis: "Amounts are approximate USD. Dates use UTC.",
+    currencyBasis: "Amounts are approximate USD",
     today: "Today",
     todayInProgress: "Today is still in progress.",
     collectionsTrend: "Collections and refunds over time",
