@@ -21,6 +21,15 @@ export const translations: typeof enTranslations = {
       message: "Message d'état",
     },
     errors: {
+      missingRate:
+        "Aucun taux de change {{from}} vers {{to}} au {{date}}. Ajoutez-le dans les taux de change ou saisissez le taux sur le paiement.",
+      fxIncomplete:
+        "Pour un paiement en devise, indiquez la devise et le montant réglé. Le taux est facultatif.",
+      amountMismatch:
+        "Le montant ne correspond pas au paiement à ce taux. Il règle {{amount}} {{currency}}.",
+      bankCurrency:
+        "Ce compte bancaire est tenu en {{bankCurrency}}, pas en {{paymentCurrency}}. Choisissez le bon compte ou la bonne devise.",
+      amountRequired: "Saisissez le montant encaissé.",
       writeOffIncomplete: "Choisissez un compte d'écart et indiquez un motif.",
       writeOffWithAdvance:
         "Un règlement peut solder un écart ou garder un excédent, pas les deux.",
@@ -133,6 +142,12 @@ export const translations: typeof enTranslations = {
     automatic: "Utiliser le compte par défaut",
   },
   widget: {
+    fxSection: "Autre devise",
+    fxHint:
+      "Seulement si l'argent est arrivé dans une autre devise que la facture.",
+    convertedAmount: "Règle {{amount}} de la facture",
+    rateHint: "1 {{from}} = {{rate}} {{to}}",
+    rateMissing: "Aucun taux enregistré pour ce jour. Saisissez le taux.",
     difference: "Écart",
     backToInvoices: "Retour aux factures",
     retryInvoice: "Réessayer",
@@ -162,5 +177,22 @@ export const translations: typeof enTranslations = {
     label: "Garder l'excédent en avance client",
     description:
       "Comptabilise le montant au delà du solde comme avance, à imputer sur la prochaine facture de ce client.",
+  },
+  paymentCurrency: {
+    label: "Devise du paiement",
+    description:
+      "Devise dans laquelle l'argent est arrivé, si elle diffère de la facture. Laissez vide pour la devise de la facture.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Montant en devise du paiement",
+    description: "Montant crédité sur votre compte dans la devise du paiement.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Taux de change",
+    description:
+      "Valeur d'une unité de la devise du paiement en devise de la facture. Laissez vide pour le taux enregistré à la date du paiement.",
+    placeholder: "1,10",
   },
 };

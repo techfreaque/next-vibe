@@ -20,6 +20,15 @@ export const translations: typeof enTranslations = {
       message: "Stavová správa",
     },
     errors: {
+      missingRate:
+        "Chýba kurz {{from}}/{{to}} k {{date}}. Doplňte ho v kurzoch mien alebo zadajte kurz pri platbe.",
+      fxIncomplete:
+        "Pri platbe v cudzej mene zadajte menu a uhradenú sumu. Kurz je nepovinný.",
+      amountMismatch:
+        "Suma nesedí s platbou pri tomto kurze. Platba uhrádza {{amount}} {{currency}}.",
+      bankCurrency:
+        "Tento bankový účet je vedený v {{bankCurrency}}, nie v {{paymentCurrency}}. Vyberte správny účet alebo menu.",
+      amountRequired: "Zadajte prijatú sumu.",
       writeOffIncomplete: "Vyberte účet na odpis a zadajte dôvod.",
       writeOffWithAdvance:
         "Platba môže odpísať rozdiel alebo ponechať preplatok, nie oboje.",
@@ -130,6 +139,11 @@ export const translations: typeof enTranslations = {
     automatic: "Použiť predvolený účet",
   },
   widget: {
+    fxSection: "Iná mena",
+    fxHint: "Len ak peniaze prišli v inej mene ako faktúra.",
+    convertedAmount: "Uhrádza {{amount}} faktúry",
+    rateHint: "1 {{from}} = {{rate}} {{to}}",
+    rateMissing: "Na tento deň nie je uložený kurz. Zadajte kurz.",
     difference: "Rozdiel",
     backToInvoices: "Späť na faktúry",
     retryInvoice: "Skúsiť znova",
@@ -159,5 +173,22 @@ export const translations: typeof enTranslations = {
     label: "Preplatok ponechať ako preddavok odberateľa",
     description:
       "Suma nad otvoreným zostatkom sa zaúčtuje ako prijatý preddavok, ktorý započítate s ďalšou faktúrou tohto odberateľa.",
+  },
+  paymentCurrency: {
+    label: "Mena platby",
+    description:
+      "Mena, v ktorej prišli peniaze, ak sa líši od meny faktúry. Nechajte prázdne pre menu faktúry.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Suma v mene platby",
+    description: "Suma pripísaná na váš účet v mene platby.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Výmenný kurz",
+    description:
+      "Hodnota 1 jednotky meny platby v mene faktúry. Nechajte prázdne pre uložený kurz ku dňu platby.",
+    placeholder: "1,10",
   },
 };

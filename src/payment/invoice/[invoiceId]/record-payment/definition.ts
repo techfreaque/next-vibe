@@ -2,7 +2,10 @@
  * Record Manual Payment Endpoint
  * Records a manual payment against an invoice, marking it as PAID if fully
  * settled. A payment may write off a small residual (bank charge, early
- * payment discount) or keep an over-payment as a customer advance.
+ * payment discount) or keep an over-payment as a customer advance. The
+ * payment may arrive in another currency (paymentCurrency + paymentAmount):
+ * it settles the invoice at the payment-date rate or the rate entered, and
+ * the difference to the booked receivable posts as realized FX gain or loss.
  */
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
@@ -75,7 +78,42 @@ const { POST } = createEndpoint({
         description: "amount.description" as const,
         placeholder: "amount.placeholder" as const,
         columns: 6,
-        schema: z.coerce.number().positive(),
+        schema: z.coerce.number().positive().optional(),
+      }),
+
+      paymentCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "paymentCurrency.label" as const,
+        description: "paymentCurrency.description" as const,
+        placeholder: "paymentCurrency.placeholder" as const,
+        columns: 4,
+        schema: z
+          .string()
+          .trim()
+          .toUpperCase()
+          .regex(/^[A-Z]{3}$/)
+          .optional(),
+      }),
+
+      paymentAmount: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "paymentAmount.label" as const,
+        description: "paymentAmount.description" as const,
+        placeholder: "paymentAmount.placeholder" as const,
+        columns: 4,
+        schema: z.coerce.number().positive().optional(),
+      }),
+
+      exchangeRate: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "exchangeRate.label" as const,
+        description: "exchangeRate.description" as const,
+        placeholder: "exchangeRate.placeholder" as const,
+        columns: 4,
+        schema: z.coerce.number().positive().optional(),
       }),
 
       method: requestField(scopedTranslation, {
@@ -222,6 +260,9 @@ const { POST } = createEndpoint({
       advance: {
         invoiceId: "456e7890-e89b-12d3-a456-426614174000",
       },
+      foreignCurrency: {
+        invoiceId: "456e7890-e89b-12d3-a456-426614174000",
+      },
     },
     requests: {
       default: {
@@ -240,6 +281,12 @@ const { POST } = createEndpoint({
         method: ManualPaymentMethod.BANK_TRANSFER,
         overpaymentAsAdvance: true,
       },
+      foreignCurrency: {
+        method: ManualPaymentMethod.BANK_TRANSFER,
+        paymentCurrency: "EUR",
+        paymentAmount: 900,
+        exchangeRate: 1.1,
+      },
     },
     responses: {
       default: {
@@ -251,6 +298,10 @@ const { POST } = createEndpoint({
         message: null,
       },
       advance: {
+        success: true,
+        message: null,
+      },
+      foreignCurrency: {
         success: true,
         message: null,
       },

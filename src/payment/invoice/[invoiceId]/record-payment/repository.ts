@@ -1,7 +1,10 @@
 /**
  * Records a manual payment against an open receivable. Partial payments keep
  * the invoice open; a small residual can be written off and an over-payment
- * can be kept as a customer advance for later invoices.
+ * can be kept as a customer advance for later invoices. A payment in another
+ * currency settles the invoice at the payment-date (or entered) rate; the
+ * receivable clears at its booked value and the difference posts as realized
+ * FX gain or loss.
  */
 
 import "server-only";
@@ -32,11 +35,20 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
-import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
+import {
+  type MissingExchangeRate,
+  requireExchangeRate,
+} from "@/chart-of-accounts/exchange-rates/ecb";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import {
+  fxPaymentNote,
+  type FxPaymentPlan,
+  isCentAmount,
+  planFxPayment,
+} from "@/payment/fx-payment-plan";
 import { invoiceCustomerKey } from "@/payment/invoice/[invoiceId]/apply-advance/advances";
 import {
   buildSettlementLines,
@@ -63,19 +75,45 @@ export class InvoiceRecordPaymentRepository {
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<InvoiceRecordPaymentResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
+    const missingRate = (
+      missing: MissingExchangeRate,
+    ): ReturnType<typeof fail> =>
+      fail({
+        message: t("post.errors.missingRate", {
+          from: missing.fromCurrency,
+          to: missing.toCurrency,
+          date: missing.date,
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
 
     try {
-      const paidCents = Math.round(data.amount * 100);
       if (
-        !Number.isSafeInteger(paidCents) ||
-        paidCents <= 0 ||
-        paidCents / 100 !== data.amount
+        (data.amount !== undefined && !isCentAmount(data.amount)) ||
+        (data.paymentAmount !== undefined && !isCentAmount(data.paymentAmount))
       ) {
         return fail({
           message: t("post.errors.paymentPrecision"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
+      if (data.amount === undefined && data.paymentAmount === undefined) {
+        return fail({
+          message: t("post.errors.amountRequired"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (
+        !data.paymentCurrency &&
+        (data.paymentAmount !== undefined || data.exchangeRate !== undefined)
+      ) {
+        return fail({
+          message: t("post.errors.fxIncomplete"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      const amountCents =
+        data.amount === undefined ? undefined : Math.round(data.amount * 100);
 
       const wantsWriteOff =
         data.writeOffAccountId !== undefined ||
@@ -161,7 +199,7 @@ export class InvoiceRecordPaymentRepository {
                   JSON.stringify([
                     hasSettlementOptions ? "v2" : "v1",
                     invoice.id,
-                    paidCents,
+                    amountCents ?? null,
                     data.method,
                     requestedPaidAt?.toISOString() ?? null,
                     data.accountNodeId?.toLowerCase() ?? null,
@@ -171,6 +209,15 @@ export class InvoiceRecordPaymentRepository {
                           data.writeOffAccountId?.toLowerCase() ?? null,
                           data.writeOffReason ?? null,
                           data.overpaymentAsAdvance === true,
+                        ]
+                      : []),
+                    // Only payments in another currency carry these.
+                    ...(data.paymentCurrency
+                      ? [
+                          "fx",
+                          data.paymentCurrency,
+                          data.paymentAmount ?? null,
+                          data.exchangeRate ?? null,
                         ]
                       : []),
                   ]),
@@ -226,6 +273,73 @@ export class InvoiceRecordPaymentRepository {
         }
 
         const paidAt = requestedPaidAt ?? new Date();
+        const invoiceCurrency = invoice.currency.toUpperCase();
+        const functionalCurrency = (
+          companyRow?.currency ?? "EUR"
+        ).toUpperCase();
+
+        let fxPlan: FxPaymentPlan | undefined;
+        if (invoice.companyId) {
+          const planned = await planFxPayment(tx, {
+            companyId: invoice.companyId,
+            documentCurrency: invoiceCurrency,
+            functionalCurrency,
+            paymentCurrency: data.paymentCurrency,
+            paymentAmount: data.paymentAmount,
+            exchangeRate: data.exchangeRate,
+            paidAt,
+            bankAccountId: data.accountNodeId,
+          });
+          if (planned.kind === "missingRate") {
+            return missingRate(planned.missing);
+          }
+          if (planned.kind === "bankCurrency") {
+            return fail({
+              message: t("post.errors.bankCurrency", {
+                bankCurrency: planned.bankCurrency,
+                paymentCurrency: planned.paymentCurrency,
+              }),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+          if (planned.kind === "paymentAmount") {
+            return fail({
+              message: t("post.errors.fxIncomplete"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+          fxPlan = planned.kind === "plan" ? planned.plan : undefined;
+        } else if (
+          data.paymentCurrency &&
+          data.paymentCurrency.toUpperCase() !== invoiceCurrency
+        ) {
+          return fail({
+            message: t("post.errors.ledgerRequired"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+
+        const paymentAmountCents =
+          data.paymentAmount === undefined
+            ? undefined
+            : Math.round(data.paymentAmount * 100);
+        // Same currency: amount and paymentAmount are the same number.
+        const expectedCents = fxPlan?.documentCents ?? paymentAmountCents;
+        const paidCents = expectedCents ?? amountCents ?? 0;
+        if (
+          amountCents !== undefined &&
+          expectedCents !== undefined &&
+          amountCents !== expectedCents
+        ) {
+          return fail({
+            message: t("post.errors.amountMismatch", {
+              amount: (expectedCents / 100).toFixed(2),
+              currency: invoiceCurrency,
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+
         let openCents = Math.round(Number(invoice.amount) * 100);
         if (invoice.companyId) {
           const { payments, credits, paymentJoin, creditJoin, openAmount } =
@@ -340,10 +454,6 @@ export class InvoiceRecordPaymentRepository {
             }
           }
 
-          const functionalCurrency = (
-            companyRow?.currency ?? "EUR"
-          ).toUpperCase();
-          const invoiceCurrency = invoice.currency.toUpperCase();
           const bankOrCashSubtype =
             data.method === ManualPaymentMethod.CASH
               ? AccountSubtype.CASH
@@ -419,18 +529,32 @@ export class InvoiceRecordPaymentRepository {
               (receivable.functionalAmount && receivable.amount > 0
                 ? receivable.functionalAmount / receivable.amount
                 : undefined);
-            settlementRate = (
-              await lookupExchangeRate(
+            if (fxPlan) {
+              settlementRate = fxPlan.settlementRate;
+            } else {
+              const current = await requireExchangeRate(
                 tx,
                 invoiceCurrency,
                 functionalCurrency,
                 paidAt,
-              )
-            )?.rate;
-            if (historicalRate === undefined || settlementRate === undefined) {
-              historicalRate = undefined;
+              );
+              if (!current.rate) {
+                return missingRate(current.missing);
+              }
+              settlementRate = current.rate.rate;
+            }
+            if (historicalRate === undefined) {
+              if (fxPlan) {
+                return fail({
+                  message: t("post.errors.issuancePosting"),
+                  errorType: ErrorResponseTypes.CONFLICT,
+                });
+              }
               settlementRate = undefined;
             }
+          } else if (fxPlan) {
+            historicalRate = 1;
+            settlementRate = fxPlan.settlementRate;
           }
 
           const paymentLines = buildSettlementLines({
@@ -446,6 +570,14 @@ export class InvoiceRecordPaymentRepository {
             advance,
             historicalRate,
             settlementRate,
+            cashPayment: fxPlan
+              ? {
+                  currency: fxPlan.paymentCurrency,
+                  units: fxPlan.paymentUnits,
+                  functionalRate: fxPlan.functionalRate,
+                  description: fxPaymentNote(fxPlan, invoiceCurrency),
+                }
+              : undefined,
           });
           if (!paymentLines) {
             return fail({
@@ -501,7 +633,10 @@ export class InvoiceRecordPaymentRepository {
 
         logger.debug("Manual payment recorded", {
           invoiceId: invoice.id,
-          amount: data.amount,
+          amount: paidCents / 100,
+          paymentCurrency: fxPlan?.paymentCurrency,
+          paymentAmount: data.paymentAmount,
+          exchangeRate: fxPlan?.rate,
           method: data.method,
           settled,
           writeOff: data.writeOffAccountId !== undefined,

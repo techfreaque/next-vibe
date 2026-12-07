@@ -233,6 +233,48 @@ export async function lookupExchangeRate(
   return null;
 }
 
+/** The pair and day a posting needed but found no rate for. */
+export interface MissingExchangeRate {
+  fromCurrency: string;
+  toCurrency: string;
+  /** ISO day (YYYY-MM-DD) the rate was looked up for. */
+  date: string;
+}
+
+export type RequiredExchangeRate =
+  | { rate: ResolvedExchangeRate; missing: null }
+  | { rate: null; missing: MissingExchangeRate };
+
+/**
+ * Like lookupExchangeRate, but a missing rate comes back as data naming the
+ * pair and day so the caller can refuse the write with a clear message.
+ * Postings must never fall back to 1 or skip the translation.
+ */
+export async function requireExchangeRate(
+  reader: RateDbClient,
+  fromCurrency: string,
+  toCurrency: string,
+  asOfDate: Date | string,
+): Promise<RequiredExchangeRate> {
+  const rate = await lookupExchangeRate(
+    reader,
+    fromCurrency,
+    toCurrency,
+    asOfDate,
+  );
+  if (rate && Number.isFinite(rate.rate) && rate.rate > 0) {
+    return { rate, missing: null };
+  }
+  return {
+    rate: null,
+    missing: {
+      fromCurrency: fromCurrency.trim().toUpperCase(),
+      toCurrency: toCurrency.trim().toUpperCase(),
+      date: toIsoDate(asOfDate),
+    },
+  };
+}
+
 export async function upsertExchangeRates(
   parsed: ParsedEcbRates,
   source: ExchangeRateSource = "ECB",

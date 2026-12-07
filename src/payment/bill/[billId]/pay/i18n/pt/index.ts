@@ -12,6 +12,14 @@ export const translations: typeof enTranslations = {
       description: "Conta que você quer marcar como paga",
     },
     errors: {
+      missingRate:
+        "Sem taxa de câmbio de {{from}} para {{to}} em {{date}}. Adicione-a nas taxas de câmbio ou informe a taxa no pagamento.",
+      fxIncomplete:
+        "Para um pagamento em outra moeda, informe a moeda e o valor pago. A taxa é opcional.",
+      amountMismatch:
+        "O valor não corresponde ao pagamento com esta taxa. Ele liquida {{amount}} {{currency}}.",
+      bankCurrency:
+        "Esta conta bancária é em {{bankCurrency}}, não em {{paymentCurrency}}. Escolha a conta ou a moeda certa.",
       amountPrecision:
         "Informe um valor positivo com no máximo quatro casas decimais.",
       alreadySettled: "Esta fatura não tem mais valor em aberto.",
@@ -81,6 +89,11 @@ export const translations: typeof enTranslations = {
       paidAt: "Pago em",
     },
     widget: {
+      fxSection: "Outra moeda",
+      fxHint: "Só se você pagou em uma moeda diferente da fatura.",
+      convertedAmount: "Liquida {{amount}} da fatura",
+      rateHint: "1 {{from}} = {{rate}} {{to}}",
+      rateMissing: "Nenhuma taxa salva para este dia. Informe a taxa.",
       partialRecorded: "Pagamento parcial registrado. Ainda faltam {{amount}}.",
       openAmount: "{{amount}} em aberto",
       difference: "Diferença",
@@ -130,5 +143,22 @@ export const translations: typeof enTranslations = {
     label: "Manter o excesso como adiantamento ao fornecedor",
     description:
       "Lança o valor acima do saldo como adiantamento para abater na próxima fatura deste fornecedor.",
+  },
+  paymentCurrency: {
+    label: "Moeda do pagamento",
+    description:
+      "Moeda em que você pagou, se for diferente da fatura. Deixe vazio para a moeda da fatura.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Valor na moeda do pagamento",
+    description: "Valor debitado da sua conta na moeda do pagamento.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Taxa de câmbio",
+    description:
+      "Valor de 1 unidade da moeda do pagamento na moeda da fatura. Deixe vazio para usar a taxa salva da data do pagamento.",
+    placeholder: "1,10",
   },
 };

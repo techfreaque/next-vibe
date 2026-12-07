@@ -12,6 +12,14 @@ export const translations: typeof enTranslations = {
       description: "Tagihan yang akan ditandai lunas",
     },
     errors: {
+      missingRate:
+        "Tidak ada kurs {{from}} ke {{to}} untuk {{date}}. Tambahkan di kurs mata uang atau isi kurs pada pembayaran.",
+      fxIncomplete:
+        "Untuk pembayaran dalam mata uang lain, isi mata uang dan jumlah yang dibayar. Kurs boleh dikosongkan.",
+      amountMismatch:
+        "Jumlah tidak cocok dengan pembayaran pada kurs ini. Pembayaran ini melunasi {{amount}} {{currency}}.",
+      bankCurrency:
+        "Rekening bank ini dalam {{bankCurrency}}, bukan {{paymentCurrency}}. Pilih rekening atau mata uang yang sesuai.",
       amountPrecision:
         "Masukkan jumlah positif dengan paling banyak empat angka desimal.",
       alreadySettled: "Tagihan ini sudah tidak punya jumlah terbuka.",
@@ -83,6 +91,12 @@ export const translations: typeof enTranslations = {
       paidAt: "Dibayar pada",
     },
     widget: {
+      fxSection: "Mata uang lain",
+      fxHint:
+        "Isi hanya jika Anda membayar dalam mata uang selain mata uang tagihan.",
+      convertedAmount: "Melunasi {{amount}} dari tagihan",
+      rateHint: "1 {{from}} = {{rate}} {{to}}",
+      rateMissing: "Belum ada kurs tersimpan untuk tanggal ini. Isi kursnya.",
       partialRecorded:
         "Pembayaran sebagian tercatat. Masih terbuka {{amount}}.",
       openAmount: "{{amount}} terbuka",
@@ -133,5 +147,23 @@ export const translations: typeof enTranslations = {
     label: "Simpan kelebihan sebagai uang muka pemasok",
     description:
       "Mencatat jumlah di atas saldo terbuka sebagai uang muka untuk tagihan berikutnya dari pemasok ini.",
+  },
+  paymentCurrency: {
+    label: "Mata uang pembayaran",
+    description:
+      "Mata uang yang Anda pakai untuk membayar, jika berbeda dari tagihan. Kosongkan untuk mata uang tagihan.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Jumlah dalam mata uang pembayaran",
+    description:
+      "Jumlah yang keluar dari rekening Anda dalam mata uang pembayaran.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Kurs",
+    description:
+      "Nilai 1 unit mata uang pembayaran dalam mata uang tagihan. Kosongkan untuk memakai kurs tersimpan pada tanggal pembayaran.",
+    placeholder: "1,10",
   },
 };

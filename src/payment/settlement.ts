@@ -142,6 +142,20 @@ export interface SettlementInput {
   historicalRate?: number;
   /** Rate on the payment date. */
   settlementRate?: number;
+  /**
+   * Money moved in a currency other than the document's. `cashUnits` stays
+   * the document-currency equivalent (it drives the identity); the bank/cash
+   * line is written in this currency and amount, translated at
+   * `functionalRate` (1 payment currency = functionalRate functional).
+   * Needs historicalRate and settlementRate (1 for a functional-currency
+   * document) so every line carries its functional amount.
+   */
+  cashPayment?: {
+    currency: string;
+    units: number;
+    functionalRate: number;
+    description?: string;
+  };
 }
 
 /**
@@ -170,8 +184,21 @@ export function buildSettlementLines(
   const isAr = input.side === "AR";
   const debitOnAr = isAr ? LineType.DEBIT : LineType.CREDIT;
   const creditOnAr = isAr ? LineType.CREDIT : LineType.DEBIT;
+  const cashPayment = input.cashPayment;
+  if (
+    cashPayment &&
+    (cashPayment.units < 0 ||
+      !(cashPayment.functionalRate > 0) ||
+      cashPayment.units > 0 !== input.cashUnits > 0 ||
+      input.historicalRate === undefined ||
+      input.settlementRate === undefined)
+  ) {
+    return null;
+  }
   const foreign =
-    input.currency.toUpperCase() !== input.functionalCurrency.toUpperCase() &&
+    (cashPayment !== undefined ||
+      input.currency.toUpperCase() !==
+        input.functionalCurrency.toUpperCase()) &&
     input.historicalRate !== undefined &&
     input.settlementRate !== undefined;
 
@@ -208,9 +235,18 @@ export function buildSettlementLines(
           fallbackSubtype: input.bankOrCashFallbackSubtype,
           accountNodeId: input.bankOrCashAccountId,
           type: debitOnAr,
-          amount: unitsToAmount(input.cashUnits),
-          currency: input.currency,
-          ...withRate(input.cashUnits, input.settlementRate),
+          ...(cashPayment
+            ? {
+                amount: unitsToAmount(cashPayment.units),
+                currency: cashPayment.currency.toUpperCase(),
+                description: cashPayment.description,
+                ...withRate(cashPayment.units, cashPayment.functionalRate),
+              }
+            : {
+                amount: unitsToAmount(input.cashUnits),
+                currency: input.currency,
+                ...withRate(input.cashUnits, input.settlementRate),
+              }),
         }
       : undefined;
   // Keep the established order: AR = bank first, AP = payable first.
@@ -260,7 +296,12 @@ export function buildSettlementLines(
       .filter((line) => line.type === LineType.CREDIT)
       .reduce((sum, line) => sum + toFunctionalUnits(line), 0);
     const imbalance = debit - credit;
-    const pair = `${input.currency.toUpperCase()}/${input.functionalCurrency.toUpperCase()}`;
+    const fxCurrency =
+      cashPayment &&
+      input.currency.toUpperCase() === input.functionalCurrency.toUpperCase()
+        ? cashPayment.currency.toUpperCase()
+        : input.currency.toUpperCase();
+    const pair = `${fxCurrency}/${input.functionalCurrency.toUpperCase()}`;
     if (imbalance !== 0) {
       const amount = unitsToAmount(Math.abs(imbalance));
       lines.push({

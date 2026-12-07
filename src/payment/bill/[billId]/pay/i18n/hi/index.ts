@@ -9,6 +9,14 @@ export const translations: typeof enTranslations = {
       "मंज़ूर किया गया बिल पूरा या आंशिक रूप से चुकाएं। छोटा अंतर बट्टे में डालें या अतिरिक्त राशि अग्रिम के रूप में रखें।",
     billId: { label: "बिल", description: "जिस बिल को चुकाया चिह्नित करना है" },
     errors: {
+      missingRate:
+        "{{date}} के लिए {{from}} से {{to}} की विनिमय दर नहीं मिली। इसे विनिमय दरों में जोड़ें या भुगतान में दर दर्ज करें।",
+      fxIncomplete:
+        "दूसरी मुद्रा में भुगतान के लिए मुद्रा और भुगतान की गई राशि दर्ज करें। दर वैकल्पिक है।",
+      amountMismatch:
+        "यह राशि इस दर पर भुगतान से मेल नहीं खाती। इससे {{amount}} {{currency}} का निपटान होता है।",
+      bankCurrency:
+        "यह बैंक खाता {{bankCurrency}} में है, {{paymentCurrency}} में नहीं। सही खाता या मुद्रा चुनें।",
       amountPrecision: "अधिकतम चार दशमलव अंकों वाली धनात्मक राशि दर्ज करें।",
       alreadySettled: "इस बिल पर कोई बकाया राशि नहीं बची।",
       overpayment: "भुगतान बिल की बकाया राशि से ज़्यादा है।",
@@ -67,6 +75,11 @@ export const translations: typeof enTranslations = {
       paidAt: "चुकाने का समय",
     },
     widget: {
+      fxSection: "दूसरी मुद्रा",
+      fxHint: "सिर्फ तब भरें जब आपने बिल से अलग मुद्रा में भुगतान किया हो।",
+      convertedAmount: "बिल के {{amount}} का निपटान",
+      rateHint: "1 {{from}} = {{rate}} {{to}}",
+      rateMissing: "इस दिन की कोई सहेजी गई दर नहीं है। दर दर्ज करें।",
       partialRecorded: "आंशिक भुगतान दर्ज हुआ। {{amount}} अभी बकाया है।",
       openAmount: "{{amount}} बकाया",
       difference: "अंतर",
@@ -115,5 +128,22 @@ export const translations: typeof enTranslations = {
     label: "अतिरिक्त राशि को आपूर्तिकर्ता अग्रिम रखें",
     description:
       "बकाया से ऊपर की राशि अग्रिम के रूप में दर्ज होगी, जो इस आपूर्तिकर्ता के अगले बिल में समायोजित होगी।",
+  },
+  paymentCurrency: {
+    label: "भुगतान मुद्रा",
+    description:
+      "जिस मुद्रा में आपने भुगतान किया, अगर वह बिल की मुद्रा से अलग है। बिल मुद्रा के लिए खाली छोड़ें।",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "भुगतान मुद्रा में राशि",
+    description: "भुगतान मुद्रा में आपके खाते से कटी राशि।",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "विनिमय दर",
+    description:
+      "भुगतान मुद्रा की 1 इकाई बिल मुद्रा में कितनी है। भुगतान तिथि की सहेजी गई दर के लिए खाली छोड़ें।",
+    placeholder: "1.10",
   },
 };

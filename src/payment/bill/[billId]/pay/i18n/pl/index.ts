@@ -18,6 +18,14 @@ export const translations: typeof enTranslations = {
       "Zapłać zatwierdzoną fakturę zakupu w całości lub w części. Odpisz drobną różnicę albo zostaw nadpłatę jako zaliczkę.",
     billId: { label: "Faktura", description: "Faktura do opłacenia" },
     errors: {
+      missingRate:
+        "Brak kursu {{from}}/{{to}} na dzień {{date}}. Dodaj go w kursach walut albo wpisz kurs przy płatności.",
+      fxIncomplete:
+        "Przy płatności w innej walucie podaj walutę i kwotę przelewu. Kurs jest opcjonalny.",
+      amountMismatch:
+        "Kwota nie zgadza się z płatnością po tym kursie. Rozlicza ona {{amount}} {{currency}}.",
+      bankCurrency:
+        "To konto bankowe jest prowadzone w {{bankCurrency}}, nie w {{paymentCurrency}}. Wybierz właściwe konto lub walutę.",
       amountPrecision:
         "Podaj dodatnią kwotę z najwyżej czterema miejscami po przecinku.",
       alreadySettled: "Ta faktura nie ma już otwartej kwoty.",
@@ -84,6 +92,11 @@ export const translations: typeof enTranslations = {
       paidAt: "Opłacono",
     },
     widget: {
+      fxSection: "Inna waluta",
+      fxHint: "Wypełnij tylko, gdy płaciłeś w innej walucie niż faktura.",
+      convertedAmount: "Rozlicza {{amount}} z faktury",
+      rateHint: "1 {{from}} = {{rate}} {{to}}",
+      rateMissing: "Brak zapisanego kursu na ten dzień. Wpisz kurs.",
       partialRecorded: "Zapisano płatność częściową. Pozostaje {{amount}}.",
       openAmount: "{{amount}} do zapłaty",
       difference: "Różnica",
@@ -124,5 +137,22 @@ export const translations: typeof enTranslations = {
     label: "Zostaw nadpłatę jako zaliczkę dla dostawcy",
     description:
       "Kwota ponad saldo trafia na zaliczki przekazane i rozliczysz ją z kolejną fakturą tego dostawcy.",
+  },
+  paymentCurrency: {
+    label: "Waluta płatności",
+    description:
+      "Waluta, w której zapłaciłeś, jeśli różni się od waluty faktury. Zostaw puste dla waluty faktury.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Kwota w walucie płatności",
+    description: "Kwota pobrana z Twojego konta w walucie płatności.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Kurs wymiany",
+    description:
+      "Ile waluty faktury daje 1 jednostka waluty płatności. Zostaw puste, aby użyć zapisanego kursu z dnia płatności.",
+    placeholder: "1,10",
   },
 };

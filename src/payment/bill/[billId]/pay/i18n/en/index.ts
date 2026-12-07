@@ -7,6 +7,14 @@ export const translations = {
       "Pay an approved bill in full or in part. Write off a small difference or keep an excess as supplier advance.",
     billId: { label: "Bill", description: "The bill to mark as paid" },
     errors: {
+      missingRate:
+        "No exchange rate {{from}} to {{to}} for {{date}}. Add it under exchange rates or enter the rate on the payment.",
+      fxIncomplete:
+        "For a payment in another currency, enter the currency and the amount that moved. The rate is optional.",
+      amountMismatch:
+        "The amount does not match the payment at this rate. It settles {{amount}} {{currency}}.",
+      bankCurrency:
+        "This bank account holds {{bankCurrency}}, not {{paymentCurrency}}. Pick the matching account or currency.",
       amountPrecision:
         "Enter a positive amount with at most four decimal places.",
       alreadySettled: "This bill has no open amount left.",
@@ -72,6 +80,11 @@ export const translations = {
       paidAt: "Paid at",
     },
     widget: {
+      fxSection: "Other currency",
+      fxHint: "Only when you paid in another currency than the bill.",
+      convertedAmount: "Settles {{amount}} of the bill",
+      rateHint: "1 {{from}} = {{rate}} {{to}}",
+      rateMissing: "No stored rate for this day. Enter the rate.",
       partialRecorded: "Part payment recorded. {{amount}} is still open.",
       openAmount: "{{amount}} open",
       difference: "Difference",
@@ -121,5 +134,22 @@ export const translations = {
     label: "Keep the excess as supplier advance",
     description:
       "Books the amount above the open balance as an advance to settle this supplier's next bill.",
+  },
+  paymentCurrency: {
+    label: "Payment currency",
+    description:
+      "Currency the money left your account in, if it differs from the bill. Leave empty for the bill currency.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Amount in payment currency",
+    description: "Amount debited from your account in the payment currency.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Exchange rate",
+    description:
+      "Value of 1 unit of the payment currency in the bill currency. Leave empty to use the stored rate of the payment date.",
+    placeholder: "1.10",
   },
 };

@@ -20,6 +20,15 @@ export const translations: typeof enTranslations = {
       message: "Pesan status",
     },
     errors: {
+      missingRate:
+        "Tidak ada kurs {{from}} ke {{to}} untuk {{date}}. Tambahkan di kurs mata uang atau isi kurs pada pembayaran.",
+      fxIncomplete:
+        "Untuk pembayaran dalam mata uang lain, isi mata uang dan jumlah yang dibayar. Kurs boleh dikosongkan.",
+      amountMismatch:
+        "Jumlah tidak cocok dengan pembayaran pada kurs ini. Pembayaran ini melunasi {{amount}} {{currency}}.",
+      bankCurrency:
+        "Rekening bank ini dalam {{bankCurrency}}, bukan {{paymentCurrency}}. Pilih rekening atau mata uang yang sesuai.",
+      amountRequired: "Isi jumlah yang diterima.",
       writeOffIncomplete: "Pilih akun penghapusan dan isi alasannya.",
       writeOffWithAdvance:
         "Satu pembayaran bisa menghapus selisih atau menyimpan kelebihan, tidak keduanya.",
@@ -132,6 +141,12 @@ export const translations: typeof enTranslations = {
     automatic: "Gunakan akun bawaan",
   },
   widget: {
+    fxSection: "Mata uang lain",
+    fxHint:
+      "Isi hanya jika dana masuk dalam mata uang selain mata uang faktur.",
+    convertedAmount: "Melunasi {{amount}} dari faktur",
+    rateHint: "1 {{from}} = {{rate}} {{to}}",
+    rateMissing: "Belum ada kurs tersimpan untuk tanggal ini. Isi kursnya.",
     difference: "Selisih",
     backToInvoices: "Kembali ke daftar faktur",
     retryInvoice: "Coba lagi",
@@ -161,5 +176,23 @@ export const translations: typeof enTranslations = {
     label: "Simpan kelebihan sebagai uang muka pelanggan",
     description:
       "Mencatat jumlah di atas saldo terbuka sebagai uang muka untuk faktur berikutnya dari pelanggan ini.",
+  },
+  paymentCurrency: {
+    label: "Mata uang pembayaran",
+    description:
+      "Mata uang dana yang masuk, jika berbeda dari faktur. Kosongkan untuk mata uang faktur.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Jumlah dalam mata uang pembayaran",
+    description:
+      "Jumlah yang masuk ke rekening Anda dalam mata uang pembayaran.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Kurs",
+    description:
+      "Nilai 1 unit mata uang pembayaran dalam mata uang faktur. Kosongkan untuk memakai kurs tersimpan pada tanggal pembayaran.",
+    placeholder: "1,10",
   },
 };

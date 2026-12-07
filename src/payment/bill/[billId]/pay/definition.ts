@@ -1,7 +1,10 @@
 /**
  * AP Bill Pay Endpoint Definition
  * POST: pay an approved bill in full or in part, optionally writing off a
- * small residual or parking an over-payment as a supplier advance
+ * small residual or parking an over-payment as a supplier advance. A
+ * payment in another currency (paymentCurrency + paymentAmount) settles the
+ * bill at the payment-date or entered rate; the difference to the booked
+ * payable posts as realized FX gain or loss.
  */
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
@@ -90,6 +93,41 @@ const { POST } = createEndpoint({
         description: "amount.description" as const,
         placeholder: "amount.placeholder" as const,
         columns: 6,
+        schema: z.coerce.number().positive().optional(),
+      }),
+
+      paymentCurrency: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "paymentCurrency.label" as const,
+        description: "paymentCurrency.description" as const,
+        placeholder: "paymentCurrency.placeholder" as const,
+        columns: 4,
+        schema: z
+          .string()
+          .trim()
+          .toUpperCase()
+          .regex(/^[A-Z]{3}$/)
+          .optional(),
+      }),
+
+      paymentAmount: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "paymentAmount.label" as const,
+        description: "paymentAmount.description" as const,
+        placeholder: "paymentAmount.placeholder" as const,
+        columns: 4,
+        schema: z.coerce.number().positive().optional(),
+      }),
+
+      exchangeRate: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "exchangeRate.label" as const,
+        description: "exchangeRate.description" as const,
+        placeholder: "exchangeRate.placeholder" as const,
+        columns: 4,
         schema: z.coerce.number().positive().optional(),
       }),
 
@@ -223,6 +261,7 @@ const { POST } = createEndpoint({
       default: { billId: "456e7890-e89b-12d3-a456-426614174000" },
       partial: { billId: "456e7890-e89b-12d3-a456-426614174000" },
       writeOff: { billId: "456e7890-e89b-12d3-a456-426614174000" },
+      foreignCurrency: { billId: "456e7890-e89b-12d3-a456-426614174000" },
     },
     requests: {
       default: {
@@ -236,6 +275,12 @@ const { POST } = createEndpoint({
         amount: 99.5,
         writeOffAccountId: "789e0123-e89b-12d3-a456-426614174000",
         writeOffReason: "Supplier accepted the short payment",
+      },
+      foreignCurrency: {
+        paymentCurrency: "EUR",
+        paymentAmount: 90.91,
+        exchangeRate: 1.1,
+        paidAt: "2024-01-31T10:00:00Z",
       },
     },
     responses: {
@@ -261,6 +306,14 @@ const { POST } = createEndpoint({
         amountPaid: 99.5,
         openAmount: 0,
         writtenOff: 0.5,
+        advance: 0,
+      },
+      foreignCurrency: {
+        status: BillStatus.PAID,
+        paidAtResponse: new Date("2024-01-31T10:00:00Z"),
+        amountPaid: 100,
+        openAmount: 0,
+        writtenOff: 0,
         advance: 0,
       },
     },

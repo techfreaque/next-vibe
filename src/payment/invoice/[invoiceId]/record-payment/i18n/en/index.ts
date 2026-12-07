@@ -18,6 +18,15 @@ export const translations = {
       message: "Status message",
     },
     errors: {
+      missingRate:
+        "No exchange rate {{from}} to {{to}} for {{date}}. Add it under exchange rates or enter the rate on the payment.",
+      fxIncomplete:
+        "For a payment in another currency, enter the currency and the amount that moved. The rate is optional.",
+      amountMismatch:
+        "The amount does not match the payment at this rate. It settles {{amount}} {{currency}}.",
+      bankCurrency:
+        "This bank account holds {{bankCurrency}}, not {{paymentCurrency}}. Pick the matching account or currency.",
+      amountRequired: "Enter the amount received.",
       writeOffIncomplete: "Choose a write-off account and enter a reason.",
       writeOffWithAdvance:
         "A payment can write off a difference or keep an excess, not both.",
@@ -130,6 +139,11 @@ export const translations = {
     automatic: "Use the default account",
   },
   widget: {
+    fxSection: "Other currency",
+    fxHint: "Only when the money arrived in another currency than the invoice.",
+    convertedAmount: "Settles {{amount}} of the invoice",
+    rateHint: "1 {{from}} = {{rate}} {{to}}",
+    rateMissing: "No stored rate for this day. Enter the rate.",
     difference: "Difference",
     backToInvoices: "Back to invoices",
     retryInvoice: "Try again",
@@ -159,5 +173,22 @@ export const translations = {
     label: "Keep the excess as customer advance",
     description:
       "Books the amount above the open balance as an advance you can apply to this customer's next invoice.",
+  },
+  paymentCurrency: {
+    label: "Payment currency",
+    description:
+      "Currency the money arrived in, if it differs from the invoice. Leave empty for the invoice currency.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Amount in payment currency",
+    description: "Amount credited to your account in the payment currency.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Exchange rate",
+    description:
+      "Value of 1 unit of the payment currency in the invoice currency. Leave empty to use the stored rate of the payment date.",
+    placeholder: "1.10",
   },
 };

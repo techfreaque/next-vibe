@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
+import { Span } from "next-vibe/ui/components/span";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -54,6 +55,7 @@ import { z } from "zod";
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 import { InvoiceStatus } from "@/payment/enum";
+import { useFxPaymentPreview } from "@/payment/fx-payment-hook";
 
 import invoiceListDefinition from "../../list/definition";
 import invoiceDefinition from "../get/definition";
@@ -147,6 +149,42 @@ export function InvoiceRecordPaymentWidget({
           account.subtype === AccountSubtype.CASH),
     ) ?? [];
 
+  const fx = useFxPaymentPreview({
+    enabled: formVisible,
+    documentCurrency: currency,
+    paymentCurrency: form.watch("paymentCurrency"),
+    paymentAmount: form.watch("paymentAmount"),
+    exchangeRate: form.watch("exchangeRate"),
+    paidAt: form.watch("paidAt"),
+    logger,
+    user,
+  });
+  // Prefill the stored rate while the operator has not typed one.
+  useEffect(() => {
+    if (
+      fx.foreign &&
+      fx.storedRate !== null &&
+      !form.getFieldState("exchangeRate").isDirty
+    ) {
+      form.setValue("exchangeRate", fx.storedRate);
+    }
+  }, [form, fx.foreign, fx.storedRate]);
+  // In another currency the server derives the invoice amount from the
+  // payment, so the invoice-currency amount is left out.
+  const wasForeign = useRef(false);
+  useEffect(() => {
+    if (fx.foreign && !wasForeign.current) {
+      form.setValue("amount", undefined);
+    } else if (!fx.foreign && wasForeign.current) {
+      form.setValue("exchangeRate", undefined);
+      form.setValue("paymentAmount", undefined);
+      if (amountDue !== undefined) {
+        form.setValue("amount", amountDue);
+      }
+    }
+    wasForeign.current = fx.foreign;
+  }, [amountDue, form, fx.foreign]);
+
   const receiptKey = form.watch("receiptKey");
   const generatedReceiptKey = useRef<string | undefined>(undefined);
   const didInitializeDate = useRef(false);
@@ -173,12 +211,13 @@ export function InvoiceRecordPaymentWidget({
     }
     prefilledInvoice.current = invoiceId;
     if (
+      !fx.foreign &&
       !form.getFieldState("amount").isDirty &&
-      !(form.getValues("amount") > 0)
+      !((form.getValues("amount") ?? 0) > 0)
     ) {
       form.setValue("amount", amountDue);
     }
-  }, [amountDue, form, formVisible, invoiceId]);
+  }, [amountDue, form, formVisible, fx.foreign, invoiceId]);
 
   useEffect(() => {
     if (!receiptKey && formVisible) {
@@ -320,15 +359,17 @@ export function InvoiceRecordPaymentWidget({
       }
     >
       <AdminFormSection title={t("widget.details")} columns={2}>
-        <NumberFieldWidget
-          fieldName="amount"
-          presentation="money"
-          currency={currency}
-          field={{
-            ...withValue(field.children.amount, undefined, null),
-            className: "[&_input]:h-10",
-          }}
-        />
+        {!fx.foreign && (
+          <NumberFieldWidget
+            fieldName="amount"
+            presentation="money"
+            currency={currency}
+            field={{
+              ...withValue(field.children.amount, undefined, null),
+              className: "[&_input]:h-10",
+            }}
+          />
+        )}
         <SelectFieldWidget
           fieldName="method"
           field={withValue(field.children.method, undefined, null)}
@@ -380,6 +421,55 @@ export function InvoiceRecordPaymentWidget({
           />
         )}
       </AdminFormSection>
+      {companyId && (
+        <AdminFormSection title={t("widget.fxSection")} columns={2}>
+          <Span className="col-span-full text-sm text-muted-foreground">
+            {t("widget.fxHint")}
+          </Span>
+          <TextFieldWidget
+            fieldName="paymentCurrency"
+            field={withValue(field.children.paymentCurrency, undefined, null)}
+          />
+          {fx.foreign && (
+            <>
+              <NumberFieldWidget
+                fieldName="paymentAmount"
+                presentation="money"
+                currency={fx.paymentCurrency}
+                field={withValue(field.children.paymentAmount, undefined, null)}
+              />
+              <NumberFieldWidget
+                fieldName="exchangeRate"
+                presentation="quantity"
+                field={withValue(field.children.exchangeRate, undefined, null)}
+              />
+            </>
+          )}
+          {fx.foreign && currency && fx.paymentCurrency && (
+            <Div className="col-span-full flex flex-col gap-1 text-sm">
+              {fx.rate !== null && (
+                <Span className="text-muted-foreground">
+                  {t("widget.rateHint", {
+                    from: fx.paymentCurrency,
+                    rate: String(fx.rate),
+                    to: currency,
+                  })}
+                </Span>
+              )}
+              {fx.rateMissing && fx.rate === null && (
+                <Span className="text-warning">{t("widget.rateMissing")}</Span>
+              )}
+              {fx.convertedAmount !== null && (
+                <Span className="font-medium">
+                  {t("widget.convertedAmount", {
+                    amount: formatMoney(fx.convertedAmount, currency, locale),
+                  })}
+                </Span>
+              )}
+            </Div>
+          )}
+        </AdminFormSection>
+      )}
       {companyId && (
         <AdminFormSection title={t("widget.difference")} columns={2}>
           <EntityPickerFieldWidget

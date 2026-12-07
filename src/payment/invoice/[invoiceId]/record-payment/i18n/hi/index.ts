@@ -20,6 +20,15 @@ export const translations: typeof enTranslations = {
       message: "स्टेटस संदेश",
     },
     errors: {
+      missingRate:
+        "{{date}} के लिए {{from}} से {{to}} की विनिमय दर नहीं मिली। इसे विनिमय दरों में जोड़ें या भुगतान में दर दर्ज करें।",
+      fxIncomplete:
+        "दूसरी मुद्रा में भुगतान के लिए मुद्रा और भुगतान की गई राशि दर्ज करें। दर वैकल्पिक है।",
+      amountMismatch:
+        "यह राशि इस दर पर भुगतान से मेल नहीं खाती। इससे {{amount}} {{currency}} का निपटान होता है।",
+      bankCurrency:
+        "यह बैंक खाता {{bankCurrency}} में है, {{paymentCurrency}} में नहीं। सही खाता या मुद्रा चुनें।",
+      amountRequired: "प्राप्त राशि दर्ज करें।",
       writeOffIncomplete: "बट्टा खाता चुनें और कारण लिखें।",
       writeOffWithAdvance:
         "एक भुगतान या तो अंतर बट्टे में डाल सकता है या अतिरिक्त राशि रख सकता है, दोनों नहीं।",
@@ -125,6 +134,11 @@ export const translations: typeof enTranslations = {
     automatic: "डिफ़ॉल्ट अकाउंट इस्तेमाल करें",
   },
   widget: {
+    fxSection: "दूसरी मुद्रा",
+    fxHint: "सिर्फ तब भरें जब पैसा इनवॉइस से अलग मुद्रा में आया हो।",
+    convertedAmount: "इनवॉइस के {{amount}} का निपटान",
+    rateHint: "1 {{from}} = {{rate}} {{to}}",
+    rateMissing: "इस दिन की कोई सहेजी गई दर नहीं है। दर दर्ज करें।",
     difference: "अंतर",
     backToInvoices: "इनवॉइस पर वापस",
     retryInvoice: "फिर कोशिश करें",
@@ -153,5 +167,22 @@ export const translations: typeof enTranslations = {
     label: "अतिरिक्त राशि को ग्राहक अग्रिम रखें",
     description:
       "बकाया से ऊपर की राशि अग्रिम के रूप में दर्ज होगी, जिसे इस ग्राहक के अगले बिल में समायोजित कर सकते हैं।",
+  },
+  paymentCurrency: {
+    label: "भुगतान मुद्रा",
+    description:
+      "जिस मुद्रा में पैसा आया, अगर वह इनवॉइस की मुद्रा से अलग है। इनवॉइस मुद्रा के लिए खाली छोड़ें।",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "भुगतान मुद्रा में राशि",
+    description: "भुगतान मुद्रा में आपके खाते में जमा हुई राशि।",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "विनिमय दर",
+    description:
+      "भुगतान मुद्रा की 1 इकाई इनवॉइस मुद्रा में कितनी है। भुगतान तिथि की सहेजी गई दर के लिए खाली छोड़ें।",
+    placeholder: "1.10",
   },
 };

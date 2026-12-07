@@ -21,6 +21,14 @@ export const translations: typeof enTranslations = {
       description: "Die zu bezahlende Rechnung",
     },
     errors: {
+      missingRate:
+        "Kein Wechselkurs {{from}} zu {{to}} für den {{date}}. Hinterlegen Sie ihn bei den Wechselkursen oder tragen Sie den Kurs bei der Zahlung ein.",
+      fxIncomplete:
+        "Bei einer Zahlung in Fremdwährung Währung und gezahlten Betrag angeben. Der Kurs ist optional.",
+      amountMismatch:
+        "Der Betrag passt nicht zur Zahlung bei diesem Kurs. Ausgeglichen werden {{amount}} {{currency}}.",
+      bankCurrency:
+        "Dieses Bankkonto wird in {{bankCurrency}} geführt, nicht in {{paymentCurrency}}. Wählen Sie das passende Konto oder die passende Währung.",
       amountPrecision:
         "Geben Sie einen positiven Betrag mit höchstens vier Nachkommastellen ein.",
       alreadySettled: "Diese Rechnung hat keinen offenen Betrag mehr.",
@@ -91,6 +99,13 @@ export const translations: typeof enTranslations = {
       paidAt: "Bezahlt am",
     },
     widget: {
+      fxSection: "Fremdwährung",
+      fxHint:
+        "Nur ausfüllen, wenn Sie in einer anderen Währung als die Rechnung bezahlt haben.",
+      convertedAmount: "Gleicht {{amount}} der Rechnung aus",
+      rateHint: "1 {{from}} = {{rate}} {{to}}",
+      rateMissing:
+        "Für diesen Tag ist kein Kurs hinterlegt. Tragen Sie den Kurs ein.",
       partialRecorded: "Teilzahlung erfasst. {{amount}} sind noch offen.",
       openAmount: "{{amount}} offen",
       difference: "Differenz",
@@ -131,5 +146,23 @@ export const translations: typeof enTranslations = {
     label: "Überzahlung als Lieferantenanzahlung behalten",
     description:
       "Bucht den Betrag über dem offenen Saldo als geleistete Anzahlung, die mit der nächsten Rechnung dieses Lieferanten verrechnet wird.",
+  },
+  paymentCurrency: {
+    label: "Zahlungswährung",
+    description:
+      "Währung, in der Sie bezahlt haben, falls sie von der Rechnung abweicht. Leer lassen für die Rechnungswährung.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Betrag in Zahlungswährung",
+    description:
+      "Betrag, mit dem Ihr Konto in der Zahlungswährung belastet wurde.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Wechselkurs",
+    description:
+      "Wert einer Einheit der Zahlungswährung in Rechnungswährung. Leer lassen, um den hinterlegten Kurs vom Zahlungstag zu nutzen.",
+    placeholder: "1,10",
   },
 };

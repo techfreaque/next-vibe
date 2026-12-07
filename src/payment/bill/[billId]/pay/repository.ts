@@ -1,7 +1,10 @@
 /**
  * Pays an approved supplier bill (fully or in part) and posts the payment in
  * the same transaction. A payment may close a small residual with a
- * write-off or park an over-payment on the supplier advance account.
+ * write-off or park an over-payment on the supplier advance account. A
+ * payment from an account in another currency settles the bill at the
+ * payment-date (or entered) rate; the payable clears at its booked value and
+ * the difference posts as realized FX gain or loss.
  */
 
 import "server-only";
@@ -30,12 +33,21 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
-import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
+import {
+  type MissingExchangeRate,
+  requireExchangeRate,
+} from "@/chart-of-accounts/exchange-rates/ecb";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getBillPaymentsSubquery } from "@/finance/document-balance";
+import {
+  fxPaymentNote,
+  type FxPaymentPlan,
+  isCentAmount,
+  planFxPayment,
+} from "@/payment/fx-payment-plan";
 import {
   buildSettlementLines,
   decimalToUnits,
@@ -64,13 +76,37 @@ export class BillPayRepository {
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<BillPayResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
+    const missingRate = (
+      missing: MissingExchangeRate,
+    ): ReturnType<typeof fail> =>
+      fail({
+        message: t("post.errors.missingRate", {
+          from: missing.fromCurrency,
+          to: missing.toCurrency,
+          date: missing.date,
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
 
     try {
       const requestedUnits =
         data.amount === undefined ? undefined : toUnits(data.amount);
-      if (requestedUnits === null || requestedUnits === 0) {
+      if (
+        requestedUnits === null ||
+        requestedUnits === 0 ||
+        (data.paymentAmount !== undefined && !isCentAmount(data.paymentAmount))
+      ) {
         return fail({
           message: t("post.errors.amountPrecision"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (
+        !data.paymentCurrency &&
+        (data.paymentAmount !== undefined || data.exchangeRate !== undefined)
+      ) {
+        return fail({
+          message: t("post.errors.fxIncomplete"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
@@ -232,7 +268,58 @@ export class BillPayRepository {
           });
         }
 
-        const cashUnits = requestedUnits ?? openUnits;
+        const planned = await planFxPayment(tx, {
+          companyId: bill.companyId,
+          documentCurrency: billCurrency,
+          functionalCurrency,
+          paymentCurrency: data.paymentCurrency,
+          paymentAmount: data.paymentAmount,
+          exchangeRate: data.exchangeRate,
+          paidAt,
+          bankAccountId: data.accountNodeId,
+        });
+        if (planned.kind === "missingRate") {
+          return missingRate(planned.missing);
+        }
+        if (planned.kind === "bankCurrency") {
+          return fail({
+            message: t("post.errors.bankCurrency", {
+              bankCurrency: planned.bankCurrency,
+              paymentCurrency: planned.paymentCurrency,
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        if (planned.kind === "paymentAmount") {
+          return fail({
+            message: t("post.errors.fxIncomplete"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        const fxPlan: FxPaymentPlan | undefined =
+          planned.kind === "plan" ? planned.plan : undefined;
+        // Same currency: amount and paymentAmount are the same number.
+        const expectedUnits = fxPlan
+          ? fxPlan.documentCents * 100
+          : data.paymentAmount === undefined
+            ? undefined
+            : toUnits(data.paymentAmount);
+        if (
+          expectedUnits !== undefined &&
+          expectedUnits !== null &&
+          requestedUnits !== undefined &&
+          requestedUnits !== expectedUnits
+        ) {
+          return fail({
+            message: t("post.errors.amountMismatch", {
+              amount: unitsToAmount(expectedUnits).toFixed(2),
+              currency: billCurrency,
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+
+        const cashUnits = expectedUnits ?? requestedUnits ?? openUnits;
         let controlUnits = cashUnits;
         let writeOff:
           | { accountId: string; units: number; description: string }
@@ -308,18 +395,32 @@ export class BillPayRepository {
             (payableLine.functionalAmount && payableLine.amount > 0
               ? payableLine.functionalAmount / payableLine.amount
               : undefined);
-          settlementRate = (
-            await lookupExchangeRate(
+          if (fxPlan) {
+            settlementRate = fxPlan.settlementRate;
+          } else {
+            const current = await requireExchangeRate(
               tx,
               billCurrency,
               functionalCurrency,
               paidAt,
-            )
-          )?.rate;
-          if (historicalRate === undefined || settlementRate === undefined) {
-            historicalRate = undefined;
+            );
+            if (!current.rate) {
+              return missingRate(current.missing);
+            }
+            settlementRate = current.rate.rate;
+          }
+          if (historicalRate === undefined) {
+            if (fxPlan) {
+              return fail({
+                message: t("post.errors.approvalPosting"),
+                errorType: ErrorResponseTypes.CONFLICT,
+              });
+            }
             settlementRate = undefined;
           }
+        } else if (fxPlan) {
+          historicalRate = 1;
+          settlementRate = fxPlan.settlementRate;
         }
 
         const payLines = buildSettlementLines({
@@ -336,6 +437,14 @@ export class BillPayRepository {
           advance,
           historicalRate,
           settlementRate,
+          cashPayment: fxPlan
+            ? {
+                currency: fxPlan.paymentCurrency,
+                units: fxPlan.paymentUnits,
+                functionalRate: fxPlan.functionalRate,
+                description: fxPaymentNote(fxPlan, billCurrency),
+              }
+            : undefined,
         });
         const journalEntryId = payLines
           ? await postJournalEntry(

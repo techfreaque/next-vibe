@@ -21,6 +21,15 @@ export const translations: typeof enTranslations = {
       message: "Mensaje de Estado",
     },
     errors: {
+      missingRate:
+        "No hay tipo de cambio de {{from}} a {{to}} para el {{date}}. Añádelo en tipos de cambio o indica el tipo en el pago.",
+      fxIncomplete:
+        "Para un pago en otra divisa, indica la divisa y el importe pagado. El tipo de cambio es opcional.",
+      amountMismatch:
+        "El importe no coincide con el pago a este tipo. Liquida {{amount}} {{currency}}.",
+      bankCurrency:
+        "Esta cuenta bancaria opera en {{bankCurrency}}, no en {{paymentCurrency}}. Elige la cuenta o la divisa correcta.",
+      amountRequired: "Indica el importe cobrado.",
       writeOffIncomplete: "Elige una cuenta de ajuste e indica un motivo.",
       writeOffWithAdvance:
         "Un pago puede ajustar una diferencia o guardar un exceso, no ambas cosas.",
@@ -133,6 +142,12 @@ export const translations: typeof enTranslations = {
     automatic: "Usar la cuenta predeterminada",
   },
   widget: {
+    fxSection: "Otra divisa",
+    fxHint:
+      "Solo si el dinero llegó en una divisa distinta a la de la factura.",
+    convertedAmount: "Liquida {{amount}} de la factura",
+    rateHint: "1 {{from}} = {{rate}} {{to}}",
+    rateMissing: "No hay tipo guardado para este día. Indica el tipo.",
     difference: "Diferencia",
     backToInvoices: "Volver a facturas",
     retryInvoice: "Reintentar",
@@ -162,5 +177,22 @@ export const translations: typeof enTranslations = {
     label: "Guardar el exceso como anticipo del cliente",
     description:
       "Registra el importe por encima del saldo como anticipo para aplicarlo en la próxima factura de este cliente.",
+  },
+  paymentCurrency: {
+    label: "Divisa del pago",
+    description:
+      "Divisa en la que llegó el dinero, si no es la de la factura. Déjalo vacío para usar la divisa de la factura.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Importe en la divisa del pago",
+    description: "Importe abonado en tu cuenta en la divisa del pago.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Tipo de cambio",
+    description:
+      "Valor de 1 unidad de la divisa del pago en la divisa de la factura. Déjalo vacío para usar el tipo guardado de la fecha de pago.",
+    placeholder: "1,10",
   },
 };

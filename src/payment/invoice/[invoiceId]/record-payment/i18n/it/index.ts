@@ -21,6 +21,15 @@ export const translations: typeof enTranslations = {
       message: "Messaggio di stato",
     },
     errors: {
+      missingRate:
+        "Nessun tasso di cambio {{from}}/{{to}} per il {{date}}. Aggiungilo nei tassi di cambio o inserisci il tasso nel pagamento.",
+      fxIncomplete:
+        "Per un pagamento in valuta estera indica la valuta e l'importo pagato. Il tasso è facoltativo.",
+      amountMismatch:
+        "L'importo non corrisponde al pagamento a questo tasso. Salda {{amount}} {{currency}}.",
+      bankCurrency:
+        "Questo conto bancario è in {{bankCurrency}}, non in {{paymentCurrency}}. Scegli il conto o la valuta corretti.",
+      amountRequired: "Inserisci l'importo incassato.",
       writeOffIncomplete: "Scegli un conto abbuoni e indica un motivo.",
       writeOffWithAdvance:
         "Un pagamento può chiudere una differenza o tenere un'eccedenza, non entrambe.",
@@ -133,6 +142,12 @@ export const translations: typeof enTranslations = {
     automatic: "Usa il conto predefinito",
   },
   widget: {
+    fxSection: "Altra valuta",
+    fxHint: "Solo se il denaro è arrivato in una valuta diversa dalla fattura.",
+    convertedAmount: "Salda {{amount}} della fattura",
+    rateHint: "1 {{from}} = {{rate}} {{to}}",
+    rateMissing:
+      "Nessun tasso registrato per questo giorno. Inserisci il tasso.",
     difference: "Differenza",
     backToInvoices: "Torna alle fatture",
     retryInvoice: "Riprova",
@@ -162,5 +177,23 @@ export const translations: typeof enTranslations = {
     label: "Tieni l'eccedenza come anticipo cliente",
     description:
       "Registra l'importo oltre il saldo come anticipo da usare sulla prossima fattura di questo cliente.",
+  },
+  paymentCurrency: {
+    label: "Valuta del pagamento",
+    description:
+      "Valuta in cui è arrivato il denaro, se diversa da quella della fattura. Lascia vuoto per la valuta della fattura.",
+    placeholder: "EUR",
+  },
+  paymentAmount: {
+    label: "Importo nella valuta del pagamento",
+    description:
+      "Importo accreditato sul tuo conto nella valuta del pagamento.",
+    placeholder: "0.00",
+  },
+  exchangeRate: {
+    label: "Tasso di cambio",
+    description:
+      "Valore di 1 unità della valuta del pagamento nella valuta della fattura. Lascia vuoto per usare il tasso registrato alla data del pagamento.",
+    placeholder: "1,10",
   },
 };
