@@ -108,13 +108,16 @@ export const translations = {
   },
 
   status: {
-    new: "New",
+    new: "Open",
     inProgress: "In Progress",
+    waitingForUser: "Waiting for customer",
     resolved: "Resolved",
     closed: "Closed",
   },
 
   response: {
+    successTicket:
+      "Support has your message as ticket {{ticketRef}}. Replies appear on your support page and by email.",
     label: "Contact Submission Response",
     description: "Status updates for your contact submission",
     success: "Your message reached our support team.",
@@ -414,6 +417,8 @@ export const translations = {
     },
     // Admin notification email
     admin_notification: {
+      ticket: "Ticket",
+      openTicket: "Open the ticket",
       reviewBeforeReply:
         "Review the message before replying. For NSFW topics, content complaints, or moderation requests, prepare a draft for Max.",
       title: "New Contact Form Submission",

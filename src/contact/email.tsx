@@ -23,6 +23,8 @@ import { type ContactT, scopedTranslation } from "./i18n";
 import { contactClientRepository } from "./repository-client";
 import { SUPPORT_THREAD_ALIAS } from "./thread-attachment/constants";
 import type { ContactThreadAttachmentSummary } from "./thread-attachment/repository";
+import { formatTicketRef, formatTicketSubjectTag } from "./tickets/constants";
+import { ticketPageUrl } from "./tickets/email";
 
 const contactFormPropsSchema = z.object({
   name: z.string(),
@@ -40,6 +42,8 @@ const adminContactPropsSchema = contactFormPropsSchema.extend({
   locale: z.string(),
   page: z.string().optional(),
   contactId: z.string().optional(),
+  ticketRef: z.string().optional(),
+  ticketUrl: z.string().optional(),
   threadId: z.string().optional(),
   threadTitle: z.string().optional(),
   threadMessageCount: z.number().optional(),
@@ -53,6 +57,8 @@ type AdminContactProps = z.infer<typeof adminContactPropsSchema>;
 export type ContactMailRequest = ContactRequest & {
   page?: string;
   contactId?: string;
+  /** Ticket the submission opened; adds "[#T-n]" and the ticket link. */
+  ticketNumber?: number;
   threadAttachment?: ContactThreadAttachmentSummary;
   threadAttachmentError?: string;
 };
@@ -173,6 +179,12 @@ function AdminContactEmail({
   tracking: TrackingContext;
 }): ReactElement {
   const rows: [string, ReactNode][] = [
+    ...(props.ticketRef
+      ? ([[t("email.admin_notification.ticket"), props.ticketRef]] satisfies [
+          string,
+          ReactNode,
+        ][])
+      : []),
     [t("email.admin_notification.name"), props.name],
     [
       t("email.admin_notification.email"),
@@ -210,6 +222,13 @@ function AdminContactEmail({
     >
       <Text>{t("email.admin_notification.reviewBeforeReply")}</Text>
       <ContactMessage rows={rows} message={props.message} t={t} />
+      {props.ticketUrl && (
+        <Text>
+          <Link href={props.ticketUrl}>
+            {t("email.admin_notification.openTicket")}
+          </Link>
+        </Text>
+      )}
       <AttachedThreadSection props={props} t={t} />
     </EmailTemplate>
   );
@@ -450,10 +469,14 @@ export const adminContactFormEmailTemplate: EmailTemplateDefinition<
     return success({
       toEmail,
       toName: configT("appName"),
-      subject: t("email.admin_notification.subject", {
+      subject: `${
+        requestData.ticketNumber === undefined
+          ? ""
+          : `${formatTicketSubjectTag(requestData.ticketNumber)} `
+      }${t("email.admin_notification.subject", {
         name: requestData.name,
         subject: t(requestData.subject),
-      }),
+      })}`,
       replyToEmail: requestData.email || undefined,
       leadId: user.leadId,
       jsx: AdminContactEmail({
@@ -468,6 +491,14 @@ export const adminContactFormEmailTemplate: EmailTemplateDefinition<
           leadId: user.leadId,
           locale,
           contactId: requestData.contactId,
+          ticketRef:
+            requestData.ticketNumber === undefined
+              ? undefined
+              : formatTicketRef(requestData.ticketNumber),
+          ticketUrl:
+            requestData.ticketNumber === undefined
+              ? undefined
+              : ticketPageUrl(requestData.ticketNumber, locale),
           threadId: requestData.threadAttachment?.threadId,
           threadTitle: requestData.threadAttachment?.title,
           threadMessageCount: requestData.threadAttachment?.messageCount,

@@ -92,34 +92,37 @@ export const translations: typeof enTranslations = {
 
   subject: {
     helpSupport: "Ayuda y soporte",
-    generalInquiry: "Investigación general",
-    technicalSupport: "Technical Support",
-    accountQuestion: "Cuestión de la cuenta",
-    billingQuestion: "Cuestión de la facturación",
-    salesInquiry: "Investigación de ventas",
-    featureRequest: "Solicitud de asignación",
+    generalInquiry: "Consulta general",
+    technicalSupport: "Problema técnico",
+    accountQuestion: "Pregunta sobre la cuenta",
+    billingQuestion: "Pregunta sobre facturación",
+    salesInquiry: "Consulta comercial",
+    featureRequest: "Sugerencia de función",
     bugReport: "Informe de error",
-    feedback: "Reacción",
-    complaint: "Denuncia",
-    partnership: "Partnership",
+    feedback: "Comentarios",
+    complaint: "Reclamación",
+    partnership: "Colaboración",
     other: "Otro",
   },
 
   priority: {
     low: "Baja",
-    medium: "Mediana",
-    high: "Alto",
+    medium: "Media",
+    high: "Alta",
     urgent: "Urgente",
   },
 
   status: {
-    new: "Nuevo",
+    new: "Abierto",
     inProgress: "En progreso",
-    resolved: "Resolved",
+    waitingForUser: "Esperando al cliente",
+    resolved: "Resuelto",
     closed: "Cerrado",
   },
 
   response: {
+    successTicket:
+      "Soporte tiene tu mensaje como ticket {{ticketRef}}. Verás las respuestas en tu página de soporte y por correo.",
     label: "Respuesta a la presentación de comunicaciones",
     description: "Actualizaciones de estado para su presentación de contacto",
     success: "Tu mensaje llegó a nuestro equipo de soporte.",
@@ -429,6 +432,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      ticket: "Ticket",
+      openTicket: "Abrir el ticket",
       reviewBeforeReply:
         "Revisa el mensaje antes de responder. Si trata sobre contenido para adultos, quejas sobre contenido o moderación, prepara un borrador para Max.",
       title: "Nuevo mensaje del formulario de contacto",

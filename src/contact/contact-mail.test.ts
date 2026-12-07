@@ -179,14 +179,16 @@ describe("contact submission delivery", () => {
       signedIn.id,
       email,
     ]);
-    await pg.exec(
-      await Bun.file(
-        new URL(
-          "../../drizzle/20261203014141_contact_submission_context.sql",
-          import.meta.url,
-        ),
-      ).text(),
-    );
+    for (const migration of [
+      "20261203014141_contact_submission_context.sql",
+      "20261207192249_burly_saracen.sql",
+    ]) {
+      await pg.exec(
+        await Bun.file(
+          new URL(`../../drizzle/${migration}`, import.meta.url),
+        ).text(),
+      );
+    }
   });
 
   afterAll(() => pg.close());
@@ -275,7 +277,9 @@ describe("contact submission delivery", () => {
         expect(wire.to).toBe(params.to);
         expect(wire.from).toBe("unbottled.ai <hi@unbottled.ai>");
         expect(wire.replyTo).toBe(email);
-        expect(wire.subject).toBe("New Contact: Test User - Bug Report");
+        expect(wire.subject).toMatch(
+          /^\[#T-\d+\] New Contact: Test User - Bug Report$/u,
+        );
         expect(wire.html).toContain(requestData.message);
         expect(wire.html).toContain(email);
         expect(wire.html).toContain(signedIn.id);

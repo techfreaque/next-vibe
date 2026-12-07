@@ -91,35 +91,38 @@ export const translations: typeof enTranslations = {
   },
 
   subject: {
-    helpSupport: "Aiuto &amp; Supporto",
+    helpSupport: "Aiuto e assistenza",
     generalInquiry: "Richiesta generale",
     technicalSupport: "Supporto tecnico",
-    accountQuestion: "Questione di conto",
+    accountQuestion: "Domanda sull'account",
     billingQuestion: "Domanda di fatturazione",
-    salesInquiry: "Richiesta di vendita",
+    salesInquiry: "Richiesta commerciale",
     featureRequest: "Richiesta di funzionalità",
     bugReport: "Segnalazione di un errore",
     feedback: "Feedback",
-    complaint: "Spiegare",
+    complaint: "Reclamo",
     partnership: "Partnership",
     other: "Altro",
   },
 
   priority: {
-    low: "Basso",
-    medium: "Mezzo medio",
-    high: "Alto.",
+    low: "Bassa",
+    medium: "Media",
+    high: "Alta",
     urgent: "Urgente",
   },
 
   status: {
-    new: "Nuovo",
+    new: "Aperto",
     inProgress: "In corso",
+    waitingForUser: "In attesa del cliente",
     resolved: "Risolto",
     closed: "Chiuso",
   },
 
   response: {
+    successTicket:
+      "Il supporto ha ricevuto il suo messaggio come ticket {{ticketRef}}. Le risposte arrivano nella sua pagina di assistenza e via email.",
     label: "Contatto Risposta della sottomissione",
     description: "Aggiornamenti di stato per la presentazione dei contatti",
     success: "Il tuo messaggio è arrivato al nostro team di assistenza.",
@@ -434,6 +437,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      ticket: "Ticket",
+      openTicket: "Apri il ticket",
       reviewBeforeReply:
         "Leggi il messaggio prima di rispondere. Per richieste su contenuti per adulti, reclami sui contenuti o moderazione, prepara una bozza per Max.",
       title: "Nuovo messaggio dal modulo di contatto",

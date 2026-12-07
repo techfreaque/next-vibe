@@ -107,13 +107,16 @@ export const translations: typeof enTranslations = {
   },
 
   status: {
-    new: "नया",
+    new: "खुला",
     inProgress: "काम चल रहा है",
+    waitingForUser: "ग्राहक के जवाब का इंतज़ार",
     resolved: "हल हो गया",
     closed: "बंद",
   },
 
   response: {
+    successTicket:
+      "आपका मैसेज सपोर्ट टीम तक टिकट {{ticketRef}} के रूप में पहुँच गया है। जवाब आपके सपोर्ट पेज पर और ईमेल में मिलेंगे।",
     label: "कॉन्टैक्ट सबमिशन का जवाब",
     description: "आपके कॉन्टैक्ट सबमिशन के स्टेटस अपडेट",
     success: "आपका मैसेज हमारी सपोर्ट टीम को मिल गया है।",
@@ -408,6 +411,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      ticket: "टिकट",
+      openTicket: "टिकट खोलें",
       reviewBeforeReply:
         "जवाब देने से पहले संदेश पढ़ें। वयस्क सामग्री, किसी सामग्री की शिकायत या मॉडरेशन से जुड़े मामलों में Max के लिए जवाब का मसौदा तैयार करें।",
       title: "नया कॉन्टैक्ट फ़ॉर्म सबमिशन",

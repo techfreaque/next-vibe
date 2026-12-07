@@ -102,13 +102,16 @@ export const translations: typeof enTranslations = {
   },
 
   status: {
-    new: "Nowy",
+    new: "Otwarte",
     inProgress: "W trakcie",
+    waitingForUser: "Czeka na klienta",
     resolved: "Rozwiązany",
     closed: "Zamknięty",
   },
 
   response: {
+    successTicket:
+      "Wiadomość trafiła do supportu jako zgłoszenie {{ticketRef}}. Odpowiedzi zobaczysz na swojej stronie wsparcia i w mailu.",
     label: "Odpowiedź na przesłanie kontaktu",
     description: "Aktualizacje statusu dla Twojego przesłania kontaktu",
     success: "Twoja wiadomość trafiła do naszego zespołu pomocy.",
@@ -415,6 +418,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      ticket: "Zgłoszenie",
+      openTicket: "Otwórz zgłoszenie",
       reviewBeforeReply:
         "Przeczytaj wiadomość przed odpowiedzią. W sprawach treści dla dorosłych, skarg na treści i moderacji przygotuj szkic odpowiedzi dla Maxa.",
       title: "Nowe zgłoszenie formularza kontaktowego",

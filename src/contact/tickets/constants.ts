@@ -1,0 +1,61 @@
+/**
+ * Support ticket constants: CLI/AI aliases and the public ticket reference.
+ * A ticket's reference is "T-<number>"; mails carry it as "[#T-<number>]" in
+ * the subject so a reply can be filed on the right ticket.
+ */
+
+export const SUPPORT_TICKETS_ALIAS = "support-tickets" as const;
+export const SUPPORT_TICKET_ALIAS = "support-ticket" as const;
+export const SUPPORT_TICKET_REPLY_ALIAS = "support-ticket-reply" as const;
+export const SUPPORT_TICKETS_ADMIN_ALIAS = "support-tickets-admin" as const;
+export const SUPPORT_TICKET_ADMIN_ALIAS = "support-ticket-admin" as const;
+export const SUPPORT_TICKET_ADMIN_UPDATE_ALIAS =
+  "support-ticket-admin-update" as const;
+export const SUPPORT_TICKET_ADMIN_REPLY_ALIAS =
+  "support-ticket-admin-reply" as const;
+
+/** Longest message body a ticket accepts (user or support). */
+export const TICKET_MESSAGE_MAX_CHARS = 20_000;
+/** Characters of the latest message shown in ticket lists. */
+export const TICKET_PREVIEW_CHARS = 240;
+
+/** "T-123" for ticket number 123. */
+export function formatTicketRef(ticketNumber: number): string {
+  // eslint-disable-next-line i18next/no-literal-string -- stable ticket reference, same in every locale
+  return `T-${ticketNumber}`;
+}
+
+/** "[#T-123]", the subject tag that ties a mail to its ticket. */
+export function formatTicketSubjectTag(ticketNumber: number): string {
+  return `[#${formatTicketRef(ticketNumber)}]`;
+}
+
+const TICKET_REF_PATTERN = /^(?:#?T-?)?(\d{1,9})$/iu;
+const SUBJECT_TAG_PATTERN = /\[#T-(\d{1,9})\]/iu;
+
+/** Ticket number from "T-123", "#T-123", "t123" or "123"; undefined otherwise. */
+export function parseTicketRef(value: string): number | undefined {
+  const match = TICKET_REF_PATTERN.exec(value.trim());
+  if (!match?.[1]) {
+    return undefined;
+  }
+  const ticketNumber = Number(match[1]);
+  return Number.isSafeInteger(ticketNumber) && ticketNumber > 0
+    ? ticketNumber
+    : undefined;
+}
+
+/** Ticket number from a mail subject carrying "[#T-123]". */
+export function parseTicketSubjectTag(subject: string): number | undefined {
+  const match = SUBJECT_TAG_PATTERN.exec(subject);
+  return match?.[1] ? parseTicketRef(match[1]) : undefined;
+}
+
+/** Path (without locale) of the ticket page users and support open from mails. */
+export function ticketPagePath(ticketNumber: number): string {
+  // eslint-disable-next-line i18next/no-literal-string -- URL path
+  return `/user/support/${formatTicketRef(ticketNumber)}`;
+}
+
+// eslint-disable-next-line i18next/no-literal-string -- URL path
+export const TICKET_LIST_PAGE_PATH = "/user/support";

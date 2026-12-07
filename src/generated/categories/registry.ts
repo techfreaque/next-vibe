@@ -125,6 +125,7 @@ export type SubCategoryKey =
   | "Inventory: Warehouses"
   | "Tax Rates"
   | "Tax Reports"
+  | "Support"
   | "Inbox"
   | "Messages"
   | "forum"
@@ -5669,6 +5670,24 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Kelola kotak surat yang terhubung dan baca pesan masuk.",
     },
     subcategories: {
+      Support: {
+        icon: "help-circle",
+        order: -1,
+        label: "Support tickets",
+        labels: {
+          "en-US": "Support tickets",
+          "en-GLOBAL": "Support tickets",
+          "de-DE": "Support-Tickets",
+          "pl-PL": "Zgłoszenia",
+          "fr-FR": "Tickets de support",
+          "it-IT": "Ticket di assistenza",
+          "es-ES": "Tickets de soporte",
+          "sk-SK": "Tikety podpory",
+          "hi-IN": "सपोर्ट टिकट",
+          "pt-BR": "Chamados de suporte",
+          "id-ID": "Tiket dukungan",
+        },
+      },
       Accounts: {
         icon: "at-sign",
         order: 0,

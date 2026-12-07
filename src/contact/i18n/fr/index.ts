@@ -107,13 +107,16 @@ export const translations: typeof enTranslations = {
   },
 
   status: {
-    new: "Nouveau",
+    new: "Ouvert",
     inProgress: "En cours",
+    waitingForUser: "En attente du client",
     resolved: "Résolu",
     closed: "Clôturé",
   },
 
   response: {
+    successTicket:
+      "Le support a reçu votre message : ticket {{ticketRef}}. Les réponses arrivent sur votre page support et par e-mail.",
     label: "Réponse à la demande de contact",
     description: "Suivi de votre demande de contact",
     success: "Notre équipe d’assistance a reçu votre message.",
@@ -426,6 +429,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      ticket: "Ticket",
+      openTicket: "Ouvrir le ticket",
       reviewBeforeReply:
         "Lis le message avant de répondre. Pour les sujets adultes, les plaintes sur un contenu ou les demandes de modération, prépare un brouillon pour Max.",
       title: "Nouveau formulaire de contact",

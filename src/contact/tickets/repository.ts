@@ -1,0 +1,784 @@
+/**
+ * Support tickets: a ticket is a contact submission plus its messages.
+ *
+ * Ownership: a signed-in user owns tickets saved with their user id or their
+ * lead id (submitted as a guest in the same browser before signing up). A
+ * guest owns tickets of their lead only. Other tickets read as "not found",
+ * never "forbidden", so ticket numbers cannot be probed. Internal notes only
+ * leave through the admin methods.
+ */
+
+import "server-only";
+
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  ne,
+  or,
+  type SQL,
+} from "drizzle-orm";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type {
+  JwtPayloadType,
+  JwtPrivatePayloadType,
+} from "next-vibe/identity/auth/types";
+import { users } from "next-vibe/identity/user/db";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { type Contact, contacts } from "../db";
+import { ContactStatus, ContactSubject } from "../enum";
+import type {
+  SupportTicketDetailResponseOutput,
+  SupportTicketDetailUrlParams,
+} from "./[ticketId]/definition";
+import type {
+  SupportTicketReplyRequestOutput,
+  SupportTicketReplyResponseOutput,
+} from "./[ticketId]/reply/definition";
+import type {
+  SupportTicketAdminResponseOutput,
+  SupportTicketAdminUpdateRequestOutput,
+  SupportTicketAdminUpdateResponseOutput,
+} from "./admin/[ticketId]/definition";
+import type {
+  SupportTicketAdminReplyRequestOutput,
+  SupportTicketAdminReplyResponseOutput,
+} from "./admin/[ticketId]/reply/definition";
+import type {
+  SupportTicketsAdminListRequestOutput,
+  SupportTicketsAdminListResponseOutput,
+} from "./admin/list/definition";
+import {
+  formatTicketRef,
+  parseTicketRef,
+  TICKET_PREVIEW_CHARS,
+} from "./constants";
+import { contactTicketMessages } from "./db";
+import { TicketAuthorType, TicketCategory, TicketReplyKind } from "./enum";
+import type { SupportTicketsT } from "./i18n";
+import type {
+  SupportTicketsListRequestOutput,
+  SupportTicketsListResponseOutput,
+  SupportTicketSummary,
+} from "./list/definition";
+import {
+  sendTicketReplyMail,
+  sendTicketUserMessageMail,
+} from "./notifications";
+
+type TicketStatus = (typeof ContactStatus)[keyof typeof ContactStatus];
+type TicketCategoryValue = (typeof TicketCategory)[keyof typeof TicketCategory];
+type SubjectValue = (typeof ContactSubject)[keyof typeof ContactSubject];
+
+/** Statuses that still need work from someone. */
+export const OPEN_TICKET_STATUSES: readonly TicketStatus[] = [
+  ContactStatus.NEW,
+  ContactStatus.IN_PROGRESS,
+  ContactStatus.WAITING_FOR_USER,
+];
+/** A user message on a ticket in one of these opens it again. */
+const REOPEN_ON_USER_MESSAGE: readonly TicketStatus[] = [
+  ContactStatus.WAITING_FOR_USER,
+  ContactStatus.RESOLVED,
+  ContactStatus.CLOSED,
+];
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const TITLE_MAX_CHARS = 120;
+const MAX_PAGE_SIZE = 200;
+
+/** Category a new ticket gets from the contact form subject. */
+export function ticketCategoryForSubject(
+  subject: SubjectValue,
+): TicketCategoryValue {
+  switch (subject) {
+    case ContactSubject.BUG_REPORT:
+    case ContactSubject.TECHNICAL_SUPPORT:
+      return TicketCategory.BUG;
+    case ContactSubject.FEATURE_REQUEST:
+      return TicketCategory.FEATURE_REQUEST;
+    case ContactSubject.BILLING_QUESTION:
+      return TicketCategory.BILLING;
+    case ContactSubject.HELP_SUPPORT:
+    case ContactSubject.GENERAL_INQUIRY:
+    case ContactSubject.ACCOUNT_QUESTION:
+    case ContactSubject.SALES_INQUIRY:
+      return TicketCategory.QUESTION;
+    case ContactSubject.FEEDBACK:
+    case ContactSubject.COMPLAINT:
+    case ContactSubject.PARTNERSHIP:
+    case ContactSubject.OTHER:
+      return TicketCategory.OTHER;
+  }
+}
+
+function truncate(text: string, max: number): string {
+  const flat = text.replaceAll(/\s+/gu, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
+}
+
+/** First line of the opening message; the subject label when it is empty. */
+function ticketTitle(
+  contact: Pick<Contact, "message" | "subject">,
+  t: SupportTicketsT,
+): string {
+  const firstLine = contact.message
+    .split("\n")
+    .map((line) => line.trim())
+    .find((line) => line.length > 0);
+  return firstLine ? truncate(firstLine, TITLE_MAX_CHARS) : t(contact.subject);
+}
+
+/** Matches a ticket by uuid or by its reference ("T-42", "42"). */
+function ticketMatch(ticketId: string): SQL | undefined {
+  const trimmed = ticketId.trim();
+  if (UUID_PATTERN.test(trimmed)) {
+    return eq(contacts.id, trimmed);
+  }
+  const ticketNumber = parseTicketRef(trimmed);
+  return ticketNumber === undefined
+    ? undefined
+    : eq(contacts.ticketNumber, ticketNumber);
+}
+
+/** Tickets the caller may see as their own. */
+function ownerMatch(user: JwtPayloadType): SQL {
+  if (user.isPublic) {
+    return eq(contacts.leadId, user.leadId);
+  }
+  return (
+    or(eq(contacts.userId, user.id), eq(contacts.leadId, user.leadId)) ??
+    eq(contacts.userId, user.id)
+  );
+}
+
+interface MessageStats {
+  count: number;
+  lastBody: string | null;
+  lastAuthor: (typeof TicketAuthorType)[keyof typeof TicketAuthorType] | null;
+}
+
+/** Message count and latest customer-visible message per ticket. */
+async function messageStats(
+  contactIds: readonly string[],
+): Promise<Map<string, MessageStats>> {
+  const stats = new Map<string, MessageStats>();
+  if (contactIds.length === 0) {
+    return stats;
+  }
+  const visible = and(
+    inArray(contactTicketMessages.contactId, [...contactIds]),
+    ne(contactTicketMessages.authorType, TicketAuthorType.NOTE),
+  );
+  const [counts, latest] = await Promise.all([
+    db
+      .select({
+        contactId: contactTicketMessages.contactId,
+        count: count(),
+      })
+      .from(contactTicketMessages)
+      .where(visible)
+      .groupBy(contactTicketMessages.contactId),
+    db
+      .selectDistinctOn([contactTicketMessages.contactId], {
+        contactId: contactTicketMessages.contactId,
+        body: contactTicketMessages.body,
+        authorType: contactTicketMessages.authorType,
+      })
+      .from(contactTicketMessages)
+      .where(visible)
+      .orderBy(
+        contactTicketMessages.contactId,
+        desc(contactTicketMessages.createdAt),
+      ),
+  ]);
+  for (const row of counts) {
+    stats.set(row.contactId, {
+      count: row.count,
+      lastBody: null,
+      lastAuthor: null,
+    });
+  }
+  for (const row of latest) {
+    const entry = stats.get(row.contactId) ?? {
+      count: 0,
+      lastBody: null,
+      lastAuthor: null,
+    };
+    entry.lastBody = truncate(row.body, TICKET_PREVIEW_CHARS);
+    entry.lastAuthor = row.authorType;
+    stats.set(row.contactId, entry);
+  }
+  return stats;
+}
+
+function toSummary(
+  contact: Contact,
+  stats: MessageStats | undefined,
+  t: SupportTicketsT,
+): SupportTicketSummary {
+  return {
+    id: contact.id,
+    ticketRef: formatTicketRef(contact.ticketNumber),
+    title: ticketTitle(contact, t),
+    category: contact.category,
+    status: contact.status,
+    priority: contact.priority,
+    messageCount: stats?.count ?? 0,
+    lastMessagePreview: stats?.lastBody ?? null,
+    lastMessageAuthor: stats?.lastAuthor ?? null,
+    lastActivityAt: contact.lastActivityAt,
+    createdAt: contact.createdAt,
+  };
+}
+
+function notFound(t: SupportTicketsT, ticketId: string): ResponseType<never> {
+  return fail({
+    message: t("errors.ticketNotFound", { ticketId }),
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+}
+
+function dbFailure(
+  t: SupportTicketsT,
+  logger: EndpointLogger,
+  what: string,
+  parsed: Error,
+): ResponseType<never> {
+  logger.error(`Support tickets: ${what} failed`, parsed);
+  return fail({
+    message: t("errors.database", { error: parsed.message }),
+    errorType: ErrorResponseTypes.DATABASE_ERROR,
+  });
+}
+
+function pageWindow(paginationInfo: { page: number; limit: number }): {
+  page: number;
+  limit: number;
+  offset: number;
+} {
+  const page = Math.max(1, Math.floor(paginationInfo.page));
+  const limit = Math.min(
+    MAX_PAGE_SIZE,
+    Math.max(1, Math.floor(paginationInfo.limit)),
+  );
+  return { page, limit, offset: (page - 1) * limit };
+}
+
+export class SupportTicketRepository {
+  /**
+   * Records the opening message of a new ticket. Called inside the contact
+   * form's transaction so a ticket never exists without its first message.
+   */
+  static openingMessage(
+    contact: Pick<Contact, "id" | "message" | "name">,
+    authorUserId: string | null,
+  ): typeof contactTicketMessages.$inferInsert {
+    return {
+      contactId: contact.id,
+      authorType: TicketAuthorType.USER,
+      authorUserId,
+      authorName: contact.name,
+      body: contact.message,
+    };
+  }
+
+  // ─── Customer side ────────────────────────────────────────────────────────
+
+  static async listOwn(
+    data: SupportTicketsListRequestOutput,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<ResponseType<SupportTicketsListResponseOutput>> {
+    try {
+      const owner = ownerMatch(user);
+      const statusFilter =
+        data.status && data.status.length > 0
+          ? inArray(contacts.status, data.status)
+          : undefined;
+      const where = and(owner, statusFilter);
+      const { limit, offset } = pageWindow(data.paginationInfo);
+
+      const [rows, [total], [open]] = await Promise.all([
+        db
+          .select()
+          .from(contacts)
+          .where(where)
+          .orderBy(desc(contacts.lastActivityAt))
+          .limit(limit)
+          .offset(offset),
+        db.select({ value: count() }).from(contacts).where(where),
+        db
+          .select({ value: count() })
+          .from(contacts)
+          .where(
+            and(owner, inArray(contacts.status, [...OPEN_TICKET_STATUSES])),
+          ),
+      ]);
+      const stats = await messageStats(rows.map((row) => row.id));
+      const totalCount = total?.value ?? 0;
+      return success({
+        tickets: rows.map((row) => toSummary(row, stats.get(row.id), t)),
+        openCount: open?.value ?? 0,
+        paginationInfo: {
+          totalCount,
+          pageCount: Math.ceil(totalCount / limit),
+        },
+      });
+    } catch (error) {
+      return dbFailure(t, logger, "list own", parseError(error));
+    }
+  }
+
+  static async getOwn(
+    urlPathParams: SupportTicketDetailUrlParams,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<ResponseType<SupportTicketDetailResponseOutput>> {
+    const match = ticketMatch(urlPathParams.ticketId);
+    if (!match) {
+      return notFound(t, urlPathParams.ticketId);
+    }
+    try {
+      const [contact] = await db
+        .select()
+        .from(contacts)
+        .where(and(match, ownerMatch(user)))
+        .limit(1);
+      if (!contact) {
+        return notFound(t, urlPathParams.ticketId);
+      }
+      const messages = await db
+        .select({
+          id: contactTicketMessages.id,
+          authorType: contactTicketMessages.authorType,
+          authorName: contactTicketMessages.authorName,
+          body: contactTicketMessages.body,
+          createdAt: contactTicketMessages.createdAt,
+        })
+        .from(contactTicketMessages)
+        .where(
+          and(
+            eq(contactTicketMessages.contactId, contact.id),
+            ne(contactTicketMessages.authorType, TicketAuthorType.NOTE),
+          ),
+        )
+        .orderBy(contactTicketMessages.createdAt);
+      const stats = await messageStats([contact.id]);
+      return success({
+        ticket: toSummary(contact, stats.get(contact.id), t),
+        messages,
+      });
+    } catch (error) {
+      return dbFailure(t, logger, "get own", parseError(error));
+    }
+  }
+
+  static async replyOwn(
+    data: SupportTicketReplyRequestOutput,
+    urlPathParams: SupportTicketDetailUrlParams,
+    user: JwtPayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<ResponseType<SupportTicketReplyResponseOutput>> {
+    const match = ticketMatch(urlPathParams.ticketId);
+    if (!match) {
+      return notFound(t, urlPathParams.ticketId);
+    }
+    try {
+      const [contact] = await db
+        .select()
+        .from(contacts)
+        .where(and(match, ownerMatch(user)))
+        .limit(1);
+      if (!contact) {
+        return notFound(t, urlPathParams.ticketId);
+      }
+      const nextStatus = REOPEN_ON_USER_MESSAGE.includes(contact.status)
+        ? ContactStatus.NEW
+        : contact.status;
+      const now = new Date();
+      const message = await db.transaction(async (tx) => {
+        const [inserted] = await tx
+          .insert(contactTicketMessages)
+          .values({
+            contactId: contact.id,
+            authorType: TicketAuthorType.USER,
+            authorUserId: user.isPublic ? null : user.id,
+            authorName: contact.name,
+            body: data.message,
+            createdAt: now,
+          })
+          .returning({ id: contactTicketMessages.id });
+        await tx
+          .update(contacts)
+          .set({ status: nextStatus, lastActivityAt: now, updatedAt: now })
+          .where(eq(contacts.id, contact.id));
+        return inserted;
+      });
+      if (!message) {
+        return fail({
+          message: t("errors.messageNotSaved"),
+          errorType: ErrorResponseTypes.DATABASE_ERROR,
+        });
+      }
+      const ticketRef = formatTicketRef(contact.ticketNumber);
+      logger.info("Support ticket: customer message", {
+        ticketRef,
+        reopened: nextStatus !== contact.status,
+      });
+      await sendTicketUserMessageMail(
+        {
+          ticketNumber: contact.ticketNumber,
+          title: ticketTitle(contact, t),
+          name: contact.name,
+          email: contact.email,
+          body: data.message,
+          linkLocale: locale,
+          leadId: contact.leadId,
+        },
+        user,
+        locale,
+        logger,
+      );
+      return success({
+        success: t("reply.response.success", { ticketRef }),
+        ticketRef,
+        ticketStatus: nextStatus,
+        messageId: message.id,
+      });
+    } catch (error) {
+      return dbFailure(t, logger, "customer reply", parseError(error));
+    }
+  }
+
+  // ─── Support side ─────────────────────────────────────────────────────────
+
+  static async listAdmin(
+    data: SupportTicketsAdminListRequestOutput,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<ResponseType<SupportTicketsAdminListResponseOutput>> {
+    try {
+      const conditions: (SQL | undefined)[] = [];
+      if (data.category && data.category.length > 0) {
+        conditions.push(inArray(contacts.category, data.category));
+      }
+      if (data.priority && data.priority.length > 0) {
+        conditions.push(inArray(contacts.priority, data.priority));
+      }
+      const search = data.search?.trim();
+      if (search) {
+        const ticketNumber = parseTicketRef(search);
+        const pattern = `%${search.replaceAll(/[%_\\]/gu, (c) => `\\${c}`)}%`;
+        conditions.push(
+          or(
+            ilike(contacts.name, pattern),
+            ilike(contacts.email, pattern),
+            ilike(contacts.message, pattern),
+            ticketNumber === undefined
+              ? undefined
+              : eq(contacts.ticketNumber, ticketNumber),
+          ),
+        );
+      }
+      const withoutStatus = and(...conditions);
+      const where =
+        data.status && data.status.length > 0
+          ? and(withoutStatus, inArray(contacts.status, data.status))
+          : withoutStatus;
+      const { limit, offset } = pageWindow(data.paginationInfo);
+
+      const [rows, [total], statusCounts] = await Promise.all([
+        db
+          .select()
+          .from(contacts)
+          .where(where)
+          .orderBy(desc(contacts.lastActivityAt))
+          .limit(limit)
+          .offset(offset),
+        db.select({ value: count() }).from(contacts).where(where),
+        db
+          .select({ status: contacts.status, value: count() })
+          .from(contacts)
+          .where(withoutStatus)
+          .groupBy(contacts.status),
+      ]);
+      const stats = await messageStats(rows.map((row) => row.id));
+      const countFor = (status: TicketStatus): number =>
+        statusCounts.find((row) => row.status === status)?.value ?? 0;
+      const totalCount = total?.value ?? 0;
+      return success({
+        tickets: rows.map((row) => {
+          const rowStats = stats.get(row.id);
+          return {
+            ...toSummary(row, rowStats, t),
+            requesterName: row.name,
+            requesterEmail: row.email,
+            isGuest: row.userId === null,
+            waitingOnSupport: rowStats?.lastAuthor === TicketAuthorType.USER,
+          };
+        }),
+        countsByStatus: {
+          new: countFor(ContactStatus.NEW),
+          inProgress: countFor(ContactStatus.IN_PROGRESS),
+          waitingForUser: countFor(ContactStatus.WAITING_FOR_USER),
+          resolved: countFor(ContactStatus.RESOLVED),
+          closed: countFor(ContactStatus.CLOSED),
+        },
+        paginationInfo: {
+          totalCount,
+          pageCount: Math.ceil(totalCount / limit),
+        },
+      });
+    } catch (error) {
+      return dbFailure(t, logger, "list admin", parseError(error));
+    }
+  }
+
+  private static async findTicket(
+    ticketId: string,
+  ): Promise<Contact | undefined> {
+    const match = ticketMatch(ticketId);
+    if (!match) {
+      return undefined;
+    }
+    const [contact] = await db.select().from(contacts).where(match).limit(1);
+    return contact;
+  }
+
+  static async getAdmin(
+    urlPathParams: SupportTicketDetailUrlParams,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<ResponseType<SupportTicketAdminResponseOutput>> {
+    try {
+      const contact = await SupportTicketRepository.findTicket(
+        urlPathParams.ticketId,
+      );
+      if (!contact) {
+        return notFound(t, urlPathParams.ticketId);
+      }
+      const [messages, stats] = await Promise.all([
+        db
+          .select({
+            id: contactTicketMessages.id,
+            authorType: contactTicketMessages.authorType,
+            authorName: contactTicketMessages.authorName,
+            body: contactTicketMessages.body,
+            emailDelivered: contactTicketMessages.emailDelivered,
+            createdAt: contactTicketMessages.createdAt,
+          })
+          .from(contactTicketMessages)
+          .where(eq(contactTicketMessages.contactId, contact.id))
+          .orderBy(contactTicketMessages.createdAt),
+        messageStats([contact.id]),
+      ]);
+      return success({
+        ticket: {
+          ...toSummary(contact, stats.get(contact.id), t),
+          subject: contact.subject,
+        },
+        requester: {
+          name: contact.name,
+          email: contact.email,
+          userId: contact.userId,
+          leadId: contact.leadId,
+          locale: contact.locale,
+          page: contact.page,
+          isGuest: contact.userId === null,
+        },
+        messages,
+      });
+    } catch (error) {
+      return dbFailure(t, logger, "get admin", parseError(error));
+    }
+  }
+
+  static async updateAdmin(
+    data: SupportTicketAdminUpdateRequestOutput,
+    urlPathParams: SupportTicketDetailUrlParams,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<ResponseType<SupportTicketAdminUpdateResponseOutput>> {
+    if (!data.status && !data.priority && !data.category) {
+      return fail({
+        message: t("errors.nothingToUpdate"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    try {
+      const contact = await SupportTicketRepository.findTicket(
+        urlPathParams.ticketId,
+      );
+      if (!contact) {
+        return notFound(t, urlPathParams.ticketId);
+      }
+      const [updated] = await db
+        .update(contacts)
+        .set({
+          ...(data.status && { status: data.status }),
+          ...(data.priority && { priority: data.priority }),
+          ...(data.category && { category: data.category }),
+          updatedAt: new Date(),
+        })
+        .where(eq(contacts.id, contact.id))
+        .returning();
+      if (!updated) {
+        return notFound(t, urlPathParams.ticketId);
+      }
+      logger.info("Support ticket updated", {
+        ticketRef: formatTicketRef(updated.ticketNumber),
+        status: updated.status,
+        priority: updated.priority,
+        category: updated.category,
+      });
+      const stats = await messageStats([updated.id]);
+      return success({ ticket: toSummary(updated, stats.get(updated.id), t) });
+    } catch (error) {
+      return dbFailure(t, logger, "update", parseError(error));
+    }
+  }
+
+  static async replyAdmin(
+    data: SupportTicketAdminReplyRequestOutput,
+    urlPathParams: SupportTicketDetailUrlParams,
+    admin: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<ResponseType<SupportTicketAdminReplyResponseOutput>> {
+    try {
+      const contact = await SupportTicketRepository.findTicket(
+        urlPathParams.ticketId,
+      );
+      if (!contact) {
+        return notFound(t, urlPathParams.ticketId);
+      }
+      const kind = data.kind;
+      const nextStatus: TicketStatus =
+        data.status ??
+        (kind === TicketReplyKind.REPLY
+          ? ContactStatus.WAITING_FOR_USER
+          : kind === TicketReplyKind.USER_EMAIL &&
+              REOPEN_ON_USER_MESSAGE.includes(contact.status)
+            ? ContactStatus.NEW
+            : contact.status);
+
+      let authorName: string | null = contact.name;
+      let authorUserId: string | null = contact.userId;
+      if (kind !== TicketReplyKind.USER_EMAIL) {
+        const [account] = await db
+          .select({ publicName: users.publicName })
+          .from(users)
+          .where(eq(users.id, admin.id))
+          .limit(1);
+        authorName = account?.publicName ?? null;
+        authorUserId = admin.id;
+      }
+      const authorType =
+        kind === TicketReplyKind.REPLY
+          ? TicketAuthorType.SUPPORT
+          : kind === TicketReplyKind.NOTE
+            ? TicketAuthorType.NOTE
+            : TicketAuthorType.USER;
+
+      const now = new Date();
+      const message = await db.transaction(async (tx) => {
+        const [inserted] = await tx
+          .insert(contactTicketMessages)
+          .values({
+            contactId: contact.id,
+            authorType,
+            authorUserId,
+            authorName,
+            body: data.body,
+            createdAt: now,
+          })
+          .returning({ id: contactTicketMessages.id });
+        await tx
+          .update(contacts)
+          .set({
+            status: nextStatus,
+            updatedAt: now,
+            // Notes are internal: the customer's list order stays the same.
+            ...(kind !== TicketReplyKind.NOTE && { lastActivityAt: now }),
+          })
+          .where(eq(contacts.id, contact.id));
+        return inserted;
+      });
+      if (!message) {
+        return fail({
+          message: t("errors.messageNotSaved"),
+          errorType: ErrorResponseTypes.DATABASE_ERROR,
+        });
+      }
+
+      const ticketRef = formatTicketRef(contact.ticketNumber);
+      let emailDelivered: boolean | null = null;
+      if (kind === TicketReplyKind.REPLY) {
+        emailDelivered = await sendTicketReplyMail(
+          {
+            ticketNumber: contact.ticketNumber,
+            title: ticketTitle(contact, t),
+            name: contact.name,
+            email: contact.email,
+            body: data.body,
+            linkLocale: contact.locale ?? defaultLocale,
+            leadId: contact.leadId,
+          },
+          admin,
+          logger,
+        );
+        await db
+          .update(contactTicketMessages)
+          .set({ emailDelivered })
+          .where(eq(contactTicketMessages.id, message.id));
+      }
+      logger.info("Support ticket: support message", {
+        ticketRef,
+        kind,
+        status: nextStatus,
+        emailDelivered,
+      });
+
+      const successKey =
+        kind === TicketReplyKind.NOTE
+          ? "admin.reply.response.note"
+          : kind === TicketReplyKind.USER_EMAIL
+            ? "admin.reply.response.userEmail"
+            : emailDelivered === true
+              ? "admin.reply.response.mailed"
+              : emailDelivered === null
+                ? "admin.reply.response.noAddress"
+                : "admin.reply.response.mailFailed";
+      return success({
+        success: t(successKey, { ticketRef }),
+        ticketRef,
+        ticketStatus: nextStatus,
+        messageId: message.id,
+        emailDelivered,
+      });
+    } catch (error) {
+      return dbFailure(t, logger, "support reply", parseError(error));
+    }
+  }
+}

@@ -70,8 +70,8 @@ export const ContactPriorityDB = [
 ] as const;
 
 /**
- * Contact Status options
- * Uses scoped translation keys from contact i18n
+ * Contact Status options: the support ticket lifecycle.
+ * NEW keeps its stored value and reads "Open" in every locale.
  */
 export const {
   enum: ContactStatus,
@@ -80,6 +80,7 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   NEW: "status.new",
   IN_PROGRESS: "status.inProgress",
+  WAITING_FOR_USER: "status.waitingForUser",
   RESOLVED: "status.resolved",
   CLOSED: "status.closed",
 });
@@ -88,6 +89,7 @@ export const {
 export const ContactStatusDB = [
   ContactStatus.NEW,
   ContactStatus.IN_PROGRESS,
+  ContactStatus.WAITING_FOR_USER,
   ContactStatus.RESOLVED,
   ContactStatus.CLOSED,
 ] as const;

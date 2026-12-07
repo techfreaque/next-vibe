@@ -1,0 +1,369 @@
+export const translations = {
+  tags: {
+    supportTickets: "Support tickets",
+    bugReports: "Bug reports",
+    featureRequests: "Feature requests",
+    supportQueue: "Support queue",
+  },
+
+  enums: {
+    category: {
+      bug: "Bug",
+      featureRequest: "Feature request",
+      question: "Question",
+      billing: "Billing",
+      other: "Other",
+    },
+    author: {
+      user: "Customer",
+      support: "Support",
+      note: "Internal note",
+    },
+    replyKind: {
+      reply: "Reply to customer",
+      note: "Internal note",
+      userEmail: "Customer's email",
+    },
+  },
+
+  /** Contact status values, labelled in this scope too. */
+  status: {
+    new: "Open",
+    inProgress: "In progress",
+    waitingForUser: "Waiting for customer",
+    resolved: "Resolved",
+    closed: "Closed",
+  },
+  /** Contact priority values, labelled in this scope too. */
+  priority: {
+    low: "Low",
+    medium: "Medium",
+    high: "High",
+    urgent: "Urgent",
+  },
+  /** Contact form subjects, labelled in this scope too. */
+  subject: {
+    helpSupport: "Help & support",
+    generalInquiry: "General question",
+    technicalSupport: "Technical problem",
+    accountQuestion: "Account question",
+    billingQuestion: "Billing question",
+    salesInquiry: "Sales question",
+    featureRequest: "Feature request",
+    bugReport: "Bug report",
+    feedback: "Feedback",
+    complaint: "Complaint",
+    partnership: "Partnership",
+    other: "Other",
+  },
+
+  fields: {
+    id: "ID",
+    ticketId: {
+      label: "Ticket",
+      description: "Ticket reference like T-42, or the ticket ID.",
+      placeholder: "T-42",
+    },
+    ticketRef: "Ticket",
+    ticketUrl: "Ticket link",
+    title: "Title",
+    category: "Category",
+    status: "Status",
+    priority: "Priority",
+    subject: "Contact form subject",
+    messageCount: "Messages",
+    lastMessagePreview: "Latest message",
+    lastMessageAuthor: "Latest from",
+    lastActivityAt: "Last activity",
+    createdAt: "Opened",
+    authorType: "From",
+    authorName: "Name",
+    body: "Message",
+    emailDelivered: "Mail delivered",
+    requesterName: "Customer",
+    requesterEmail: "Email",
+    isGuest: "Guest",
+    waitingOnSupport: "Needs a reply",
+    userId: "User ID",
+    leadId: "Lead ID",
+    locale: "Language",
+    page: "Sent from page",
+  },
+
+  list: {
+    title: "My support tickets",
+    titleShort: "Support tickets",
+    description:
+      "Your bug reports, feature requests and questions to support, with status and the latest reply. Check here for answers instead of your inbox.",
+    openCount: "Open tickets",
+    status: {
+      label: "Status",
+      description: "Show only tickets with these statuses.",
+      placeholder: "All statuses",
+    },
+    success: {
+      title: "Tickets loaded",
+      description: "Your support tickets are up to date.",
+    },
+  },
+
+  detail: {
+    title: "Support ticket",
+    titleShort: "Ticket",
+    description:
+      "One of your support tickets with the full conversation: your messages and every reply from support.",
+    success: {
+      title: "Ticket loaded",
+      description: "The full conversation is shown.",
+    },
+  },
+
+  reply: {
+    title: "Reply to a support ticket",
+    titleShort: "Reply",
+    description:
+      "Add a message to one of your support tickets. A resolved or closed ticket opens again, and support gets your message.",
+    message: {
+      label: "Message",
+      description: "What you want to tell support.",
+      placeholder: "Write your reply…",
+    },
+    response: {
+      success: "Your message is on ticket {{ticketRef}}. Support has it.",
+    },
+    success: {
+      title: "Message sent",
+      description: "Support has your message.",
+    },
+  },
+
+  admin: {
+    list: {
+      title: "Support queue",
+      titleShort: "Support queue",
+      description:
+        "Every support ticket from the contact form and the AI's contact tool. Filter by status, category and priority; open one to reply.",
+      countsByStatus: "Tickets per status",
+      summary:
+        "{{open}} open · {{waiting}} waiting for customer · {{done}} done",
+      empty: "No tickets match these filters.",
+      search: {
+        label: "Search",
+        description: "Name, email, message text or ticket number.",
+        placeholder: "T-42, name or text…",
+      },
+      category: {
+        label: "Category",
+        description: "Show only these categories.",
+        placeholder: "All categories",
+      },
+      priority: {
+        label: "Priority",
+        description: "Show only these priorities.",
+        placeholder: "All priorities",
+      },
+      presets: {
+        needsReply: "Needs a reply",
+        waiting: "Waiting for customer",
+        bugs: "Bugs",
+        features: "Feature requests",
+      },
+      success: {
+        title: "Queue loaded",
+        description: "The support queue is up to date.",
+      },
+    },
+    detail: {
+      title: "Support ticket (support view)",
+      titleShort: "Ticket",
+      description:
+        "A ticket as support sees it: customer details, the full conversation and internal notes.",
+      success: {
+        title: "Ticket loaded",
+        description: "Conversation and notes are shown.",
+      },
+    },
+    update: {
+      title: "Update a support ticket",
+      titleShort: "Update ticket",
+      description: "Change a ticket's status, priority or category.",
+      status: {
+        description: "New status. The customer sees it on their ticket.",
+      },
+      priority: {
+        description: "How urgent this is for support.",
+      },
+      category: {
+        description: "Bug, feature request, question, billing or other.",
+      },
+      success: {
+        title: "Ticket updated",
+        description: "The change is saved.",
+      },
+    },
+    reply: {
+      title: "Reply to a support ticket (support)",
+      titleShort: "Support reply",
+      description:
+        "Answer a customer's ticket: the reply is saved on the ticket and mailed to them with a link to it. Use kind 'note' for an internal note, or 'customer's email' to file a mail the customer sent.",
+      body: {
+        label: "Message",
+        description: "Reply, note or the customer's mail text.",
+        placeholder: "Write the reply…",
+      },
+      kind: {
+        label: "Kind",
+        description:
+          "Reply mails the customer. Internal note stays with support. Customer's email files a mail they sent.",
+      },
+      status: {
+        label: "Status afterwards",
+        description:
+          "Leave empty: a reply sets 'waiting for customer', a filed customer mail reopens the ticket, a note keeps the status.",
+      },
+      response: {
+        mailed: "Reply saved on {{ticketRef}} and mailed to the customer.",
+        noAddress:
+          "Reply saved on {{ticketRef}}. The customer left no email address, so they only see it on the ticket.",
+        mailFailed:
+          "Reply saved on {{ticketRef}}, but the mail to the customer failed. Check the error log and send it again.",
+        note: "Internal note saved on {{ticketRef}}.",
+        userEmail: "Customer's mail filed on {{ticketRef}}.",
+      },
+      success: {
+        title: "Saved on the ticket",
+        description: "The message is on the ticket.",
+      },
+    },
+  },
+
+  widget: {
+    loading: "Loading ticket…",
+    you: "You",
+    supportBy: "Support · {{name}}",
+    noteBy: "Internal note · {{name}}",
+    waitingForYou: "Waiting for your reply",
+    waitingHint:
+      "Support answered. If it is not solved yet, reply below and the ticket opens again.",
+    backToList: "All tickets",
+    openedOn: "Opened {{date}}",
+    send: "Send",
+    sending: "Sending…",
+    save: "Save",
+    saving: "Saving…",
+    replyHint: "Support sees your reply right away.",
+    reopenHint: "This ticket is closed. Replying opens it again.",
+    filters: {
+      all: "All",
+      open: "Open",
+      waiting: "Waiting for you",
+      done: "Done",
+    },
+    newTicket: "New ticket",
+    emptyTitle: "No support tickets yet",
+    emptyHint:
+      "Bug reports, feature requests and questions you send to support show up here, with every reply.",
+    openTicket: "Open ticket {{ticketRef}}",
+    guest: "Guest",
+    noEmail: "No email given",
+    noPriority: "No priority",
+    account: "Account",
+    requester: "Customer",
+    triage: "Triage",
+    mailDelivered: "Mailed to the customer",
+    mailFailed: "Mail to the customer failed",
+    composer: {
+      reply: {
+        placeholder: "Reply to the customer…",
+        send: "Send reply",
+        hint: "Goes to {{email}} and onto the ticket.",
+        noEmail: "No email on file: the customer sees this on the ticket only.",
+      },
+      note: {
+        placeholder: "Note for the support team…",
+        send: "Log note",
+      },
+      userEmail: {
+        placeholder: "Paste the customer's mail…",
+        send: "File customer mail",
+      },
+    },
+  },
+
+  email: {
+    reply: {
+      subject: "{{tag}} Re: {{title}}",
+      title: "Support answered ticket {{ticketRef}}",
+      previewText: "New reply on: {{title}}",
+      greeting: "Hi {{name}},",
+      intro: "Support replied to your ticket {{ticketRef}} ({{title}}):",
+      cta: "Open your ticket",
+      answerHint:
+        "Answer on the ticket page, or reply to this mail and keep the ticket number in the subject.",
+    },
+    userMessage: {
+      subject: "{{tag}} New message from {{name}}: {{title}}",
+      title: "New message on ticket {{ticketRef}}",
+      previewText: "{{name}} wrote on their ticket",
+      intro: "{{name}} added a message to ticket {{ticketRef}} ({{title}}):",
+      cta: "Open the ticket",
+    },
+  },
+
+  emailTemplates: {
+    category: "Support tickets",
+    reply: {
+      name: "Support ticket reply",
+      description:
+        "Support's answer to a customer, with the ticket link and the ticket number in the subject.",
+    },
+    userMessage: {
+      name: "Support ticket: new customer message",
+      description:
+        "Tells support that a customer added a message to their ticket.",
+    },
+  },
+
+  errors: {
+    ticketNotFound: "No ticket {{ticketId}} found for this account.",
+    database: "The ticket could not be read or saved: {{error}}",
+    messageNotSaved: "The message was not saved. Try again.",
+    nothingToUpdate: "Give a status, priority or category to change.",
+    validation: {
+      title: "Check your input",
+      description: "Some fields are missing or invalid.",
+    },
+    network: {
+      title: "Connection problem",
+      description: "The request did not reach the server. Try again.",
+    },
+    unauthorized: {
+      title: "Sign in required",
+      description: "Sign in to see your support tickets.",
+    },
+    forbidden: {
+      title: "Not allowed",
+      description: "Your account cannot open this.",
+    },
+    notFound: {
+      title: "Ticket not found",
+      description: "This ticket does not exist or belongs to someone else.",
+    },
+    serverError: {
+      title: "Server error",
+      description: "Something broke on our side. Try again in a minute.",
+    },
+    unknown: {
+      title: "Unexpected error",
+      description: "Something went wrong. Try again.",
+    },
+    unsavedChanges: {
+      title: "Unsaved changes",
+      description: "Send or discard your message first.",
+    },
+    conflict: {
+      title: "Ticket changed",
+      description: "Someone updated this ticket. Reload and try again.",
+    },
+  },
+};

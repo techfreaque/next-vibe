@@ -34,6 +34,12 @@ import {
   ContactThreadAttachmentRepository,
   type ContactThreadAttachmentSummary,
 } from "./thread-attachment/repository";
+import { formatTicketRef } from "./tickets/constants";
+import { contactTicketMessages } from "./tickets/db";
+import {
+  SupportTicketRepository,
+  ticketCategoryForSubject,
+} from "./tickets/repository";
 
 /**
  * Contact Repository Implementation
@@ -89,26 +95,36 @@ export class ContactRepository {
         leadId,
       });
 
-      // Create contact record
-      const contactResult = await db
-        .insert(contacts)
-        .values({
-          name: data.name,
-          email: email ?? null,
-          subject: data.subject,
-          message: data.message,
-          status: ContactStatus.NEW,
-          priority: data.priority,
-          userId,
-          leadId,
-          locale,
-          page,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .returning();
-
-      const contact = contactResult[0];
+      // Create the ticket: contact record plus its opening message.
+      const contact = await db.transaction(async (tx) => {
+        const [created] = await tx
+          .insert(contacts)
+          .values({
+            name: data.name,
+            email: email ?? null,
+            subject: data.subject,
+            category: ticketCategoryForSubject(data.subject),
+            message: data.message,
+            status: ContactStatus.NEW,
+            priority: data.priority,
+            userId,
+            leadId,
+            locale,
+            page,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            lastActivityAt: new Date(),
+          })
+          .returning();
+        if (created) {
+          await tx
+            .insert(contactTicketMessages)
+            .values(
+              SupportTicketRepository.openingMessage(created, userId ?? null),
+            );
+        }
+        return created;
+      });
 
       if (!contact) {
         return fail({
@@ -125,8 +141,9 @@ export class ContactRepository {
         leadId,
       });
 
+      const ticketRef = formatTicketRef(contact.ticketNumber);
       const response = {
-        success: t("response.success"),
+        success: t("response.successTicket", { ticketRef }),
         messageId: contact.id,
         status: [ContactStatus.NEW],
       };
@@ -166,6 +183,7 @@ export class ContactRepository {
           ...smsData,
           page,
           contactId: contact.id,
+          ticketNumber: contact.ticketNumber,
           threadAttachment,
           threadAttachmentError,
         },
@@ -222,6 +240,7 @@ export class ContactRepository {
           email: data.email,
           company: data.company,
           subject: data.subject,
+          category: data.category ?? ticketCategoryForSubject(data.subject),
           message: data.message,
           status: data.status || ContactStatus.NEW,
           userId: data.userId || null,
@@ -244,6 +263,11 @@ export class ContactRepository {
           errorType: ErrorResponseTypes.DATABASE_ERROR,
         });
       }
+      await db
+        .insert(contactTicketMessages)
+        .values(
+          SupportTicketRepository.openingMessage(contact, contact.userId),
+        );
 
       return success({
         success: t("response.success"),

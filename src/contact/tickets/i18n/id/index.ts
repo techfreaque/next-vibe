@@ -1,0 +1,374 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    supportTickets: "Tiket dukungan",
+    bugReports: "Laporan bug",
+    featureRequests: "Usulan fitur",
+    supportQueue: "Antrean dukungan",
+  },
+
+  enums: {
+    category: {
+      bug: "Bug",
+      featureRequest: "Usulan fitur",
+      question: "Pertanyaan",
+      billing: "Tagihan",
+      other: "Lainnya",
+    },
+    author: {
+      user: "Pelanggan",
+      support: "Dukungan",
+      note: "Catatan internal",
+    },
+    replyKind: {
+      reply: "Balasan ke pelanggan",
+      note: "Catatan internal",
+      userEmail: "Email dari pelanggan",
+    },
+  },
+
+  /** Contact status values, labelled in this scope too. */
+  status: {
+    new: "Terbuka",
+    inProgress: "Sedang diproses",
+    waitingForUser: "Menunggu pelanggan",
+    resolved: "Terselesaikan",
+    closed: "Ditutup",
+  },
+  /** Contact priority values, labelled in this scope too. */
+  priority: {
+    low: "Rendah",
+    medium: "Sedang",
+    high: "Tinggi",
+    urgent: "Mendesak",
+  },
+  /** Contact form subjects, labelled in this scope too. */
+  subject: {
+    helpSupport: "Bantuan dan dukungan",
+    generalInquiry: "Pertanyaan umum",
+    technicalSupport: "Bantuan teknis",
+    accountQuestion: "Pertanyaan seputar akun",
+    billingQuestion: "Pertanyaan seputar tagihan",
+    salesInquiry: "Pertanyaan seputar penjualan",
+    featureRequest: "Usulan fitur",
+    bugReport: "Laporan bug",
+    feedback: "Masukan",
+    complaint: "Keluhan",
+    partnership: "Kemitraan",
+    other: "Lainnya",
+  },
+
+  fields: {
+    id: "ID",
+    ticketId: {
+      label: "Tiket",
+      description: "Nomor tiket seperti T-42, atau ID tiket.",
+      placeholder: "T-42",
+    },
+    ticketRef: "Tiket",
+    ticketUrl: "Tautan tiket",
+    title: "Judul",
+    category: "Kategori",
+    status: "Status",
+    priority: "Prioritas",
+    subject: "Subjek formulir kontak",
+    messageCount: "Pesan",
+    lastMessagePreview: "Pesan terakhir",
+    lastMessageAuthor: "Terakhir dari",
+    lastActivityAt: "Aktivitas terakhir",
+    createdAt: "Dibuka",
+    authorType: "Dari",
+    authorName: "Nama",
+    body: "Pesan",
+    emailDelivered: "Email terkirim",
+    requesterName: "Pelanggan",
+    requesterEmail: "Email",
+    isGuest: "Tamu",
+    waitingOnSupport: "Perlu dibalas",
+    userId: "ID pengguna",
+    leadId: "ID lead",
+    locale: "Bahasa",
+    page: "Dikirim dari halaman",
+  },
+
+  list: {
+    title: "Tiket dukungan saya",
+    titleShort: "Tiket dukungan",
+    description:
+      "Laporan bug, usulan fitur, dan pertanyaan Anda ke tim dukungan, lengkap dengan status dan balasan terakhir. Cek jawabannya di sini, tidak perlu buka kotak masuk.",
+    openCount: "Tiket terbuka",
+    status: {
+      label: "Status",
+      description: "Tampilkan hanya tiket dengan status ini.",
+      placeholder: "Semua status",
+    },
+    success: {
+      title: "Tiket dimuat",
+      description: "Tiket dukungan Anda sudah terbaru.",
+    },
+  },
+
+  detail: {
+    title: "Tiket dukungan",
+    titleShort: "Tiket",
+    description:
+      "Salah satu tiket dukungan Anda dengan percakapan lengkap: pesan Anda dan setiap balasan dari tim dukungan.",
+    success: {
+      title: "Tiket dimuat",
+      description: "Seluruh percakapan ditampilkan.",
+    },
+  },
+
+  reply: {
+    title: "Balas tiket dukungan",
+    titleShort: "Balas",
+    description:
+      "Tambahkan pesan ke salah satu tiket dukungan Anda. Tiket yang sudah selesai atau ditutup akan terbuka lagi, dan tim dukungan menerima pesan Anda.",
+    message: {
+      label: "Pesan",
+      description: "Hal yang ingin Anda sampaikan ke tim dukungan.",
+      placeholder: "Tulis balasan Anda…",
+    },
+    response: {
+      success:
+        "Pesan Anda sudah masuk ke tiket {{ticketRef}}. Tim dukungan sudah menerimanya.",
+    },
+    success: {
+      title: "Pesan terkirim",
+      description: "Tim dukungan sudah menerima pesan Anda.",
+    },
+  },
+
+  admin: {
+    list: {
+      title: "Antrean dukungan",
+      titleShort: "Antrean dukungan",
+      description:
+        "Semua tiket dukungan dari formulir kontak dan alat kontak AI. Saring menurut status, kategori, dan prioritas, lalu buka tiket untuk membalas.",
+      countsByStatus: "Tiket per status",
+      summary:
+        "{{open}} terbuka · {{waiting}} menunggu pelanggan · {{done}} selesai",
+      empty: "Tidak ada tiket yang cocok dengan filter ini.",
+      search: {
+        label: "Cari",
+        description: "Nama, email, isi pesan, atau nomor tiket.",
+        placeholder: "T-42, nama, atau teks…",
+      },
+      category: {
+        label: "Kategori",
+        description: "Tampilkan hanya kategori ini.",
+        placeholder: "Semua kategori",
+      },
+      priority: {
+        label: "Prioritas",
+        description: "Tampilkan hanya prioritas ini.",
+        placeholder: "Semua prioritas",
+      },
+      presets: {
+        needsReply: "Perlu dibalas",
+        waiting: "Menunggu pelanggan",
+        bugs: "Bug",
+        features: "Usulan fitur",
+      },
+      success: {
+        title: "Antrean dimuat",
+        description: "Antrean dukungan sudah terbaru.",
+      },
+    },
+    detail: {
+      title: "Tiket dukungan (tampilan tim dukungan)",
+      titleShort: "Tiket",
+      description:
+        "Tiket seperti yang dilihat tim dukungan: data pelanggan, percakapan lengkap, dan catatan internal.",
+      success: {
+        title: "Tiket dimuat",
+        description: "Percakapan dan catatan ditampilkan.",
+      },
+    },
+    update: {
+      title: "Perbarui tiket dukungan",
+      titleShort: "Perbarui tiket",
+      description: "Ubah status, prioritas, atau kategori tiket.",
+      status: {
+        description: "Status baru. Pelanggan melihatnya di tiket mereka.",
+      },
+      priority: {
+        description: "Seberapa mendesak ini bagi tim dukungan.",
+      },
+      category: {
+        description: "Bug, usulan fitur, pertanyaan, tagihan, atau lainnya.",
+      },
+      success: {
+        title: "Tiket diperbarui",
+        description: "Perubahan sudah disimpan.",
+      },
+    },
+    reply: {
+      title: "Balas tiket dukungan (tim dukungan)",
+      titleShort: "Balasan dukungan",
+      description:
+        "Jawab tiket pelanggan: balasan disimpan di tiket dan dikirim ke email mereka beserta tautan tiketnya. Pilih jenis 'catatan' untuk catatan internal, atau 'email dari pelanggan' untuk mencatat email yang dikirim pelanggan.",
+      body: {
+        label: "Pesan",
+        description: "Balasan, catatan, atau isi email dari pelanggan.",
+        placeholder: "Tulis balasan…",
+      },
+      kind: {
+        label: "Jenis",
+        description:
+          "Balasan dikirim ke email pelanggan. Catatan internal hanya untuk tim dukungan. Email dari pelanggan mencatat email yang mereka kirim.",
+      },
+      status: {
+        label: "Status sesudahnya",
+        description:
+          "Biarkan kosong: balasan mengubah status ke 'menunggu pelanggan', email pelanggan yang dicatat membuka tiket lagi, catatan tidak mengubah status.",
+      },
+      response: {
+        mailed:
+          "Balasan tersimpan di {{ticketRef}} dan sudah dikirim ke email pelanggan.",
+        noAddress:
+          "Balasan tersimpan di {{ticketRef}}. Pelanggan tidak memberikan email, jadi mereka hanya melihatnya di tiket.",
+        mailFailed:
+          "Balasan tersimpan di {{ticketRef}}, tetapi email ke pelanggan gagal terkirim. Periksa log error lalu kirim ulang.",
+        note: "Catatan internal tersimpan di {{ticketRef}}.",
+        userEmail: "Email pelanggan tercatat di {{ticketRef}}.",
+      },
+      success: {
+        title: "Tersimpan di tiket",
+        description: "Pesan sudah masuk ke tiket.",
+      },
+    },
+  },
+
+  widget: {
+    loading: "Memuat tiket…",
+    you: "Anda",
+    supportBy: "Dukungan · {{name}}",
+    noteBy: "Catatan internal · {{name}}",
+    waitingForYou: "Menunggu balasan Anda",
+    waitingHint:
+      "Tim dukungan sudah menjawab. Kalau masalahnya belum beres, balas di bawah dan tiket akan terbuka lagi.",
+    backToList: "Semua tiket",
+    openedOn: "Dibuka {{date}}",
+    send: "Kirim",
+    sending: "Mengirim…",
+    save: "Simpan",
+    saving: "Menyimpan…",
+    replyHint: "Tim dukungan langsung melihat balasan Anda.",
+    reopenHint: "Tiket ini sudah ditutup. Membalas akan membukanya lagi.",
+    filters: {
+      all: "Semua",
+      open: "Terbuka",
+      waiting: "Menunggu Anda",
+      done: "Selesai",
+    },
+    newTicket: "Tiket baru",
+    emptyTitle: "Belum ada tiket dukungan",
+    emptyHint:
+      "Laporan bug, usulan fitur, dan pertanyaan yang Anda kirim ke tim dukungan akan muncul di sini, lengkap dengan setiap balasannya.",
+    openTicket: "Buka tiket {{ticketRef}}",
+    guest: "Tamu",
+    noEmail: "Email tidak diisi",
+    noPriority: "Tanpa prioritas",
+    account: "Akun",
+    requester: "Pelanggan",
+    triage: "Triase",
+    mailDelivered: "Terkirim ke email pelanggan",
+    mailFailed: "Email ke pelanggan gagal terkirim",
+    composer: {
+      reply: {
+        placeholder: "Balas pelanggan…",
+        send: "Kirim balasan",
+        hint: "Dikirim ke {{email}} dan disimpan di tiket.",
+        noEmail: "Tidak ada email: pelanggan hanya melihat ini di tiket.",
+      },
+      note: {
+        placeholder: "Catatan untuk tim dukungan…",
+        send: "Simpan catatan",
+      },
+      userEmail: {
+        placeholder: "Tempel email dari pelanggan…",
+        send: "Catat email pelanggan",
+      },
+    },
+  },
+
+  email: {
+    reply: {
+      subject: "{{tag}} Re: {{title}}",
+      title: "Tim dukungan membalas tiket {{ticketRef}}",
+      previewText: "Balasan baru untuk: {{title}}",
+      greeting: "Halo {{name}},",
+      intro: "Tim dukungan membalas tiket Anda {{ticketRef}} ({{title}}):",
+      cta: "Buka tiket Anda",
+      answerHint:
+        "Balas di halaman tiket, atau balas email ini dan biarkan nomor tiket tetap ada di subjek.",
+    },
+    userMessage: {
+      subject: "{{tag}} Pesan baru dari {{name}}: {{title}}",
+      title: "Pesan baru di tiket {{ticketRef}}",
+      previewText: "{{name}} menulis di tiketnya",
+      intro: "{{name}} menambahkan pesan ke tiket {{ticketRef}} ({{title}}):",
+      cta: "Buka tiket",
+    },
+  },
+
+  emailTemplates: {
+    category: "Tiket dukungan",
+    reply: {
+      name: "Balasan tiket dukungan",
+      description:
+        "Jawaban tim dukungan untuk pelanggan, dengan tautan tiket dan nomor tiket di subjek.",
+    },
+    userMessage: {
+      name: "Tiket dukungan: pesan baru dari pelanggan",
+      description:
+        "Memberi tahu tim dukungan bahwa pelanggan menambahkan pesan ke tiketnya.",
+    },
+  },
+
+  errors: {
+    ticketNotFound: "Tiket {{ticketId}} tidak ditemukan untuk akun ini.",
+    database: "Tiket tidak bisa dibaca atau disimpan: {{error}}",
+    messageNotSaved: "Pesan tidak tersimpan. Coba lagi.",
+    nothingToUpdate: "Isi status, prioritas, atau kategori yang ingin diubah.",
+    validation: {
+      title: "Periksa isian Anda",
+      description: "Beberapa kolom kosong atau tidak valid.",
+    },
+    network: {
+      title: "Masalah koneksi",
+      description: "Permintaan tidak sampai ke server. Coba lagi.",
+    },
+    unauthorized: {
+      title: "Perlu masuk",
+      description: "Masuk untuk melihat tiket dukungan Anda.",
+    },
+    forbidden: {
+      title: "Tidak diizinkan",
+      description: "Akun Anda tidak bisa membuka ini.",
+    },
+    notFound: {
+      title: "Tiket tidak ditemukan",
+      description: "Tiket ini tidak ada atau milik orang lain.",
+    },
+    serverError: {
+      title: "Error server",
+      description: "Ada masalah di sisi kami. Coba lagi sebentar lagi.",
+    },
+    unknown: {
+      title: "Error tak terduga",
+      description: "Terjadi kesalahan. Coba lagi.",
+    },
+    unsavedChanges: {
+      title: "Perubahan belum disimpan",
+      description: "Kirim atau buang pesan Anda dulu.",
+    },
+    conflict: {
+      title: "Tiket berubah",
+      description:
+        "Seseorang memperbarui tiket ini. Muat ulang lalu coba lagi.",
+    },
+  },
+};

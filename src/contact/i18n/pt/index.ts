@@ -112,13 +112,16 @@ export const translations: typeof enTranslations = {
   },
 
   status: {
-    new: "Novo",
+    new: "Aberto",
     inProgress: "Em andamento",
+    waitingForUser: "Aguardando o cliente",
     resolved: "Resolvido",
     closed: "Encerrado",
   },
 
   response: {
+    successTicket:
+      "O suporte recebeu sua mensagem como chamado {{ticketRef}}. As respostas aparecem na sua página de suporte e por e-mail.",
     label: "Resultado do envio",
     description: "Acompanhe o status da sua mensagem",
     success: "Sua mensagem chegou à equipe de suporte.",
@@ -425,6 +428,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      ticket: "Chamado",
+      openTicket: "Abrir o chamado",
       reviewBeforeReply:
         "Leia a mensagem antes de responder. Para assuntos NSFW, reclamações sobre conteúdo ou pedidos de moderação, prepare um rascunho para Max.",
       title: "Nova mensagem pelo formulário de contato",

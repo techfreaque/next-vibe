@@ -1,0 +1,384 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    supportTickets: "Support-Tickets",
+    bugReports: "Fehlermeldungen",
+    featureRequests: "Funktionswünsche",
+    supportQueue: "Support-Warteschlange",
+  },
+
+  enums: {
+    category: {
+      bug: "Fehler",
+      featureRequest: "Funktionswunsch",
+      question: "Frage",
+      billing: "Abrechnung",
+      other: "Sonstiges",
+    },
+    author: {
+      user: "Kunde",
+      support: "Support",
+      note: "Interne Notiz",
+    },
+    replyKind: {
+      reply: "Antwort an den Kunden",
+      note: "Interne Notiz",
+      userEmail: "E-Mail des Kunden",
+    },
+  },
+
+  /** Contact status values, labelled in this scope too. */
+  status: {
+    new: "Offen",
+    inProgress: "In Bearbeitung",
+    waitingForUser: "Wartet auf Kunden",
+    resolved: "Gelöst",
+    closed: "Geschlossen",
+  },
+  /** Contact priority values, labelled in this scope too. */
+  priority: {
+    low: "Niedrig",
+    medium: "Mittel",
+    high: "Hoch",
+    urgent: "Dringend",
+  },
+  /** Contact form subjects, labelled in this scope too. */
+  subject: {
+    helpSupport: "Hilfe & Support",
+    generalInquiry: "Allgemeine Anfrage",
+    technicalSupport: "Technischer Support",
+    accountQuestion: "Kontofrage",
+    billingQuestion: "Abrechnungsfrage",
+    salesInquiry: "Vertriebsanfrage",
+    featureRequest: "Feature-Anfrage",
+    bugReport: "Fehlerbericht",
+    feedback: "Feedback",
+    complaint: "Beschwerde",
+    partnership: "Partnerschaft",
+    other: "Sonstiges",
+  },
+
+  fields: {
+    id: "ID",
+    ticketId: {
+      label: "Ticket",
+      description: "Ticketnummer wie T-42 oder die Ticket-ID.",
+      placeholder: "T-42",
+    },
+    ticketRef: "Ticket",
+    ticketUrl: "Ticket-Link",
+    title: "Titel",
+    category: "Kategorie",
+    status: "Status",
+    priority: "Priorität",
+    subject: "Betreff im Kontaktformular",
+    messageCount: "Nachrichten",
+    lastMessagePreview: "Letzte Nachricht",
+    lastMessageAuthor: "Zuletzt von",
+    lastActivityAt: "Letzte Aktivität",
+    createdAt: "Eröffnet",
+    authorType: "Von",
+    authorName: "Name",
+    body: "Nachricht",
+    emailDelivered: "E-Mail zugestellt",
+    requesterName: "Kunde",
+    requesterEmail: "E-Mail",
+    isGuest: "Gast",
+    waitingOnSupport: "Antwort fällig",
+    userId: "Benutzer-ID",
+    leadId: "Lead-ID",
+    locale: "Sprache",
+    page: "Gesendet von Seite",
+  },
+
+  list: {
+    title: "Meine Support-Tickets",
+    titleShort: "Support-Tickets",
+    description:
+      "Ihre Fehlermeldungen, Funktionswünsche und Fragen an den Support, mit Status und letzter Antwort. Antworten finden Sie hier, Sie müssen nicht Ihr Postfach durchsuchen.",
+    openCount: "Offene Tickets",
+    status: {
+      label: "Status",
+      description: "Nur Tickets mit diesen Status anzeigen.",
+      placeholder: "Alle Status",
+    },
+    success: {
+      title: "Tickets geladen",
+      description: "Ihre Support-Tickets sind auf dem neuesten Stand.",
+    },
+  },
+
+  detail: {
+    title: "Support-Ticket",
+    titleShort: "Ticket",
+    description:
+      "Eines Ihrer Support-Tickets mit dem gesamten Verlauf: Ihre Nachrichten und jede Antwort des Supports.",
+    success: {
+      title: "Ticket geladen",
+      description: "Der gesamte Verlauf wird angezeigt.",
+    },
+  },
+
+  reply: {
+    title: "Auf ein Support-Ticket antworten",
+    titleShort: "Antworten",
+    description:
+      "Schreiben Sie eine Nachricht zu einem Ihrer Support-Tickets. Ein gelöstes oder geschlossenes Ticket wird wieder geöffnet, und der Support erhält Ihre Nachricht.",
+    message: {
+      label: "Nachricht",
+      description: "Was Sie dem Support mitteilen möchten.",
+      placeholder: "Ihre Antwort…",
+    },
+    response: {
+      success:
+        "Ihre Nachricht steht im Ticket {{ticketRef}}. Der Support hat sie erhalten.",
+    },
+    success: {
+      title: "Nachricht gesendet",
+      description: "Der Support hat Ihre Nachricht erhalten.",
+    },
+  },
+
+  admin: {
+    list: {
+      title: "Support-Warteschlange",
+      titleShort: "Support-Warteschlange",
+      description:
+        "Alle Support-Tickets aus dem Kontaktformular und dem Kontakt-Tool der KI. Nach Status, Kategorie und Priorität filtern; Ticket öffnen, um zu antworten.",
+      countsByStatus: "Tickets je Status",
+      summary:
+        "{{open}} offen · {{waiting}} warten auf Kunden · {{done}} erledigt",
+      empty: "Keine Tickets passen zu diesen Filtern.",
+      search: {
+        label: "Suche",
+        description: "Name, E-Mail, Nachrichtentext oder Ticketnummer.",
+        placeholder: "T-42, Name oder Text…",
+      },
+      category: {
+        label: "Kategorie",
+        description: "Nur diese Kategorien anzeigen.",
+        placeholder: "Alle Kategorien",
+      },
+      priority: {
+        label: "Priorität",
+        description: "Nur diese Prioritäten anzeigen.",
+        placeholder: "Alle Prioritäten",
+      },
+      presets: {
+        needsReply: "Antwort fällig",
+        waiting: "Wartet auf Kunden",
+        bugs: "Fehler",
+        features: "Funktionswünsche",
+      },
+      success: {
+        title: "Warteschlange geladen",
+        description: "Die Support-Warteschlange ist auf dem neuesten Stand.",
+      },
+    },
+    detail: {
+      title: "Support-Ticket (Support-Ansicht)",
+      titleShort: "Ticket",
+      description:
+        "Ein Ticket aus Sicht des Supports: Kundendaten, gesamter Verlauf und interne Notizen.",
+      success: {
+        title: "Ticket geladen",
+        description: "Verlauf und Notizen werden angezeigt.",
+      },
+    },
+    update: {
+      title: "Support-Ticket bearbeiten",
+      titleShort: "Ticket bearbeiten",
+      description: "Status, Priorität oder Kategorie eines Tickets ändern.",
+      status: {
+        description: "Neuer Status. Der Kunde sieht ihn in seinem Ticket.",
+      },
+      priority: {
+        description: "Wie dringend das für den Support ist.",
+      },
+      category: {
+        description:
+          "Fehler, Funktionswunsch, Frage, Abrechnung oder Sonstiges.",
+      },
+      success: {
+        title: "Ticket aktualisiert",
+        description: "Die Änderung ist gespeichert.",
+      },
+    },
+    reply: {
+      title: "Auf ein Support-Ticket antworten (Support)",
+      titleShort: "Support-Antwort",
+      description:
+        "Ein Kundenticket beantworten: Die Antwort wird im Ticket gespeichert und dem Kunden mit einem Link dorthin gemailt. Art 'Interne Notiz' für eine interne Notiz, 'E-Mail des Kunden', um eine Mail des Kunden abzulegen.",
+      body: {
+        label: "Nachricht",
+        description: "Antwort, Notiz oder der Text der Kundenmail.",
+        placeholder: "Antwort schreiben…",
+      },
+      kind: {
+        label: "Art",
+        description:
+          "Eine Antwort geht per Mail an den Kunden. Eine interne Notiz bleibt beim Support. 'E-Mail des Kunden' legt eine Mail ab, die er geschickt hat.",
+      },
+      status: {
+        label: "Status danach",
+        description:
+          "Leer lassen: Eine Antwort setzt 'Wartet auf Kunden', eine abgelegte Kundenmail öffnet das Ticket wieder, eine Notiz lässt den Status unverändert.",
+      },
+      response: {
+        mailed:
+          "Antwort in {{ticketRef}} gespeichert und an den Kunden gemailt.",
+        noAddress:
+          "Antwort in {{ticketRef}} gespeichert. Der Kunde hat keine E-Mail-Adresse hinterlassen und sieht sie nur im Ticket.",
+        mailFailed:
+          "Antwort in {{ticketRef}} gespeichert, aber die Mail an den Kunden ist fehlgeschlagen. Prüfen Sie das Fehlerprotokoll und senden Sie erneut.",
+        note: "Interne Notiz in {{ticketRef}} gespeichert.",
+        userEmail: "Mail des Kunden in {{ticketRef}} abgelegt.",
+      },
+      success: {
+        title: "Im Ticket gespeichert",
+        description: "Die Nachricht steht im Ticket.",
+      },
+    },
+  },
+
+  widget: {
+    loading: "Ticket wird geladen…",
+    you: "Sie",
+    supportBy: "Support · {{name}}",
+    noteBy: "Interne Notiz · {{name}}",
+    waitingForYou: "Wartet auf Ihre Antwort",
+    waitingHint:
+      "Der Support hat geantwortet. Ist das Problem noch nicht gelöst, antworten Sie unten, dann wird das Ticket wieder geöffnet.",
+    backToList: "Alle Tickets",
+    openedOn: "Eröffnet am {{date}}",
+    send: "Senden",
+    sending: "Wird gesendet…",
+    save: "Speichern",
+    saving: "Wird gespeichert…",
+    replyHint: "Der Support sieht Ihre Antwort sofort.",
+    reopenHint:
+      "Dieses Ticket ist geschlossen. Mit einer Antwort öffnen Sie es wieder.",
+    filters: {
+      all: "Alle",
+      open: "Offen",
+      waiting: "Wartet auf Sie",
+      done: "Erledigt",
+    },
+    newTicket: "Neues Ticket",
+    emptyTitle: "Noch keine Support-Tickets",
+    emptyHint:
+      "Fehlermeldungen, Funktionswünsche und Fragen an den Support erscheinen hier, mit jeder Antwort.",
+    openTicket: "Ticket {{ticketRef}} öffnen",
+    guest: "Gast",
+    noEmail: "Keine E-Mail angegeben",
+    noPriority: "Keine Priorität",
+    account: "Konto",
+    requester: "Kunde",
+    triage: "Einordnung",
+    mailDelivered: "An den Kunden gemailt",
+    mailFailed: "Mail an den Kunden fehlgeschlagen",
+    composer: {
+      reply: {
+        placeholder: "Dem Kunden antworten…",
+        send: "Antwort senden",
+        hint: "Geht an {{email}} und ins Ticket.",
+        noEmail: "Keine E-Mail hinterlegt: Der Kunde sieht das nur im Ticket.",
+      },
+      note: {
+        placeholder: "Notiz für das Support-Team…",
+        send: "Notiz speichern",
+      },
+      userEmail: {
+        placeholder: "Mail des Kunden einfügen…",
+        send: "Kundenmail ablegen",
+      },
+    },
+  },
+
+  email: {
+    reply: {
+      subject: "{{tag}} Re: {{title}}",
+      title: "Neue Antwort vom Support zu Ticket {{ticketRef}}",
+      previewText: "Neue Antwort zu: {{title}}",
+      greeting: "Hallo {{name}},",
+      intro:
+        "der Support hat auf Ihr Ticket {{ticketRef}} ({{title}}) geantwortet:",
+      cta: "Ticket öffnen",
+      answerHint:
+        "Antworten Sie auf der Ticketseite oder direkt auf diese Mail. Lassen Sie dabei die Ticketnummer im Betreff stehen.",
+    },
+    userMessage: {
+      subject: "{{tag}} Neue Nachricht von {{name}}: {{title}}",
+      title: "Neue Nachricht in Ticket {{ticketRef}}",
+      previewText: "{{name}} hat in sein Ticket geschrieben",
+      intro:
+        "{{name}} hat eine Nachricht zu Ticket {{ticketRef}} ({{title}}) hinzugefügt:",
+      cta: "Ticket öffnen",
+    },
+  },
+
+  emailTemplates: {
+    category: "Support-Tickets",
+    reply: {
+      name: "Antwort auf Support-Ticket",
+      description:
+        "Die Antwort des Supports an einen Kunden, mit Ticket-Link und Ticketnummer im Betreff.",
+    },
+    userMessage: {
+      name: "Support-Ticket: neue Kundennachricht",
+      description:
+        "Informiert den Support, dass ein Kunde eine Nachricht zu seinem Ticket hinzugefügt hat.",
+    },
+  },
+
+  errors: {
+    ticketNotFound: "Kein Ticket {{ticketId}} für dieses Konto gefunden.",
+    database:
+      "Das Ticket konnte nicht gelesen oder gespeichert werden: {{error}}",
+    messageNotSaved:
+      "Die Nachricht wurde nicht gespeichert. Bitte versuchen Sie es erneut.",
+    nothingToUpdate:
+      "Geben Sie einen Status, eine Priorität oder eine Kategorie zum Ändern an.",
+    validation: {
+      title: "Eingaben prüfen",
+      description: "Einige Felder fehlen oder sind ungültig.",
+    },
+    network: {
+      title: "Verbindungsproblem",
+      description:
+        "Die Anfrage hat den Server nicht erreicht. Bitte versuchen Sie es erneut.",
+    },
+    unauthorized: {
+      title: "Anmeldung erforderlich",
+      description: "Melden Sie sich an, um Ihre Support-Tickets zu sehen.",
+    },
+    forbidden: {
+      title: "Kein Zugriff",
+      description: "Ihr Konto darf das nicht öffnen.",
+    },
+    notFound: {
+      title: "Ticket nicht gefunden",
+      description:
+        "Dieses Ticket gibt es nicht oder es gehört zu einem anderen Konto.",
+    },
+    serverError: {
+      title: "Serverfehler",
+      description:
+        "Bei uns ist etwas schiefgelaufen. Versuchen Sie es in einer Minute erneut.",
+    },
+    unknown: {
+      title: "Unerwarteter Fehler",
+      description: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    },
+    unsavedChanges: {
+      title: "Ungespeicherte Änderungen",
+      description: "Senden oder verwerfen Sie zuerst Ihre Nachricht.",
+    },
+    conflict: {
+      title: "Ticket wurde geändert",
+      description:
+        "Jemand hat dieses Ticket gerade aktualisiert. Laden Sie neu und versuchen Sie es erneut.",
+    },
+  },
+};

@@ -1,0 +1,457 @@
+/**
+ * Support tickets: integration tests (real DB, SMTP stubbed).
+ *
+ * - A contact submission becomes a ticket with its opening message.
+ * - Customers see only their own tickets (user id or lead), others get 404.
+ * - Internal notes never reach the customer endpoints.
+ * - A support reply is saved, mailed with "[#T-n]" and the ticket link, and
+ *   sets "waiting for customer"; a customer reply reopens and mails support.
+ * - The AI reaches the customer endpoints through the tool runner; the
+ *   support endpoints refuse customers.
+ */
+
+import "server-only";
+
+import { eq, inArray } from "drizzle-orm";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { success } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
+import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import {
+  createTestUser,
+  deleteTestUser,
+  type TestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
+
+import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
+
+import { CONTACT_NOTIFICATION_RECIPIENTS } from "../constants";
+import { contacts } from "../db";
+import { ContactStatus, ContactSubject } from "../enum";
+import { scopedTranslation as contactScopedTranslation } from "../i18n";
+import { ContactRepository } from "../repository";
+import adminTicketDefinitions from "./admin/[ticketId]/definition";
+import adminReplyDefinitions from "./admin/[ticketId]/reply/definition";
+import adminListDefinitions from "./admin/list/definition";
+import {
+  formatTicketRef,
+  parseTicketRef,
+  parseTicketSubjectTag,
+  ticketPagePath,
+} from "./constants";
+import { contactTicketMessages } from "./db";
+import { TicketAuthorType, TicketCategory, TicketReplyKind } from "./enum";
+import { scopedTranslation } from "./i18n";
+import listDefinitions from "./list/definition";
+import { SupportTicketRepository } from "./repository";
+import detailDefinitions from "./[ticketId]/definition";
+import replyDefinitions from "./[ticketId]/reply/definition";
+
+const logger = createEndpointLogger(false, defaultLocale);
+const { t } = scopedTranslation.scopedT(defaultLocale);
+const contactT = contactScopedTranslation.scopedT(defaultLocale).t;
+const stamp = Date.now();
+
+let owner: TestUser;
+let other: TestUser;
+let admin: TestUser;
+const createdContactIds: string[] = [];
+
+function stubSmtp(): MockInstance<typeof SmtpSendingRepository.sendEmail> {
+  return vi
+    .spyOn(SmtpSendingRepository, "sendEmail")
+    .mockImplementation(async ({ to }) =>
+      success({
+        messageId: "fixture",
+        accountId: "fixture",
+        accountName: "fixture",
+        accepted: [to],
+        rejected: [],
+        response: "",
+      }),
+    );
+}
+
+/** Saves a ticket for `user` the way the contact form does (minus mail). */
+async function openTicket(
+  user: TestUser["user"] | JWTPublicPayloadType,
+  message: string,
+  subject: (typeof ContactSubject)[keyof typeof ContactSubject] = ContactSubject.BUG_REPORT,
+): Promise<{ id: string; ticketNumber: number }> {
+  const result = await ContactRepository.create(
+    {
+      name: "Ticket Tester",
+      email: `tickets-${stamp}@example.com`,
+      subject,
+      message,
+      userId: user.isPublic ? null : user.id,
+      leadId: user.leadId,
+      locale: defaultLocale,
+    },
+    logger,
+    contactT,
+  );
+  expect(result.success, JSON.stringify(result)).toBe(true);
+  const [row] = await db
+    .select({ id: contacts.id, ticketNumber: contacts.ticketNumber })
+    .from(contacts)
+    .where(eq(contacts.message, message));
+  if (row) {
+    createdContactIds.push(row.id);
+  }
+  return { id: row?.id ?? "", ticketNumber: row?.ticketNumber ?? 0 };
+}
+
+describe("ticket references", () => {
+  it("parses refs, bare numbers and mail subject tags", () => {
+    expect(parseTicketRef("T-42")).toBe(42);
+    expect(parseTicketRef("#t-7")).toBe(7);
+    expect(parseTicketRef("123")).toBe(123);
+    expect(parseTicketRef("T-0")).toBeUndefined();
+    expect(parseTicketRef("abc")).toBeUndefined();
+    expect(parseTicketSubjectTag("Re: [#T-42] Re: Image bug")).toBe(42);
+    expect(parseTicketSubjectTag("No tag here")).toBeUndefined();
+    expect(formatTicketRef(9)).toBe("T-9");
+    expect(ticketPagePath(9)).toBe("/user/support/T-9");
+  });
+});
+
+describe("support tickets", () => {
+  beforeAll(async () => {
+    const [a, b, c] = await Promise.all([
+      createTestUser(`tickets-owner-${stamp}@example.com`, "Ticket Owner"),
+      createTestUser(`tickets-other-${stamp}@example.com`, "Ticket Other"),
+      createTestUser(`tickets-admin-${stamp}@example.com`, "Ticket Support"),
+    ]);
+    expect(a.success && b.success && c.success).toBe(true);
+    if (!a.success || !b.success || !c.success) {
+      return;
+    }
+    owner = a.data;
+    other = b.data;
+    admin = {
+      ...c.data,
+      user: {
+        ...c.data.user,
+        roles: [...c.data.user.roles, UserPermissionRole.ADMIN],
+      },
+    };
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  afterAll(async () => {
+    if (createdContactIds.length > 0) {
+      await db.delete(contacts).where(inArray(contacts.id, createdContactIds));
+    }
+    await deleteTestUser(owner.user.id);
+    await deleteTestUser(other.user.id);
+    await deleteTestUser(admin.user.id);
+  });
+
+  it("a contact submission opens a ticket with its first message and category", async () => {
+    const { id, ticketNumber } = await openTicket(
+      owner.user,
+      `Image generation stops halfway.\nSecond line with details. ${stamp}`,
+      ContactSubject.FEATURE_REQUEST,
+    );
+    expect(ticketNumber).toBeGreaterThan(0);
+    const [contact] = await db
+      .select()
+      .from(contacts)
+      .where(eq(contacts.id, id));
+    expect(contact?.category).toBe(TicketCategory.FEATURE_REQUEST);
+    expect(contact?.status).toBe(ContactStatus.NEW);
+    const messages = await db
+      .select()
+      .from(contactTicketMessages)
+      .where(eq(contactTicketMessages.contactId, id));
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.authorType).toBe(TicketAuthorType.USER);
+    expect(messages[0]?.authorUserId).toBe(owner.user.id);
+  });
+
+  it("customers list and open only their own tickets; others get 404", async () => {
+    const { ticketNumber } = await openTicket(
+      owner.user,
+      `Only the owner may read this ticket. ${stamp}`,
+    );
+    const ref = formatTicketRef(ticketNumber);
+
+    const mine = await SupportTicketRepository.listOwn(
+      { paginationInfo: { page: 1, limit: 50 } },
+      owner.user,
+      logger,
+      t,
+    );
+    expect(mine.success).toBe(true);
+    const refs = mine.success ? mine.data.tickets.map((x) => x.ticketRef) : [];
+    expect(refs).toContain(ref);
+    expect(mine.success && mine.data.tickets[0]?.title).toBeTruthy();
+
+    const theirs = await SupportTicketRepository.listOwn(
+      { paginationInfo: { page: 1, limit: 50 } },
+      other.user,
+      logger,
+      t,
+    );
+    expect(
+      theirs.success ? theirs.data.tickets.map((x) => x.ticketRef) : [ref],
+    ).not.toContain(ref);
+
+    const peek = await SupportTicketRepository.getOwn(
+      { ticketId: ref },
+      other.user,
+      logger,
+      t,
+    );
+    expect(peek.success).toBe(false);
+  });
+
+  it("a guest sees the tickets of their lead only", async () => {
+    const guest: JWTPublicPayloadType = {
+      isPublic: true,
+      leadId: other.user.leadId,
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const { ticketNumber } = await openTicket(guest, `Guest ticket body. ${stamp}`);
+    const list = await SupportTicketRepository.listOwn(
+      { paginationInfo: { page: 1, limit: 50 } },
+      guest,
+      logger,
+      t,
+    );
+    expect(
+      list.success ? list.data.tickets.map((x) => x.ticketRef) : [],
+    ).toContain(formatTicketRef(ticketNumber));
+    const stranger: JWTPublicPayloadType = {
+      isPublic: true,
+      leadId: owner.user.leadId,
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const peek = await SupportTicketRepository.getOwn(
+      { ticketId: formatTicketRef(ticketNumber) },
+      stranger,
+      logger,
+      t,
+    );
+    expect(peek.success).toBe(false);
+  });
+
+  it("support replies are mailed with the ticket tag and link; notes stay internal", async () => {
+    const smtp = stubSmtp();
+    const { id, ticketNumber } = await openTicket(
+      owner.user,
+      `The retry button keeps spinning. ${stamp}`,
+    );
+    const ref = formatTicketRef(ticketNumber);
+
+    const note = await SupportTicketRepository.replyAdmin(
+      {
+        body: "Reproduced locally, fix queued.",
+        kind: TicketReplyKind.NOTE,
+      },
+      { ticketId: ref },
+      admin.user,
+      logger,
+      t,
+    );
+    expect(note.success).toBe(true);
+    expect(smtp).not.toHaveBeenCalled();
+
+    const reply = await SupportTicketRepository.replyAdmin(
+      { body: "Fixed in today's release.", kind: TicketReplyKind.REPLY },
+      { ticketId: id },
+      admin.user,
+      logger,
+      t,
+    );
+    expect(reply.success, JSON.stringify(reply)).toBe(true);
+    expect(reply.success && reply.data.emailDelivered).toBe(true);
+    expect(reply.success && reply.data.ticketStatus).toBe(
+      ContactStatus.WAITING_FOR_USER,
+    );
+    expect(smtp).toHaveBeenCalledTimes(1);
+    const [params] = smtp.mock.calls[0] ?? [];
+    expect(params?.to).toBe(`tickets-${stamp}@example.com`);
+    expect(params?.subject).toContain(`[#${ref}]`);
+
+    const customerView = await SupportTicketRepository.getOwn(
+      { ticketId: ref },
+      owner.user,
+      logger,
+      t,
+    );
+    expect(customerView.success).toBe(true);
+    const customerAuthors = customerView.success
+      ? customerView.data.messages.map((m) => m.authorType)
+      : [];
+    expect(customerAuthors).toEqual([
+      TicketAuthorType.USER,
+      TicketAuthorType.SUPPORT,
+    ]);
+    expect(
+      customerView.success &&
+        customerView.data.messages.some((m) => m.body.includes("Reproduced")),
+    ).toBe(false);
+
+    const supportView = await SupportTicketRepository.getAdmin(
+      { ticketId: ref },
+      logger,
+      t,
+    );
+    expect(
+      supportView.success ? supportView.data.messages.map((m) => m.authorType) : [],
+    ).toEqual([
+      TicketAuthorType.USER,
+      TicketAuthorType.NOTE,
+      TicketAuthorType.SUPPORT,
+    ]);
+    expect(
+      supportView.success && supportView.data.messages[2]?.emailDelivered,
+    ).toBe(true);
+  });
+
+  it("a customer reply reopens a resolved ticket and mails support", async () => {
+    const smtp = stubSmtp();
+    const { ticketNumber } = await openTicket(owner.user, `Old bug report. ${stamp}`);
+    const ref = formatTicketRef(ticketNumber);
+    const resolved = await SupportTicketRepository.updateAdmin(
+      { status: ContactStatus.RESOLVED },
+      { ticketId: ref },
+      logger,
+      t,
+    );
+    expect(resolved.success && resolved.data.ticket.status).toBe(
+      ContactStatus.RESOLVED,
+    );
+
+    const reply = await SupportTicketRepository.replyOwn(
+      { message: "It is back since this morning." },
+      { ticketId: ref },
+      owner.user,
+      defaultLocale,
+      logger,
+      t,
+    );
+    expect(reply.success, JSON.stringify(reply)).toBe(true);
+    expect(reply.success && reply.data.ticketStatus).toBe(ContactStatus.NEW);
+    const recipients = smtp.mock.calls.map(([params]) => params.to).toSorted();
+    expect(recipients).toEqual([...CONTACT_NOTIFICATION_RECIPIENTS].toSorted());
+    expect(smtp.mock.calls[0]?.[0].subject).toContain(`[#${ref}]`);
+
+    const other_ = await SupportTicketRepository.replyOwn(
+      { message: "Trying to write on someone else's ticket." },
+      { ticketId: ref },
+      other.user,
+      defaultLocale,
+      logger,
+      t,
+    );
+    expect(other_.success).toBe(false);
+  });
+
+  it("the AI tool runner reaches the customer endpoints and refuses support ones", async () => {
+    const smtp = stubSmtp();
+    const { ticketNumber } = await openTicket(
+      owner.user,
+      `Ticket the AI checks on. ${stamp}`,
+    );
+    const ref = formatTicketRef(ticketNumber);
+
+    const list = await sendTestRequest({
+      endpoint: listDefinitions.GET,
+      data: { paginationInfo: { page: 1, limit: 20 } },
+      user: owner.user,
+      toolExecutionContext: undefined,
+    });
+    expect(list.success, JSON.stringify(list)).toBe(true);
+    expect(
+      list.success ? list.data.tickets.map((x) => x.ticketRef) : [],
+    ).toContain(ref);
+
+    const detail = await sendTestRequest({
+      endpoint: detailDefinitions.GET,
+      urlPathParams: { ticketId: ref },
+      user: owner.user,
+      toolExecutionContext: undefined,
+    });
+    expect(detail.success, JSON.stringify(detail)).toBe(true);
+
+    const reply = await sendTestRequest({
+      endpoint: replyDefinitions.POST,
+      data: { message: "Checked again, still broken on mobile." },
+      urlPathParams: { ticketId: ref },
+      user: owner.user,
+      toolExecutionContext: undefined,
+    });
+    expect(reply.success, JSON.stringify(reply)).toBe(true);
+    expect(smtp).toHaveBeenCalled();
+
+    for (const attempt of [
+      sendTestRequest({
+        endpoint: adminListDefinitions.GET,
+        data: { paginationInfo: { page: 1, limit: 20 } },
+        user: owner.user,
+        toolExecutionContext: undefined,
+      }),
+      sendTestRequest({
+        endpoint: adminTicketDefinitions.GET,
+        urlPathParams: { ticketId: ref },
+        user: owner.user,
+        toolExecutionContext: undefined,
+      }),
+      sendTestRequest({
+        endpoint: adminReplyDefinitions.POST,
+        data: {
+          body: "Customer tries to answer as support.",
+          kind: TicketReplyKind.REPLY,
+        },
+        urlPathParams: { ticketId: ref },
+        user: owner.user,
+        toolExecutionContext: undefined,
+      }),
+    ]) {
+      expect((await attempt).success).toBe(false);
+    }
+  });
+
+  it("the support queue filters by category and counts per status", async () => {
+    const { ticketNumber } = await openTicket(
+      owner.user,
+      `Billing question about my plan. ${stamp}`,
+      ContactSubject.BILLING_QUESTION,
+    );
+    const queue = await SupportTicketRepository.listAdmin(
+      {
+        category: [TicketCategory.BILLING],
+        search: formatTicketRef(ticketNumber),
+        paginationInfo: { page: 1, limit: 20 },
+      },
+      logger,
+      t,
+    );
+    expect(queue.success, JSON.stringify(queue)).toBe(true);
+    if (!queue.success) {
+      return;
+    }
+    expect(queue.data.tickets.map((x) => x.ticketRef)).toEqual([
+      formatTicketRef(ticketNumber),
+    ]);
+    expect(queue.data.tickets[0]?.waitingOnSupport).toBe(true);
+    expect(queue.data.countsByStatus.new).toBeGreaterThanOrEqual(1);
+  });
+});

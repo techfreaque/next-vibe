@@ -1,0 +1,149 @@
+/**
+ * Support queue outside the /tools collection canvas: CLI, MCP, AI tool
+ * cards and native. /tools renders the declared ui.view (list + kanban).
+ */
+
+"use client";
+
+import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import { Div } from "next-vibe/ui/components/div";
+import { Inbox } from "next-vibe/ui/components/icons/Inbox";
+import { Span } from "next-vibe/ui/components/span";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import {
+  useWidgetLocale,
+  useWidgetNavigation,
+  useWidgetPlatform,
+  useWidgetTranslation,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
+import type { JSX } from "react";
+
+import { isCliPlatform, TicketStatusPill } from "../../[ticketId]/widget";
+import type definition from "./definition";
+import type { SupportTicketAdminRow } from "./definition";
+
+interface CustomWidgetProps {
+  field: (typeof definition.GET)["fields"];
+}
+
+export function SupportTicketsAdminListWidget({
+  field,
+}: CustomWidgetProps): JSX.Element {
+  const value = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const platform = useWidgetPlatform();
+  const navigation = useWidgetNavigation();
+  const tickets = value?.tickets ?? [];
+  const counts = value?.countsByStatus;
+
+  const open = (ticket: SupportTicketAdminRow): void => {
+    void import("../[ticketId]/definition").then(({ default: detail }) =>
+      navigation.push(detail.GET, {
+        urlPathParams: { ticketId: ticket.ticketRef },
+      }),
+    );
+  };
+
+  const summary = counts
+    ? t("admin.list.summary", {
+        open: counts.new + counts.inProgress,
+        waiting: counts.waitingForUser,
+        done: counts.resolved + counts.closed,
+      })
+    : undefined;
+
+  if (isCliPlatform(platform)) {
+    return (
+      <Div className="flex flex-col gap-1">
+        {summary && <Span className="text-muted-foreground">{summary}</Span>}
+        {tickets.length === 0 && <Span>{t("admin.list.empty")}</Span>}
+        {tickets.map((ticket) => (
+          <Span key={ticket.id}>
+            {`${ticket.waitingOnSupport ? "● " : "  "}${ticket.ticketRef} · ${t(ticket.status)} · ${t(ticket.category)} · ${ticket.requesterName}${ticket.requesterEmail ? ` <${ticket.requesterEmail}>` : ""} · ${ticket.title}`}
+          </Span>
+        ))}
+      </Div>
+    );
+  }
+
+  return (
+    <WidgetShell className="gap-3">
+      {summary && (
+        <Span className="text-sm text-muted-foreground">{summary}</Span>
+      )}
+      {tickets.length > 0 ? (
+        <Div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border bg-card">
+          {tickets.map((ticket) => (
+            <Div
+              key={ticket.id}
+              tabIndex={0}
+              onClick={() => open(ticket)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  open(ticket);
+                }
+              }}
+              className={cn(
+                "flex cursor-pointer flex-col gap-1 px-4 py-3 outline-none hover:bg-accent/50 focus-visible:bg-accent/50",
+                ticket.waitingOnSupport && "border-l-2 border-l-primary",
+              )}
+            >
+              <Div className="flex flex-row flex-wrap items-center gap-2">
+                <Span className="text-xs font-medium text-muted-foreground tabular-nums">
+                  {ticket.ticketRef}
+                </Span>
+                <TicketStatusPill
+                  status={ticket.status}
+                  t={t}
+                  audience="support"
+                />
+                <Span className="text-xs text-muted-foreground">
+                  {t(ticket.category)}
+                </Span>
+                {ticket.priority && (
+                  <Span className="text-xs text-muted-foreground">
+                    {t(ticket.priority)}
+                  </Span>
+                )}
+                <Span className="ml-auto text-xs text-muted-foreground">
+                  {formatSimpleDate(ticket.lastActivityAt, locale)}
+                </Span>
+              </Div>
+              <Span className="text-sm font-semibold [overflow-wrap:anywhere]">
+                {ticket.title}
+              </Span>
+              <Span className="text-xs text-muted-foreground">
+                {ticket.requesterName}
+                {ticket.requesterEmail ? ` · ${ticket.requesterEmail}` : ""}
+                {ticket.isGuest ? ` · ${t("widget.guest")}` : ""}
+              </Span>
+            </Div>
+          ))}
+        </Div>
+      ) : (
+        <Div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-10 text-center">
+          <Inbox className="h-5 w-5 text-muted-foreground" />
+          <Span className="text-sm text-muted-foreground">
+            {t("admin.list.empty")}
+          </Span>
+        </Div>
+      )}
+      {value?.paginationInfo && tickets.length > 0 && (
+        <PaginationWidget
+          field={withValue(
+            field.children.paginationInfo,
+            value.paginationInfo,
+            value,
+          )}
+          fieldName={"paginationInfo"}
+        />
+      )}
+    </WidgetShell>
+  );
+}

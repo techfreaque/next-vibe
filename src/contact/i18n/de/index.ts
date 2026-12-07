@@ -102,13 +102,16 @@ export const translations: typeof enTranslations = {
   },
 
   status: {
-    new: "Neu",
+    new: "Offen",
     inProgress: "In Bearbeitung",
+    waitingForUser: "Wartet auf Kunden",
     resolved: "Gelöst",
     closed: "Geschlossen",
   },
 
   response: {
+    successTicket:
+      "Der Support hat Ihre Nachricht als Ticket {{ticketRef}}. Antworten sehen Sie auf Ihrer Support-Seite und per E-Mail.",
     label: "Kontakt-Einreichung Antwort",
     description: "Status-Updates für Ihre Kontakt-Einreichung",
     success: "Deine Nachricht ist bei unserem Support-Team angekommen.",
@@ -422,6 +425,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      ticket: "Ticket",
+      openTicket: "Ticket öffnen",
       reviewBeforeReply:
         "Bitte prüfe die Nachricht vor der Antwort. Bei Anfragen zu Inhalten für Erwachsene, Beschwerden über Inhalte oder Moderationsanfragen bereitest du einen Entwurf für Max vor.",
       title: "Neue Kontaktformular-Einreichung",

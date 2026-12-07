@@ -111,13 +111,16 @@ export const translations: typeof enTranslations = {
   },
 
   status: {
-    new: "Nové",
+    new: "Otvorené",
     inProgress: "Spracúva sa",
+    waitingForUser: "Čaká na zákazníka",
     resolved: "Vyriešené",
     closed: "Uzatvorené",
   },
 
   response: {
+    successTicket:
+      "Podpora má vašu správu ako tiket {{ticketRef}}. Odpovede nájdete na stránke podpory a v e-maile.",
     label: "Výsledok odoslania formulára",
     description: "Informácie o stave vašej správy",
     success: "Tvoja správa dorazila nášmu tímu podpory.",
@@ -427,6 +430,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      ticket: "Tiket",
+      openTicket: "Otvoriť tiket",
       reviewBeforeReply:
         "Pred odpoveďou si správu prečítaj. Pri témach pre dospelých, sťažnostiach na obsah alebo žiadostiach o moderovanie priprav koncept pre Maxa.",
       title: "Nový kontaktný formulár",

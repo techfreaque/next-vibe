@@ -1,0 +1,336 @@
+/**
+ * Support view of one ticket: requester, full conversation including
+ * internal notes (GET), and status/priority/category changes (PATCH).
+ */
+
+import { dateSchema } from "next-vibe/core/definition/common.schema";
+import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import {
+  FieldDataType,
+  Methods,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import {
+  objectField,
+  requestField,
+  requestUrlPathParamsField,
+  responseArrayField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
+
+import {
+  ContactPriority,
+  ContactPriorityOptions,
+  ContactStatus,
+  ContactStatusOptions,
+  ContactSubject,
+  ContactSubjectOptions,
+} from "../../../enum";
+import {
+  SUPPORT_TICKET_ADMIN_ALIAS,
+  SUPPORT_TICKET_ADMIN_UPDATE_ALIAS,
+} from "../../constants";
+import {
+  TicketAuthorType,
+  TicketAuthorTypeOptions,
+  TicketCategory,
+  TicketCategoryOptions,
+} from "../../enum";
+import {
+  EXAMPLE_MESSAGE_ID,
+  EXAMPLE_REPLY_ID,
+  EXAMPLE_TICKET_ID,
+  ticketAdminRoles,
+  ticketErrorTypes,
+  ticketSummaryFields,
+} from "../../fields";
+import { scopedTranslation } from "../../i18n";
+
+const SupportTicketAdminWidget = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.SupportTicketAdminWidget })),
+);
+
+const SupportTicketAdminUpdateWidget = lazyWidget(() =>
+  import("./widget").then((m) => ({
+    default: m.SupportTicketAdminUpdateWidget,
+  })),
+);
+
+const ticketIdField = requestUrlPathParamsField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.TEXT,
+  label: "fields.ticketId.label",
+  description: "fields.ticketId.description",
+  placeholder: "fields.ticketId.placeholder",
+  schema: z.string().min(1).max(64),
+});
+
+const EXAMPLE_TICKET = {
+  id: EXAMPLE_TICKET_ID,
+  ticketRef: "T-42",
+  title: "Image generation stops halfway in long chats",
+  category: TicketCategory.BUG,
+  status: ContactStatus.IN_PROGRESS,
+  priority: ContactPriority.HIGH,
+  messageCount: 2,
+  lastMessagePreview:
+    "Image generation stops halfway once a chat has more than 50 messages.",
+  lastMessageAuthor: TicketAuthorType.USER,
+  lastActivityAt: "2026-12-06T09:12:00.000Z",
+  createdAt: "2026-12-06T09:12:00.000Z",
+};
+
+const { GET } = createEndpoint({
+  scopedTranslation,
+  method: Methods.GET,
+  path: ["contact", "tickets", "admin", "[ticketId]"],
+  aliases: [SUPPORT_TICKET_ADMIN_ALIAS],
+  title: "admin.detail.title",
+  titleShort: "admin.detail.titleShort",
+  description: "admin.detail.description",
+  category: "messenger",
+  subCategory: "Support",
+  icon: "message-square",
+  tags: ["tags.supportTickets", "tags.supportQueue"],
+  allowedRoles: ticketAdminRoles,
+  ui: { kind: "record", recordOf: "support-ticket", scope: "platform" },
+  options: {
+    queryOptions: { staleTime: 0 },
+  },
+
+  fields: customWidgetObject({
+    render: SupportTicketAdminWidget,
+    usage: { request: "urlPathParams", response: true } as const,
+    children: {
+      ticketId: ticketIdField,
+      ticket: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: {
+          ...ticketSummaryFields,
+          subject: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            label: "fields.subject",
+            enumOptions: ContactSubjectOptions,
+            schema: z.enum(ContactSubject),
+          }),
+        },
+      }),
+      requester: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: {
+          name: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.requesterName",
+            schema: z.string(),
+          }),
+          email: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.requesterEmail",
+            schema: z.string().nullable(),
+          }),
+          userId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.userId",
+            schema: z.uuid().nullable(),
+          }),
+          leadId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.leadId",
+            schema: z.uuid().nullable(),
+          }),
+          locale: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.locale",
+            schema: z.string().nullable(),
+          }),
+          page: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.page",
+            schema: z.string().nullable(),
+          }),
+          isGuest: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.isGuest",
+            schema: z.boolean(),
+          }),
+        },
+      }),
+      messages: responseArrayField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        child: objectField(scopedTranslation, {
+          type: WidgetType.CONTAINER,
+          usage: { response: true },
+          children: {
+            id: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "fields.id",
+              hidden: true,
+              schema: z.uuid(),
+            }),
+            authorType: responseField(scopedTranslation, {
+              type: WidgetType.BADGE,
+              label: "fields.authorType",
+              enumOptions: TicketAuthorTypeOptions,
+              schema: z.enum(TicketAuthorType),
+            }),
+            authorName: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "fields.authorName",
+              schema: z.string().nullable(),
+            }),
+            body: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "fields.body",
+              schema: z.string(),
+            }),
+            emailDelivered: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "fields.emailDelivered",
+              schema: z.boolean().nullable(),
+            }),
+            createdAt: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              fieldType: FieldDataType.DATETIME,
+              label: "fields.createdAt",
+              schema: dateSchema,
+            }),
+          },
+        }),
+      }),
+    },
+  }),
+
+  examples: {
+    urlPathParams: {
+      default: { ticketId: "T-42" },
+    },
+    responses: {
+      default: {
+        ticket: { ...EXAMPLE_TICKET, subject: ContactSubject.BUG_REPORT },
+        requester: {
+          name: "Flow",
+          email: "flow@example.com",
+          userId: "3a4b5c6d-7e8f-4a0b-9c1d-2e3f4a5b6c7d",
+          leadId: "4b5c6d7e-8f90-4b1c-8d2e-3f4a5b6c7d8e",
+          locale: "en-US",
+          page: "/en-US/threads/private",
+          isGuest: false,
+        },
+        messages: [
+          {
+            id: EXAMPLE_MESSAGE_ID,
+            authorType: TicketAuthorType.USER,
+            authorName: "Flow",
+            body: "Image generation stops halfway once a chat has more than 50 messages.",
+            emailDelivered: null,
+            createdAt: "2026-12-06T09:12:00.000Z",
+          },
+          {
+            id: EXAMPLE_REPLY_ID,
+            authorType: TicketAuthorType.NOTE,
+            authorName: "Thea",
+            body: "Reproduced on Atlas. Fix in the next deploy.",
+            emailDelivered: null,
+            createdAt: "2026-12-06T11:40:00.000Z",
+          },
+        ],
+      },
+    },
+  },
+  errorTypes: ticketErrorTypes,
+  successTypes: {
+    title: "admin.detail.success.title",
+    description: "admin.detail.success.description",
+  },
+});
+
+const { PATCH } = createEndpoint({
+  scopedTranslation,
+  method: Methods.PATCH,
+  path: ["contact", "tickets", "admin", "[ticketId]"],
+  aliases: [SUPPORT_TICKET_ADMIN_UPDATE_ALIAS],
+  title: "admin.update.title",
+  titleShort: "admin.update.titleShort",
+  description: "admin.update.description",
+  category: "messenger",
+  subCategory: "Support",
+  icon: "pencil",
+  tags: ["tags.supportTickets", "tags.supportQueue"],
+  allowedRoles: ticketAdminRoles,
+
+  fields: customWidgetObject({
+    render: SupportTicketAdminUpdateWidget,
+    usage: { request: "data&urlPathParams", response: true } as const,
+    children: {
+      ticketId: ticketIdField,
+      status: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "fields.status",
+        description: "admin.update.status.description",
+        options: ContactStatusOptions,
+        columns: 4,
+        schema: z.enum(ContactStatus).optional(),
+      }),
+      priority: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "fields.priority",
+        description: "admin.update.priority.description",
+        options: ContactPriorityOptions,
+        columns: 4,
+        schema: z.enum(ContactPriority).optional(),
+      }),
+      category: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "fields.category",
+        description: "admin.update.category.description",
+        options: TicketCategoryOptions,
+        columns: 4,
+        schema: z.enum(TicketCategory).optional(),
+      }),
+      ticket: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        usage: { response: true },
+        children: ticketSummaryFields,
+      }),
+    },
+  }),
+
+  examples: {
+    urlPathParams: {
+      default: { ticketId: "T-42" },
+    },
+    requests: {
+      default: {
+        status: ContactStatus.IN_PROGRESS,
+        priority: ContactPriority.HIGH,
+      },
+    },
+    responses: {
+      default: { ticket: EXAMPLE_TICKET },
+    },
+  },
+  errorTypes: ticketErrorTypes,
+  successTypes: {
+    title: "admin.update.success.title",
+    description: "admin.update.success.description",
+  },
+});
+
+export type SupportTicketAdminResponseOutput = typeof GET.types.ResponseOutput;
+export type SupportTicketAdminUpdateRequestOutput =
+  typeof PATCH.types.RequestOutput;
+export type SupportTicketAdminUpdateResponseOutput =
+  typeof PATCH.types.ResponseOutput;
+export type SupportTicketAdminMessage =
+  SupportTicketAdminResponseOutput["messages"][number];
+
+const endpoints = { GET, PATCH } as const;
+export default endpoints;

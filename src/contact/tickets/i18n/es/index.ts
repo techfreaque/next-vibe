@@ -1,0 +1,377 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    supportTickets: "Tickets de soporte",
+    bugReports: "Reportes de errores",
+    featureRequests: "Sugerencias de funciones",
+    supportQueue: "Cola de soporte",
+  },
+
+  enums: {
+    category: {
+      bug: "Error",
+      featureRequest: "Sugerencia de función",
+      question: "Pregunta",
+      billing: "Facturación",
+      other: "Otro",
+    },
+    author: {
+      user: "Cliente",
+      support: "Soporte",
+      note: "Nota interna",
+    },
+    replyKind: {
+      reply: "Respuesta al cliente",
+      note: "Nota interna",
+      userEmail: "Correo del cliente",
+    },
+  },
+
+  /** Contact status values, labelled in this scope too. */
+  status: {
+    new: "Abierto",
+    inProgress: "En progreso",
+    waitingForUser: "Esperando al cliente",
+    resolved: "Resuelto",
+    closed: "Cerrado",
+  },
+  /** Contact priority values, labelled in this scope too. */
+  priority: {
+    low: "Baja",
+    medium: "Media",
+    high: "Alta",
+    urgent: "Urgente",
+  },
+  /** Contact form subjects, labelled in this scope too. */
+  subject: {
+    helpSupport: "Ayuda y soporte",
+    generalInquiry: "Consulta general",
+    technicalSupport: "Problema técnico",
+    accountQuestion: "Pregunta sobre la cuenta",
+    billingQuestion: "Pregunta sobre facturación",
+    salesInquiry: "Consulta comercial",
+    featureRequest: "Sugerencia de función",
+    bugReport: "Informe de error",
+    feedback: "Comentarios",
+    complaint: "Reclamación",
+    partnership: "Colaboración",
+    other: "Otro",
+  },
+
+  fields: {
+    id: "ID",
+    ticketId: {
+      label: "Ticket",
+      description: "Referencia del ticket, como T-42, o el ID del ticket.",
+      placeholder: "T-42",
+    },
+    ticketRef: "Ticket",
+    ticketUrl: "Enlace al ticket",
+    title: "Título",
+    category: "Categoría",
+    status: "Estado",
+    priority: "Prioridad",
+    subject: "Asunto del formulario de contacto",
+    messageCount: "Mensajes",
+    lastMessagePreview: "Último mensaje",
+    lastMessageAuthor: "Último de",
+    lastActivityAt: "Última actividad",
+    createdAt: "Abierto el",
+    authorType: "De",
+    authorName: "Nombre",
+    body: "Mensaje",
+    emailDelivered: "Correo entregado",
+    requesterName: "Cliente",
+    requesterEmail: "Correo",
+    isGuest: "Invitado",
+    waitingOnSupport: "Pendiente de respuesta",
+    userId: "ID de usuario",
+    leadId: "ID del contacto",
+    locale: "Idioma",
+    page: "Enviado desde la página",
+  },
+
+  list: {
+    title: "Mis tickets de soporte",
+    titleShort: "Tickets de soporte",
+    description:
+      "Tus reportes de errores, sugerencias y preguntas a soporte, con su estado y la última respuesta. Mira aquí las respuestas en vez de buscarlas en tu correo.",
+    openCount: "Tickets abiertos",
+    status: {
+      label: "Estado",
+      description: "Muestra solo los tickets con estos estados.",
+      placeholder: "Todos los estados",
+    },
+    success: {
+      title: "Tickets cargados",
+      description: "Tus tickets de soporte están al día.",
+    },
+  },
+
+  detail: {
+    title: "Ticket de soporte",
+    titleShort: "Ticket",
+    description:
+      "Uno de tus tickets de soporte con la conversación completa: tus mensajes y cada respuesta de soporte.",
+    success: {
+      title: "Ticket cargado",
+      description: "Aquí tienes la conversación completa.",
+    },
+  },
+
+  reply: {
+    title: "Responder a un ticket de soporte",
+    titleShort: "Responder",
+    description:
+      "Añade un mensaje a uno de tus tickets. Si estaba resuelto o cerrado, se vuelve a abrir y soporte recibe tu mensaje.",
+    message: {
+      label: "Mensaje",
+      description: "Lo que quieres decirle a soporte.",
+      placeholder: "Escribe tu respuesta…",
+    },
+    response: {
+      success:
+        "Tu mensaje está en el ticket {{ticketRef}}. Soporte ya lo tiene.",
+    },
+    success: {
+      title: "Mensaje enviado",
+      description: "Soporte ya tiene tu mensaje.",
+    },
+  },
+
+  admin: {
+    list: {
+      title: "Cola de soporte",
+      titleShort: "Cola de soporte",
+      description:
+        "Todos los tickets del formulario de contacto y de la herramienta de contacto de la IA. Filtra por estado, categoría y prioridad; abre uno para responder.",
+      countsByStatus: "Tickets por estado",
+      summary:
+        "{{open}} abiertos · {{waiting}} esperando al cliente · {{done}} cerrados",
+      empty: "Ningún ticket coincide con estos filtros.",
+      search: {
+        label: "Buscar",
+        description: "Nombre, correo, texto del mensaje o número de ticket.",
+        placeholder: "T-42, nombre o texto…",
+      },
+      category: {
+        label: "Categoría",
+        description: "Muestra solo estas categorías.",
+        placeholder: "Todas las categorías",
+      },
+      priority: {
+        label: "Prioridad",
+        description: "Muestra solo estas prioridades.",
+        placeholder: "Todas las prioridades",
+      },
+      presets: {
+        needsReply: "Pendientes de respuesta",
+        waiting: "Esperando al cliente",
+        bugs: "Errores",
+        features: "Sugerencias de funciones",
+      },
+      success: {
+        title: "Cola cargada",
+        description: "La cola de soporte está al día.",
+      },
+    },
+    detail: {
+      title: "Ticket de soporte (vista de soporte)",
+      titleShort: "Ticket",
+      description:
+        "Un ticket tal como lo ve soporte: datos del cliente, la conversación completa y las notas internas.",
+      success: {
+        title: "Ticket cargado",
+        description: "Aquí tienes la conversación y las notas.",
+      },
+    },
+    update: {
+      title: "Actualizar un ticket de soporte",
+      titleShort: "Actualizar ticket",
+      description:
+        "Cambia el estado, la prioridad o la categoría de un ticket.",
+      status: {
+        description: "Nuevo estado. El cliente lo ve en su ticket.",
+      },
+      priority: {
+        description: "Qué tan urgente es para soporte.",
+      },
+      category: {
+        description: "Error, sugerencia, pregunta, facturación u otro.",
+      },
+      success: {
+        title: "Ticket actualizado",
+        description: "Cambio guardado.",
+      },
+    },
+    reply: {
+      title: "Responder a un ticket de soporte (soporte)",
+      titleShort: "Respuesta de soporte",
+      description:
+        "Responde al ticket de un cliente: la respuesta se guarda en el ticket y se le envía por correo con un enlace. Usa el tipo 'nota' para una nota interna, o 'correo del cliente' para archivar un correo que envió el cliente.",
+      body: {
+        label: "Mensaje",
+        description: "Respuesta, nota o el texto del correo del cliente.",
+        placeholder: "Escribe la respuesta…",
+      },
+      kind: {
+        label: "Tipo",
+        description:
+          "La respuesta se envía al cliente por correo. La nota interna se queda en soporte. Correo del cliente archiva un correo que él envió.",
+      },
+      status: {
+        label: "Estado después",
+        description:
+          "Déjalo vacío: una respuesta pone 'esperando al cliente', un correo del cliente archivado reabre el ticket y una nota mantiene el estado.",
+      },
+      response: {
+        mailed:
+          "Respuesta guardada en {{ticketRef}} y enviada al cliente por correo.",
+        noAddress:
+          "Respuesta guardada en {{ticketRef}}. El cliente no dejó correo, así que solo la verá en el ticket.",
+        mailFailed:
+          "Respuesta guardada en {{ticketRef}}, pero el correo al cliente falló. Revisa el registro de errores y vuelve a enviarlo.",
+        note: "Nota interna guardada en {{ticketRef}}.",
+        userEmail: "Correo del cliente archivado en {{ticketRef}}.",
+      },
+      success: {
+        title: "Guardado en el ticket",
+        description: "El mensaje está en el ticket.",
+      },
+    },
+  },
+
+  widget: {
+    loading: "Cargando ticket…",
+    you: "Tú",
+    supportBy: "Soporte · {{name}}",
+    noteBy: "Nota interna · {{name}}",
+    waitingForYou: "Esperando tu respuesta",
+    waitingHint:
+      "Soporte ya respondió. Si aún no está resuelto, responde abajo y el ticket se vuelve a abrir.",
+    backToList: "Todos los tickets",
+    openedOn: "Abierto el {{date}}",
+    send: "Enviar",
+    sending: "Enviando…",
+    save: "Guardar",
+    saving: "Guardando…",
+    replyHint: "Soporte ve tu respuesta al instante.",
+    reopenHint: "Este ticket está cerrado. Si respondes, se vuelve a abrir.",
+    filters: {
+      all: "Todos",
+      open: "Abiertos",
+      waiting: "Esperan tu respuesta",
+      done: "Cerrados",
+    },
+    newTicket: "Nuevo ticket",
+    emptyTitle: "Aún no tienes tickets de soporte",
+    emptyHint:
+      "Aquí aparecen los errores, sugerencias y preguntas que envías a soporte, con cada respuesta.",
+    openTicket: "Abrir ticket {{ticketRef}}",
+    guest: "Invitado",
+    noEmail: "Sin correo",
+    noPriority: "Sin prioridad",
+    account: "Cuenta",
+    requester: "Cliente",
+    triage: "Clasificación",
+    mailDelivered: "Enviado al cliente por correo",
+    mailFailed: "Falló el correo al cliente",
+    composer: {
+      reply: {
+        placeholder: "Responde al cliente…",
+        send: "Enviar respuesta",
+        hint: "Se envía a {{email}} y queda en el ticket.",
+        noEmail:
+          "No hay correo registrado: el cliente solo lo verá en el ticket.",
+      },
+      note: {
+        placeholder: "Nota para el equipo de soporte…",
+        send: "Guardar nota",
+      },
+      userEmail: {
+        placeholder: "Pega el correo del cliente…",
+        send: "Archivar correo del cliente",
+      },
+    },
+  },
+
+  email: {
+    reply: {
+      subject: "{{tag}} Re: {{title}}",
+      title: "Soporte respondió al ticket {{ticketRef}}",
+      previewText: "Nueva respuesta en: {{title}}",
+      greeting: "Hola, {{name}}:",
+      intro: "Soporte respondió a tu ticket {{ticketRef}} ({{title}}):",
+      cta: "Ver tu ticket",
+      answerHint:
+        "Responde en la página del ticket o contesta a este correo sin quitar el número de ticket del asunto.",
+    },
+    userMessage: {
+      subject: "{{tag}} Nuevo mensaje de {{name}}: {{title}}",
+      title: "Nuevo mensaje en el ticket {{ticketRef}}",
+      previewText: "{{name}} escribió en su ticket",
+      intro: "{{name}} añadió un mensaje al ticket {{ticketRef}} ({{title}}):",
+      cta: "Abrir el ticket",
+    },
+  },
+
+  emailTemplates: {
+    category: "Tickets de soporte",
+    reply: {
+      name: "Respuesta a ticket de soporte",
+      description:
+        "La respuesta de soporte a un cliente, con el enlace al ticket y su número en el asunto.",
+    },
+    userMessage: {
+      name: "Ticket de soporte: nuevo mensaje del cliente",
+      description:
+        "Avisa a soporte de que un cliente añadió un mensaje a su ticket.",
+    },
+  },
+
+  errors: {
+    ticketNotFound: "No hay ningún ticket {{ticketId}} en esta cuenta.",
+    database: "No se pudo leer ni guardar el ticket: {{error}}",
+    messageNotSaved: "El mensaje no se guardó. Inténtalo de nuevo.",
+    nothingToUpdate:
+      "Indica un estado, una prioridad o una categoría para cambiar.",
+    validation: {
+      title: "Revisa los datos",
+      description: "Faltan campos o alguno no es válido.",
+    },
+    network: {
+      title: "Problema de conexión",
+      description: "La solicitud no llegó al servidor. Inténtalo de nuevo.",
+    },
+    unauthorized: {
+      title: "Inicia sesión",
+      description: "Inicia sesión para ver tus tickets de soporte.",
+    },
+    forbidden: {
+      title: "Sin permiso",
+      description: "Tu cuenta no puede abrir esto.",
+    },
+    notFound: {
+      title: "Ticket no encontrado",
+      description: "Este ticket no existe o es de otra persona.",
+    },
+    serverError: {
+      title: "Error del servidor",
+      description: "Algo falló de nuestro lado. Inténtalo en un minuto.",
+    },
+    unknown: {
+      title: "Error inesperado",
+      description: "Algo salió mal. Inténtalo de nuevo.",
+    },
+    unsavedChanges: {
+      title: "Cambios sin guardar",
+      description: "Primero envía o descarta tu mensaje.",
+    },
+    conflict: {
+      title: "El ticket cambió",
+      description:
+        "Alguien actualizó este ticket. Recarga e inténtalo de nuevo.",
+    },
+  },
+};

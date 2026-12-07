@@ -112,13 +112,16 @@ export const translations: typeof enTranslations = {
   },
 
   status: {
-    new: "Baru",
+    new: "Terbuka",
     inProgress: "Sedang diproses",
+    waitingForUser: "Menunggu pelanggan",
     resolved: "Terselesaikan",
     closed: "Ditutup",
   },
 
   response: {
+    successTicket:
+      "Pesan Anda sudah diterima tim dukungan sebagai tiket {{ticketRef}}. Balasan muncul di halaman dukungan Anda dan lewat email.",
     label: "Respons pengiriman formulir kontak",
     description: "Perkembangan status pesan Anda",
     success: "Tim bantuan kami sudah menerima pesan Anda.",
@@ -428,6 +431,8 @@ export const translations: typeof enTranslations = {
     },
     // Admin notification email
     admin_notification: {
+      ticket: "Tiket",
+      openTicket: "Buka tiket",
       reviewBeforeReply:
         "Tinjau pesan sebelum membalas. Untuk topik NSFW, keluhan tentang konten, atau permintaan moderasi, siapkan draf untuk Max.",
       title: "Kiriman baru dari formulir kontak",
