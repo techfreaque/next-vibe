@@ -517,6 +517,7 @@ export function FoldersListContainer(): React.JSX.Element {
             <Input
               ref={searchInputRef}
               type="text"
+              name="threadSearch"
               placeholder={t("widget.common.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => {
