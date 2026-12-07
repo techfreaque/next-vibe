@@ -39,6 +39,7 @@ import { verifyCrawler } from "../../identity/middleware/lead-id/verified-crawle
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { readPageBuildId } from "../../logger/page-build-header";
+import { userAgentFamily } from "../../logger/request-diagnostics";
 import {
   logSecurityRejection,
   securityClientIp,
@@ -232,10 +233,24 @@ function unrefTimer(handle: number | { unref?: () => void }): void {
  * pair or WebSocket key/version is missing or malformed, so a refused upgrade
  * is only diagnosable from which of these the ingress forwarded.
  */
+/**
+ * Length of the trimmed `Sec-WebSocket-Key`, or null without one. RFC 6455
+ * 4.1 requires the base64 form of a 16-byte nonce, always 24 characters, and
+ * Bun's `server.upgrade` returns false for any other length (verified on Bun
+ * 1.3/1.4: lengths 3 and 28 fail, a padded 24 upgrades).
+ */
+function readWebSocketKeyLength(headers: Headers): number | null {
+  const key = headers.get("sec-websocket-key");
+  return key === null ? null : key.trim().length;
+}
+
 function describeUpgradeHeaders(headers: Headers): {
   connectionHasUpgrade: boolean;
   upgradeHeader: string | null;
   hasWebSocketKey: boolean;
+  webSocketKeyLength: number | null;
+  webSocketExtensionsPresent: boolean;
+  webSocketProtocolPresent: boolean;
   webSocketVersion: string | null;
   forwardedProto: string | null;
   viaPresent: boolean;
@@ -248,6 +263,9 @@ function describeUpgradeHeaders(headers: Headers): {
       connection?.toLowerCase().includes("upgrade") ?? false,
     upgradeHeader: upgrade ? upgrade.toLowerCase().slice(0, 24) : null,
     hasWebSocketKey: headers.has("sec-websocket-key"),
+    webSocketKeyLength: readWebSocketKeyLength(headers),
+    webSocketExtensionsPresent: headers.has("sec-websocket-extensions"),
+    webSocketProtocolPresent: headers.has("sec-websocket-protocol"),
     webSocketVersion: headers.get("sec-websocket-version")?.slice(0, 8) ?? null,
     forwardedProto: headers.get("x-forwarded-proto")?.slice(0, 8) ?? null,
     viaPresent: headers.has("via"),
@@ -772,6 +790,28 @@ export function startWebSocketServer(
           url.searchParams.get("restart") === "1"
             ? "server-restart"
             : undefined;
+        const webSocketKeyLength = readWebSocketKeyLength(req.headers);
+        if (webSocketKeyLength !== 24) {
+          // No server can upgrade this handshake: the client or a proxy on
+          // its path sent no RFC 6455 key or a key of the wrong length, and
+          // Bun refuses it after auth (prod lP2VJzevz2LFq1KB 2026-12-07
+          // 22:39: one guest tab, seven retries, each refused in 0 ms with
+          // every other upgrade header valid). Answer the malformed request
+          // before auth, counted with the evidence that names the sender.
+          logger.info(OperationalOutcome.WS_MALFORMED_HANDSHAKE_KEY, {
+            requestId,
+            firstDropRequestId,
+            documentBuildId,
+            ingressRequestId,
+            browserHandshake,
+            clientRetry,
+            userAgentFamily: userAgentFamily(req.headers.get("user-agent")),
+            upgradeEvidence: describeUpgradeHeaders(req.headers),
+          });
+          return new Response("Malformed WebSocket handshake", {
+            status: 400,
+          });
+        }
         if (retryStartedAt !== undefined) {
           logger.info("[WS] Reconnect handshake reached server", {
             requestId,
