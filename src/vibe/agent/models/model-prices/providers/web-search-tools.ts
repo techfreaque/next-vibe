@@ -36,7 +36,7 @@ function pageText(html: string): string {
     .replaceAll(/<[^>]+>/g, " ")
     .replaceAll("&nbsp;", " ")
     .replaceAll("&amp;", "&")
-    .replaceAll("&#163;", "£")
+    .replaceAll(/&(?:pound|#163|#x0*a3);/gi, "£")
     .replaceAll(/\s+/g, " ");
 }
 

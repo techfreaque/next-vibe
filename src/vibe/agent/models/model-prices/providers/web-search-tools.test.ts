@@ -30,6 +30,13 @@ describe("web search tool price parsers (saved pricing pages)", () => {
       (3 * GBP_TO_USD) / 1000,
     );
   });
+  it("parses the Business price when Mojeek encodes the pound sign", () => {
+    for (const pound of ["&pound;", "&#163;", "&#xA3;"]) {
+      const html = `<p>Startup</p><p class="price">${pound}2</p><h5>per 1,000 requests</h5>
+        <p>Business</p><p class="price">${pound}3</p><h5>per 1,000 requests</h5>`;
+      expect(parseMojeekPrice(html)).toBeCloseTo((3 * GBP_TO_USD) / 1000, 10);
+    }
+  });
   it("parses Yep Balanced per completed request", () => {
     expect(parseYepPrice(fixture("yep-pricing.html"))).toBeCloseTo(0.004);
   });
