@@ -5,6 +5,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   FieldDataType,
   LayoutType,
@@ -75,14 +76,14 @@ const { PATCH } = createEndpoint({
         description: "fields.orderId.description" as const,
         hidden: true,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("../../list/definition")).default.GET,
         labelField: "orderNumber",
       }),
       partnerId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/contacts/partner/list/definition")).default.GET,
         labelField: "name",
         label: "fields.partnerId.label" as const,
@@ -94,7 +95,7 @@ const { PATCH } = createEndpoint({
       deliveryPartnerId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/contacts/partner/list/definition")).default.GET,
         labelField: "name",
         label: "fields.deliveryPartnerId.label" as const,
@@ -106,7 +107,7 @@ const { PATCH } = createEndpoint({
       warehouseId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/inventory/warehouse/list/definition")).default.GET,
         labelField: "name",
         label: "fields.warehouseId.label" as const,

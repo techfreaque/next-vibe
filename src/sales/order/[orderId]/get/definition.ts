@@ -5,6 +5,7 @@
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   FieldDataType,
   Methods,
@@ -111,7 +112,7 @@ const { GET } = createEndpoint({
         label: "fields.orderId.label" as const,
         description: "fields.orderId.description" as const,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("../../list/definition")).default.GET,
         labelField: "orderNumber",
       }),

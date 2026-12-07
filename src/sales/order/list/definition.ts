@@ -6,6 +6,7 @@
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   FieldDataType,
   LayoutType,
@@ -55,7 +56,7 @@ const fields = customWidgetObject({
     companyId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.ENTITY_PICKER,
-      listEndpoint: async () =>
+      listEndpoint: async (): Promise<CreateApiEndpointAny> =>
         (await import("@/companies/list/definition")).default.GET,
       labelField: "name",
       label: "fields.companyId.label" as const,
@@ -179,13 +180,11 @@ const fields = customWidgetObject({
           }),
           orderDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            fieldType: FieldDataType.DATE,
             label: "response.orderDate" as const,
             schema: dateSchema,
           }),
           commitmentDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            fieldType: FieldDataType.DATE,
             label: "response.commitmentDate" as const,
             schema: dateSchema.nullable(),
           }),

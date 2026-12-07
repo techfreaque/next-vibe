@@ -4,6 +4,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   FieldDataType,
   LayoutType,
@@ -71,14 +72,14 @@ const { POST } = createEndpoint({
         description: "fields.orderId.description" as const,
         hidden: true,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("../../../list/definition")).default.GET,
         labelField: "orderNumber",
       }),
       productId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/products/catalog/list/definition")).default.GET,
         labelField: "name",
         label: "fields.productId.label" as const,
