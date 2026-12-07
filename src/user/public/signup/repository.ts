@@ -166,15 +166,32 @@ export class SignupRepository {
         checkDomain,
       );
       if (!checked.success) {
-        const reason = httpFailureSource(checked)?.denialCode;
+        const source = httpFailureSource(checked);
+        const reason = source?.denialCode;
+        const screen = source?.evidence;
+        // A domain on the throwaway-inbox list is refused for every caller by
+        // design and recorded as an anti-farming event. Only the MX screen
+        // can misjudge a real provider, so it stays visible outside the form
+        // (prod VAIzuLGpTeY5elvW 2026-12-07 22:32: a script with a spoofed
+        // Sec-Fetch-Site and no Sec-Fetch-Mode tried a listed domain).
+        const listedDisposableDomain =
+          reason === "signup-disposable-address" &&
+          typeof screen === "object" &&
+          screen !== null &&
+          "addressScreen" in screen &&
+          screen.addressScreen === "domain";
         if (
-          signupForm &&
-          (reason === "signup-disposable-address" ||
-            reason === "signup-address-taken")
+          listedDisposableDomain ||
+          (signupForm &&
+            (reason === "signup-disposable-address" ||
+              reason === "signup-address-taken"))
         ) {
           // The signup form shows the refusal and lets the visitor edit the
           // address or sign in.
-          logger.info(OperationalOutcome.SIGNUP_ADDRESS_REFUSED, { reason });
+          logger.info(OperationalOutcome.SIGNUP_ADDRESS_REFUSED, {
+            reason,
+            signupForm,
+          });
           markHttpRefusalReported(checked);
         }
         return checked;

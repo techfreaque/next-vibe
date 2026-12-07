@@ -115,9 +115,25 @@ it("counts address refusals only for the signup form and accepts a corrected add
         });
         expect(info).toHaveBeenCalledWith(
           OperationalOutcome.SIGNUP_ADDRESS_REFUSED,
-          { reason },
+          { reason, signupForm: true },
         );
       }
+      expect(warn).not.toHaveBeenCalled();
+
+      // A listed throwaway domain is refused by design for any caller (prod
+      // VAIzuLGpTeY5elvW: a script spoofing Sec-Fetch-Site only).
+      const { result: scripted } = await register(
+        `${nonce}@mailinator.com`,
+        "cross-site",
+      );
+      expect(scripted.success).toBe(false);
+      if (!scripted.success) {
+        expect(hasReportedHttpRefusal(scripted)).toBe(true);
+      }
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.SIGNUP_ADDRESS_REFUSED,
+        { reason: "signup-disposable-address", signupForm: false },
+      );
       expect(warn).not.toHaveBeenCalled();
 
       const { result: outsideForm, request } = await register(

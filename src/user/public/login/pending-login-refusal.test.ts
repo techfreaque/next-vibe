@@ -14,7 +14,9 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { SignupBounceReason } from "../signup/bounce-reason";
 import { pendingSignups } from "../signup/db";
+import { scopedTranslation as signupTranslation } from "../signup/i18n";
 import * as signupPending from "../signup/pending";
 import { scopedTranslation } from "./i18n";
 import { LoginRepository } from "./repository";
@@ -95,6 +97,85 @@ it("keeps a failed signup confirmation resend visible at login", async () => {
     expect(info).toHaveBeenCalledWith("Login signup confirmation link resent", {
       mailAccepted: true,
     });
+  } finally {
+    mock.restore();
+    await guest.remove();
+  }
+});
+
+it("names the bounced confirmation address at login and counts only mailbox bounces", async () => {
+  const guest = await createE2EFreeGuest("login-pending-bounced");
+  try {
+    const password = "FixturePassword123";
+    const insertPending = async (
+      bounceReason: (typeof SignupBounceReason)[keyof typeof SignupBounceReason],
+    ): Promise<string> => {
+      const email = `bounced-${crypto.randomUUID()}@example-test.invalid`;
+      await db.insert(pendingSignups).values({
+        leadId: guest.leadId,
+        email,
+        passwordHash: await hashPassword(password),
+        privateName: "Fixture",
+        publicName: "Fixture",
+        subscribeToNewsletter: false,
+        locale: defaultLocale,
+        codeHash: "fixture-code",
+        tokenHash: crypto.randomUUID(),
+        // Prod ziNLKxzWuIyAuJzL: expired and bounced.
+        expiresAt: new Date(Date.now() - 60_000),
+        sentAt: new Date(Date.now() - 3_600_000),
+        messageId: "accepted-fixture",
+        bounced: true,
+        bounceReason,
+      });
+      return email;
+    };
+    const logger = createEndpointLogger(false, defaultLocale);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const signupT = signupTranslation.scopedT(defaultLocale).t;
+    const login = async (email: string) => {
+      const request = new NextRequest("https://example.test/api/en-US/user/public/login", {
+        method: "POST",
+        headers: { "sec-fetch-site": "same-origin" },
+      });
+      setHttpSecurityContext(logger, request.headers, undefined, request);
+      return LoginRepository.login(
+        { email, password, rememberMe: false, resendPending: false },
+        { isPublic: true, leadId: guest.leadId, roles: [UserPermissionRole.PUBLIC] },
+        defaultLocale,
+        request,
+        logger,
+        Platform.NEXT_API,
+        t,
+      );
+    };
+
+    const missing = await insertPending(SignupBounceReason.MAILBOX_MISSING);
+    const missingResult = await login(missing);
+    expect(missingResult.success).toBe(false);
+    if (!missingResult.success) {
+      expect(missingResult.errorType).toEqual(ErrorResponseTypes.CONFLICT);
+      expect(missingResult.message).toBe(
+        signupT(SignupBounceReason.MAILBOX_MISSING, { email: missing }),
+      );
+      expect(httpFailureSource(missingResult)?.denialCode).toBe("login-signup-pending");
+      expect(hasReportedHttpRefusal(missingResult)).toBe(true);
+    }
+    expect(info).toHaveBeenCalledWith(
+      "Login refused: signup confirmation mailbox bounced",
+      expect.objectContaining({ bounceReason: SignupBounceReason.MAILBOX_MISSING }),
+    );
+
+    const policy = await insertPending(SignupBounceReason.POLICY);
+    const policyResult = await login(policy);
+    expect(policyResult.success).toBe(false);
+    if (!policyResult.success) {
+      expect(policyResult.message).toBe(
+        signupT(SignupBounceReason.POLICY, { email: policy }),
+      );
+      expect(hasReportedHttpRefusal(policyResult)).toBe(false);
+    }
   } finally {
     mock.restore();
     await guest.remove();

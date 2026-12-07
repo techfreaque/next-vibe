@@ -48,6 +48,7 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
 
 import { scopedTranslation as creditsScopedTranslation } from "../../../credits/i18n";
+import { SignupBounceReason } from "../signup/bounce-reason";
 import { pendingSignups } from "../signup/db";
 import { scopedTranslation as signupTranslation } from "../signup/i18n";
 import { issueSignupChallenge, pendingStatus } from "../signup/pending";
@@ -215,14 +216,23 @@ export class LoginRepository {
       if (!userRow && pending && isPasswordValid) {
         const browser =
           request?.headers.get("sec-fetch-site") === "same-origin";
+        const signupT = signupTranslation.scopedT(locale).t;
         if (!data.resendPending) {
           const expired = pending.expiresAt.getTime() <= Date.now();
           const mailAccepted =
             !!pending.messageId && !pending.bounced && !pending.deliveryFailed;
+          // The confirmation mail never arrived: the recipient's provider
+          // bounced it or our send failed. "Confirm your email" points at a
+          // mail that does not exist (prod ziNLKxzWuIyAuJzL 2026-12-07: an
+          // expired, bounced signup kept getting it). Name the undeliverable
+          // address so the user can fix it or sign up with another one.
+          const undeliverable = pending.bounced || pending.deliveryFailed;
           const response = withHttpFailureSource(
             logger,
             fail({
-              message: t("errors.pendingEmail"),
+              message: undeliverable
+                ? pendingStatus(pending, signupT).message
+                : t("errors.pendingEmail"),
               errorType: ErrorResponseTypes.CONFLICT,
             }),
             "handler-result",
@@ -240,10 +250,27 @@ export class LoginRepository {
               mailAccepted,
             });
             markHttpRefusalReported(response);
+          } else if (
+            browser &&
+            pending.bounced &&
+            !pending.deliveryFailed &&
+            (pending.bounceReason === SignupBounceReason.MAILBOX_MISSING ||
+              pending.bounceReason === SignupBounceReason.MAILBOX_FULL)
+          ) {
+            // The recipient's provider reported the mailbox missing or full:
+            // the address, not our sending, keeps this signup unconfirmed.
+            // Policy and unclassified bounces and our own send failures stay
+            // visible: those can mean our mail is being blocked.
+            logger.info("Login refused: signup confirmation mailbox bounced", {
+              expired,
+              bounced: pending.bounced,
+              bounceReason: pending.bounceReason,
+              deliveryFailed: pending.deliveryFailed,
+            });
+            markHttpRefusalReported(response);
           }
           return response;
         }
-        const signupT = signupTranslation.scopedT(locale).t;
         const issued = await issueSignupChallenge(
           pending,
           pending,
