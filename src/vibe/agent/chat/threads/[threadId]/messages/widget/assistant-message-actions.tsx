@@ -158,12 +158,14 @@ export function AssistantMessageActions({
     messageId,
   });
 
-  // Same voice and chunking useTTSAudio bills with
+  // Same voice and chunking useTTSAudio bills with. Read-only replies
+  // (story demos with a placeholder user) never query the account's voices.
   const ttsCreditCost = useReadAloudEstimate(
     ttsText,
     voiceId ?? DEFAULT_TTS_VOICE_ID,
     user,
     logger,
+    { enabled: !readOnly },
   );
 
   return (

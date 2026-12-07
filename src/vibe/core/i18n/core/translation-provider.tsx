@@ -9,9 +9,10 @@ import { storage } from "next-vibe/ui/lib/storage";
 import {
   type JSX,
   type ReactNode,
+  type RefObject,
   useEffect,
+  useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { z } from "zod";
 
@@ -44,16 +45,21 @@ interface TranslationProviderProps {
   currentLocale: CountryLanguage;
 }
 
-const noopSubscribe = (): (() => void) => () => undefined;
 const routeLocaleSchema = z.enum(CountryLanguageValues);
 
-// false during SSR + hydration, true on the client afterwards
-function useIsMounted(): boolean {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
+/**
+ * `current` is false during SSR + hydration, true once mounted. A ref, not
+ * state: the flag is read only inside the locale setters, and flipping state
+ * here re-rendered the whole app (new context value) right after hydration.
+ * That sync update reached lazy widgets still loading their chunks, so React
+ * replaced their server HTML with empty fallbacks (sidebar and feed blinked).
+ */
+function useIsMountedRef(): RefObject<boolean> {
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+  return mounted;
 }
 
 // Translation provider component
@@ -63,7 +69,7 @@ export function TranslationProvider({
 }: TranslationProviderProps): JSX.Element {
   const pathname = usePathname();
   const router = useRouter();
-  const mounted = useIsMounted();
+  const mounted = useIsMountedRef();
   const logger = useLogger();
 
   // The root loader can be reused during navigation. Prefer the active route.
@@ -150,7 +156,7 @@ export function TranslationProvider({
 
   // Custom setLanguage that also updates the URL and cookies
   const setLanguage = async (lang: Languages): Promise<void> => {
-    if (!mounted) {
+    if (!mounted.current) {
       return;
     }
 
@@ -166,7 +172,7 @@ export function TranslationProvider({
 
   // Custom setCountry that also updates localStorage and cookies
   const setCountry = async (newCountry: Countries): Promise<void> => {
-    if (!mounted) {
+    if (!mounted.current) {
       return;
     }
 
@@ -185,7 +191,7 @@ export function TranslationProvider({
     newCountry: Countries,
     preferredLanguage: Languages = language,
   ): Promise<void> => {
-    if (!mounted) {
+    if (!mounted.current) {
       return;
     }
 
@@ -202,7 +208,7 @@ export function TranslationProvider({
 
   // Exact language + region pair, one storage write, one navigation
   const setLocale = async (newLocale: CountryLanguage): Promise<void> => {
-    if (!mounted) {
+    if (!mounted.current) {
       return;
     }
     await storage.setItem(LOCALE_COOKIE_NAME, newLocale, logger);

@@ -7,6 +7,11 @@
  * Read ops use the incoming request cookies.
  * Write ops (set/delete) call TanStack's setCookie/deleteCookie to write
  * Set-Cookie headers on the response.
+ *
+ * Like Next.js, writes made earlier in the same request are visible to later
+ * `cookies()` reads (a deleted cookie reads as missing, a set cookie reads its
+ * new value). Without this, code that clears a cookie and then reads it
+ * behaved differently on the two frameworks.
  */
 
 import {
@@ -71,19 +76,49 @@ function parseCookieHeader(header: string): RequestCookie[] {
   });
 }
 
-export async function cookies(): Promise<ReadonlyRequestCookies> {
-  let cookieList: RequestCookie[] = [];
+/** Per-request cookie writes (value, or null for a delete), keyed by Request. */
+const requestCookieWrites = new WeakMap<Request, Map<string, string | null>>();
+
+function currentRequest(): Request | undefined {
   try {
-    const req = getRequest();
-    if (req) {
-      const raw = req.headers.get("cookie") ?? "";
-      cookieList = parseCookieHeader(raw);
-    }
+    return getRequest();
   } catch {
-    // Outside request context - return empty store
+    // Outside request context
+    return undefined;
   }
+}
+
+function recordCookieWrite(
+  req: Request | undefined,
+  name: string,
+  value: string | null,
+): void {
+  if (!req) {
+    return;
+  }
+  const writes =
+    requestCookieWrites.get(req) ?? new Map<string, string | null>();
+  writes.set(name, value);
+  requestCookieWrites.set(req, writes);
+}
+
+export async function cookies(): Promise<ReadonlyRequestCookies> {
+  const req = currentRequest();
+  const cookieList: RequestCookie[] = req
+    ? parseCookieHeader(req.headers.get("cookie") ?? "")
+    : [];
 
   const map = new Map(cookieList.map((c) => [c.name, c]));
+  const writes = req ? requestCookieWrites.get(req) : undefined;
+  if (writes) {
+    for (const [name, value] of writes) {
+      if (value === null) {
+        map.delete(name);
+      } else {
+        map.set(name, { name, value });
+      }
+    }
+  }
 
   return {
     get(name: string) {
@@ -116,11 +151,15 @@ export async function cookies(): Promise<ReadonlyRequestCookies> {
         expires: opts?.expires,
         domain: opts?.domain,
       });
+      map.set(name, { name, value: val });
+      recordCookieWrite(req, name, val);
     },
     delete(nameOrOptions: string | { name: string }) {
       const name =
         typeof nameOrOptions === "string" ? nameOrOptions : nameOrOptions.name;
       deleteCookie(name);
+      map.delete(name);
+      recordCookieWrite(req, name, null);
     },
   };
 }

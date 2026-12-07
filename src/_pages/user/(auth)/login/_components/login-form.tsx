@@ -16,14 +16,12 @@ import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { assignUrl } from "next-vibe/ui/lib/location";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
 
 import type { DEV_SEED_USERS } from "@/user/dev-seed-users";
 import loginEndpoints from "@/user/public/login/definition";
 import { scopedTranslation } from "@/user/public/login/i18n";
 import { LoginPresentationProvider } from "@/user/public/login/presentation-context";
-
-const subscribeToHydration = (): (() => void) => () => undefined;
 
 interface LoginFormProps {
   locale: CountryLanguage;
@@ -122,11 +120,15 @@ export function LoginForm({
 }: LoginFormProps): React.JSX.Element {
   const logger = useLogger();
   const [redirecting, setRedirecting] = useState(false);
-  const hydrated = useSyncExternalStore(
-    subscribeToHydration,
-    () => true,
-    () => false,
-  );
+  // Becomes true after hydration as a transition: a sync update here reached
+  // field widgets whose lazy chunks were still loading, and React replaced
+  // their server HTML with the empty fallback (the form blanked on Next).
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    startTransition(() => {
+      setHydrated(true);
+    });
+  }, []);
 
   return (
     <>

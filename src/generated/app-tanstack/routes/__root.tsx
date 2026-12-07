@@ -12,6 +12,7 @@ import { Head } from "next-vibe/ui/components/head";
 import { Html } from "next-vibe/ui/components/html";
 import { Scripts } from "next-vibe/ui/components/scripts";
 import globalsUrl from "next-vibe/ui/globals.css?url";
+import fontsUrl from "next-vibe/ui/tanstack/fonts/fonts.css?url";
 
 import { runPageLoader } from "../nextjs-compat-wrapper";
 
@@ -38,6 +39,9 @@ export const Route = createRootRoute({
     meta: [{ charSet: "utf-8" }, ...viewportToHead(rootViewport)],
     links: [
       { rel: "stylesheet", href: globalsUrl },
+      // Google's Inter/Noto files with next/font's @font-face rules: text
+      // renders exactly as in the Next.js build.
+      { rel: "stylesheet", href: fontsUrl },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "apple-touch-icon", href: "/images/apple-icon.png", sizes: "180x180" },

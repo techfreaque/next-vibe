@@ -34,7 +34,7 @@ import { configScopedTranslation } from "@/env/i18n";
 import { DeferredVisual } from "./deferred-visual";
 import { mkAssistantMsg, mkDemoToolMsg, mkUserMsg } from "./demo-messages";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider } from "./mock-chat-provider";
+import { MockChatProvider, STORY_DEMO_VISITOR } from "./mock-chat-provider";
 
 type CortexSearchEndpoint = typeof cortexSearchDefinitions.GET;
 type BraveSearchEndpoint = typeof braveSearchDefinitions.GET;
@@ -619,12 +619,7 @@ function MemoryVisual({ locale }: { locale: CountryLanguage }): JSX.Element {
             locale={locale}
             logger={logger}
             rootFolderId={DefaultFolderId.PUBLIC}
-            user={{
-              isPublic: false,
-              leadId: "00000000-0000-0000-0000-000000000000",
-              id: "00000000-0000-0000-0000-000000000000",
-              roles: [UserPermissionRole.ADMIN],
-            }}
+            user={STORY_DEMO_VISITOR}
           />
           <AnimatePresence mode="wait" initial={false}>
             <MotionDiv
@@ -847,12 +842,7 @@ function ModelsVisual({
               locale={locale}
               logger={logger}
               rootFolderId={DefaultFolderId.PUBLIC}
-              user={{
-                isPublic: false,
-                leadId: "00000000-0000-0000-0000-000000000000",
-                id: "00000000-0000-0000-0000-000000000000",
-                roles: [UserPermissionRole.ADMIN],
-              }}
+              user={STORY_DEMO_VISITOR}
             />
             <AnimatePresence mode="wait" initial={false}>
               <MotionDiv
@@ -965,12 +955,7 @@ function SearchVisual({ locale }: { locale: CountryLanguage }): JSX.Element {
             locale={locale}
             logger={logger}
             rootFolderId={DefaultFolderId.PUBLIC}
-            user={{
-              isPublic: false,
-              leadId: "00000000-0000-0000-0000-000000000000",
-              id: "00000000-0000-0000-0000-000000000000",
-              roles: [UserPermissionRole.ADMIN],
-            }}
+            user={STORY_DEMO_VISITOR}
           />
           <AnimatePresence mode="wait" initial={false}>
             <MotionDiv

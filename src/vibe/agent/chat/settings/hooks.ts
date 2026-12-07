@@ -11,7 +11,13 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { useCallback, useMemo } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import type { ChatModelId } from "../../ai-stream/models";
 import { getAudioQueue } from "../../ai-stream/stream/hooks/audio-queue";
@@ -83,9 +89,19 @@ export function useChatSettings(
     user,
   );
 
-  // Extract settings
+  // The page can apply a linked model to the shared cache before the composer
+  // hydrates. Match the settings that produced its HTML on the first render,
+  // then switch to the live cache as a transition: a sync update here could
+  // reach lazy widgets still loading and replace their HTML with fallbacks.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    startTransition(() => {
+      setHydrated(true);
+    });
+  }, []);
   const settings = useMemo(() => {
-    const current = endpoint.read?.data;
+    const current =
+      !hydrated && initialData ? initialData : endpoint.read?.data;
     if (!current || !underage) {
       return current ?? null;
     }
@@ -98,7 +114,14 @@ export function useChatSettings(
         true,
       ),
     };
-  }, [endpoint.read?.data, underage, user, availability]);
+  }, [
+    hydrated,
+    initialData,
+    endpoint.read?.data,
+    underage,
+    user,
+    availability,
+  ]);
 
   // Update settings handler - goes through endpoint (API or localStorage)
   // Wrapped in useCallback to provide stable reference for dependent hooks

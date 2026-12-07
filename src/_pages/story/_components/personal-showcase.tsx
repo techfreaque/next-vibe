@@ -34,7 +34,7 @@ import { ExecBackend } from "@/ssh/enum";
 import { SITE_CONTAINER } from "../constants";
 import { mkAssistantMsg, mkDemoToolMsg, mkUserMsg } from "./demo-messages";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider } from "./mock-chat-provider";
+import { MockChatProvider, STORY_DEMO_VISITOR } from "./mock-chat-provider";
 
 type CodingAgentEndpoint = typeof codingAgentDefinitions.POST;
 type CortexExecEndpoint = typeof cortexExecDefinitions.POST;
@@ -538,12 +538,7 @@ function PersonalDemoVisual({
               locale={locale}
               logger={logger}
               rootFolderId={DefaultFolderId.PUBLIC}
-              user={{
-                isPublic: false,
-                leadId: "00000000-0000-0000-0000-000000000000",
-                id: "00000000-0000-0000-0000-000000000000",
-                roles: [UserPermissionRole.ADMIN],
-              }}
+              user={STORY_DEMO_VISITOR}
             />
             <AnimatePresence mode="wait" initial={false}>
               <MotionDiv

@@ -29,9 +29,18 @@ export interface UseMyVoicesReturn {
   available: boolean;
 }
 
+export interface UseMyVoicesOptions {
+  /**
+   * False skips the request (read-only surfaces such as demo replies, whose
+   * read-aloud button is disabled anyway). Defaults to true.
+   */
+  enabled?: boolean;
+}
+
 export function useMyVoices(
   user: JwtPayloadType,
   logger: EndpointLogger,
+  options?: UseMyVoicesOptions,
 ): UseMyVoicesReturn {
   const available = !user.isPublic;
   const query = useApiQuery({
@@ -39,7 +48,7 @@ export function useMyVoices(
     logger,
     user,
     options: {
-      enabled: available,
+      enabled: available && (options?.enabled ?? true),
       staleTime: VOICES_STALE_MS,
       refetchOnWindowFocus: false,
     },
@@ -85,8 +94,9 @@ export function useReadAloudEstimate(
   voiceId: TtsModelId,
   user: JwtPayloadType,
   logger: EndpointLogger,
+  options?: UseMyVoicesOptions,
 ): number {
-  const { voices } = useMyVoices(user, logger);
+  const { voices } = useMyVoices(user, logger, options);
   return voices.some((voice) => voice.readAloud)
     ? estimateClonedReadAloudCredits(text)
     : estimateReadAloudCredits(text, voiceId);

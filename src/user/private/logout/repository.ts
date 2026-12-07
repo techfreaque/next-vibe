@@ -54,20 +54,10 @@ export class LogoutRepository {
         userId,
       });
 
-      // Clear auth token using platform-specific handler
-      const clearResult = await AuthRepository.clearAuthTokenForPlatform(
-        platform,
-        logger,
-        locale,
-      );
-      if (clearResult.success) {
-        logger.debug("Auth token cleared successfully", { userId });
-      } else {
-        logger.error("Error clearing auth token");
-        // Continue even if token deletion fails
-      }
-
-      // Remove only the current session from database
+      // Remove only the current session from database. Read the session
+      // cookie BEFORE clearing it: Next.js cookies() reflects a delete made
+      // earlier in the same request, so clearing first left the session row
+      // valid on Next while TanStack (request headers) still revoked it.
       const currentSession =
         await SessionRepository.getCurrentSession(sessionT);
       if (currentSession.success) {
@@ -89,6 +79,19 @@ export class LogoutRepository {
         logger.debug("No current session cookie, skipping session deletion", {
           userId,
         });
+      }
+
+      // Clear auth token using platform-specific handler
+      const clearResult = await AuthRepository.clearAuthTokenForPlatform(
+        platform,
+        logger,
+        locale,
+      );
+      if (clearResult.success) {
+        logger.debug("Auth token cleared successfully", { userId });
+      } else {
+        logger.error("Error clearing auth token");
+        // Continue even if token deletion fails
       }
 
       // Return success with proper response structure

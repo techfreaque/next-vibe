@@ -27,7 +27,7 @@ import { useState } from "react";
 
 import { mkAssistantMsg, mkUserMsg } from "./demo-messages";
 import { scopedTranslation } from "./i18n";
-import { MockChatProvider } from "./mock-chat-provider";
+import { MockChatProvider, STORY_DEMO_VISITOR } from "./mock-chat-provider";
 
 interface HomeHeroProps {
   locale: CountryLanguage;
@@ -278,7 +278,7 @@ function HeroPreview({
               locale={locale}
               logger={logger}
               rootFolderId={DefaultFolderId.PUBLIC}
-              user={DEMO_USER}
+              user={STORY_DEMO_VISITOR}
             />
             {shownTiers.map((tier) => {
               const seq = `hero-${prompt}-${tier.key}`;

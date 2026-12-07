@@ -11,6 +11,8 @@ import type { ChatBootValue } from "next-vibe/agent/chat/hooks/context";
 import { ChatBootContext } from "next-vibe/agent/chat/hooks/context";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { ReactWidgetContext } from "next-vibe/unified-ui/_shared/react-types";
 import { WidgetContextStoreContext } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { WidgetContextStoreType } from "next-vibe/unified-ui/_shared/widget-context-store";
@@ -19,6 +21,17 @@ import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigati
 import type { JSX, ReactNode } from "react";
 import { useMemo } from "react";
 import { create } from "zustand";
+
+/**
+ * Identity for demo user bubbles. It must be a guest: a placeholder signed-in
+ * user makes their hooks (read-aloud voices) call private APIs with the
+ * visitor's guest cookies, and the resulting 403 forces a page reload.
+ */
+export const STORY_DEMO_VISITOR: JWTPublicPayloadType = {
+  isPublic: true,
+  leadId: "00000000-0000-0000-0000-000000000000",
+  roles: [UserPermissionRole.PUBLIC],
+};
 
 const MOCK_CREDITS: ChatBootValue["initialCredits"] = {
   total: 0,
