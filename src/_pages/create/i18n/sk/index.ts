@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
   upscaleSource: "Obrázok na zväčšenie",
   sourceHint:
     "Vlož priamy odkaz na súbor PNG, JPEG alebo WebP, alebo otvor výsledok v histórii a ťukni na Upraviť či Zväčšiť.",
+  sourcePreviewFailed:
+    "Náhľad sa nepodarilo načítať. Vlož priamy odkaz na obrázkový súbor (PNG, JPEG alebo WebP), nie webovú stránku ani odkaz na zdieľanie.",
   noEditModels: "Momentálne nie je dostupný žiadny model na úpravu obrázkov.",
   submitSpeech: "Vytvoriť hlasovú nahrávku",
   submitTranscribe: "Prepísať nahrávku",

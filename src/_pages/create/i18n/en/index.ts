@@ -80,6 +80,8 @@ export const translations = {
   upscaleSource: "Image to upscale",
   sourceHint:
     "Paste a direct link to a PNG, JPEG or WebP file, or open a result in your history and tap Edit or Upscale.",
+  sourcePreviewFailed:
+    "Preview could not load. Paste a direct link to an image file (PNG, JPEG or WebP), not a web page or share link.",
   noEditModels: "No image editing model is available right now.",
   submitSpeech: "Generate speech",
   submitTranscribe: "Transcribe audio",

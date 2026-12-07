@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { JSX, SyntheticEvent } from "react";
 import { createElement } from "react";
 
 import type { StyleType } from "../../web/utils/style-type";
@@ -14,6 +14,7 @@ export type ImageProps = {
   unoptimized?: boolean;
   onLoad?: () => void;
   onError?: () => void;
+  onErrorEvent?: (event: Event) => void;
 } & StyleType;
 
 /**
@@ -29,6 +30,7 @@ export function Image({
   style,
   onLoad,
   onError,
+  onErrorEvent,
 }: ImageProps): JSX.Element {
   return createElement("img", {
     src,
@@ -38,7 +40,13 @@ export function Image({
     className,
     style,
     onLoad,
-    onError,
+    onError:
+      onError || onErrorEvent
+        ? (event: SyntheticEvent<HTMLImageElement>): void => {
+            onError?.();
+            onErrorEvent?.(event.nativeEvent);
+          }
+        : undefined,
   });
 }
 

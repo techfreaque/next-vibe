@@ -14,6 +14,7 @@ export type ImageProps = {
   unoptimized?: boolean;
   onLoad?: () => void;
   onError?: () => void;
+  onErrorEvent?: (event: Event) => void;
 } & StyleType;
 
 /**
@@ -31,6 +32,7 @@ export function Image({
   style,
   onLoad,
   onError,
+  onErrorEvent,
 }: ImageProps): JSX.Element {
   return (
     <NextImage
@@ -42,7 +44,14 @@ export function Image({
       className={className}
       style={style}
       onLoad={onLoad}
-      onError={onError}
+      onError={
+        onError || onErrorEvent
+          ? (event): void => {
+              onError?.();
+              onErrorEvent?.(event.nativeEvent);
+            }
+          : undefined
+      }
       src={src}
     />
   );

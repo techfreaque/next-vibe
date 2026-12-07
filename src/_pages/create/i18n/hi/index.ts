@@ -82,6 +82,8 @@ export const translations: typeof enTranslations = {
   upscaleSource: "अपस्केल करने के लिए इमेज",
   sourceHint:
     "PNG, JPEG या WebP फ़ाइल का सीधा लिंक पेस्ट करें, या अपनी हिस्ट्री में कोई नतीजा खोलकर एडिट या अपस्केल पर टैप करें।",
+  sourcePreviewFailed:
+    "प्रीव्यू लोड नहीं हो सका। किसी वेब पेज या शेयर लिंक के बजाय इमेज फ़ाइल (PNG, JPEG या WebP) का सीधा लिंक पेस्ट करें।",
   noEditModels: "अभी इमेज एडिट करने वाला कोई मॉडल उपलब्ध नहीं है।",
   submitSpeech: "आवाज़ बनाएँ",
   submitTranscribe: "ऑडियो ट्रांसक्राइब करें",

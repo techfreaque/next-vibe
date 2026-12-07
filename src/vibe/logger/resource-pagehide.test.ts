@@ -1,5 +1,12 @@
-import { describe, expect, it } from "bun:test";
+/// <reference path="../unified-ui/hooks/jsdom.d.ts" />
 
+import { describe, expect, it } from "bun:test";
+import { JSDOM } from "jsdom";
+
+import {
+  hasVisibleExternalImageFallback,
+  recordExternalImageFallback,
+} from "./client-context";
 import {
   browserStackEvidence,
   isBraveWalletInjectionException,
@@ -475,5 +482,103 @@ describe("isRecoveredSameOriginEdgeImage", () => {
         tag: "script",
       }),
     ).toBe(false);
+  });
+});
+
+describe("external image preview fallback attribution", () => {
+  it("registers the studio preview fallback as a client operational outcome", () => {
+    expect(
+      isClientOperationalOutcome(
+        OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK,
+      ),
+    ).toBe(true);
+  });
+
+  it("recognizes only a connected visible fallback element linked to the same failure event", () => {
+    const dom = new JSDOM("<!doctype html><html><body></body></html>");
+    const originalGetComputedStyle = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "getComputedStyle",
+    );
+    Object.defineProperty(globalThis, "getComputedStyle", {
+      configurable: true,
+      writable: true,
+      value: dom.window.getComputedStyle.bind(dom.window),
+    });
+    const rectList = (count: number): DOMRectList => {
+      const rects = Array.from({ length: count }, () => ({
+        x: 0,
+        y: 0,
+        width: 120,
+        height: 24,
+        top: 0,
+        right: 120,
+        bottom: 24,
+        left: 0,
+        toJSON: (): Record<string, number> => ({}),
+      }));
+      return {
+        length: rects.length,
+        item: (index: number) => rects[index] ?? null,
+        [Symbol.iterator]: function* (): ArrayIterator<DOMRect> {
+          yield* rects;
+        },
+      };
+    };
+    const makeElement = (
+      connected: boolean,
+      rectCount: number,
+      visibility: string,
+    ): HTMLElement => {
+      const el = dom.window.document.createElement("div");
+      el.style.visibility = visibility;
+      el.getClientRects = (): DOMRectList => rectList(rectCount);
+      if (connected) {
+        dom.window.document.body.append(el);
+      }
+      return el;
+    };
+    try {
+      const visibleFailure = new dom.window.Event("error");
+      recordExternalImageFallback(
+        visibleFailure,
+        makeElement(true, 1, "visible"),
+      );
+      expect(hasVisibleExternalImageFallback(visibleFailure)).toBe(true);
+
+      const unrecordedFailure = new dom.window.Event("error");
+      expect(hasVisibleExternalImageFallback(unrecordedFailure)).toBe(false);
+
+      const hiddenFailure = new dom.window.Event("error");
+      recordExternalImageFallback(
+        hiddenFailure,
+        makeElement(true, 1, "hidden"),
+      );
+      expect(hasVisibleExternalImageFallback(hiddenFailure)).toBe(false);
+
+      const detachedFailure = new dom.window.Event("error");
+      recordExternalImageFallback(
+        detachedFailure,
+        makeElement(false, 1, "visible"),
+      );
+      expect(hasVisibleExternalImageFallback(detachedFailure)).toBe(false);
+
+      const collapsedFailure = new dom.window.Event("error");
+      recordExternalImageFallback(
+        collapsedFailure,
+        makeElement(true, 0, "visible"),
+      );
+      expect(hasVisibleExternalImageFallback(collapsedFailure)).toBe(false);
+    } finally {
+      if (originalGetComputedStyle) {
+        Object.defineProperty(
+          globalThis,
+          "getComputedStyle",
+          originalGetComputedStyle,
+        );
+      } else {
+        Reflect.deleteProperty(globalThis, "getComputedStyle");
+      }
+    }
   });
 });

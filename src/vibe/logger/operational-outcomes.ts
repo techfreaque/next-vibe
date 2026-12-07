@@ -15,6 +15,8 @@ export const OperationalOutcome = {
     "[browser] ResizeObserver deferred delivery settled within two frames",
   DOM_ADJUSTED: "[dom-guard] Foreign DOM mutation repaired",
   MARKDOWN_IMAGE_FALLBACK: "[Markdown] External image fallback rendered",
+  EXTERNAL_IMAGE_PREVIEW_FALLBACK:
+    "[Studio] External reference image preview fallback rendered",
   CRAWLER_IMAGE_SKIPPED: "[browser] Automated crawler skipped image fetch",
   FOREIGN_SCRIPT_LOAD_FAILED:
     "[browser] Foreign cross-origin script failed to load",
@@ -155,6 +157,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.RESIZE_OBSERVER_SETTLED,
   OperationalOutcome.DOM_ADJUSTED,
   OperationalOutcome.MARKDOWN_IMAGE_FALLBACK,
+  OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK,
   OperationalOutcome.CRAWLER_IMAGE_SKIPPED,
   OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED,
   OperationalOutcome.CONTENT_FILTER_BUBBLE_SHOWN,

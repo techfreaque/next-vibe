@@ -82,6 +82,8 @@ export const translations: typeof enTranslations = {
   upscaleSource: "Gambar yang mau diperbesar",
   sourceHint:
     "Tempel tautan langsung ke file PNG, JPEG, atau WebP, atau buka hasil di riwayat Anda lalu ketuk Edit atau Perbesar.",
+  sourcePreviewFailed:
+    "Pratinjau tidak dapat dimuat. Tempel tautan langsung ke file gambar (PNG, JPEG, atau WebP), bukan halaman web atau tautan berbagi.",
   noEditModels: "Saat ini belum ada model edit gambar yang tersedia.",
   submitSpeech: "Buat suara",
   submitTranscribe: "Transkripsikan audio",

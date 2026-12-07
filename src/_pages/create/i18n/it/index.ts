@@ -82,6 +82,8 @@ export const translations: typeof enTranslations = {
   upscaleSource: "Immagine da ingrandire",
   sourceHint:
     "Incolla un link diretto a un file PNG, JPEG o WebP, oppure apri un risultato nella cronologia e tocca Modifica o Ingrandisci.",
+  sourcePreviewFailed:
+    "Impossibile caricare l'anteprima. Incolla un link diretto a un file immagine (PNG, JPEG o WebP), non una pagina web o un link di condivisione.",
   noEditModels:
     "Al momento non c'è nessun modello di modifica immagini disponibile.",
   submitSpeech: "Genera voce",

@@ -1,6 +1,7 @@
 "use client";
 
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
+import { recordExternalImageFallback } from "next-vibe/logger/client-context";
 import { Div } from "next-vibe/ui/components/div";
 import { Image as ImageIcon } from "next-vibe/ui/components/icons/Image";
 import { Maximize } from "next-vibe/ui/components/icons/Maximize";
@@ -12,11 +13,12 @@ import { Link } from "next-vibe/ui/components/link";
 import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import {
   useWidgetIsSubmitting,
   useWidgetLocale,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useId, useState } from "react";
+import { type JSX, useEffect, useId, useRef, useState } from "react";
 
 import { scopedTranslation } from "../i18n";
 import { IMAGE_MODE_PARAM, IMAGE_MODES, type ImageMode } from "./create-kinds";
@@ -59,6 +61,36 @@ export function ImageModeSwitch({ mode }: { mode: ImageMode }): JSX.Element {
   );
 }
 
+/** Return a previewable image URL, skipping partial typing and non-web schemes. */
+export function resolvePreviewImageSrc(
+  value: string | undefined,
+): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  const resolved = resolveMediaSrc(trimmed);
+  if (resolved.startsWith("/") && !resolved.startsWith("//")) {
+    return resolved;
+  }
+  const parsed = URL.parse(resolved);
+  if (
+    !parsed ||
+    (parsed.protocol !== "http:" && parsed.protocol !== "https:")
+  ) {
+    return undefined;
+  }
+  const host = parsed.hostname.toLowerCase();
+  const validHost =
+    host === "localhost" ||
+    (host.startsWith("[") && host.endsWith("]")) ||
+    (host.includes(".") &&
+      !host.startsWith(".") &&
+      !host.endsWith(".") &&
+      !host.includes(".."));
+  return validHost ? resolved : undefined;
+}
+
 /** Link field for the picture to edit or upscale, with a preview once set. */
 export function SourceImageInput({
   label,
@@ -74,9 +106,29 @@ export function SourceImageInput({
   const { t } = scopedTranslation.scopedT(locale);
   const id = useId();
   const hintId = useId();
-  // A broken link hides the preview instead of showing a broken image.
+  const fallbackId = useId();
+  // A broken link replaces the preview with inline guidance instead of leaving
+  // a broken image icon or silently hiding the problem before submission.
   const [failed, setFailed] = useState<string | null>(null);
-  const src = value?.trim() ? resolveMediaSrc(value.trim()) : undefined;
+  const pendingFallback = useRef<{ src: string; failures: Event[] } | null>(
+    null,
+  );
+  const src = resolvePreviewImageSrc(value);
+
+  useEffect(() => {
+    if (!src || failed !== src || pendingFallback.current?.src !== src) {
+      return;
+    }
+    const fallbackElement = getElementById(fallbackId);
+    if (!fallbackElement) {
+      return;
+    }
+    for (const failure of pendingFallback.current.failures) {
+      recordExternalImageFallback(failure, fallbackElement);
+    }
+    pendingFallback.current = null;
+  }, [failed, fallbackId, src]);
+
   return (
     <Div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
@@ -106,8 +158,25 @@ export function SourceImageInput({
             height={512}
             unoptimized
             onError={() => setFailed(src)}
+            onErrorEvent={(nativeEvent) => {
+              if (!src.startsWith("/")) {
+                if (pendingFallback.current?.src !== src) {
+                  pendingFallback.current = { src, failures: [] };
+                }
+                pendingFallback.current.failures.push(nativeEvent);
+              }
+            }}
             className="max-h-56 w-full object-contain"
           />
+        </Div>
+      )}
+      {src && failed === src && (
+        <Div
+          id={fallbackId}
+          role="alert"
+          className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300"
+        >
+          {t("sourcePreviewFailed")}
         </Div>
       )}
     </Div>

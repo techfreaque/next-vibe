@@ -60,6 +60,7 @@ import {
 } from "./chunk-reload";
 import {
   claimErrorReport,
+  hasVisibleExternalImageFallback,
   hasVisibleMarkdownImageFallback,
   identifyBrowserAutomation,
 } from "./client-context";
@@ -1084,6 +1085,16 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           hasVisibleMarkdownImageFallback(event)
         ) {
           logger.info(OperationalOutcome.MARKDOWN_IMAGE_FALLBACK);
+          return;
+        }
+        if (
+          event.isTrusted &&
+          image &&
+          resource !== null &&
+          !resource.startsWith("/") &&
+          hasVisibleExternalImageFallback(event)
+        ) {
+          logger.info(OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK);
           return;
         }
         if (

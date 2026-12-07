@@ -143,6 +143,15 @@ const reportedErrors = new WeakSet<Error>();
 
 // Link the native failure to the placeholder committed by its React handler.
 const markdownImageFallbacks = new WeakMap<Event, HTMLSpanElement>();
+const externalImageFallbacks = new WeakMap<Event, HTMLElement>();
+
+function isVisibleFallbackElement(element: HTMLElement | undefined): boolean {
+  return Boolean(
+    element?.isConnected &&
+    element.getClientRects().length > 0 &&
+    getComputedStyle(element).visibility === "visible",
+  );
+}
 
 export function recordMarkdownImageFallback(
   failure: Event,
@@ -152,12 +161,18 @@ export function recordMarkdownImageFallback(
 }
 
 export function hasVisibleMarkdownImageFallback(failure: Event): boolean {
-  const placeholder = markdownImageFallbacks.get(failure);
-  return Boolean(
-    placeholder?.isConnected &&
-    placeholder.getClientRects().length > 0 &&
-    getComputedStyle(placeholder).visibility === "visible",
-  );
+  return isVisibleFallbackElement(markdownImageFallbacks.get(failure));
+}
+
+export function recordExternalImageFallback(
+  failure: Event,
+  fallback: HTMLElement,
+): void {
+  externalImageFallbacks.set(failure, fallback);
+}
+
+export function hasVisibleExternalImageFallback(failure: Event): boolean {
+  return isVisibleFallbackElement(externalImageFallbacks.get(failure));
 }
 
 /** Returns true the first time it sees `error`, false on every repeat. */

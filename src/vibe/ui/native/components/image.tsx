@@ -27,6 +27,8 @@ export function Image({
   style,
   onLoad,
   onError,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Web-only props extracted for React Native compatibility
+  onErrorEvent, // Intentionally extracted - native image error events are not DOM Events
 }: ImageProps): React.JSX.Element {
   const uri = typeof src === "string" ? src : "";
 

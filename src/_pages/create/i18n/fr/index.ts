@@ -82,6 +82,8 @@ export const translations: typeof enTranslations = {
   upscaleSource: "Image à agrandir",
   sourceHint:
     "Collez un lien direct vers un fichier PNG, JPEG ou WebP, ou ouvrez un résultat dans votre historique et touchez Retoucher ou Agrandir.",
+  sourcePreviewFailed:
+    "L'aperçu n'a pas pu charger. Collez un lien direct vers un fichier image (PNG, JPEG ou WebP), pas une page web ni un lien de partage.",
   noEditModels:
     "Aucun modèle de retouche d'image n'est disponible pour le moment.",
   submitSpeech: "Générer la voix",

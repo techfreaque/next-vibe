@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
   upscaleSource: "Bild zum Hochskalieren",
   sourceHint:
     "Füge einen direkten Link zu einer PNG-, JPEG- oder WebP-Datei ein, oder öffne ein Ergebnis in deinem Verlauf und tippe auf Bearbeiten oder Hochskalieren.",
+  sourcePreviewFailed:
+    "Die Vorschau konnte nicht geladen werden. Füge einen direkten Link zu einer Bilddatei (PNG, JPEG oder WebP) ein, keine Webseite oder keinen Freigabelink.",
   noEditModels: "Gerade ist kein Modell zur Bildbearbeitung verfügbar.",
   submitSpeech: "Sprache erzeugen",
   submitTranscribe: "Audio transkribieren",

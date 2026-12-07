@@ -82,6 +82,8 @@ export const translations: typeof enTranslations = {
   upscaleSource: "Obraz do powiększenia",
   sourceHint:
     "Wklej bezpośredni link do pliku PNG, JPEG lub WebP albo otwórz wynik w historii i stuknij Edytuj lub Powiększ.",
+  sourcePreviewFailed:
+    "Nie udało się wczytać podglądu. Wklej bezpośredni link do pliku obrazu (PNG, JPEG lub WebP), a nie strony internetowej ani linku udostępniania.",
   noEditModels: "Żaden model do edycji obrazów nie jest teraz dostępny.",
   submitSpeech: "Utwórz nagranie",
   submitTranscribe: "Transkrybuj nagranie",
