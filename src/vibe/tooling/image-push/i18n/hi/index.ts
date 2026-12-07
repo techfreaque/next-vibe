@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "सर्वर मैनेजमेंट",
+  enum: {
+    framework: {
+      next: "Next.js",
+      tanstack: "TanStack/Vite",
+    },
+  },
   tags: {
     imagePush: "इमेज पुश",
   },
@@ -41,6 +47,10 @@ export const translations: typeof enTranslations = {
         title: "प्लेटफ़ॉर्म",
         description:
           "बिल्ड का टारगेट प्लेटफ़ॉर्म (docker buildx --platform)। डिप्लॉय सर्वर के आर्किटेक्चर से मेल खाना चाहिए: आमतौर पर linux/amd64।",
+      },
+      framework: {
+        title: "फ़्रेमवर्क",
+        description: "प्रोडक्शन इमेज के लिए वेब फ़्रेमवर्क चुनें। डिफ़ॉल्ट Next.js है।",
       },
       sshTarget: {
         title: "SSH टारगेट",
@@ -153,6 +163,8 @@ export const translations: typeof enTranslations = {
     },
     repository: {
       messages: {
+        tanstackRollingDeployUnavailable:
+          "HA रोलआउट Next.js की फ़ाइलें तैयार करता है। S2 पर अलग से जाँचने के लिए --push=false के साथ TanStack इमेज स्थानीय रूप से बनाएँ।",
         buildStart: "🐳 {{image}}:{{tag}} बिल्ड हो रही है ...",
         buildSuccess: "✅ {{refs}} बिल्ड हुई (पुश नहीं की)",
         pushSuccess: "🚀 {{refs}} पुश हुई",

@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Gestión de servidores",
+  enum: {
+    framework: {
+      next: "Next.js",
+      tanstack: "TanStack/Vite",
+    },
+  },
   tags: {
     imagePush: "Image Push",
   },
@@ -42,6 +48,11 @@ export const translations: typeof enTranslations = {
         title: "Plataforma",
         description:
           "Plataforma de destino para la compilación (docker buildx --platform). Debe coincidir con la arquitectura del servidor de despliegue, normalmente linux/amd64.",
+      },
+      framework: {
+        title: "Framework",
+        description:
+          "Elige el framework web de la imagen de producción. La opción predeterminada es Next.js.",
       },
       sshTarget: {
         title: "Destino SSH",
@@ -157,6 +168,8 @@ export const translations: typeof enTranslations = {
     },
     repository: {
       messages: {
+        tanstackRollingDeployUnavailable:
+          "El despliegue de alta disponibilidad prepara los archivos de Next.js. Genera la imagen de TanStack en local con --push=false para probarla en S2 de forma aislada.",
         buildStart: "🐳 Compilando {{image}}:{{tag}} ...",
         buildSuccess: "✅ Compilada {{refs}} (sin subir)",
         pushSuccess: "🚀 Subida {{refs}}",

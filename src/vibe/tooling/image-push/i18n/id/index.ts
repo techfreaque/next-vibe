@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Pengelolaan server",
+  enum: {
+    framework: {
+      next: "Next.js",
+      tanstack: "TanStack/Vite",
+    },
+  },
   tags: {
     imagePush: "Pengiriman image",
   },
@@ -41,6 +47,11 @@ export const translations: typeof enTranslations = {
         title: "Platform",
         description:
           "Platform tujuan untuk build (docker buildx --platform). Harus sesuai dengan arsitektur server tujuan, biasanya linux/amd64.",
+      },
+      framework: {
+        title: "Framework",
+        description:
+          "Pilih framework web untuk image produksi. Bawaannya Next.js.",
       },
       sshTarget: {
         title: "Tujuan SSH",
@@ -154,6 +165,8 @@ export const translations: typeof enTranslations = {
     },
     repository: {
       messages: {
+        tanstackRollingDeployUnavailable:
+          "Rollout HA menyalin aset Next.js. Buat image TanStack secara lokal dengan --push=false untuk uji terpisah di S2.",
         buildStart: "🐳 Membuat {{image}}:{{tag}} ...",
         buildSuccess: "✅ {{refs}} selesai dibuat (belum dikirim)",
         pushSuccess: "🚀 {{refs}} terkirim",

@@ -14,6 +14,10 @@ import {
   WidgetType,
 } from "../../core/definition/enums";
 import { UserRole } from "../../identity/roles/enum";
+import {
+  ServerFramework,
+  ServerFrameworkOptions,
+} from "../../platforms/web/enum";
 import { lazyWidget } from "../../unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "../../unified-ui/_shared/utils";
 import {
@@ -91,6 +95,15 @@ const { POST } = createEndpoint({
         label: "post.fields.platform.title",
         description: "post.fields.platform.description",
         schema: z.string().min(1).default("linux/amd64"),
+      }),
+
+      framework: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "post.fields.framework.title",
+        description: "post.fields.framework.description",
+        options: ServerFrameworkOptions,
+        schema: z.enum(ServerFramework).default(ServerFramework.NEXT),
       }),
 
       sshTarget: requestField(scopedTranslation, {
@@ -257,6 +270,10 @@ const { POST } = createEndpoint({
     requests: {
       default: {},
       buildOnly: {
+        push: false,
+      },
+      tanstackBuildOnly: {
+        framework: ServerFramework.TANSTACK,
         push: false,
       },
       customImage: {

@@ -34,7 +34,8 @@ import {
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
-import { dockerBuildArgs } from "./build-args";
+import { ServerFramework } from "../../platforms/web/enum";
+import { dockerBuildArgs, productionImageTags } from "./build-args";
 import { ImagePushCleanup } from "./cleanup";
 import type { RemoteNode } from "./cleanup-selection";
 import { IMAGE_BUILD_BUILDER } from "./constants";
@@ -109,6 +110,21 @@ export class ImagePushRepository {
     t: ImagePushT,
   ): Promise<ResponseType<ImagePushResponseOutput>> {
     const startTime = Date.now();
+    // Build-only runs never push to a registry or transfer to an SSH target.
+    const transferTarget = data.push
+      ? (data.sshTarget ?? imagePushEnv.SSH_SERVER)
+      : undefined;
+    if (
+      data.framework === ServerFramework.TANSTACK &&
+      data.push &&
+      !data.checkOnly &&
+      (transferTarget || !data.primary)
+    ) {
+      return fail({
+        message: t("post.repository.messages.tanstackRollingDeployUnavailable"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
     const commitResult = ImagePushRepository.resolveCommit(
       data.commit,
       logger,
@@ -118,10 +134,6 @@ export class ImagePushRepository {
       return commitResult;
     }
     const { sha, shortSha } = commitResult.data;
-    // Build-only runs never push to a registry or transfer to an SSH target.
-    const transferTarget = data.push
-      ? (data.sshTarget ?? imagePushEnv.SSH_SERVER)
-      : undefined;
     const result = await ImagePushRepository.buildAndDeploy(
       data,
       { sha, shortSha, transferTarget, startTime },
@@ -199,10 +211,9 @@ export class ImagePushRepository {
       return gateResult;
     }
 
-    const tag = data.tag ?? shortSha;
-    // First ref is the one `docker save`d for the ssh transfer; the short sha
-    // is always tagged too so every pushed image maps back to its commit.
-    const tags = [...new Set([tag, shortSha, "latest"])];
+    // The first ref is the transfer tag. Keep candidate tags separate from
+    // the production Next tags even when both are built from the same commit.
+    const tags = productionImageTags(data.framework, shortSha, data.tag);
 
     if (data.checkOnly) {
       return success({
@@ -296,7 +307,12 @@ export class ImagePushRepository {
     );
 
     const refs = tags.map((tagName) => `${image}:${tagName}`);
-    logger.info(t("post.repository.messages.buildStart", { image, tag }));
+    logger.info(
+      t("post.repository.messages.buildStart", {
+        image,
+        tag: tags[0] ?? shortSha,
+      }),
+    );
 
     // ssh transfer needs the image loaded into this machine's local docker
     // (to `docker save` it), same as a build-only run - only a registry push
@@ -308,6 +324,7 @@ export class ImagePushRepository {
       ...dockerBuildArgs({
         contextDir,
         platform: data.platform,
+        framework: data.framework,
         refs,
         pushToRegistry: data.push && !transferTarget,
         revision: sha,

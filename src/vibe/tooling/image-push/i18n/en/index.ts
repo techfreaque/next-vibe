@@ -1,5 +1,11 @@
 export const translations = {
   category: "Server Management",
+  enum: {
+    framework: {
+      next: "Next.js",
+      tanstack: "TanStack/Vite",
+    },
+  },
   tags: {
     imagePush: "Image Push",
   },
@@ -39,6 +45,11 @@ export const translations = {
         title: "Platform",
         description:
           "Target platform for the build (docker buildx --platform). Must match the deploy server's architecture - usually linux/amd64.",
+      },
+      framework: {
+        title: "Framework",
+        description:
+          "Choose the web framework for the production image. The default is Next.js.",
       },
       sshTarget: {
         title: "SSH Target",
@@ -151,6 +162,8 @@ export const translations = {
     },
     repository: {
       messages: {
+        tanstackRollingDeployUnavailable:
+          "The HA rollout stages Next.js assets. Build the TanStack candidate locally with --push=false for the isolated S2 canary.",
         buildStart: "🐳 Building {{image}}:{{tag}} ...",
         buildSuccess: "✅ Built {{refs}} (not pushed)",
         pushSuccess: "🚀 Pushed {{refs}}",

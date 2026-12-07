@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
 
-import { dockerBuildArgs } from "./build-args";
+import { ServerFramework } from "../../platforms/web/enum";
+import { dockerBuildArgs, productionImageTags } from "./build-args";
 
 describe("dockerBuildArgs", () => {
   const revision = "0123456789abcdef0123456789abcdef01234567";
@@ -45,5 +46,40 @@ describe("dockerBuildArgs", () => {
       "--push",
       contextDir,
     ]);
+  });
+
+  it("selects the TanStack stage only on opt-in", () => {
+    const defaultArgs = dockerBuildArgs({ ...options, pushToRegistry: false });
+    expect(
+      dockerBuildArgs({
+        ...options,
+        pushToRegistry: false,
+        framework: ServerFramework.NEXT,
+      }),
+    ).toEqual(defaultArgs);
+    expect(
+      dockerBuildArgs({
+        ...options,
+        pushToRegistry: false,
+        framework: ServerFramework.TANSTACK,
+      }),
+    ).toEqual([
+      ...defaultArgs.slice(0, 5),
+      "--target",
+      "tanstack",
+      ...defaultArgs.slice(5),
+    ]);
+  });
+
+  it("isolates the TanStack image tags from the production Next tags", () => {
+    expect(
+      productionImageTags(ServerFramework.NEXT, "0123456", "release"),
+    ).toEqual(["release", "0123456", "latest"]);
+    expect(productionImageTags(ServerFramework.TANSTACK, "0123456")).toEqual([
+      "tanstack-0123456",
+    ]);
+    expect(
+      productionImageTags(ServerFramework.TANSTACK, "0123456", "latest"),
+    ).toEqual(["tanstack-latest", "tanstack-0123456"]);
   });
 });
