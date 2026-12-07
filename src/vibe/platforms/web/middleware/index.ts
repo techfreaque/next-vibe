@@ -705,6 +705,7 @@ export async function middleware(
       if (
         (path === `/api/${locale}/status` ||
           path === `/api/${locale}/pricing` ||
+          path === `/api/${locale}/notice` ||
           path === `/api/${locale}/credits/packages` ||
           missingAttachmentListRoute) &&
         (request.method === "GET" || request.method === "HEAD") &&
