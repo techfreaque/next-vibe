@@ -15,6 +15,20 @@ export const translations: typeof enTranslations = {
     possibleDuplicate:
       "Szkic z banku lub dokument dostawcy ma podobne dane. Powiąż dokument lub potwierdź osobną opłatę.",
   },
+  threeWayMatch: {
+    accept: "Akceptuję różnicę ceny względem zamówienia",
+    acceptHelp:
+      "Cena na fakturze różni się od ceny z zamówienia o ponad 2%. Najpierw wyjaśnij to z dostawcą.",
+    foreignLine:
+      'Pozycja "{{line}}" wskazuje pozycję zamówienia innej firmy lub w innej walucie.',
+    quantity:
+      'Pozycja "{{line}}" fakturuje więcej, niż przyjęto i jeszcze nie zafakturowano. Najpierw przyjmij towar (PZ) albo zmniejsz ilość.',
+    price:
+      'Pozycja "{{line}}" różni się od ceny z zamówienia o ponad 2%. Potwierdź różnicę ceny, aby zatwierdzić.',
+    missingRate:
+      "Brak kursu waluty faktury na dzień faktury. Dodaj kurs i zatwierdź ponownie.",
+    priceDifferenceLine: "Różnica ceny: {{line}}",
+  },
   reverseCharge: {
     automatic:
       "Dla tego dostawcy ustawiono niemiecki VAT 19%. Sprawdź datę rozliczenia i w razie potrzeby podstawę w EUR.",

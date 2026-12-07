@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     a321: "Fournisseurs",
     a324: "Avances et acomptes reçus",
     a325: "Autres dettes",
+    a326: "Livraisons non facturées",
     a331: "Personnel, rémunérations dues",
     a333: "Autres dettes envers le personnel",
     a335: "Créances sur le personnel",

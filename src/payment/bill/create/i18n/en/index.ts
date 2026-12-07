@@ -13,6 +13,10 @@ export const translations = {
       description: "Enter the details of the bill you received",
     },
     errors: {
+      purchaseOrder:
+        "The purchase order belongs to another company, supplier or currency, or is not confirmed yet.",
+      purchaseOrderLine:
+        "A bill line points to a line of a different purchase order.",
       vendor: "Choose an active supplier from this company.",
       supplier: "Enter a supplier name or choose a supplier.",
       dates: "Enter a valid bill date and due date.",
@@ -122,6 +126,11 @@ export const translations = {
     label: "Company",
     description: "The company receiving this bill",
     placeholder: "Company UUID",
+  },
+  purchaseOrderId: {
+    label: "Purchase order",
+    description:
+      "Link the bill to an order so it is checked against the goods received.",
   },
   vendorId: {
     label: "Choose supplier",

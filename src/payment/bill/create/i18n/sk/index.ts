@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
       description: "Zadajte údaje prijatej faktúry.",
     },
     errors: {
+      purchaseOrder:
+        "Objednávka patrí inej firme, inému dodávateľovi alebo mene, alebo ešte nie je potvrdená.",
+      purchaseOrderLine: "Položka faktúry odkazuje na položku inej objednávky.",
       vendor: "Vyberte aktívneho dodávateľa tejto firmy.",
       supplier: "Zadajte názov dodávateľa alebo ho vyberte z adresára.",
       dates: "Zadajte platný dátum faktúry a dátum splatnosti.",
@@ -126,6 +129,11 @@ export const translations: typeof enTranslations = {
     label: "Firma",
     description: "Firma, ktorá faktúru prijala",
     placeholder: "UUID firmy",
+  },
+  purchaseOrderId: {
+    label: "Objednávka",
+    description:
+      "Prepojte faktúru s objednávkou, aby sa skontrolovala voči príjemke.",
   },
   vendorId: {
     label: "Vybrať dodávateľa",

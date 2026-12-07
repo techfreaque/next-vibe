@@ -15,6 +15,20 @@ export const translations: typeof enTranslations = {
     possibleDuplicate:
       "Un brouillon bancaire ou un justificatif fournisseur présente des données similaires. Associez le justificatif ou confirmez que la dépense est distincte.",
   },
+  threeWayMatch: {
+    accept: "Accepter l'écart de prix avec le bon de commande",
+    acceptHelp:
+      "Le prix facturé s'écarte de plus de 2% du prix commandé. Vérifiez d'abord avec le fournisseur.",
+    foreignLine:
+      'La ligne "{{line}}" renvoie à une ligne de commande d\'une autre société ou devise.',
+    quantity:
+      'La ligne "{{line}}" facture plus que la quantité reçue et non facturée. Réceptionnez d\'abord la marchandise ou baissez la quantité.',
+    price:
+      "La ligne \"{{line}}\" s'écarte de plus de 2% du prix commandé. Confirmez l'écart de prix pour valider.",
+    missingRate:
+      "Aucun taux de change pour la devise de la facture à sa date. Ajoutez un taux puis validez à nouveau.",
+    priceDifferenceLine: "Écart de prix : {{line}}",
+  },
   reverseCharge: {
     automatic:
       "Ce fournisseur est configuré pour l’autoliquidation à 19 %. Vérifiez la date et, le cas échéant, la base en EUR.",

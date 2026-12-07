@@ -69,6 +69,13 @@ export const translations: typeof enTranslations = {
     consumeAnother: "Nový FIFO výdaj",
   },
   fields: {
+    counterAccountId: "Protiúčet",
+    counterAccountIdHint:
+      "Účet, ktorý sa účtuje oproti zásobám. Nechajte prázdne pre predvolený účet predaného tovaru.",
+    valuation: "Zaúčtovanie",
+    valuationPosted: "Zaúčtované",
+    valuationJournalEntryId: "Účtovný zápis",
+    valuationReason: "Nezaúčtované, pretože",
     id: "ID šarže",
     companyId: "Spoločnosť",
     warehouseId: "Sklad",
@@ -121,6 +128,8 @@ export const translations: typeof enTranslations = {
     notes: "Voliteľná skladová poznámka",
   },
   errors: {
+    missingRate:
+      "Pre menu šarže a tento dátum chýba kurz. Doplňte kurz a skúste to znova.",
     unauthorized: {
       title: "Vyžaduje sa prihlásenie",
       description: "Prihláste sa pre prístup k šaržiam.",

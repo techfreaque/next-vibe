@@ -505,6 +505,17 @@ export const skNodes: TemplateNodeDef[] = [
     sortOrder: 440,
   },
   {
+    code: "326",
+    name: "Nevyfakturované dodávky",
+    nameDe: "Noch nicht fakturierte Lieferungen",
+    namePl: "Dostawy niefakturowane",
+    type: AccountType.LIABILITY,
+    subtype: AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
+    parentCode: "3",
+    isPostable: true,
+    sortOrder: 445,
+  },
+  {
     code: "331",
     name: "Zamestnanci",
     nameDe: "Verbindlichkeiten gegenüber Mitarbeitern",

@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
       received: "Empfangen",
       cancelled: "Storniert",
     },
+    valuationSkipReason: {
+      missingAccounts:
+        "Im Kontenplan fehlt ein Bestandskonto für Waren oder das passende Gegenkonto.",
+      noValue: "Die Bewegung hat keinen Wert, es gibt nichts zu buchen.",
+      noOpenPeriod: "Für dieses Datum gibt es keine Buchungsperiode.",
+    },
     negativeStockPolicy: {
       block: "Negativbestand sperren",
       warn: "Mit Warnung erlauben",
@@ -513,6 +519,31 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  valuation: {
+    booked: "Im Hauptbuch gebucht",
+    notBooked: "Bestand bewegt, keine Buchung im Hauptbuch",
+    openChart: "Kontenplan öffnen",
+    fields: {
+      counterAccountId: {
+        label: "Gegenkonto",
+        description:
+          "Konto, das gegen den Warenbestand gebucht wird. Leer lassen für das Standardkonto Wareneinsatz.",
+      },
+      posted: "Gebucht",
+      journalEntryId: "Buchungssatz",
+      reason: "Nicht gebucht, weil",
+    },
+    errors: {
+      periodClosed:
+        "Die Buchungsperiode für dieses Datum ist abgeschlossen. Öffnen Sie sie wieder oder wählen Sie ein anderes Datum.",
+      invalidAccount:
+        "Das Gegenkonto gehört nicht zu diesem Unternehmen oder ist nicht bebuchbar.",
+      postingFailed:
+        "Der Bestandswert konnte nicht gebucht werden. Es wurde nichts gespeichert.",
+      missingRate:
+        "Für diese Währung und dieses Datum fehlt ein Wechselkurs. Kurs erfassen und erneut versuchen.",
+    },
+  },
   stockWrite: {
     onHandNow: "Jetzt am Lager:",
     viewStock: "Bestand ansehen",

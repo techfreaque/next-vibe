@@ -168,6 +168,7 @@ export class OrderGetRepository {
             taxAmount: l.taxAmount,
             lineTotal: l.lineTotal,
             quantityReceived: l.quantityReceived,
+            quantityBilled: l.quantityBilled,
             sortOrder: l.sortOrder,
           })),
           receipts: [...receiptMap.values()],

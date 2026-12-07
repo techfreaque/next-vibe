@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     a321: "Utang usaha",
     a324: "Uang muka yang diterima",
     a325: "Utang lainnya",
+    a326: "Barang diterima belum ditagih",
     a331: "Karyawan",
     a333: "Kewajiban lain kepada karyawan",
     a335: "Piutang kepada karyawan",

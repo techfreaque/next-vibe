@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     a321: "Verbindlichkeiten aus Lieferungen und Leistungen",
     a324: "Erhaltene Anzahlungen",
     a325: "Sonstige Verbindlichkeiten",
+    a326: "Noch nicht fakturierte Lieferungen",
     a331: "Verbindlichkeiten gegenüber Mitarbeitern",
     a333: "Sonstige Verbindlichkeiten gegenüber Mitarbeitern",
     a335: "Forderungen gegenüber Mitarbeitern",

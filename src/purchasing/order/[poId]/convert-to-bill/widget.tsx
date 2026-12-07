@@ -37,7 +37,7 @@ export function OrderConvertToBillWidget(_props: {
       title={t("orderConvertToBill.post.title")}
       consequence={t("orderConvertToBill.post.widget.consequence")}
       tone="info"
-      allowedStatuses={["RECEIVED"]}
+      allowedStatuses={["PARTIALLY_RECEIVED", "RECEIVED"]}
       blockedMessage={t("orderConvertToBill.post.widget.blocked")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>

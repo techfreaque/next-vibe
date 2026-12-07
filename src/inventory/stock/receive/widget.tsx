@@ -21,6 +21,7 @@ import {
   InventoryWriteResult,
 } from "../../_shared/inventory-form-page";
 import { StockTarget } from "../../_shared/stock-target";
+import { ValuationNotice } from "../valuation-notice";
 import type definition from "./definition";
 
 export function InventoryStockReceiveWidget({
@@ -57,12 +58,15 @@ export function InventoryStockReceiveWidget({
       onBackFallback={viewStock}
       result={
         result ? (
-          <InventoryWriteResult
-            title={t("stockReceive.post.success.title")}
-            message={`${t("stockWrite.onHandNow")} ${formatQuantity(result.quantityOnHand, locale)}`}
-            primary={{ label: t("stockWrite.viewStock"), onClick: viewStock }}
-            secondary={{ label: t("stockWrite.again"), onClick: again }}
-          />
+          <Div className="flex flex-col gap-3">
+            <InventoryWriteResult
+              title={t("stockReceive.post.success.title")}
+              message={`${t("stockWrite.onHandNow")} ${formatQuantity(result.quantityOnHand, locale)}`}
+              primary={{ label: t("stockWrite.viewStock"), onClick: viewStock }}
+              secondary={{ label: t("stockWrite.again"), onClick: again }}
+            />
+            <ValuationNotice valuation={result.valuation} />
+          </Div>
         ) : undefined
       }
       submit={
@@ -104,6 +108,10 @@ export function InventoryStockReceiveWidget({
       <TextFieldWidget
         fieldName="reference"
         field={withValue(field.children.reference, undefined, null)}
+      />
+      <EntityPickerFieldWidget
+        fieldName="counterAccountId"
+        field={withValue(field.children.counterAccountId, undefined, null)}
       />
     </InventoryFormPage>
   );

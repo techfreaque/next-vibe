@@ -15,6 +15,20 @@ export const translations: typeof enTranslations = {
     possibleDuplicate:
       "Návrh z banky alebo dodávateľský doklad má podobné údaje. Priraďte doklad alebo potvrďte, že ide o samostatný výdavok.",
   },
+  threeWayMatch: {
+    accept: "Akceptovať cenový rozdiel voči objednávke",
+    acceptHelp:
+      "Cena na faktúre sa líši od objednanej ceny o viac ako 2%. Najprv to overte u dodávateľa.",
+    foreignLine:
+      'Položka "{{line}}" odkazuje na položku objednávky inej firmy alebo v inej mene.',
+    quantity:
+      'Položka "{{line}}" fakturuje viac, než sa prijalo a ešte nevyfakturovalo. Najprv prijmite tovar na sklad alebo znížte množstvo.',
+    price:
+      'Položka "{{line}}" sa líši od objednanej ceny o viac ako 2%. Na schválenie potvrďte cenový rozdiel.',
+    missingRate:
+      "Pre menu faktúry chýba kurz k dátumu faktúry. Doplňte kurz a schváľte znova.",
+    priceDifferenceLine: "Cenový rozdiel: {{line}}",
+  },
   reverseCharge: {
     automatic:
       "Pre tohto dodávateľa je nastavená nemecká DPH 19 %. Overte dátum vykázania a prípadne aj základ v EUR.",

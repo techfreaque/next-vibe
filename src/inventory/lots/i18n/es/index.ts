@@ -69,6 +69,13 @@ export const translations: typeof enTranslations = {
     consumeAnother: "Nueva salida FIFO",
   },
   fields: {
+    counterAccountId: "Cuenta de contrapartida",
+    counterAccountIdHint:
+      "Cuenta que se carga o abona frente a existencias. Déjala vacía para usar la cuenta de coste de ventas.",
+    valuation: "Asiento contable",
+    valuationPosted: "Contabilizado",
+    valuationJournalEntryId: "Asiento",
+    valuationReason: "No contabilizado porque",
     id: "ID de lote",
     companyId: "Empresa",
     warehouseId: "Almacén",
@@ -121,6 +128,8 @@ export const translations: typeof enTranslations = {
     notes: "Nota de almacén opcional",
   },
   errors: {
+    missingRate:
+      "Falta el tipo de cambio de la moneda del lote para esta fecha. Añádelo e inténtalo de nuevo.",
     unauthorized: {
       title: "Inicio de sesión requerido",
       description: "Inicie sesión para acceder a los lotes de inventario.",

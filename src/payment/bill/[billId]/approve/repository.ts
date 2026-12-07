@@ -27,6 +27,10 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import {
+  convertToFunctional,
+  lookupExchangeRate,
+} from "@/chart-of-accounts/exchange-rates/ecb";
+import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
@@ -41,7 +45,13 @@ import {
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { isConfirmedPrepaidSupplierBill } from "@/finance/supplier-evidence/prepaid-bill";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
+import { roundMoney } from "@/inventory/stock/valuation-posting";
 import { scopedTranslation as billDetailTranslation } from "@/payment/bill/[billId]/get/i18n";
+import {
+  type GrniCleared,
+  matchBillLines,
+  revalueStock,
+} from "@/purchasing/order/three-way-match";
 import { TaxCalculator } from "@/tax/calculator";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
@@ -97,7 +107,13 @@ export class BillApproveRepository {
       }
 
       return await db.transaction(async (tx) => {
-        await lockLedgerCompany(tx, observedBill.companyId);
+        const ledgerCompany = await lockLedgerCompany(
+          tx,
+          observedBill.companyId,
+        );
+        const functionalCurrency = (
+          ledgerCompany?.currency ?? "EUR"
+        ).toUpperCase();
         const [bill] = await tx
           .select()
           .from(paymentBills)
@@ -231,6 +247,7 @@ export class BillApproveRepository {
           taxDate: string;
         } | null = null;
         let journalEntryId: string | null = null;
+        const grniCleared: GrniCleared = [];
         if (status === BillStatus.APPROVED) {
           const [existingPosting] = await tx
             .select({ id: journalEntries.id })
@@ -407,21 +424,111 @@ export class BillApproveRepository {
             });
           }
 
+          // Three-way match: PO-linked lines clear GRNI at receipt cost.
+          const match = await matchBillLines(tx, {
+            companyId: bill.companyId,
+            billId: bill.id,
+            currency: bill.currency,
+            lines: billLines,
+            acceptPriceDifference: taxInputs.acceptPriceDifference === true,
+          });
+          if ("issue" in match) {
+            return fail({
+              message: t(`threeWayMatch.${match.issue.kind}`, {
+                line: match.issue.description,
+              }),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+          const matchedByLine = new Map(
+            match.matched.map((matched) => [matched.billLineId, matched]),
+          );
+          let rate: number | null = null;
+          if (
+            matchedByLine.size > 0 &&
+            bill.currency.toUpperCase() !== functionalCurrency
+          ) {
+            rate =
+              (
+                await lookupExchangeRate(
+                  tx,
+                  bill.currency,
+                  functionalCurrency,
+                  bill.billDate,
+                )
+              )?.rate ?? null;
+            if (!rate || !Number.isFinite(rate) || rate <= 0) {
+              return fail({
+                message: t("threeWayMatch.missingRate"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
+          }
+          const toFunctional = (amount: number): number =>
+            rate === null ? amount : convertToFunctional(amount, rate);
+
           const lines: AutoPostLine[] = [];
           for (const line of billLines) {
             const net = TaxCalculator.roundToFour(
               deductible ? line.lineTotal - line.taxAmount : line.lineTotal,
             );
-            if (net > 0) {
+            const matched = matchedByLine.get(line.id);
+            const matchedNet = matched
+              ? TaxCalculator.roundToFour(net * matched.grniShare)
+              : 0;
+            const expenseNet = TaxCalculator.roundToFour(net - matchedNet);
+            if (expenseNet > 0) {
               lines.push({
                 subtype: AccountSubtype.OPEX,
                 accountNodeId: line.expenseAccountId ?? undefined,
                 type: LineType.DEBIT,
-                amount: net,
+                amount: expenseNet,
                 currency: bill.currency,
                 description: line.description,
               });
             }
+            if (!matched) {
+              continue;
+            }
+            lines.push({
+              subtype: AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
+              type: LineType.DEBIT,
+              amount: matched.grniAmount,
+              currency: functionalCurrency,
+              description: line.description,
+            });
+            // Price difference: on-hand share revalues Inventory, the rest is COGS.
+            const difference = TaxCalculator.roundToFour(
+              toFunctional(matchedNet) - matched.grniAmount,
+            );
+            const inventoryDifference = roundMoney(
+              difference * matched.inventoryShare,
+            );
+            const cogsDifference = TaxCalculator.roundToFour(
+              difference - inventoryDifference,
+            );
+            for (const [subtype, amount] of [
+              [AccountSubtype.INVENTORY, inventoryDifference],
+              [AccountSubtype.COGS, cogsDifference],
+            ] as const) {
+              if (amount !== 0) {
+                lines.push({
+                  subtype,
+                  type: amount > 0 ? LineType.DEBIT : LineType.CREDIT,
+                  amount: Math.abs(amount),
+                  currency: functionalCurrency,
+                  description: t("threeWayMatch.priceDifferenceLine", {
+                    line: line.description,
+                  }),
+                });
+              }
+            }
+            await revalueStock(tx, matched.stock, inventoryDifference);
+            grniCleared.push({
+              poLineId: matched.poLineId,
+              quantity: matched.grniQuantity,
+              amount: matched.grniAmount,
+            });
           }
           if (deductible && bill.taxAmount > 0) {
             lines.push({
@@ -457,6 +564,30 @@ export class BillApproveRepository {
             currency: bill.currency,
             description: bill.supplierName,
           });
+          if (rate !== null) {
+            // Foreign bill with GRNI in functional currency: translate every
+            // line explicitly; the payable takes the rounding so it balances.
+            let balanceUnits = 0;
+            for (const line of lines.slice(0, -1)) {
+              const functionalAmount =
+                line.currency.toUpperCase() === functionalCurrency
+                  ? line.amount
+                  : toFunctional(line.amount);
+              line.functionalAmount = functionalAmount;
+              line.functionalCurrency = functionalCurrency;
+              line.exchangeRate =
+                line.currency.toUpperCase() === functionalCurrency ? 1 : rate;
+              balanceUnits +=
+                (line.type === LineType.DEBIT ? 1 : -1) *
+                Math.round(functionalAmount * 10_000);
+            }
+            const payable = lines.at(-1);
+            if (payable) {
+              payable.functionalAmount = balanceUnits / 10_000;
+              payable.functionalCurrency = functionalCurrency;
+              payable.exchangeRate = rate;
+            }
+          }
 
           journalEntryId = await postJournalEntry(
             {
@@ -490,6 +621,13 @@ export class BillApproveRepository {
                   metadata: sql`coalesce(${paymentBills.metadata}, '{}'::jsonb) || ${JSON.stringify(
                     {
                       inputVatDeductible: deductible,
+                      ...(grniCleared.length > 0
+                        ? {
+                            grniCleared,
+                            priceDifferenceAccepted:
+                              taxInputs.acceptPriceDifference === true,
+                          }
+                        : {}),
                       reverseCharge: reverseCharge
                         ? { ...reverseCharge, ...reverseChargeFiling }
                         : null,

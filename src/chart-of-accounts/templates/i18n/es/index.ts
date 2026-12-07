@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     a321: "Proveedores",
     a324: "Anticipos de clientes",
     a325: "Otras deudas",
+    a326: "Suministros pendientes de factura",
     a331: "Remuneraciones pendientes de pago",
     a333: "Otras deudas con empleados",
     a335: "Créditos con empleados",

@@ -13,7 +13,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { scopedTranslation } from "../../i18n";
-import { applyStockMovement, getWarehouseCompanyId } from "../shared-helpers";
+import { recordValuedStockMovement } from "../manual-movement";
+import { getWarehouseCompanyId } from "../shared-helpers";
+import type { StockValuation } from "../valuation-enum";
 import type { InventoryStockIssueRequestOutput } from "./definition";
 
 export class InventoryStockIssueRepository {
@@ -30,6 +32,7 @@ export class InventoryStockIssueRepository {
         productId: string;
         quantityOnHand: number;
         quantityAvailable: number;
+        valuation: StockValuation;
       };
     }>
   > {
@@ -55,17 +58,20 @@ export class InventoryStockIssueRepository {
         return authResult;
       }
 
-      // quantity input is positive; applyStockMovement expects negative for outbound
-      const result = await applyStockMovement({
+      const result = await recordValuedStockMovement({
+        companyId,
         warehouseId: data.warehouseId,
         productId: data.productId,
         type: "ISSUE",
         quantity: -data.quantity,
-        unitCost: data.unitCost,
         reference: data.reference,
+        counterAccountId: data.counterAccountId,
+        description: `Stock issue${data.reference ? ` ${data.reference}` : ""}`,
         userId,
         logger,
+        locale,
         insufficientStockError: t("stockIssue.post.errors.conflict.title"),
+        serverError: t("stockIssue.post.errors.server.title"),
       });
 
       if (!result.success) {
@@ -81,6 +87,7 @@ export class InventoryStockIssueRepository {
             productId: data.productId,
             quantityOnHand: result.data.quantityOnHand,
             quantityAvailable: result.data.quantityAvailable,
+            valuation: result.data.valuation,
           },
         },
       };

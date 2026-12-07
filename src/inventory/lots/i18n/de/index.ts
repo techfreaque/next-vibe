@@ -69,6 +69,13 @@ export const translations: typeof enTranslations = {
     consumeAnother: "Neue FIFO-Entnahme",
   },
   fields: {
+    counterAccountId: "Gegenkonto",
+    counterAccountIdHint:
+      "Konto, das gegen den Warenbestand gebucht wird. Leer lassen für das Standardkonto Wareneinsatz.",
+    valuation: "Buchung im Hauptbuch",
+    valuationPosted: "Gebucht",
+    valuationJournalEntryId: "Buchungssatz",
+    valuationReason: "Nicht gebucht, weil",
     id: "Chargen-ID",
     companyId: "Unternehmen",
     warehouseId: "Lager",
@@ -121,6 +128,8 @@ export const translations: typeof enTranslations = {
     notes: "Optionale Lagernotiz",
   },
   errors: {
+    missingRate:
+      "Für die Chargenwährung fehlt zu diesem Datum ein Wechselkurs. Kurs erfassen und erneut versuchen.",
     unauthorized: {
       title: "Anmeldung erforderlich",
       description: "Melden Sie sich an, um auf Chargen zuzugreifen.",

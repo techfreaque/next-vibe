@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
       received: "Ricevuto.",
       cancelled: "Annullamento",
     },
+    valuationSkipReason: {
+      missingAccounts:
+        "Nel piano dei conti manca un conto Rimanenze di merci o il conto di contropartita.",
+      noValue: "Il movimento non ha valore, non c'è nulla da registrare.",
+      noOpenPeriod: "Nessun periodo contabile copre questa data.",
+    },
     negativeStockPolicy: {
       block: "Blocca giacenza negativa",
       warn: "Consenti con avviso",
@@ -513,6 +519,31 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock adjust
+  valuation: {
+    booked: "Registrato in contabilità generale",
+    notBooked: "Giacenza aggiornata, nessuna registrazione contabile",
+    openChart: "Apri il piano dei conti",
+    fields: {
+      counterAccountId: {
+        label: "Conto di contropartita",
+        description:
+          "Conto registrato in contropartita alle rimanenze. Lascia vuoto per usare il conto costo del venduto.",
+      },
+      posted: "Registrato",
+      journalEntryId: "Scrittura contabile",
+      reason: "Non registrato perché",
+    },
+    errors: {
+      periodClosed:
+        "Il periodo contabile di questa data è chiuso. Riaprilo o scegli un'altra data.",
+      invalidAccount:
+        "Il conto di contropartita non appartiene a questa azienda o non accetta registrazioni.",
+      postingFailed:
+        "Non è stato possibile registrare il valore delle rimanenze. Nulla è stato salvato.",
+      missingRate:
+        "Manca il tasso di cambio per questa valuta e data. Inserisci il tasso e riprova.",
+    },
+  },
   stockWrite: {
     onHandNow: "Giacenza attuale:",
     viewStock: "Vedi giacenze",

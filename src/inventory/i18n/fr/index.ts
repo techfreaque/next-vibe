@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
       received: "Réceptionné",
       cancelled: "Annulé",
     },
+    valuationSkipReason: {
+      missingAccounts:
+        "Votre plan comptable n'a pas de compte de stock de marchandises ou de compte de contrepartie.",
+      noValue: "Le mouvement n'a pas de valeur, il n'y a rien à comptabiliser.",
+      noOpenPeriod: "Aucune période comptable ne couvre cette date.",
+    },
     negativeStockPolicy: {
       block: "Bloquer le stock négatif",
       warn: "Autoriser avec avertissement",
@@ -518,6 +524,31 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock adjust
+  valuation: {
+    booked: "Comptabilisé au grand livre",
+    notBooked: "Stock mis à jour, aucune écriture passée",
+    openChart: "Ouvrir le plan comptable",
+    fields: {
+      counterAccountId: {
+        label: "Compte de contrepartie",
+        description:
+          "Compte mouvementé en face du stock. Laissez vide pour utiliser le compte de coût des marchandises vendues.",
+      },
+      posted: "Comptabilisé",
+      journalEntryId: "Écriture",
+      reason: "Non comptabilisé car",
+    },
+    errors: {
+      periodClosed:
+        "La période comptable de cette date est clôturée. Rouvrez-la ou choisissez une autre date.",
+      invalidAccount:
+        "Le compte de contrepartie n'appartient pas à cette société ou n'accepte pas d'écritures.",
+      postingFailed:
+        "La valeur du stock n'a pas pu être comptabilisée. Rien n'a été enregistré.",
+      missingRate:
+        "Aucun taux de change pour cette devise à cette date. Ajoutez un taux puis réessayez.",
+    },
+  },
   stockWrite: {
     onHandNow: "En stock maintenant :",
     viewStock: "Voir les niveaux de stock",

@@ -13,7 +13,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { scopedTranslation } from "../../i18n";
-import { applyStockMovement, getWarehouseCompanyId } from "../shared-helpers";
+import { recordValuedStockMovement } from "../manual-movement";
+import { getWarehouseCompanyId } from "../shared-helpers";
+import type { StockValuation } from "../valuation-enum";
 import type { InventoryStockReceiveRequestOutput } from "./definition";
 
 export class InventoryStockReceiveRepository {
@@ -30,6 +32,7 @@ export class InventoryStockReceiveRepository {
         productId: string;
         quantityOnHand: number;
         unitCost: number | null;
+        valuation: StockValuation;
       };
     }>
   > {
@@ -55,16 +58,21 @@ export class InventoryStockReceiveRepository {
         return authResult;
       }
 
-      const result = await applyStockMovement({
+      const result = await recordValuedStockMovement({
+        companyId,
         warehouseId: data.warehouseId,
         productId: data.productId,
         type: "RECEIPT",
         quantity: data.quantity,
         unitCost: data.unitCost,
         reference: data.reference,
+        counterAccountId: data.counterAccountId,
+        description: `Stock receipt${data.reference ? ` ${data.reference}` : ""}`,
         userId,
         logger,
+        locale,
         insufficientStockError: t("stockReceive.post.errors.conflict.title"),
+        serverError: t("stockReceive.post.errors.server.title"),
       });
 
       if (!result.success) {
@@ -80,6 +88,7 @@ export class InventoryStockReceiveRepository {
             productId: data.productId,
             quantityOnHand: result.data.quantityOnHand,
             unitCost: result.data.unitCost,
+            valuation: result.data.valuation,
           },
         },
       };

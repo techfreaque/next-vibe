@@ -69,6 +69,13 @@ export const translations: typeof enTranslations = {
     consumeAnother: "नया FIFO जारी करें",
   },
   fields: {
+    counterAccountId: "प्रति खाता",
+    counterAccountIdHint:
+      "इन्वेंटरी के सामने दर्ज होने वाला खाता। खाली छोड़ें तो बेचे गए माल की लागत वाला डिफ़ॉल्ट खाता लगेगा।",
+    valuation: "लेजर एंट्री",
+    valuationPosted: "दर्ज",
+    valuationJournalEntryId: "जर्नल एंट्री",
+    valuationReason: "दर्ज नहीं हुआ क्योंकि",
     id: "लॉट ID",
     companyId: "कंपनी",
     warehouseId: "वेयरहाउस",
@@ -121,6 +128,8 @@ export const translations: typeof enTranslations = {
     notes: "वैकल्पिक वेयरहाउस नोट",
   },
   errors: {
+    missingRate:
+      "इस तारीख के लिए लॉट की मुद्रा की विनिमय दर नहीं है। दर जोड़कर फिर कोशिश करें।",
     unauthorized: {
       title: "साइन इन आवश्यक है",
       description: "इन्वेंटरी लॉट एक्सेस करने के लिए साइन इन करें।",

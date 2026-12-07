@@ -45,6 +45,7 @@ export const translations = {
     a321: "Trade payables",
     a324: "Advances received",
     a325: "Other payables",
+    a326: "Goods received not invoiced",
     a331: "Employees",
     a333: "Other liabilities to employees",
     a335: "Receivables from employees",

@@ -13,7 +13,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { scopedTranslation } from "../../i18n";
-import { applyStockMovement, getWarehouseCompanyId } from "../shared-helpers";
+import { recordValuedStockMovement } from "../manual-movement";
+import { getWarehouseCompanyId } from "../shared-helpers";
+import type { StockValuation } from "../valuation-enum";
 import type { InventoryStockAdjustRequestOutput } from "./definition";
 
 export class InventoryStockAdjustRepository {
@@ -30,6 +32,7 @@ export class InventoryStockAdjustRepository {
         productId: string;
         quantityOnHand: number;
         quantityAvailable: number;
+        valuation: StockValuation;
       };
     }>
   > {
@@ -55,16 +58,21 @@ export class InventoryStockAdjustRepository {
         return authResult;
       }
 
-      const result = await applyStockMovement({
+      const result = await recordValuedStockMovement({
+        companyId,
         warehouseId: data.warehouseId,
         productId: data.productId,
         type: "ADJUSTMENT",
         quantity: data.quantity,
         unitCost: data.unitCost,
         notes: data.reason,
+        counterAccountId: data.counterAccountId,
+        description: `Stock adjustment${data.reason ? `: ${data.reason}` : ""}`,
         userId,
         logger,
+        locale,
         insufficientStockError: t("stockAdjust.post.errors.conflict.title"),
+        serverError: t("stockAdjust.post.errors.server.title"),
       });
 
       if (!result.success) {
@@ -80,6 +88,7 @@ export class InventoryStockAdjustRepository {
             productId: data.productId,
             quantityOnHand: result.data.quantityOnHand,
             quantityAvailable: result.data.quantityAvailable,
+            valuation: result.data.valuation,
           },
         },
       };

@@ -13,6 +13,7 @@ import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { AdminRecordContext } from "next-vibe/unified-ui/_shared/admin-record-context";
+import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   formatMoney,
   formatPercent,
@@ -357,6 +358,16 @@ export function BillCreateWidget({
               <P className="text-sm text-destructive">
                 {t("post.errors.vendor")}
               </P>
+            )}
+            {canPickVendor && companyId && (
+              <EntityPickerFieldWidget
+                fieldName="purchaseOrderId"
+                field={withValue(
+                  field.children.purchaseOrderId,
+                  undefined,
+                  null,
+                )}
+              />
             )}
             <Div className="grid min-w-0 grid-cols-1 gap-3 @md:grid-cols-2">
               <TextFieldWidget

@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -13,6 +14,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { AccountSubtype, JournalSourceType } from "@/chart-of-accounts/enum";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -20,6 +22,12 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { warehouseBins } from "../../bins/db";
 import { warehouses } from "../../db";
 import { applyStockMovement } from "../../stock/shared-helpers";
+import {
+  lockValuationCompany,
+  movementValue,
+  postStockValuation,
+  toFunctionalUnitCost,
+} from "../../stock/valuation-posting";
 import { inventoryCostLots } from "../db";
 import { parseIsoDateUtc, toQtyUnits } from "../fifo";
 import { scopedTranslation } from "../i18n";
@@ -48,6 +56,7 @@ export class InventoryLotReceiveRepository {
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<InventoryLotReceiveResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
+    let rollbackFailure: ErrorResponseType | null = null;
     try {
       const qtyUnits = toQtyUnits(data.quantity);
       if (qtyUnits === null || qtyUnits <= 0) {
@@ -132,6 +141,20 @@ export class InventoryLotReceiveRepository {
 
       return await db.transaction(
         async (tx): Promise<ResponseType<InventoryLotReceiveResponse>> => {
+          const functionalCurrency =
+            (await lockValuationCompany(tx, warehouse.companyId)) ?? "EUR";
+          const functionalUnitCost = await toFunctionalUnitCost(tx, {
+            unitCost: data.unitCostCents / 100,
+            currency: resolvedCurrency,
+            functionalCurrency,
+            date: receivedAt,
+          });
+          if (functionalUnitCost === null) {
+            return fail({
+              message: t("errors.missingRate"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
           if (data.binId) {
             const [bin] = await tx
               .select({
@@ -181,7 +204,7 @@ export class InventoryLotReceiveRepository {
               productId: data.productId,
               type: "RECEIPT",
               quantity: data.quantity,
-              unitCost: data.unitCostCents / 100,
+              unitCost: functionalUnitCost,
               reference: data.sourceReference?.trim() || data.lotNumber.trim(),
               sourceType: "LOT_RECEIPT",
               notes: data.notes?.trim() || undefined,
@@ -219,10 +242,35 @@ export class InventoryLotReceiveRepository {
             .returning();
 
           if (!created) {
-            return fail({
+            rollbackFailure = fail({
               message: t("errors.server.description"),
               errorType: ErrorResponseTypes.INTERNAL_ERROR,
             });
+            return tx.rollback();
+          }
+
+          const valuation = await postStockValuation(tx, {
+            companyId: warehouse.companyId,
+            date: receivedAt,
+            description: `Lot receipt ${created.lotNumber}`,
+            sourceType: JournalSourceType.STOCK_MOVEMENT,
+            sourceId: created.id,
+            userId,
+            logger,
+            locale,
+            direction: "IN",
+            lines: [
+              {
+                amount: movementValue(data.quantity, functionalUnitCost),
+              },
+            ],
+            counterAccountId: data.counterAccountId,
+            counterSubtype: AccountSubtype.COGS,
+            movementIds: [stockMove.data.movementId],
+          });
+          if (!valuation.success) {
+            rollbackFailure = valuation;
+            return tx.rollback();
           }
 
           return success({
@@ -244,10 +292,14 @@ export class InventoryLotReceiveRepository {
             status: created.status,
             movementId: stockMove.data.movementId,
             quantityOnHand: stockMove.data.quantityOnHand,
+            valuation: valuation.data,
           });
         },
       );
     } catch (error) {
+      if (rollbackFailure) {
+        return rollbackFailure;
+      }
       logger.error("Error receiving inventory lot", parseError(error));
       return fail({
         message: t("errors.server.description"),

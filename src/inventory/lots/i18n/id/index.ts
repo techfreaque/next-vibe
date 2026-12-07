@@ -69,6 +69,13 @@ export const translations: typeof enTranslations = {
     consumeAnother: "Pengeluaran FIFO baru",
   },
   fields: {
+    counterAccountId: "Akun lawan",
+    counterAccountIdHint:
+      "Akun yang dijurnal berlawanan dengan Persediaan. Kosongkan untuk memakai akun harga pokok penjualan.",
+    valuation: "Jurnal buku besar",
+    valuationPosted: "Dijurnal",
+    valuationJournalEntryId: "Entri jurnal",
+    valuationReason: "Tidak dijurnal karena",
     id: "ID lot",
     companyId: "Perusahaan",
     warehouseId: "Gudang",
@@ -121,6 +128,8 @@ export const translations: typeof enTranslations = {
     notes: "Catatan gudang opsional",
   },
   errors: {
+    missingRate:
+      "Kurs mata uang lot untuk tanggal ini belum ada. Tambahkan kurs lalu coba lagi.",
     unauthorized: {
       title: "Perlu masuk",
       description: "Masuk untuk mengakses lot inventaris.",

@@ -43,6 +43,12 @@ export const translations = {
       received: "Received",
       cancelled: "Cancelled",
     },
+    valuationSkipReason: {
+      missingAccounts:
+        "Your chart of accounts has no Inventory account or no matching counter account.",
+      noValue: "The movement has no cost, so there is nothing to book.",
+      noOpenPeriod: "No accounting period covers this date.",
+    },
     negativeStockPolicy: {
       block: "Block negative stock",
       warn: "Allow with warning",
@@ -503,6 +509,31 @@ export const translations = {
   },
 
   // Stock adjust
+  valuation: {
+    booked: "Booked to the ledger",
+    notBooked: "Stock moved, nothing booked to the ledger",
+    openChart: "Open chart of accounts",
+    fields: {
+      counterAccountId: {
+        label: "Counter account",
+        description:
+          "Account booked against Inventory. Leave empty for the default cost of goods sold account.",
+      },
+      posted: "Booked",
+      journalEntryId: "Journal entry",
+      reason: "Not booked because",
+    },
+    errors: {
+      periodClosed:
+        "The accounting period for this date is closed. Reopen it or pick another date.",
+      invalidAccount:
+        "The counter account does not exist in this company or cannot take postings.",
+      postingFailed:
+        "The inventory value could not be booked. Nothing was saved.",
+      missingRate:
+        "No exchange rate for this currency and date. Add a rate, then try again.",
+    },
+  },
   stockWrite: {
     onHandNow: "On hand now:",
     viewStock: "View stock levels",

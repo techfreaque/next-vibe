@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
       description: "आपको मिले बिल का ब्योरा भरें",
     },
     errors: {
+      purchaseOrder:
+        "यह खरीद ऑर्डर किसी दूसरी कंपनी, सप्लायर या मुद्रा का है, या अभी कन्फ़र्म नहीं हुआ है।",
+      purchaseOrderLine: "बिल की एक लाइन किसी दूसरे खरीद ऑर्डर की लाइन से जुड़ी है।",
       vendor: "इस कंपनी का कोई एक्टिव सप्लायर चुनें।",
       supplier: "सप्लायर का नाम लिखें या सप्लायर चुनें।",
       dates: "सही बिल तारीख और देय तारीख डालें।",
@@ -121,6 +124,10 @@ export const translations: typeof enTranslations = {
     label: "कंपनी",
     description: "वो कंपनी जिसे ये बिल मिल रहा है",
     placeholder: "कंपनी UUID",
+  },
+  purchaseOrderId: {
+    label: "खरीद ऑर्डर",
+    description: "बिल को ऑर्डर से जोड़ें ताकि मिले हुए माल से उसका मिलान हो सके।",
   },
   vendorId: {
     label: "सप्लायर चुनें",

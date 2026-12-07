@@ -21,7 +21,12 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
-import { purchasingVendors } from "@/purchasing/db";
+import {
+  purchaseOrderLines,
+  purchaseOrders,
+  purchasingVendors,
+} from "@/purchasing/db";
+import { refreshPurchaseOrderBilling } from "@/purchasing/order/three-way-match";
 import {
   LINE_SETTLEMENT_V1,
   supportsLineCentSettlement,
@@ -36,6 +41,15 @@ import type {
   BillCreateResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+
+/** Purchase orders a supplier bill may reference. */
+const BILLABLE_PO_STATUSES = new Set([
+  "CONFIRMED",
+  "SENT",
+  "PARTIALLY_RECEIVED",
+  "RECEIVED",
+  "BILLED",
+]);
 
 export class BillCreateRepository {
   static async createBill(
@@ -81,6 +95,7 @@ export class BillCreateRepository {
         description: line.description,
         productId: line.productId ?? null,
         expenseAccountId: line.expenseAccountId ?? null,
+        purchaseOrderLineId: line.purchaseOrderLineId ?? null,
         sortOrder,
       }));
       const totals = summarizeBillLines(lines);
@@ -104,7 +119,66 @@ export class BillCreateRepository {
             errorType: ErrorResponseTypes.FORBIDDEN,
           });
         }
-        const [vendor] = data.vendorId
+        // A bill can reference a purchase order: the vendor and currency must
+        // match, linked lines must belong to it (three-way match at approval).
+        const linkedLineIds = [
+          ...new Set(
+            lines.flatMap((line) =>
+              line.purchaseOrderLineId ? [line.purchaseOrderLineId] : [],
+            ),
+          ),
+        ];
+        const [order] = data.purchaseOrderId
+          ? await tx
+              .select({
+                id: purchaseOrders.id,
+                vendorId: purchaseOrders.vendorId,
+                currency: purchaseOrders.currency,
+                status: purchaseOrders.status,
+              })
+              .from(purchaseOrders)
+              .where(
+                and(
+                  eq(purchaseOrders.id, data.purchaseOrderId),
+                  eq(purchaseOrders.companyId, data.companyId),
+                ),
+              )
+              .limit(1)
+              .for("update")
+          : [];
+        if (
+          (data.purchaseOrderId &&
+            (!order ||
+              order.currency !== data.currency ||
+              (data.vendorId !== undefined &&
+                data.vendorId !== order.vendorId) ||
+              !BILLABLE_PO_STATUSES.has(order.status))) ||
+          (!order && linkedLineIds.length > 0)
+        ) {
+          return fail({
+            message: t("post.errors.purchaseOrder"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        if (order && linkedLineIds.length > 0) {
+          const owned = await tx
+            .select({ id: purchaseOrderLines.id })
+            .from(purchaseOrderLines)
+            .where(
+              and(
+                eq(purchaseOrderLines.poId, order.id),
+                inArray(purchaseOrderLines.id, linkedLineIds),
+              ),
+            );
+          if (owned.length !== linkedLineIds.length) {
+            return fail({
+              message: t("post.errors.purchaseOrderLine"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+        }
+        const vendorId = data.vendorId ?? order?.vendorId;
+        const [vendor] = vendorId
           ? await tx
               .select({
                 id: purchasingVendors.id,
@@ -115,7 +189,7 @@ export class BillCreateRepository {
               .from(purchasingVendors)
               .where(
                 and(
-                  eq(purchasingVendors.id, data.vendorId),
+                  eq(purchasingVendors.id, vendorId),
                   eq(purchasingVendors.companyId, data.companyId),
                   eq(purchasingVendors.isActive, true),
                 ),
@@ -123,7 +197,7 @@ export class BillCreateRepository {
               .limit(1)
               .for("share")
           : [];
-        if (data.vendorId && !vendor) {
+        if (vendorId && !vendor) {
           return fail({
             message: t("post.errors.vendor"),
             errorType: ErrorResponseTypes.NOT_FOUND,
@@ -196,6 +270,8 @@ export class BillCreateRepository {
           .insert(paymentBills)
           .values({
             companyId: data.companyId,
+            vendorId: vendor?.id ?? null,
+            purchaseOrderId: order?.id ?? null,
             supplierName,
             supplierVatNumber,
             billNumber,
@@ -204,8 +280,12 @@ export class BillCreateRepository {
             currency: data.currency,
             notes: data.notes ?? null,
             metadata:
-              vendor || lineSettlement
-                ? { vendorId: vendor?.id, lineSettlement }
+              vendor || lineSettlement || order
+                ? {
+                    vendorId: vendor?.id,
+                    lineSettlement,
+                    purchaseOrderId: order?.id,
+                  }
                 : null,
             subtotal: totals.subtotal,
             taxAmount: totals.taxAmount,
@@ -222,6 +302,14 @@ export class BillCreateRepository {
           await tx
             .insert(paymentBillLines)
             .values(lines.map((line) => ({ ...line, billId: bill.id })));
+        }
+
+        if (order) {
+          await refreshPurchaseOrderBilling(tx, {
+            companyId: data.companyId,
+            poId: order.id,
+            latestBillId: bill.id,
+          });
         }
 
         logger.info("AP bill created", {

@@ -5,10 +5,13 @@
 
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
@@ -19,11 +22,21 @@ import { db } from "next-vibe/database";
 import { withTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companies } from "@/companies/db";
+import { AccountSubtype, JournalSourceType } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { warehouses } from "@/inventory/db";
 import { applyStockMovement } from "@/inventory/stock/shared-helpers";
+import type { StockValuation } from "@/inventory/stock/valuation-enum";
+import {
+  lockValuationCompany,
+  movementValue,
+  postStockValuation,
+  type StockValuationLine,
+  toFunctionalUnitCost,
+} from "@/inventory/stock/valuation-posting";
+import { catalogProducts } from "@/products/db";
+import { ProductType } from "@/products/enum";
 
 import {
   purchaseOrderLines,
@@ -76,9 +89,18 @@ export class OrderReceiveRepository {
         message: t("orderReceive.post.errors.conflict.title"),
         errorType: ErrorResponseTypes.CONFLICT,
       });
+      let failure: ErrorResponseType | null = null;
       return await withTransaction<ResponseType<OrderReceiveResponseOutput>>(
         logger,
         async (tx) => {
+          // Ledger lock first: receipts book Inventory / GRNI in the same transaction.
+          const functionalCurrency = await lockValuationCompany(
+            tx,
+            owner.companyId,
+          );
+          if (!functionalCurrency) {
+            return conflict;
+          }
           const [po] = await tx
             .select({
               companyId: purchaseOrders.companyId,
@@ -140,6 +162,13 @@ export class OrderReceiveRepository {
                       ? "RECEIVED"
                       : "PARTIALLY_RECEIVED",
                   receivedAt: existing.receivedAt,
+                  valuation: existing.journalEntryId
+                    ? {
+                        posted: true,
+                        journalEntryId: existing.journalEntryId,
+                        reason: null,
+                      }
+                    : null,
                 },
               });
             }
@@ -172,6 +201,7 @@ export class OrderReceiveRepository {
               quantity: purchaseOrderLines.quantity,
               received: purchaseOrderLines.quantityReceived,
               unitPrice: purchaseOrderLines.unitPrice,
+              description: purchaseOrderLines.description,
             })
             .from(purchaseOrderLines)
             .where(eq(purchaseOrderLines.poId, poId))
@@ -192,20 +222,60 @@ export class OrderReceiveRepository {
               return conflict;
             }
           }
-          if (
-            warehouseId &&
-            lines.some((line) => line.productId && requested.has(line.id))
-          ) {
-            const [company] = await tx
-              .select({ currency: companies.currency })
-              .from(companies)
-              .where(eq(companies.id, po.companyId));
-            if (!company?.currency || company.currency !== po.currency) {
-              return conflict;
+          const receivedAt = new Date();
+          // Stocked = physical catalog products delivered into a warehouse. They
+          // are valued at the PO unit price (net of VAT) in functional currency.
+          const productIds = [
+            ...new Set(
+              lines.flatMap((line) =>
+                line.productId && requested.has(line.id)
+                  ? [line.productId]
+                  : [],
+              ),
+            ),
+          ];
+          const products = productIds.length
+            ? await tx
+                .select({ id: catalogProducts.id, type: catalogProducts.type })
+                .from(catalogProducts)
+                .where(
+                  and(
+                    inArray(catalogProducts.id, productIds),
+                    eq(catalogProducts.companyId, po.companyId),
+                  ),
+                )
+            : [];
+          if (products.length !== productIds.length) {
+            return conflict;
+          }
+          const physical = new Set(
+            products.flatMap((product) =>
+              product.type === ProductType.PHYSICAL ? [product.id] : [],
+            ),
+          );
+          const unitCosts = new Map<string, number>();
+          if (warehouseId) {
+            for (const line of lines) {
+              if (
+                !line.productId ||
+                !physical.has(line.productId) ||
+                !requested.has(line.id)
+              ) {
+                continue;
+              }
+              const cost = await toFunctionalUnitCost(tx, {
+                unitCost: line.unitPrice,
+                currency: po.currency,
+                functionalCurrency,
+                date: receivedAt,
+              });
+              if (cost === null) {
+                return conflict;
+              }
+              unitCosts.set(line.id, cost);
             }
           }
           const receiptId = data.receiptId ?? crypto.randomUUID();
-          const receivedAt = new Date();
           const [recorded] = await tx
             .insert(purchaseReceipts)
             .values({
@@ -221,9 +291,15 @@ export class OrderReceiveRepository {
           if (!recorded) {
             return conflict;
           }
-          await tx
-            .insert(purchaseReceiptLines)
-            .values(data.lines.map((line) => ({ receiptId, ...line })));
+          await tx.insert(purchaseReceiptLines).values(
+            data.lines.map((line) => ({
+              receiptId,
+              ...line,
+              unitCost: unitCosts.get(line.poLineId) ?? null,
+            })),
+          );
+          const movementIds: string[] = [];
+          const valuationLines: StockValuationLine[] = [];
           for (const line of lines) {
             const quantity = requested.get(line.id);
             if (!quantity) {
@@ -240,7 +316,8 @@ export class OrderReceiveRepository {
                   eq(purchaseOrderLines.id, line.id),
                 ),
               );
-            if (warehouseId && line.productId) {
+            const unitCost = unitCosts.get(line.id);
+            if (warehouseId && line.productId && unitCost !== undefined) {
               const movement = await applyStockMovement(
                 {
                   warehouseId,
@@ -248,7 +325,7 @@ export class OrderReceiveRepository {
                   productId: line.productId,
                   type: "RECEIPT",
                   quantity,
-                  unitCost: line.unitPrice,
+                  unitCost,
                   reference: po.poNumber,
                   sourceId: receiptId,
                   sourceType: "purchase_receipt",
@@ -261,8 +338,42 @@ export class OrderReceiveRepository {
                 tx,
               );
               if (!movement.success) {
-                tx.rollback();
+                failure = movement;
+                return tx.rollback();
               }
+              movementIds.push(movement.data.movementId);
+              valuationLines.push({
+                amount: movementValue(quantity, unitCost),
+                description: `${po.poNumber}: ${line.description}`,
+              });
+            }
+          }
+          let valuation: StockValuation | null = null;
+          if (valuationLines.length > 0) {
+            const posted = await postStockValuation(tx, {
+              companyId: po.companyId,
+              date: receivedAt,
+              description: `Goods receipt ${po.poNumber}`,
+              sourceType: JournalSourceType.STOCK_MOVEMENT,
+              sourceId: receiptId,
+              userId,
+              logger,
+              locale,
+              direction: "IN",
+              lines: valuationLines,
+              counterSubtype: AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
+              movementIds,
+            });
+            if (!posted.success) {
+              failure = posted;
+              return tx.rollback();
+            }
+            valuation = posted.data;
+            if (posted.data.journalEntryId) {
+              await tx
+                .update(purchaseReceipts)
+                .set({ journalEntryId: posted.data.journalEntryId })
+                .where(eq(purchaseReceipts.id, receiptId));
             }
           }
           const receivedAll = lines.every(
@@ -280,9 +391,11 @@ export class OrderReceiveRepository {
               updatedAt: receivedAt,
             })
             .where(eq(purchaseOrders.id, poId));
-          return success({ result: { receiptId, status, receivedAt } });
+          return success({
+            result: { receiptId, status, receivedAt, valuation },
+          });
         },
-        () => conflict,
+        () => failure ?? conflict,
       );
     } catch (error) {
       logger.error("Failed to receive purchase order", parseError(error));

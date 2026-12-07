@@ -116,6 +116,13 @@ const { POST } = createEndpoint({
         label: "supplierDocument.confirmSeparate",
         schema: z.boolean().optional(),
       }),
+      acceptPriceDifference: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "threeWayMatch.accept",
+        description: "threeWayMatch.acceptHelp",
+        schema: z.boolean().optional(),
+      }),
       // RESPONSE FIELDS
       status: responseField(scopedTranslation, {
         type: WidgetType.BADGE,

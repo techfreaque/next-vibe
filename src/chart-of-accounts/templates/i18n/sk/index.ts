@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     a321: "Dodávatelia",
     a324: "Prijaté preddavky",
     a325: "Ostatné záväzky",
+    a326: "Nevyfakturované dodávky",
     a331: "Zamestnanci",
     a333: "Ostatné záväzky voči zamestnancom",
     a335: "Pohľadávky voči zamestnancom",

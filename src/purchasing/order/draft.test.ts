@@ -20,7 +20,7 @@ beforeAll(async () => {
  create table warehouses(id uuid primary key,company_id uuid,is_active boolean);
  create table catalog_products(id uuid primary key,company_id uuid,owner_user_id uuid);
  create table purchase_orders(id uuid primary key default gen_random_uuid(),company_id uuid,vendor_id uuid,po_number text,status text,currency text,expected_delivery_date timestamp,delivery_warehouse_id uuid,notes text,subtotal numeric,tax_amount numeric,total numeric,bill_id uuid,created_by_user_id uuid,confirmed_at timestamp,received_at timestamp,created_at timestamp default now(),updated_at timestamp default now(),unique(company_id,po_number));
- create table purchase_order_lines(id uuid primary key default gen_random_uuid(),po_id uuid,description text check(description <> 'invalid line'),product_id uuid,quantity numeric,unit_price numeric,tax_rate numeric,tax_amount numeric,line_total numeric,sort_order int,quantity_received numeric,created_at timestamp,updated_at timestamp);
+ create table purchase_order_lines(id uuid primary key default gen_random_uuid(),po_id uuid,description text check(description <> 'invalid line'),product_id uuid,quantity numeric,unit_price numeric,tax_rate numeric,tax_amount numeric,line_total numeric,sort_order int,quantity_received numeric,quantity_billed numeric NOT NULL DEFAULT 0,created_at timestamp,updated_at timestamp);
  insert into companies values ('${company}',true);
  insert into company_members(company_id,user_id,role,is_active) values ('${company}','${user}','${CompanyMemberRole.MEMBER}',true);
  insert into purchasing_vendors values ('${vendor}','${company}',true),('${otherVendor}',gen_random_uuid(),true);`);

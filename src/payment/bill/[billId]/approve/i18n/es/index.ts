@@ -15,6 +15,20 @@ export const translations: typeof enTranslations = {
     possibleDuplicate:
       "Un borrador bancario o un justificante del proveedor tiene datos similares. Vincula el justificante o confirma que es un cargo distinto.",
   },
+  threeWayMatch: {
+    accept: "Aceptar la diferencia de precio con el pedido",
+    acceptHelp:
+      "El precio facturado difiere más de un 2% del precio del pedido. Compruébalo antes con el proveedor.",
+    foreignLine:
+      'La línea "{{line}}" apunta a una línea de pedido de otra empresa o moneda.',
+    quantity:
+      'La línea "{{line}}" factura más de lo recibido y aún no facturado. Registra antes la recepción o reduce la cantidad.',
+    price:
+      'La línea "{{line}}" difiere más de un 2% del precio del pedido. Confirma la diferencia de precio para aprobar.',
+    missingRate:
+      "Falta el tipo de cambio de la moneda de la factura en su fecha. Añádelo y vuelve a aprobar.",
+    priceDifferenceLine: "Diferencia de precio: {{line}}",
+  },
   reverseCharge: {
     automatic:
       "El proveedor tiene configurada la autoliquidación alemana al 19 %. Comprueba la fecha y, si procede, la base en EUR.",

@@ -69,6 +69,13 @@ export const translations: typeof enTranslations = {
     consumeAnother: "Nowe wydanie FIFO",
   },
   fields: {
+    counterAccountId: "Konto przeciwstawne",
+    counterAccountIdHint:
+      "Konto księgowane w parze z kontem Towary. Zostaw puste, aby użyć domyślnego konta wartości sprzedanych towarów.",
+    valuation: "Księgowanie",
+    valuationPosted: "Zaksięgowano",
+    valuationJournalEntryId: "Dowód księgowy",
+    valuationReason: "Nie zaksięgowano, ponieważ",
     id: "ID partii",
     companyId: "Firma",
     warehouseId: "Magazyn",
@@ -121,6 +128,8 @@ export const translations: typeof enTranslations = {
     notes: "Opcjonalna uwaga magazynowa",
   },
   errors: {
+    missingRate:
+      "Brak kursu waluty partii na tę datę. Dodaj kurs i spróbuj ponownie.",
     unauthorized: {
       title: "Wymagane logowanie",
       description: "Zaloguj się, aby uzyskać dostęp do partii magazynowych.",

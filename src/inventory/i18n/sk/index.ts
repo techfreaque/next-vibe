@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
       received: "Prijaté",
       cancelled: "Zrušené",
     },
+    valuationSkipReason: {
+      missingAccounts:
+        "V účtovom rozvrhu chýba účet tovaru na sklade alebo protiúčet.",
+      noValue: "Pohyb nemá hodnotu, nie je čo zaúčtovať.",
+      noOpenPeriod: "Pre tento dátum neexistuje účtovné obdobie.",
+    },
     negativeStockPolicy: {
       block: "Blokovať záporný stav",
       warn: "Povoliť s upozornením",
@@ -509,6 +515,30 @@ export const translations: typeof enTranslations = {
         isLowStock: "Nízky stav zásob",
         updatedAt: "Posledná aktualizácia",
       },
+    },
+  },
+  valuation: {
+    booked: "Zaúčtované v hlavnej knihe",
+    notBooked: "Zásoba sa zmenila, nič sa nezaúčtovalo",
+    openChart: "Otvoriť účtový rozvrh",
+    fields: {
+      counterAccountId: {
+        label: "Protiúčet",
+        description:
+          "Účet, ktorý sa účtuje oproti zásobám. Nechajte prázdne pre predvolený účet predaného tovaru.",
+      },
+      posted: "Zaúčtované",
+      journalEntryId: "Účtovný zápis",
+      reason: "Nezaúčtované, pretože",
+    },
+    errors: {
+      periodClosed:
+        "Účtovné obdobie pre tento dátum je uzavreté. Otvorte ho znova alebo zvoľte iný dátum.",
+      invalidAccount:
+        "Protiúčet nepatrí tejto firme alebo sa naň nedá účtovať.",
+      postingFailed: "Hodnotu zásob sa nepodarilo zaúčtovať. Nič sa neuložilo.",
+      missingRate:
+        "Pre túto menu a dátum chýba kurz. Doplňte kurz a skúste to znova.",
     },
   },
   stockWrite: {

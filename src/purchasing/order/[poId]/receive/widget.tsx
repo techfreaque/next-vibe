@@ -32,6 +32,8 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { type JSX, useEffect, useId, useMemo } from "react";
 
+import { ValuationNotice } from "@/inventory/stock/valuation-notice";
+
 import detailDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -120,6 +122,7 @@ export function OrderReceiveWidget({
             year: "numeric",
           })}
         />
+        <ValuationNotice valuation={result.valuation} />
       </AdminForm>
     );
   }

@@ -80,6 +80,17 @@ const { POST } = createEndpoint({
         labelField: "name",
       }),
 
+      purchaseOrderId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "purchaseOrderId.label",
+        description: "purchaseOrderId.description",
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/purchasing/order/list/definition")).default.GET,
+        labelField: "poNumber",
+      }),
+
       supplierName: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
@@ -159,6 +170,7 @@ const { POST } = createEndpoint({
               taxRate: z.number().min(0).max(1).default(0),
               productId: z.uuid().optional(),
               expenseAccountId: z.uuid().optional(),
+              purchaseOrderLineId: z.uuid().optional(),
             }),
           )
           .max(100)

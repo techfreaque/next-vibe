@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
       received: "प्राप्त",
       cancelled: "रद्द",
     },
+    valuationSkipReason: {
+      missingAccounts:
+        "आपके खातों के चार्ट में इन्वेंटरी खाता या मिलान वाला प्रति खाता नहीं है।",
+      noValue: "इस मूवमेंट की कोई लागत नहीं है, इसलिए दर्ज करने को कुछ नहीं है।",
+      noOpenPeriod: "इस तारीख के लिए कोई लेखा अवधि नहीं है।",
+    },
     negativeStockPolicy: {
       block: "नेगेटिव स्टॉक ब्लॉक करें",
       warn: "चेतावनी के साथ इजाज़त दें",
@@ -501,6 +507,28 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock adjust
+  valuation: {
+    booked: "लेजर में दर्ज हो गया",
+    notBooked: "स्टॉक बदला, लेजर में कुछ दर्ज नहीं हुआ",
+    openChart: "खातों का चार्ट खोलें",
+    fields: {
+      counterAccountId: {
+        label: "प्रति खाता",
+        description:
+          "इन्वेंटरी के सामने दर्ज होने वाला खाता। खाली छोड़ें तो बेचे गए माल की लागत वाला डिफ़ॉल्ट खाता लगेगा।",
+      },
+      posted: "दर्ज",
+      journalEntryId: "जर्नल एंट्री",
+      reason: "दर्ज नहीं हुआ क्योंकि",
+    },
+    errors: {
+      periodClosed: "इस तारीख की लेखा अवधि बंद है। उसे फिर खोलें या दूसरी तारीख चुनें।",
+      invalidAccount: "प्रति खाता इस कंपनी का नहीं है या उसमें एंट्री नहीं हो सकती।",
+      postingFailed: "इन्वेंटरी मूल्य दर्ज नहीं हो सका। कुछ भी सेव नहीं हुआ।",
+      missingRate:
+        "इस मुद्रा और तारीख के लिए विनिमय दर नहीं है। दर जोड़कर फिर कोशिश करें।",
+    },
+  },
   stockWrite: {
     onHandNow: "अभी हाथ में:",
     viewStock: "स्टॉक लेवल देखें",

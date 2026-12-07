@@ -13,6 +13,20 @@ export const translations = {
     possibleDuplicate:
       "A bank draft or supplier document has matching details. Link the document or confirm this is a separate charge.",
   },
+  threeWayMatch: {
+    accept: "Accept the price difference to the purchase order",
+    acceptHelp:
+      "The bill price differs from the order price by more than 2%. Check it with the supplier first.",
+    foreignLine:
+      'Line "{{line}}" points to a purchase order line of another company or currency.',
+    quantity:
+      'Line "{{line}}" bills more than was received and not billed yet. Receive the goods first or lower the quantity.',
+    price:
+      'Line "{{line}}" deviates more than 2% from the order price. Confirm the price difference to approve.',
+    missingRate:
+      "No exchange rate for the bill currency on the bill date. Add a rate, then approve again.",
+    priceDifferenceLine: "Price difference: {{line}}",
+  },
   reverseCharge: {
     automatic:
       "This supplier is set up for 19% German reverse charge. Review the tax date and the EUR base when applicable.",

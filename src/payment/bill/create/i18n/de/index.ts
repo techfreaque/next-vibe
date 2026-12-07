@@ -25,6 +25,10 @@ export const translations: typeof enTranslations = {
       description: "Rechnungsdaten des Lieferanten eingeben",
     },
     errors: {
+      purchaseOrder:
+        "Die Bestellung gehört zu einem anderen Unternehmen, Lieferanten oder einer anderen Währung oder ist noch nicht bestätigt.",
+      purchaseOrderLine:
+        "Eine Rechnungsposition verweist auf eine Position einer anderen Bestellung.",
       vendor: "Wählen Sie einen aktiven Lieferanten dieses Unternehmens.",
       supplier:
         "Geben Sie einen Lieferantennamen ein oder wählen Sie einen Lieferanten aus.",
@@ -129,6 +133,11 @@ export const translations: typeof enTranslations = {
     label: "Unternehmen",
     description: "Das Unternehmen, das diese Rechnung erhält",
     placeholder: "Unternehmens-UUID",
+  },
+  purchaseOrderId: {
+    label: "Bestellung",
+    description:
+      "Rechnung mit einer Bestellung verknüpfen, damit sie gegen den Wareneingang geprüft wird.",
   },
   vendorId: {
     label: "Lieferanten auswählen",

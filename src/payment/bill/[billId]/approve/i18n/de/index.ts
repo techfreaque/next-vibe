@@ -16,6 +16,20 @@ export const translations: typeof enTranslations = {
     possibleDuplicate:
       "Ein Bankentwurf oder Lieferantenbeleg weist ähnliche Daten auf. Verknüpfen Sie den Beleg oder bestätigen Sie die separate Belastung.",
   },
+  threeWayMatch: {
+    accept: "Preisabweichung zur Bestellung akzeptieren",
+    acceptHelp:
+      "Der Rechnungspreis weicht um mehr als 2% vom Bestellpreis ab. Klären Sie das zuerst mit dem Lieferanten.",
+    foreignLine:
+      'Position "{{line}}" verweist auf eine Bestellposition eines anderen Unternehmens oder in anderer Währung.',
+    quantity:
+      'Position "{{line}}" berechnet mehr, als eingegangen und noch nicht berechnet ist. Erst den Wareneingang buchen oder die Menge senken.',
+    price:
+      'Position "{{line}}" weicht um mehr als 2% vom Bestellpreis ab. Bestätigen Sie die Preisabweichung, um freizugeben.',
+    missingRate:
+      "Für die Rechnungswährung fehlt zum Rechnungsdatum ein Wechselkurs. Kurs erfassen und erneut freigeben.",
+    priceDifferenceLine: "Preisabweichung: {{line}}",
+  },
   reverseCharge: {
     automatic:
       "Für diesen Lieferanten sind 19 % Reverse Charge hinterlegt. Prüfen Sie Meldezeitpunkt und gegebenenfalls den Betrag in EUR.",

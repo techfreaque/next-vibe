@@ -15,6 +15,20 @@ export const translations: typeof enTranslations = {
     possibleDuplicate:
       "Ada draf bank atau dokumen pemasok dengan rincian yang cocok. Tautkan dokumennya atau konfirmasi bahwa ini biaya terpisah.",
   },
+  threeWayMatch: {
+    accept: "Terima selisih harga dengan pesanan pembelian",
+    acceptHelp:
+      "Harga tagihan berbeda lebih dari 2% dari harga pesanan. Cek dulu dengan pemasok.",
+    foreignLine:
+      'Baris "{{line}}" merujuk ke baris pesanan milik perusahaan atau mata uang lain.',
+    quantity:
+      'Baris "{{line}}" menagih lebih banyak dari yang diterima dan belum ditagih. Catat penerimaan barang dulu atau kurangi jumlahnya.',
+    price:
+      'Baris "{{line}}" berbeda lebih dari 2% dari harga pesanan. Konfirmasi selisih harga untuk menyetujui.',
+    missingRate:
+      "Kurs mata uang tagihan pada tanggal tagihan belum ada. Tambahkan kurs lalu setujui lagi.",
+    priceDifferenceLine: "Selisih harga: {{line}}",
+  },
   reverseCharge: {
     automatic:
       "Pemasok ini diatur untuk pungut sendiri PPN Jerman 19%. Periksa tanggal pajak dan dasar dalam EUR jika diperlukan.",

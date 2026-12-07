@@ -1,0 +1,510 @@
+/**
+ * Three-way match: purchase order, goods receipts and supplier bills.
+ *
+ * Receipts book Dr Inventory / Cr GRNI at the PO unit price in functional
+ * currency. Approving a bill linked to PO lines clears GRNI at that receipt
+ * cost and books the difference between bill price and receipt cost by the
+ * Odoo average-cost rule:
+ * - the share of the billed quantity still on hand goes to Inventory and
+ *   raises (or lowers) the moving-average unit cost of that stock,
+ * - the share already sold or issued goes to cost of goods sold.
+ *
+ * Quantity check: billed quantity <= received quantity minus what approved
+ * bills already billed. Price check: a bill unit price more than
+ * PRICE_DIFFERENCE_TOLERANCE away from the PO unit price needs an explicit
+ * acceptance.
+ */
+
+import "server-only";
+
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import type { db } from "next-vibe/database";
+import { z } from "zod";
+
+import { stockLevels } from "@/inventory/db";
+import { roundMoney } from "@/inventory/stock/valuation-posting";
+import { paymentBillLines, paymentBills } from "@/payment/db";
+import { BillStatus } from "@/payment/enum";
+
+import {
+  purchaseOrderLines,
+  purchaseOrders,
+  purchaseReceiptLines,
+  purchaseReceipts,
+} from "../db";
+
+type MatchTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Relative deviation between bill and PO unit price that passes without an
+ * explicit acceptance. No company setting exists yet.
+ */
+export const PRICE_DIFFERENCE_TOLERANCE = 0.02;
+
+const QTY = 10_000;
+const toUnits = (value: number): number => Math.round(value * QTY);
+
+/** One entry per PO line in `payment_bills.metadata.grniCleared`. */
+const grniClearedSchema = z.array(
+  z.object({
+    poLineId: z.uuid(),
+    quantity: z.number(),
+    amount: z.number(),
+  }),
+);
+
+export type GrniCleared = z.infer<typeof grniClearedSchema>;
+
+export function readGrniCleared(
+  metadata: (typeof paymentBills.$inferSelect)["metadata"],
+): GrniCleared {
+  const parsed = z
+    .object({ grniCleared: grniClearedSchema })
+    .safeParse(metadata);
+  return parsed.success ? parsed.data.grniCleared : [];
+}
+
+export interface BilledTotals {
+  quantity: number;
+  net: number;
+  tax: number;
+}
+
+/**
+ * Quantities and amounts already billed per PO line. `approvedOnly` counts
+ * only bills that reached the ledger (APPROVED or PAID).
+ */
+export async function billedByPoLine(
+  tx: MatchTransaction,
+  opts: {
+    companyId: string;
+    poLineIds: string[];
+    excludeBillId?: string;
+    approvedOnly?: boolean;
+  },
+): Promise<Map<string, BilledTotals>> {
+  const result = new Map<string, BilledTotals>();
+  if (opts.poLineIds.length === 0) {
+    return result;
+  }
+  const rows = await tx
+    .select({
+      poLineId: paymentBillLines.purchaseOrderLineId,
+      quantity: sql<string>`coalesce(sum(${paymentBillLines.quantity}), 0)`,
+      net: sql<string>`coalesce(sum(${paymentBillLines.lineTotal} - ${paymentBillLines.taxAmount}), 0)`,
+      tax: sql<string>`coalesce(sum(${paymentBillLines.taxAmount}), 0)`,
+    })
+    .from(paymentBillLines)
+    .innerJoin(paymentBills, eq(paymentBills.id, paymentBillLines.billId))
+    .where(
+      and(
+        eq(paymentBills.companyId, opts.companyId),
+        inArray(paymentBillLines.purchaseOrderLineId, opts.poLineIds),
+        opts.excludeBillId
+          ? ne(paymentBills.id, opts.excludeBillId)
+          : undefined,
+        opts.approvedOnly
+          ? inArray(paymentBills.status, [BillStatus.APPROVED, BillStatus.PAID])
+          : undefined,
+      ),
+    )
+    .groupBy(paymentBillLines.purchaseOrderLineId);
+  for (const row of rows) {
+    if (row.poLineId) {
+      result.set(row.poLineId, {
+        quantity: Number(row.quantity),
+        net: Number(row.net),
+        tax: Number(row.tax),
+      });
+    }
+  }
+  return result;
+}
+
+interface ReceiptValuation {
+  quantity: number;
+  value: number;
+  warehouseQty: Map<string, number>;
+}
+
+/** Valued (booked) receipt quantity and value per PO line. */
+async function valuedReceiptsByPoLine(
+  tx: MatchTransaction,
+  poLineIds: string[],
+): Promise<Map<string, ReceiptValuation>> {
+  const result = new Map<string, ReceiptValuation>();
+  if (poLineIds.length === 0) {
+    return result;
+  }
+  const rows = await tx
+    .select({
+      poLineId: purchaseReceiptLines.poLineId,
+      quantity: purchaseReceiptLines.quantityReceived,
+      unitCost: purchaseReceiptLines.unitCost,
+      warehouseId: purchaseReceipts.warehouseId,
+    })
+    .from(purchaseReceiptLines)
+    .innerJoin(
+      purchaseReceipts,
+      eq(purchaseReceipts.id, purchaseReceiptLines.receiptId),
+    )
+    .where(
+      and(
+        inArray(purchaseReceiptLines.poLineId, poLineIds),
+        sql`${purchaseReceipts.journalEntryId} is not null`,
+        sql`${purchaseReceiptLines.unitCost} is not null`,
+      ),
+    );
+  for (const row of rows) {
+    if (row.unitCost === null) {
+      continue;
+    }
+    const entry = result.get(row.poLineId) ?? {
+      quantity: 0,
+      value: 0,
+      warehouseQty: new Map<string, number>(),
+    };
+    entry.quantity = (toUnits(entry.quantity) + toUnits(row.quantity)) / QTY;
+    entry.value = roundMoney(
+      entry.value + roundMoney(row.quantity * row.unitCost),
+    );
+    if (row.warehouseId) {
+      entry.warehouseQty.set(
+        row.warehouseId,
+        (toUnits(entry.warehouseQty.get(row.warehouseId) ?? 0) +
+          toUnits(row.quantity)) /
+          QTY,
+      );
+    }
+    result.set(row.poLineId, entry);
+  }
+  return result;
+}
+
+/** GRNI quantity and value already cleared per PO line by approved bills. */
+async function clearedByPoLine(
+  tx: MatchTransaction,
+  companyId: string,
+  poIds: string[],
+  excludeBillId: string,
+): Promise<Map<string, { quantity: number; amount: number }>> {
+  const result = new Map<string, { quantity: number; amount: number }>();
+  if (poIds.length === 0) {
+    return result;
+  }
+  const bills = await tx
+    .select({ metadata: paymentBills.metadata })
+    .from(paymentBills)
+    .where(
+      and(
+        eq(paymentBills.companyId, companyId),
+        inArray(paymentBills.purchaseOrderId, poIds),
+        ne(paymentBills.id, excludeBillId),
+        inArray(paymentBills.status, [BillStatus.APPROVED, BillStatus.PAID]),
+      ),
+    );
+  for (const bill of bills) {
+    for (const entry of readGrniCleared(bill.metadata)) {
+      const prior = result.get(entry.poLineId) ?? { quantity: 0, amount: 0 };
+      result.set(entry.poLineId, {
+        quantity: (toUnits(prior.quantity) + toUnits(entry.quantity)) / QTY,
+        amount: roundMoney(prior.amount + entry.amount),
+      });
+    }
+  }
+  return result;
+}
+
+export interface MatchBillLine {
+  id: string;
+  description: string;
+  purchaseOrderLineId: string | null;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface MatchedLine {
+  billLineId: string;
+  poLineId: string;
+  /** Billed quantity that clears GRNI (valued receipts not yet billed). */
+  grniQuantity: number;
+  /** Share of the bill line that clears GRNI, 0..1. */
+  grniShare: number;
+  /** GRNI amount to debit, functional currency. */
+  grniAmount: number;
+  /** Fraction of the price difference that goes to Inventory, 0..1. */
+  inventoryShare: number;
+  /** Stock levels whose average cost absorbs the inventory share. */
+  stock: Array<{ warehouseId: string; productId: string; onHand: number }>;
+}
+
+export type MatchIssue =
+  | { kind: "foreignLine"; description: string }
+  | { kind: "quantity"; description: string }
+  | { kind: "price"; description: string };
+
+/**
+ * Check PO-linked bill lines and compute what each clears from GRNI.
+ * Locks the PO lines and the stock levels it may revalue.
+ */
+export async function matchBillLines(
+  tx: MatchTransaction,
+  opts: {
+    companyId: string;
+    billId: string;
+    currency: string;
+    lines: MatchBillLine[];
+    acceptPriceDifference: boolean;
+  },
+): Promise<{ issue: MatchIssue } | { matched: MatchedLine[] }> {
+  const linked = opts.lines.filter(
+    (line): line is MatchBillLine & { purchaseOrderLineId: string } =>
+      line.purchaseOrderLineId !== null,
+  );
+  if (linked.length === 0) {
+    return { matched: [] };
+  }
+  const poLineIds = [
+    ...new Set(linked.map((line) => line.purchaseOrderLineId)),
+  ];
+  const poLines = await tx
+    .select({
+      id: purchaseOrderLines.id,
+      poId: purchaseOrderLines.poId,
+      productId: purchaseOrderLines.productId,
+      unitPrice: purchaseOrderLines.unitPrice,
+      quantityReceived: purchaseOrderLines.quantityReceived,
+      currency: purchaseOrders.currency,
+    })
+    .from(purchaseOrderLines)
+    .innerJoin(purchaseOrders, eq(purchaseOrders.id, purchaseOrderLines.poId))
+    .where(
+      and(
+        inArray(purchaseOrderLines.id, poLineIds),
+        eq(purchaseOrders.companyId, opts.companyId),
+      ),
+    )
+    .orderBy(purchaseOrderLines.id)
+    .for("update", { of: purchaseOrderLines });
+  const poLineById = new Map(poLines.map((line) => [line.id, line]));
+
+  const billedOthers = await billedByPoLine(tx, {
+    companyId: opts.companyId,
+    poLineIds,
+    excludeBillId: opts.billId,
+    approvedOnly: true,
+  });
+  const valued = await valuedReceiptsByPoLine(tx, poLineIds);
+  const cleared = await clearedByPoLine(
+    tx,
+    opts.companyId,
+    [...new Set(poLines.map((line) => line.poId))],
+    opts.billId,
+  );
+
+  // Quantities this bill bills per PO line (a PO line may appear twice).
+  const thisBill = new Map<string, number>();
+  for (const line of linked) {
+    const poLine = poLineById.get(line.purchaseOrderLineId);
+    if (!poLine || poLine.currency !== opts.currency) {
+      return { issue: { kind: "foreignLine", description: line.description } };
+    }
+    thisBill.set(
+      poLine.id,
+      (toUnits(thisBill.get(poLine.id) ?? 0) + toUnits(line.quantity)) / QTY,
+    );
+  }
+  for (const line of linked) {
+    const poLine = poLineById.get(line.purchaseOrderLineId);
+    if (!poLine) {
+      continue;
+    }
+    const available =
+      toUnits(poLine.quantityReceived) -
+      toUnits(billedOthers.get(poLine.id)?.quantity ?? 0);
+    if (toUnits(thisBill.get(poLine.id) ?? 0) > available) {
+      return { issue: { kind: "quantity", description: line.description } };
+    }
+    const deviation =
+      poLine.unitPrice > 0
+        ? Math.abs(line.unitPrice - poLine.unitPrice) / poLine.unitPrice
+        : line.unitPrice > 0
+          ? Number.POSITIVE_INFINITY
+          : 0;
+    if (
+      deviation > PRICE_DIFFERENCE_TOLERANCE + 1e-9 &&
+      !opts.acceptPriceDifference
+    ) {
+      return { issue: { kind: "price", description: line.description } };
+    }
+  }
+
+  const matched: MatchedLine[] = [];
+  // Running GRNI consumption per PO line inside this bill.
+  const consumed = new Map<string, { quantity: number; amount: number }>();
+  for (const line of linked) {
+    const poLine = poLineById.get(line.purchaseOrderLineId);
+    const receipts = poLine ? valued.get(poLine.id) : undefined;
+    if (!poLine || !poLine.productId || !receipts || receipts.quantity <= 0) {
+      continue;
+    }
+    const before = cleared.get(poLine.id) ?? { quantity: 0, amount: 0 };
+    const running = consumed.get(poLine.id) ?? { quantity: 0, amount: 0 };
+    const clearedUnits = toUnits(before.quantity) + toUnits(running.quantity);
+    const openUnits = Math.max(0, toUnits(receipts.quantity) - clearedUnits);
+    const grniUnits = Math.min(toUnits(line.quantity), openUnits);
+    if (grniUnits <= 0) {
+      continue;
+    }
+    const clearedAmount = roundMoney(before.amount + running.amount);
+    const grniAmount =
+      clearedUnits + grniUnits === toUnits(receipts.quantity)
+        ? roundMoney(receipts.value - clearedAmount)
+        : roundMoney(((grniUnits / QTY) * receipts.value) / receipts.quantity);
+    consumed.set(poLine.id, {
+      quantity: (toUnits(running.quantity) + grniUnits) / QTY,
+      amount: roundMoney(running.amount + grniAmount),
+    });
+
+    const warehouseIds = [...receipts.warehouseQty.keys()].toSorted();
+    const levels = warehouseIds.length
+      ? await tx
+          .select({
+            warehouseId: stockLevels.warehouseId,
+            onHand: stockLevels.quantityOnHand,
+          })
+          .from(stockLevels)
+          .where(
+            and(
+              eq(stockLevels.productId, poLine.productId),
+              inArray(stockLevels.warehouseId, warehouseIds),
+            ),
+          )
+          .orderBy(stockLevels.warehouseId)
+          .for("update")
+      : [];
+    const stock = levels
+      .filter((level) => level.onHand > 0)
+      .map((level) => ({
+        warehouseId: level.warehouseId,
+        productId: poLine.productId ?? "",
+        onHand: level.onHand,
+      }));
+    const onHandUnits = stock.reduce(
+      (sum, level) => sum + toUnits(level.onHand),
+      0,
+    );
+    matched.push({
+      billLineId: line.id,
+      poLineId: poLine.id,
+      grniQuantity: grniUnits / QTY,
+      grniShare: line.quantity > 0 ? grniUnits / toUnits(line.quantity) : 0,
+      grniAmount,
+      inventoryShare: Math.min(onHandUnits, grniUnits) / grniUnits,
+      stock,
+    });
+  }
+  return { matched };
+}
+
+/**
+ * Spread a price difference over the matched stock levels by on-hand
+ * quantity and move their moving-average unit cost by the same value.
+ */
+export async function revalueStock(
+  tx: MatchTransaction,
+  stock: MatchedLine["stock"],
+  amount: number,
+): Promise<void> {
+  const totalUnits = stock.reduce(
+    (sum, level) => sum + toUnits(level.onHand),
+    0,
+  );
+  if (amount === 0 || totalUnits <= 0) {
+    return;
+  }
+  let remaining = roundMoney(amount);
+  for (const [index, level] of stock.entries()) {
+    const part =
+      index === stock.length - 1
+        ? remaining
+        : roundMoney((amount * toUnits(level.onHand)) / totalUnits);
+    remaining = roundMoney(remaining - part);
+    await tx
+      .update(stockLevels)
+      .set({
+        unitCost: sql`round(((${stockLevels.quantityOnHand} * coalesce(${stockLevels.unitCost}, 0)) + ${part}::numeric) / ${stockLevels.quantityOnHand}, 4)`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(stockLevels.warehouseId, level.warehouseId),
+          eq(stockLevels.productId, level.productId),
+          sql`${stockLevels.quantityOnHand} > 0`,
+        ),
+      );
+  }
+}
+
+/**
+ * Recompute `quantity_billed` per PO line from the bills linked to it and
+ * move the PO to BILLED once every ordered quantity is billed. The PO keeps
+ * pointing at the latest bill.
+ */
+export async function refreshPurchaseOrderBilling(
+  tx: MatchTransaction,
+  opts: { companyId: string; poId: string; latestBillId: string },
+): Promise<{ fullyBilled: boolean }> {
+  const [order] = await tx
+    .select({ status: purchaseOrders.status })
+    .from(purchaseOrders)
+    .where(
+      and(
+        eq(purchaseOrders.id, opts.poId),
+        eq(purchaseOrders.companyId, opts.companyId),
+      ),
+    )
+    .for("update");
+  if (!order) {
+    return { fullyBilled: false };
+  }
+  const lines = await tx
+    .select({
+      id: purchaseOrderLines.id,
+      quantity: purchaseOrderLines.quantity,
+      quantityBilled: purchaseOrderLines.quantityBilled,
+    })
+    .from(purchaseOrderLines)
+    .where(eq(purchaseOrderLines.poId, opts.poId))
+    .orderBy(purchaseOrderLines.id)
+    .for("update");
+  const billed = await billedByPoLine(tx, {
+    companyId: opts.companyId,
+    poLineIds: lines.map((line) => line.id),
+  });
+  let fullyBilled = lines.length > 0;
+  for (const line of lines) {
+    const quantity = billed.get(line.id)?.quantity ?? 0;
+    if (toUnits(quantity) < toUnits(line.quantity)) {
+      fullyBilled = false;
+    }
+    if (toUnits(quantity) !== toUnits(line.quantityBilled)) {
+      await tx
+        .update(purchaseOrderLines)
+        .set({ quantityBilled: quantity })
+        .where(eq(purchaseOrderLines.id, line.id));
+    }
+  }
+  const billedStatus =
+    fullyBilled &&
+    (order.status === "PARTIALLY_RECEIVED" || order.status === "RECEIVED");
+  await tx
+    .update(purchaseOrders)
+    .set({
+      billId: opts.latestBillId,
+      status: billedStatus ? "BILLED" : order.status,
+      updatedAt: new Date(),
+    })
+    .where(eq(purchaseOrders.id, opts.poId));
+  return { fullyBilled: billedStatus };
+}

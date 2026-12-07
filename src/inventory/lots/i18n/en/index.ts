@@ -67,6 +67,13 @@ export const translations = {
     consumeAnother: "New FIFO issue",
   },
   fields: {
+    counterAccountId: "Counter account",
+    counterAccountIdHint:
+      "Account booked against Inventory. Leave empty for the default cost of goods sold account.",
+    valuation: "Ledger booking",
+    valuationPosted: "Booked",
+    valuationJournalEntryId: "Journal entry",
+    valuationReason: "Not booked because",
     id: "Lot ID",
     companyId: "Company",
     warehouseId: "Warehouse",
@@ -119,6 +126,8 @@ export const translations = {
     notes: "Optional warehouse note",
   },
   errors: {
+    missingRate:
+      "No exchange rate for the lot currency on this date. Add a rate, then try again.",
     unauthorized: {
       title: "Sign in required",
       description: "Sign in to access inventory lots.",

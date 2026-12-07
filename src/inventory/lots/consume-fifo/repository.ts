@@ -4,6 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -13,11 +14,18 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { journalEntries } from "@/chart-of-accounts/db";
+import { AccountSubtype, JournalSourceType } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { warehouses } from "../../db";
 import { applyStockMovement } from "../../stock/shared-helpers";
+import {
+  lockValuationCompany,
+  postStockValuation,
+  toFunctionalUnitCost,
+} from "../../stock/valuation-posting";
 import { inventoryCostLots, inventoryFifoAllocations } from "../db";
 import {
   allocateFifoLayers,
@@ -52,6 +60,7 @@ export class InventoryLotConsumeFifoRepository {
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<InventoryLotConsumeFifoResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
+    let rollbackFailure: ErrorResponseType | null = null;
     try {
       const issuedAt = parseIssuedTimestamp(data.issuedAt);
       if (!issuedAt) {
@@ -66,7 +75,15 @@ export class InventoryLotConsumeFifoRepository {
 
       return await db.transaction(
         async (tx): Promise<ResponseType<InventoryLotConsumeFifoResponse>> => {
-          // Lock the warehouse to serialize concurrent FIFO allocations on this warehouse.
+          // Ledger lock first (same order as every valued stock write), then
+          // the warehouse to serialize concurrent FIFO allocations on it.
+          const [owner] = await tx
+            .select({ companyId: warehouses.companyId })
+            .from(warehouses)
+            .where(eq(warehouses.id, data.warehouseId));
+          const functionalCurrency = owner
+            ? await lockValuationCompany(tx, owner.companyId)
+            : null;
           const [warehouse] = await tx
             .select({
               id: warehouses.id,
@@ -139,6 +156,25 @@ export class InventoryLotConsumeFifoRepository {
               totalQuantityIssued > 0
                 ? Math.round(totalCostCents / totalQuantityIssued)
                 : 0;
+            const [replayEntry] = existingAllocs[0]
+              ? await tx
+                  .select({ id: journalEntries.id })
+                  .from(journalEntries)
+                  .where(
+                    and(
+                      eq(journalEntries.companyId, warehouse.companyId),
+                      eq(
+                        journalEntries.sourceType,
+                        JournalSourceType.STOCK_MOVEMENT,
+                      ),
+                      eq(
+                        journalEntries.sourceId,
+                        existingAllocs[0].allocationId,
+                      ),
+                    ),
+                  )
+                  .limit(1)
+              : [];
             return success({
               companyId: warehouse.companyId,
               warehouseIdOut: warehouse.id,
@@ -151,6 +187,9 @@ export class InventoryLotConsumeFifoRepository {
               currency: existingAllocs[0]?.currency ?? "EUR",
               movementId: null,
               slices: existingAllocs,
+              valuation: replayEntry
+                ? { posted: true, journalEntryId: replayEntry.id, reason: null }
+                : null,
             });
           }
 
@@ -207,6 +246,19 @@ export class InventoryLotConsumeFifoRepository {
             });
           }
 
+          const functionalValue = await toFunctionalUnitCost(tx, {
+            unitCost: allocation.totalCostCents / 100,
+            currency: allocation.currency,
+            functionalCurrency: functionalCurrency ?? allocation.currency,
+            date: issuedAt,
+          });
+          if (functionalValue === null) {
+            return fail({
+              message: t("errors.missingRate"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+
           // Execute stock level movement first so any negative-stock/product rejection
           // aborts before mutating lots or writing FIFO allocations.
           const stockMove = await applyStockMovement(
@@ -234,7 +286,10 @@ export class InventoryLotConsumeFifoRepository {
           const now = new Date();
           const recordedSlices: InventoryLotConsumeFifoResponse["slices"] = [];
 
-          for (const slice of allocation.slices) {
+          const allocationIds = allocation.slices.map(() =>
+            crypto.randomUUID(),
+          );
+          for (const [index, slice] of allocation.slices.entries()) {
             await tx
               .update(inventoryCostLots)
               .set({
@@ -244,7 +299,7 @@ export class InventoryLotConsumeFifoRepository {
               })
               .where(eq(inventoryCostLots.id, slice.lotId));
 
-            const allocationId = crypto.randomUUID();
+            const allocationId = allocationIds[index] ?? crypto.randomUUID();
             await tx.insert(inventoryFifoAllocations).values({
               id: allocationId,
               companyId: warehouse.companyId,
@@ -275,6 +330,27 @@ export class InventoryLotConsumeFifoRepository {
             });
           }
 
+          // FIFO layer cost leaves Inventory: Dr counter (COGS) / Cr Inventory.
+          const valuation = await postStockValuation(tx, {
+            companyId: warehouse.companyId,
+            date: issuedAt,
+            description: `FIFO issue ${movementReference}`,
+            sourceType: JournalSourceType.STOCK_MOVEMENT,
+            sourceId: allocationIds[0] ?? stockMove.data.movementId,
+            userId,
+            logger,
+            locale,
+            direction: "OUT",
+            lines: [{ amount: functionalValue }],
+            counterAccountId: data.counterAccountId,
+            counterSubtype: AccountSubtype.COGS,
+            movementIds: [stockMove.data.movementId],
+          });
+          if (!valuation.success) {
+            rollbackFailure = valuation;
+            return tx.rollback();
+          }
+
           return success({
             companyId: warehouse.companyId,
             warehouseIdOut: warehouse.id,
@@ -287,10 +363,14 @@ export class InventoryLotConsumeFifoRepository {
             currency: allocation.currency,
             movementId: stockMove.data.movementId,
             slices: recordedSlices,
+            valuation: valuation.data,
           });
         },
       );
     } catch (error) {
+      if (rollbackFailure) {
+        return rollbackFailure;
+      }
       logger.error("Error consuming FIFO inventory layers", parseError(error));
       return fail({
         message: t("errors.server.description"),

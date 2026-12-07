@@ -47,6 +47,12 @@ export const translations: typeof enTranslations = {
       received: "Recebida",
       cancelled: "Cancelada",
     },
+    valuationSkipReason: {
+      missingAccounts:
+        "O seu plano de contas não tem conta de mercadorias em estoque ou falta a contrapartida.",
+      noValue: "A movimentação não tem valor, não há nada a lançar.",
+      noOpenPeriod: "Nenhum período contábil cobre esta data.",
+    },
     negativeStockPolicy: {
       block: "Bloquear estoque negativo",
       warn: "Permitir com aviso",
@@ -519,6 +525,31 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock adjust
+  valuation: {
+    booked: "Lançado no razão",
+    notBooked: "Estoque atualizado, nenhum lançamento contábil",
+    openChart: "Abrir plano de contas",
+    fields: {
+      counterAccountId: {
+        label: "Conta de contrapartida",
+        description:
+          "Conta lançada contra o estoque. Deixe vazio para usar a conta de custo das mercadorias vendidas.",
+      },
+      posted: "Lançado",
+      journalEntryId: "Lançamento",
+      reason: "Não lançado porque",
+    },
+    errors: {
+      periodClosed:
+        "O período contábil desta data está fechado. Reabra-o ou escolha outra data.",
+      invalidAccount:
+        "A conta de contrapartida não pertence a esta empresa ou não aceita lançamentos.",
+      postingFailed:
+        "Não foi possível lançar o valor do estoque. Nada foi salvo.",
+      missingRate:
+        "Falta a taxa de câmbio para esta moeda e data. Cadastre a taxa e tente de novo.",
+    },
+  },
   stockWrite: {
     onHandNow: "Saldo atual:",
     viewStock: "Ver níveis de estoque",

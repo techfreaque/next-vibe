@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
       description: "Inserisci i dettagli della fattura che hai ricevuto",
     },
     errors: {
+      purchaseOrder:
+        "L'ordine appartiene a un'altra azienda, fornitore o valuta, oppure non è ancora confermato.",
+      purchaseOrderLine:
+        "Una riga della fattura rimanda a una riga di un altro ordine.",
       vendor: "Scegli un fornitore attivo di questa azienda.",
       supplier: "Inserisci un nome o scegli un fornitore.",
       dates: "Inserisci date di fattura e scadenza valide.",
@@ -123,6 +127,11 @@ export const translations: typeof enTranslations = {
     label: "Società",
     description: "La società che riceve questa fattura",
     placeholder: "Società UUID",
+  },
+  purchaseOrderId: {
+    label: "Ordine di acquisto",
+    description:
+      "Collega la fattura a un ordine per verificarla rispetto alla merce ricevuta.",
   },
   vendorId: {
     label: "Scegli fornitore",

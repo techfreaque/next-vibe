@@ -69,6 +69,13 @@ export const translations: typeof enTranslations = {
     consumeAnother: "Nova saída FIFO",
   },
   fields: {
+    counterAccountId: "Conta de contrapartida",
+    counterAccountIdHint:
+      "Conta lançada contra o estoque. Deixe vazio para usar a conta de custo das mercadorias vendidas.",
+    valuation: "Lançamento contábil",
+    valuationPosted: "Lançado",
+    valuationJournalEntryId: "Lançamento",
+    valuationReason: "Não lançado porque",
     id: "ID do lote",
     companyId: "Empresa",
     warehouseId: "Depósito",
@@ -121,6 +128,8 @@ export const translations: typeof enTranslations = {
     notes: "Observação opcional do depósito",
   },
   errors: {
+    missingRate:
+      "Falta a taxa de câmbio da moeda do lote nesta data. Cadastre a taxa e tente de novo.",
     unauthorized: {
       title: "Login obrigatório",
       description: "Faça login para acessar os lotes de estoque.",

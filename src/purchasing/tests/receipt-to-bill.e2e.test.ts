@@ -212,13 +212,14 @@ describe("Purchasing receipt and supplier bill", () => {
         .from(purchaseOrders)
         .where(eq(purchaseOrders.id, poId));
       expect(partiallyReceived?.status).toBe("PARTIALLY_RECEIVED");
-      expect((await convert()).ok).toBe(false);
       expect(
         await db.select().from(paymentBills).where(eq(paymentBills.companyId, companyId)),
       ).toHaveLength(0);
 
+      // Received goods can be billed before the rest arrives (three-way match);
+      // this flow waits for the full delivery and bills it once.
       await openOrder();
-      expect(await createBill.count()).toBe(0);
+      expect(await createBill.count()).toBe(1);
       await visitInventory(1);
       await openOrder();
       const finalId = await submitReceipt("3");

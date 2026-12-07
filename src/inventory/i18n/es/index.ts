@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
       received: "Recibidos",
       cancelled: "Cancelada",
     },
+    valuationSkipReason: {
+      missingAccounts:
+        "Tu plan de cuentas no tiene cuenta de existencias de mercaderías o falta la contrapartida.",
+      noValue: "El movimiento no tiene valor, no hay nada que contabilizar.",
+      noOpenPeriod: "Ningún periodo contable cubre esta fecha.",
+    },
     negativeStockPolicy: {
       block: "Bloquear stock negativo",
       warn: "Permitir con aviso",
@@ -519,6 +525,31 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock adjust
+  valuation: {
+    booked: "Contabilizado en el libro mayor",
+    notBooked: "Existencias actualizadas, sin asiento contable",
+    openChart: "Abrir plan de cuentas",
+    fields: {
+      counterAccountId: {
+        label: "Cuenta de contrapartida",
+        description:
+          "Cuenta que se carga o abona frente a existencias. Déjala vacía para usar la cuenta de coste de ventas.",
+      },
+      posted: "Contabilizado",
+      journalEntryId: "Asiento",
+      reason: "No contabilizado porque",
+    },
+    errors: {
+      periodClosed:
+        "El periodo contable de esta fecha está cerrado. Reábrelo o elige otra fecha.",
+      invalidAccount:
+        "La cuenta de contrapartida no pertenece a esta empresa o no admite asientos.",
+      postingFailed:
+        "No se pudo contabilizar el valor de las existencias. No se guardó nada.",
+      missingRate:
+        "Falta el tipo de cambio para esta moneda y fecha. Añádelo e inténtalo de nuevo.",
+    },
+  },
   stockWrite: {
     onHandNow: "Existencias ahora:",
     viewStock: "Ver niveles de stock",

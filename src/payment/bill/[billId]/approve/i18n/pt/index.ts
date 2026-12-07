@@ -15,6 +15,20 @@ export const translations: typeof enTranslations = {
     possibleDuplicate:
       "Há um rascunho bancário ou documento do fornecedor com dados semelhantes. Vincule o documento ou confirme que esta é uma cobrança separada.",
   },
+  threeWayMatch: {
+    accept: "Aceitar a diferença de preço em relação ao pedido",
+    acceptHelp:
+      "O preço da fatura difere mais de 2% do preço do pedido. Confirme antes com o fornecedor.",
+    foreignLine:
+      'A linha "{{line}}" aponta para uma linha de pedido de outra empresa ou moeda.',
+    quantity:
+      'A linha "{{line}}" fatura mais do que foi recebido e ainda não faturado. Registre o recebimento antes ou reduza a quantidade.',
+    price:
+      'A linha "{{line}}" difere mais de 2% do preço do pedido. Confirme a diferença de preço para aprovar.',
+    missingRate:
+      "Falta a taxa de câmbio da moeda da fatura na data da fatura. Cadastre a taxa e aprove de novo.",
+    priceDifferenceLine: "Diferença de preço: {{line}}",
+  },
   reverseCharge: {
     automatic:
       "Este fornecedor está configurado para autoliquidação alemã a 19%. Confira a data e, se aplicável, a base em EUR.",

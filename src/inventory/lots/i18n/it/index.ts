@@ -69,6 +69,13 @@ export const translations: typeof enTranslations = {
     consumeAnother: "Nuovo scarico FIFO",
   },
   fields: {
+    counterAccountId: "Conto di contropartita",
+    counterAccountIdHint:
+      "Conto registrato in contropartita alle rimanenze. Lascia vuoto per usare il conto costo del venduto.",
+    valuation: "Registrazione contabile",
+    valuationPosted: "Registrato",
+    valuationJournalEntryId: "Scrittura contabile",
+    valuationReason: "Non registrato perché",
     id: "ID lotto",
     companyId: "Azienda",
     warehouseId: "Magazzino",
@@ -121,6 +128,8 @@ export const translations: typeof enTranslations = {
     notes: "Nota di magazzino opzionale",
   },
   errors: {
+    missingRate:
+      "Manca il tasso di cambio per la valuta del lotto in questa data. Inserisci il tasso e riprova.",
     unauthorized: {
       title: "Accesso richiesto",
       description: "Accedi per consultare i lotti di magazzino.",

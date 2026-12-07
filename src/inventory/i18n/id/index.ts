@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
       received: "Diterima",
       cancelled: "Dibatalkan",
     },
+    valuationSkipReason: {
+      missingAccounts:
+        "Bagan akun Anda tidak punya akun Persediaan atau akun lawannya.",
+      noValue: "Pergerakan ini tidak bernilai, jadi tidak ada yang dijurnal.",
+      noOpenPeriod: "Tidak ada periode akuntansi untuk tanggal ini.",
+    },
     negativeStockPolicy: {
       block: "Tolak stok negatif",
       warn: "Izinkan dengan peringatan",
@@ -515,6 +521,31 @@ export const translations: typeof enTranslations = {
   },
 
   // Stock adjust
+  valuation: {
+    booked: "Sudah dijurnal ke buku besar",
+    notBooked: "Stok berubah, tidak ada jurnal",
+    openChart: "Buka bagan akun",
+    fields: {
+      counterAccountId: {
+        label: "Akun lawan",
+        description:
+          "Akun yang dijurnal berlawanan dengan Persediaan. Kosongkan untuk memakai akun harga pokok penjualan.",
+      },
+      posted: "Dijurnal",
+      journalEntryId: "Entri jurnal",
+      reason: "Tidak dijurnal karena",
+    },
+    errors: {
+      periodClosed:
+        "Periode akuntansi untuk tanggal ini sudah ditutup. Buka kembali atau pilih tanggal lain.",
+      invalidAccount:
+        "Akun lawan bukan milik perusahaan ini atau tidak bisa menerima jurnal.",
+      postingFailed:
+        "Nilai persediaan gagal dijurnal. Tidak ada yang disimpan.",
+      missingRate:
+        "Kurs untuk mata uang dan tanggal ini belum ada. Tambahkan kurs lalu coba lagi.",
+    },
+  },
   stockWrite: {
     onHandNow: "Stok fisik saat ini:",
     viewStock: "Lihat level stok",

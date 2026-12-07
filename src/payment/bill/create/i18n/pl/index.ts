@@ -24,6 +24,9 @@ export const translations: typeof enTranslations = {
       description: "Wprowadź dane faktury otrzymanej od dostawcy",
     },
     errors: {
+      purchaseOrder:
+        "Zamówienie należy do innej firmy, dostawcy lub waluty albo nie zostało jeszcze potwierdzone.",
+      purchaseOrderLine: "Pozycja faktury wskazuje pozycję innego zamówienia.",
       vendor: "Wybierz aktywnego dostawcę tej firmy.",
       supplier: "Wpisz nazwę lub wybierz dostawcę.",
       dates: "Wpisz prawidłowe daty wystawienia i płatności.",
@@ -122,6 +125,11 @@ export const translations: typeof enTranslations = {
     label: "Firma",
     description: "Firma otrzymująca tę fakturę",
     placeholder: "UUID firmy",
+  },
+  purchaseOrderId: {
+    label: "Zamówienie zakupu",
+    description:
+      "Powiąż fakturę z zamówieniem, aby sprawdzić ją z przyjęciem towaru (PZ).",
   },
   vendorId: { label: "Wybierz dostawcę", description: "Z katalogu dostawców" },
   supplierName: {

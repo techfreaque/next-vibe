@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     a321: "Fornecedores a pagar",
     a324: "Adiantamentos recebidos",
     a325: "Outros valores a pagar",
+    a326: "Entregas não faturadas",
     a331: "Empregados",
     a333: "Outras obrigações com empregados",
     a335: "Valores a receber de empregados",

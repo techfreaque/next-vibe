@@ -5,6 +5,8 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { LEDGER_TEST_TABLES_SQL } from "@/inventory/stock/ledger-test-schema";
+import { ProductType } from "@/products/enum";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -17,18 +19,19 @@ const company = crypto.randomUUID(),
 const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`
- CREATE TABLE companies(id uuid PRIMARY KEY,currency text,is_active boolean NOT NULL DEFAULT true);
+ CREATE TABLE companies(id uuid PRIMARY KEY,currency text,country text,is_active boolean NOT NULL DEFAULT true);
  CREATE TABLE company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
  CREATE TABLE warehouses(id uuid PRIMARY KEY,company_id uuid,is_active boolean,negative_stock_policy text NOT NULL DEFAULT 'BLOCK');
- CREATE TABLE catalog_products(id uuid PRIMARY KEY,company_id uuid,owner_user_id uuid);
+ CREATE TABLE catalog_products(id uuid PRIMARY KEY,company_id uuid,owner_user_id uuid,type text NOT NULL DEFAULT '${ProductType.PHYSICAL}');
  CREATE TABLE purchase_orders(id uuid PRIMARY KEY,company_id uuid,status text,delivery_warehouse_id uuid,po_number text,currency text,received_at timestamp,updated_at timestamp);
- CREATE TABLE purchase_order_lines(id uuid PRIMARY KEY,po_id uuid,product_id uuid,quantity numeric,quantity_received numeric,unit_price numeric);
- CREATE TABLE purchase_receipts(id uuid PRIMARY KEY,po_id uuid,warehouse_id uuid,received_by_user_id uuid,received_at timestamp,notes text, created_at timestamp);
- CREATE TABLE purchase_receipt_lines(id uuid default gen_random_uuid(),receipt_id uuid,po_line_id uuid,quantity_received numeric);
+ CREATE TABLE purchase_order_lines(id uuid PRIMARY KEY,po_id uuid,product_id uuid,quantity numeric,quantity_received numeric,unit_price numeric,description text NOT NULL DEFAULT 'Line');
+ CREATE TABLE purchase_receipts(id uuid PRIMARY KEY,po_id uuid,warehouse_id uuid,received_by_user_id uuid,received_at timestamp,journal_entry_id uuid,notes text, created_at timestamp);
+ CREATE TABLE purchase_receipt_lines(id uuid default gen_random_uuid(),receipt_id uuid,po_line_id uuid,quantity_received numeric,unit_cost numeric);
  CREATE TABLE stock_levels(id uuid default gen_random_uuid(),warehouse_id uuid,product_id uuid,quantity_on_hand numeric default 0,quantity_reserved numeric default 0,quantity_on_order numeric default 0,reorder_point numeric,reorder_quantity numeric,unit_cost numeric,updated_at timestamp,unique(warehouse_id,product_id));
- CREATE TABLE stock_movements(id uuid PRIMARY KEY,warehouse_id uuid,product_id uuid,type text,quantity numeric,unit_cost numeric,reference text,source_id uuid,source_type text,notes text,created_by_user_id uuid,created_at timestamp);
+ CREATE TABLE stock_movements(id uuid PRIMARY KEY,warehouse_id uuid,product_id uuid,type text,quantity numeric,unit_cost numeric,reference text,source_id uuid,source_type text,journal_entry_id uuid,notes text,created_by_user_id uuid,created_at timestamp);
  CREATE TABLE warehouse_transfers(id uuid PRIMARY KEY default gen_random_uuid(),company_id uuid,from_warehouse_id uuid,to_warehouse_id uuid,status text default 'DRAFT',reference text,notes text,created_by_user_id uuid,completed_at timestamp,created_at timestamp,updated_at timestamp);
  CREATE TABLE warehouse_transfer_items(id uuid PRIMARY KEY default gen_random_uuid(),transfer_id uuid,product_id uuid,quantity_requested numeric,quantity_received numeric default 0);
+ ${LEDGER_TEST_TABLES_SQL}
  INSERT INTO companies(id,currency) VALUES ('${company}','EUR');
  INSERT INTO company_members(company_id,user_id,role,is_active) VALUES ('${company}','${user}','${CompanyMemberRole.ADMIN}',true);
  INSERT INTO warehouses VALUES ('${warehouse}','${company}',true),('${destination}','${company}',true);

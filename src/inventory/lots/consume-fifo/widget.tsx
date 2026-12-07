@@ -31,6 +31,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { ValuationNotice } from "../../stock/valuation-notice";
 import type definitions from "./definition";
 
 export function InventoryLotConsumeFifoWidget({
@@ -114,6 +115,7 @@ export function InventoryLotConsumeFifoWidget({
                 })
           }
         />
+        <ValuationNotice valuation={data.valuation} />
         <DetailGrid>
           <DetailField
             label={t("fields.quantity")}
@@ -262,6 +264,10 @@ export function InventoryLotConsumeFifoWidget({
               />
             </Div>
             <TextareaFieldWidget fieldName="notes" field={children.notes} />
+            <EntityPickerFieldWidget
+              fieldName="counterAccountId"
+              field={withValue(children.counterAccountId, undefined, null)}
+            />
           </SectionGroup>
 
           <Div className="flex justify-end">

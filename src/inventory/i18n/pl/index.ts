@@ -45,6 +45,12 @@ export const translations: typeof enTranslations = {
       received: "Przyjęty",
       cancelled: "Anulowany",
     },
+    valuationSkipReason: {
+      missingAccounts:
+        "W planie kont brakuje konta Towary lub odpowiedniego konta przeciwstawnego.",
+      noValue: "Ruch nie ma wartości, więc nie ma czego księgować.",
+      noOpenPeriod: "Żaden okres księgowy nie obejmuje tej daty.",
+    },
     negativeStockPolicy: {
       block: "Blokuj ujemny stan",
       warn: "Zezwalaj z ostrzeżeniem",
@@ -508,6 +514,31 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  valuation: {
+    booked: "Zaksięgowano w księdze głównej",
+    notBooked: "Stan magazynu zmieniony, bez księgowania",
+    openChart: "Otwórz plan kont",
+    fields: {
+      counterAccountId: {
+        label: "Konto przeciwstawne",
+        description:
+          "Konto księgowane w parze z kontem Towary. Zostaw puste, aby użyć domyślnego konta wartości sprzedanych towarów.",
+      },
+      posted: "Zaksięgowano",
+      journalEntryId: "Dowód księgowy",
+      reason: "Nie zaksięgowano, ponieważ",
+    },
+    errors: {
+      periodClosed:
+        "Okres księgowy dla tej daty jest zamknięty. Otwórz go ponownie lub wybierz inną datę.",
+      invalidAccount:
+        "Konto przeciwstawne nie należy do tej firmy albo nie przyjmuje księgowań.",
+      postingFailed:
+        "Nie udało się zaksięgować wartości zapasów. Nic nie zostało zapisane.",
+      missingRate:
+        "Brak kursu waluty na tę datę. Dodaj kurs i spróbuj ponownie.",
+    },
+  },
   stockWrite: {
     onHandNow: "Stan teraz:",
     viewStock: "Zobacz stany",

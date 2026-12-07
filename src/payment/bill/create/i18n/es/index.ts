@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
       description: "Introduzca los detalles de la factura que recibió",
     },
     errors: {
+      purchaseOrder:
+        "El pedido pertenece a otra empresa, proveedor o moneda, o aún no está confirmado.",
+      purchaseOrderLine:
+        "Una línea de la factura apunta a una línea de otro pedido.",
       vendor: "Elige un proveedor activo de esta empresa.",
       supplier: "Escribe un nombre o elige un proveedor.",
       dates: "Introduce fechas válidas de factura y vencimiento.",
@@ -126,6 +130,11 @@ export const translations: typeof enTranslations = {
     label: "Company",
     description: "La empresa que recibe este proyecto de ley",
     placeholder: "Company UUID",
+  },
+  purchaseOrderId: {
+    label: "Pedido de compra",
+    description:
+      "Vincula la factura a un pedido para cotejarla con la mercancía recibida.",
   },
   vendorId: {
     label: "Elegir proveedor",

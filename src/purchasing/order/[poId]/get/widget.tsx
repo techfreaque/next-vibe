@@ -38,6 +38,8 @@ const SENDABLE_STATUSES = new Set(["DRAFT"]);
 const CONFIRMABLE_STATUSES = new Set(["SENT"]);
 // CONFIRMED and PARTIALLY_RECEIVED can record receipt
 const RECEIVABLE_STATUSES = new Set(["CONFIRMED", "PARTIALLY_RECEIVED"]);
+// Received quantities not billed yet can be billed, one bill per delivery if needed
+const BILLABLE_STATUSES = new Set(["PARTIALLY_RECEIVED", "RECEIVED"]);
 // Only DRAFT can have lines added
 const LINE_EDITABLE_STATUSES = new Set(["DRAFT"]);
 
@@ -245,12 +247,17 @@ export function OrderGetWidget({
                   {t("orderGet.get.widget.receive")}
                 </Button>
               )}
-              {result.status === "RECEIVED" && !result.billId && (
-                <Button type="button" onClick={handleConvertToBill}>
-                  {t("orderGet.get.widget.convertToBill")}
-                </Button>
-              )}
-              {result.status === "BILLED" && result.billId ? (
+              {BILLABLE_STATUSES.has(result.status) &&
+                result.lines.some(
+                  (line) =>
+                    Math.min(line.quantityReceived, line.quantity) >
+                    line.quantityBilled,
+                ) && (
+                  <Button type="button" onClick={handleConvertToBill}>
+                    {t("orderGet.get.widget.convertToBill")}
+                  </Button>
+                )}
+              {result.billId ? (
                 <Button type="button" onClick={handleViewBill}>
                   {t("orderGet.get.widget.viewBill")}
                 </Button>

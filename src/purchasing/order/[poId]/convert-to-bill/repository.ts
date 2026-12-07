@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   type CountryLanguage,
   CurrenciesArr,
@@ -28,7 +28,90 @@ import {
   purchasingVendors,
 } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
+import {
+  billedByPoLine,
+  type BilledTotals,
+  refreshPurchaseOrderBilling,
+} from "../../three-way-match";
 import type definition from "./definition";
+
+/** A bill can be raised once goods (or services) were received. */
+const BILLABLE_STATUSES = new Set(["PARTIALLY_RECEIVED", "RECEIVED"]);
+
+const UNITS = 10_000;
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+/**
+ * Received-minus-billed quantity per PO line. The last bill for a line takes
+ * the remaining agreed net and VAT, so the bills of a PO add up to the PO
+ * exactly. Returns null when a line's agreed amounts are inconsistent.
+ */
+export function billableLines(
+  lines: ReadonlyArray<{
+    id: string;
+    description: string;
+    productId: string | null;
+    quantity: number;
+    quantityReceived: number;
+    unitPrice: number;
+    taxRate: number;
+    taxAmount: number;
+    lineTotal: number;
+    sortOrder: number | null;
+  }>,
+  billed: ReadonlyMap<string, BilledTotals>,
+): Array<{
+  poLineId: string;
+  description: string;
+  productId: string | null;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
+  taxAmount: number;
+  lineTotal: number;
+  sortOrder: number;
+}> | null {
+  const result = [];
+  for (const line of lines) {
+    const prior = billed.get(line.id) ?? { quantity: 0, net: 0, tax: 0 };
+    const orderedUnits = Math.round(line.quantity * UNITS);
+    const billedUnits = Math.round(prior.quantity * UNITS);
+    const billableUnits =
+      Math.min(Math.round(line.quantityReceived * UNITS), orderedUnits) -
+      billedUnits;
+    if (billableUnits <= 0) {
+      continue;
+    }
+    const agreedNet = line.lineTotal - line.taxAmount;
+    if (!(agreedNet >= 0) || !(line.taxAmount >= 0)) {
+      return null;
+    }
+    const last = billedUnits + billableUnits === orderedUnits;
+    const quantity = billableUnits / UNITS;
+    const net = last
+      ? (Math.round(agreedNet * UNITS) - Math.round(prior.net * UNITS)) / UNITS
+      : round2((agreedNet * billableUnits) / orderedUnits);
+    const tax = last
+      ? (Math.round(line.taxAmount * UNITS) - Math.round(prior.tax * UNITS)) /
+        UNITS
+      : round2((line.taxAmount * billableUnits) / orderedUnits);
+    if (net < 0 || tax < 0) {
+      return null;
+    }
+    result.push({
+      poLineId: line.id,
+      description: line.description,
+      productId: line.productId,
+      quantity,
+      unitPrice: line.unitPrice,
+      taxRate: line.taxRate,
+      taxAmount: tax,
+      lineTotal: (Math.round(net * UNITS) + Math.round(tax * UNITS)) / UNITS,
+      sortOrder: line.sortOrder ?? 0,
+    });
+  }
+  return result;
+}
 
 export class OrderConvertToBillRepository {
   static async convertToBill(
@@ -61,15 +144,16 @@ export class OrderConvertToBillRepository {
       }
 
       return await db.transaction(async (tx) => {
+        const conflict = fail({
+          message: t("orderConvertToBill.post.errors.conflict.title"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
         const [order] = await tx
           .select({
             poNumber: purchaseOrders.poNumber,
             status: purchaseOrders.status,
             currency: purchaseOrders.currency,
-            billId: purchaseOrders.billId,
-            subtotal: purchaseOrders.subtotal,
-            taxAmount: purchaseOrders.taxAmount,
-            total: purchaseOrders.total,
+            vendorId: purchaseOrders.vendorId,
             supplier: purchasingVendors.name,
             vatNumber: purchasingVendors.vatNumber,
             terms: purchasingVendors.defaultPaymentTermsDays,
@@ -89,18 +173,23 @@ export class OrderConvertToBillRepository {
             ),
           )
           .for("update", { of: purchaseOrders });
-        if (!order || order.status !== "RECEIVED" || order.billId) {
-          return fail({
-            message: t("orderConvertToBill.post.errors.conflict.title"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
+        if (!order || !BILLABLE_STATUSES.has(order.status)) {
+          return conflict;
         }
         const currency = z.enum(CurrenciesArr).safeParse(order.currency);
+        if (!currency.success) {
+          return fail({
+            message: t("orderConvertToBill.post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         const lines = await tx
           .select({
+            id: purchaseOrderLines.id,
             description: purchaseOrderLines.description,
             productId: purchaseOrderLines.productId,
             quantity: purchaseOrderLines.quantity,
+            quantityReceived: purchaseOrderLines.quantityReceived,
             unitPrice: purchaseOrderLines.unitPrice,
             taxRate: purchaseOrderLines.taxRate,
             taxAmount: purchaseOrderLines.taxAmount,
@@ -109,37 +198,57 @@ export class OrderConvertToBillRepository {
           })
           .from(purchaseOrderLines)
           .where(eq(purchaseOrderLines.poId, poId))
-          .orderBy(purchaseOrderLines.sortOrder, purchaseOrderLines.id);
-        const grossUnits = lines.reduce(
-          (sum, line) => sum + Math.round(line.lineTotal * 10_000),
-          0,
-        );
-        const taxUnits = lines.reduce(
-          (sum, line) => sum + Math.round(line.taxAmount * 10_000),
-          0,
-        );
-        if (
-          !currency.success ||
-          !lines.length ||
-          grossUnits !== Math.round(order.total * 10_000) ||
-          taxUnits !== Math.round(order.taxAmount * 10_000) ||
-          grossUnits - taxUnits !== Math.round(order.subtotal * 10_000)
-        ) {
+          .orderBy(purchaseOrderLines.sortOrder, purchaseOrderLines.id)
+          .for("update");
+        // Every bill already raised against these lines, whatever its status.
+        const billed = await billedByPoLine(tx, {
+          companyId: owner.companyId,
+          poLineIds: lines.map((line) => line.id),
+        });
+        const billLines = billableLines(lines, billed);
+        if (!billLines) {
           return fail({
             message: t("orderConvertToBill.post.errors.validation.title"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
+        if (billLines.length === 0) {
+          return conflict;
+        }
+        const subtotalUnits = billLines.reduce(
+          (sum, line) =>
+            sum + Math.round((line.lineTotal - line.taxAmount) * 10_000),
+          0,
+        );
+        const taxUnits = billLines.reduce(
+          (sum, line) => sum + Math.round(line.taxAmount * 10_000),
+          0,
+        );
+
+        const [{ count: previousBills } = { count: 0 }] = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(paymentBills)
+          .where(
+            and(
+              eq(paymentBills.companyId, owner.companyId),
+              eq(paymentBills.purchaseOrderId, poId),
+            ),
+          );
         const billId = crypto.randomUUID();
         const billDate = new Date();
         const dueDate = order.terms === null ? null : new Date(billDate);
         if (dueDate && order.terms !== null) {
           dueDate.setUTCDate(dueDate.getUTCDate() + order.terms);
         }
-        const billNumber = order.poNumber;
+        const billNumber =
+          previousBills > 0
+            ? `${order.poNumber}-${previousBills + 1}`
+            : order.poNumber;
         await tx.insert(paymentBills).values({
           id: billId,
           companyId: owner.companyId,
+          vendorId: order.vendorId,
+          purchaseOrderId: poId,
           supplierName: order.supplier,
           supplierVatNumber: order.vatNumber,
           billNumber,
@@ -147,24 +256,40 @@ export class OrderConvertToBillRepository {
           dueDate,
           currency: currency.data,
           status: BillStatus.RECEIVED,
-          subtotal: order.subtotal,
-          taxAmount: order.taxAmount,
-          total: order.total,
-          metadata: { purchaseOrderId: poId },
+          subtotal: subtotalUnits / 10_000,
+          taxAmount: taxUnits / 10_000,
+          total: (subtotalUnits + taxUnits) / 10_000,
+          metadata: { purchaseOrderId: poId, vendorId: order.vendorId },
         });
         await tx.insert(paymentBillLines).values(
-          lines.map((line) => ({
-            ...line,
-            sortOrder: line.sortOrder ?? 0,
+          billLines.map((line) => ({
             billId,
+            purchaseOrderLineId: line.poLineId,
+            description: line.description,
+            productId: line.productId,
+            quantity: line.quantity,
+            unitPrice: line.unitPrice,
+            taxRate: line.taxRate,
+            taxAmount: line.taxAmount,
+            lineTotal: line.lineTotal,
+            sortOrder: line.sortOrder,
           })),
         );
-        // Bill approval owns the first payable posting.
-        await tx
-          .update(purchaseOrders)
-          .set({ billId, status: "BILLED", updatedAt: billDate })
-          .where(eq(purchaseOrders.id, poId));
-        return success({ result: { billId, billNumber, poId } });
+        // Bill approval owns the payable posting (and the GRNI clearing).
+        const { fullyBilled } = await refreshPurchaseOrderBilling(tx, {
+          companyId: owner.companyId,
+          poId,
+          latestBillId: billId,
+        });
+        return success({
+          result: {
+            billId,
+            billNumber,
+            poId,
+            lineCount: billLines.length,
+            fullyBilled,
+          },
+        });
       });
     } catch (error) {
       logger.error(

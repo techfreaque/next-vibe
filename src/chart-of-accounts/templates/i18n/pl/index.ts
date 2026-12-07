@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     a321: "Zobowiązania wobec dostawców",
     a324: "Zaliczki otrzymane",
     a325: "Pozostałe zobowiązania",
+    a326: "Dostawy niefakturowane",
     a331: "Rozrachunki z pracownikami z tytułu wynagrodzeń",
     a333: "Pozostałe zobowiązania wobec pracowników",
     a335: "Należności od pracowników",

@@ -227,6 +227,17 @@ const xxNodes: TemplateNodeDef[] = [
     sortOrder: 250,
   },
   {
+    code: "2150",
+    name: "Goods Received Not Invoiced",
+    nameDe: "Wareneingang ohne Rechnung",
+    namePl: "Dostawy niefakturowane",
+    type: AccountType.LIABILITY,
+    subtype: AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
+    parentCode: "2100",
+    isPostable: true,
+    sortOrder: 255,
+  },
+  {
     code: "2200",
     name: "Non-Current Liabilities",
     nameDe: "Langfristige Verbindlichkeiten",
@@ -542,6 +553,16 @@ const deNodes: TemplateNodeDef[] = [
     isPostable: true,
     sortOrder: 150,
   },
+  {
+    code: "3980",
+    name: "Bestand Waren",
+    nameDe: "Bestand Waren",
+    namePl: "Zapasy towarów",
+    type: AccountType.ASSET,
+    subtype: AccountSubtype.INVENTORY,
+    isPostable: true,
+    sortOrder: 160,
+  },
 
   // Verbindlichkeiten
   {
@@ -579,6 +600,16 @@ const deNodes: TemplateNodeDef[] = [
     subtype: AccountSubtype.VAT_PAYABLE,
     isPostable: true,
     sortOrder: 230,
+  },
+  {
+    code: "1792",
+    name: "Wareneingang ohne Rechnung (WE/RE-Verrechnung)",
+    nameDe: "Wareneingang ohne Rechnung (WE/RE-Verrechnung)",
+    namePl: "Dostawy niefakturowane",
+    type: AccountType.LIABILITY,
+    subtype: AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
+    isPostable: true,
+    sortOrder: 235,
   },
 
   // Eigenkapital
@@ -995,6 +1026,17 @@ const atNodes: TemplateNodeDef[] = [
     sortOrder: 240,
   },
   {
+    code: "2105",
+    name: "Noch nicht abgerechnete Lieferungen",
+    nameDe: "Noch nicht abgerechnete Lieferungen",
+    namePl: "Dostawy niefakturowane",
+    type: AccountType.LIABILITY,
+    subtype: AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
+    parentCode: "210",
+    isPostable: true,
+    sortOrder: 245,
+  },
+  {
     code: "2110",
     name: "Umsatzsteuer",
     nameDe: "Umsatzsteuer",
@@ -1307,9 +1349,38 @@ async function seedTemplate(
       ).length > 0;
 
     if (nodeExists) {
-      logger.debug(
-        `CoA template already exists: ${template.country} — skipping`,
+      // Template accounts added later (e.g. GRNI) reach existing installs:
+      // insert the codes the stored template does not have yet.
+      const storedCodes = new Set(
+        (
+          await db
+            .select({ code: coaTemplateNodes.code })
+            .from(coaTemplateNodes)
+            .where(eq(coaTemplateNodes.templateId, existingId))
+        ).map((row) => row.code),
       );
+      const missing = template.nodes.filter(
+        (node) => !storedCodes.has(node.code),
+      );
+      if (missing.length > 0) {
+        await db.insert(coaTemplateNodes).values(
+          missing.map((node) => ({
+            templateId: existingId,
+            code: node.code,
+            name: node.name,
+            nameDe: node.nameDe,
+            namePl: node.namePl,
+            type: node.type,
+            subtype: node.subtype,
+            parentCode: node.parentCode,
+            isPostable: node.isPostable,
+            sortOrder: node.sortOrder,
+          })),
+        );
+        logger.info(
+          `Added ${missing.length} new accounts to CoA template ${template.country}`,
+        );
+      }
       return;
     }
 

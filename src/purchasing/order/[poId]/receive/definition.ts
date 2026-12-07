@@ -22,6 +22,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { stockValuationSchema } from "@/inventory/stock/valuation-enum";
+
 import { scopedTranslation } from "../../../i18n";
 
 const OrderReceiveWidgetLazy = lazyWidget(() =>
@@ -122,6 +124,12 @@ const { POST } = createEndpoint({
             fieldType: FieldDataType.DATETIME,
             schema: z.coerce.date(),
           }),
+          valuation: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderReceive.post.response.valuation" as const,
+            hidden: true,
+            schema: stockValuationSchema.nullable(),
+          }),
         },
       }),
     },
@@ -194,6 +202,11 @@ const { POST } = createEndpoint({
           receiptId: "bbb22222-e89b-12d3-a456-426614174000",
           status: "PARTIALLY_RECEIVED",
           receivedAt: new Date("2024-06-05"),
+          valuation: {
+            posted: true,
+            journalEntryId: "ccc33333-e89b-12d3-a456-426614174000",
+            reason: null,
+          },
         },
       },
     },

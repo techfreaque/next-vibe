@@ -20,6 +20,10 @@ import {
 import { z } from "zod";
 
 import { scopedTranslation } from "../../i18n";
+import {
+  ValuationSkipReasonDB,
+  ValuationSkipReasonOptions,
+} from "../valuation-enum";
 
 const InventoryStockAdjustWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.InventoryStockAdjustWidget })),
@@ -88,6 +92,18 @@ const { POST } = createEndpoint({
         schema: z.number().nonnegative().optional(),
       }),
 
+      counterAccountId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "valuation.fields.counterAccountId.label" as const,
+        description: "valuation.fields.counterAccountId.description" as const,
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/chart-of-accounts/account/list/definition")).default
+            .GET,
+        labelField: "name",
+      }),
+
       result: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         usage: { response: true },
@@ -118,6 +134,28 @@ const { POST } = createEndpoint({
             type: WidgetType.TEXT,
             label: "stockAdjust.post.response.quantityAvailable" as const,
             schema: z.number(),
+          }),
+          valuation: objectField(scopedTranslation, {
+            type: WidgetType.CONTAINER,
+            usage: { response: true },
+            children: {
+              posted: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "valuation.fields.posted" as const,
+                schema: z.boolean(),
+              }),
+              journalEntryId: responseField(scopedTranslation, {
+                type: WidgetType.TEXT,
+                label: "valuation.fields.journalEntryId" as const,
+                schema: z.uuid().nullable(),
+              }),
+              reason: responseField(scopedTranslation, {
+                type: WidgetType.BADGE,
+                label: "valuation.fields.reason" as const,
+                enumOptions: ValuationSkipReasonOptions,
+                schema: z.enum(ValuationSkipReasonDB).nullable(),
+              }),
+            },
           }),
         },
       }),
@@ -186,6 +224,11 @@ const { POST } = createEndpoint({
           productId: "11223344-e89b-12d3-a456-426614174001",
           quantityOnHand: 95,
           quantityAvailable: 85,
+          valuation: {
+            posted: true,
+            journalEntryId: "ddeeff22-e89b-12d3-a456-426614174001",
+            reason: null,
+          },
         },
       },
     },

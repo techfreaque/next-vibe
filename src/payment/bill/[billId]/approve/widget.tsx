@@ -162,6 +162,10 @@ export function BillApproveWidget({
                     field={field.children.confirmSeparateBankBill}
                   />
                 )}
+                <BooleanFieldWidget
+                  fieldName="acceptPriceDifference"
+                  field={field.children.acceptPriceDifference}
+                />
               </Div>
             )}
 

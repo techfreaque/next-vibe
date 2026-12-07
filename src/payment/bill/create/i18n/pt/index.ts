@@ -15,6 +15,10 @@ export const translations: typeof enTranslations = {
       description: "Preencha os dados da fatura que você recebeu",
     },
     errors: {
+      purchaseOrder:
+        "O pedido pertence a outra empresa, fornecedor ou moeda, ou ainda não foi confirmado.",
+      purchaseOrderLine:
+        "Uma linha da fatura aponta para uma linha de outro pedido.",
       vendor: "Escolha um fornecedor ativo desta empresa.",
       supplier: "Digite o nome de um fornecedor ou escolha um da lista.",
       dates: "Informe datas válidas para a emissão e o vencimento.",
@@ -128,6 +132,11 @@ export const translations: typeof enTranslations = {
     label: "Empresa",
     description: "Empresa que recebeu a fatura",
     placeholder: "UUID da empresa",
+  },
+  purchaseOrderId: {
+    label: "Pedido de compra",
+    description:
+      "Vincule a fatura a um pedido para conferi-la com as mercadorias recebidas.",
   },
   vendorId: {
     label: "Escolher fornecedor",

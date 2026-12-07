@@ -15,6 +15,20 @@ export const translations: typeof enTranslations = {
     possibleDuplicate:
       "Una bozza bancaria o un documento del fornitore ha dati simili. Collega il documento o conferma che si tratta di una spesa distinta.",
   },
+  threeWayMatch: {
+    accept: "Accetta la differenza di prezzo rispetto all'ordine",
+    acceptHelp:
+      "Il prezzo in fattura si discosta di oltre il 2% dal prezzo dell'ordine. Verificalo prima con il fornitore.",
+    foreignLine:
+      "La riga \"{{line}}\" rimanda a una riga d'ordine di un'altra azienda o valuta.",
+    quantity:
+      'La riga "{{line}}" fattura più di quanto ricevuto e non ancora fatturato. Registra prima il ricevimento merce o riduci la quantità.',
+    price:
+      'La riga "{{line}}" si discosta di oltre il 2% dal prezzo dell\'ordine. Conferma la differenza di prezzo per approvare.',
+    missingRate:
+      "Manca il tasso di cambio della valuta della fattura alla sua data. Inserisci il tasso e approva di nuovo.",
+    priceDifferenceLine: "Differenza di prezzo: {{line}}",
+  },
   reverseCharge: {
     automatic:
       "Per questo fornitore si applica il reverse charge tedesco al 19%. Verifica la data e, se necessario, l’imponibile in EUR.",

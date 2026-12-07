@@ -69,6 +69,13 @@ export const translations: typeof enTranslations = {
     consumeAnother: "Nouvelle sortie FIFO",
   },
   fields: {
+    counterAccountId: "Compte de contrepartie",
+    counterAccountIdHint:
+      "Compte mouvementé en face du stock. Laissez vide pour utiliser le compte de coût des marchandises vendues.",
+    valuation: "Écriture comptable",
+    valuationPosted: "Comptabilisé",
+    valuationJournalEntryId: "Écriture",
+    valuationReason: "Non comptabilisé car",
     id: "ID lot",
     companyId: "Entreprise",
     warehouseId: "Entrepôt",
@@ -121,6 +128,8 @@ export const translations: typeof enTranslations = {
     notes: "Note d'entrepôt optionnelle",
   },
   errors: {
+    missingRate:
+      "Aucun taux de change pour la devise du lot à cette date. Ajoutez un taux puis réessayez.",
     unauthorized: {
       title: "Connexion requise",
       description: "Connectez-vous pour accéder aux lots d'inventaire.",

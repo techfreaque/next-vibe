@@ -16,6 +16,10 @@ export const translations: typeof enTranslations = {
       description: "Saisissez les informations de la facture reçue",
     },
     errors: {
+      purchaseOrder:
+        "Le bon de commande appartient à une autre société, un autre fournisseur ou une autre devise, ou n'est pas encore confirmé.",
+      purchaseOrderLine:
+        "Une ligne de facture renvoie à une ligne d'un autre bon de commande.",
       vendor: "Sélectionnez un fournisseur actif de cette entreprise.",
       supplier: "Saisissez un nom ou choisissez un fournisseur.",
       dates: "Saisissez une date de facture et une échéance valides.",
@@ -124,6 +128,11 @@ export const translations: typeof enTranslations = {
     label: "Entreprise",
     description: "L'entreprise destinataire de cette facture",
     placeholder: "UUID de l'entreprise",
+  },
+  purchaseOrderId: {
+    label: "Bon de commande",
+    description:
+      "Liez la facture à une commande pour la contrôler par rapport aux réceptions.",
   },
   vendorId: {
     label: "Choisir un fournisseur",

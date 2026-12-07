@@ -14,6 +14,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { stockValuationSchema } from "../../stock/valuation-enum";
 import { LOT_STATUSES } from "../enum";
 import { scopedTranslation } from "../i18n";
 
@@ -143,6 +144,17 @@ const { POST } = createEndpoint({
         placeholder: "placeholders.notes" as const,
         schema: z.string().trim().max(500).optional(),
       }),
+      counterAccountId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "fields.counterAccountId" as const,
+        description: "fields.counterAccountIdHint" as const,
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/chart-of-accounts/account/list/definition")).default
+            .GET,
+        labelField: "name",
+      }),
       companyId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.companyId" as const,
@@ -199,6 +211,12 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "fields.slices" as const,
         schema: z.array(fifoSliceSchema),
+      }),
+      valuation: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.valuation" as const,
+        hidden: true,
+        schema: stockValuationSchema.nullable(),
       }),
     },
   }),
@@ -267,6 +285,11 @@ const { POST } = createEndpoint({
         weightedUnitCostCents: 1143,
         currency: "EUR",
         movementId: EXAMPLE_MOVEMENT_ID,
+        valuation: {
+          posted: true,
+          journalEntryId: "ddeeff22-e89b-12d3-a456-426614174001",
+          reason: null,
+        },
         slices: [
           {
             allocationId: EXAMPLE_ALLOC_1,

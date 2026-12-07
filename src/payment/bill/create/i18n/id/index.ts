@@ -15,6 +15,9 @@ export const translations: typeof enTranslations = {
       description: "Masukkan rincian tagihan yang diterima",
     },
     errors: {
+      purchaseOrder:
+        "Pesanan milik perusahaan, pemasok, atau mata uang lain, atau belum dikonfirmasi.",
+      purchaseOrderLine: "Satu baris tagihan merujuk ke baris pesanan lain.",
       vendor: "Pilih pemasok aktif dari perusahaan ini.",
       supplier: "Masukkan nama pemasok atau pilih pemasok.",
       dates: "Masukkan tanggal tagihan dan jatuh tempo yang valid.",
@@ -127,6 +130,11 @@ export const translations: typeof enTranslations = {
     label: "Perusahaan",
     description: "Perusahaan yang menerima tagihan ini",
     placeholder: "UUID perusahaan",
+  },
+  purchaseOrderId: {
+    label: "Pesanan pembelian",
+    description:
+      "Hubungkan tagihan ke pesanan agar dicocokkan dengan barang yang diterima.",
   },
   vendorId: {
     label: "Pilih pemasok",
