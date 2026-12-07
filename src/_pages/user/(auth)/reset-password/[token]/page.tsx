@@ -9,6 +9,7 @@ import {
 } from "next-vibe/core/i18n/core/metadata";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { describeDocumentRequest } from "next-vibe/logger/document-request-evidence";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -105,9 +106,10 @@ export async function tanstackLoader({
       ? { requestId: requestEvidence.requestId }
       : undefined,
   );
-  // Check if user is already logged in using repository-first pattern
+  // PUBLIC must be allowed: logged-out visitors and verified crawlers land here,
+  // and a CUSTOMER-only lookup refuses them with "Public user is not allowed".
   const verifiedUserResponse = await UserRepository.getUserByAuth(
-    {},
+    { roles: [UserRole.PUBLIC, UserRole.CUSTOMER] },
     locale,
     logger,
   );

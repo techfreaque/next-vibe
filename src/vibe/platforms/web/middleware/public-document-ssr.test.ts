@@ -292,3 +292,57 @@ it("marks verified crawler HTML before starting browser telemetry", async () => 
     VERIFIED_CRAWLER_META_NAME,
   );
 });
+
+it("loads reset-password pages for verified crawlers as public users without auth errors", async () => {
+  const { UserRepository } = await import("next-vibe/identity/user/repository");
+  const { PasswordRepository } =
+    await import("@/user/public/reset-password/repository");
+  const { tanstackLoader: loadResetPassword } =
+    await import("@/_pages/user/(auth)/reset-password/page");
+  const { tanstackLoader: loadResetPasswordConfirm } =
+    await import("@/_pages/user/(auth)/reset-password/[token]/page");
+
+  const getUserByAuthSpy = spyOn(UserRepository, "getUserByAuth");
+  const verifyTokenSpy = spyOn(
+    PasswordRepository,
+    "verifyResetToken",
+  ).mockResolvedValue({
+    success: true,
+    data: {
+      response: {
+        valid: false,
+        message: "invalid",
+        nextSteps: [],
+      },
+    },
+  });
+
+  requestHeaders.set(VERIFIED_CRAWLER_HEADER, "1");
+  requestPath = `/${defaultLocale}/user/reset-password`;
+  try {
+    const resetPage = await loadResetPassword({
+      params: Promise.resolve({ locale: defaultLocale }),
+    });
+    expect(resetPage.errorMessage).toBeNull();
+    expect(resetPage.user?.isPublic).toBe(true);
+
+    requestPath = `/${defaultLocale}/user/reset-password/sample-token`;
+    const confirmPage = await loadResetPasswordConfirm({
+      params: Promise.resolve({
+        locale: defaultLocale,
+        token: "sample-token",
+      }),
+    });
+    expect(confirmPage.user?.isPublic).toBe(true);
+
+    expect(getUserByAuthSpy).toHaveBeenCalledTimes(2);
+    for (const [options] of getUserByAuthSpy.mock.calls) {
+      expect(options.roles).toContain(UserRole.PUBLIC);
+      expect(options.roles).toContain(UserRole.CUSTOMER);
+    }
+  } finally {
+    requestHeaders.delete(VERIFIED_CRAWLER_HEADER);
+    getUserByAuthSpy.mockRestore();
+    verifyTokenSpy.mockRestore();
+  }
+});
