@@ -133,6 +133,23 @@ describe("generateToolSystemPrompt", () => {
       '"toolName":"generate_image"',
     );
   });
+
+  it("shows one reference in the right place for each image tool form", () => {
+    const native = promptFor("generate_image");
+    const wrapped = promptFor("execute-tool");
+    const unrelated = promptFor("cortex-write");
+
+    const guidance = "send at most one reference URL per call in inputMediaUrl";
+    expect(native).toContain(guidance);
+    expect(wrapped).toContain(guidance);
+    expect(unrelated).not.toContain(guidance);
+    expect(native).toContain(
+      '{"name":"generate_image","arguments":{"prompt":"Restore the faded colors in the photograph.","inputMediaUrl":"https://example.com/photo.jpg"}}',
+    );
+    expect(wrapped).toContain(
+      '{"name":"execute-tool","arguments":{"toolName":"generate_image","input":{"prompt":"Restore the faded colors in the photograph.","inputMediaUrl":"https://example.com/photo.jpg"}}}',
+    );
+  });
 });
 
 /**
