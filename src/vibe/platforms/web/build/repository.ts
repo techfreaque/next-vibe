@@ -316,13 +316,15 @@ export class BuildRepository {
               await import("../../../database/utils/docker-operations/repository");
             const { t: dockerOpsT } =
               dockerOperationsScopedTranslation.scopedT(locale);
+            const { basename } = await import("node:path");
+            const projectSlug = basename(coreEnv.PROJECT_ROOT ?? process.cwd());
             const dbStartResult =
               await DockerOperationsRepository.dockerComposeUp(
                 logger,
                 dockerOpsT,
                 "docker-compose.preview.yml",
                 60000,
-                "vibe-preview",
+                `${projectSlug}-hermes`,
               );
 
             if (dbStartResult.success) {

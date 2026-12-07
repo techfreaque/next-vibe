@@ -49,11 +49,12 @@ export function EmailFieldWidget<
 >({
   field,
   fieldName,
+  autoComplete = "email",
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
   EmailFieldWidgetConfig<TKey, TSchema, TUsage>
->): JSX.Element {
+> & { autoComplete?: "email" | "username" }): JSX.Element {
   const { t: tField } = useWidgetContext();
   const locale = useWidgetLocale();
   const form = useWidgetForm();
@@ -136,6 +137,7 @@ export function EmailFieldWidget<
                 <Input
                   ref={formField.ref}
                   type="email"
+                  autoComplete={autoComplete}
                   value={String(formField.value ?? "")}
                   onChange={(e) => formField.onChange(e.target.value)}
                   onBlur={formField.onBlur}

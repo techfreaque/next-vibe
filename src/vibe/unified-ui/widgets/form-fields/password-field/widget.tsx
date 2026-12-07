@@ -48,11 +48,12 @@ export function PasswordFieldWidget<
 >({
   field,
   fieldName,
+  autoComplete,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
   PasswordFieldWidgetConfig<TKey, TSchema, TUsage>
->): JSX.Element {
+> & { autoComplete?: "current-password" | "new-password" }): JSX.Element {
   const { t: tField } = useWidgetContext();
   const locale = useWidgetLocale();
   const form = useWidgetForm();
@@ -136,6 +137,7 @@ export function PasswordFieldWidget<
                   onChange={(e) => formField.onChange(e.target.value)}
                   onBlur={formField.onBlur}
                   type="password"
+                  autoComplete={autoComplete}
                   placeholder={
                     field.placeholder ? tField(field.placeholder) : undefined
                   }

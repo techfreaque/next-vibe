@@ -204,6 +204,7 @@ export function StudioImage({
         {sizes.length > 0 && (
           <StudioSelect
             label={t("size")}
+            name="size"
             value={size}
             options={sizes.map((v) => ({ value: v, label: imageT(v) }))}
             onChange={(v) => {
@@ -214,6 +215,7 @@ export function StudioImage({
         )}
         <StudioSelect
           label={t("ratio")}
+          name="aspectRatio"
           value={
             aspect ??
             (size === ImageSize.PORTRAIT_1792
@@ -234,6 +236,7 @@ export function StudioImage({
         />
         <StudioSelect
           label={t("quality")}
+          name="quality"
           value={quality}
           options={qualities.map((v) => ({ value: v, label: imageT(v) }))}
           onChange={(v) => form?.setValue("quality", v, dirty)}
@@ -341,6 +344,7 @@ export function StudioVideo({
       <Div className="grid grid-cols-3 gap-2 sm:gap-4">
         <StudioSelect
           label={t("duration")}
+          name="duration"
           value={String(seconds)}
           options={durationOptions.map((s) => ({
             value: String(s),
@@ -350,12 +354,14 @@ export function StudioVideo({
         />
         <StudioSelect
           label={t("ratio")}
+          name="aspectRatio"
           value={ratio}
           options={ratios.map(asOption)}
           onChange={(v) => form?.setValue("aspectRatio", v, dirty)}
         />
         <StudioSelect
           label={videoTranslation.scopedT(locale).t("post.resolution.label")}
+          name="resolution"
           value={resolution}
           options={(route?.supportedResolutions ?? []).map(asOption)}
           onChange={(v) => form?.setValue("resolution", v, dirty)}

@@ -124,6 +124,7 @@ export function StudioMusic({
       {route?.apiProvider !== ApiProvider.OPENROUTER && (
         <StudioSelect
           label={t("duration")}
+          name="duration"
           value={durations.includes(duration) ? duration : durations[0]}
           options={durations.map((v) => ({
             value: v,

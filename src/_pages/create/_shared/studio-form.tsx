@@ -61,11 +61,13 @@ import type { StudioModel } from "./studio-types";
 
 export function StudioSelect<T extends string>({
   label,
+  name,
   value,
   options,
   onChange,
 }: {
   label: string;
+  name: string;
   value: T | undefined;
   options: { value: T; label: string; price?: string; note?: string }[];
   onChange: (value: T) => void;
@@ -80,7 +82,12 @@ export function StudioSelect<T extends string>({
   return (
     <Div className="flex min-w-0 flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
-      <Select value={value} onValueChange={onChange} disabled={submitting}>
+      <Select
+        name={name}
+        value={value}
+        onValueChange={onChange}
+        disabled={submitting}
+      >
         <SelectTrigger
           id={id}
           className="h-auto min-h-11 w-full gap-2 rounded-lg text-left"

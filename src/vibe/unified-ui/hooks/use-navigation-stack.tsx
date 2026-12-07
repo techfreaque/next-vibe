@@ -17,24 +17,9 @@ import {
   NavigationUrlSync,
   type NavigationUrlSyncOptions,
 } from "./navigation-url-sync";
+import { preloadEndpointWidget } from "./preload-endpoint-widget";
 
-/** Preload the lazyWidget for an endpoint before pushing it onto the stack. */
-export async function preloadEndpointWidget(
-  endpoint: CreateApiEndpointAny,
-): Promise<void> {
-  const render =
-    "render" in endpoint.fields ? endpoint.fields.render : undefined;
-  if (
-    typeof render === "function" &&
-    "cliWidget" in render &&
-    "preload" in render &&
-    typeof render.preload === "function" &&
-    "resolved" in render &&
-    render.resolved === null
-  ) {
-    await render.preload();
-  }
-}
+export { preloadEndpointWidget } from "./preload-endpoint-widget";
 
 /**
  * Navigation options

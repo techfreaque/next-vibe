@@ -279,7 +279,11 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         )}
 
         {/* Password Fields */}
-        <PasswordFieldWidget fieldName="password" field={children.password} />
+        <PasswordFieldWidget
+          fieldName="password"
+          field={children.password}
+          autoComplete="new-password"
+        />
 
         {/* Password Strength Indicator - Inline after password field */}
         <PasswordStrengthIndicator />
@@ -287,6 +291,7 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         <PasswordFieldWidget
           fieldName="confirmPassword"
           field={children.confirmPassword}
+          autoComplete="new-password"
         />
         <PasswordMatchIndicator />
 

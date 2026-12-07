@@ -327,7 +327,11 @@ export function LoginFormContainer({
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5 p-6 pt-4 sm:p-8 sm:pt-4">
-        <EmailFieldWidget fieldName="email" field={children.email} />
+        <EmailFieldWidget
+          fieldName="email"
+          field={children.email}
+          autoComplete="username"
+        />
         {suggestedEmail && (
           <Button
             type="button"
@@ -345,7 +349,11 @@ export function LoginFormContainer({
               .t("confirmation.suggestion", { email: suggestedEmail })}
           </Button>
         )}
-        <PasswordFieldWidget fieldName="password" field={children.password} />
+        <PasswordFieldWidget
+          fieldName="password"
+          field={children.password}
+          autoComplete="current-password"
+        />
         <BooleanFieldWidget
           fieldName="rememberMe"
           field={children.rememberMe}

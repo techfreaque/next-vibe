@@ -45,12 +45,12 @@ import {
   isUrlNavigable,
   NAV_VIEW_PARAM,
 } from "./navigation-url-state";
+import { preloadEndpointWidget } from "./preload-endpoint-widget";
 import { resolveEndpoint } from "./resolve-endpoint";
 import type {
   NavigationHistorySyncRef,
   NavigationStackStore,
 } from "./use-navigation-stack";
-import { preloadEndpointWidget } from "./use-navigation-stack";
 
 export interface NavigationUrlSyncOptions {
   /** Stable id of the page's root stack (usually the base endpoint alias). */

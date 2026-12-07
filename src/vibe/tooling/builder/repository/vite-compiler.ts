@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import type { Server as NodeHttpServer } from "node:http";
 import { networkInterfaces } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 
 import type { tanstackStart as tanstackStartFactory } from "@tanstack/react-start/plugin/vite";
 import type { Subprocess, SyncSubprocess } from "bun";
@@ -1243,6 +1243,12 @@ class ViteCompiler {
         splitTanstackEndpointMeta(srcDir),
         tanstackStart({
           srcDirectory: fileConfig.input,
+          server: {
+            entry: relative(
+              resolve(ROOT_DIR, fileConfig.input),
+              `${srcDir}/vibe/platforms/web/frameworks/tanstack-start/production-server.ts`,
+            ),
+          },
           router: { enableRouteTreeFormatting: false },
           // server-only is handled by our server-only-trace plugin (not TanStack's importProtection)
           // so we get importer info in the error message instead of a generic proxy mock.
