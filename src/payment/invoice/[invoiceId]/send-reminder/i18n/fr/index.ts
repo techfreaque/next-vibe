@@ -87,5 +87,12 @@ export const translations: typeof enTranslations = {
     reminderSent:
       "La relance est enregistrée dans l’historique de la facture. Vous pouvez la transmettre au client.",
     viewInvoice: "Voir la facture",
+    automationTitle: "Statut des relances automatiques",
+    policyEnabled: "Relances automatiques activées",
+    policyDisabled: "Relances automatiques désactivées",
+    customerExcluded: "Client exclu des relances automatiques",
+    holdActive: "Suspension active : {{reason}}",
+    lastDelivery: "Dernier envoi automatique : {{stage}} ({{status}})",
+    openPolicy: "Politique de relance",
   },
 };

@@ -8,7 +8,13 @@ export const bankStatementFormats = [
   "mapped",
   "camt053",
   "mt940",
+  "pdf",
 ] as const;
+
+export const BANK_STATEMENT_PDF_LIMIT = 4 * 1024 * 1024;
+export const BANK_STATEMENT_PDF_BASE64_LIMIT =
+  Math.ceil((BANK_STATEMENT_PDF_LIMIT * 4) / 3) + 64;
+export const BANK_STATEMENT_PDF_MAX_PAGES = 100;
 
 export const bankStatementFormatSchema = z.enum(bankStatementFormats);
 
@@ -35,12 +41,29 @@ export interface StatementBalances {
   currency: string;
 }
 
+export const pdfStatementMetadataSchema = z.object({
+  pageCount: z.number().int().min(1),
+  declaredPageCount: z.number().int().min(1).optional(),
+  accountIban: z.string().max(64).optional(),
+  accountNumber: z.string().max(64).optional(),
+  currency: z.string().regex(/^[A-Z]{3}$/u),
+  periodStart: z.iso.date(),
+  periodEnd: z.iso.date(),
+  openingBalance: z.string(),
+  closingBalance: z.string(),
+  rowCount: z.number().int().min(0),
+  layout: z.literal("iso-table"),
+});
+
+export type PdfStatementMetadata = z.infer<typeof pdfStatementMetadataSchema>;
+
 export type StatementRows =
   | {
       success: true;
       rows: StatementSourceRow[];
       skippedDuplicateRows?: number;
       statements?: StatementBalances[];
+      pdfMetadata?: PdfStatementMetadata;
     }
   | {
       success: false;
@@ -50,7 +73,12 @@ export type StatementRows =
         | "empty"
         | "row"
         | "balanceDetails"
-        | "balanceMismatch";
+        | "balanceMismatch"
+        | "pdfFormat"
+        | "pdfSize"
+        | "pdfScanned"
+        | "pdfIncompletePages"
+        | "pdfUnsupportedLayout";
       row?: number;
     };
 
@@ -170,6 +198,7 @@ export interface PreparedBankImport {
   feedIdentifier: string | null;
   rows: readonly StatementSourceRow[];
   statements?: StatementBalances[];
+  pdfMetadata?: PdfStatementMetadata;
   skipped: number;
   screenedOut?: number;
   dryRun: boolean;

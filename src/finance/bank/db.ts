@@ -43,7 +43,7 @@ export const bankStatements = pgTable(
       scale: 4,
     }).notNull(),
     sourceFormat: text("source_format", {
-      enum: ["camt053", "mt940"],
+      enum: ["camt053", "mt940", "pdf"],
     }).notNull(),
   },
   (table) => [

@@ -88,7 +88,15 @@ export const translations: typeof enTranslations = {
       mapped: "CSV personalizzato",
       camt053: "CAMT.053",
       mt940: "MT940",
+      pdf: "Estratto conto PDF",
     },
+    pdfFile: "Estratto conto bancario PDF",
+    pdfSummary: "Estratto conto PDF estratto",
+    pdfPages: "Pagine",
+    pdfAccount: "Conto dell’estratto",
+    pdfRows: "Movimenti estratti",
+    pdfReadyHint:
+      "PDF caricato. Controlla nell’anteprima pagine, saldi e movimenti estratti prima di importare.",
   },
   tags: {
     bank: "banca",
@@ -138,8 +146,10 @@ export const translations: typeof enTranslations = {
     selectAccount: "Apri conto",
     csvHelp:
       "Scegli un’esportazione bancaria o associa le colonne CSV. Sono obbligatori data e importo con segno.",
+    pdfHelp:
+      "L’importazione PDF supporta estratti conto multipagina con livello di testo contenenti saldo iniziale e finale, periodo, valuta e righe datate.",
     unsupported:
-      "Usa CSV, CAMT.053 XML o testo MT940. Converti prima PDF, fogli di calcolo e altri formati.",
+      "Usa CSV, CAMT.053 XML, testo MT940 o estratti conto PDF con livello di testo. PDF scansionati come immagini e fogli di calcolo non sono supportati.",
     chooseScope: "Scegli un’azienda e un conto bancario attivo.",
     chooseScopeHint:
       "Seleziona azienda e conto bancario qui sopra, oppure collega una banca per importare gli estratti conto.",
@@ -209,6 +219,7 @@ export const translations: typeof enTranslations = {
   },
   balances: {
     title: "Saldi dell’estratto conto",
+    ledgerComparison: "Confronto con la contabilità",
     period: "Periodo dell’estratto conto",
     allImports: "Tutti i movimenti importati",
     verified: "Saldi dell’estratto verificati",
@@ -238,6 +249,14 @@ export const translations: typeof enTranslations = {
       "Il saldo finale non coincide con quello iniziale dell’estratto successivo. Controlla entrambi gli estratti.",
     duplicateStatementLines:
       "Nell’estratto si ripete un identificativo di movimento. Controlla il file originale prima di importarlo.",
+    pdfFormat: "Carica un file PDF di estratto conto bancario valido.",
+    pdfSize: "Usa un estratto conto PDF fino a 4 MB e 100 pagine.",
+    pdfScanned:
+      "PDF illeggibile o scansionato — è necessario un livello di testo selezionabile.",
+    pdfIncompletePages:
+      "Mancano una o più pagine nell’estratto conto PDF. Carica l’estratto multipagina completo.",
+    pdfUnsupportedLayout:
+      "Impossibile estrarre saldi e movimenti da questo layout PDF. Verifica saldo iniziale, saldo finale, date e importi con segno.",
     encoding: "Salva il file come CSV in UTF-8.",
     mappingHeader:
       "Scegli il separatore e usa almeno quattro colonne con nome nell’intestazione.",

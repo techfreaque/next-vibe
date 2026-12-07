@@ -88,7 +88,15 @@ export const translations: typeof enTranslations = {
       mapped: "Eigene CSV",
       camt053: "CAMT.053",
       mt940: "MT940",
+      pdf: "PDF-Kontoauszug",
     },
+    pdfFile: "PDF-Kontoauszug",
+    pdfSummary: "Ausgelesener PDF-Kontoauszug",
+    pdfPages: "Seiten",
+    pdfAccount: "Konto laut Auszug",
+    pdfRows: "Ausgelesene Umsätze",
+    pdfReadyHint:
+      "PDF geladen. Prüfen Sie die ausgelesenen Seiten, Salden und Umsätze in der Vorschau vor dem Import.",
   },
   tags: {
     bank: "Bank",
@@ -138,8 +146,10 @@ export const translations: typeof enTranslations = {
     selectAccount: "Konto öffnen",
     csvHelp:
       "Wählen Sie einen Bankexport oder ordnen Sie die CSV-Spalten zu. Buchungsdatum und Betrag mit Vorzeichen sind Pflicht.",
+    pdfHelp:
+      "Der PDF-Import unterstützt mehrseitige Text-PDFs mit Anfangs- und Endsaldo, Auszugszeitraum, Währung und datierten Buchungszeilen.",
     unsupported:
-      "Verwenden Sie CSV, CAMT.053-XML oder MT940-Text. Wandeln Sie PDF, Tabellen und andere Formate vorher um.",
+      "Verwenden Sie CSV, CAMT.053-XML, MT940-Text oder Text-PDF-Kontoauszüge. Gescannte Bild-PDFs und Tabellen werden nicht unterstützt.",
     chooseScope: "Wählen Sie ein Unternehmen und ein aktives Bankkonto.",
     chooseScopeHint:
       "Wählen Sie oben ein Unternehmen und ein Bankkonto oder verbinden Sie eine Bank für Kontoauszüge.",
@@ -209,6 +219,7 @@ export const translations: typeof enTranslations = {
   },
   balances: {
     title: "Salden laut Kontoauszug",
+    ledgerComparison: "Abgleich mit dem Hauptbuch",
     period: "Auszugszeitraum",
     allImports: "Alle importierten Umsätze",
     verified: "Auszugssalden geprüft",
@@ -238,6 +249,15 @@ export const translations: typeof enTranslations = {
       "Endsaldo und folgender Anfangssaldo stimmen nicht überein. Prüfen Sie beide Auszüge am Übergang.",
     duplicateStatementLines:
       "Im Auszug kommt dieselbe Transaktions-ID mehrfach vor. Prüfen Sie die Quelldatei vor dem Import.",
+    pdfFormat: "Laden Sie eine gültige PDF-Kontoauszugsdatei hoch.",
+    pdfSize:
+      "Verwenden Sie einen PDF-Kontoauszug mit höchstens 4 MB und 100 Seiten.",
+    pdfScanned:
+      "Unlesbare oder gescannte PDF-Datei — eine durchsuchbare Textebene ist erforderlich.",
+    pdfIncompletePages:
+      "Im PDF-Kontoauszug fehlen eine oder mehrere Seiten. Laden Sie den vollständigen mehrseitigen Auszug hoch.",
+    pdfUnsupportedLayout:
+      "Salden und Umsätze konnten aus diesem PDF-Layout nicht eindeutig ausgelesen werden. Prüfen Sie Anfangssaldo, Endsaldo, Daten und vorzeichenbehaftete Beträge.",
     encoding: "Speichern Sie die Datei als UTF-8-CSV.",
     mappingHeader:
       "Wählen Sie das Trennzeichen. Die Kopfzeile braucht mindestens vier benannte Spalten.",

@@ -85,7 +85,15 @@ export const translations = {
       mapped: "Custom CSV",
       camt053: "CAMT.053",
       mt940: "MT940",
+      pdf: "PDF statement",
     },
+    pdfFile: "PDF bank statement",
+    pdfSummary: "Extracted PDF statement",
+    pdfPages: "Pages",
+    pdfAccount: "Statement account",
+    pdfRows: "Extracted transactions",
+    pdfReadyHint:
+      "PDF loaded. Preview the extracted pages, balances and transactions before importing.",
   },
   tags: {
     bank: "bank",
@@ -135,8 +143,10 @@ export const translations = {
     selectAccount: "Open account",
     csvHelp:
       "Choose a bank export or map the CSV columns. Booking date and signed amount are required.",
+    pdfHelp:
+      "PDF import supports multi-page text-layer statements with opening and closing balances, statement period, currency and dated transaction rows.",
     unsupported:
-      "Use CSV, CAMT.053 XML or MT940 text. Convert PDF, spreadsheets and other formats first.",
+      "Use CSV, CAMT.053 XML, MT940 text or text-layer PDF statements. Scanned image-only PDFs and spreadsheets are not supported.",
     chooseScope: "Choose a company and an active bank account.",
     chooseScopeHint:
       "Select a company and bank account above, or connect a bank to import statements.",
@@ -206,6 +216,7 @@ export const translations = {
   },
   balances: {
     title: "Statement balances",
+    ledgerComparison: "Ledger comparison",
     period: "Statement period",
     allImports: "All imported lines",
     verified: "Statement totals verified",
@@ -235,6 +246,14 @@ export const translations = {
       "The closing balance and the next opening balance differ. Check the statements on both sides of the boundary.",
     duplicateStatementLines:
       "The verified statement repeats a transaction ID. Check the source file before importing.",
+    pdfFormat: "Upload a valid PDF bank statement file.",
+    pdfSize: "Use a PDF statement of up to 4 MB and 100 pages.",
+    pdfScanned:
+      "Unreadable or scanned PDF — a searchable text layer is required.",
+    pdfIncompletePages:
+      "The PDF statement is missing one or more pages. Upload the complete multi-page statement.",
+    pdfUnsupportedLayout:
+      "Could not extract statement balances and transactions from this PDF layout. Verify opening balance, closing balance, dates and signed amounts.",
     encoding: "Save the file as UTF-8 CSV.",
     mappingHeader:
       "Choose the separator and use at least four named columns in the header.",

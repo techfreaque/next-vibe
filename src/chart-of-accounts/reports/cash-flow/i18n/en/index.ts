@@ -1,0 +1,153 @@
+export const translations = {
+  title: "Cash Flow Statement",
+  titleShort: "Cash Flow",
+  description:
+    "Indirect-method cash flow statement reconciling opening and closing cash from posted general ledger movements.",
+  companyId: {
+    label: "Company",
+    description: "Company whose cash flow statement to compute",
+    placeholder: "Select a company",
+  },
+  from: {
+    label: "From date",
+    description: "First day of the reporting period",
+    placeholder: "YYYY-MM-DD",
+  },
+  to: {
+    label: "To date",
+    description: "Last day of the reporting period",
+    placeholder: "YYYY-MM-DD",
+  },
+  currency: {
+    label: "Currency",
+    placeholder: "Automatic",
+  },
+  response: {
+    company: "Company",
+    currency: "Currency",
+    from: "From date",
+    to: "To date",
+    accountId: "Account ID",
+    code: "Code",
+    name: "Account",
+    subtype: "Subtype",
+    amount: "Cash effect",
+    openingBalance: "Opening balance",
+    closingBalance: "Closing balance",
+    openingCash: "Opening cash & equivalents",
+    closingCash: "Closing cash & equivalents",
+    netChangeInCash: "Net change in cash",
+    netIncome: "Net profit / (loss)",
+    totalRevenue: "Total revenue",
+    totalExpenses: "Total expenses",
+    operatingNonCash: "Non-cash adjustments",
+    totalNonCashAdjustments: "Total non-cash adjustments",
+    operatingWorkingCapital: "Working capital changes",
+    totalWorkingCapitalChanges: "Total working capital changes",
+    operatingCashFlow: "Net cash from operating activities",
+    investing: "Investing activities",
+    investingCashFlow: "Net cash from investing activities",
+    financing: "Financing activities",
+    financingCashFlow: "Net cash from financing activities",
+    unclassified: "Unclassified balance sheet movements",
+    unclassifiedCashFlow: "Total unclassified movements",
+    cashSummary: "Cash & cash equivalents breakdown",
+    computedClosingCash: "Computed closing cash",
+    difference: "Reconciliation difference",
+    reconciles: "Reconciled",
+  },
+  widget: {
+    selectCompany: "Select a company to view its cash flow statement.",
+    back: "Back",
+    switchReport: "Switch report",
+    navProfitLoss: "Profit & Loss",
+    navBalanceSheet: "Balance Sheet",
+    navTrialBalance: "Trial Balance",
+    navPostingReview: "Posting Review",
+    periodRange: "{{from}} to {{to}}",
+    reconciled: "Reconciled",
+    reconciledDetail:
+      "Opening cash plus operating, investing, and financing flows equals closing cash exactly.",
+    discrepancy: "Discrepancy: {{amount}}",
+    discrepancyDetail:
+      "Computed closing cash differs from ledger closing cash by {{amount}}. Inspect postings in Posting Review.",
+    operatingSection: "Operating activities (indirect method)",
+    nonCashSubheading: "Non-cash adjustments (depreciation & amortization)",
+    workingCapitalSubheading: "Changes in working capital",
+    investingSection: "Investing activities",
+    financingSection: "Financing activities",
+    unclassifiedSection: "Unclassified balance sheet movements",
+    unclassifiedHint:
+      "{{count}} balance sheet account(s) use a generic subtype and are shown here so nothing is omitted from cash reconciliation.",
+    cashSummarySection: "Cash & cash equivalents reconciliation",
+    noMovements: "No movements in this section during the selected period.",
+    noCashAccounts: "No cash or bank account balances in the selected period.",
+    colAccount: "Account",
+    colSubtype: "Subtype",
+    colOpening: "Opening",
+    colClosing: "Closing",
+    colCashEffect: "Cash effect",
+    colPeriodChange: "Period change",
+    drillHint:
+      "Click any account row to open its general ledger for this period.",
+    managementNoticeTitle: "Accounting management report",
+    managementNoticeBody:
+      "Indirect-method cash flow statement calculated from posted general ledger entries for management review. This report is not a certified statutory filing.",
+    downloadCsv: "Download CSV",
+    copyCsv: "Copy CSV",
+    copiedCsv: "CSV copied",
+    copyFailed: "Could not copy the CSV. Try again.",
+    sectionCol: "Section",
+    summarySection: "Cash reconciliation",
+  },
+  tags: {
+    ledger: "Ledger",
+    reports: "Reports",
+    cashFlow: "Cash Flow",
+  },
+  errors: {
+    unauthorized: {
+      title: "Unauthorized",
+      description: "Authentication required to view the cash flow statement.",
+    },
+    validation: {
+      title: "Invalid parameters",
+      description:
+        "Check the selected company, date range, and currency filter.",
+    },
+    forbidden: {
+      title: "Access denied",
+      description: "You do not have permission to view this company's reports.",
+    },
+    server: {
+      title: "Could not compute cash flow statement",
+      description:
+        "An unexpected error occurred while computing the cash flow statement.",
+    },
+    unknown: {
+      title: "Unknown error",
+      description: "An unknown error occurred.",
+    },
+    conflict: {
+      title: "Mixed currencies in ledger",
+      description:
+        "Entries span multiple currencies without complete functional currency translation. Select a specific currency filter.",
+    },
+    network: {
+      title: "Network error",
+      description: "Could not reach the server. Check your connection.",
+    },
+    notFound: {
+      title: "Company not found",
+      description: "The requested company could not be found.",
+    },
+    unsavedChanges: {
+      title: "Unsaved changes",
+      description: "There are unsaved changes.",
+    },
+  },
+  success: {
+    title: "Cash flow statement ready",
+    description: "Cash flow statement computed from posted ledger movements.",
+  },
+};

@@ -88,5 +88,12 @@ export const translations: typeof enTranslations = {
     reminderSent:
       "Il sollecito è salvato nella cronologia della fattura ed è pronto da condividere con il cliente.",
     viewInvoice: "Visualizza Fattura",
+    automationTitle: "Stato solleciti automatici",
+    policyEnabled: "Solleciti automatici abilitati",
+    policyDisabled: "Solleciti automatici disabilitati",
+    customerExcluded: "Cliente escluso dai solleciti automatici",
+    holdActive: "Blocco attivo: {{reason}}",
+    lastDelivery: "Ultimo invio automatico: {{stage}} ({{status}})",
+    openPolicy: "Politica solleciti",
   },
 };

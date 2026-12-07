@@ -88,7 +88,15 @@ export const translations: typeof enTranslations = {
       mapped: "CSV personnalisé",
       camt053: "CAMT.053",
       mt940: "MT940",
+      pdf: "Relevé PDF",
     },
+    pdfFile: "Relevé bancaire PDF",
+    pdfSummary: "Relevé PDF extrait",
+    pdfPages: "Pages",
+    pdfAccount: "Compte du relevé",
+    pdfRows: "Opérations extraites",
+    pdfReadyHint:
+      "PDF chargé. Prévisualisez les pages, soldes et opérations extraits avant d’importer.",
   },
   tags: {
     bank: "banque",
@@ -138,8 +146,10 @@ export const translations: typeof enTranslations = {
     selectAccount: "Ouvrir le compte",
     csvHelp:
       "Choisissez un export bancaire ou associez les colonnes CSV. La date comptable et le montant signé sont requis.",
+    pdfHelp:
+      "L’import PDF prend en charge les relevés multipages avec couche texte contenant soldes d’ouverture et de clôture, période, devise et lignes datées.",
     unsupported:
-      "Utilisez CSV, CAMT.053 XML ou le texte MT940. Convertissez les PDF, tableurs et autres formats au préalable.",
+      "Utilisez CSV, CAMT.053 XML, texte MT940 ou relevés PDF avec couche texte. Les PDF scannés en image et les tableurs ne sont pas pris en charge.",
     chooseScope: "Sélectionnez une entreprise et un compte bancaire actif.",
     chooseScopeHint:
       "Choisissez une entreprise et un compte bancaire ci-dessus, ou connectez une banque pour importer des relevés.",
@@ -208,6 +218,7 @@ export const translations: typeof enTranslations = {
   },
   balances: {
     title: "Soldes du relevé",
+    ledgerComparison: "Comparaison avec le grand livre",
     period: "Période du relevé",
     allImports: "Toutes les opérations importées",
     verified: "Soldes du relevé vérifiés",
@@ -237,6 +248,14 @@ export const translations: typeof enTranslations = {
       "Le solde de clôture diffère du solde d’ouverture du relevé suivant. Vérifiez les deux relevés.",
     duplicateStatementLines:
       "Un identifiant d’opération apparaît plusieurs fois. Vérifiez le fichier source avant de l’importer.",
+    pdfFormat: "Téléversez un fichier de relevé bancaire PDF valide.",
+    pdfSize: "Utilisez un relevé PDF de 4 Mo et 100 pages au maximum.",
+    pdfScanned:
+      "PDF illisible ou scanné — une couche texte exploitable est requise.",
+    pdfIncompletePages:
+      "Une ou plusieurs pages manquent dans ce relevé PDF. Téléversez le relevé multipage complet.",
+    pdfUnsupportedLayout:
+      "Impossible d’extraire les soldes et opérations de cette mise en page PDF. Vérifiez les soldes d’ouverture et de clôture, les dates et les montants signés.",
     encoding: "Enregistrez le fichier en CSV UTF-8.",
     mappingHeader:
       "Choisissez le séparateur et indiquez au moins quatre colonnes nommées dans l’en-tête.",

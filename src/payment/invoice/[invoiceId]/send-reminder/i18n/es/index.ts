@@ -88,5 +88,12 @@ export const translations: typeof enTranslations = {
     reminderSent:
       "Guardado en el historial de la factura. El recordatorio está listo para compartir con el cliente.",
     viewInvoice: "Ver factura",
+    automationTitle: "Estado de recordatorios automáticos",
+    policyEnabled: "Recordatorios automáticos activados",
+    policyDisabled: "Recordatorios automáticos desactivados",
+    customerExcluded: "Cliente excluido de recordatorios automáticos",
+    holdActive: "Retención activa: {{reason}}",
+    lastDelivery: "Último envío automático: {{stage}} ({{status}})",
+    openPolicy: "Política de recordatorios",
   },
 };

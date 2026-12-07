@@ -4,6 +4,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -40,7 +41,9 @@ export function InvoiceSendReminderWidget({
   const form = useWidgetForm<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
-  const draft = useWidgetValue<typeof definition.POST>()?.draft;
+  const value = useWidgetValue<typeof definition.POST>();
+  const draft = value?.draft;
+  const automationState = value?.automationState;
   const invoiceId = form.watch("invoiceId");
   const { invoice } = useInvoiceActionContext(invoiceId, interactive && !draft);
   const draftText = draft
@@ -77,38 +80,107 @@ export function InvoiceSendReminderWidget({
       />
       <FormAlertWidget field={{}} />
       {draft ? (
-        <SectionGroup title={draft.invoiceNumber}>
-          <P className="whitespace-pre-wrap text-sm">{draftText}</P>
-          {interactive && (
-            <Div className="mt-3 flex flex-wrap gap-2">
-              <DocumentTextExportButton
-                filename={`reminder-${draft.invoiceNumber.replace(/[^a-zA-Z0-9._-]/gu, "_").slice(0, 100)}.txt`}
-                content={draftText}
-                mimeType="text/plain;charset=utf-8"
-                downloadLabel={t("widget.download")}
-                copyLabel={t("widget.copy")}
-                copiedLabel={t("widget.copied")}
-                copyErrorLabel={t("widget.copyFailed")}
-              />
-              {invoiceId && (
-                <Button
-                  size="sm"
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    void import("../get/definition").then((m) =>
-                      navigation.push(m.default.GET, {
-                        urlPathParams: { invoiceId },
-                      }),
-                    )
+        <>
+          <SectionGroup title={draft.invoiceNumber}>
+            <P className="whitespace-pre-wrap text-sm">{draftText}</P>
+            {interactive && (
+              <Div className="mt-3 flex flex-wrap gap-2">
+                <DocumentTextExportButton
+                  filename={`reminder-${draft.invoiceNumber.replace(/[^a-zA-Z0-9._-]/gu, "_").slice(0, 100)}.txt`}
+                  content={draftText}
+                  mimeType="text/plain;charset=utf-8"
+                  downloadLabel={t("widget.download")}
+                  copyLabel={t("widget.copy")}
+                  copiedLabel={t("widget.copied")}
+                  copyErrorLabel={t("widget.copyFailed")}
+                />
+                {invoiceId && (
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      void import("../get/definition").then((m) =>
+                        navigation.push(m.default.GET, {
+                          urlPathParams: { invoiceId },
+                        }),
+                      )
+                    }
+                  >
+                    {t("widget.viewInvoice")}
+                  </Button>
+                )}
+                {invoice?.companyId && (
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      void import("../../reminders/policy/definition").then(
+                        (m) =>
+                          navigation.push(m.default.GET, {
+                            data: { companyId: invoice.companyId ?? "" },
+                          }),
+                      )
+                    }
+                  >
+                    {t("widget.openPolicy")}
+                  </Button>
+                )}
+              </Div>
+            )}
+          </SectionGroup>
+          {automationState && (
+            <SectionGroup title={t("widget.automationTitle")}>
+              <Div className="flex flex-wrap gap-2">
+                <StatusPill
+                  status={
+                    automationState.policyEnabled ? "enabled" : "disabled"
                   }
-                >
-                  {t("widget.viewInvoice")}
-                </Button>
-              )}
-            </Div>
+                  variant={automationState.policyEnabled ? "success" : "muted"}
+                  label={t(
+                    automationState.policyEnabled
+                      ? "widget.policyEnabled"
+                      : "widget.policyDisabled",
+                  )}
+                />
+                {automationState.holdReason && (
+                  <StatusPill
+                    status={automationState.holdReason}
+                    variant="warning"
+                    label={t("widget.holdActive", {
+                      reason: automationState.holdReason,
+                    })}
+                  />
+                )}
+                {automationState.customerExcluded && (
+                  <StatusPill
+                    status="excluded"
+                    variant="warning"
+                    label={t("widget.customerExcluded")}
+                  />
+                )}
+                {automationState.lastDeliveryStage &&
+                  automationState.lastDeliveryStatus && (
+                    <StatusPill
+                      status={automationState.lastDeliveryStatus}
+                      variant={
+                        automationState.lastDeliveryStatus === "sent"
+                          ? "success"
+                          : automationState.lastDeliveryStatus === "failed"
+                            ? "danger"
+                            : "info"
+                      }
+                      label={t("widget.lastDelivery", {
+                        stage: automationState.lastDeliveryStage,
+                        status: automationState.lastDeliveryStatus,
+                      })}
+                    />
+                  )}
+              </Div>
+            </SectionGroup>
           )}
-        </SectionGroup>
+        </>
       ) : (
         <>
           {invoice ? (

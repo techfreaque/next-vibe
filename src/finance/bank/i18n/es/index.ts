@@ -88,7 +88,15 @@ export const translations: typeof enTranslations = {
       mapped: "CSV personalizado",
       camt053: "CAMT.053",
       mt940: "MT940",
+      pdf: "Extracto PDF",
     },
+    pdfFile: "Extracto bancario en PDF",
+    pdfSummary: "Extracto PDF analizado",
+    pdfPages: "Páginas",
+    pdfAccount: "Cuenta del extracto",
+    pdfRows: "Movimientos extraídos",
+    pdfReadyHint:
+      "PDF cargado. Revisa en la vista previa las páginas, saldos y movimientos extraídos antes de importar.",
   },
   tags: {
     bank: "banca",
@@ -138,8 +146,10 @@ export const translations: typeof enTranslations = {
     selectAccount: "Abrir cuenta",
     csvHelp:
       "Elige un extracto bancario o asigna las columnas CSV. La fecha contable y el importe con signo son obligatorios.",
+    pdfHelp:
+      "La importación PDF admite extractos multipágina con capa de texto que incluyan saldo inicial y final, periodo, moneda y filas con fecha e importe.",
     unsupported:
-      "Usa CSV, CAMT.053 XML o texto MT940. Convierte primero los PDF, hojas de cálculo y otros formatos.",
+      "Usa CSV, CAMT.053 XML, texto MT940 o extractos PDF con capa de texto. No se admiten PDF escaneados solo como imagen ni hojas de cálculo.",
     chooseScope: "Selecciona una empresa y una cuenta bancaria activa.",
     chooseScopeHint:
       "Elige una empresa y una cuenta bancaria arriba, o conecta un banco para importar extractos.",
@@ -209,6 +219,7 @@ export const translations: typeof enTranslations = {
   },
   balances: {
     title: "Saldos del extracto",
+    ledgerComparison: "Comparación contable",
     period: "Periodo del extracto",
     allImports: "Todos los movimientos importados",
     verified: "Saldos del extracto verificados",
@@ -238,6 +249,14 @@ export const translations: typeof enTranslations = {
       "El saldo de cierre difiere del saldo de apertura del siguiente extracto. Revisa ambos extractos.",
     duplicateStatementLines:
       "Hay un identificador de movimiento repetido. Revisa el archivo original antes de importarlo.",
+    pdfFormat: "Sube un archivo PDF de extracto bancario válido.",
+    pdfSize: "Usa un extracto PDF de hasta 4 MB y 100 páginas.",
+    pdfScanned:
+      "PDF ilegible o escaneado: se requiere una capa de texto seleccionable.",
+    pdfIncompletePages:
+      "Faltan una o más páginas en el extracto PDF. Sube el extracto completo con todas sus páginas.",
+    pdfUnsupportedLayout:
+      "No se pudieron extraer los saldos y movimientos de este diseño PDF. Revisa el saldo inicial, el saldo final, las fechas y los importes con signo.",
     encoding: "Guarda el archivo como CSV en UTF-8.",
     mappingHeader:
       "Elige el separador y usa una cabecera con al menos cuatro columnas con nombre.",

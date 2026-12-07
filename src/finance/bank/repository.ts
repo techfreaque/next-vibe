@@ -89,6 +89,7 @@ import type {
   BankMatchResponse,
 } from "./match/definition";
 import { getBankPaymentBasis } from "./payment-basis";
+import { parsePdfStatementBase64 } from "./pdf-statement";
 import { bankUnits, planBankMatch } from "./reconciliation-plan";
 import { BankSplitRepository } from "./split-repository";
 import { parseStatementFile } from "./statement-file";
@@ -134,13 +135,33 @@ export class BankReconciliationRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      const format = data.format ?? "normalized";
-      const parsed = parseStatementFile(
-        data.csv,
-        format,
-        data.fileOptions,
-        account.currency ?? "EUR",
-      );
+      const format = data.format ?? (data.pdfBase64 ? "pdf" : "normalized");
+      let parsed: ReturnType<typeof parseStatementFile>;
+      if (format === "pdf") {
+        if (!data.pdfBase64?.trim()) {
+          return fail({
+            message: t("check.pdfFormat"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        parsed = await parsePdfStatementBase64(
+          data.pdfBase64,
+          account.currency ?? "EUR",
+        );
+      } else {
+        if (typeof data.csv !== "string") {
+          return fail({
+            message: t("check.empty"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        parsed = parseStatementFile(
+          data.csv,
+          format,
+          data.fileOptions,
+          account.currency ?? "EUR",
+        );
+      }
       if (!parsed.success) {
         return fail({
           message: t(`check.${parsed.error}`, { row: parsed.row ?? 0 }),
@@ -158,6 +179,9 @@ export class BankReconciliationRepository {
       }
       if (
         parsed.statements?.some(
+          ({ currency }) => currency !== (account.currency ?? "EUR"),
+        ) ||
+        parsed.rows.some(
           ({ currency }) => currency !== (account.currency ?? "EUR"),
         )
       ) {
@@ -192,6 +216,7 @@ export class BankReconciliationRepository {
           preview: data.dryRun ?? false,
           selectedCompanyId: data.companyId,
           selectedAccountId: data.accountId,
+          pdfMetadata: parsed.pdfMetadata,
         });
       }
       return BankReconciliationRepository.persistStatement(
@@ -203,6 +228,7 @@ export class BankReconciliationRepository {
           feedIdentifier: screened.data.feedIdentifier,
           rows: screened.data.rows,
           statements,
+          pdfMetadata: parsed.pdfMetadata,
           screenedOut: screened.data.rejectedOrUnknownCount,
           skipped: parsed.skippedDuplicateRows ?? 0,
           dryRun: data.dryRun ?? false,
@@ -253,7 +279,7 @@ export class BankReconciliationRepository {
     }
 
     try {
-      return await db.transaction(async (tx) => {
+      const persisted = await db.transaction(async (tx) => {
         const company = await lockLedgerCompany(tx, data.companyId);
         const access = await getDocumentAccess(
           userId,
@@ -281,7 +307,9 @@ export class BankReconciliationRepository {
         const { format, feedIdentifier } = data;
         const normalized = normalizedStatementRowsSchema.safeParse(data.rows);
         const structuredFormat =
-          format === "camt053" || format === "mt940" ? format : undefined;
+          format === "camt053" || format === "mt940" || format === "pdf"
+            ? format
+            : undefined;
         if (
           (!normalized.success &&
             !(data.statements?.length && data.rows.length === 0)) ||
@@ -434,13 +462,20 @@ export class BankReconciliationRepository {
             if (!isNew) {
               continue;
             }
-            await tx.insert(bankStatements).values({
-              ...balance,
-              id,
-              companyId: data.companyId,
-              accountId: data.accountId,
-              sourceFormat: structuredFormat,
-            });
+            if (structuredFormat === "pdf") {
+              await tx.execute(
+                sql`insert into ${bankStatements} (id, company_id, account_id, start_date, end_date, currency, opening_balance, closing_balance, source_format)
+                  values (${id}, ${data.companyId}, ${data.accountId}, ${balance.startDate}, ${balance.endDate}, ${balance.currency}, ${balance.openingBalance}, ${balance.closingBalance}, ${structuredFormat})`,
+              );
+            } else {
+              await tx.insert(bankStatements).values({
+                ...balance,
+                id,
+                companyId: data.companyId,
+                accountId: data.accountId,
+                sourceFormat: structuredFormat,
+              });
+            }
             const existing = storedRows.filter(
               (row) =>
                 row.statementId === null &&
@@ -518,6 +553,19 @@ export class BankReconciliationRepository {
           screenedOut: data.screenedOut,
           selectedCompanyId: data.companyId,
           selectedAccountId: data.accountId,
+          pdfMetadata: data.pdfMetadata,
+          previewRows: data.dryRun
+            ? keyed.rows.slice(0, 50).map((row) => ({
+                bookedDate: row.bookedDate,
+                valueDate: row.valueDate,
+                amount: row.amount,
+                currency: row.currency,
+                description: row.description,
+                counterparty: row.counterparty,
+                counterpartyIban: row.counterpartyIban,
+                transactionId: row.sourceReference ?? undefined,
+              }))
+            : undefined,
           statementBalances: statementPlan?.periods.map(
             ({ id, isNew, ...balance }) => ({
               ...balance,
@@ -526,6 +574,36 @@ export class BankReconciliationRepository {
             }),
           ),
         });
+      });
+      if (!persisted.success) {
+        return persisted;
+      }
+      const latestPeriod = persisted.data.statementBalances?.at(-1);
+      if (!latestPeriod) {
+        return persisted;
+      }
+      const comparison = await BankStatementRepository.ledgerComparison({
+        id: latestPeriod.id ?? crypto.randomUUID(),
+        companyId: data.companyId,
+        accountId: data.accountId,
+        startDate: latestPeriod.startDate,
+        endDate: latestPeriod.endDate,
+        currency: latestPeriod.currency,
+        openingBalance: latestPeriod.openingBalance,
+        closingBalance: latestPeriod.closingBalance,
+        sourceFormat: data.format === "camt053" ? "camt053" : "mt940",
+      });
+      return success({
+        ...persisted.data,
+        statementComparison: {
+          id: latestPeriod.id,
+          startDate: latestPeriod.startDate,
+          endDate: latestPeriod.endDate,
+          currency: latestPeriod.currency,
+          openingBalance: latestPeriod.openingBalance,
+          closingBalance: latestPeriod.closingBalance,
+          ...comparison,
+        },
       });
     } catch {
       logger.error("Bank statement import failed");

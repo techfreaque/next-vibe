@@ -1,0 +1,1269 @@
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import {
+  AccountSubtype,
+  AccountType,
+  JournalEntryStatus,
+  JournalSourceType,
+  LineType,
+} from "@/chart-of-accounts/enum";
+import { CompanyMemberRole } from "@/companies/enum";
+import { BillStatus } from "@/payment/enum";
+
+import {
+  amountToCents,
+  buildSepaPain001Xml,
+  formatCentsDecimal,
+  isValidBic,
+  isValidIban,
+  normalizeIban,
+  sanitizeSepaText,
+  SEPA_PAIN_001_NAMESPACE,
+  sha256Hex,
+} from "./sepa-pain001";
+
+const pg = new PGlite();
+mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+
+const logger = createEndpointLogger(false, defaultLocale);
+
+const companyId = crypto.randomUUID();
+const foreignCompanyId = crypto.randomUUID();
+const makerAccountantId = crypto.randomUUID();
+const makerAdminId = crypto.randomUUID();
+const checkerAdminId = crypto.randomUUID();
+const viewerId = crypto.randomUUID();
+const outsiderId = crypto.randomUUID();
+const apAccountId = crypto.randomUUID();
+const bankAccountId = crypto.randomUUID();
+
+// Synthetic ISO 13616 Mod-97 valid test IBANs (public test fixtures only)
+const DEBTOR_IBAN_DE = "DE89370400440532013000";
+const CREDITOR_IBAN_SK = "SK3112000000198742637541";
+const CREDITOR_IBAN_AT = "AT611904300234573201";
+const CREDITOR_IBAN_NL = "NL91ABNA0417164300";
+
+beforeAll(async () => {
+  await pg.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id uuid PRIMARY KEY,
+      email text NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS companies (
+      id uuid PRIMARY KEY,
+      name text NOT NULL,
+      currency text DEFAULT 'EUR',
+      country text DEFAULT 'SK',
+      is_active boolean NOT NULL DEFAULT true,
+      owner_user_id uuid NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS company_members (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      role text NOT NULL,
+      is_active boolean NOT NULL DEFAULT true,
+      invited_by_user_id uuid,
+      joined_at timestamp NOT NULL DEFAULT now(),
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS company_payment_settings (
+      company_id uuid PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+      bank_account_holder text,
+      bank_iban text,
+      bank_bic text,
+      stripe_enabled boolean NOT NULL DEFAULT false,
+      stripe_account_label text,
+      stripe_clearing_account_id uuid,
+      auto_book_stripe_payments boolean NOT NULL DEFAULT true,
+      recurring_invoices_enabled boolean NOT NULL DEFAULT false,
+      updated_by_user_id uuid,
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS payment_bills (
+      id uuid PRIMARY KEY,
+      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      supplier_name text NOT NULL,
+      supplier_vat_number text,
+      bill_number text,
+      bill_date timestamp NOT NULL DEFAULT now(),
+      due_date timestamp,
+      currency text NOT NULL DEFAULT 'EUR',
+      status text NOT NULL DEFAULT 'DRAFT',
+      subtotal numeric(12, 4) NOT NULL DEFAULT 0,
+      tax_amount numeric(12, 4) NOT NULL DEFAULT 0,
+      total numeric(12, 4) NOT NULL DEFAULT 0,
+      notes text,
+      journal_entry_id uuid,
+      paid_at timestamp,
+      metadata jsonb,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS account_nodes (
+      id uuid PRIMARY KEY,
+      company_id uuid NOT NULL,
+      type text NOT NULL,
+      subtype text NOT NULL,
+      code text NOT NULL,
+      is_active boolean NOT NULL DEFAULT true,
+      is_postable boolean NOT NULL DEFAULT true
+    );
+    CREATE TABLE IF NOT EXISTS journal_entries (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL,
+      period_id uuid,
+      entry_number text,
+      date timestamp NOT NULL DEFAULT now(),
+      description text,
+      memo text,
+      status text NOT NULL,
+      reversal_of_id uuid,
+      reversed_by_id uuid,
+      posted_at timestamp,
+      posted_by_user_id uuid,
+      source_type text,
+      source_id uuid,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS journal_entry_lines (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      journal_entry_id uuid NOT NULL REFERENCES journal_entries(id),
+      account_id uuid NOT NULL REFERENCES account_nodes(id),
+      type text NOT NULL,
+      amount numeric(14, 4) NOT NULL,
+      currency text NOT NULL,
+      functional_amount numeric(14, 4),
+      functional_currency text,
+      exchange_rate numeric(16, 8),
+      description text,
+      sort_order int DEFAULT 0,
+      created_at timestamp NOT NULL DEFAULT now()
+    );
+
+    CREATE TABLE IF NOT EXISTS payment_batches (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE RESTRICT,
+      batch_number text NOT NULL,
+      status text NOT NULL DEFAULT 'PENDING_APPROVAL',
+      currency text NOT NULL,
+      debtor_name text NOT NULL,
+      debtor_iban text NOT NULL,
+      debtor_bic text,
+      requested_execution_date date NOT NULL,
+      item_count integer NOT NULL,
+      control_sum numeric(14, 2) NOT NULL,
+      idempotency_key text,
+      prepared_by_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      approved_by_user_id uuid REFERENCES users(id) ON DELETE RESTRICT,
+      approved_at timestamp,
+      approval_note text,
+      exported_by_user_id uuid REFERENCES users(id) ON DELETE RESTRICT,
+      exported_at timestamp,
+      export_sha256 text,
+      revision integer NOT NULL DEFAULT 1,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now(),
+      CONSTRAINT uq_payment_batches_company_number UNIQUE (company_id, batch_number),
+      CONSTRAINT uq_payment_batches_company_idempotency UNIQUE (company_id, idempotency_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_payment_batches_company_status
+      ON payment_batches (company_id, status);
+    CREATE INDEX IF NOT EXISTS idx_payment_batches_company_created
+      ON payment_batches (company_id, created_at);
+
+    CREATE TABLE IF NOT EXISTS payment_batch_items (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      batch_id uuid NOT NULL REFERENCES payment_batches(id) ON DELETE CASCADE,
+      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE RESTRICT,
+      bill_id uuid NOT NULL REFERENCES payment_bills(id) ON DELETE RESTRICT,
+      supplier_name text NOT NULL,
+      bill_number text NOT NULL,
+      creditor_iban text NOT NULL,
+      creditor_bic text,
+      remittance_info text NOT NULL,
+      end_to_end_id text NOT NULL,
+      amount numeric(14, 2) NOT NULL,
+      currency text NOT NULL,
+      bill_open_amount_at_prep numeric(14, 2) NOT NULL,
+      created_at timestamp NOT NULL DEFAULT now(),
+      CONSTRAINT uq_payment_batch_items_batch_bill UNIQUE (batch_id, bill_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_payment_batch_items_company_bill
+      ON payment_batch_items (company_id, bill_id);
+    CREATE INDEX IF NOT EXISTS idx_payment_batch_items_batch
+      ON payment_batch_items (batch_id);
+  `);
+
+  await pg.query(
+    `INSERT INTO users (id, email) VALUES
+      ($1, 'maker.accountant@example.test'),
+      ($2, 'maker.admin@example.test'),
+      ($3, 'checker.admin@example.test'),
+      ($4, 'viewer@example.test'),
+      ($5, 'outsider@example.test')`,
+    [makerAccountantId, makerAdminId, checkerAdminId, viewerId, outsiderId],
+  );
+  await pg.query(
+    `INSERT INTO companies (id, name, currency, country, owner_user_id) VALUES
+      ($1, 'Danube Ledger GmbH', 'EUR', 'DE', $3),
+      ($2, 'Foreign Holdings AG', 'EUR', 'AT', $4)`,
+    [companyId, foreignCompanyId, checkerAdminId, outsiderId],
+  );
+  await pg.query(
+    `INSERT INTO company_members (company_id, user_id, role, is_active) VALUES
+      ($1, $2, $7, true),
+      ($1, $3, $8, true),
+      ($1, $4, $9, true),
+      ($1, $5, $10, true),
+      ($6, $11, $9, true)`,
+    [
+      companyId,
+      makerAccountantId,
+      makerAdminId,
+      checkerAdminId,
+      viewerId,
+      foreignCompanyId,
+      CompanyMemberRole.ACCOUNTANT,
+      CompanyMemberRole.ADMIN,
+      CompanyMemberRole.OWNER,
+      CompanyMemberRole.VIEWER,
+      outsiderId,
+    ],
+  );
+  await pg.query(
+    `INSERT INTO company_payment_settings (company_id, bank_account_holder, bank_iban, bank_bic)
+     VALUES ($1, 'Danube Ledger GmbH', $2, 'COBADEFFXXX')`,
+    [companyId, DEBTOR_IBAN_DE],
+  );
+  await pg.query(
+    `INSERT INTO account_nodes (id, company_id, type, subtype, code) VALUES
+      ($1, $3, $4, $5, '321'),
+      ($2, $3, $6, $7, '221')`,
+    [
+      apAccountId,
+      bankAccountId,
+      companyId,
+      AccountType.LIABILITY,
+      AccountSubtype.ACCOUNTS_PAYABLE,
+      AccountType.ASSET,
+      AccountSubtype.BANK,
+    ],
+  );
+});
+
+afterAll(async () => {
+  await pg.close();
+});
+
+async function insertBill(params: {
+  companyId?: string;
+  supplierName: string;
+  billNumber: string;
+  status: string;
+  currency?: string;
+  total: number;
+  paidAt?: Date | null;
+  metadata?: Record<string, string>;
+}): Promise<string> {
+  const id = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO payment_bills
+      (id, company_id, supplier_name, bill_number, bill_date, currency, status, subtotal, tax_amount, total, paid_at, metadata)
+     VALUES ($1, $2, $3, $4, now(), $5, $6, $7, 0, $7, $8, $9::jsonb)`,
+    [
+      id,
+      params.companyId ?? companyId,
+      params.supplierName,
+      params.billNumber,
+      params.currency ?? "EUR",
+      params.status,
+      params.total,
+      params.paidAt ? params.paidAt.toISOString() : null,
+      params.metadata ? JSON.stringify(params.metadata) : null,
+    ],
+  );
+  return id;
+}
+
+async function postPartialApPayment(
+  billId: string,
+  amount: number,
+  currency = "EUR",
+): Promise<void> {
+  const jeId = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO journal_entries (id, company_id, entry_number, status, source_type, source_id)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [
+      jeId,
+      companyId,
+      `JE-TEST-${jeId.slice(0, 6)}`,
+      JournalEntryStatus.POSTED,
+      JournalSourceType.AP_PAYMENT,
+      billId,
+    ],
+  );
+  await pg.query(
+    `INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency) VALUES
+      ($1, $2, $4, $6, $7),
+      ($1, $3, $5, $6, $7)`,
+    [
+      jeId,
+      apAccountId,
+      bankAccountId,
+      LineType.DEBIT,
+      LineType.CREDIT,
+      amount,
+      currency,
+    ],
+  );
+}
+
+async function countJournalRows(): Promise<{
+  entries: number;
+  lines: number;
+}> {
+  const { rows: entryRows } = await pg.query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count FROM journal_entries`,
+  );
+  const { rows: lineRows } = await pg.query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count FROM journal_entry_lines`,
+  );
+  return {
+    entries: entryRows[0]?.count ?? 0,
+    lines: lineRows[0]?.count ?? 0,
+  };
+}
+
+describe("SEPA pain.001.001.03 & IBAN Mod-97 pure unit tests", () => {
+  it("validates ISO 13616 IBAN checksums and country lengths strictly", () => {
+    expect(isValidIban(DEBTOR_IBAN_DE)).toBe(true);
+    expect(isValidIban("de89 3704 0044 0532 0130 00")).toBe(true);
+    expect(isValidIban(CREDITOR_IBAN_SK)).toBe(true);
+    expect(isValidIban(CREDITOR_IBAN_AT)).toBe(true);
+    expect(isValidIban(CREDITOR_IBAN_NL)).toBe(true);
+    expect(normalizeIban(" sk31 1200 0000 1987 4263 7541 ")).toBe(
+      CREDITOR_IBAN_SK,
+    );
+
+    // Invalid check digits
+    expect(isValidIban("DE00370400440532013000")).toBe(false);
+    expect(isValidIban("DE89370400440532013001")).toBe(false);
+    // Wrong country length (DE must be 22)
+    expect(isValidIban("DE893704004405320130")).toBe(false);
+    // Non-alphanumeric / too short
+    expect(isValidIban("DE89-3704-0044")).toBe(false);
+    expect(isValidIban("")).toBe(false);
+
+    // BIC validation
+    expect(isValidBic("COBADEFFXXX")).toBe(true);
+    expect(isValidBic("GIBASKBX")).toBe(true);
+    expect(isValidBic("BAD")).toBe(false);
+    expect(isValidBic("1234DEFF")).toBe(false);
+  });
+
+  it("builds strict pain.001.001.03 XML with escaping, exact CtrlSum, NbOfTxs, and deterministic SHA-256", () => {
+    expect(sanitizeSepaText("Müller & Söhne <Test>", 70)).toBe(
+      "Muller + Sohne Test",
+    );
+    expect(formatCentsDecimal(amountToCents("100.10") + amountToCents("200.20"))).toBe(
+      "300.30",
+    );
+
+    const input = {
+      messageId: "MSG-PAY-2026-0001",
+      paymentInfoId: "PMT-PAY-2026-0001",
+      creationDateTime: new Date("2026-12-07T12:30:00.000Z"),
+      requestedExecutionDate: "2026-12-10",
+      debtorName: "Danube O'Brien & Co. GmbH",
+      debtorIban: DEBTOR_IBAN_DE,
+      debtorBic: "COBADEFFXXX",
+      currency: "EUR",
+      items: [
+        {
+          endToEndId: "E2E-PAY-2026-0001-1",
+          amountCents: 10_010,
+          creditorName: "O'Reilly <Parts> s.r.o.",
+          creditorIban: CREDITOR_IBAN_SK,
+          creditorBic: "GIBASKBX",
+          remittanceInfo: "Bill INV-2026-001 <urgent> & O'Brien",
+        },
+        {
+          endToEndId: "E2E-PAY-2026-0001-2",
+          amountCents: 20_020,
+          creditorName: "Bäcker Wien GmbH",
+          creditorIban: CREDITOR_IBAN_AT,
+          creditorBic: null,
+          remittanceInfo: "Rechnung 2026-002",
+        },
+      ],
+    };
+
+    const first = buildSepaPain001Xml(input);
+    const second = buildSepaPain001Xml(input);
+
+    expect(first.xml).toBe(second.xml);
+    expect(first.sha256).toBe(second.sha256);
+    expect(first.sha256).toBe(sha256Hex(first.xml));
+    expect(first.nbOfTxs).toBe(2);
+    expect(first.ctrlSum).toBe("300.30");
+
+    expect(first.xml).toContain(`xmlns="${SEPA_PAIN_001_NAMESPACE}"`);
+    expect(first.xml).toContain("<CstmrCdtTrfInitn>");
+    expect(first.xml).toContain("<MsgId>MSG-PAY-2026-0001</MsgId>");
+    expect(first.xml).toContain("<CreDtTm>2026-12-07T12:30:00Z</CreDtTm>");
+    expect(first.xml).toContain("<NbOfTxs>2</NbOfTxs>");
+    expect(first.xml).toContain("<CtrlSum>300.30</CtrlSum>");
+    expect(first.xml).toContain("<PmtMtd>TRF</PmtMtd>");
+    expect(first.xml).toContain("<BtchBookg>true</BtchBookg>");
+    expect(first.xml).toContain("<Cd>SEPA</Cd>");
+    expect(first.xml).toContain("<ReqdExctnDt>2026-12-10</ReqdExctnDt>");
+    expect(first.xml).toContain("<ChrgBr>SLEV</ChrgBr>");
+    expect(first.xml).toContain(`<IBAN>${DEBTOR_IBAN_DE}</IBAN>`);
+    expect(first.xml).toContain("<BIC>COBADEFFXXX</BIC>");
+    expect(first.xml).toContain('<InstdAmt Ccy="EUR">100.10</InstdAmt>');
+    expect(first.xml).toContain('<InstdAmt Ccy="EUR">200.20</InstdAmt>');
+    // Apostrophe is XML-escaped and angle brackets cannot inject tags
+    expect(first.xml).toContain("O&apos;Reilly Parts s.r.o.");
+    expect(first.xml).toContain("Danube O&apos;Brien + Co. GmbH");
+    expect(first.xml).not.toContain("<Parts>");
+    expect(first.xml).not.toContain("<urgent>");
+    // Second item has no BIC -> no empty CdtrAgt
+    expect(first.xml.match(/<CdtrAgt>/g)?.length).toBe(1);
+
+    // Without debtorBic -> EPC NOTPROVIDED fallback
+    const noBic = buildSepaPain001Xml({ ...input, debtorBic: null });
+    expect(noBic.xml).toContain("<Othr>\n            <Id>NOTPROVIDED</Id>");
+  });
+});
+
+describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
+  it("prepares batch, enforces idempotency, maker-checker approval, SEPA export, and leaves AP bills + GL 100% unchanged", async () => {
+    const { PaymentBatchCreateRepository } = await import(
+      "./create/repository"
+    );
+    const { PaymentBatchGetRepository } = await import(
+      "./[batchId]/get/repository"
+    );
+    const { PaymentBatchListRepository } = await import("./list/repository");
+    const { PaymentBatchApproveRepository } = await import(
+      "./[batchId]/approve/repository"
+    );
+    const { PaymentBatchExportRepository } = await import(
+      "./[batchId]/export/repository"
+    );
+
+    const bill1 = await insertBill({
+      supplierName: "Danube Parts s.r.o.",
+      billNumber: "INV-2026-101",
+      status: BillStatus.APPROVED,
+      total: 150.25,
+    });
+    const bill2 = await insertBill({
+      supplierName: "Alpine Tools GmbH",
+      billNumber: "INV-2026-102",
+      status: BillStatus.APPROVED,
+      total: 249.75,
+      metadata: { creditorIban: CREDITOR_IBAN_AT },
+    });
+
+    const glBefore = await countJournalRows();
+
+    // Dry run validates without saving
+    const dryRun = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-12",
+        debtorIban: DEBTOR_IBAN_DE,
+        debtorBic: "COBADEFFXXX",
+        dryRun: true,
+        items: [
+          {
+            billId: bill1,
+            creditorIban: CREDITOR_IBAN_SK,
+            creditorBic: "GIBASKBX",
+            remittanceInfo: "Bill INV-2026-101",
+          },
+          { billId: bill2 },
+        ],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(dryRun.success).toBe(true);
+    if (!dryRun.success) {
+      return;
+    }
+    expect(dryRun.data.dryRunResult).toBe(true);
+    expect(dryRun.data.id).toBeNull();
+    expect(dryRun.data.controlSum).toBe("400.00");
+    expect(dryRun.data.itemCount).toBe(2);
+
+    // Real creation by maker (ACCOUNTANT) with idempotency key
+    const created = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-12",
+        idempotencyKey: "run-2026-12-12-eur",
+        items: [
+          {
+            billId: bill1,
+            creditorIban: CREDITOR_IBAN_SK,
+            creditorBic: "GIBASKBX",
+            remittanceInfo: "Bill INV-2026-101",
+          },
+          { billId: bill2 },
+        ],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(created.success).toBe(true);
+    if (!created.success || !created.data.id) {
+      return;
+    }
+    const batchId = created.data.id;
+    expect(created.data.status).toBe("PENDING_APPROVAL");
+    expect(created.data.controlSum).toBe("400.00");
+    expect(created.data.debtorIbanResponse).toBe(DEBTOR_IBAN_DE);
+    expect(created.data.idempotentReplay).toBe(false);
+    expect(created.data.revision).toBe(1);
+
+    // Idempotent retry returns the exact same batch without duplicating
+    const retry = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-12",
+        idempotencyKey: "run-2026-12-12-eur",
+        items: [
+          {
+            billId: bill1,
+            creditorIban: CREDITOR_IBAN_SK,
+          },
+        ],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(retry.success).toBe(true);
+    if (retry.success) {
+      expect(retry.data.id).toBe(batchId);
+      expect(retry.data.idempotentReplay).toBe(true);
+    }
+
+    // Duplicate active batch inclusion for bill1 MUST fail with 409 CONFLICT
+    const dupBatch = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-12",
+        items: [{ billId: bill1, creditorIban: CREDITOR_IBAN_SK }],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(dupBatch.success).toBe(false);
+    if (!dupBatch.success) {
+      expect(dupBatch.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+
+    // Export BEFORE approval MUST fail with 409 CONFLICT
+    const exportBeforeApproval =
+      await PaymentBatchExportRepository.exportBatch(
+        makerAccountantId,
+        { batchId },
+        { format: "sepa_pain001" },
+        logger,
+        defaultLocale,
+      );
+    expect(exportBeforeApproval.success).toBe(false);
+    if (!exportBeforeApproval.success) {
+      expect(exportBeforeApproval.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+
+    // Accountant (not ADMIN) cannot approve -> 403 FORBIDDEN
+    const accountantApprove = await PaymentBatchApproveRepository.reviewBatch(
+      makerAccountantId,
+      { batchId },
+      { action: "approve", expectedRevision: 1 },
+      logger,
+      defaultLocale,
+    );
+    expect(accountantApprove.success).toBe(false);
+    if (!accountantApprove.success) {
+      expect(accountantApprove.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+
+    // Stale revision -> 409 CONFLICT
+    const staleRev = await PaymentBatchApproveRepository.reviewBatch(
+      checkerAdminId,
+      { batchId },
+      { action: "approve", expectedRevision: 99 },
+      logger,
+      defaultLocale,
+    );
+    expect(staleRev.success).toBe(false);
+    if (!staleRev.success) {
+      expect(staleRev.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+
+    // Second user (company OWNER/ADMIN) approves -> 200 OK
+    const approved = await PaymentBatchApproveRepository.reviewBatch(
+      checkerAdminId,
+      { batchId },
+      {
+        action: "approve",
+        expectedRevision: 1,
+        note: "Verified both supplier IBANs",
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(approved.success).toBe(true);
+    if (!approved.success) {
+      return;
+    }
+    expect(approved.data.status).toBe("APPROVED");
+    expect(approved.data.revision).toBe(2);
+    expect(approved.data.approvedByUserId).toBe(checkerAdminId);
+
+    // Export SEPA pain.001.001.03 XML succeeds
+    const exported = await PaymentBatchExportRepository.exportBatch(
+      makerAccountantId,
+      { batchId },
+      { format: "sepa_pain001" },
+      logger,
+      defaultLocale,
+    );
+    expect(exported.success).toBe(true);
+    if (!exported.success) {
+      return;
+    }
+    expect(exported.data.status).toBe("EXPORTED");
+    expect(exported.data.controlSum).toBe("400.00");
+    expect(exported.data.itemCount).toBe(2);
+    expect(exported.data.sha256).toBe(sha256Hex(exported.data.content));
+    expect(exported.data.content).toContain(`xmlns="${SEPA_PAIN_001_NAMESPACE}"`);
+    expect(exported.data.content).toContain("<NbOfTxs>2</NbOfTxs>");
+    expect(exported.data.content).toContain("<CtrlSum>400.00</CtrlSum>");
+    expect(exported.data.content).toContain(`<IBAN>${CREDITOR_IBAN_SK}</IBAN>`);
+    expect(exported.data.content).toContain(`<IBAN>${CREDITOR_IBAN_AT}</IBAN>`);
+    expect(exported.data.disclaimer).toContain("manual upload to your bank");
+
+    // Re-exporting returns identical deterministic XML & SHA-256
+    const reExported = await PaymentBatchExportRepository.exportBatch(
+      checkerAdminId,
+      { batchId },
+      { format: "sepa_pain001" },
+      logger,
+      defaultLocale,
+    );
+    expect(reExported.success).toBe(true);
+    if (reExported.success) {
+      expect(reExported.data.sha256).toBe(exported.data.sha256);
+      expect(reExported.data.content).toBe(exported.data.content);
+    }
+
+    // List & Get verify persisted state
+    const detail = await PaymentBatchGetRepository.getBatch(
+      checkerAdminId,
+      { batchId },
+      logger,
+      defaultLocale,
+    );
+    expect(detail.success).toBe(true);
+    if (detail.success) {
+      expect(detail.data.status).toBe("EXPORTED");
+      expect(detail.data.exportSha256).toBe(exported.data.sha256);
+      expect(detail.data.items.length).toBe(2);
+    }
+
+    const listed = await PaymentBatchListRepository.listBatches(
+      makerAccountantId,
+      { companyId, status: "EXPORTED", page: 1, pageSize: 20 },
+      logger,
+      defaultLocale,
+    );
+    expect(listed.success).toBe(true);
+    if (listed.success) {
+      expect(listed.data.batches.some((b) => b.id === batchId)).toBe(true);
+    }
+
+    // CRITICAL: AP bill statuses & GL journal tables are 100% unchanged!
+    const { rows: billRows } = await pg.query<{
+      id: string;
+      status: string;
+      paid_at: string | null;
+    }>(`SELECT id, status, paid_at FROM payment_bills WHERE id IN ($1, $2)`, [
+      bill1,
+      bill2,
+    ]);
+    for (const row of billRows) {
+      expect(row.status).toBe(BillStatus.APPROVED);
+      expect(row.paid_at).toBeNull();
+    }
+    const glAfter = await countJournalRows();
+    expect(glAfter).toEqual(glBefore);
+  });
+
+  it("enforces strict maker-checker separation when an ADMIN prepares a batch and tries to self-approve", async () => {
+    const { PaymentBatchCreateRepository } = await import(
+      "./create/repository"
+    );
+    const { PaymentBatchGetRepository } = await import(
+      "./[batchId]/get/repository"
+    );
+    const { PaymentBatchApproveRepository } = await import(
+      "./[batchId]/approve/repository"
+    );
+
+    const billId = await insertBill({
+      supplierName: "Self Approval Guard Vendor",
+      billNumber: "INV-SELF-001",
+      status: BillStatus.APPROVED,
+      total: 88.5,
+    });
+
+    // makerAdminId has CompanyMemberRole.ADMIN
+    const created = await PaymentBatchCreateRepository.createBatch(
+      makerAdminId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-15",
+        items: [{ billId, creditorIban: CREDITOR_IBAN_NL }],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(created.success).toBe(true);
+    if (!created.success || !created.data.id) {
+      return;
+    }
+    const batchId = created.data.id;
+
+    // Detail view flags maker self-approval as blocked
+    const detailAsMaker = await PaymentBatchGetRepository.getBatch(
+      makerAdminId,
+      { batchId },
+      logger,
+      defaultLocale,
+    );
+    expect(detailAsMaker.success).toBe(true);
+    if (detailAsMaker.success) {
+      expect(detailAsMaker.data.canApprove).toBe(false);
+      expect(detailAsMaker.data.isMakerSelfApprovalBlocked).toBe(true);
+    }
+
+    // Maker attempting to self-approve MUST fail with 403 FORBIDDEN
+    const selfApprove = await PaymentBatchApproveRepository.reviewBatch(
+      makerAdminId,
+      { batchId },
+      { action: "approve", expectedRevision: 1 },
+      logger,
+      defaultLocale,
+    );
+    expect(selfApprove.success).toBe(false);
+    if (!selfApprove.success) {
+      expect(selfApprove.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+
+    // Maker attempting to self-reject MUST also fail with 403 FORBIDDEN
+    const selfReject = await PaymentBatchApproveRepository.reviewBatch(
+      makerAdminId,
+      { batchId },
+      { action: "reject", expectedRevision: 1 },
+      logger,
+      defaultLocale,
+    );
+    expect(selfReject.success).toBe(false);
+    if (!selfReject.success) {
+      expect(selfReject.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+
+    // Second admin rejects -> transitions to CANCELLED and frees the bill
+    const rejected = await PaymentBatchApproveRepository.reviewBatch(
+      checkerAdminId,
+      { batchId },
+      { action: "reject", expectedRevision: 1, note: "Wrong execution date" },
+      logger,
+      defaultLocale,
+    );
+    expect(rejected.success).toBe(true);
+    if (rejected.success) {
+      expect(rejected.data.status).toBe("CANCELLED");
+    }
+
+    // Re-batching the freed bill now succeeds
+    const recreated = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-16",
+        items: [{ billId, creditorIban: CREDITOR_IBAN_NL }],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(recreated.success).toBe(true);
+  });
+
+  it("refuses approval with 409 CONFLICT if a bill was settled/paid between preparation and approval", async () => {
+    const { PaymentBatchCreateRepository } = await import(
+      "./create/repository"
+    );
+    const { PaymentBatchApproveRepository } = await import(
+      "./[batchId]/approve/repository"
+    );
+
+    const billId = await insertBill({
+      supplierName: "Settled Mid-Flight Supplier",
+      billNumber: "INV-RACE-001",
+      status: BillStatus.APPROVED,
+      total: 300,
+    });
+
+    const created = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-18",
+        items: [{ billId, creditorIban: CREDITOR_IBAN_SK }],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(created.success).toBe(true);
+    if (!created.success || !created.data.id) {
+      return;
+    }
+
+    // Simulate bill being partially paid (or settled) in GL before checker approves
+    await postPartialApPayment(billId, 100, "EUR");
+
+    const approveAfterPartial =
+      await PaymentBatchApproveRepository.reviewBatch(
+        checkerAdminId,
+        { batchId: created.data.id },
+        { action: "approve", expectedRevision: 1 },
+        logger,
+        defaultLocale,
+      );
+    expect(approveAfterPartial.success).toBe(false);
+    if (!approveAfterPartial.success) {
+      expect(approveAfterPartial.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+
+    // Simulate full settlement (status = PAID)
+    await pg.query(
+      `UPDATE payment_bills SET status = $2, paid_at = now() WHERE id = $1`,
+      [billId, BillStatus.PAID],
+    );
+    const approveAfterPaid = await PaymentBatchApproveRepository.reviewBatch(
+      checkerAdminId,
+      { batchId: created.data.id },
+      { action: "approve", expectedRevision: 1 },
+      logger,
+      defaultLocale,
+    );
+    expect(approveAfterPaid.success).toBe(false);
+    if (!approveAfterPaid.success) {
+      expect(approveAfterPaid.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+  });
+
+  it("rejects DRAFT/RECEIVED/PAID bills, mixed currencies, invalid IBANs, foreign bills, and viewer role", async () => {
+    const { PaymentBatchCreateRepository } = await import(
+      "./create/repository"
+    );
+
+    const draftBill = await insertBill({
+      supplierName: "Draft Vendor",
+      billNumber: "INV-DRAFT",
+      status: BillStatus.DRAFT,
+      total: 50,
+    });
+    const receivedBill = await insertBill({
+      supplierName: "Received Vendor",
+      billNumber: "INV-RECV",
+      status: BillStatus.RECEIVED,
+      total: 50,
+    });
+    const paidBill = await insertBill({
+      supplierName: "Paid Vendor",
+      billNumber: "INV-PAID",
+      status: BillStatus.PAID,
+      total: 50,
+      paidAt: new Date(),
+    });
+    const approvedEur = await insertBill({
+      supplierName: "EUR Vendor",
+      billNumber: "INV-EUR",
+      status: BillStatus.APPROVED,
+      currency: "EUR",
+      total: 75,
+    });
+    const approvedUsd = await insertBill({
+      supplierName: "USD Vendor",
+      billNumber: "INV-USD",
+      status: BillStatus.APPROVED,
+      currency: "USD",
+      total: 90,
+    });
+    const foreignBill = await insertBill({
+      companyId: foreignCompanyId,
+      supplierName: "Foreign Vendor",
+      billNumber: "INV-FOREIGN",
+      status: BillStatus.APPROVED,
+      total: 120,
+    });
+
+    for (const badBillId of [draftBill, receivedBill, paidBill]) {
+      const res = await PaymentBatchCreateRepository.createBatch(
+        makerAccountantId,
+        {
+          companyId,
+          requestedExecutionDate: "2026-12-20",
+          items: [{ billId: badBillId, creditorIban: CREDITOR_IBAN_SK }],
+        },
+        logger,
+        defaultLocale,
+      );
+      expect(res.success).toBe(false);
+      if (!res.success) {
+        expect(res.errorType).toBe(ErrorResponseTypes.CONFLICT);
+      }
+    }
+
+    // Mixed currencies -> 409 CONFLICT
+    const mixed = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-20",
+        items: [
+          { billId: approvedEur, creditorIban: CREDITOR_IBAN_SK },
+          { billId: approvedUsd, creditorIban: CREDITOR_IBAN_AT },
+        ],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(mixed.success).toBe(false);
+    if (!mixed.success) {
+      expect(mixed.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+
+    // Invalid creditor IBAN -> 400 VALIDATION_ERROR
+    const badIban = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-20",
+        items: [{ billId: approvedEur, creditorIban: "DE00370400440532013000" }],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(badIban.success).toBe(false);
+    if (!badIban.success) {
+      expect(badIban.errorType).toBe(ErrorResponseTypes.VALIDATION_ERROR);
+    }
+
+    // Amount exceeding open balance -> 409 CONFLICT
+    const overAmount = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-20",
+        items: [
+          { billId: approvedEur, amount: 75.01, creditorIban: CREDITOR_IBAN_SK },
+        ],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(overAmount.success).toBe(false);
+    if (!overAmount.success) {
+      expect(overAmount.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+
+    // Foreign company bill -> 404 NOT_FOUND
+    const foreignRes = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-20",
+        items: [{ billId: foreignBill, creditorIban: CREDITOR_IBAN_SK }],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(foreignRes.success).toBe(false);
+    if (!foreignRes.success) {
+      expect(foreignRes.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
+    }
+
+    // Viewer role -> 403 FORBIDDEN
+    const viewerRes = await PaymentBatchCreateRepository.createBatch(
+      viewerId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-20",
+        items: [{ billId: approvedEur, creditorIban: CREDITOR_IBAN_SK }],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(viewerRes.success).toBe(false);
+    if (!viewerRes.success) {
+      expect(viewerRes.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+  });
+
+  it("supports non-EUR batches with structured CSV and JSON export while refusing SEPA pain.001", async () => {
+    const { PaymentBatchCreateRepository } = await import(
+      "./create/repository"
+    );
+    const { PaymentBatchApproveRepository } = await import(
+      "./[batchId]/approve/repository"
+    );
+    const { PaymentBatchExportRepository } = await import(
+      "./[batchId]/export/repository"
+    );
+
+    const usdBill = await insertBill({
+      supplierName: "Atlantic Cloud Corp",
+      billNumber: "INV-USD-77",
+      status: BillStatus.APPROVED,
+      currency: "USD",
+      total: 512.4,
+    });
+
+    const created = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-22",
+        items: [{ billId: usdBill, creditorIban: CREDITOR_IBAN_NL }],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(created.success).toBe(true);
+    if (!created.success || !created.data.id) {
+      return;
+    }
+    const batchId = created.data.id;
+    expect(created.data.currency).toBe("USD");
+
+    const approved = await PaymentBatchApproveRepository.reviewBatch(
+      checkerAdminId,
+      { batchId },
+      { action: "approve", expectedRevision: 1 },
+      logger,
+      defaultLocale,
+    );
+    expect(approved.success).toBe(true);
+
+    // Explicitly requesting SEPA pain.001 for USD must fail cleanly
+    const sepaFail = await PaymentBatchExportRepository.exportBatch(
+      makerAccountantId,
+      { batchId },
+      { format: "sepa_pain001" },
+      logger,
+      defaultLocale,
+    );
+    expect(sepaFail.success).toBe(false);
+    if (!sepaFail.success) {
+      expect(sepaFail.errorType).toBe(ErrorResponseTypes.VALIDATION_ERROR);
+    }
+
+    // Default export on non-EUR chooses CSV
+    const csvExport = await PaymentBatchExportRepository.exportBatch(
+      makerAccountantId,
+      { batchId },
+      {},
+      logger,
+      defaultLocale,
+    );
+    expect(csvExport.success).toBe(true);
+    if (csvExport.success) {
+      expect(csvExport.data.formatResponse).toBe("csv");
+      expect(csvExport.data.content).toContain("INV-USD-77");
+      expect(csvExport.data.content).toContain("512.40");
+      expect(csvExport.data.sha256).toBe(sha256Hex(csvExport.data.content));
+    }
+
+    // JSON export also works cleanly
+    const jsonExport = await PaymentBatchExportRepository.exportBatch(
+      makerAccountantId,
+      { batchId },
+      { format: "json" },
+      logger,
+      defaultLocale,
+    );
+    expect(jsonExport.success).toBe(true);
+    if (jsonExport.success) {
+      expect(jsonExport.data.formatResponse).toBe("json");
+      expect(jsonExport.data.content).toContain("next-vibe.payment-batch.v1");
+      expect(jsonExport.data.content).toContain("Atlantic Cloud Corp");
+    }
+  });
+
+  it("supports DRAFT save/cancel, billIds shorthand, and enforces cross-company isolation on list/get/approve/export", async () => {
+    const { PaymentBatchCreateRepository } = await import(
+      "./create/repository"
+    );
+    const { PaymentBatchListRepository } = await import("./list/repository");
+    const { PaymentBatchGetRepository } = await import(
+      "./[batchId]/get/repository"
+    );
+    const { PaymentBatchApproveRepository } = await import(
+      "./[batchId]/approve/repository"
+    );
+    const { PaymentBatchExportRepository } = await import(
+      "./[batchId]/export/repository"
+    );
+
+    const billId = await insertBill({
+      supplierName: "Draft Mode Supplier",
+      billNumber: "INV-DRAFT-BATCH",
+      status: BillStatus.APPROVED,
+      total: 42.1,
+      metadata: {
+        creditorIban: CREDITOR_IBAN_SK,
+        creditorBic: "GIBASKBX",
+        remittanceInfo: "Metadata ref 42",
+      },
+    });
+
+    const draft = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-23",
+        saveAsDraft: true,
+        billIds: [billId],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(draft.success).toBe(true);
+    if (!draft.success || !draft.data.id) {
+      return;
+    }
+    const batchId = draft.data.id;
+    expect(draft.data.status).toBe("DRAFT");
+    expect(draft.data.preparedItems[0]?.remittanceInfo).toBe("Metadata ref 42");
+
+    // Draft cannot be approved or exported directly
+    const approveDraft = await PaymentBatchApproveRepository.reviewBatch(
+      checkerAdminId,
+      { batchId },
+      { action: "approve", expectedRevision: 1 },
+      logger,
+      defaultLocale,
+    );
+    expect(approveDraft.success).toBe(false);
+    if (!approveDraft.success) {
+      expect(approveDraft.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+
+    const exportDraft = await PaymentBatchExportRepository.exportBatch(
+      makerAccountantId,
+      { batchId },
+      {},
+      logger,
+      defaultLocale,
+    );
+    expect(exportDraft.success).toBe(false);
+    if (!exportDraft.success) {
+      expect(exportDraft.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+
+    // Outsider is forbidden on list (for companyId), get, approve, and export
+    const outsiderList = await PaymentBatchListRepository.listBatches(
+      outsiderId,
+      { companyId, page: 1, pageSize: 20 },
+      logger,
+      defaultLocale,
+    );
+    expect(outsiderList.success).toBe(false);
+    if (!outsiderList.success) {
+      expect(outsiderList.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+
+    const outsiderGet = await PaymentBatchGetRepository.getBatch(
+      outsiderId,
+      { batchId },
+      logger,
+      defaultLocale,
+    );
+    expect(outsiderGet.success).toBe(false);
+    if (!outsiderGet.success) {
+      expect(outsiderGet.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+
+    const outsiderApprove = await PaymentBatchApproveRepository.reviewBatch(
+      outsiderId,
+      { batchId },
+      { action: "cancel", expectedRevision: 1 },
+      logger,
+      defaultLocale,
+    );
+    expect(outsiderApprove.success).toBe(false);
+    if (!outsiderApprove.success) {
+      expect(outsiderApprove.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+
+    const outsiderExport = await PaymentBatchExportRepository.exportBatch(
+      outsiderId,
+      { batchId },
+      {},
+      logger,
+      defaultLocale,
+    );
+    expect(outsiderExport.success).toBe(false);
+    if (!outsiderExport.success) {
+      expect(outsiderExport.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+
+    // Admin cancels the DRAFT batch -> transitions to CANCELLED
+    const cancelled = await PaymentBatchApproveRepository.reviewBatch(
+      checkerAdminId,
+      { batchId },
+      { action: "cancel", expectedRevision: 1, note: "Superseded" },
+      logger,
+      defaultLocale,
+    );
+    expect(cancelled.success).toBe(true);
+    if (cancelled.success) {
+      expect(cancelled.data.status).toBe("CANCELLED");
+      expect(cancelled.data.revision).toBe(2);
+    }
+
+    // Cancelled batch cannot be exported
+    const exportCancelled = await PaymentBatchExportRepository.exportBatch(
+      makerAccountantId,
+      { batchId },
+      {},
+      logger,
+      defaultLocale,
+    );
+    expect(exportCancelled.success).toBe(false);
+    if (!exportCancelled.success) {
+      expect(exportCancelled.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+  });
+});

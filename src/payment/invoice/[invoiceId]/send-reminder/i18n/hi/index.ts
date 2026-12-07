@@ -84,5 +84,12 @@ export const translations: typeof enTranslations = {
     submit: "रिमाइंडर तैयार करें",
     reminderSent: "इनवॉइस हिस्ट्री में सेव हुआ। रिमाइंडर ग्राहक को भेजने के लिए तैयार है।",
     viewInvoice: "इनवॉइस देखें",
+    automationTitle: "स्वचालित अनुस्मारक स्थिति",
+    policyEnabled: "स्वचालित अनुस्मारक सक्षम",
+    policyDisabled: "स्वचालित अनुस्मारक अक्षम",
+    customerExcluded: "ग्राहक स्वचालित अनुस्मारकों से बाहर रखा गया है",
+    holdActive: "रोक सक्रिय: {{reason}}",
+    lastDelivery: "नवीनतम स्वचालित डिलीवरी: {{stage}} ({{status}})",
+    openPolicy: "अनुस्मारक नीति",
   },
 };

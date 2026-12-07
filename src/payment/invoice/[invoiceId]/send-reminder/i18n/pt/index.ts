@@ -88,5 +88,12 @@ export const translations: typeof enTranslations = {
     reminderSent:
       "O lembrete está salvo no histórico da fatura. Você já pode compartilhá-lo com o cliente.",
     viewInvoice: "Ver fatura",
+    automationTitle: "Status dos lembretes automáticos",
+    policyEnabled: "Lembretes automáticos ativados",
+    policyDisabled: "Lembretes automáticos desativados",
+    customerExcluded: "Cliente excluído dos lembretes automáticos",
+    holdActive: "Retenção ativa: {{reason}}",
+    lastDelivery: "Último envio automático: {{stage}} ({{status}})",
+    openPolicy: "Política de lembretes",
   },
 };

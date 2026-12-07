@@ -89,7 +89,15 @@ export const translations: typeof enTranslations = {
       mapped: "CSV kustom",
       camt053: "CAMT.053",
       mt940: "MT940",
+      pdf: "Rekening koran PDF",
     },
+    pdfFile: "Rekening koran bank PDF",
+    pdfSummary: "Hasil ekstraksi rekening koran PDF",
+    pdfPages: "Halaman",
+    pdfAccount: "Rekening pada dokumen",
+    pdfRows: "Transaksi terekstrak",
+    pdfReadyHint:
+      "PDF dimuat. Tinjau halaman, saldo, dan transaksi yang diekstrak pada pratinjau sebelum mengimpor.",
   },
   tags: {
     bank: "bank",
@@ -139,8 +147,10 @@ export const translations: typeof enTranslations = {
     selectAccount: "Buka rekening",
     csvHelp:
       "Pilih file ekspor bank atau petakan kolom CSV. Isi tanggal pembukuan dan nominal bertanda plus atau minus.",
+    pdfHelp:
+      "Impor PDF mendukung rekening koran multihalaman berlapisan teks dengan saldo awal dan akhir, periode, mata uang, serta baris transaksi bertanggal.",
     unsupported:
-      "Gunakan CSV, CAMT.053 XML, atau teks MT940. Konversi PDF, spreadsheet, dan format lain terlebih dahulu.",
+      "Gunakan CSV, CAMT.053 XML, teks MT940, atau rekening koran PDF berlapisan teks. PDF hasil pindai gambar dan spreadsheet tidak didukung.",
     chooseScope: "Pilih perusahaan dan rekening bank aktif.",
     chooseScopeHint:
       "Pilih perusahaan dan rekening bank di atas, atau hubungkan bank untuk mengimpor rekening koran.",
@@ -210,6 +220,7 @@ export const translations: typeof enTranslations = {
   },
   balances: {
     title: "Saldo rekening koran",
+    ledgerComparison: "Perbandingan dengan buku besar",
     period: "Periode rekening koran",
     allImports: "Semua transaksi yang diimpor",
     verified: "Saldo rekening koran telah diperiksa",
@@ -239,6 +250,15 @@ export const translations: typeof enTranslations = {
       "Saldo akhir berbeda dari saldo awal rekening koran berikutnya. Periksa kedua rekening koran.",
     duplicateStatementLines:
       "Ada ID transaksi yang berulang. Periksa berkas sumber sebelum mengimpor.",
+    pdfFormat: "Unggah file rekening koran bank PDF yang valid.",
+    pdfSize:
+      "Gunakan rekening koran PDF berukuran maksimal 4 MB dan 100 halaman.",
+    pdfScanned:
+      "PDF tidak dapat dibaca atau hasil pindai — diperlukan lapisan teks yang dapat dicari.",
+    pdfIncompletePages:
+      "Rekening koran PDF kehilangan satu atau beberapa halaman. Unggah dokumen multihalaman yang lengkap.",
+    pdfUnsupportedLayout:
+      "Saldo dan transaksi tidak dapat diekstrak dari tata letak PDF ini. Periksa saldo awal, saldo akhir, tanggal, dan nominal bertanda.",
     encoding: "Simpan file sebagai CSV berformat UTF-8.",
     mappingHeader:
       "Pilih pemisah dan beri nama setidaknya empat kolom pada baris tajuk.",

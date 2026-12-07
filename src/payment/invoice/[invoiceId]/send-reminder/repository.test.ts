@@ -26,14 +26,14 @@ const company = crypto.randomUUID(),
 const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`
- create table companies(id uuid primary key,name text,currency text,is_active boolean);
+ create table companies(id uuid primary key,name text,currency text,country text default 'DE',is_active boolean);
  create table company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean);
  create table users(id uuid primary key);
  create table payment_invoices(id uuid primary key,user_id uuid,company_id uuid,provider_invoice_id text,invoice_number text,invoice_sequence_number int,amount numeric,currency text,status text,invoice_url text,invoice_pdf text,due_date timestamp,paid_at timestamp,callback_token text,notes text,journal_entry_id uuid,metadata jsonb,created_at timestamp default now(),updated_at timestamp);
  create table account_nodes(id uuid primary key,company_id uuid,subtype text);
  create table journal_entries(id uuid,company_id uuid,source_id uuid,source_type text,status text,reversal_of_id uuid,reversed_by_id uuid);
  create table journal_entry_lines(journal_entry_id uuid,account_id uuid,type text,currency text,amount numeric);
- insert into companies values ('${company}','Studio Linden','EUR',true),('${other}','Other','EUR',true);
+ insert into companies(id,name,currency,is_active) values ('${company}','Studio Linden','EUR',true),('${other}','Other','EUR',true);
  insert into users values ('${owner}'),('${viewer}'),('${accountant}');
  insert into company_members(company_id,user_id,role,is_active) values ('${company}','${accountant}','${CompanyMemberRole.ACCOUNTANT}',true),('${company}','${viewer}','${CompanyMemberRole.VIEWER}',true);
  insert into payment_invoices(id,user_id,company_id,provider_invoice_id,invoice_number,amount,currency,status,due_date) values

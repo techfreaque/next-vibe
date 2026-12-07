@@ -17,6 +17,12 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import {
+  REMINDER_DELIVERY_STATUSES,
+  REMINDER_HOLD_REASONS,
+  REMINDER_STAGES,
+  REMINDER_STOP_REASONS,
+} from "../../reminders/enum";
 import { scopedTranslation } from "./i18n";
 
 const InvoiceSendReminderWidgetLazy = lazyWidget(() =>
@@ -99,6 +105,22 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "post.response.message" as const,
         schema: z.string().nullable(),
+      }),
+      automationState: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.automationTitle" as const,
+        schema: z
+          .object({
+            policyEnabled: z.boolean(),
+            customerExcluded: z.boolean(),
+            holdReason: z.enum(REMINDER_HOLD_REASONS).nullable(),
+            holdNote: z.string().nullable(),
+            lastDeliveryStage: z.enum(REMINDER_STAGES).nullable(),
+            lastDeliveryStatus: z.enum(REMINDER_DELIVERY_STATUSES).nullable(),
+            lastDeliveryStopReason: z.enum(REMINDER_STOP_REASONS).nullable(),
+            lastDeliverySentAt: z.string().nullable(),
+          })
+          .optional(),
       }),
     },
   }),

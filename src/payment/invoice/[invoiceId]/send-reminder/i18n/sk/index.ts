@@ -87,5 +87,12 @@ export const translations: typeof enTranslations = {
     reminderSent:
       "Upomienka sa uložila do histórie faktúry. Môžete ju poslať odberateľovi.",
     viewInvoice: "Zobraziť faktúru",
+    automationTitle: "Stav automatických upomienok",
+    policyEnabled: "Automatické upomienky zapnuté",
+    policyDisabled: "Automatické upomienky vypnuté",
+    customerExcluded: "Zákazník vylúčený z automatických upomienok",
+    holdActive: "Aktívne pozastavenie: {{reason}}",
+    lastDelivery: "Posledná automatická upomienka: {{stage}} ({{status}})",
+    openPolicy: "Pravidlá upomienok",
   },
 };

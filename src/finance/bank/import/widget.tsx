@@ -63,8 +63,14 @@ import {
   formatStatementMoney,
   formatStatementPeriod,
 } from "../statement-display";
-import { parseStatementFile } from "../statement-file";
 import {
+  detectStatementFormatFromName,
+  encodePdfBase64,
+  parseStatementFile,
+  validatePdfUploadBytes,
+} from "../statement-file";
+import {
+  BANK_STATEMENT_PDF_LIMIT,
   bankStatementFormats,
   bankStatementFormatSchema,
   type StatementBalances,
@@ -132,9 +138,14 @@ export function BankImportWidget({
   });
   const format = selectedFormat ?? "normalized";
   const [input, setInput] = useState(() => form.getValues("csv") ?? "");
+  const [pdfBase64, setPdfBase64] = useState(
+    () => form.getValues("pdfBase64") ?? "",
+  );
   const [fileName, setFileName] = useState<string>();
   const fileInput = useRef<InputRefObject>(null);
-  const [fileError, setFileError] = useState<"size" | "encoding">();
+  const [fileError, setFileError] = useState<
+    "size" | "encoding" | "pdfSize" | "pdfFormat"
+  >();
   const uploadAttempt = useRef(0);
   const [showPaste, setShowPaste] = useState(false);
   const [showFormat, setShowFormat] = useState(false);
@@ -170,6 +181,8 @@ export function BankImportWidget({
     setFileName(name);
     setMapping({});
     setCustomMapping({});
+    setPdfBase64("");
+    form.setValue("pdfBase64", undefined);
     setInput(value);
   };
   const readFile = async (file: File | undefined): Promise<void> => {
@@ -178,6 +191,43 @@ export function BankImportWidget({
     }
     const attempt = ++uploadAttempt.current;
     setFileName(undefined);
+    const detected = detectStatementFormatFromName(file.name);
+    const isPdf = detected === "pdf" || file.type === "application/pdf";
+    if (isPdf) {
+      setInput("");
+      setMapping({});
+      setCustomMapping({});
+      setPdfBase64("");
+      form.setValue("csv", "");
+      form.setValue("pdfBase64", undefined);
+      form.setValue("format", "pdf", { shouldDirty: true });
+      if (file.size > BANK_STATEMENT_PDF_LIMIT) {
+        setFileError("pdfSize");
+        return;
+      }
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (attempt !== uploadAttempt.current) {
+          return;
+        }
+        const pdfValidation = validatePdfUploadBytes(bytes);
+        if (pdfValidation) {
+          setFileError(pdfValidation);
+          return;
+        }
+        const encoded = encodePdfBase64(bytes);
+        setFileError(undefined);
+        setFileName(file.name);
+        setPdfBase64(encoded);
+        form.setValue("pdfBase64", encoded, { shouldDirty: true });
+        form.setValue("dryRun", true, { shouldDirty: true });
+      } catch {
+        if (attempt === uploadAttempt.current) {
+          setFileError("pdfFormat");
+        }
+      }
+      return;
+    }
     if (file.size > BANK_STATEMENT_CSV_LIMIT) {
       setFileError("size");
       return;
@@ -188,10 +238,10 @@ export function BankImportWidget({
       );
       if (attempt === uploadAttempt.current) {
         updateInput(contents, file.name);
-        if (/\.xml$/iu.test(file.name)) {
-          form.setValue("format", "camt053", { shouldDirty: true });
-        } else if (/\.(mt940|sta)$/iu.test(file.name)) {
-          form.setValue("format", "mt940", { shouldDirty: true });
+        if (detected === "camt053" || detected === "mt940") {
+          form.setValue("format", detected, { shouldDirty: true });
+        } else if (format === "pdf") {
+          form.setValue("format", "normalized", { shouldDirty: true });
         }
       }
     } catch {
@@ -254,7 +304,7 @@ export function BankImportWidget({
   );
   const advanced = useMemo(
     () =>
-      input && format !== "normalized"
+      input && format !== "normalized" && format !== "pdf"
         ? parseStatementFile(input, format, fileOptions, selectedCurrency)
         : undefined,
     [fileOptions, format, input, selectedCurrency],
@@ -267,20 +317,22 @@ export function BankImportWidget({
         ({ currency }) => currency !== selectedCurrency,
       ));
   const csv =
-    !fileError && !mismatch
+    !fileError && !mismatch && format !== "pdf"
       ? mapped?.success
         ? mapped.csv
         : advanced?.success
           ? input
           : ""
       : "";
+  const hasPayload =
+    format === "pdf" ? Boolean(pdfBase64 && !fileError) : Boolean(csv);
   useEffect(() => {
-    if (!data && format !== "normalized") {
+    if (!data && format !== "normalized" && format !== "pdf") {
       form.setValue("fileOptions", fileOptions);
     }
   }, [data, fileOptions, form, format]);
   useEffect(() => {
-    if (!data && csv !== form.getValues("csv")) {
+    if (!data && csv !== (form.getValues("csv") ?? "")) {
       form.setValue("csv", csv, { shouldDirty: Boolean(input) });
     }
   }, [csv, data, form, input]);
@@ -301,37 +353,46 @@ export function BankImportWidget({
       ? t("check.encoding")
       : fileError === "size"
         ? t("check.size")
-        : mismatch
-          ? t("check.currency")
-          : advanced && !advanced.success
-            ? advanced.error === "balanceDetails" ||
-              advanced.error === "balanceMismatch"
-              ? t(`check.${advanced.error}`)
-              : t("statement.invalid", { row: advanced.row ?? 0 })
-            : source && !source.success
-              ? source.error === "header"
-                ? t("check.mappingHeader")
-                : source.error === "size"
-                  ? t("check.size")
-                  : t("check.empty")
-              : mapped && !mapped.success
-                ? mapped.error === "mapping"
-                  ? t("check.mapping")
-                  : mapped.error === "columns"
-                    ? t("check.columns", { row: mapped.row ?? 0 })
-                    : mapped.error === "value" && mapped.field
-                      ? t("check.value", {
-                          row: mapped.row ?? 0,
-                          field: fieldLabel(mapped.field),
-                        })
-                      : mapped.error === "duplicate"
-                        ? t("check.duplicate", { row: mapped.row ?? 0 })
-                        : mapped.error === "size"
-                          ? t("check.size")
-                          : mapped.error === "currency"
-                            ? t("check.currency")
-                            : t("check.row", { row: mapped.row ?? 0 })
-                : undefined;
+        : fileError === "pdfSize"
+          ? t("check.pdfSize")
+          : fileError === "pdfFormat"
+            ? t("check.pdfFormat")
+            : mismatch
+              ? t("check.currency")
+              : advanced && !advanced.success
+                ? advanced.error === "balanceDetails" ||
+                  advanced.error === "balanceMismatch" ||
+                  advanced.error === "pdfFormat" ||
+                  advanced.error === "pdfSize" ||
+                  advanced.error === "pdfScanned" ||
+                  advanced.error === "pdfIncompletePages" ||
+                  advanced.error === "pdfUnsupportedLayout"
+                  ? t(`check.${advanced.error}`)
+                  : t("statement.invalid", { row: advanced.row ?? 0 })
+                : source && !source.success
+                  ? source.error === "header"
+                    ? t("check.mappingHeader")
+                    : source.error === "size"
+                      ? t("check.size")
+                      : t("check.empty")
+                  : mapped && !mapped.success
+                    ? mapped.error === "mapping"
+                      ? t("check.mapping")
+                      : mapped.error === "columns"
+                        ? t("check.columns", { row: mapped.row ?? 0 })
+                        : mapped.error === "value" && mapped.field
+                          ? t("check.value", {
+                              row: mapped.row ?? 0,
+                              field: fieldLabel(mapped.field),
+                            })
+                          : mapped.error === "duplicate"
+                            ? t("check.duplicate", { row: mapped.row ?? 0 })
+                            : mapped.error === "size"
+                              ? t("check.size")
+                              : mapped.error === "currency"
+                                ? t("check.currency")
+                                : t("check.row", { row: mapped.row ?? 0 })
+                    : undefined;
 
   const previewRows = mapped?.success ? mapped.rows.slice(0, 5) : [];
   const statementRows = advanced?.success ? advanced.rows.slice(0, 5) : [];
@@ -342,7 +403,7 @@ export function BankImportWidget({
         data.statementBalances?.some(({ isNew }) => isNew)) &&
       interactive &&
       !!onSubmit &&
-      !!csv &&
+      hasPayload &&
       companyId === data.selectedCompanyId &&
       accountId === data.selectedAccountId;
     const view = (): void => {
@@ -384,6 +445,146 @@ export function BankImportWidget({
           )}
         </DetailGrid>
         <StatementBalancePreview periods={data.statementBalances} verified />
+        {data.pdfMetadata && (
+          <SectionGroup title={t("statement.pdfSummary")}>
+            <DetailGrid columns={3}>
+              <DetailField
+                label={t("statement.pdfPages")}
+                value={
+                  data.pdfMetadata.declaredPageCount
+                    ? `${data.pdfMetadata.pageCount} / ${data.pdfMetadata.declaredPageCount}`
+                    : data.pdfMetadata.pageCount
+                }
+              />
+              {(data.pdfMetadata.accountIban ??
+                data.pdfMetadata.accountNumber) && (
+                <DetailField
+                  label={t("statement.pdfAccount")}
+                  value={
+                    data.pdfMetadata.accountIban ??
+                    data.pdfMetadata.accountNumber ??
+                    ""
+                  }
+                />
+              )}
+              <DetailField
+                label={t("fields.currency")}
+                value={data.pdfMetadata.currency}
+              />
+              <DetailField
+                label={t("balances.period")}
+                value={formatStatementPeriod(
+                  {
+                    startDate: data.pdfMetadata.periodStart,
+                    endDate: data.pdfMetadata.periodEnd,
+                  },
+                  locale,
+                )}
+              />
+              <DetailField
+                label={t("statement.pdfRows")}
+                value={data.pdfMetadata.rowCount}
+              />
+            </DetailGrid>
+          </SectionGroup>
+        )}
+        {data.statementComparison && (
+          <SectionGroup title={t("balances.ledgerComparison")}>
+            <DetailGrid columns={2}>
+              <DetailField
+                label={t("balances.ledgerOpening")}
+                value={formatStatementMoney(
+                  data.statementComparison.ledgerOpening,
+                  data.statementComparison.currency,
+                  locale,
+                )}
+              />
+              <DetailField
+                label={t("balances.openingDifference")}
+                value={formatStatementMoney(
+                  data.statementComparison.openingDifference,
+                  data.statementComparison.currency,
+                  locale,
+                )}
+              />
+              <DetailField
+                label={t("balances.ledgerClosing")}
+                value={formatStatementMoney(
+                  data.statementComparison.ledgerClosing,
+                  data.statementComparison.currency,
+                  locale,
+                )}
+              />
+              <DetailField
+                label={t("balances.closingDifference")}
+                value={formatStatementMoney(
+                  data.statementComparison.closingDifference,
+                  data.statementComparison.currency,
+                  locale,
+                )}
+              />
+            </DetailGrid>
+          </SectionGroup>
+        )}
+        {data.preview &&
+          data.pdfMetadata &&
+          data.previewRows &&
+          data.previewRows.length > 0 && (
+            <SectionGroup title={t("ui.preview")}>
+              <RecordTable
+                label={t("ui.preview")}
+                columns={[
+                  { id: "date", label: t("fields.bookedDate") },
+                  { id: "description", label: t("fields.description") },
+                  { id: "amount", label: t("fields.amount"), numeric: true },
+                ]}
+                rows={data.previewRows.map((row, index) => ({
+                  id: `${row.bookedDate}:${row.amount}:${index}`,
+                  cells: {
+                    date: formatDocDate(row.bookedDate, locale),
+                    description:
+                      [row.counterparty, row.description]
+                        .filter(Boolean)
+                        .join(" — ") || "—",
+                    amount: formatMoney(row.amount, row.currency, locale),
+                  },
+                }))}
+                compact={
+                  <Div className="flex flex-col gap-2">
+                    {data.previewRows.map((row, index) => (
+                      <Div
+                        key={`${row.bookedDate}:${row.amount}:${index}`}
+                        className="rounded-lg border p-2"
+                      >
+                        <DetailGrid columns={2}>
+                          <DetailField
+                            label={t("fields.bookedDate")}
+                            value={formatDocDate(row.bookedDate, locale)}
+                          />
+                          <DetailField
+                            label={t("fields.amount")}
+                            value={formatMoney(
+                              row.amount,
+                              row.currency,
+                              locale,
+                            )}
+                          />
+                          {(row.counterparty || row.description) && (
+                            <DetailField
+                              label={t("fields.description")}
+                              value={[row.counterparty, row.description]
+                                .filter(Boolean)
+                                .join(" — ")}
+                            />
+                          )}
+                        </DetailGrid>
+                      </Div>
+                    ))}
+                  </Div>
+                }
+              />
+            </SectionGroup>
+          )}
         {typeof data.screenedOut === "number" && data.screenedOut > 0 && (
           <P className="text-sm text-muted-foreground">
             {t("statement.screenedOutCount", { count: data.screenedOut })}
@@ -466,7 +667,7 @@ export function BankImportWidget({
             <Input
               ref={fileInput}
               type="file"
-              accept=".csv,.xml,.sta,.mt940,.txt,text/csv,text/plain,application/xml"
+              accept=".csv,.xml,.sta,.mt940,.txt,.pdf,text/csv,text/plain,application/xml,application/pdf"
               aria-label={t("ui.upload")}
               className="hidden"
               onChange={(event) => {
@@ -487,10 +688,18 @@ export function BankImportWidget({
             onValueChange={(value) => {
               const parsed = bankStatementFormatSchema.safeParse(value);
               if (parsed.success) {
+                setFileError(undefined);
                 form.setValue("format", parsed.data, { shouldDirty: true });
                 setSeparator(parsed.data === "c24" ? ";" : ",");
                 setDecimal(parsed.data === "c24" ? "," : ".");
                 setCustomMapping({});
+                if (parsed.data === "pdf") {
+                  setInput("");
+                  form.setValue("csv", "");
+                } else {
+                  setPdfBase64("");
+                  form.setValue("pdfBase64", undefined);
+                }
               }
             }}
           >
@@ -506,7 +715,7 @@ export function BankImportWidget({
             </SelectContent>
           </Select>
         </Div>
-        {format !== "mt940" && format !== "camt053" && (
+        {format !== "mt940" && format !== "camt053" && format !== "pdf" && (
           <Div className="flex min-w-0 flex-col items-start gap-1">
             <P className="text-sm font-medium">{t("ui.csvFormat")}</P>
             <Select
@@ -549,7 +758,7 @@ export function BankImportWidget({
             </SelectContent>
           </Select>
         )}
-        {(!web || showPaste) && (
+        {format !== "pdf" && (!web || showPaste) && (
           <Textarea
             aria-label={t("ui.pasteCsv")}
             placeholder={t("ui.pasteCsv")}
@@ -559,7 +768,7 @@ export function BankImportWidget({
           />
         )}
         <Div className="flex flex-wrap gap-2">
-          {web && (
+          {web && format !== "pdf" && (
             <Button
               type="button"
               variant="ghost"
@@ -583,8 +792,14 @@ export function BankImportWidget({
         {showFormat && (
           <Div className="flex flex-col gap-1 text-muted-foreground">
             <P className="text-sm">{t("ui.csvHelp")}</P>
+            <P className="text-sm">{t("ui.pdfHelp")}</P>
             <P className="text-sm">{t("ui.unsupported")}</P>
           </Div>
+        )}
+        {format === "pdf" && pdfBase64 && !fileError && (
+          <P className="text-sm text-muted-foreground">
+            {t("statement.pdfReadyHint")}
+          </P>
         )}
       </SectionGroup>
       {format === "normalized" && source?.success && (
@@ -768,7 +983,7 @@ export function BankImportWidget({
         </SectionGroup>
       )}
       <FormAlertWidget field={{}} />
-      {csv && appliedScope && (
+      {hasPayload && appliedScope && (
         <Div className="flex flex-wrap gap-3">
           <BooleanFieldWidget
             fieldName="dryRun"
@@ -780,7 +995,7 @@ export function BankImportWidget({
           />
         </Div>
       )}
-      {csv && appliedScope && (
+      {hasPayload && appliedScope && (
         <SubmitButtonWidget<typeof definition.POST>
           field={{ text: "ui.importAction", className: "self-end" }}
         />

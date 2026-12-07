@@ -16,6 +16,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
@@ -23,6 +24,7 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import { paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
+import { readInvoiceReminderAutomationState } from "../../reminders/state";
 import { invoiceReminderDrafts } from "./db";
 import type {
   InvoiceSendReminderRequestOutput,
@@ -41,10 +43,14 @@ export class InvoiceSendReminderRepository {
   ): Promise<ResponseType<InvoiceSendReminderResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
+      const metaSchema = z
+        .object({ customerEmail: z.string().optional() })
+        .loose();
       const [observed] = await db
         .select({
           companyId: paymentInvoices.companyId,
           userId: paymentInvoices.userId,
+          metadata: paymentInvoices.metadata,
         })
         .from(paymentInvoices)
         .where(eq(paymentInvoices.id, invoiceId));
@@ -61,7 +67,7 @@ export class InvoiceSendReminderRepository {
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
-      return await db.transaction(async (tx) => {
+      const result = await db.transaction(async (tx) => {
         if (observed.companyId) {
           await lockLedgerCompany(tx, observed.companyId);
         }
@@ -164,6 +170,25 @@ export class InvoiceSendReminderRepository {
           responseMessage: null,
           draft: { ...snapshot, id: draft.id },
         });
+      });
+      if (!result.success || !observed.companyId) {
+        return result;
+      }
+      const parsedMeta = metaSchema.safeParse(observed.metadata ?? {});
+      const customerEmail = parsedMeta.success
+        ? parsedMeta.data.customerEmail
+        : undefined;
+      const automationState = await readInvoiceReminderAutomationState(
+        observed.companyId,
+        invoiceId,
+        customerEmail,
+      );
+      if (!automationState) {
+        return result;
+      }
+      return success({
+        ...result.data,
+        automationState,
       });
     } catch (error) {
       logger.error("Failed to prepare invoice reminder", parseError(error));

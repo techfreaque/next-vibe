@@ -88,5 +88,12 @@ export const translations: typeof enTranslations = {
     reminderSent:
       "Im Rechnungsverlauf gespeichert. Die Erinnerung kann jetzt an den Kunden weitergegeben werden.",
     viewInvoice: "Rechnung ansehen",
+    automationTitle: "Status des automatischen Mahnwesens",
+    policyEnabled: "Automatische Erinnerungen aktiviert",
+    policyDisabled: "Automatische Erinnerungen deaktiviert",
+    customerExcluded: "Kunde von automatischen Erinnerungen ausgeschlossen",
+    holdActive: "Sperre aktiv: {{reason}}",
+    lastDelivery: "Letzte automatische Zustellung: {{stage}} ({{status}})",
+    openPolicy: "Mahnrichtlinie",
   },
 };

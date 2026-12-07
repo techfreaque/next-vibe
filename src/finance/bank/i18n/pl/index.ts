@@ -84,7 +84,15 @@ export const translations: typeof enTranslations = {
       mapped: "Własny CSV",
       camt053: "CAMT.053",
       mt940: "MT940",
+      pdf: "Wyciąg PDF",
     },
+    pdfFile: "Wyciąg bankowy PDF",
+    pdfSummary: "Odczytany wyciąg PDF",
+    pdfPages: "Strony",
+    pdfAccount: "Rachunek z wyciągu",
+    pdfRows: "Odczytane transakcje",
+    pdfReadyHint:
+      "Plik PDF wczytany. Sprawdź w podglądzie odczytane strony, salda i transakcje przed importem.",
   },
   tags: {
     bank: "bank",
@@ -134,8 +142,10 @@ export const translations: typeof enTranslations = {
     selectAccount: "Otwórz konto",
     csvHelp:
       "Wybierz eksport banku lub przypisz kolumny CSV. Wymagana jest data księgowania i kwota ze znakiem.",
+    pdfHelp:
+      "Import PDF obsługuje wielostronicowe wyciągi z warstwą tekstową zawierające saldo otwarcia i zamknięcia, okres, walutę oraz datowane pozycje transakcji.",
     unsupported:
-      "Użyj CSV, CAMT.053 XML lub tekstu MT940. Wcześniej przekształć PDF, arkusze i inne formaty.",
+      "Użyj CSV, CAMT.053 XML, tekstu MT940 lub wyciągów PDF z warstwą tekstową. Zeskanowane obrazy PDF i arkusze kalkulacyjne nie są obsługiwane.",
     chooseScope: "Wybierz firmę i aktywne konto bankowe.",
     chooseScopeHint:
       "Wybierz firmę i konto bankowe powyżej albo połącz bank, aby zaimportować wyciągi.",
@@ -203,6 +213,7 @@ export const translations: typeof enTranslations = {
   },
   balances: {
     title: "Salda z wyciągu",
+    ledgerComparison: "Porównanie z księgą główną",
     period: "Okres wyciągu",
     allImports: "Wszystkie zaimportowane pozycje",
     verified: "Salda wyciągu sprawdzone",
@@ -232,6 +243,14 @@ export const translations: typeof enTranslations = {
       "Saldo zamknięcia nie zgadza się z saldem otwarcia kolejnego wyciągu. Sprawdź oba wyciągi.",
     duplicateStatementLines:
       "Na wyciągu powtarza się identyfikator transakcji. Sprawdź plik źródłowy przed importem.",
+    pdfFormat: "Prześlij prawidłowy plik PDF z wyciągiem bankowym.",
+    pdfSize: "Użyj wyciągu PDF o rozmiarze do 4 MB i maksymalnie 100 stron.",
+    pdfScanned:
+      "Nieczytelny lub zeskanowany plik PDF — wymagana jest warstwa tekstowa.",
+    pdfIncompletePages:
+      "W wyciągu PDF brakuje jednej lub więcej stron. Prześlij kompletny wielostronicowy wyciąg.",
+    pdfUnsupportedLayout:
+      "Nie udało się odczytać sald i transakcji z tego układu PDF. Sprawdź saldo otwarcia, saldo zamknięcia, daty i kwoty ze znakiem.",
     encoding: "Zapisz plik jako CSV w kodowaniu UTF-8.",
     mappingHeader:
       "Wybierz separator i podaj w nagłówku co najmniej cztery nazwane kolumny.",

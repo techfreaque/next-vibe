@@ -1,0 +1,153 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "नकदी प्रवाह विवरण",
+  titleShort: "नकदी प्रवाह",
+  description:
+    "अप्रत्यक्ष विधि से नकदी प्रवाह विवरण जो पोस्ट किए गए सामान्य खाता बही लेनदेन से प्रारंभिक और अंतिम नकदी का मिलान करता है।",
+  companyId: {
+    label: "कंपनी",
+    description: "वह कंपनी जिसका नकदी प्रवाह विवरण तैयार किया जाना है",
+    placeholder: "कंपनी चुनें",
+  },
+  from: {
+    label: "प्रारंभ तिथि",
+    description: "रिपोर्टिंग अवधि का पहला दिन",
+    placeholder: "YYYY-MM-DD",
+  },
+  to: {
+    label: "समाप्ति तिथि",
+    description: "रिपोर्टिंग अवधि का अंतिम दिन",
+    placeholder: "YYYY-MM-DD",
+  },
+  currency: {
+    label: "मुद्रा",
+    placeholder: "स्वचालित",
+  },
+  response: {
+    company: "कंपनी",
+    currency: "मुद्रा",
+    from: "प्रारंभ तिथि",
+    to: "समाप्ति तिथि",
+    accountId: "खाता आईडी",
+    code: "कोड",
+    name: "खाता",
+    subtype: "उपप्रकार",
+    amount: "नकदी प्रभाव",
+    openingBalance: "प्रारंभिक शेष",
+    closingBalance: "अंतिम शेष",
+    openingCash: "प्रारंभिक नकदी और समकक्ष",
+    closingCash: "अंतिम नकदी और समकक्ष",
+    netChangeInCash: "नकदी में शुद्ध परिवर्तन",
+    netIncome: "शुद्ध लाभ / (हानि)",
+    totalRevenue: "कुल राजस्व",
+    totalExpenses: "कुल व्यय",
+    operatingNonCash: "गैर-नकदी समायोजन",
+    totalNonCashAdjustments: "कुल गैर-नकदी समायोजन",
+    operatingWorkingCapital: "कार्यशील पूंजी में परिवर्तन",
+    totalWorkingCapitalChanges: "कुल कार्यशील पूंजी परिवर्तन",
+    operatingCashFlow: "परिचालन गतिविधियों से शुद्ध नकदी",
+    investing: "निवेश गतिविधियाँ",
+    investingCashFlow: "निवेश गतिविधियों से शुद्ध नकदी",
+    financing: "वित्तपोषण गतिविधियाँ",
+    financingCashFlow: "वित्तपोषण गतिविधियों से शुद्ध नकदी",
+    unclassified: "अवर्गीकृत तुलन-पत्र हलचलें",
+    unclassifiedCashFlow: "कुल अवर्गीकृत हलचलें",
+    cashSummary: "नकदी और समकक्ष विवरण",
+    computedClosingCash: "गणना की गई अंतिम नकदी",
+    difference: "मिलान अंतर",
+    reconciles: "मिलान सफल",
+  },
+  widget: {
+    selectCompany: "नकदी प्रवाह विवरण देखने के लिए एक कंपनी चुनें।",
+    back: "वापस",
+    switchReport: "रिपोर्ट बदलें",
+    navProfitLoss: "लाभ और हानि",
+    navBalanceSheet: "बैलेंस शीट",
+    navTrialBalance: "ट्रायल बैलेंस",
+    navPostingReview: "पोस्टिंग समीक्षा",
+    periodRange: "{{from}} से {{to}}",
+    reconciled: "मिलान सफल",
+    reconciledDetail:
+      "प्रारंभिक नकदी में परिचालन, निवेश और वित्तपोषण प्रवाह जोड़ने पर अंतिम नकदी से पूर्ण मिलान होता है।",
+    discrepancy: "अंतर: {{amount}}",
+    discrepancyDetail:
+      "गणना की गई अंतिम नकदी और खाता बही की अंतिम नकदी में {{amount}} का अंतर है। पोस्टिंग समीक्षा में प्रविष्टियाँ जाँचें।",
+    operatingSection: "परिचालन गतिविधियाँ (अप्रत्यक्ष विधि)",
+    nonCashSubheading: "गैर-नकदी समायोजन (मूल्यह्रास और परिशोधन)",
+    workingCapitalSubheading: "कार्यशील पूंजी में परिवर्तन",
+    investingSection: "निवेश गतिविधियाँ",
+    financingSection: "वित्तपोषण गतिविधियाँ",
+    unclassifiedSection: "अवर्गीकृत तुलन-पत्र हलचलें",
+    unclassifiedHint:
+      "{{count}} तुलन-पत्र खाते सामान्य उपप्रकार का उपयोग करते हैं और मिलान की पारदर्शिता के लिए यहाँ दिखाए गए हैं।",
+    cashSummarySection: "नकदी और समकक्ष मिलान",
+    noMovements: "चयनित अवधि में इस अनुभाग में कोई लेनदेन नहीं है।",
+    noCashAccounts: "चयनित अवधि में कोई नकदी या बैंक खाता शेष नहीं है।",
+    colAccount: "खाता",
+    colSubtype: "उपप्रकार",
+    colOpening: "प्रारंभिक",
+    colClosing: "अंतिम",
+    colCashEffect: "नकदी प्रभाव",
+    colPeriodChange: "अवधि परिवर्तन",
+    drillHint:
+      "इस अवधि के सामान्य खाता बही को खोलने के लिए किसी भी खाता पंक्ति पर क्लिक करें।",
+    managementNoticeTitle: "लेखांकन प्रबंधन रिपोर्ट",
+    managementNoticeBody:
+      "प्रबंधन समीक्षा के लिए पोस्ट की गई खाता बही प्रविष्टियों से तैयार अप्रत्यक्ष-विधि नकदी प्रवाह विवरण। यह प्रमाणित वैधानिक फाइलिंग नहीं है।",
+    downloadCsv: "CSV डाउनलोड करें",
+    copyCsv: "CSV कॉपी करें",
+    copiedCsv: "CSV कॉपी हो गया",
+    copyFailed: "CSV कॉपी नहीं हो सका। पुनः प्रयास करें।",
+    sectionCol: "अनुभाग",
+    summarySection: "नकदी मिलान",
+  },
+  tags: {
+    ledger: "खाता बही",
+    reports: "रिपोर्ट",
+    cashFlow: "नकदी प्रवाह",
+  },
+  errors: {
+    unauthorized: {
+      title: "अनधिकृत",
+      description: "नकदी प्रवाह विवरण देखने के लिए लॉगिन आवश्यक है।",
+    },
+    validation: {
+      title: "अमान्य पैरामीटर",
+      description: "चयनित कंपनी, तिथि सीमा और मुद्रा फ़िल्टर की जाँच करें।",
+    },
+    forbidden: {
+      title: "पहुँच अस्वीकृत",
+      description: "आपको इस कंपनी की रिपोर्ट देखने की अनुमति नहीं है।",
+    },
+    server: {
+      title: "नकदी प्रवाह विवरण की गणना नहीं हो सकी",
+      description: "नकदी प्रवाह विवरण की गणना करते समय एक अप्रत्याशित त्रुटि हुई।",
+    },
+    unknown: {
+      title: "अज्ञात त्रुटि",
+      description: "एक अज्ञात त्रुटि हुई।",
+    },
+    conflict: {
+      title: "खाता बही में मिश्रित मुद्राएँ",
+      description:
+        "प्रविष्टियों में पूर्ण कार्यात्मक मुद्रा अनुवाद के बिना कई मुद्राएँ हैं। एक विशिष्ट मुद्रा फ़िल्टर चुनें।",
+    },
+    network: {
+      title: "नेटवर्क त्रुटि",
+      description: "सर्वर से संपर्क नहीं हो सका। अपना कनेक्शन जाँचें।",
+    },
+    notFound: {
+      title: "कंपनी नहीं मिली",
+      description: "अनुरोधित कंपनी नहीं मिल सकी।",
+    },
+    unsavedChanges: {
+      title: "सहेजे न गए परिवर्तन",
+      description: "कुछ परिवर्तन सहेजे नहीं गए हैं।",
+    },
+  },
+  success: {
+    title: "नकदी प्रवाह विवरण तैयार है",
+    description: "पोस्ट की गई खाता बही हलचलों से नकदी प्रवाह विवरण तैयार किया गया।",
+  },
+};

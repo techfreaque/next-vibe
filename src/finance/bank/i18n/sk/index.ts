@@ -87,7 +87,15 @@ export const translations: typeof enTranslations = {
       mapped: "Vlastný CSV",
       camt053: "CAMT.053",
       mt940: "MT940",
+      pdf: "PDF výpis",
     },
+    pdfFile: "Bankový výpis PDF",
+    pdfSummary: "Načítaný PDF výpis",
+    pdfPages: "Strany",
+    pdfAccount: "Účet na výpise",
+    pdfRows: "Načítané transakcie",
+    pdfReadyHint:
+      "PDF je načítané. Pred importom skontrolujte v náhľade načítané strany, zostatky a transakcie.",
   },
   tags: {
     bank: "banka",
@@ -137,8 +145,10 @@ export const translations: typeof enTranslations = {
     selectAccount: "Otvoriť účet",
     csvHelp:
       "Vyberte export z banky alebo priraďte stĺpce CSV. Potrebujete dátum zaúčtovania a sumu so znamienkom.",
+    pdfHelp:
+      "Import PDF podporuje viacstranové výpisy s textovou vrstvou, ktoré obsahujú počiatočný a konečný zostatok, obdobie, menu a datované transakcie.",
     unsupported:
-      "Použite CSV, CAMT.053 XML alebo text MT940. Súbory PDF, tabuľky a iné formáty najprv skonvertujte.",
+      "Použite CSV, CAMT.053 XML, text MT940 alebo PDF výpisy s textovou vrstvou. Skenované obrázkové PDF a tabuľky nie sú podporované.",
     chooseScope: "Vyberte firmu a aktívny bankový účet.",
     chooseScopeHint:
       "Vyberte firmu a bankový účet vyššie alebo pripojte banku na import výpisov.",
@@ -208,6 +218,7 @@ export const translations: typeof enTranslations = {
   },
   balances: {
     title: "Zostatky z výpisu",
+    ledgerComparison: "Porovnanie s hlavnou knihou",
     period: "Obdobie výpisu",
     allImports: "Všetky importované položky",
     verified: "Zostatky výpisu overené",
@@ -237,6 +248,14 @@ export const translations: typeof enTranslations = {
       "Konečný zostatok nesedí s počiatočným zostatkom nasledujúceho výpisu. Skontrolujte oba výpisy.",
     duplicateStatementLines:
       "Vo výpise sa opakuje identifikátor transakcie. Pred importom skontrolujte zdrojový súbor.",
+    pdfFormat: "Nahrajte platný súbor bankového výpisu vo formáte PDF.",
+    pdfSize: "Použite PDF výpis s veľkosťou najviac 4 MB a najviac 100 strán.",
+    pdfScanned:
+      "Nečitateľné alebo skenované PDF — vyžaduje sa vyhľadávateľná textová vrstva.",
+    pdfIncompletePages:
+      "V PDF výpise chýba jedna alebo viac strán. Nahrajte kompletný viacstranový výpis.",
+    pdfUnsupportedLayout:
+      "Z tohto rozloženia PDF sa nepodarilo načítať zostatky a transakcie. Skontrolujte počiatočný zostatok, konečný zostatok, dátumy a sumy so znamienkom.",
     encoding: "Uložte súbor ako CSV v kódovaní UTF-8.",
     mappingHeader:
       "Vyberte oddeľovač a uveďte v hlavičke aspoň štyri pomenované stĺpce.",

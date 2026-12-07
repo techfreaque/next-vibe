@@ -16,11 +16,13 @@ import { z } from "zod";
 import { BANK_STATEMENT_CSV_LIMIT } from "../csv";
 import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
-import { statementBalancesSchema } from "../schemas";
+import { statementBalancesSchema, statementComparisonSchema } from "../schemas";
 import { statementFileOptionsSchema } from "../statement-file";
 import {
+  BANK_STATEMENT_PDF_BASE64_LIMIT,
   bankStatementFormats,
   bankStatementFormatSchema,
+  pdfStatementMetadataSchema,
 } from "../statement-format";
 
 const BankImportWidgetLazy = lazyWidget(() =>
@@ -91,7 +93,14 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
         label: "fields.csv",
-        schema: z.string().max(BANK_STATEMENT_CSV_LIMIT),
+        schema: z.string().max(BANK_STATEMENT_CSV_LIMIT).optional(),
+      }),
+      pdfBase64: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "statement.pdfFile",
+        hidden: true,
+        schema: z.string().max(BANK_STATEMENT_PDF_BASE64_LIMIT).optional(),
       }),
       format: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -164,6 +173,36 @@ const { POST } = createEndpoint({
             statementBalancesSchema.extend({
               id: z.uuid().optional(),
               isNew: z.boolean(),
+            }),
+          )
+          .optional(),
+      }),
+      statementComparison: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "balances.ledgerComparison",
+        schema: statementComparisonSchema
+          .extend({ id: z.uuid().optional() })
+          .optional(),
+      }),
+      pdfMetadata: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "statement.pdfSummary",
+        schema: pdfStatementMetadataSchema.optional(),
+      }),
+      previewRows: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "ui.preview",
+        schema: z
+          .array(
+            z.object({
+              bookedDate: z.iso.date(),
+              valueDate: z.iso.date().optional(),
+              amount: z.string(),
+              currency: z.string(),
+              description: z.string().optional(),
+              counterparty: z.string().optional(),
+              counterpartyIban: z.string().optional(),
+              transactionId: z.string().optional(),
             }),
           )
           .optional(),

@@ -87,5 +87,12 @@ export const translations: typeof enTranslations = {
     reminderSent:
       "Przypomnienie zapisano w historii faktury. Możesz przekazać je klientowi.",
     viewInvoice: "Zobacz fakturę",
+    automationTitle: "Status automatycznych przypomnień",
+    policyEnabled: "Automatyczne przypomnienia włączone",
+    policyDisabled: "Automatyczne przypomnienia wyłączone",
+    customerExcluded: "Klient wykluczony z automatycznych przypomnień",
+    holdActive: "Aktywne wstrzymanie: {{reason}}",
+    lastDelivery: "Ostatnia automatyczna wysyłka: {{stage}} ({{status}})",
+    openPolicy: "Polityka przypomnień",
   },
 };

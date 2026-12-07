@@ -85,5 +85,12 @@ export const translations = {
     reminderSent:
       "Saved in invoice history. The reminder is ready to share with the customer.",
     viewInvoice: "View invoice",
+    automationTitle: "Automated dunning status",
+    policyEnabled: "Automated reminders enabled",
+    policyDisabled: "Automated reminders disabled",
+    customerExcluded: "Customer excluded from automated reminders",
+    holdActive: "Hold active: {{reason}}",
+    lastDelivery: "Latest automated delivery: {{stage}} ({{status}})",
+    openPolicy: "Reminder policy",
   },
 };

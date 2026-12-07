@@ -87,5 +87,12 @@ export const translations: typeof enTranslations = {
     reminderSent:
       "Draf tersimpan di riwayat faktur. Pengingat siap dibagikan ke pelanggan.",
     viewInvoice: "Lihat faktur",
+    automationTitle: "Status pengingat otomatis",
+    policyEnabled: "Pengingat otomatis aktif",
+    policyDisabled: "Pengingat otomatis nonaktif",
+    customerExcluded: "Pelanggan dikecualikan dari pengingat otomatis",
+    holdActive: "Penahanan aktif: {{reason}}",
+    lastDelivery: "Pengiriman otomatis terakhir: {{stage}} ({{status}})",
+    openPolicy: "Kebijakan pengingat",
   },
 };

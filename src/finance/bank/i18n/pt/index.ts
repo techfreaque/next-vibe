@@ -89,7 +89,15 @@ export const translations: typeof enTranslations = {
       mapped: "CSV personalizado",
       camt053: "CAMT.053",
       mt940: "MT940",
+      pdf: "Extrato PDF",
     },
+    pdfFile: "Extrato bancário em PDF",
+    pdfSummary: "Extrato PDF extraído",
+    pdfPages: "Páginas",
+    pdfAccount: "Conta do extrato",
+    pdfRows: "Transações extraídas",
+    pdfReadyHint:
+      "PDF carregado. Revise na prévia as páginas, saldos e transações extraídos antes de importar.",
   },
   tags: {
     bank: "banco",
@@ -139,8 +147,10 @@ export const translations: typeof enTranslations = {
     selectAccount: "Abrir conta",
     csvHelp:
       "Selecione um extrato exportado do banco ou mapeie as colunas do CSV. Informe a data do lançamento e o valor com sinal.",
+    pdfHelp:
+      "A importação em PDF aceita extratos multipágina com camada de texto contendo saldo inicial e final, período, moeda e linhas datadas.",
     unsupported:
-      "Use CSV, XML CAMT.053 ou texto MT940. Converta antes arquivos em PDF, planilhas e outros formatos.",
+      "Use CSV, XML CAMT.053, texto MT940 ou extratos PDF com camada de texto. PDFs digitalizados apenas como imagem e planilhas não são aceitos.",
     chooseScope: "Escolha uma empresa e uma conta bancária ativa.",
     chooseScopeHint:
       "Selecione uma empresa e uma conta acima ou conecte um banco para importar extratos.",
@@ -210,6 +220,7 @@ export const translations: typeof enTranslations = {
   },
   balances: {
     title: "Saldos do extrato",
+    ledgerComparison: "Comparação com o razão",
     period: "Período do extrato",
     allImports: "Todos os lançamentos importados",
     verified: "Saldos do extrato conferidos",
@@ -239,6 +250,14 @@ export const translations: typeof enTranslations = {
       "O saldo final diverge do saldo inicial do extrato seguinte. Confira os dois extratos.",
     duplicateStatementLines:
       "Há um identificador de transação repetido no extrato. Confira o arquivo original antes de importar.",
+    pdfFormat: "Envie um arquivo PDF de extrato bancário válido.",
+    pdfSize: "Use um extrato PDF de até 4 MB e 100 páginas.",
+    pdfScanned:
+      "PDF ilegível ou digitalizado — é necessária uma camada de texto pesquisável.",
+    pdfIncompletePages:
+      "Faltam uma ou mais páginas no extrato PDF. Envie o extrato multipágina completo.",
+    pdfUnsupportedLayout:
+      "Não foi possível extrair os saldos e transações deste layout PDF. Confira saldo inicial, saldo final, datas e valores com sinal.",
     encoding: "Salve o arquivo como CSV em UTF-8.",
     mappingHeader:
       "Escolha o separador e dê nome a pelo menos quatro colunas no cabeçalho.",
