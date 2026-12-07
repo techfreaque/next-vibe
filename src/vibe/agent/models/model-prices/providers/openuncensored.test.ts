@@ -15,6 +15,7 @@ import {
   fetchOpenUncensoredHostPrice,
   fetchOpenUncensoredPricedHost,
   OpenUncensoredPriceFetcher,
+  servingHostCeiling,
 } from "./openuncensored";
 import { collectTokenPriceUpdates } from "./token-price-collector";
 
@@ -90,6 +91,35 @@ describe("cheapestServingHost", () => {
   it("none when no host can serve a tool-calling turn", () => {
     expect(
       cheapestServingHost(HOSTS.filter((host) => host.name === "refuseless")),
+    ).toBeUndefined();
+  });
+});
+
+describe("servingHostCeiling", () => {
+  it("takes each rate's maximum over the hosts that can serve the turn", () => {
+    expect(
+      servingHostCeiling([
+        ...HOSTS,
+        {
+          name: "entrim",
+          status: "online",
+          supports_tools: true,
+          pricing: { input_per_mtok: 0.3, output_per_mtok: 0.5, known: true },
+        },
+      ]),
+    ).toEqual({
+      // Highest reference price; input from entrim, output from heabsy.
+      name: "uncensuredai",
+      input: 0.3,
+      output: 0.8001,
+      // A host without a cache tariff may bill cached input at its input rate.
+      cacheRead: 0.3,
+    });
+  });
+
+  it("none when no host can serve a tool-calling turn", () => {
+    expect(
+      servingHostCeiling(HOSTS.filter((host) => host.name === "refuseless")),
     ).toBeUndefined();
   });
 });

@@ -26,6 +26,7 @@ import {
 } from "../../../shared/provider-job-id";
 import { ChatModelId, type ChatModelOption } from "../../models";
 import {
+  getOpenUncensoredBudgetModel,
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
@@ -198,7 +199,16 @@ export async function runCompactingLLM(params: {
     };
   }
 
-  const inputCredits = worstCaseInputCredits(modelConfig, estimatedInputTokens);
+  // Price the input at the tariff this request will pin (OpenUncensored host
+  // quote), not the listed route: prod 2026-12-07 (dHV_OwP9TesU-Fdp) a GLM 5.3
+  // summary listed at $0.39/M input was pinned to a $1/M host and its input
+  // alone cost more than the 4.8 credits the wallet held.
+  const budgetModel = await getOpenUncensoredBudgetModel(
+    providerModel,
+    modelConfig,
+    abortSignal,
+  );
+  const inputCredits = worstCaseInputCredits(budgetModel, estimatedInputTokens);
   if (inputCredits > Math.max(0, params.remainingCredits)) {
     logger.info(OperationalOutcome.COMPACTING_INPUT_UNAFFORDABLE, {
       model,

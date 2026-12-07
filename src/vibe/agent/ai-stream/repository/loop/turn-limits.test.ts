@@ -253,8 +253,19 @@ function makeToolLoop(params: {
     Object.assign(replay, { preconnect: fetch.preconnect }),
     params.timing,
   );
+  // No pricing catalog: OpenUncensored steps budget at the listed route price.
+  const noCatalog = Object.assign(
+    async (): Promise<Response> => new Response(null, { status: 404 }),
+    { preconnect: fetch.preconnect },
+  );
   const provider = isOpenUncensored
-    ? createOpenUncensored(logger, fetchReplay, undefined, modelConfig)
+    ? createOpenUncensored(
+        logger,
+        fetchReplay,
+        undefined,
+        modelConfig,
+        noCatalog,
+      )
     : createNanoGPT(logger, fetchReplay);
   // A new result per call: identical call + identical result would be
   // paused as a repeated tool call (tool-repetition.ts).
@@ -2915,6 +2926,78 @@ it("reserves for the host it pins when the host costs more than the listed OpenU
       OPENUNCENSORED_SETTLEMENT_MULTIPLIER) /
       1_000_000,
   );
+  expect(reserve).toHaveBeenCalledTimes(1);
+  expect(reserve.mock.calls[0]?.[0].desired).toBeGreaterThanOrEqual(highestCharge);
+  expect(reserve.mock.calls[0]?.[0].desired).toBeLessThanOrEqual(creditBalance);
+});
+
+it("reserves for the costliest serving host when OpenUncensored routes the call itself", async () => {
+  // Prod 2026-12-07 (A0f3rtLMSMghSsnE): the router served a DeepSeek V4.1
+  // Flash call listed at $0.12/$0.45 from a $0.28/$1.12 host; the cap at the
+  // listed price let a 1.1-credit wallet run up a 1.7-credit charge.
+  const modelConfig = chatModelOptionsPool.find(
+    (candidate) =>
+      candidate.id === ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED &&
+      candidate.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!modelConfig) {
+    expect.unreachable("missing OpenUncensored DeepSeek V4.1 Flash route");
+  }
+  const creditBalance = 1.1;
+  const promptTokens = 12_000;
+  const { loop, notice, replay, requestBodies, reserve } = makeToolLoop({
+    modelConfig,
+    creditBalance,
+    finalAnswerAfter: 1,
+  });
+  const pricey = { input_per_mtok: 0.28, output_per_mtok: 1.12, cache_read_per_mtok: 0.007 };
+  const catalog = mock(async (): Promise<Response> =>
+    Response.json({
+      id: modelConfig.providerModel,
+      providers: [
+        {
+          name: "cheap-fixture",
+          status: "online",
+          pricing: { input_per_mtok: 0.12, output_per_mtok: 0.45, cache_read_per_mtok: 0.025 },
+        },
+        { name: "pricey-fixture", status: "online", pricing: pricey },
+        // The router does not send calls to a host it lists offline.
+        {
+          name: "offline-fixture",
+          status: "offline",
+          pricing: { input_per_mtok: 5, output_per_mtok: 20, cache_read_per_mtok: 1 },
+        },
+      ],
+    }),
+  );
+  loop.p.provider = createOpenUncensored(
+    loop.p.logger,
+    Object.assign(replay, { preconnect: fetch.preconnect }),
+    undefined,
+    modelConfig,
+    Object.assign(catalog, { preconnect: fetch.preconnect }),
+  );
+  loop.p.messages = [{ role: "user", content: "prompt ".repeat(promptTokens / 2) }];
+  loop.p.tools = undefined;
+
+  await loop.run();
+
+  expect(notice).not.toHaveBeenCalled();
+  expect(catalog).toHaveBeenCalledTimes(1);
+  expect(requestBodies).toHaveLength(1);
+  const request = z
+    .object({ max_tokens: z.number() })
+    .loose()
+    .parse(JSON.parse(requestBodies[0] ?? "{}"));
+  // Routing stays with the router: only the budget changes.
+  expect(request).not.toHaveProperty("routing");
+  const highestCharge = upstreamCostToCredits(
+    ((promptTokens * pricey.input_per_mtok +
+      request.max_tokens * pricey.output_per_mtok) *
+      OPENUNCENSORED_SETTLEMENT_MULTIPLIER) /
+      1_000_000,
+  );
+  expect(highestCharge).toBeLessThanOrEqual(creditBalance);
   expect(reserve).toHaveBeenCalledTimes(1);
   expect(reserve.mock.calls[0]?.[0].desired).toBeGreaterThanOrEqual(highestCharge);
   expect(reserve.mock.calls[0]?.[0].desired).toBeLessThanOrEqual(creditBalance);

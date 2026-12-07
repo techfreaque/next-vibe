@@ -40,6 +40,7 @@ import { agentEnv } from "../../env";
 import {
   fetchOpenUncensoredHostPrice,
   fetchOpenUncensoredPricedHost,
+  fetchOpenUncensoredServingCeiling,
   OPENUNCENSORED_BASE_URL,
 } from "../../models/model-prices/providers/openuncensored";
 import {
@@ -149,7 +150,10 @@ export async function takeOpenUncensoredCharge(
     : null;
 }
 
-/** Price a hold at the tariff that the next request will pin. */
+/**
+ * Price a hold and output cap at the tariff that the next request will pin,
+ * or, for a call the router places itself, at the costliest serving host.
+ */
 export async function getOpenUncensoredBudgetModel(
   languageModel: string | { provider: string },
   model: ChatModelOption,
@@ -161,7 +165,9 @@ export async function getOpenUncensoredBudgetModel(
   ) {
     return model;
   }
-  const rates = await languageModel.quoteNextCall(signal);
+  const rates =
+    (await languageModel.quoteNextCall(signal)) ??
+    (await languageModel.quoteUnpinnedCeiling(signal));
   if (!rates) {
     return model;
   }
@@ -895,6 +901,29 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     );
     this.nextCallQuote = quote;
     return quote.status === "found" ? quote.rates : undefined;
+  }
+
+  /**
+   * Unpinned calls (models outside MODELS_REQUIRING_PRICED_HOST): the router
+   * may serve them from any online host, so budget at the costliest one.
+   * Prod 2026-12-07 (A0f3rtLMSMghSsnE): a 1.1-credit wallet was capped at the
+   * listed $0.12/$0.45 DeepSeek V4.1 Flash tariff, the router served it at
+   * $0.28/$1.12 and the 1.7-credit charge exceeded the balance.
+   */
+  async quoteUnpinnedCeiling(
+    signal: AbortSignal,
+  ): Promise<HostPriceLookup["rates"]> {
+    if (
+      this.canQuoteModel() ||
+      this.listedRoute?.providerModel !== this.modelId
+    ) {
+      return;
+    }
+    return await fetchOpenUncensoredServingCeiling(
+      this.modelId,
+      this.fetchImpl,
+      signal,
+    );
   }
 
   private async beginPricedCall(options: CallOptions): Promise<{

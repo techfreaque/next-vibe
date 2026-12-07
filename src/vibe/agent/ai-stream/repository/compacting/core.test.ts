@@ -2,6 +2,7 @@ import type {
   LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
+import type { ModelMessage } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { expect, it, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
@@ -15,8 +16,11 @@ import { CreditRepository } from "@/credits/repository";
 
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
+import { createOpenUncensored } from "../../providers/openuncensored";
 import { AbortReason, StreamAbortError } from "../core/constants";
+import { worstCaseInputCredits } from "../core/input-cost-gate";
 import { ToolExecutionContextImpl } from "../core/stream";
+import { estimateInputTokens } from "../core/token-estimator";
 import { TurnTiming } from "../core/turn-timing";
 import { runCompactingLLM } from "./core";
 import { compactedSummaryWithMedia } from "./media-recovery";
@@ -428,4 +432,103 @@ it("keeps a short exact media link in an incognito summary", () => {
     ],
   });
   expect(result).toContain(`generate_image: ${url}`);
+});
+
+it("refuses a summary whose input the pinned OpenUncensored host prices above the wallet", async () => {
+  // Prod 2026-12-07 (dHV_OwP9TesU-Fdp): GLM 5.3 listed at $0.39/M input was
+  // pinned to a $1/M host; the summary's input alone exceeded the balance.
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const infoSpy = spyOn(logger, "info");
+  const ctx = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): ReturnType<ToolExecutionContextImpl["wsEmit"]> => ({
+      delivered: false,
+      relayed: false,
+      dropped: true,
+    }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const modelConfig = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GLM_5_3_UNCENSORED &&
+      option.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!modelConfig) {
+    expect.unreachable("missing OpenUncensored GLM 5.3 route");
+  }
+  const chat = Object.assign(
+    async (): Promise<Response> => {
+      expect.unreachable("an unaffordable summary must not be dispatched");
+    },
+    { preconnect: fetch.preconnect },
+  );
+  const catalog = Object.assign(
+    async (): Promise<Response> =>
+      Response.json({
+        id: modelConfig.providerModel,
+        providers: [
+          {
+            name: "pinned-fixture",
+            status: "online",
+            pricing: {
+              input_per_mtok: 10,
+              output_per_mtok: 20,
+              cache_read_per_mtok: 2.5,
+            },
+          },
+        ],
+      }),
+    { preconnect: fetch.preconnect },
+  );
+  const providerModel = createOpenUncensored(
+    logger,
+    chat,
+    undefined,
+    modelConfig,
+    catalog,
+  ).chat(modelConfig.providerModel);
+  const compactingMessages: ModelMessage[] = [
+    { role: "user", content: "fixture ".repeat(20_000) },
+  ];
+  const tokens = estimateInputTokens(compactingMessages, "", undefined);
+  const remainingCredits = 20;
+  // Affordable at the listed route price, not at the pinned host's tariff.
+  expect(worstCaseInputCredits(modelConfig, tokens)).toBeLessThan(
+    remainingCredits,
+  );
+
+  const result = await runCompactingLLM({
+    compactingMessages,
+    providerModel,
+    modelConfig,
+    remainingCredits,
+    model: ChatModelId.GLM_5_3_UNCENSORED,
+    compactingMessageId: crypto.randomUUID(),
+    threadId: crypto.randomUUID(),
+    isIncognito: true,
+    messagesToCompact: [],
+    user: {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    abortSignal: new AbortController().signal,
+    ctx,
+    logger,
+  });
+
+  expect(result).toEqual({ status: "input-unaffordable" });
+  expect(infoSpy).toHaveBeenCalledWith(
+    OperationalOutcome.COMPACTING_INPUT_UNAFFORDABLE,
+    expect.objectContaining({ remainingCredits }),
+  );
 });

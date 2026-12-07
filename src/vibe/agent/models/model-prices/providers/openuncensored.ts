@@ -102,11 +102,42 @@ function readHostPrice(host: OpenUncensoredHost): PricedHost | undefined {
 export function cheapestServingHost(
   hosts: readonly OpenUncensoredHost[],
 ): PricedHost | undefined {
+  return servingHostPrices(hosts).toSorted(
+    (a, b) => referencePrice(a) - referencePrice(b),
+  )[0];
+}
+
+/** Published tariffs of the hosts that can serve a tool-calling turn now. */
+function servingHostPrices(hosts: readonly OpenUncensoredHost[]): PricedHost[] {
   return hosts
     .filter((host) => host.status === "online" && host.supports_tools !== false)
     .map(readHostPrice)
-    .filter((host) => host !== undefined)
-    .toSorted((a, b) => referencePrice(a) - referencePrice(b))[0];
+    .filter((host) => host !== undefined);
+}
+
+/**
+ * Per-token ceiling over every serving host: each rate is the highest any of
+ * them publishes. A call that is not pinned to one host can be served by any
+ * of them (the router's cheapest pick is not our cheapest pick: prod
+ * 2026-12-07 a DeepSeek V4.1 Flash call listed at $0.12/$0.45 was served at
+ * $0.28/$1.12). Undefined when no serving host has a published tariff.
+ */
+export function servingHostCeiling(
+  hosts: readonly OpenUncensoredHost[],
+): PricedHost | undefined {
+  const priced = servingHostPrices(hosts);
+  const costliest = priced.toSorted(
+    (a, b) => referencePrice(b) - referencePrice(a),
+  )[0];
+  if (!costliest) {
+    return undefined;
+  }
+  return {
+    name: costliest.name,
+    input: Math.max(...priced.map((host) => host.input)),
+    output: Math.max(...priced.map((host) => host.output)),
+    cacheRead: Math.max(...priced.map((host) => host.cacheRead ?? host.input)),
+  };
 }
 
 interface CatalogFailure {
@@ -225,7 +256,10 @@ type RoutingQuote =
 // Scope the catalog to the transport so fixture runs keep their own evidence.
 const freshCatalogs = new WeakMap<
   typeof globalThis.fetch,
-  Map<string, { lookup: Extract<CatalogLookup, { ok: true }>; expiresAt: number }>
+  Map<
+    string,
+    { lookup: Extract<CatalogLookup, { ok: true }>; expiresAt: number }
+  >
 >();
 
 async function fetchPricingCatalog(
@@ -303,6 +337,31 @@ export async function fetchOpenUncensoredPricedHost(
     upstreamModel:
       hosts.find((host) => host.name === rates.name)?.upstream_model ?? null,
   };
+}
+
+/**
+ * Tariff ceiling for a call the router may place on any serving host. Budget
+ * only: settlement still prices the host that served the call.
+ */
+export async function fetchOpenUncensoredServingCeiling(
+  providerModel: string,
+  fetchImpl: typeof globalThis.fetch,
+  requestSignal?: AbortSignal,
+): Promise<PricedHost | undefined> {
+  const lookup = await fetchPricingCatalog(
+    providerModel,
+    fetchImpl,
+    false,
+    requestSignal,
+  );
+  if (!lookup.ok || lookup.model.available === false) {
+    return undefined;
+  }
+  return servingHostCeiling(
+    (lookup.model.providers ?? []).filter(
+      (host): host is OpenUncensoredHost => host !== null,
+    ),
+  );
 }
 
 /** Look up the host that already served the call, irrespective of current status. */
