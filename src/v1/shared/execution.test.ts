@@ -221,6 +221,7 @@ it("rejects image input for a text-only route before consent and billing", async
   const logger = {
     ...createEndpointLogger(false, defaultLocale),
     warn: mock<EndpointLogger["warn"]>(),
+    info: mock<EndpointLogger["info"]>(),
   };
   const gate = spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(
     fail({
@@ -263,10 +264,15 @@ it("rejects image input for a text-only route before consent and billing", async
       },
     });
     expect(gate).not.toHaveBeenCalled();
-    expect(logger.warn).toHaveBeenCalledWith(
-      "[v1/fixture] Model does not accept image input",
-      { model: textOnly.id, apiProvider: ApiProvider.NANO_GPT },
+    expect(logger.info).toHaveBeenCalledWith(
+      OperationalOutcome.V1_IMAGE_INPUT_UNSUPPORTED,
+      {
+        logTag: "v1/fixture",
+        model: textOnly.id,
+        apiProvider: ApiProvider.NANO_GPT,
+      },
     );
+    expect(logger.warn).not.toHaveBeenCalled();
     expect(await prepareV1Call({ ...input, model: vision })).toMatchObject({
       ok: false,
       error: { status: 403 },

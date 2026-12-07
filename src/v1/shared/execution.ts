@@ -241,7 +241,13 @@ export async function prepareV1Call(
         ),
     )
   ) {
-    logger.warn(`[${input.logTag}] Model does not accept image input`, {
+    // The client's request, not our failure: /v1/models lists this model's
+    // input_modalities without "image", and the caller gets the explicit
+    // OpenAI-shaped images_not_supported 400 before any gate or billing (prod
+    // p8HgvbLsliorfrRj / z-2TfCIRImpP5_sa 2026-12-07: one API client sent
+    // images to two text-only models). Counted like the tools refusal above.
+    logger.info(OperationalOutcome.V1_IMAGE_INPUT_UNSUPPORTED, {
+      logTag: input.logTag,
       model: model.id,
       apiProvider: model.apiProvider,
     });
