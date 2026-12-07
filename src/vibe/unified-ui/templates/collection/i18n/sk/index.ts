@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
   usersQuestion: "Ktoré účty zodpovedajú filtrom?",
   billsQuestion: "Ktoré dodávateľské faktúry zodpovedajú filtrom?",
   paymentsCount: "Počet transakcií: {{count}}",
+  usersCountOne: "1 účet",
   usersCount: "Počet účtov: {{count}}",
   billsCount: "Počet dodávateľských faktúr: {{count}}",
   allDates: "Celé obdobie",

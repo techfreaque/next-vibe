@@ -82,7 +82,7 @@ describe("User record from the catalog", () => {
       await disclosure.click();
       await identifier.waitFor();
       await disclosure.click();
-      await button(t("id.widget.fullProfile")).waitFor();
+      expect(await button(t("id.widget.fullProfile")).count()).toBe(0);
       const grant = button(fullT("widget.actions.addCredits"));
       await grant.waitFor();
       if (process.env["IDENTITY_RECORD_SHOTS"] === "1") {

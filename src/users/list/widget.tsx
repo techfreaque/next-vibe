@@ -92,7 +92,7 @@ import {
 } from "./collection";
 import { FREE_BURN_MIN_CREDITS, USERS_LIST_ALIAS } from "./constants";
 import type { UserListResponseOutput, UserListRow } from "./definition";
-import definition from "./definition";
+import definition, { USERS_LIST_DEFAULT_LIMIT } from "./definition";
 import {
   AccountStateFilter,
   LastActiveFilter,
@@ -113,6 +113,7 @@ type PayerValue = (typeof PayerFilter)[keyof typeof PayerFilter];
 type LastActiveValue = (typeof LastActiveFilter)[keyof typeof LastActiveFilter];
 
 const ADMIN_ROLE = "enums.userRole.admin";
+const SEPARATOR = "·";
 
 /** One line of attribution: channel / campaign, plus the ref code once. */
 function sourceText(
@@ -499,6 +500,59 @@ function UserCard({
         className="mt-0.5 size-4 shrink-0 text-muted-foreground"
       />
     </Button>
+  );
+}
+
+function UserCompactSummary({
+  row,
+  joined,
+  displayedPlan,
+  t,
+  locale,
+}: {
+  row: UserListRow;
+  joined: string;
+  displayedPlan: string | null;
+  t: ListT;
+  locale: CountryLanguage;
+}): React.JSX.Element {
+  return (
+    <Div className="flex min-w-0 flex-col gap-1.5 pt-0.5">
+      <Div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <AccountStatus user={row} t={t} locale={locale} />
+        <StatusPill
+          status={row.emailVerified ? "verified" : "unverified"}
+          label={t(
+            row.emailVerified
+              ? "widget.flags.verified"
+              : "widget.flags.unverified",
+          )}
+          variant={row.emailVerified ? "info" : "warning"}
+        />
+        {displayedPlan && (
+          <Span className="text-xs font-medium text-foreground">
+            {displayedPlan}
+          </Span>
+        )}
+      </Div>
+      <Div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground">
+        <Span>{t("widget.compact.joined", { date: joined })}</Span>
+        <Span aria-hidden="true">{SEPARATOR}</Span>
+        <Span className="font-medium text-foreground">
+          {t("widget.creditAmount", {
+            count: formatNumber(row.creditBalance, locale, 2),
+          })}
+        </Span>
+        <Span aria-hidden="true">{SEPARATOR}</Span>
+        <Span>
+          {row.totalPaidUsd > 0
+            ? t("widget.compact.paid", {
+                amount: formatUsd(row.totalPaidUsd, locale),
+              })
+            : t("widget.compact.free")}
+        </Span>
+      </Div>
+    </Div>
   );
 }
 
@@ -1503,16 +1557,11 @@ export function UsersListContainer({
   );
 
   const input = definition.GET.requestSchema.safeParse(form.getValues());
-  if (
-    collectionPage &&
-    !isPickerMode &&
-    !responseOnly &&
-    summary &&
-    input.success &&
-    !showRecovery
-  ) {
+  if (collectionPage && !isPickerMode && !responseOnly && !showRecovery) {
     const { t: copy } = collectionTranslation.scopedT(locale);
-    const scopeKey = userCollectionScope(input.data);
+    const scopeKey = userCollectionScope(
+      input.success ? input.data : definition.GET.requestSchema.parse({}),
+    );
     const labels = [
       { id: "name", label: t("widget.columns.user") },
       { id: "email", label: t(UserListSortField.EMAIL) },
@@ -1551,20 +1600,18 @@ export function UsersListContainer({
         scopeKey={scopeKey}
         locale={locale}
         question={copy("usersQuestion")}
-        summary={copy("usersCount", {
-          count: formatNumber(summary.totalCount, locale),
-        })}
-        scope={[
-          copy("platformScope"),
-          audience ? t(audience) : "",
-          chips.length
-            ? chips
-                .map(({ label, value }) =>
-                  [label, value].filter(Boolean).join(" "),
-                )
-                .join(" · ")
-            : copy("allDates"),
-        ]}
+        summary={
+          !summary
+            ? t("widget.loading")
+            : summary.totalCount === 1
+              ? copy("usersCountOne")
+              : copy("usersCount", {
+                  count: formatNumber(summary.totalCount, locale),
+                })
+        }
+        scope={chips.map(({ label, value }) =>
+          [label, value].filter(Boolean).join(" "),
+        )}
         totals={
           data?.collectionTotals && {
             label: t("widget.kpi.revenue"),
@@ -1583,7 +1630,7 @@ export function UsersListContainer({
             id: preset.id,
             label: t(preset.title),
             active,
-            count: active ? summary.totalCount : undefined,
+            count: active && summary ? summary.totalCount : undefined,
             apply: () => {
               setHumansMode("manual");
               form.setValue("audience", mode, { shouldDirty: true });
@@ -1616,10 +1663,20 @@ export function UsersListContainer({
           const displayedPlan = row.plan
             ? subscriptionPlanLabel(row.plan, locale)
             : null;
+          const compactSummary = (
+            <UserCompactSummary
+              row={row}
+              joined={joined}
+              displayedPlan={displayedPlan}
+              t={t}
+              locale={locale}
+            />
+          );
           return {
             record: { recordOf: "customer", id: row.id },
             title,
             detail: row.email,
+            compactSummary,
             table: {
               ...table,
               cells: {
@@ -1639,6 +1696,10 @@ export function UsersListContainer({
                 label: t("widget.columns.credits"),
                 value: formatNumber(row.creditBalance, locale),
               },
+              {
+                label: t("widget.columns.paid"),
+                value: formatUsd(row.totalPaidUsd, locale),
+              },
               ...(displayedPlan
                 ? [
                     {
@@ -1653,14 +1714,14 @@ export function UsersListContainer({
         })}
         columns={labels}
         result={{
-          total: summary.totalCount,
+          total: summary?.totalCount ?? 0,
           ...currentCollectionExport(
             data?.collectionExport,
             collection,
             scopeKey,
           ),
         }}
-        pageSize={summary.limit}
+        pageSize={summary?.limit ?? USERS_LIST_DEFAULT_LIMIT}
         query={{
           ...collection,
           search,
@@ -1671,7 +1732,7 @@ export function UsersListContainer({
               )?.[0] ?? "joined",
             direction: sortOrder === ListSortOrder.ASC ? "asc" : "desc",
           },
-          page: summary.page,
+          page: summary?.page ?? 1,
         }}
         onQueryChange={(next) => {
           const nextSearch = next.search ?? "";
@@ -1708,6 +1769,7 @@ export function UsersListContainer({
         filters={collectionFilters}
         buttons={actions}
         loading={Boolean(
+          !summary ||
           endpointMutations?.read?.isFetching ||
           (data?.collectionScope && data.collectionScope !== scopeKey),
         )}

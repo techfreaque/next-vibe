@@ -24,6 +24,12 @@ export const translations: typeof enTranslations = {
   grantDone: "{{target}} hat {{amount}} Credits erhalten.",
   grantRange: "Geben Sie eine ganze Zahl von 1 bis 10.000 ein.",
   grantIneligible: "Für dieses Konto ist keine Gutschrift möglich.",
+  grantNeedReason: "Wähle einen Grund, um die Gutschrift zu prüfen.",
+  grantNeedAmountAndReason:
+    "Gib eine ganze Zahl zwischen 1 und 10.000 ein und wähle einen Grund.",
+  grantPreview: "Vorschau: +{{amount}} Credits für {{target}}",
+  grantBalanceTransition: "Guthaben: {{before}} → {{after}} Credits",
+  grantNoExpiry: "Bonus-Credits verfallen nicht.",
   keyCreateReview: "Neuen API-Schlüssel prüfen",
   keyCreateCapped:
     "{{name}} mit einem Monatslimit von {{amount}} Credits erstellen",

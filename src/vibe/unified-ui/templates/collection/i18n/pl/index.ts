@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
   usersQuestion: "Które konta spełniają kryteria?",
   billsQuestion: "Które faktury od dostawców spełniają kryteria?",
   paymentsCount: "Liczba transakcji: {{count}}",
+  usersCountOne: "1 konto",
   usersCount: "Liczba kont: {{count}}",
   billsCount: "Liczba faktur od dostawców: {{count}}",
   allDates: "Cały okres",

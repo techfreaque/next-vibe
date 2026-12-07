@@ -57,9 +57,20 @@ export const translations = {
     backButton: {
       label: "Back",
     },
+    format: {
+      label: "Format",
+      square: "Square",
+      landscape: "Landscape",
+      portrait: "Portrait",
+      wide: "Wide",
+    },
+    moreOptions: "More options",
+    availableBalance: "Balance: {{count}} credits",
+    enterPromptReason: "Enter a prompt to generate an image.",
     submitButton: {
-      text: "Generate Image",
-      label: "Generate Image",
+      text: "Generate image",
+      label: "Generate image",
+      withCost: "Generate image · {{cost}}",
       loadingText: "Generating...",
     },
     response: {

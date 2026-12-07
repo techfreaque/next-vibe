@@ -346,6 +346,7 @@ export const translations = {
       freeBurn: "Free burn",
       admin: "admin",
       banned: "Banned",
+      verified: "Verified",
       unverified: "Unverified",
     },
     empty: {

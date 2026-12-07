@@ -21,6 +21,12 @@ export const translations = {
   grantDone: "{{target}} received {{amount}} credits.",
   grantRange: "Enter a whole number from 1 to 10,000.",
   grantIneligible: "This account is unavailable for a credit grant.",
+  grantNeedReason: "Choose a reason to review this grant.",
+  grantNeedAmountAndReason:
+    "Enter a whole number from 1 to 10,000 and choose a reason to review this grant.",
+  grantPreview: "Preview: +{{amount}} credits to {{target}}",
+  grantBalanceTransition: "Balance: {{before}} → {{after}} credits",
+  grantNoExpiry: "Bonus credits do not expire.",
   keyCreateReview: "Review new API key",
   keyCreateCapped: "Create {{name}} with a monthly cap of {{amount}} credits",
   keyCreateUncapped: "Create {{name}} without a monthly cap",

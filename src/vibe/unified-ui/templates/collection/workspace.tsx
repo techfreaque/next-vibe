@@ -6,7 +6,10 @@ import {
 } from "next-vibe/core/definition/ui-action-result";
 import { type CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { type SenseView, useSenseView } from "next-vibe/dataflow/views/saved/use-sense-view";
+import {
+  type SenseView,
+  useSenseView,
+} from "next-vibe/dataflow/views/saved/use-sense-view";
 import {
   type SenseTableQuery,
   type SenseTableResult,
@@ -24,14 +27,22 @@ import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Filter } from "next-vibe/ui/components/icons/Filter";
 import { Nav } from "next-vibe/ui/components/nav";
 import { Section } from "next-vibe/ui/components/section";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "next-vibe/ui/components/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "next-vibe/ui/components/sheet";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
 import { addWindowListener, getElementById } from "next-vibe/ui/lib/dom";
-import { getCurrentPathname, getCurrentSearch } from "next-vibe/ui/lib/location";
+import {
+  getCurrentPathname,
+  getCurrentSearch,
+} from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useWidgetUser } from "next-vibe/unified-ui/_shared/use-widget-context";
 import {
@@ -112,7 +123,9 @@ export interface CollectionWorkspaceProps {
   pageSize: number;
   query: SenseTableQuery;
   onQueryChange: (query: SenseTableQuery) => void;
-  searchField?: { label: string; placeholder?: string; maxLength?: number } | false;
+  searchField?:
+    | { label: string; placeholder?: string; maxLength?: number }
+    | false;
   filters?: ReactNode;
   toolbarLeading?: ReactNode;
   layoutOptions?: ReactNode;
@@ -126,7 +139,9 @@ export interface CollectionWorkspaceProps {
   renderRows?: SenseTableProps["renderRows"];
   preferenceControls?: CollectionPreference;
   selectionMode?: "multiple" | "picker";
-  bulkActions?: (records: readonly CollectionRecord[]) => readonly CollectionBulkAction[];
+  bulkActions?: (
+    records: readonly CollectionRecord[],
+  ) => readonly CollectionBulkAction[];
 }
 
 export function formatCollectionAmount(
@@ -135,12 +150,16 @@ export function formatCollectionAmount(
 ): string {
   const [whole = "0", rawFraction = ""] = amount.split(".");
   const fraction =
-    rawFraction.length > 2 ? rawFraction.replace(/0+$/u, "").padEnd(2, "0") : rawFraction;
+    rawFraction.length > 2
+      ? rawFraction.replace(/0+$/u, "").padEnd(2, "0")
+      : rawFraction;
   const number = whole === "-0" ? -0 : BigInt(whole);
   const precision = fraction ? 1 : 0;
   const intlLocale = toIntlLocale(locale);
   const digits = new Intl.NumberFormat(intlLocale, { useGrouping: false });
-  const localizedFraction = Array.from(fraction, (digit) => digits.format(Number(digit))).join("");
+  const localizedFraction = Array.from(fraction, (digit) =>
+    digits.format(Number(digit)),
+  ).join("");
   const formatter = new Intl.NumberFormat(intlLocale, {
     style: "currency",
     currency,
@@ -213,10 +232,18 @@ export function CollectionWorkspace({
   const preference = useSenseView(viewId, { companyId, instanceId });
   const user = useWidgetUser();
   const activeView = views.find(({ active }) => active);
-  const dataset = JSON.stringify([viewId, scopeKey, companyId, instanceId, activeView?.id]);
+  const dataset = JSON.stringify([
+    viewId,
+    scopeKey,
+    companyId,
+    instanceId,
+    activeView?.id,
+  ]);
   const selectionScope = collectionSelectionScope(dataset, query);
   const [activeScope, setActiveScope] = useState(selectionScope);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  const [selected, setSelected] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [peekKey, setPeekKey] = useState<string>();
   const [optionsOpen, setOptionsOpen] = useState(false);
   const panelId = useId();
@@ -244,7 +271,10 @@ export function CollectionWorkspace({
   } else if (!loading && visibleSelected.length !== selected.size) {
     setSelected(new Set(visibleSelected));
   }
-  const peek = activeScope === selectionScope && peekKey ? recordsByKey.get(peekKey) : undefined;
+  const peek =
+    activeScope === selectionScope && peekKey
+      ? recordsByKey.get(peekKey)
+      : undefined;
   if (!loading && peekKey && !peek) {
     setPeekKey(undefined);
   }
@@ -262,8 +292,10 @@ export function CollectionWorkspace({
   const selectedTotals = collectionAmounts(
     visibleRecords.flatMap(({ amount }) => (amount ? [amount] : [])),
   );
-  const actions = loading || !records.length ? [] : (bulkActions?.(records) ?? []);
-  const allSelected = rowKeys.length > 0 && visibleSelected.length === rowKeys.length;
+  const actions =
+    loading || !records.length ? [] : (bulkActions?.(records) ?? []);
+  const allSelected =
+    rowKeys.length > 0 && visibleSelected.length === rowKeys.length;
   const number = new Intl.NumberFormat(toIntlLocale(locale));
   const list = new Intl.ListFormat(toIntlLocale(locale));
   const money = (values: readonly CollectionAmount[]): string =>
@@ -309,14 +341,19 @@ export function CollectionWorkspace({
           key &&
           (focusRow(key, true, previous.trigger) ||
             focusRow(key, false, previous.trigger) ||
-            focusRow(key, true, previous.trigger === "open" ? "peek" : "open") ||
+            focusRow(
+              key,
+              true,
+              previous.trigger === "open" ? "peek" : "open",
+            ) ||
             focusRow(key, false, previous.trigger === "open" ? "peek" : "open"))
         ) {
           return;
         }
       }
     }
-    const fallback = getElementById(`${id}-options`) ?? getElementById(`${id}-results`);
+    const fallback =
+      getElementById(`${id}-options`) ?? getElementById(`${id}-results`);
     fallback?.focus();
   }, [focusRow, id, rowKeys]);
   useEffect(() => {
@@ -355,7 +392,8 @@ export function CollectionWorkspace({
     const target = event.target.closest?.("button");
     if (
       !target ||
-      target.closest('[role="dialog"]') !== event.currentTarget.closest?.('[role="dialog"]') ||
+      target.closest('[role="dialog"]') !==
+        event.currentTarget.closest?.('[role="dialog"]') ||
       target.closest(
         '[contenteditable="true"], [role="combobox"], [role="listbox"], [role="menu"], [role="grid"]',
       )
@@ -365,16 +403,24 @@ export function CollectionWorkspace({
     const compact = target.id.startsWith(`${id}-card-`);
     const at = rowKeys.findIndex(
       (key) =>
-        rowId(key, compact, "open") === target.id || rowId(key, compact, "peek") === target.id,
+        rowId(key, compact, "open") === target.id ||
+        rowId(key, compact, "peek") === target.id,
     );
     const next = at >= 0 ? rowKeys[at + (step === "j" ? 1 : -1)] : undefined;
-    const action = target.id.startsWith(`${id}-${compact ? "card" : "row"}-peek-`)
+    const action = target.id.startsWith(
+      `${id}-${compact ? "card" : "row"}-peek-`,
+    )
       ? "peek"
       : "open";
     if (step === " ") {
       const key = rowKeys[at];
       const row = key ? recordsByKey.get(key) : undefined;
-      if (key && row && action === "open" && (row.facts.length || row.detail || row.actions)) {
+      if (
+        key &&
+        row &&
+        action === "open" &&
+        (row.facts.length || row.detail || row.actions)
+      ) {
         event.preventDefault();
         revealPeek(key, "open");
       }
@@ -425,7 +471,9 @@ export function CollectionWorkspace({
       preferenceControls.apply(personal, next);
       return;
     }
-    const view = views.find(({ id: candidate }) => candidate === personal.layout);
+    const view = views.find(
+      ({ id: candidate }) => candidate === personal.layout,
+    );
     if (view?.applyWithQuery && !view.active) {
       view.applyWithQuery(next);
       return;
@@ -456,14 +504,19 @@ export function CollectionWorkspace({
               className="min-h-11"
               onClick={() => {
                 if (returnFocus) {
-                  rememberRecordFocus(dataset, collectionRecordKey(peek.record));
+                  rememberRecordFocus(
+                    dataset,
+                    collectionRecordKey(peek.record),
+                  );
                 }
                 const open = selectionMode === "picker" ? peek.pick : peek.open;
                 open?.();
               }}
             >
               {t(selectionMode === "picker" ? "pick" : "openRecord")}
-              {workspace && <ChevronRight className="size-4 shrink-0" aria-hidden="true" />}
+              {workspace && (
+                <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+              )}
             </Button>
           )}
           {peek.actions}
@@ -476,7 +529,8 @@ export function CollectionWorkspace({
     !user.isPublic &&
     (preferenceControls !== undefined ||
       views.length > 0 ||
-      (capabilities?.sort !== false && columns.some(({ sortable }) => sortable !== false)) ||
+      (capabilities?.sort !== false &&
+        columns.some(({ sortable }) => sortable !== false)) ||
       (capabilities?.columns !== false && columns.length > 1));
   const saveView = (): void => {
     preference.save({
@@ -496,15 +550,22 @@ export function CollectionWorkspace({
     return (
       <Nav
         aria-label={t("views")}
-        data-collection-views={workspace ? (desktop ? "rail" : "tabs") : undefined}
+        data-collection-views={
+          workspace ? (desktop ? "rail" : "tabs") : undefined
+        }
         className={
           desktop
             ? "hidden min-w-0 flex-col gap-1 @4xl:flex"
-            : cn("flex min-w-0 flex-row gap-1.5 overflow-x-auto p-0.5", workspace && "@4xl:hidden")
+            : cn(
+                "flex min-w-0 flex-row gap-1.5 overflow-x-auto p-0.5",
+                workspace && "@4xl:hidden",
+              )
         }
       >
         {desktop && (
-          <P className="px-2 pb-2 text-xs font-medium text-muted-foreground">{t("views")}</P>
+          <P className="px-2 pb-2 text-xs font-medium text-muted-foreground">
+            {t("views")}
+          </P>
         )}
         {views.map((view) => (
           <Button
@@ -524,7 +585,9 @@ export function CollectionWorkspace({
                 "border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15",
             )}
           >
-            <Span className="min-w-0 [overflow-wrap:anywhere]">{view.label}</Span>
+            <Span className="min-w-0 [overflow-wrap:anywhere]">
+              {view.label}
+            </Span>
             {view.count !== undefined && (
               <Span className="shrink-0 rounded bg-background/70 px-1.5 text-xs text-muted-foreground tabular-nums">
                 {number.format(view.count)}
@@ -564,16 +627,24 @@ export function CollectionWorkspace({
   return (
     <WidgetShell
       layout="page"
-      className={cn("min-w-0", workspace && "[&>div]:pt-3 @lg:[&>div]:pt-6")}
+      className={cn(
+        "min-w-0",
+        workspace &&
+          "[&>div]:pt-3 [&>div]:pb-24 @lg:[&>div]:pb-8 @lg:[&>div]:pt-6",
+      )}
       scroll={false}
     >
       <Div
         data-collection-workspace={workspace || undefined}
-        className={cn("flex min-w-0 flex-col", workspace ? "gap-2 @lg:gap-4" : "gap-2")}
+        className={cn(
+          "flex min-w-0 flex-col",
+          workspace ? "gap-2 @lg:gap-4" : "gap-2",
+        )}
       >
         <Div
           className={cn(
-            workspace && "flex min-w-0 flex-col gap-1 border-b pb-2 @lg:gap-2 @lg:pb-4",
+            workspace &&
+              "flex min-w-0 flex-col gap-1 border-b pb-2 @lg:gap-2 @lg:pb-4",
           )}
         >
           <WidgetHeader
@@ -581,11 +652,15 @@ export function CollectionWorkspace({
             title={question}
             actions={buttons}
             border={false}
-            className={cn(workspace && "[&_h1]:text-[1.5rem] @xl:[&_h1]:text-[1.875rem]")}
+            className={cn(
+              workspace && "[&_h1]:text-[1.5rem] @xl:[&_h1]:text-[1.875rem]",
+            )}
           />
           {workspace ? (
             <Div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-              <P className="min-w-0 text-sm leading-5 font-medium tabular-nums">{summary}</P>
+              <P className="min-w-0 text-sm leading-5 font-medium tabular-nums">
+                {summary}
+              </P>
               {totals && amounts.length > 0 && (
                 <P className="min-w-0 text-sm leading-6">
                   <Span className="text-muted-foreground">
@@ -593,7 +668,11 @@ export function CollectionWorkspace({
                     {contextSeparator}
                   </Span>
                   {list
-                    .formatToParts(amounts.map((amount) => formatCollectionAmount(amount, locale)))
+                    .formatToParts(
+                      amounts.map((amount) =>
+                        formatCollectionAmount(amount, locale),
+                      ),
+                    )
                     .map(({ type, value }, index) => (
                       <Span
                         key={`${type}-${index}`}
@@ -623,11 +702,14 @@ export function CollectionWorkspace({
         <Div
           className={cn(
             "min-w-0",
-            rail && "@4xl:grid @4xl:grid-cols-[minmax(10rem,16%)_minmax(0,1fr)] @4xl:gap-5",
+            rail &&
+              "@4xl:grid @4xl:grid-cols-[minmax(10rem,16%)_minmax(0,1fr)] @4xl:gap-5",
           )}
         >
           {rail && (
-            <Div className="hidden min-w-0 border-e pe-3 @4xl:block">{savedViews(true)}</Div>
+            <Div className="hidden min-w-0 border-e pe-3 @4xl:block">
+              {savedViews(true)}
+            </Div>
           )}
           <Div
             className={
@@ -660,7 +742,12 @@ export function CollectionWorkspace({
                 onChange={updateQuery}
                 totalLabel={summary}
                 renderToolbar={({ search, options, counts, selectPage }) => (
-                  <Div className={cn("flex min-w-0 flex-col gap-2 pb-2", !workspace && "border-b")}>
+                  <Div
+                    className={cn(
+                      "flex min-w-0 flex-col gap-2 pb-2",
+                      !workspace && "border-b",
+                    )}
+                  >
                     {savedViews(false)}
                     {layoutOptions}
                     {toolbarLeading && (
@@ -696,7 +783,9 @@ export function CollectionWorkspace({
                     <Div
                       id={panelId}
                       className={
-                        optionsOpen ? "flex min-w-0 flex-col gap-3 rounded-lg border p-3" : "hidden"
+                        optionsOpen
+                          ? "flex min-w-0 flex-col gap-3 rounded-lg border p-3"
+                          : "hidden"
                       }
                     >
                       {filters}
@@ -733,7 +822,9 @@ export function CollectionWorkspace({
                     >
                       <Div
                         {...{ "aria-live": "polite", "aria-atomic": true }}
-                        className={records.length && !loading ? "text-sm" : "sr-only"}
+                        className={
+                          records.length && !loading ? "text-sm" : "sr-only"
+                        }
                       >
                         {records.length > 0 &&
                           !loading &&
@@ -744,7 +835,9 @@ export function CollectionWorkspace({
                       {records.length > 0 && !loading && (
                         <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
                           {selectedTotals.length > 0 && (
-                            <Span className="text-sm tabular-nums">{money(selectedTotals)}</Span>
+                            <Span className="text-sm tabular-nums">
+                              {money(selectedTotals)}
+                            </Span>
                           )}
                           {actions.map((action) => (
                             <Div key={action.label} className="min-w-0">
@@ -798,9 +891,12 @@ export function CollectionWorkspace({
                     active: peek === row,
                     open: open && {
                       id: (compact) => rowId(key, compact, "open"),
-                      label: t(selectionMode === "picker" ? "pickNamed" : "openNamed", {
-                        name: row.title,
-                      }),
+                      label: t(
+                        selectionMode === "picker" ? "pickNamed" : "openNamed",
+                        {
+                          name: row.title,
+                        },
+                      ),
                       run: () => {
                         if (returnFocus) {
                           rememberRecordFocus(dataset, key);
@@ -840,7 +936,8 @@ export function CollectionWorkspace({
                     ? {
                         label: t("selectPage"),
                         checked: allSelected,
-                        onChange: () => setSelected(new Set(allSelected ? [] : rowKeys)),
+                        onChange: () =>
+                          setSelected(new Set(allSelected ? [] : rowKeys)),
                       }
                     : undefined
                 }
@@ -871,7 +968,8 @@ export function CollectionWorkspace({
                 ariaLabel={peek.title}
                 className={cn(
                   "min-w-0 rounded-lg border bg-card p-4",
-                  workspace && "sticky top-3 border-t-2 border-t-primary/60 shadow-sm",
+                  workspace &&
+                    "sticky top-3 border-t-2 border-t-primary/60 shadow-sm",
                 )}
               >
                 <Div
@@ -946,7 +1044,9 @@ export function CollectionWorkspace({
               }
             }}
           >
-            <SheetTitle className="pe-8 [overflow-wrap:anywhere]">{peek.title}</SheetTitle>
+            <SheetTitle className="pe-8 [overflow-wrap:anywhere]">
+              {peek.title}
+            </SheetTitle>
             <SheetDescription className="text-start [overflow-wrap:anywhere]">
               {peek.detail ?? t("recordDetails")}
             </SheetDescription>

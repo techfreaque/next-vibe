@@ -349,6 +349,7 @@ export const translations: typeof enTranslations = {
       freeBurn: "Darmowe spalanie",
       admin: "admin",
       banned: "Zablokowany",
+      verified: "Zweryfikowany",
       unverified: "Niezweryfikowany",
     },
     empty: {

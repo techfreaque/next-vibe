@@ -23,6 +23,12 @@ export const translations: typeof enTranslations = {
   grantDone: "{{target}} menerima {{amount}} kredit.",
   grantRange: "Masukkan bilangan bulat dari 1 hingga 10.000.",
   grantIneligible: "Akun ini tidak dapat menerima kredit.",
+  grantNeedReason: "Pilih alasan untuk meninjau pemberian ini.",
+  grantNeedAmountAndReason:
+    "Masukkan bilangan bulat antara 1 dan 10.000 lalu pilih alasan.",
+  grantPreview: "Pratinjau: +{{amount}} kredit untuk {{target}}",
+  grantBalanceTransition: "Saldo: {{before}} → {{after}} kredit",
+  grantNoExpiry: "Kredit bonus tidak kedaluwarsa.",
   keyCreateReview: "Tinjau kunci API baru",
   keyCreateCapped: "Buat {{name}} dengan batas {{amount}} kredit per bulan",
   keyCreateUncapped: "Buat {{name}} tanpa batas bulanan",

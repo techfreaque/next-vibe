@@ -58,14 +58,17 @@ export function RunWorkspace({
   return (
     <Div
       data-action-surface={inTools || undefined}
-      className="@container min-w-0 px-4 pb-4"
+      className={cn(
+        "@container min-w-0",
+        inTools ? "px-0 pb-24 @lg:px-4 @lg:pb-6" : "px-4 pb-4",
+      )}
     >
       <Div className="sr-only" aria-live="polite" aria-atomic="true">
         {resultStatus}
       </Div>
       <Div
         className={cn(
-          "grid min-w-0 items-start gap-5",
+          "grid min-w-0 items-start gap-4 @lg:gap-5",
           split && hasOutput && "@5xl:grid-cols-2",
         )}
       >
@@ -73,7 +76,7 @@ export function RunWorkspace({
           className={cn(
             "w-full min-w-0 max-w-3xl",
             split && !hasOutput && "mx-auto",
-            inTools && "rounded-xl border bg-card p-4 @lg:p-5",
+            inTools && "rounded-xl border bg-card p-3 @lg:p-5",
           )}
         >
           {editor}

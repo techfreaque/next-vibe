@@ -5,7 +5,19 @@
 
 import "server-only";
 
-import { and, count, eq, inArray, isNull, lt, or, sql, sum } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  max,
+  or,
+  sql,
+  sum,
+} from "drizzle-orm";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -32,12 +44,15 @@ import {
   poolHasConfirmedNewsletter,
 } from "@/credits/free-allowance";
 import { paymentTransactions } from "@/payment/db";
+import { PaymentStatus } from "@/payment/enum";
 import { referralCodes, referralEarnings, userReferrals } from "@/referral/db";
 import { ReferralEarningStatus } from "@/referral/enum";
+import { subscriptions } from "@/subscription/db";
 import { passwordResets } from "@/user/public/reset-password/db";
 import { customSkills } from "@/vibe/agent/skills/db";
 import { chatFavorites } from "@/vibe/agent/skills/favorites/db";
 
+import { roundMoney, usdAmountSql } from "../../money-sql";
 import type {
   UserDeleteResponseOutput,
   UserDeleteUrlParamsTypeOutput,
@@ -99,6 +114,7 @@ export class UserByIdRepository {
         paymentsCountResult,
         creditEntriesCountResult,
         threadsCountResult,
+        subscriptionResult,
       ] = await Promise.all([
         UserRolesRepository.findByUserId(foundUser.id, logger, locale),
         // Who referred this user
@@ -166,13 +182,20 @@ export class UserByIdRepository {
           .select({ leadId: userLeadLinks.leadId })
           .from(userLeadLinks)
           .where(eq(userLeadLinks.userId, foundUser.id)),
-        // Related-record counts for the detail shortcuts
+        // Related-record counts, lifetime paid, and latest activity timestamps
         db
-          .select({ cnt: count() })
+          .select({
+            cnt: count(),
+            lastPaymentAt: max(paymentTransactions.createdAt),
+            totalPaidUsd: sql<number>`coalesce(sum(case when ${paymentTransactions.status} = ${PaymentStatus.SUCCEEDED} then ${usdAmountSql(paymentTransactions.amount, paymentTransactions.currency)} else 0 end), 0)::float8`,
+          })
           .from(paymentTransactions)
           .where(eq(paymentTransactions.userId, foundUser.id)),
         db
-          .select({ cnt: count() })
+          .select({
+            cnt: count(),
+            lastCreditActivityAt: max(creditTransactions.createdAt),
+          })
           .from(creditTransactions)
           .innerJoin(
             creditWallets,
@@ -183,6 +206,16 @@ export class UserByIdRepository {
           .select({ cnt: count() })
           .from(chatThreads)
           .where(eq(chatThreads.userId, foundUser.id)),
+        db
+          .select({
+            planId: subscriptions.planId,
+            status: subscriptions.status,
+            createdAt: subscriptions.createdAt,
+          })
+          .from(subscriptions)
+          .where(eq(subscriptions.userId, foundUser.id))
+          .orderBy(desc(subscriptions.createdAt))
+          .limit(1),
       ]);
 
       // Default to empty array if roles fetch fails
@@ -246,9 +279,17 @@ export class UserByIdRepository {
       const favoritesCount = Number(firstFavorites?.cnt ?? 0);
       const [firstSkills] = skillsResult;
       const customSkillsCount = Number(firstSkills?.cnt ?? 0);
-      const paymentsCount = Number(paymentsCountResult[0]?.cnt ?? 0);
-      const creditEntriesCount = Number(creditEntriesCountResult[0]?.cnt ?? 0);
+      const [paymentSummary] = paymentsCountResult;
+      const paymentsCount = Number(paymentSummary?.cnt ?? 0);
+      const totalPaidUsd = roundMoney(
+        Number(paymentSummary?.totalPaidUsd ?? 0),
+      );
+      const lastPaymentAt = paymentSummary?.lastPaymentAt ?? null;
+      const [creditSummary] = creditEntriesCountResult;
+      const creditEntriesCount = Number(creditSummary?.cnt ?? 0);
+      const lastCreditActivityAt = creditSummary?.lastCreditActivityAt ?? null;
       const threadsCount = Number(threadsCountResult[0]?.cnt ?? 0);
+      const [latestSubscription] = subscriptionResult;
 
       // Free-allowance tier (user pool base, + newsletter bonus; see FREE_CREDIT_ALLOWANCE)
       const leadIds = leadLinkResult.map((row) => row.leadId);
@@ -296,6 +337,12 @@ export class UserByIdRepository {
           favoritesCount,
           customSkillsCount,
           paymentsCount,
+          totalPaidUsd,
+          subscriptionPlan: latestSubscription?.planId ?? null,
+          subscriptionStatus: latestSubscription?.status ?? null,
+          subscriptionStartedAt: latestSubscription?.createdAt ?? null,
+          lastPaymentAt,
+          lastCreditActivityAt,
           creditEntriesCount,
           threadsCount,
           newsletterConsent: foundUser.marketingConsent,

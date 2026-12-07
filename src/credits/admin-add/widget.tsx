@@ -44,6 +44,7 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { scopedTranslation as actionTranslation } from "next-vibe/unified-ui/templates/action/i18n";
 import { formatActionAmount } from "next-vibe/unified-ui/templates/action/model";
+import { useActionPage } from "next-vibe/unified-ui/templates/action/preview-context";
 import { useReviewedAction } from "next-vibe/unified-ui/templates/action/use-reviewed-action";
 import {
   ActionFieldSource,
@@ -61,7 +62,13 @@ import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18
 
 import { CreditGrantReason } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { grantAction, grantRecords, grantReviewInputSchema } from "./action";
+import {
+  grantAction,
+  grantDraftAmountSchema,
+  grantRecords,
+  grantReviewInputSchema,
+  reviewedGrantAmount,
+} from "./action";
 import definitions from "./definition";
 
 export function GrantRecipientContainer({
@@ -266,12 +273,18 @@ export function GrantRecipientContainer({
 }
 
 const grantReasonSchema = z.enum(CreditGrantReason);
+const SEPARATOR = "·";
 
 export function CreditGrantAction({
   recipient,
   onGranted,
 }: {
-  recipient: { id: string; email: string };
+  recipient: {
+    id: string;
+    email: string;
+    name?: string | null;
+    balance?: number;
+  };
   onGranted?: () => void;
 }): JSX.Element | null {
   const user = useWidgetUser();
@@ -290,7 +303,12 @@ function BoundCreditGrantAction({
   viewerId,
   onGranted,
 }: {
-  recipient: { id: string; email: string };
+  recipient: {
+    id: string;
+    email: string;
+    name?: string | null;
+    balance?: number;
+  };
   viewerId: string;
   onGranted?: () => void;
 }): JSX.Element {
@@ -379,6 +397,48 @@ function BoundCreditGrantAction({
   const amount = draftAmount ?? restored?.amount ?? "";
   const reason = draftReason ?? restored?.reason;
   const parsed = grantReviewInputSchema.safeParse({ amount, reason });
+  const amountValid =
+    grantDraftAmountSchema.safeParse(amount).success &&
+    reviewedGrantAmount.safeParse(Number(amount)).success;
+  const parsedAmount = amountValid ? Number(amount) : undefined;
+  const numbers = new Intl.NumberFormat(toIntlLocale(locale), {
+    maximumFractionDigits: 2,
+  });
+  const recipientDisplay = recipient.name || recipient.email;
+  const disabledReason = disabled
+    ? undefined
+    : !amountValid && !reason
+      ? actionT("grantNeedAmountAndReason")
+      : !amountValid
+        ? actionT("grantRange")
+        : !reason
+          ? actionT("grantNeedReason")
+          : undefined;
+  const livePreview =
+    parsedAmount !== undefined ? (
+      <Div className="flex min-w-0 flex-col gap-0.5 tabular-nums">
+        <Span className="font-medium text-foreground">
+          {actionT("grantPreview", {
+            amount: numbers.format(parsedAmount),
+            target: recipientDisplay,
+          })}
+        </Span>
+        <Div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+          {recipient.balance !== undefined && (
+            <>
+              <Span>
+                {actionT("grantBalanceTransition", {
+                  before: numbers.format(recipient.balance),
+                  after: numbers.format(recipient.balance + parsedAmount),
+                })}
+              </Span>
+              <Span aria-hidden="true">{SEPARATOR}</Span>
+            </>
+          )}
+          <Span>{actionT("grantNoExpiry")}</Span>
+        </Div>
+      </Div>
+    ) : undefined;
 
   const presets = [
     { amount: "800", reason: CreditGrantReason.FEEDBACK },
@@ -393,6 +453,8 @@ function BoundCreditGrantAction({
       reviewLabel={actionT("grantReview")}
       reviewTitle={t("adminAdd.post.title")}
       editValid={parsed.success && !disabled}
+      disabledReason={disabledReason}
+      livePreview={livePreview}
       onReview={() => {
         if (parsed.success && !disabled) {
           action.check(parsed.data);
@@ -629,14 +691,16 @@ export function AdminAddCreditsContainer({
       ? read.data
       : undefined;
   const locale = useWidgetLocale();
+  const inTools = useActionPage();
 
   return (
-    <WidgetShell padding="sm" className="gap-3">
+    <WidgetShell padding="sm" className="gap-3 pb-24 @lg:pb-4">
       <WidgetHeader
         title={t("adminAdd.post.container.title")}
         size="page"
         backButton={
-          !responseOnly && <NavigateButtonWidget field={children.backButton} />
+          !responseOnly &&
+          !inTools && <NavigateButtonWidget field={children.backButton} />
         }
       />
       {responseOnly ? (

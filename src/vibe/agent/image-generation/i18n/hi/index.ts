@@ -58,9 +58,20 @@ export const translations: typeof enTranslations = {
     backButton: {
       label: "वापस",
     },
+    format: {
+      label: "फ़ॉर्मैट",
+      square: "चौकोर",
+      landscape: "लैंडस्केप",
+      portrait: "पोर्ट्रेट",
+      wide: "वाइड",
+    },
+    moreOptions: "अधिक विकल्प",
+    availableBalance: "बैलेंस: {{count}} क्रेडिट",
+    enterPromptReason: "इमेज बनाने के लिए प्रॉम्प्ट दर्ज करें।",
     submitButton: {
       text: "इमेज बनाएँ",
       label: "इमेज बनाएँ",
+      withCost: "इमेज बनाएँ · {{cost}}",
       loadingText: "बन रही है...",
     },
     response: {

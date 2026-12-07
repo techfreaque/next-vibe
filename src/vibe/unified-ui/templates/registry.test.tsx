@@ -180,8 +180,27 @@ test("tool captions identify the scope even when no query has finished", () => {
     </ToolReadCaptionContext.Provider>,
   );
   expect(draft).toContain("Platform-wide");
-  expect(draft).toContain("Draft");
-  expect(draft).toContain("No completed read");
+  expect(draft).toContain("Not submitted yet");
+  expect(draft).not.toContain("Draft");
+  expect(draft).not.toContain("No completed read");
+
+  const selfDraft = renderToStaticMarkup(
+    <ToolReadCaptionContext.Provider
+      value={{
+        scope: {},
+        scopeKind: "self",
+        kind: "action",
+        locale: "en-US",
+        basis: "draft",
+      }}
+    >
+      <ToolReadCaption />
+    </ToolReadCaptionContext.Provider>,
+  );
+  expect(selfDraft).toContain("Your account");
+  expect(selfDraft).toContain("Not submitted yet");
+  expect(selfDraft).not.toContain("Draft");
+  expect(selfDraft).not.toContain("No completed read");
 
   const unread = renderToStaticMarkup(
     <ToolReadCaptionContext.Provider
@@ -198,5 +217,7 @@ test("tool captions identify the scope even when no query has finished", () => {
   );
   expect(unread).toContain("Example Books");
   expect(unread).toContain("Period not reported");
+  expect(unread).toContain("Not loaded yet");
   expect(unread).not.toContain("Query updated");
+  expect(unread).not.toContain("No completed read");
 });

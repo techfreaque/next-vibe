@@ -294,7 +294,7 @@ export const translations: typeof enTranslations = {
       select: "Auswählen",
       openUser: "Konto von {{email}} öffnen",
       selectUser: "{{email}} auswählen",
-      stats: "Signup-Report",
+      stats: "Registrierungsbericht",
       refresh: "Aktualisieren",
       newUser: "Neuer Nutzer",
       clearFilters: "Filter zurücksetzen",
@@ -349,6 +349,7 @@ export const translations: typeof enTranslations = {
       freeBurn: "Gratis-Verbrauch",
       admin: "Admin",
       banned: "Gesperrt",
+      verified: "Verifiziert",
       unverified: "Unverifiziert",
     },
     empty: {

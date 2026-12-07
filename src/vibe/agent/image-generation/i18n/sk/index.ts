@@ -58,9 +58,20 @@ export const translations: typeof enTranslations = {
     backButton: {
       label: "Späť",
     },
+    format: {
+      label: "Formát",
+      square: "Štvorec",
+      landscape: "Na šírku",
+      portrait: "Na výšku",
+      wide: "Širokouhlý",
+    },
+    moreOptions: "Ďalšie možnosti",
+    availableBalance: "Zostatok: {{count}} kreditov",
+    enterPromptReason: "Zadajte popis na vytvorenie obrázka.",
     submitButton: {
       text: "Vytvoriť obrázok",
       label: "Vytvoriť obrázok",
+      withCost: "Vytvoriť obrázok · {{cost}}",
       loadingText: "Vytvára sa…",
     },
     response: {

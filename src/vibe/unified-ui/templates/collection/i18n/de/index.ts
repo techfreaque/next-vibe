@@ -20,6 +20,7 @@ export const translations: typeof enTranslations = {
   usersQuestion: "Welche Konten passen zur Suche?",
   billsQuestion: "Welche Lieferantenrechnungen liegen vor?",
   paymentsCount: "{{count}} Zahlungsvorgänge",
+  usersCountOne: "1 Konto",
   usersCount: "{{count}} Konten",
   billsCount: "{{count}} Lieferantenrechnungen",
   allDates: "Gesamter Zeitraum",

@@ -23,6 +23,12 @@ export const translations: typeof enTranslations = {
   grantDone: "Účet {{target}} získal {{amount}} kreditov.",
   grantRange: "Zadajte celé číslo od 1 do 10 000.",
   grantIneligible: "Tomuto účtu nemožno prideliť kredity.",
+  grantNeedReason: "Vyberte dôvod na kontrolu tohto pridelenia.",
+  grantNeedAmountAndReason:
+    "Zadajte celé číslo od 1 do 10 000 a vyberte dôvod.",
+  grantPreview: "Náhľad: +{{amount}} kreditov pre {{target}}",
+  grantBalanceTransition: "Zostatok: {{before}} → {{after}} kreditov",
+  grantNoExpiry: "Bonusové kredity nevypršia.",
   keyCreateReview: "Skontrolovať nový kľúč API",
   keyCreateCapped: "Vytvoriť {{name}} s mesačným limitom {{amount}} kreditov",
   keyCreateUncapped: "Vytvoriť {{name}} bez mesačného limitu",

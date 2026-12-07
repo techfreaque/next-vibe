@@ -78,6 +78,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { readBoundRecord } from "next-vibe/unified-ui/templates/record/model";
+import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
 import { RecordTimeline } from "next-vibe/unified-ui/templates/record/timeline";
 import {
   AdminForm,
@@ -90,7 +91,12 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import React, { useCallback, useEffect, useId, useState } from "react";
 
 import { AccountRoleBadge } from "../../account-role-badge";
-import { formatNumber, formatReferralEarning } from "../../format";
+import {
+  formatNumber,
+  formatReferralEarning,
+  formatUsd,
+  subscriptionPlanLabel,
+} from "../../format";
 import type { UserViewTab } from "../../view/definition";
 import { scopedTranslation as accountTranslation } from "../../view/i18n";
 import definition from "./definition";
@@ -114,7 +120,58 @@ const InlineCreditGrant = React.lazy(() =>
   })),
 );
 
-export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Element {
+function DrillableMetricTile({
+  label,
+  value,
+  description,
+  icon,
+  onClick,
+}: {
+  label: string;
+  value: string;
+  description?: string;
+  icon?: React.ReactNode;
+  onClick?: () => void;
+}): React.JSX.Element {
+  if (!onClick) {
+    return (
+      <MetricCard
+        label={label}
+        value={value}
+        description={description}
+        icon={icon}
+      />
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      onClick={onClick}
+      className="group flex h-auto min-w-0 flex-col items-stretch justify-start gap-1 rounded-lg border bg-card px-4 py-3 text-start font-normal whitespace-normal transition-colors hover:border-primary/40 hover:bg-accent/40"
+    >
+      <Div className="flex w-full items-center justify-between gap-2">
+        <Span className="truncate text-xs font-medium text-muted-foreground">
+          {label}
+        </Span>
+        <Div className="flex shrink-0 items-center gap-1 text-muted-foreground/70 group-hover:text-primary">
+          {icon}
+          <ChevronRight className="size-3.5" aria-hidden="true" />
+        </Div>
+      </Div>
+      <Span className="text-2xl font-bold tabular-nums text-foreground">
+        {value}
+      </Span>
+      {description && (
+        <Span className="text-xs text-muted-foreground">{description}</Span>
+      )}
+    </Button>
+  );
+}
+
+export function UserDetailContainer({
+  field,
+}: GetWidgetProps): React.JSX.Element {
   const children = field.children;
   const responseData = useWidgetValue<typeof definition.GET>();
   const response = useWidgetResponse();
@@ -125,13 +182,18 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
   const viewer = useWidgetUser();
   const form = useWidgetForm<typeof definition.GET>();
   const requestedId = form?.watch("id");
-  const record = readBoundRecord("customer", responseData?.userProfile?.basicInfo?.id, requestedId);
+  const record = readBoundRecord(
+    "customer",
+    responseData?.userProfile?.basicInfo?.id,
+    requestedId,
+  );
   const data = record ? responseData : undefined;
   const read = useWidgetEndpointMutations()?.read;
   const { push: navigate, canGoBack } = useWidgetNavigation();
   const logger = useWidgetLogger();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
+  const inTools = useRecordPage();
   const [copiedId, setCopiedId] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [grantId, setGrantId] = useState<string>();
@@ -139,20 +201,34 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
 
   // Flatten data - handle both nested and flat response formats
   const email = data?.email ?? data?.userProfile?.basicInfo?.email;
-  const privateName = data?.privateName ?? data?.userProfile?.basicInfo?.privateName;
-  const publicName = data?.publicName ?? data?.userProfile?.basicInfo?.publicName;
+  const privateName =
+    data?.privateName ?? data?.userProfile?.basicInfo?.privateName;
+  const publicName =
+    data?.publicName ?? data?.userProfile?.basicInfo?.publicName;
   const userId = record?.id;
   const isActive = data?.isActive ?? data?.accountStatus?.isActive;
-  const emailVerified = data?.emailVerified ?? data?.accountStatus?.emailVerified;
-  const stripeCustomerId = data?.stripeCustomerId ?? data?.accountStatus?.stripeCustomerId;
+  const emailVerified =
+    data?.emailVerified ?? data?.accountStatus?.emailVerified;
+  const stripeCustomerId =
+    data?.stripeCustomerId ?? data?.accountStatus?.stripeCustomerId;
   const userRoles = data?.userRoles ?? data?.accountStatus?.userRoles ?? [];
   const createdAt = data?.createdAt ?? data?.timestamps?.createdAt;
   const updatedAt = data?.updatedAt ?? data?.timestamps?.updatedAt;
   const leadId = data?.leadId;
-  const isAdmin = !viewer.isPublic && viewer.roles.includes(UserPermissionRole.ADMIN);
+  const isAdmin =
+    !viewer.isPublic && viewer.roles.includes(UserPermissionRole.ADMIN);
+  const name = privateName || publicName || email || t("id.widget.userProfile");
+  const engagement = data?.engagement;
+  const referralInfo = data?.referralInfo;
+  const creditBalance = engagement?.creditBalance;
   const inlineGrant =
-    isAdmin && interactive && !responseOnly && userId && email && grantId === userId
-      ? { id: userId, email }
+    isAdmin &&
+    interactive &&
+    !responseOnly &&
+    userId &&
+    email &&
+    grantId === userId
+      ? { id: userId, email, name, balance: creditBalance }
       : undefined;
   const grantOpen = inlineGrant !== undefined;
   useEffect(() => {
@@ -162,11 +238,12 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
   }, [grantOpen, grantPanelId]);
 
   // Target-user engagement + credits (scoped to [id], never the viewer)
-  const engagement = data?.engagement;
-  const referralInfo = data?.referralInfo;
-  const creditBalance = engagement?.creditBalance;
   const freeAllowance = engagement?.freeAllowance;
   const lifetimeCreditsSpent = engagement?.lifetimeCreditsSpent;
+  const totalPaidUsd = engagement?.totalPaidUsd ?? 0;
+  const paymentsCount = engagement?.paymentsCount ?? 0;
+  const threadsCount = engagement?.threadsCount ?? 0;
+  const subscriptionPlan = engagement?.subscriptionPlan ?? null;
   const favoritesCount = engagement?.favoritesCount;
   const customSkillsCount = engagement?.customSkillsCount;
   const newsletterConsent = engagement?.newsletterConsent ?? false;
@@ -213,13 +290,18 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
   }, [userId, logger]);
 
   const openDirectory = (): void => {
-    openRelated(() => import("../../list/definition").then((m) => m.default.GET));
+    openRelated(() =>
+      import("../../list/definition").then((m) => m.default.GET),
+    );
   };
   const openProfile = (tab?: UserViewTab): void => {
     if (userId) {
-      openRelated(() => import("../../view/definition").then((m) => m.default.GET), {
-        data: { userId, tab },
-      });
+      openRelated(
+        () => import("../../view/definition").then((m) => m.default.GET),
+        {
+          data: { userId, tab },
+        },
+      );
     }
   };
   const openGrant = (): void => {
@@ -228,10 +310,14 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
       return;
     }
     if (userId) {
-      openRelated(() => import("@/credits/admin-add/definition").then((m) => m.default.POST), {
-        data: { targetUserId: userId },
-        renderInModal: true,
-      });
+      openRelated(
+        () =>
+          import("@/credits/admin-add/definition").then((m) => m.default.POST),
+        {
+          data: { targetUserId: userId },
+          renderInModal: true,
+        },
+      );
     }
   };
 
@@ -243,7 +329,12 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
           title={t("id.get.title")}
           backButton={
             interactive && (
-              <Button type="button" variant="ghost" size="sm" onClick={openDirectory}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={openDirectory}
+              >
                 <ChevronLeft className="size-4" aria-hidden="true" />
                 {accountT("widget.actions.browse")}
               </Button>
@@ -285,7 +376,9 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
         {interactive && !responseOnly && (
           <>
             <EntityPickerFieldWidget fieldName="id" field={children.id} />
-            <SubmitButtonWidget<typeof definition.GET> field={{ text: "id.get.titleShort" }} />
+            <SubmitButtonWidget<typeof definition.GET>
+              field={{ text: "id.get.titleShort" }}
+            />
           </>
         )}
         <FormAlertWidget field={{}} />
@@ -293,11 +386,104 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
     );
   }
 
-  const name = privateName || publicName || email || t("id.widget.userProfile");
   const credits = (n: number | null | undefined): string =>
     n === null || n === undefined
       ? "-"
       : t("id.widget.creditsAmount", { count: formatNumber(n, locale) });
+  const planDisplayName = subscriptionPlan
+    ? t("id.widget.planNamed", {
+        plan: subscriptionPlanLabel(subscriptionPlan, locale),
+      })
+    : t("id.widget.planFree");
+  const statusLabel = t(isActive ? "id.widget.active" : "id.widget.inactive");
+  const verificationLabel = t(
+    emailVerified
+      ? "id.widget.timelineEmailVerified"
+      : "id.widget.timelineEmailUnverified",
+  );
+  const joinedText = createdAt ? formatSimpleDate(createdAt, locale) : "-";
+  const answerText =
+    creditBalance === undefined || creditBalance === null
+      ? undefined
+      : freeAllowance !== undefined && freeAllowance > 0
+        ? t("id.widget.recordAnswerFull", {
+            status: statusLabel,
+            verification: verificationLabel.toLowerCase(),
+            plan: planDisplayName,
+            joined: joinedText,
+            credits: formatNumber(creditBalance, locale),
+            freeAllowance: formatNumber(freeAllowance, locale),
+          })
+        : t("id.widget.recordAnswerNoFree", {
+            status: statusLabel,
+            verification: verificationLabel.toLowerCase(),
+            plan: planDisplayName,
+            joined: joinedText,
+            credits: formatNumber(creditBalance, locale),
+          });
+  const timelineCandidates: Array<{
+    id: string;
+    label: string;
+    date: string;
+    timestamp: number;
+    detail?: string;
+  }> = [];
+  if (createdAt) {
+    timelineCandidates.push({
+      id: "created",
+      label: t("id.widget.timelineCreated"),
+      date: formatSimpleDate(createdAt, locale),
+      timestamp: new Date(createdAt).getTime(),
+      detail: verificationLabel,
+    });
+  }
+  if (engagement?.subscriptionStartedAt) {
+    timelineCandidates.push({
+      id: "subscription",
+      label: t("id.widget.timelineSubscriptionStarted"),
+      date: formatSimpleDate(engagement.subscriptionStartedAt, locale),
+      timestamp: new Date(engagement.subscriptionStartedAt).getTime(),
+      detail: planDisplayName,
+    });
+  }
+  if (engagement?.lastPaymentAt) {
+    timelineCandidates.push({
+      id: "last-payment",
+      label: t("id.widget.timelineLastPayment"),
+      date: formatSimpleDate(engagement.lastPaymentAt, locale),
+      timestamp: new Date(engagement.lastPaymentAt).getTime(),
+      detail: totalPaidUsd > 0 ? formatUsd(totalPaidUsd, locale) : undefined,
+    });
+  }
+  if (engagement?.lastCreditActivityAt) {
+    timelineCandidates.push({
+      id: "last-credit",
+      label: t("id.widget.timelineLastCreditActivity"),
+      date: formatSimpleDate(engagement.lastCreditActivityAt, locale),
+      timestamp: new Date(engagement.lastCreditActivityAt).getTime(),
+    });
+  }
+  if (
+    updatedAt &&
+    (!createdAt ||
+      Math.abs(new Date(updatedAt).getTime() - new Date(createdAt).getTime()) >
+        60_000)
+  ) {
+    timelineCandidates.push({
+      id: "updated",
+      label: t("id.widget.lastUpdated"),
+      date: formatSimpleDate(updatedAt, locale),
+      timestamp: new Date(updatedAt).getTime(),
+    });
+  }
+  const timelineEvents = timelineCandidates
+    .toSorted((a, b) => b.timestamp - a.timestamp)
+    .map(({ id: eventId, label, date, detail }) => ({
+      id: eventId,
+      label,
+      date,
+      detail,
+    }));
   const related = [
     {
       tab: "billing",
@@ -333,7 +519,9 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
     earnings.length === 0
       ? t("id.widget.noEarnings")
       : earnings
-          .map(({ unit, confirmed }) => formatReferralEarning(confirmed, unit, locale))
+          .map(({ unit, confirmed }) =>
+            formatReferralEarning(confirmed, unit, locale),
+          )
           .join(" · ");
   const pendingEarnings = earnings.filter(({ pending }) => pending > 0);
   const moreActions = [
@@ -365,51 +553,32 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
     <AdminRecordDetail
       title={name}
       subtitle={email !== name ? email : undefined}
-      answer={
-        creditBalance === undefined || creditBalance === null
-          ? undefined
-          : t("id.widget.recordAnswer", { count: formatNumber(creditBalance, locale) })
-      }
+      answer={answerText}
       inlineAction={
         inlineGrant && (
           <Div id={grantPanelId}>
-            <React.Suspense fallback={<LoadingBlock message={accountT("widget.loading")} />}>
-              <InlineCreditGrant recipient={inlineGrant} onGranted={() => void read?.refetch()} />
+            <React.Suspense
+              fallback={<LoadingBlock message={accountT("widget.loading")} />}
+            >
+              <InlineCreditGrant
+                recipient={inlineGrant}
+                onGranted={() => void read?.refetch()}
+              />
             </React.Suspense>
           </Div>
         )
       }
-      timeline={
-        <RecordTimeline
-          title={t("id.widget.recordTimeline")}
-          events={[
-            ...(createdAt
-              ? [
-                  {
-                    id: "created",
-                    label: t("id.widget.created"),
-                    date: formatSimpleDate(createdAt, locale),
-                  },
-                ]
-              : []),
-            ...(updatedAt
-              ? [
-                  {
-                    id: "updated",
-                    label: t("id.widget.lastUpdated"),
-                    date: formatSimpleDate(updatedAt, locale),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      }
       backButton={
-        canGoBack ? (
+        inTools ? undefined : canGoBack ? (
           <NavigateButtonWidget field={children.backButton} />
         ) : (
           interactive && (
-            <Button type="button" variant="ghost" size="sm" onClick={openDirectory}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={openDirectory}
+            >
               <ChevronLeft className="size-4" aria-hidden="true" />
               {accountT("widget.actions.browse")}
             </Button>
@@ -424,7 +593,9 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
       titleAccessory={
         <StatusPill
           status={emailVerified ? "verified" : "unverified"}
-          label={accountT(emailVerified ? "status.verified" : "status.unverified")}
+          label={accountT(
+            emailVerified ? "status.verified" : "status.unverified",
+          )}
           variant={emailVerified ? "info" : "warning"}
         />
       }
@@ -439,13 +610,26 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
                   {t("id.widget.moreActions")}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" collisionPadding={12} className="min-w-48">
-                <DropdownMenuItem className="gap-2 @md:hidden" onSelect={() => openProfile()}>
-                  <User aria-hidden="true" className="size-4" />
-                  {t("id.widget.fullProfile")}
-                </DropdownMenuItem>
+              <DropdownMenuContent
+                align="end"
+                collisionPadding={12}
+                className="min-w-48"
+              >
+                {!inTools && (
+                  <DropdownMenuItem
+                    className="gap-2 @md:hidden"
+                    onSelect={() => openProfile()}
+                  >
+                    <User aria-hidden="true" className="size-4" />
+                    {t("id.widget.fullProfile")}
+                  </DropdownMenuItem>
+                )}
                 {moreActions.map(({ key, label, icon: ActionIcon, run }) => (
-                  <DropdownMenuItem key={key} className="gap-2" onSelect={() => run()}>
+                  <DropdownMenuItem
+                    key={key}
+                    className="gap-2"
+                    onSelect={() => run()}
+                  >
                     <ActionIcon aria-hidden="true" className="size-4" />
                     {label}
                   </DropdownMenuItem>
@@ -464,14 +648,16 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button
-              type="button"
-              variant="outline"
-              className="hidden @md:inline-flex"
-              onClick={() => openProfile()}
-            >
-              {t("id.widget.fullProfile")}
-            </Button>
+            {!inTools && (
+              <Button
+                type="button"
+                variant="outline"
+                className="hidden @md:inline-flex"
+                onClick={() => openProfile()}
+              >
+                {t("id.widget.fullProfile")}
+              </Button>
+            )}
             {isAdmin && (
               <Button
                 type="button"
@@ -488,7 +674,7 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
       }
     >
       <MetricGrid columns={4}>
-        <MetricCard
+        <DrillableMetricTile
           label={t("id.widget.balance")}
           value={credits(creditBalance)}
           description={
@@ -499,47 +685,71 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
                 })
           }
           icon={<Wallet className="size-4" />}
-        />
-        <MetricCard
-          label={t("id.widget.lifetimeSpend")}
-          value={credits(lifetimeCreditsSpent)}
-          icon={<Coins className="size-4" />}
-        />
-        <MetricCard
-          label={t("id.widget.earned")}
-          value={earningsValue}
-          description={
-            pendingEarnings.length > 0
-              ? `${t("id.widget.earnedPending")} ${pendingEarnings
-                  .map(({ unit, pending }) => formatReferralEarning(pending, unit, locale))
-                  .join(" · ")}`
-              : undefined
+          onClick={
+            interactive && userId ? () => openProfile("credits") : undefined
           }
-          className={
-            earnings.length === 0
-              ? "[&>div:nth-child(2)>span]:text-base [&>div:nth-child(2)>span]:font-medium [&>div:nth-child(2)>span]:text-muted-foreground"
-              : undefined
+        />
+        <DrillableMetricTile
+          label={t("id.widget.lifetimePaid")}
+          value={formatUsd(totalPaidUsd, locale)}
+          description={
+            paymentsCount > 0
+              ? `${t("id.widget.paymentsCountHint", { count: formatNumber(paymentsCount, locale) })} · ${planDisplayName}`
+              : `${t("id.widget.noPaymentsYet")} · ${planDisplayName}`
           }
           icon={<CreditCard className="size-4" />}
+          onClick={
+            interactive && userId ? () => openProfile("billing") : undefined
+          }
         />
-        <MetricCard
+        <DrillableMetricTile
+          label={t("id.widget.lifetimeSpend")}
+          value={credits(lifetimeCreditsSpent)}
+          description={t("id.widget.threadsCountHint", {
+            count: formatNumber(threadsCount, locale),
+          })}
+          icon={<Coins className="size-4" />}
+          onClick={
+            interactive && userId ? () => openProfile("activity") : undefined
+          }
+        />
+        <DrillableMetricTile
           label={t("id.widget.referred")}
           value={fmtNum(totalReferrals)}
+          description={
+            pendingEarnings.length > 0
+              ? `${earningsValue} · ${t("id.widget.earnedPending")} ${pendingEarnings
+                  .map(({ unit, pending }) =>
+                    formatReferralEarning(pending, unit, locale),
+                  )
+                  .join(" · ")}`
+              : earningsValue
+          }
           icon={<Users className="size-4" />}
+          onClick={
+            interactive && userId ? () => openProfile("referrals") : undefined
+          }
         />
       </MetricGrid>
 
       <Div className="grid min-w-0 gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <SectionGroup title={t("id.widget.accountTitle")}>
           <DetailGrid columns={2}>
-            <DetailField label={t("id.widget.publicName")} value={publicName || "-"} />
+            <DetailField
+              label={t("id.widget.publicName")}
+              value={publicName || "-"}
+            />
             <DetailField
               label={t("id.widget.roles")}
               value={
                 userRoles.length > 0 ? (
                   <Div className="flex flex-wrap gap-1.5">
                     {userRoles.map((r) => (
-                      <AccountRoleBadge key={r.id} role={r.role} locale={locale} />
+                      <AccountRoleBadge
+                        key={r.id}
+                        role={r.role}
+                        locale={locale}
+                      />
                     ))}
                   </Div>
                 ) : (
@@ -589,7 +799,10 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
                   className="h-auto min-h-11 w-full min-w-0 justify-start gap-3 px-2 text-start font-normal"
                   onClick={() => openProfile(tab)}
                 >
-                  <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                  <Icon
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
                   <Span className="min-w-0 flex-1 truncate">{label}</Span>
                   {count !== undefined && (
                     <Span
@@ -609,6 +822,37 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
           </SectionGroup>
         )}
       </Div>
+
+      <RecordTimeline
+        title={t("id.widget.timelineTitle")}
+        events={timelineEvents}
+        footer={
+          interactive && userId ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-9 gap-1.5"
+                onClick={() => openProfile("credits")}
+              >
+                {t("id.widget.timelineViewCredits")}
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-9 gap-1.5"
+                onClick={() => openProfile("billing")}
+              >
+                {t("id.widget.timelineViewPayments")}
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       <Accordion collapsible className="rounded-lg border bg-card px-4">
         <AccordionItem value="record-references" className="border-0">
@@ -677,7 +921,9 @@ export function UserDetailContainer({ field }: GetWidgetProps): React.JSX.Elemen
   );
 }
 
-export function UserEditContainer({ field: { children } }: PutWidgetProps): React.JSX.Element {
+export function UserEditContainer({
+  field: { children },
+}: PutWidgetProps): React.JSX.Element {
   const t = useWidgetTranslation<typeof definition.PUT>();
   const locale = useWidgetLocale();
   const platform = useWidgetPlatform();
@@ -706,7 +952,8 @@ export function UserEditContainer({ field: { children } }: PutWidgetProps): Reac
     logger,
     user,
   ).read;
-  const record = read?.data?.userProfile?.basicInfo.id === id ? read?.data : undefined;
+  const record =
+    read?.data?.userProfile?.basicInfo.id === id ? read?.data : undefined;
   const title = t("id.put.title");
   const back = <NavigateButtonWidget field={children.backButton} />;
 
@@ -723,9 +970,13 @@ export function UserEditContainer({ field: { children } }: PutWidgetProps): Reac
               type="button"
               variant="outline"
               onClick={() =>
-                navigate(() => import("./definition").then((module) => module.default.GET), {
-                  urlPathParams: { id: result.id },
-                })
+                navigate(
+                  () =>
+                    import("./definition").then((module) => module.default.GET),
+                  {
+                    urlPathParams: { id: result.id },
+                  },
+                )
               }
             >
               {t("id.get.titleShort")}
@@ -844,7 +1095,8 @@ export function UserEditContainer({ field: { children } }: PutWidgetProps): Reac
             name={name}
             render={({ field: input }) => {
               const value = input.value ?? info[name] ?? "";
-              const wrapEmail = name === "email" && platform === Platform.NEXT_PAGE;
+              const wrapEmail =
+                name === "email" && platform === Platform.NEXT_PAGE;
               const control = (
                 <FormControl>
                   <Input
@@ -857,9 +1109,13 @@ export function UserEditContainer({ field: { children } }: PutWidgetProps): Reac
                         : undefined
                     }
                     onChangeText={(nextValue) =>
-                      form.setValue(name, nextValue === info[name] ? undefined : nextValue, {
-                        shouldDirty: true,
-                      })
+                      form.setValue(
+                        name,
+                        nextValue === info[name] ? undefined : nextValue,
+                        {
+                          shouldDirty: true,
+                        },
+                      )
                     }
                     onBlur={input.onBlur}
                     disabled={disabled}
@@ -889,7 +1145,10 @@ export function UserEditContainer({ field: { children } }: PutWidgetProps): Reac
           />
         ))}
       </AdminFormSection>
-      <AdminFormSection title={t("id.put.sections.adminSettings.title")} columns={2}>
+      <AdminFormSection
+        title={t("id.put.sections.adminSettings.title")}
+        columns={2}
+      >
         {(["isActive", "emailVerified"] as const).map((name) => (
           <FormField
             key={name}
@@ -908,7 +1167,9 @@ export function UserEditContainer({ field: { children } }: PutWidgetProps): Reac
                         ? false
                         : record.accountStatus[name])
                     }
-                    onCheckedChange={(value) => form.setValue(name, value, { shouldDirty: true })}
+                    onCheckedChange={(value) =>
+                      form.setValue(name, value, { shouldDirty: true })
+                    }
                     disabled={disabled}
                   />
                 </FormControl>
@@ -922,7 +1183,9 @@ export function UserEditContainer({ field: { children } }: PutWidgetProps): Reac
   );
 }
 
-export function UserDeleteContainer({ field }: DeleteWidgetProps): React.JSX.Element {
+export function UserDeleteContainer({
+  field,
+}: DeleteWidgetProps): React.JSX.Element {
   const children = field.children;
   const data = useWidgetValue<typeof definition.DELETE>();
   const locale = useWidgetLocale();
@@ -934,7 +1197,9 @@ export function UserDeleteContainer({ field }: DeleteWidgetProps): React.JSX.Ele
     <Div className="flex flex-col gap-4 p-4">
       <Div className="flex items-center gap-2 pb-2 border-b">
         {data?.success && <NavigateButtonWidget field={children.backButton} />}
-        <H2 className="font-semibold text-base text-destructive">{t("id.delete.title")}</H2>
+        <H2 className="font-semibold text-base text-destructive">
+          {t("id.delete.title")}
+        </H2>
       </Div>
 
       {data?.success ? (
@@ -946,7 +1211,8 @@ export function UserDeleteContainer({ field }: DeleteWidgetProps): React.JSX.Ele
             </Span>
             {data.deletedAt && (
               <Span className="text-xs text-success">
-                {t("id.widget.deletedAt")} {new Date(data.deletedAt).toLocaleString(locale)}
+                {t("id.widget.deletedAt")}{" "}
+                {new Date(data.deletedAt).toLocaleString(locale)}
               </Span>
             )}
           </Div>
@@ -960,16 +1226,25 @@ export function UserDeleteContainer({ field }: DeleteWidgetProps): React.JSX.Ele
                 {t("id.widget.confirmDeletion")}
               </Span>
             </Div>
-            <P className="text-sm text-muted-foreground">{t("id.widget.confirmDeletionMessage")}</P>
+            <P className="text-sm text-muted-foreground">
+              {t("id.widget.confirmDeletionMessage")}
+            </P>
           </Div>
           <FormAlertWidget field={{}} />
           <Div className="flex flex-wrap items-center justify-end gap-2">
             {canGoBack && (
-              <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => pop()}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={() => pop()}
+              >
                 {t("id.widget.cancelDeletion")}
               </Button>
             )}
-            <SubmitButtonWidget<typeof definition.DELETE> field={children.submitButton} />
+            <SubmitButtonWidget<typeof definition.DELETE>
+              field={children.submitButton}
+            />
           </Div>
         </>
       )}

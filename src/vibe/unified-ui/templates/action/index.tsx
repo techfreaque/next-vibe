@@ -31,7 +31,7 @@ export function ActionTemplate(props: EndpointTemplateProps): JSX.Element {
           {showAction ? (
             <Div
               data-tool-template="action"
-              className="@container min-w-0 [&:not(:has([data-action-surface]))]:rounded-xl [&:not(:has([data-action-surface]))]:border [&:not(:has([data-action-surface]))]:border-t-2 [&:not(:has([data-action-surface]))]:border-t-primary/40 [&:not(:has([data-action-surface]))]:bg-card/60 [&:not(:has([data-action-surface]))]:p-3 @md:[&:not(:has([data-action-surface]))]:p-5 [&_[data-field]_input]:bg-background [&_[data-field]_textarea]:bg-background [&_[data-field]_button[role=combobox]]:bg-background [&_[data-testid=endpoint-submit]]:min-h-11 @max-md:[&_[data-testid=endpoint-submit]]:w-full"
+              className="@container min-w-0 pb-24 @lg:pb-6 [&:not(:has([data-action-surface]))]:rounded-xl [&:not(:has([data-action-surface]))]:border [&:not(:has([data-action-surface]))]:border-t-2 [&:not(:has([data-action-surface]))]:border-t-primary/40 [&:not(:has([data-action-surface]))]:bg-card/60 [&:not(:has([data-action-surface]))]:p-3 @md:[&:not(:has([data-action-surface]))]:p-5 [&_[data-field]_input]:bg-background [&_[data-field]_textarea]:bg-background [&_[data-field]_button[role=combobox]]:bg-background [&_[data-testid=endpoint-submit]]:min-h-11 @max-md:[&_[data-testid=endpoint-submit]]:w-full"
             >
               {props.children}
             </Div>

@@ -354,6 +354,7 @@ export const translations: typeof enTranslations = {
       freeBurn: "Čerpanie bez platby",
       admin: "správca",
       banned: "Zablokovaný",
+      verified: "Overený",
       unverified: "Neoverený",
     },
     empty: {

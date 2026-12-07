@@ -15,9 +15,9 @@ export const translations: typeof enTranslations = {
   scope: {
     self: "Váš účet",
     company: "Firma",
-    draft: "Koncept",
+    notSubmitted: "Zatiaľ neodoslané",
     result: "Výsledok akcie",
-    noRead: "Zatiaľ bez dokončeného načítania",
+    notLoaded: "Zatiaľ nenačítané",
     updateUnknown: "Čas aktualizácie nie je uvedený",
     openDay: "Dnešný deň ešte prebieha",
     platform: "Celá platforma",

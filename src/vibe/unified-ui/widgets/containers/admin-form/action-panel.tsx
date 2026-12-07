@@ -67,9 +67,11 @@ export function ActionPanel<T>({
   locale,
   state,
   editFields,
+  livePreview,
   reviewLabel,
   reviewTitle,
   editValid,
+  disabledReason,
   onReview,
   onConfirm,
   confirmDisabled,
@@ -85,9 +87,11 @@ export function ActionPanel<T>({
   locale: CountryLanguage;
   state: ActionState<T>;
   editFields?: ReactNode;
+  livePreview?: ReactNode;
   reviewLabel?: string;
   reviewTitle?: string;
   editValid?: boolean;
+  disabledReason?: string;
   onReview: () => void;
   onConfirm: () => void;
   confirmDisabled?: boolean;
@@ -337,9 +341,21 @@ export function ActionPanel<T>({
           {t("checking")}
         </Span>
       )}
+      {livePreview && (
+        <Div
+          className={cn(
+            "min-w-0 text-sm",
+            inTools
+              ? "border-t bg-primary/5 px-4 py-3"
+              : "rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5",
+          )}
+        >
+          {livePreview}
+        </Div>
+      )}
       <Div
         className={cn(
-          "flex min-w-0 flex-col",
+          "flex min-w-0 flex-col gap-2 @md:flex-row @md:items-center",
           inTools && "border-t bg-muted/15 px-4 py-3",
         )}
       >
@@ -358,6 +374,14 @@ export function ActionPanel<T>({
           )}
           {checking ? t("checking") : (reviewLabel ?? t("review"))}
         </Button>
+        {!checking && editValid === false && disabledReason && (
+          <Span
+            aria-live="polite"
+            className="text-xs leading-relaxed text-muted-foreground"
+          >
+            {disabledReason}
+          </Span>
+        )}
       </Div>
     </Section>
   );

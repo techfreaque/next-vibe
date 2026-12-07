@@ -15,9 +15,9 @@ export const translations: typeof enTranslations = {
   scope: {
     self: "Twoje konto",
     company: "Firma",
-    draft: "Szkic",
+    notSubmitted: "Jeszcze niewysłane",
     result: "Wynik działania",
-    noRead: "Brak zakończonego odczytu",
+    notLoaded: "Jeszcze nie wczytano",
     updateUnknown: "Brak czasu aktualizacji",
     openDay: "Dzisiejszy dzień jeszcze trwa",
     platform: "Cała platforma",

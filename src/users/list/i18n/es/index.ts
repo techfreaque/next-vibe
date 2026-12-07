@@ -350,8 +350,9 @@ export const translations: typeof enTranslations = {
     flags: {
       freeBurn: "Gasto gratis",
       admin: "admin",
-      banned: "Banned",
-      unverified: "Unverified",
+      banned: "Bloqueado",
+      verified: "Verificado",
+      unverified: "Sin verificar",
     },
     empty: {
       none: "Todavía no hay usuarios",

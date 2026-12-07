@@ -352,6 +352,7 @@ export const translations: typeof enTranslations = {
       freeBurn: "Pemakai gratis",
       admin: "admin",
       banned: "Diblokir",
+      verified: "Terverifikasi",
       unverified: "Belum terverifikasi",
     },
     empty: {

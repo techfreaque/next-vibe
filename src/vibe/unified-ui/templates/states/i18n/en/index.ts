@@ -13,9 +13,9 @@ export const translations = {
   scope: {
     self: "Your account",
     company: "Company",
-    draft: "Draft",
+    notSubmitted: "Not submitted yet",
     result: "Action result",
-    noRead: "No completed read",
+    notLoaded: "Not loaded yet",
     updateUnknown: "Update time not reported",
     openDay: "Today is still in progress",
     platform: "Platform-wide",

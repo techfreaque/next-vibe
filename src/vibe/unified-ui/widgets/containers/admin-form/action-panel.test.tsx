@@ -103,3 +103,18 @@ test("receipt heading reflects the reviewed operation title", () => {
   expect(html).toContain("Grant credits completed");
   expect(html).toContain("rcpt-1");
 });
+
+test("disabled review button explains why inline and shows live preview", () => {
+  const html = renderToStaticMarkup(
+    <ActionPanel
+      {...props}
+      editValid={false}
+      disabledReason="Choose a reason to review this grant."
+      livePreview={<span>Preview: +800 credits to QA Customer</span>}
+      state={{ kind: "editing" }}
+    />,
+  );
+  expect(html).toContain('disabled=""');
+  expect(html).toContain("Choose a reason to review this grant.");
+  expect(html).toContain("Preview: +800 credits to QA Customer");
+});

@@ -16,7 +16,7 @@ export function RecordTemplate(props: EndpointTemplateProps): JSX.Element {
         {showRecord ? (
           <Div
             data-tool-template="record"
-            className="@container min-w-0 [&:not(:has([data-record-header]))]:rounded-xl [&:not(:has([data-record-header]))]:border [&:not(:has([data-record-header]))]:bg-card/50 [&:not(:has([data-record-header]))]:p-3 @md:[&:not(:has([data-record-header]))]:p-5 [&_h1]:[overflow-wrap:anywhere] [&_h1]:font-semibold [&_h1]:tracking-tight [&_[role=tablist]]:max-w-full [&_[role=tablist]]:overflow-x-auto"
+            className="@container min-w-0 pb-24 @lg:pb-6 [&:not(:has([data-record-header]))]:rounded-xl [&:not(:has([data-record-header]))]:border [&:not(:has([data-record-header]))]:bg-card/50 [&:not(:has([data-record-header]))]:p-3 @md:[&:not(:has([data-record-header]))]:p-5 [&_h1]:[overflow-wrap:anywhere] [&_h1]:font-semibold [&_h1]:tracking-tight [&_[role=tablist]]:max-w-full [&_[role=tablist]]:overflow-x-auto"
           >
             {props.children}
           </Div>

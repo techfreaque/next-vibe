@@ -9,6 +9,8 @@ import { scopedTranslation } from "./i18n";
 import { ToolReadCaptionContext } from "./read-caption-context";
 import type { ScopePeriod } from "./read-scope";
 
+const SEPARATOR = "·";
+
 /** Authenticated tool frame supplies response facts. A statement can add its validated comparison. */
 export function ToolReadCaption({
   comparison,
@@ -58,10 +60,16 @@ export function ToolReadCaption({
       ? t("scope.sourceAsOf", { time: timestamp.format(scope.sourceTime) })
       : updatedAt
         ? t("scope.queryUpdated", { time: timestamp.format(updatedAt) })
-        : t(basis === "read" ? "scope.updateUnknown" : "scope.noRead");
+        : basis === "draft"
+          ? t("scope.notSubmitted")
+          : basis === "read"
+            ? t("scope.updateUnknown")
+            : basis === "unread"
+              ? t("scope.notLoaded")
+              : undefined;
   const periodLabel =
     basis === "draft"
-      ? t("scope.draft")
+      ? undefined
       : basis === "action-result"
         ? t("scope.result")
         : scope.period
@@ -80,15 +88,20 @@ export function ToolReadCaption({
   ].filter((part) => Boolean(part));
   return (
     <Div
-      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs leading-relaxed text-muted-foreground"
+      className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs leading-relaxed text-muted-foreground"
       data-ui-read-caption="true"
     >
       {parts.map((part, index) => (
         <Span
           key={`${index}-${part}`}
-          className="min-w-0 break-words tabular-nums"
+          className="inline-flex min-w-0 items-baseline gap-x-2 break-words tabular-nums"
         >
-          {part}
+          {index > 0 && (
+            <Span aria-hidden="true" className="text-muted-foreground/60">
+              {SEPARATOR}
+            </Span>
+          )}
+          <Span className="min-w-0 break-words">{part}</Span>
         </Span>
       ))}
     </Div>

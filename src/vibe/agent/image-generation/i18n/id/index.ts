@@ -58,9 +58,20 @@ export const translations: typeof enTranslations = {
     backButton: {
       label: "Kembali",
     },
+    format: {
+      label: "Format",
+      square: "Persegi",
+      landscape: "Lanskap",
+      portrait: "Potret",
+      wide: "Lebar",
+    },
+    moreOptions: "Opsi lainnya",
+    availableBalance: "Saldo: {{count}} kredit",
+    enterPromptReason: "Masukkan prompt untuk membuat gambar.",
     submitButton: {
       text: "Buat gambar",
       label: "Buat gambar",
+      withCost: "Buat gambar · {{cost}}",
       loadingText: "Membuat...",
     },
     response: {

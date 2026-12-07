@@ -313,6 +313,36 @@ const { GET } = createEndpoint({
               "id.get.response.engagement.paymentsCount.content" as const,
             schema: z.coerce.number(),
           }),
+          totalPaidUsd: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            content: "id.widget.lifetimePaid" as const,
+            schema: z.coerce.number().optional(),
+          }),
+          subscriptionPlan: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            content: "id.widget.subscription" as const,
+            schema: z.string().nullable().optional(),
+          }),
+          subscriptionStatus: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            content: "id.widget.subscription" as const,
+            schema: z.string().nullable().optional(),
+          }),
+          subscriptionStartedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            content: "id.widget.subscription" as const,
+            schema: dateSchema.nullable().optional(),
+          }),
+          lastPaymentAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            content: "id.widget.relatedPayments" as const,
+            schema: dateSchema.nullable().optional(),
+          }),
+          lastCreditActivityAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            content: "id.widget.creditHistory" as const,
+            schema: dateSchema.nullable().optional(),
+          }),
           creditEntriesCount: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             content:
@@ -851,7 +881,10 @@ const { DELETE } = createEndpoint({
             listDefinition.default.GET,
             data.logger,
             (oldData) => {
-              if (!oldData?.success || !oldData.data.users.some((u) => u.id === data.pathParams.id)) {
+              if (
+                !oldData?.success ||
+                !oldData.data.users.some((u) => u.id === data.pathParams.id)
+              ) {
                 return oldData;
               }
               return {
@@ -863,7 +896,10 @@ const { DELETE } = createEndpoint({
                   ),
                   summary: {
                     ...oldData.data.summary,
-                    totalCount: Math.max(0, oldData.data.summary.totalCount - 1),
+                    totalCount: Math.max(
+                      0,
+                      oldData.data.summary.totalCount - 1,
+                    ),
                   },
                 },
               };

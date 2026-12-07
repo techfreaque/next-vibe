@@ -23,6 +23,12 @@ export const translations: typeof enTranslations = {
   grantDone: "{{target}} ha ricevuto {{amount}} crediti.",
   grantRange: "Inserisci un numero intero da 1 a 10.000.",
   grantIneligible: "Questo account non può ricevere crediti.",
+  grantNeedReason: "Scegli un motivo per verificare questo accredito.",
+  grantNeedAmountAndReason:
+    "Inserisci un numero intero tra 1 e 10.000 e scegli un motivo.",
+  grantPreview: "Anteprima: +{{amount}} crediti a {{target}}",
+  grantBalanceTransition: "Saldo: {{before}} → {{after}} crediti",
+  grantNoExpiry: "I crediti bonus non scadono.",
   keyCreateReview: "Verifica la nuova chiave API",
   keyCreateCapped: "Crea {{name}} con un tetto mensile di {{amount}} crediti",
   keyCreateUncapped: "Crea {{name}} senza tetto mensile",

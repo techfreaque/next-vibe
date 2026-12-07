@@ -59,9 +59,20 @@ export const translations: typeof enTranslations = {
     backButton: {
       label: "Atrás",
     },
+    format: {
+      label: "Formato",
+      square: "Cuadrado",
+      landscape: "Horizontal",
+      portrait: "Vertical",
+      wide: "Panorámico",
+    },
+    moreOptions: "Más opciones",
+    availableBalance: "Saldo: {{count}} créditos",
+    enterPromptReason: "Escribe una descripción para generar una imagen.",
     submitButton: {
       text: "Generar imagen",
       label: "Generar imagen",
+      withCost: "Generar imagen · {{cost}}",
       loadingText: "Generando...",
     },
     response: {

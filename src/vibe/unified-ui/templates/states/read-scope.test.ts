@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
+import { ToolReadCaption } from "./read-caption";
+import { ToolReadCaptionContext } from "./read-caption-context";
 import { hasInlineReadScope, readToolScope } from "./read-scope";
 
 test("uses the returned accounting scope without filling in a reporting time zone", () => {
@@ -78,4 +82,46 @@ test("takes the receivables cutoff from the successful response", () => {
     period: { from: undefined, to: "2026-11-30" },
     comparison: undefined,
   });
+});
+
+test("renders plain-language draft scope copy without framework jargon", () => {
+  const en = renderToStaticMarkup(
+    createElement(
+      ToolReadCaptionContext.Provider,
+      {
+        value: {
+          scope: {},
+          scopeKind: "platform",
+          kind: "action",
+          locale: "en-US",
+          basis: "draft",
+        },
+      },
+      createElement(ToolReadCaption),
+    ),
+  );
+  expect(en).toContain("Platform-wide");
+  expect(en).toContain("Not submitted yet");
+  expect(en).not.toContain("Draft");
+  expect(en).not.toContain("No completed read");
+
+  const de = renderToStaticMarkup(
+    createElement(
+      ToolReadCaptionContext.Provider,
+      {
+        value: {
+          scope: {},
+          scopeKind: "self",
+          kind: "action",
+          locale: "de-DE",
+          basis: "draft",
+        },
+      },
+      createElement(ToolReadCaption),
+    ),
+  );
+  expect(de).toContain("Dein Konto");
+  expect(de).toContain("Noch nicht gesendet");
+  expect(de).not.toContain("Entwurf");
+  expect(de).not.toContain("Noch keine abgeschlossene Abfrage");
 });
