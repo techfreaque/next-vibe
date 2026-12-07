@@ -976,7 +976,6 @@ class FetchUrlService {
         TERMINAL_VERIFIED_TARGET_STATUSES.has(first.result.targetStatusCode))
     ) {
       (first.lane === "browser" ? requestCancel : browserCancel).abort();
-      await (first.lane === "browser" ? requestRun : browserRun);
       return { ...first.result, scraperAttempts: ordered() };
     }
     const [browser, request] =
@@ -1031,6 +1030,24 @@ class FetchUrlService {
     };
     deadline.addEventListener("abort", recordAbortTime, { once: true });
     const otherAttemptsAtStart = this.activeScrappeyAttempts++;
+    // Capture the cancellation synchronously so the winner can return while
+    // the losing transport finishes. Each hedged lane owns its attempt list.
+    const attemptIndex = attempts.length;
+    const recordHedgeCancel = (): void => {
+      attempts[attemptIndex] = {
+        mode,
+        ok: false,
+        startedAt: startedAtUtc,
+        elapsedMs: Math.round(performance.now() - startedAt),
+        deadlineMs,
+        deadlineFired: deadline.aborted,
+        deadlineAbortMs,
+        cancelledByHedge: !deadline.aborted,
+        hedgeStartedAtMs,
+        otherAttemptsAtStart,
+      };
+    };
+    cancel?.addEventListener("abort", recordHedgeCancel, { once: true });
     let result: ScrappeyAttemptResult;
     try {
       result = await this.requestScrappey(
@@ -1043,6 +1060,7 @@ class FetchUrlService {
     } finally {
       this.activeScrappeyAttempts--;
       deadline.removeEventListener("abort", recordAbortTime);
+      cancel?.removeEventListener("abort", recordHedgeCancel);
     }
     const cancelledByHedge = cancel?.aborted === true && !deadline.aborted;
     // Other responses show whether this process received scraper headers
@@ -1056,7 +1074,7 @@ class FetchUrlService {
               this.scraperHeadersReceived.request - headersAtStart.request,
           }
         : undefined;
-    attempts.push({
+    attempts[attemptIndex] = {
       mode,
       ok: result.ok,
       startedAt: startedAtUtc,
@@ -1106,7 +1124,7 @@ class FetchUrlService {
       targetNetworkFailure: result.targetNetworkFailure,
       targetUrlEvidence: result.targetUrlEvidence,
       error: result.ok ? undefined : result.error,
-    });
+    };
     return result;
   }
 

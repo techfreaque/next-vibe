@@ -2114,6 +2114,45 @@ function withShortHedge(): () => void {
 }
 
 describe("Quiet browser hedge", () => {
+  it("returns the request result before a cancelled browser transport settles", async () => {
+    const restore = withShortHedge();
+    const seen: ScrapeAttempt["mode"][] = [];
+    const aborted = Promise.withResolvers<void>();
+    const browser = Promise.withResolvers<Response>();
+    try {
+      const fetchResult =
+        FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+          `https://cancel-${crypto.randomUUID()}.test/page`,
+          laneFetch(
+            () => page("request ready"),
+            (signal) => {
+              signal?.addEventListener("abort", () => aborted.resolve(), {
+                once: true,
+              });
+              return browser.promise;
+            },
+            seen,
+          ),
+        );
+      const result = await Promise.race([
+        fetchResult,
+        aborted.promise.then(async () => {
+          await Bun.sleep(0);
+          return null;
+        }),
+      ]);
+      expect(result?.ok && result.data.html).toContain("request ready");
+      expect(result?.scraperAttempts).toMatchObject([
+        { mode: "browser", ok: false, cancelledByHedge: true },
+        { mode: "request", ok: true },
+      ]);
+      expect(seen).toEqual(["browser", "request"]);
+    } finally {
+      browser.reject(new DOMException("cancelled", "AbortError"));
+      restore();
+    }
+  });
+
   it("takes the request lane when the browser stays quiet and cancels the browser", async () => {
     const restore = withShortHedge();
     const seen: ScrapeAttempt["mode"][] = [];
