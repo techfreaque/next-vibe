@@ -31,7 +31,7 @@ export const translations = {
   roleLens: "Today view",
   sessionPreview: "Preview as",
   back: "Back",
-  backToTools: "Back to tools",
+  backToTools: "Back to Library",
   pinned: "Pinned tools",
   recent: "Recently used",
   allPins: "Show all pins",

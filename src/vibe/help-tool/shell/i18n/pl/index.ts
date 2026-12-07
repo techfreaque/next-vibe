@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
   roleLens: "Widok dnia",
   sessionPreview: "Podgląd w roli",
   back: "Wstecz",
-  backToTools: "Wróć do narzędzi",
+  backToTools: "Wróć do biblioteki",
   pinned: "Przypięte narzędzia",
   recent: "Ostatnio używane",
   allPins: "Pokaż wszystkie przypięte",

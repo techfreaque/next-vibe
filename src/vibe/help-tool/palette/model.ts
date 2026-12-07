@@ -105,9 +105,34 @@ export function paletteToolTitle(
   query: string,
 ): string {
   const { title, fullTitle } = entry;
-  return fullTitle && textRank(fullTitle, query) > textRank(title, query)
-    ? fullTitle
-    : title;
+  if (fullTitle && textRank(fullTitle, query) > textRank(title, query)) {
+    return fullTitle;
+  }
+  const trimmed = title.trim();
+  if (entry.kind === "action" && trimmed && !/[\s-]/u.test(trimmed)) {
+    if (fullTitle && fullTitle.trim().length > trimmed.length) {
+      return fullTitle;
+    }
+    const context = (entry.sectionLabel ?? entry.categoryLabel).trim();
+    if (
+      textRank(trimmed, query) === 0 &&
+      context &&
+      normalizeSearch(context) !== normalizeSearch(trimmed)
+    ) {
+      return `${trimmed} · ${context}`;
+    }
+  }
+  return title;
+}
+
+const methodSuffix = /_(?:GET|POST|PUT|PATCH|DELETE)$/u;
+
+export function formatCliHint(command: string): string {
+  const trimmed = command.trim();
+  if (!methodSuffix.test(trimmed)) {
+    return trimmed;
+  }
+  return trimmed.replace(methodSuffix, "").replaceAll("_", "-");
 }
 
 const technicalSentence =
@@ -119,6 +144,16 @@ const agentPromptPrefix =
 const paramParenthetical =
   /\s*\([^)]*(?:modelType=|imageUrl|inputMediaUrl|b64_json|valid \d+ days|returned by)[^)]*\)/giu;
 
+function cleanMetricPhrasing(sentence: string): string {
+  return sentence
+    .replaceAll(/\bper resolution bucket\b/giu, "per period")
+    .replaceAll(/\bper bucket\b/giu, "per period")
+    .replaceAll(/\beach bucket\b/giu, "each period")
+    .replaceAll(/\bpro Auflösungs-Bucket\b/giu, "pro Zeitraum")
+    .replaceAll(/\bpro Bucket\b/giu, "pro Zeitraum")
+    .replaceAll(/\bjedes Buckets\b/giu, "jedes Zeitraums");
+}
+
 export function paletteToolDescription(
   entry: LibraryCatalogEntry,
 ): string | undefined {
@@ -128,7 +163,9 @@ export function paletteToolDescription(
   }
   const sentences = raw
     .split(/(?<!\b(?:e\.g|i\.e|vs|etc)\.)(?<=[.!?।])\s+/iu)
-    .map((sentence) => sentence.replace(paramParenthetical, "").trim())
+    .map((sentence) =>
+      cleanMetricPhrasing(sentence.replace(paramParenthetical, "")).trim(),
+    )
     .filter(
       (sentence) =>
         sentence.length > 0 &&

@@ -3721,6 +3721,7 @@ export function HelpToolsWidget(): JSX.Element {
             <ToolsLibrary
               catalog={libraryCatalog}
               locale={locale}
+              user={shellUser}
               job={shellState.job}
               view={shellState.jobView}
               onSelectJob={openLibrary}

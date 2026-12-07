@@ -38,6 +38,8 @@ import { getElementById, querySelector } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { type JSX, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { ProcessorView } from "@/payment/processor/enum";
+
 import { catalogJobs } from "../jobs";
 import {
   type LibraryCatalog,
@@ -52,6 +54,7 @@ import {
 import { shortcutTitles } from "../shell/shortcut-model";
 import { scopedTranslation } from "./i18n";
 import {
+  formatCliHint,
   matchesTerms,
   nextResultId,
   paletteQueryForRoute,
@@ -78,6 +81,7 @@ import {
   recordDestination,
   type RecordKind,
   type RecordMatch,
+  resolveRecordPreviewActions,
   resolveRecordTargets,
   routeKey,
 } from "./record-targets";
@@ -527,17 +531,36 @@ function PaletteContents({
     !target && browseTools
       ? rankTools(entries.values(), parsed, terms, labels)
       : [];
+  const disambiguateToolResults = (items: PaletteResult[]): PaletteResult[] => {
+    const titleCounts = Map.groupBy(items, ({ title }) => title);
+    return items.map((item) => {
+      if ((titleCounts.get(item.title)?.length ?? 0) <= 1 || !item.entry) {
+        return item;
+      }
+      if (item.entry.fullTitle && item.entry.fullTitle !== item.title) {
+        return { ...item, title: item.entry.fullTitle };
+      }
+      const context = item.entry.sectionLabel ?? item.entry.categoryLabel;
+      return context && context !== item.title
+        ? { ...item, title: `${item.title} · ${context}` }
+        : item;
+    });
+  };
   const grouped: Record<ResultGroup, PaletteResult[]> = {
     answer,
-    do: ranked
-      .filter(({ kind }) => kind === "action")
-      .flatMap(toolResult)
-      .slice(0, 10),
+    do: disambiguateToolResults(
+      ranked
+        .filter(({ kind }) => kind === "action")
+        .flatMap(toolResult)
+        .slice(0, 10),
+    ),
     records: recordResults,
-    tools: ranked
-      .filter(({ kind }) => kind !== "action")
-      .flatMap(toolResult)
-      .slice(0, 10),
+    tools: disambiguateToolResults(
+      ranked
+        .filter(({ kind }) => kind !== "action")
+        .flatMap(toolResult)
+        .slice(0, 10),
+    ),
     recent,
   };
   const visibleGroups: readonly ResultGroup[] = target
@@ -618,12 +641,12 @@ function PaletteContents({
   };
   const previewActions =
     !target && selected?.record
-      ? [...targets.values()].flatMap((action) => {
-          const args =
-            selected.record && action.entry.kind === "action"
-              ? bindRecord(action, selected.record)
-              : undefined;
-          return args ? [{ entry: action.entry, args }] : [];
+      ? resolveRecordPreviewActions(selected.record, entries, targets, {
+          openProfileLabel: t("openProfile"),
+          viewPaymentsLabel: t("viewPayments"),
+          openRecordLabel: t("openRecord"),
+          paymentsView: ProcessorView.TRANSACTIONS,
+          toolLabels: labels,
         })
       : [];
   const handleInputKeys = (event: InputKeyboardEvent<"text">): void => {
@@ -803,15 +826,15 @@ function PaletteContents({
           </Div>
         </Div>
       ) : (
-        <Div className="relative shrink-0 border-b">
-          <Div className="flex items-center gap-0.5 overflow-x-auto px-2 py-1.5 pe-6 sm:gap-1 sm:px-4 sm:py-2 sm:pe-4">
+        <Div className="shrink-0 border-b px-3 py-1.5 sm:px-4 sm:py-2">
+          <Div className="flex flex-wrap items-center gap-1">
             {(["all", ...resultGroups] as const).map((key) => (
               <Button
                 key={key}
                 type="button"
                 variant={group === key ? "secondary" : "ghost"}
                 size="sm"
-                className="h-auto min-h-8 shrink-0 gap-1 px-2 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs"
+                className="h-auto min-h-7 shrink-0 gap-1 rounded-md px-2 py-1 text-[11px] sm:min-h-8 sm:gap-1.5 sm:px-3 sm:text-xs"
                 aria-pressed={group === key}
                 onClick={() => {
                   setGroup(key);
@@ -833,16 +856,12 @@ function PaletteContents({
               </Button>
             ))}
           </Div>
-          <Div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 end-0 w-6 bg-gradient-to-l from-popover to-transparent sm:hidden"
-          />
         </Div>
       )}
       <Div className="flex min-h-0 min-w-0 flex-1 flex-col lg:grid lg:min-h-56 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Div className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:border-e">
           <Div
-            className="min-w-0 flex-1 overflow-y-auto scroll-pb-5 p-2 pb-5 lg:max-h-[min(65dvh,32rem)]"
+            className="min-w-0 flex-1 overflow-y-auto scroll-pb-8 p-2 pb-8 lg:max-h-[min(65dvh,32rem)]"
             onKeyDown={handleResultKeys}
           >
             {visibleGroups.map((key) => {
@@ -930,12 +949,17 @@ function PaletteContents({
           </Div>
           <Div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-popover to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-popover via-popover/75 to-transparent"
           />
         </Div>
         {selected && (
           <Div
-            className={`min-w-0 shrink-0 overflow-y-auto bg-muted/15 p-4 lg:max-h-[min(65dvh,32rem)] lg:p-5 ${previewActions.length ? "max-h-44 border-t pb-[max(1rem,env(safe-area-inset-bottom))] lg:border-t-0" : "hidden lg:block"}`}
+            className={cn(
+              "min-w-0 shrink-0 overflow-y-auto bg-muted/15 p-4 lg:max-h-[min(65dvh,32rem)] lg:p-5",
+              previewActions.length
+                ? "max-h-48 border-t pb-[max(1rem,env(safe-area-inset-bottom))] lg:border-t-0"
+                : "hidden lg:block",
+            )}
           >
             <Div className="hidden text-[11px] font-semibold uppercase tracking-wide text-muted-foreground lg:block">
               {t("preview")}
@@ -1000,7 +1024,7 @@ function PaletteContents({
               {selectedEntry?.cliCommand && (
                 <Div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 font-mono text-[11px] text-muted-foreground">
                   <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
-                  <Span className="min-w-0 truncate">{`vibe ${selectedEntry.cliCommand}`}</Span>
+                  <Span className="min-w-0 truncate">{`vibe ${formatCliHint(selectedEntry.cliCommand)}`}</Span>
                 </Div>
               )}
             </Div>
@@ -1010,25 +1034,25 @@ function PaletteContents({
                   {t("recordActions")}
                 </Div>
                 <Div className="flex flex-wrap gap-2">
-                  {previewActions.map(({ entry, args }, index) => (
+                  {previewActions.map(({ key, label, route, args }, index) => (
                     <Button
-                      key={entry.route}
+                      key={key}
                       id={`${previewActionsId}-${index}`}
                       type="button"
-                      variant="outline"
+                      variant={index === 0 ? "secondary" : "outline"}
                       size="sm"
                       className="h-auto whitespace-normal"
                       onClick={() => {
                         rememberSelection(selected.id);
                         openDestination({
-                          route: entry.route,
+                          route,
                           args,
                           recordTitle: selected.title,
                           recordKind: selected.record?.kind,
                         });
                       }}
                     >
-                      {labels.get(routeKey(entry.route)) ?? entry.title}
+                      {label}
                     </Button>
                   ))}
                 </Div>

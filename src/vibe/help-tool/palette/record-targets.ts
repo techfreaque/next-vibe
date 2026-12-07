@@ -9,6 +9,7 @@ export const paletteRoutes = {
   customerSearch: "users-list",
   customer: "users-view",
   customerDetail: "user-view",
+  grantCredits: "grant-credits",
   payments: "payment-processor",
   refund: "payment/refund/POST",
   sales: "pos-order-list",
@@ -301,4 +302,79 @@ export function recordDestination(
     }
   }
   return undefined;
+}
+
+export interface RecordPreviewAction {
+  key: string;
+  label: string;
+  route: string;
+  args: Record<string, string>;
+}
+
+export function resolveRecordPreviewActions(
+  record: RecordMatch,
+  entries: ReadonlyMap<string, LibraryCatalogEntry>,
+  targets: ReadonlyMap<string, RecordTarget>,
+  options: {
+    openProfileLabel: string;
+    viewPaymentsLabel: string;
+    openRecordLabel: string;
+    paymentsView: string;
+    toolLabels: ReadonlyMap<string, string>;
+  },
+): RecordPreviewAction[] {
+  const actions: RecordPreviewAction[] = [];
+  const seenRoutes = new Set<string>();
+  const addAction = (
+    route: string,
+    label: string,
+    args: Record<string, string>,
+  ): void => {
+    const key = routeKey(route);
+    if (seenRoutes.has(key)) {
+      return;
+    }
+    seenRoutes.add(key);
+    actions.push({ key, label, route, args });
+  };
+
+  const primary = recordDestination(targets, record);
+  if (record.kind === "customer") {
+    if (primary) {
+      addAction(primary.route, options.openProfileLabel, primary.args);
+    }
+    const grantEntry = entries.get(routeKey(paletteRoutes.grantCredits));
+    if (grantEntry && grantEntry.scope === "platform") {
+      addAction(
+        grantEntry.route,
+        options.toolLabels.get(routeKey(grantEntry.route)) ?? grantEntry.title,
+        { targetUserId: record.id },
+      );
+    }
+    const paymentsEntry = entries.get(routeKey(paletteRoutes.payments));
+    if (paymentsEntry && paymentsEntry.scope === "platform") {
+      addAction(paymentsEntry.route, options.viewPaymentsLabel, {
+        view: options.paymentsView,
+        userId: record.id,
+      });
+    }
+  } else if (primary && record.kind !== "apiKey") {
+    addAction(primary.route, options.openRecordLabel, primary.args);
+  }
+
+  for (const action of targets.values()) {
+    if (action.entry.kind !== "action") {
+      continue;
+    }
+    const args = bindRecord(action, record);
+    if (!args) {
+      continue;
+    }
+    const label =
+      options.toolLabels.get(routeKey(action.entry.route)) ??
+      action.entry.title;
+    addAction(action.entry.route, label, args);
+  }
+
+  return actions;
 }

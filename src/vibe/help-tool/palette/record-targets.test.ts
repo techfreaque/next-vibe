@@ -5,9 +5,11 @@ import type { LibraryCatalog, LibraryCatalogEntry } from "../library/schema";
 import { addRecent, permittedRecent, viewerSearchKey } from "./recent";
 import {
   bindRecord,
+  entriesByRoute,
   paletteRoutes,
   recordDestination,
   type RecordMatch,
+  resolveRecordPreviewActions,
   resolveRecordTargets,
   routeKey,
 } from "./record-targets";
@@ -101,6 +103,75 @@ describe("typed palette pickers", () => {
     const customerTargets = resolveRecordTargets(catalog(all, { selfOnly: true }));
     expect(recordDestination(customerTargets, match)).toBeUndefined();
     expect([...customerTargets.keys()]).toEqual([routeKey(revoke.route)]);
+  });
+
+  it("builds bound customer preview quick actions only when authorized", () => {
+    const grantCredits = entry(paletteRoutes.grantCredits, "platform", {
+      title: "Grant credits",
+      kind: "action",
+      recordOf: "customer",
+    });
+    const payments = entry(paletteRoutes.payments, "platform", {
+      title: "Payments and transactions",
+      kind: "collection",
+      recordOf: "payment",
+    });
+    const match: RecordMatch = {
+      kind: "customer",
+      id: "user-id",
+      title: "QA Customer",
+      description: "customer@example.test",
+    };
+    const adminCatalog = catalog([directory, customer, grantCredits, payments]);
+    const adminActions = resolveRecordPreviewActions(
+      match,
+      entriesByRoute(adminCatalog),
+      resolveRecordTargets(adminCatalog),
+      {
+        openProfileLabel: "Open profile",
+        viewPaymentsLabel: "View payments",
+        openRecordLabel: "Open record",
+        paymentsView: "transactions",
+        toolLabels: new Map(),
+      },
+    );
+    expect(adminActions).toEqual([
+      {
+        key: routeKey(paletteRoutes.customer),
+        label: "Open profile",
+        route: paletteRoutes.customer,
+        args: { userId: "user-id" },
+      },
+      {
+        key: routeKey(paletteRoutes.grantCredits),
+        label: "Grant credits",
+        route: paletteRoutes.grantCredits,
+        args: { targetUserId: "user-id" },
+      },
+      {
+        key: routeKey(paletteRoutes.payments),
+        label: "View payments",
+        route: paletteRoutes.payments,
+        args: { view: "transactions", userId: "user-id" },
+      },
+    ]);
+    const selfCatalog = catalog([directory, customer, grantCredits, payments], {
+      selfOnly: true,
+    });
+    expect(
+      resolveRecordPreviewActions(
+        match,
+        entriesByRoute(selfCatalog),
+        resolveRecordTargets(selfCatalog),
+        {
+          openProfileLabel: "Open profile",
+          viewPaymentsLabel: "View payments",
+          openRecordLabel: "Open record",
+          paymentsView: "transactions",
+          toolLabels: new Map(),
+        },
+      ),
+    ).toEqual([]);
   });
 });
 

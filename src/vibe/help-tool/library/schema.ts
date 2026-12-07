@@ -54,7 +54,23 @@ export function libraryPageHref(
   return `/${locale}/${webPage.path}${view}`;
 }
 
+const freeFloatingLineMutation = /\/lines?\/(?:add|remove)\/(?:POST|DELETE)$/u;
+
+const hiddenDuplicateLibraryRoutes = new Set([
+  "subscription-provider-switch-start",
+  "subscription/company/[companyId]/get/GET",
+]);
+
 /** Search offers a record picker for actions that first need a target. */
 export function isLibraryEntry(entry: LibraryCatalogEntry): boolean {
-  return entry.kind !== "action" || entry.picker === undefined;
+  if (entry.kind === "action" && entry.picker !== undefined) {
+    return false;
+  }
+  if (entry.kind === "action" && freeFloatingLineMutation.test(entry.route)) {
+    return false;
+  }
+  if (hiddenDuplicateLibraryRoutes.has(entry.route)) {
+    return false;
+  }
+  return true;
 }

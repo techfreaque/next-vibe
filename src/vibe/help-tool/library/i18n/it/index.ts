@@ -18,5 +18,6 @@ export const translations: typeof enTranslations = {
   moreCount: "+{{count}} altri",
   groups: "Gruppi",
   aiMemory: "Memoria IA",
+  accountAccess: "Account e accesso",
   clearGroup: "Mostra tutto",
 };

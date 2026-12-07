@@ -1,5 +1,9 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { permissionsRegistry } from "next-vibe/core/permissions/registry";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
@@ -12,7 +16,12 @@ import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, H2, P } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
-import { type JSX, type ReactNode, useId, useState } from "react";
+import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { type JSX, type ReactNode, useId, useMemo, useState } from "react";
+
+import paymentsDefinition from "@/payment/processor/definition";
+import { ProcessorView } from "@/payment/processor/enum";
 
 import type { UiJobId } from "../../core/definition/endpoints-meta";
 import type { CountryLanguage } from "../../core/i18n/core/config";
@@ -25,6 +34,7 @@ import {
   jobSubgroups,
 } from "../jobs";
 import { textRank } from "../palette/model";
+import { paletteRoutes, routeKey } from "../palette/record-targets";
 import { scopedTranslation } from "./i18n";
 import {
   type LibraryCatalog,
@@ -36,6 +46,7 @@ import { type LibraryView, libraryViews } from "./views";
 export interface ToolsLibraryProps {
   catalog: LibraryCatalog;
   locale: CountryLanguage;
+  user?: JwtPayloadType;
   job?: UiJobId;
   view?: string;
   homeShortcuts?: ReactNode;
@@ -46,21 +57,43 @@ export interface ToolsLibraryProps {
 
 type OpenEntry = (entry: LibraryCatalogEntry) => void;
 
+function displayEntryTitle(
+  entry: LibraryCatalogEntry,
+  duplicateTitle = false,
+): string {
+  if (duplicateTitle && entry.fullTitle && entry.fullTitle !== entry.title) {
+    return entry.fullTitle;
+  }
+  const trimmed = entry.title.trim();
+  if (
+    entry.kind === "action" &&
+    trimmed &&
+    !/\s/u.test(trimmed) &&
+    entry.fullTitle &&
+    entry.fullTitle.trim().length > trimmed.length
+  ) {
+    return entry.fullTitle;
+  }
+  return entry.title;
+}
+
 function ToolRow({
   entry,
   open,
   locale,
+  titleOverride,
   context,
   current,
 }: {
   entry: LibraryCatalogEntry;
   open: OpenEntry;
   locale: CountryLanguage;
+  titleOverride?: string;
   context?: string;
   current?: boolean;
 }): JSX.Element {
   const href = libraryPageHref(entry, locale);
-  const { title } = entry;
+  const title = titleOverride ?? displayEntryTitle(entry);
   const className = cn(
     "h-auto min-h-11 w-full min-w-0 justify-start gap-2 whitespace-normal px-3 py-2 text-start text-sm font-normal lg:min-h-8 lg:py-1.5",
     current && "bg-accent text-accent-foreground",
@@ -135,20 +168,26 @@ function ToolSection({
         {label}
       </H2>
       <Ul id={listId} className="list-none p-1">
-        {visible.map((entry) => (
-          <Li key={entry.route}>
-            <ToolRow
-              entry={entry}
-              open={open}
-              locale={locale}
-              context={
-                (sharedTitles.get(entry.title)?.length ?? 0) > 1
-                  ? (entry.directoryDescription ?? entry.description)
-                  : undefined
-              }
-            />
-          </Li>
-        ))}
+        {visible.map((entry) => {
+          const isDuplicateTitle =
+            (sharedTitles.get(entry.title)?.length ?? 0) > 1;
+          const resolvedTitle = displayEntryTitle(entry, isDuplicateTitle);
+          return (
+            <Li key={entry.route}>
+              <ToolRow
+                entry={entry}
+                open={open}
+                locale={locale}
+                titleOverride={resolvedTitle}
+                context={
+                  isDuplicateTitle && resolvedTitle === entry.title
+                    ? (entry.directoryDescription ?? entry.description)
+                    : undefined
+                }
+              />
+            </Li>
+          );
+        })}
       </Ul>
       {!filtering && entries.length > previewSize && (
         <Button
@@ -219,6 +258,7 @@ function JobTools({
   tools,
   view,
   locale,
+  user,
   open,
   onBack,
   onView,
@@ -230,6 +270,7 @@ function JobTools({
   tools: LibraryCatalogEntry[];
   view?: string;
   locale: CountryLanguage;
+  user?: JwtPayloadType;
   open: OpenEntry;
   onBack: () => void;
   onView: (view: string) => void;
@@ -237,9 +278,103 @@ function JobTools({
   renderView?: ToolsLibraryProps["renderView"];
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const logger = useLogger();
   const [query, setQuery] = useState("");
   const value = query.trim();
   const views = libraryViews(tools, locale);
+  const paymentRouteKey = routeKey(paletteRoutes.payments);
+  const hasPaymentView = views.some(
+    ({ entry }) =>
+      entry.scope === "platform" && routeKey(entry.route) === paymentRouteKey,
+  );
+  const canReadPayments = Boolean(
+    hasPaymentView &&
+    user &&
+    !user.isPublic &&
+    permissionsRegistry.validateEndpointAccess(
+      paymentsDefinition.GET,
+      user,
+      Platform.NEXT_API,
+    ).allowed,
+  );
+  const paymentCountActor =
+    user && !user.isPublic
+      ? JSON.stringify([user.id, user.roles, locale])
+      : "anonymous";
+  const paymentCountOptions = useMemo(
+    () => ({
+      read: {
+        formOptions: {
+          autoSubmit: false,
+          persistenceKey: JSON.stringify([
+            "library-payment-counts-form",
+            paymentCountActor,
+          ]),
+        },
+        initialState: {
+          view: ProcessorView.TRANSACTIONS,
+          status: undefined,
+          query: undefined,
+          page: 1,
+          limit: 1,
+          transactionId: undefined,
+          userId: undefined,
+          provider: undefined,
+          kind: undefined,
+          currency: undefined,
+          from: undefined,
+          to: undefined,
+          processing: undefined,
+        },
+        queryOptions: {
+          enabled: canReadPayments,
+          queryKey: JSON.stringify([
+            "library-payment-counts",
+            paymentCountActor,
+          ]),
+        },
+      },
+    }),
+    [canReadPayments, paymentCountActor],
+  );
+  const paymentCountsQuery = useEndpoint(
+    paymentsDefinition,
+    paymentCountOptions,
+    logger,
+    user ?? { isPublic: true, leadId: "", roles: [] },
+  ).read;
+  const paymentStatusCounts =
+    canReadPayments && !paymentCountsQuery.isLoadingFresh
+      ? paymentCountsQuery.data?.statusCounts
+      : undefined;
+  const paymentViewCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (!paymentStatusCounts) {
+      return counts;
+    }
+    const totalPayments = paymentStatusCounts.reduce(
+      (sum, row) => sum + row.count,
+      0,
+    );
+    for (const item of views) {
+      if (
+        item.entry.scope !== "platform" ||
+        routeKey(item.entry.route) !== paymentRouteKey
+      ) {
+        continue;
+      }
+      const status = item.args?.status;
+      counts.set(
+        item.id,
+        status
+          ? (paymentStatusCounts.find((row) => row.status === status)?.count ??
+              0)
+          : totalPayments,
+      );
+    }
+    return counts;
+  }, [paymentRouteKey, paymentStatusCounts, views]);
+  const numberFormatter = new Intl.NumberFormat(toIntlLocale(locale));
   const activeGroup = view?.startsWith(GROUP_VIEW_PREFIX)
     ? view.slice(GROUP_VIEW_PREFIX.length)
     : undefined;
@@ -299,22 +434,32 @@ function JobTools({
               {t("views")}
             </P>
           )}
-          {views.map(({ id, title: label }) => (
-            <Button
-              key={id}
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-current={!value && selected?.id === id ? "page" : undefined}
-              onClick={() => {
-                setQuery("");
-                onView(id);
-              }}
-              className="min-h-9 shrink-0 justify-start rounded-lg px-2 text-start text-xs font-normal text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground lg:h-auto lg:min-w-0 lg:whitespace-normal"
-            >
-              {label}
-            </Button>
-          ))}
+          {views.map(({ id, title: label }) => {
+            const viewCount = paymentViewCounts.get(id);
+            return (
+              <Button
+                key={id}
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-current={
+                  !value && selected?.id === id ? "page" : undefined
+                }
+                onClick={() => {
+                  setQuery("");
+                  onView(id);
+                }}
+                className="min-h-9 shrink-0 justify-between gap-2 rounded-lg px-2 text-start text-xs font-normal text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground lg:h-auto lg:min-w-0 lg:whitespace-normal"
+              >
+                <Span className="min-w-0 truncate">{label}</Span>
+                {viewCount !== undefined && (
+                  <Span className="shrink-0 tabular-nums text-[11px]">
+                    {numberFormatter.format(viewCount)}
+                  </Span>
+                )}
+              </Button>
+            );
+          })}
           <Button
             type="button"
             variant="ghost"
@@ -458,6 +603,7 @@ const jobOrder: readonly UiJobId[] = [
 export function ToolsLibrary({
   catalog,
   locale,
+  user,
   job,
   view,
   homeShortcuts,
@@ -493,6 +639,7 @@ export function ToolsLibrary({
         tools={selectedTools}
         view={view}
         locale={locale}
+        user={user}
         open={open}
         onBack={() => onSelectJob()}
         onView={(id) => onSelectJob(selected.id, id)}

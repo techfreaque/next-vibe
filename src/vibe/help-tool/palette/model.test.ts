@@ -4,8 +4,10 @@ import type { LibraryCatalogEntry } from "../library/schema";
 import { translations } from "./i18n/en";
 import {
   customerMatchRank,
+  formatCliHint,
   nextResultId,
   paletteToolDescription,
+  paletteToolTitle,
   parseSearch,
   rankTools,
   textRank,
@@ -147,5 +149,50 @@ describe("palette search", () => {
         new Map(),
       ).map(({ route }) => route),
     ).toContain("v1-images-generations");
+  });
+
+  it("cleans CLI method suffixes, 1-word action titles and bucket phrasing", () => {
+    expect(formatCliHint("payment_refund_POST")).toBe("payment-refund");
+    expect(formatCliHint("companies_create_POST")).toBe("companies-create");
+    expect(formatCliHint("generate_image")).toBe("generate_image");
+    expect(formatCliHint("pos-order-refund")).toBe("pos-order-refund");
+
+    expect(
+      paletteToolTitle(
+        {
+          ...entry("api-unlock-decide", "Decide", "action"),
+          fullTitle: "Decide an ID check",
+        },
+        "image",
+      ),
+    ).toBe("Decide an ID check");
+    expect(
+      paletteToolTitle(
+        {
+          ...entry("custom-decide", "Decide", "action"),
+          categoryLabel: "ID checks",
+        },
+        "image",
+      ),
+    ).toBe("Decide · ID checks");
+
+    expect(
+      paletteToolDescription({
+        ...entry("payments-refund-count", "Refunds", "report"),
+        description: "Number of succeeded refunds per bucket. Admin accounts excluded.",
+      }),
+    ).toBe("Number of succeeded refunds per period. Admin accounts excluded.");
+    expect(
+      paletteToolDescription({
+        ...entry("credits-refunded", "Credits Refunded", "report"),
+        description: "Sum of refund transaction amounts per resolution bucket",
+      }),
+    ).toBe("Sum of refund transaction amounts per period");
+    expect(
+      paletteToolDescription({
+        ...entry("credits-refunded", "Erstattete Credits", "report"),
+        description: "Summe der Rückerstattungs-Transaktionsbeträge pro Auflösungs-Bucket",
+      }),
+    ).toBe("Summe der Rückerstattungs-Transaktionsbeträge pro Zeitraum");
   });
 });

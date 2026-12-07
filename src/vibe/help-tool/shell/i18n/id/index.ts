@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
   roleLens: "Tampilan hari ini",
   sessionPreview: "Lihat sebagai",
   back: "Kembali",
-  backToTools: "Kembali ke daftar alat",
+  backToTools: "Kembali ke Pustaka",
   pinned: "Alat yang disematkan",
   recent: "Baru digunakan",
   allPins: "Lihat semua sematan",

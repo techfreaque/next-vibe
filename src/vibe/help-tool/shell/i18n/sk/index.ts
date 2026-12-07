@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
   roleLens: "Denný prehľad",
   sessionPreview: "Náhľad v roli",
   back: "Späť",
-  backToTools: "Späť na nástroje",
+  backToTools: "Späť do knižnice",
   pinned: "Pripnuté nástroje",
   recent: "Nedávno použité",
   allPins: "Zobraziť všetky pripnuté",

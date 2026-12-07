@@ -241,6 +241,33 @@ test("the authorized directory provides the task destinations in one job each", 
     expect(sum).toBe(tools.length);
   }
 
+  expect(
+    jobSubgroups(operations, Number.MAX_SAFE_INTEGER).groups.map(
+      ({ label }) => label,
+    ),
+  ).toContain("Account & access");
+  expect(
+    jobSubgroups(operations, Number.MAX_SAFE_INTEGER).groups.map(
+      ({ label }) => label,
+    ),
+  ).not.toContain("My account");
+
+  const getPaidRoutes = new Set((jobs.get("get-paid") ?? []).map(({ route }) => route));
+  expect(getPaidRoutes.has("payment/invoice/line/add/POST")).toBe(false);
+  expect(getPaidRoutes.has("payment/estimate/line/add/POST")).toBe(false);
+  expect(getPaidRoutes.has("subscription-provider-switch-start")).toBe(false);
+  expect(getPaidRoutes.has("subscription/company/[companyId]/get/GET")).toBe(false);
+  expect(getPaidRoutes.has("subscription-provider-switch")).toBe(true);
+  expect(getPaidRoutes.has("subscription/company/[companyId]/list/GET")).toBe(true);
+
+  for (const metricRoute of [
+    "payments-refund-count",
+    "payments-refund-volume",
+    "credits-refunded",
+  ]) {
+    expect(byRoute.get(metricRoute)?.kind).toBe("report");
+  }
+
   const landings = getAdminCategoryLandings(CATEGORY_REGISTRY, visibleTools);
   expect(landings.ai?.destinations.map(({ alias }) => alias)).toEqual(
     expect.arrayContaining(["models", "task-list"]),
@@ -296,12 +323,25 @@ test("Library entry and job counts include eligible public reads in the customer
     ),
   ).toBe(true);
   const groups = groupDirectoryTools(catalog.entries, "en-US");
-  expect(groups.get("ai-media")).toContainEqual(
+  const aiMedia = groups.get("ai-media") ?? [];
+  expect(aiMedia).toContainEqual(
     expect.objectContaining({
       route: "refusal-index-leaderboard",
       publicPlatformRead: true,
     }),
   );
+  const generateIndex = aiMedia.findIndex(
+    ({ route }) => route === "generate_image",
+  );
+  const upscaleIndex = aiMedia.findIndex(
+    ({ route }) => route === "upscale_image",
+  );
+  const refusalIndex = aiMedia.findIndex(
+    ({ route }) => route === "refusal-index-leaderboard",
+  );
+  expect(generateIndex).toBe(0);
+  expect(upscaleIndex).toBeGreaterThan(generateIndex);
+  expect(refusalIndex).toBeGreaterThan(upscaleIndex);
   expect(
     directoryShortcuts(groups.get("my-account") ?? [], 3).every(
       ({ scope }) => scope === "self",

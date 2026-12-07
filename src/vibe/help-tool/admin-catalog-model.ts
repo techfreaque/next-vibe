@@ -19,6 +19,7 @@ import {
   isPublicPlatformRead,
   isSelfCatalogActor,
 } from "./jobs";
+import { scopedTranslation as libraryTranslation } from "./library/i18n";
 import {
   isLibraryEntry,
   type LibraryCatalog,
@@ -28,6 +29,36 @@ import { categoryLabel, localizedLabel } from "./localized-label";
 import { getLegacyRecordPicker } from "./palette/record-targets";
 import { indexCatalogSearchMetadata } from "./repository/catalog-search";
 import { getMetaPlatforms } from "./repository/meta-filter";
+
+function isReadOnlyAnalyticsMetric(tool: EndpointMeta): boolean {
+  if (tool.path.includes("data-sources")) {
+    return true;
+  }
+  return (
+    tool.path[0] === "analytics" &&
+    (tool.path[1] === "indicators" ||
+      tool.path[1] === "evaluators" ||
+      tool.path[1] === "transformers")
+  );
+}
+
+const customerCreationOrder: readonly string[] = [
+  "generate_image",
+  "upscale_image",
+  "generate_video",
+  "generate_music",
+  "text-to-speech",
+  "generate_sound_effect",
+  "transcribe_audio",
+];
+
+function customerCreationRank(entry: LibraryCatalogEntry): number {
+  if (entry.job !== "ai-media" || entry.scope !== "self") {
+    return Number.MAX_SAFE_INTEGER;
+  }
+  const index = customerCreationOrder.indexOf(entry.route);
+  return index >= 0 ? index : customerCreationOrder.length;
+}
 
 /** Project the visible, already authorized web tools into their job workspaces. */
 export function buildLibraryCatalog({
@@ -45,10 +76,12 @@ export function buildLibraryCatalog({
   companyRole?: typeof CompanyMemberRoleValue;
   locale: CountryLanguage;
 }): LibraryCatalog {
+  const { t: libraryT } = libraryTranslation.scopedT(locale);
   const companyId =
     !isSelfCatalogActor(user) || companyRole !== undefined
       ? requestedCompanyId
       : undefined;
+  const selfOnly = isSelfCatalogActor(user, companyId !== undefined);
   const registry = new Map(
     categories
       .toSorted(
@@ -166,6 +199,11 @@ export function buildLibraryCatalog({
     const cliCommand = surfaces.includes("cli")
       ? (tool.aliases[0] ?? tool.toolName)
       : undefined;
+    const kind =
+      meta.kind === "action" &&
+      (tool.method === "GET" || isReadOnlyAnalyticsMetric(tool))
+        ? "report"
+        : meta.kind;
     placements.set(route, {
       route,
       aliases: tool.aliases.length ? [...tool.aliases] : undefined,
@@ -183,12 +221,14 @@ export function buildLibraryCatalog({
       description: copy?.description ?? tool.description,
       categoryLabel:
         (category?.job !== meta.job ? sectionLabel : undefined) ??
-        categoryLabel(tool.category, locale, category),
+        (meta.job === "operations" && category?.job === "my-account"
+          ? libraryT("accountAccess")
+          : categoryLabel(tool.category, locale, category)),
       sectionLabel,
       directoryDescription:
         copy?.description ??
         (directoryLabels ? localizedLabel(directoryLabels, locale) : undefined),
-      kind: meta.kind,
+      kind,
       job: meta.job,
       scope: meta.scope,
       publicPlatformRead: isPublicPlatformRead(tool, user, category?.navigation)
@@ -282,17 +322,35 @@ export function buildLibraryCatalog({
       ...entry,
       directoryPriority: priorities.get(entry.route),
     }))
-    .toSorted(
-      (left, right) =>
+    .toSorted((left, right) => {
+      const priorityDiff =
         (left.directoryPriority ?? Number.MAX_SAFE_INTEGER) -
-          (right.directoryPriority ?? Number.MAX_SAFE_INTEGER) ||
+        (right.directoryPriority ?? Number.MAX_SAFE_INTEGER);
+      if (priorityDiff !== 0) {
+        return priorityDiff;
+      }
+      if (selfOnly) {
+        const publicDiff =
+          Number(Boolean(left.publicPlatformRead)) -
+          Number(Boolean(right.publicPlatformRead));
+        if (publicDiff !== 0) {
+          return publicDiff;
+        }
+        const creationDiff =
+          customerCreationRank(left) - customerCreationRank(right);
+        if (creationDiff !== 0) {
+          return creationDiff;
+        }
+      }
+      return (
         Number(reads.has(right.route)) - Number(reads.has(left.route)) ||
-        left.title.localeCompare(right.title, locale),
-    );
+        left.title.localeCompare(right.title, locale)
+      );
+    });
   const counts = countCatalogJobs(catalogEntries.filter(isLibraryEntry));
   return {
     companyId,
-    selfOnly: isSelfCatalogActor(user, companyId !== undefined),
+    selfOnly,
     jobs: [...counts].flatMap(([id, count]) =>
       count > 0 ? [{ id, count }] : [],
     ),

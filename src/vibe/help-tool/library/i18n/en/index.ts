@@ -16,5 +16,6 @@ export const translations = {
   moreCount: "+{{count}} more",
   groups: "Groups",
   aiMemory: "AI memory",
+  accountAccess: "Account & access",
   clearGroup: "Show all",
 };
