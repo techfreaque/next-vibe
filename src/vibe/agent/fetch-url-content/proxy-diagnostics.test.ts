@@ -2114,6 +2114,51 @@ function withShortHedge(): () => void {
 }
 
 describe("Quiet browser hedge", () => {
+  it("reuses a verified request winner after its cached page expires", async () => {
+    const restore = withShortHedge();
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const url = `https://request-winner-${crypto.randomUUID()}.test/page`;
+    const seen: ScrapeAttempt["mode"][] = [];
+    const fixture = laneFetch(
+      async () =>
+        Response.json({
+          data: "success",
+          solution: {
+            currentUrl: url,
+            response: "<main>Verified request page</main>",
+            statusCode: 200,
+            verified: true,
+          },
+        }),
+      hanging,
+      seen,
+    );
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const now = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(now);
+    try {
+      const first = await service.fetchUrl(url, fixture);
+      expect(first).toMatchObject({
+        ok: true,
+        requestModePreference: { saved: true },
+      });
+      expect(seen).toEqual(["browser", "request"]);
+
+      clock.mockReturnValue(now + 6 * 60 * 1000);
+      const second = await service.fetchUrl(url, fixture);
+      expect(second).toMatchObject({
+        ok: true,
+        requestModePreference: { prior: "active" },
+      });
+      expect(seen).toEqual(["browser", "request", "request"]);
+    } finally {
+      clock.mockRestore();
+      list.mockRestore();
+      restore();
+    }
+  });
+
   it("returns the request result before a cancelled browser transport settles", async () => {
     const restore = withShortHedge();
     const seen: ScrapeAttempt["mode"][] = [];
@@ -2437,7 +2482,12 @@ describe("Quiet browser hedge", () => {
     }
   });
 
-  it("reuses request mode after browser omits solution.statusCode and request verifies 403 (prod KJUjRJn0fJp_kCl5)", async () => {
+  it.each([
+    { path: "/v1", redirect: false, status: 403, reuse: true },
+    { path: "/", redirect: true, status: 404, reuse: true },
+    { path: "/v1", redirect: true, status: 404, reuse: false },
+    { path: "/?id=fixture", redirect: true, status: 404, reuse: false },
+  ])("reuses request mode ($reuse) when a missing browser status is followed by a verified $status for $path, redirect=$redirect", async ({ path, redirect, status, reuse }) => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "test-scrappey-key";
     const service = FetchUrlContentRepository.getFetchUrlService();
@@ -2447,7 +2497,7 @@ describe("Quiet browser hedge", () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT("en-US");
-    const url = `https://missing-status-${crypto.randomUUID()}.test/v1`;
+    const url = `https://missing-status-${crypto.randomUUID()}.test${path}`;
     const missingStatusBrowser = (): Promise<Response> =>
       Promise.resolve(
         Response.json(
@@ -2463,15 +2513,15 @@ describe("Quiet browser hedge", () => {
           { status: 200 },
         ),
       );
-    const verifiedForbiddenRequest = (): Promise<Response> =>
+    const verifiedRequest = (): Promise<Response> =>
       Promise.resolve(
         Response.json(
           {
             solution: {
               verified: true,
-              statusCode: 403,
-              currentUrl: url,
-              response: "<html><body>Forbidden</body></html>",
+              statusCode: status,
+              currentUrl: redirect ? "https://destination.example.test/" : url,
+              response: "<html><body>Fixture refusal</body></html>",
             },
             timeElapsed: 400,
             data: "success",
@@ -2480,7 +2530,7 @@ describe("Quiet browser hedge", () => {
         ),
       );
     const fixture = laneFetch(
-      verifiedForbiddenRequest,
+      verifiedRequest,
       missingStatusBrowser,
       seen,
     );
@@ -2498,7 +2548,7 @@ describe("Quiet browser hedge", () => {
       expect(first).toMatchObject({
         success: true,
         isErrorResponse: true,
-        data: { fetchedUrl: url, statusCode: 403, content: "" },
+        data: { fetchedUrl: url, statusCode: status, content: "" },
       });
       expect(seen).toEqual(["browser", "request"]);
       expect(error).toHaveBeenCalledTimes(1);
@@ -2516,10 +2566,10 @@ describe("Quiet browser hedge", () => {
       expect(second).toMatchObject({
         success: true,
         isErrorResponse: true,
-        data: { fetchedUrl: url, statusCode: 403, content: "" },
+        data: { fetchedUrl: url, statusCode: status, content: "" },
       });
-      expect(seen).toEqual(["request"]);
-      expect(error).not.toHaveBeenCalled();
+      expect(seen).toEqual(reuse ? ["request"] : ["browser", "request"]);
+      expect(error).toHaveBeenCalledTimes(reuse ? 0 : 1);
     } finally {
       scrape.mockRestore();
       error.mockRestore();

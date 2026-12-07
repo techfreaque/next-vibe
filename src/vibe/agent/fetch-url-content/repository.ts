@@ -548,7 +548,7 @@ class FetchUrlService {
 
   private isReusableRequestOutcome(
     attempt: ScrapeAttempt | undefined,
-    allowRedirectedNotFound = false,
+    notFoundRedirect: "none" | "same-origin" | "root-origin" = "none",
   ): boolean {
     const url = attempt?.targetUrlEvidence;
     return (
@@ -561,10 +561,14 @@ class FetchUrlService {
             attempt.targetStatusCode === 429))) &&
       attempt.solutionVerified === true &&
       (url?.reportedRelation === "same-url" ||
-        (allowRedirectedNotFound &&
+        (notFoundRedirect !== "none" &&
           attempt.targetStatusCode === 404 &&
-          url?.reportedRelation === "different-path" &&
-          !url.requestedHasQuery))
+          url !== undefined &&
+          !url.requestedHasQuery &&
+          (url.reportedRelation === "different-path" ||
+            (notFoundRedirect === "root-origin" &&
+              url.reportedRelation === "different-origin" &&
+              url.requestedPathDepth === 0))))
     );
   }
 
@@ -701,7 +705,7 @@ class FetchUrlService {
       preference !== undefined &&
       (!preferRequest ||
         (firstAttempt?.ok === false &&
-          !this.isReusableRequestOutcome(firstAttempt, true))) &&
+          !this.isReusableRequestOutcome(firstAttempt, "root-origin"))) &&
       this.requestModeUntil.get(urlKey) === preference
     ) {
       this.requestModeUntil.delete(urlKey);
@@ -711,13 +715,23 @@ class FetchUrlService {
     }
 
     if (!scrappeyResult.ok) {
-      // Reuse the lane that answered for this input URL. After a browser
-      // deadline, this includes a verified same-origin redirect to a 404
-      // for a queryless URL. The next request still follows redirects live.
+      // Reuse the lane that answered for this exact input. A verified 404
+      // after a redirect can qualify after a browser timeout or missing
+      // status. Cross-origin redirects qualify only from a queryless root.
+      // The next request still follows redirects live from the original URL.
       const requestStatus = secondAttempt?.targetStatusCode;
       const browserDeadline = this.isBrowserTransportDeadline(firstAttempt);
+      const browserMissingStatus =
+        this.isBrowserMissingTargetStatusFailure(firstAttempt);
       if (
-        this.isReusableRequestOutcome(secondAttempt, browserDeadline) &&
+        this.isReusableRequestOutcome(
+          secondAttempt,
+          browserMissingStatus
+            ? "root-origin"
+            : browserDeadline
+              ? "same-origin"
+              : "none",
+        ) &&
         (browserDeadline ||
           (requestStatus === 204 &&
             this.isBrowserCode0021Failure(firstAttempt) &&
@@ -726,7 +740,7 @@ class FetchUrlService {
             requestStatus === 403 ||
             requestStatus === 404) &&
             (this.isBrowserProxyAuthenticationFailure(firstAttempt) ||
-              this.isBrowserMissingTargetStatusFailure(firstAttempt) ||
+              browserMissingStatus ||
               (this.isBrowserCode0021Failure(firstAttempt) &&
                 firstAttempt?.targetStatusCode === undefined))))
       ) {
@@ -766,11 +780,12 @@ class FetchUrlService {
 
     const browserAttempt = firstAttempt;
     const requestAttempt = secondAttempt;
-    // Remember a verified exact-URL recovery after a browser-route failure.
-    // Other URLs on the host still start with their usual mode.
+    // Reuse a verified exact-URL page when the request lane beat a quiet
+    // browser or recovered a failed browser run.
     if (
       browserAttempt?.mode === "browser" &&
-      (this.isBrowserTransportDeadline(browserAttempt) ||
+      (browserAttempt.cancelledByHedge === true ||
+        this.isBrowserTransportDeadline(browserAttempt) ||
         this.isBrowserMissingTargetStatusFailure(browserAttempt) ||
         this.isBrowserProxyAuthenticationFailure(browserAttempt) ||
         (browserAttempt.failureStage === "proxy-result" &&

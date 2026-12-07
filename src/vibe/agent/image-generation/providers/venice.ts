@@ -37,6 +37,7 @@ import {
   classifyImageProviderError,
   type ImageProviderFailureKindValue,
 } from "../provider-error";
+import { isHtmlReferenceContentType } from "../reference-probe";
 import { VENICE_GENERATION_PROMPT_LIMIT } from "../venice-limits";
 
 /**
@@ -620,6 +621,20 @@ async function editWithVenice(params: {
           }),
           // The repository passes NOT_FOUND through as the link problem.
           errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      if (isHtmlReferenceContentType(refRes.headers.get("content-type"))) {
+        void refRes.body?.cancel().catch(() => undefined);
+        logger.info(OperationalOutcome.VENICE_EDIT_WEB_PAGE_REFERENCE, {
+          model: providerModel,
+          status: refRes.status,
+        });
+        return fail({
+          message: t("post.errors.referenceNotImage", {
+            host: URL.parse(inputMediaUrl)?.host ?? "-",
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          expected: true,
         });
       }
       const refArrayBuf = await refRes.arrayBuffer();

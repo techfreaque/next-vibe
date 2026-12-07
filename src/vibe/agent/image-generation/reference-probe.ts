@@ -35,6 +35,13 @@ export type ReferenceProbeResult =
 
 const PROBE_TIMEOUT_MS = 8000;
 
+export function isHtmlReferenceContentType(
+  contentType: string | null,
+): boolean {
+  const mimeType = contentType?.split(";")[0]?.trim().toLowerCase();
+  return mimeType === "text/html" || mimeType === "application/xhtml+xml";
+}
+
 function hostOf(url: string): string {
   return URL.canParse(url) ? new URL(url).host : "other";
 }
@@ -92,7 +99,7 @@ export async function probeReferenceUrl(params: {
       probeStage: "http-status",
     };
   }
-  if (contentType === "text/html" || contentType === "application/xhtml+xml") {
+  if (isHtmlReferenceContentType(contentType)) {
     return {
       usable: false,
       reason: "notMedia",

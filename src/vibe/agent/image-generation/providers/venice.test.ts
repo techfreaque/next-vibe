@@ -405,10 +405,11 @@ it.each([
   },
 );
 
-it.each(["edit 422", "black policy frame", "unclassified black frame"])(
+it.each(["edit 422", "edit web page link", "black policy frame", "unclassified black frame"])(
   "classifies a Venice %s response without settling credits",
   async (scenario) => {
-    const edit = scenario === "edit 422";
+    const pageLink = scenario === "edit web page link";
+    const edit = scenario === "edit 422" || pageLink;
     const policyFrame = scenario === "black policy frame";
     const locale = "de-DE";
     const { t } = scopedTranslation.scopedT(locale);
@@ -445,8 +446,9 @@ it.each(["edit 422", "black policy frame", "unclassified black frame"])(
       unbottledSystem: false,
       unbottledForce: false,
     });
+    const releaseHold = mock(async (): Promise<void> => undefined);
     spyOn(mediaGeneration, "checkMediaBalance").mockResolvedValue(
-      success({ tCredits: creditsScopedTranslation.scopedT(locale).t }),
+      success({ tCredits: creditsScopedTranslation.scopedT(locale).t, releaseHold }),
     );
     const settle = spyOn(mediaGeneration, "deductMediaCredits");
     const errors = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -455,8 +457,15 @@ it.each(["edit 422", "black policy frame", "unclassified black frame"])(
     })
       .webp()
       .toBuffer();
+    const pageUrl = "https://93.184.215.14/reference";
     const dispatch = mock(async (input: RequestInfo | URL): Promise<Response> => {
       const url = new URL(String(input));
+      if (pageLink) {
+        expect(url.href).toBe(pageUrl);
+        return new Response("<html>This page is not the image</html>", {
+          headers: { "content-type": "Text/HTML; charset=utf-8" },
+        });
+      }
       if (edit) {
         expect(url.pathname).toBe("/api/v1/image/edit");
         return Response.json(
@@ -491,7 +500,7 @@ it.each(["edit 422", "black policy frame", "unclassified black frame"])(
         model: edit ? ImageGenModelId.QWEN_EDIT : ImageGenModelId.CHROMA,
         size: ImageSize.SQUARE_1024,
         quality: ImageQuality.STANDARD,
-        ...(edit ? { inputMediaUrl: "data:image/png;base64,AAAA" } : {}),
+        ...(edit ? { inputMediaUrl: pageLink ? pageUrl : "data:image/png;base64,AAAA" } : {}),
       },
       {
         isPublic: true,
@@ -507,7 +516,20 @@ it.each(["edit 422", "black policy frame", "unclassified black frame"])(
 
     expect(dispatch).toHaveBeenCalledTimes(edit ? 1 : 2);
     expect(settle).not.toHaveBeenCalled();
-    if (edit || policyFrame) {
+    expect(releaseHold).toHaveBeenCalledWith(false);
+    if (pageLink) {
+      expect(response).toMatchObject({
+        success: false,
+        expected: true,
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        message: t("post.errors.referenceNotImage", { host: new URL(pageUrl).host }),
+      });
+      expect(errors).not.toHaveBeenCalled();
+      expect(log).toHaveBeenCalledWith(
+        OperationalOutcome.VENICE_EDIT_WEB_PAGE_REFERENCE,
+        expect.objectContaining({ status: 200 }),
+      );
+    } else if (edit || policyFrame) {
       expect(response).toMatchObject({
         success: true,
         isErrorResponse: true,

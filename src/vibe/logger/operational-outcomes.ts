@@ -67,6 +67,8 @@ export const OperationalOutcome = {
     "[AI Media] App page image link redirected to a 404",
   VENICE_IMAGE_PROMPT_REFUSED:
     "[Venice Images] Prompt rejected by provider policy",
+  VENICE_EDIT_WEB_PAGE_REFERENCE:
+    "[Venice Images] Edit refused a web page link before dispatch",
   CONCURRENT_CHAT_CREDIT_HOLD:
     "[AI Stream] Pool credits reserved by active replies",
   MODEL_TOOL_VALIDATION_DELIVERED:
