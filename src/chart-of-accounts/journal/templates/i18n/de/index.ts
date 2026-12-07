@@ -1,4 +1,6 @@
-export const translations = {
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
   listTitle: "Buchungsvorlagen",
   listDescription:
     "Wählen Sie eine gespeicherte Vorlage für dieses Unternehmen.",

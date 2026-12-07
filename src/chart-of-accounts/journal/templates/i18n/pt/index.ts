@@ -1,4 +1,6 @@
-export const translations = {
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
   listTitle: "Modelos de lançamento",
   listDescription: "Escolha um modelo salvo para esta empresa.",
   listSuccess: "Modelos carregados",

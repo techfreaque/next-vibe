@@ -1,6 +1,6 @@
 import type { translations as enTranslations } from "../en";
 
-export const translations = {
+export const translations: typeof enTranslations = {
   list: {
     title: "Ewidencja środków trwałych",
     description:
@@ -113,4 +113,4 @@ export const translations = {
     previous: "Poprzednia strona",
     next: "Następna strona",
   },
-} satisfies typeof enTranslations;
+};
