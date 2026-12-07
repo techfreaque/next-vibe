@@ -462,12 +462,12 @@ class FetchUrlService {
    * 9.5-27.8 s (median ~13 s), while quiet browser runs on first-visit hosts
    * sat until the 50 s deadline and request mode then returned the page in
    * 2.8-4 s (kHcXkgXx1GUp5HH9 slow turns). Nothing is aborted on this mark;
-   * it only starts the second lane. Hosts where request mode failed and the
-   * browser answered skip the hedge for REQUEST_MODE_PREFERENCE_MS.
+   * it only starts the second lane. A verified denial in request mode can
+   * skip the hedge on the same URL while the browser route still works.
    */
   readonly BROWSER_QUIET_HEDGE_MS = 12_000;
-  /** Hosts where request mode failed while the browser answered. */
-  private readonly browserOnlyHostUntil = new Map<string, number>();
+  /** Exact URLs where request mode was refused while the browser answered. */
+  private readonly browserOnlyUrlUntil = new Map<string, number>();
   private readonly SCRAPPEY_API_URL = "https://publisher.scrappey.com/api/v1";
   private readonly REQUEST_MODE_PREFERENCE_MS = 30 * 60 * 1000;
   private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
@@ -834,11 +834,11 @@ class FetchUrlService {
     const requestFirst =
       preferRequest || URL.parse(url)?.hostname === "raw.githubusercontent.com";
     const attempts: ScrapeAttempt[] = [];
-    const host = URL.parse(url)?.hostname;
-    if (!requestFirst && host && !this.isBrowserOnlyHost(host)) {
+    const urlKey = cacheKey(url);
+    if (!requestFirst && !this.isBrowserOnlyUrl(urlKey)) {
       return await this.hedgedScrappeyAttempts(
         url,
-        host,
+        urlKey,
         fetchImpl,
         allowTargetErrorHtml,
       );
@@ -863,28 +863,28 @@ class FetchUrlService {
     return { ...second, scraperAttempts: attempts };
   }
 
-  private isBrowserOnlyHost(host: string): boolean {
-    const until = this.browserOnlyHostUntil.get(host);
+  private isBrowserOnlyUrl(urlKey: string): boolean {
+    const until = this.browserOnlyUrlUntil.get(urlKey);
     if (until === undefined) {
       return false;
     }
     if (until <= Date.now()) {
-      this.browserOnlyHostUntil.delete(host);
+      this.browserOnlyUrlUntil.delete(urlKey);
       return false;
     }
     return true;
   }
 
-  private rememberBrowserOnlyHost(host: string): void {
-    this.browserOnlyHostUntil.delete(host);
-    this.browserOnlyHostUntil.set(
-      host,
+  private rememberBrowserOnlyUrl(urlKey: string): void {
+    this.browserOnlyUrlUntil.delete(urlKey);
+    this.browserOnlyUrlUntil.set(
+      urlKey,
       Date.now() + this.REQUEST_MODE_PREFERENCE_MS,
     );
-    if (this.browserOnlyHostUntil.size > this.MAX_REQUEST_MODE_PREFERENCES) {
-      const oldest = this.browserOnlyHostUntil.keys().next().value;
+    if (this.browserOnlyUrlUntil.size > this.MAX_REQUEST_MODE_PREFERENCES) {
+      const oldest = this.browserOnlyUrlUntil.keys().next().value;
       if (oldest !== undefined) {
-        this.browserOnlyHostUntil.delete(oldest);
+        this.browserOnlyUrlUntil.delete(oldest);
       }
     }
   }
@@ -897,7 +897,7 @@ class FetchUrlService {
    */
   private async hedgedScrappeyAttempts(
     url: string,
-    host: string,
+    urlKey: string,
     fetchImpl: typeof globalThis.fetch,
     allowTargetErrorHtml: boolean,
   ): Promise<FetchResult<ScrappeyResponse>> {
@@ -972,8 +972,17 @@ class FetchUrlService {
         ? [first.result, await requestRun]
         : [await browserRun, first.result];
     if (browser.ok) {
-      // Request mode cannot serve this host: later first visits skip the hedge.
-      this.rememberBrowserOnlyHost(host);
+      // Only a denial from this URL establishes a reason to prefer the
+      // browser. A scraper-side error can recover on the next request.
+      if (
+        !request.ok &&
+        request.solutionVerified === true &&
+        request.failureStage === "target-status" &&
+        request.targetUrlEvidence?.reportedRelation === "same-url" &&
+        (request.targetStatusCode === 401 || request.targetStatusCode === 403)
+      ) {
+        this.rememberBrowserOnlyUrl(urlKey);
+      }
       return { ...browser, scraperAttempts: ordered() };
     }
     if (request.ok) {
