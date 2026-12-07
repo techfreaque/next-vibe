@@ -128,6 +128,54 @@ describe("shared TTS synthesis fallback", () => {
     agentEnv.EDEN_AI_API_KEY = original.eden;
   });
 
+  it("correlates an interrupted audio body and delivers the fallback", async () => {
+    const calls: string[] = [];
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const result = await run((url) => {
+        calls.push(url);
+        if (url === nanoSpeech) {
+          return Promise.resolve(
+            new Response(
+              new ReadableStream({
+                start(controller): void {
+                  controller.error(
+                    new DOMException("body timeout", "TimeoutError"),
+                  );
+                },
+              }),
+              { headers: { "x-request-id": "interrupted-audio-fixture" } },
+            ),
+          );
+        }
+        return Promise.resolve(audio());
+      });
+
+      expect(calls).toEqual([nanoSpeech, openAiSpeech]);
+      expect(result).toMatchObject({
+        success: true,
+        data: { providerJobId: "tts_fixture_id" },
+      });
+      expect(error).toHaveBeenCalledWith(
+        "[TTS] Synthesis attempt failed",
+        expect.objectContaining({
+          ttsRequestEvidence: expect.objectContaining({
+            requestCount: 1,
+            lastResponseStatus: 200,
+            lastResponseAtMs: expect.any(Number),
+            providerRequestId: "interrupted-audio-fixture",
+            errorName: "TimeoutError",
+            cancellationSource: null,
+            caller: "endpoint",
+            inputChars: text.length,
+          }),
+        }),
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it("distinguishes an unavailable voice catalog from an unsupported language", () => {
     const request = {
       selection: {
@@ -413,13 +461,13 @@ describe("shared TTS synthesis fallback", () => {
 
   it("keeps the first streaming cancellation source when both signals abort", async () => {
     const turn = new AbortController();
-    const audio = new AbortController();
-    const signal = AbortSignal.any([turn.signal, audio.signal]);
+    const audioAbort = new AbortController();
+    const signal = AbortSignal.any([turn.signal, audioAbort.signal]);
     const logError = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
       await run(
         () => {
-          audio.abort("fixture-audio");
+          audioAbort.abort("fixture-audio");
           turn.abort("fixture-turn");
           return Promise.reject(new DOMException("Aborted", "AbortError"));
         },
@@ -428,7 +476,7 @@ describe("shared TTS synthesis fallback", () => {
           caller: {
             kind: "streaming",
             turnSignal: turn.signal,
-            audioSignal: audio.signal,
+            audioSignal: audioAbort.signal,
             chunkIndex: 2,
           },
           availability: {

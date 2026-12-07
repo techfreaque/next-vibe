@@ -215,12 +215,38 @@ export class TtsSynthesis {
       params.signal,
       AbortSignal.timeout(300_000),
     ]);
-    const fetchImpl: TtsFetchImpl = (url, init) =>
-      params.fetchImpl(url, { ...init, signal });
-
     const attempt = async (
       model: TtsModelOption,
     ): Promise<TtsProviderResult<TtsSynthesizedAudio>> => {
+      const startedAt = performance.now();
+      const transport: {
+        requestCount: number;
+        lastResponseStatus: number | null;
+        lastResponseAtMs: number | null;
+        providerRequestId: string | null;
+      } = {
+        requestCount: 0,
+        lastResponseStatus: null,
+        lastResponseAtMs: null,
+        providerRequestId: null,
+      };
+      const fetchImpl: TtsFetchImpl = async (url, init) => {
+        transport.requestCount++;
+        transport.lastResponseStatus = null;
+        transport.lastResponseAtMs = null;
+        transport.providerRequestId = null;
+        const response = await params.fetchImpl(url, { ...init, signal });
+        transport.lastResponseStatus = response.status;
+        transport.lastResponseAtMs = Math.round(performance.now() - startedAt);
+        const requestId = extractHeaderRequestId(response.headers);
+        if (
+          requestId &&
+          /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/.test(requestId)
+        ) {
+          transport.providerRequestId = requestId;
+        }
+        return response;
+      };
       try {
         const result = await TtsSynthesis.callProvider(
           params,
@@ -250,6 +276,18 @@ export class TtsSynthesis {
           modelId: model.id,
           node: NODE,
           error: message,
+          ttsRequestEvidence: {
+            ...transport,
+            elapsedMs: Math.round(performance.now() - startedAt),
+            errorName: error instanceof Error ? error.name : null,
+            cancellationSource: params.signal.aborted
+              ? "caller"
+              : signal.aborted
+                ? "synthesis-deadline"
+                : null,
+            caller: params.caller.kind,
+            inputChars: params.text.length,
+          },
         });
         return isRetryableTtsNetworkError(
           error instanceof Error ? error : message,
