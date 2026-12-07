@@ -10,6 +10,7 @@ import {
   handleChunkLoadFailure,
   isChunkLoadError,
 } from "../../../logger/chunk-reload";
+import { claimErrorReport } from "../../../logger/client-context";
 import { navigationTimingEvidence } from "../../../logger/resource-diagnostics";
 import { useLogger } from "./use-logger";
 
@@ -36,6 +37,9 @@ export default function useErrorHandler(
   const logger = useLogger();
 
   useEffect(() => {
+    if (!claimErrorReport(error)) {
+      return;
+    }
     if (onError) {
       onError(error);
     }
