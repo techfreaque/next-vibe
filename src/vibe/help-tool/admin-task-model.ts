@@ -1,5 +1,12 @@
+import {
+  CompanyMemberRole,
+  type CompanyMemberRoleValue,
+} from "@/companies/enum";
+
 import type { EndpointMeta } from "../core/definition/endpoints-meta";
 import { searchField, searchItems } from "../core/utils/in-memory-search";
+import type { JwtPayloadType } from "../identity/auth/types";
+import { UserPermissionRole } from "../identity/roles/enum";
 import type { AdminStartView, AdminTask } from "./admin-task-types";
 import { adminTaskRegistrations, adminTaskViews } from "./category";
 import type { HelpT } from "./i18n";
@@ -67,12 +74,30 @@ function isTaskKey(key: string): key is keyof typeof adminTaskRegistrations {
 export function buildAdminHomeTasks(
   tools: readonly EndpointMeta[],
   t: HelpT,
+  user: JwtPayloadType,
+  companyRole?: typeof CompanyMemberRoleValue,
 ): Record<AdminStartView, AdminTask[]> {
+  const platformAdmin =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  const companyView =
+    companyRole && companyRole !== CompanyMemberRole.VIEWER
+      ? companyRole === CompanyMemberRole.MEMBER
+        ? "support"
+        : "accountant"
+      : undefined;
+  if (user.isPublic || (!platformAdmin && !companyView)) {
+    return { all: [], accountant: [], ceo: [], support: [] };
+  }
+
   const bound = new Map(
-    bindAdminTasks(tools, t).map(({ task }) => [task.key, task]),
+    bindAdminTasks(tools, t)
+      .filter(({ task }) => platformAdmin || task.scope === "company")
+      .map(({ task }) => [task.key, task]),
   );
   const view = (name: AdminStartView): AdminTask[] =>
-    adminTaskViews[name].flatMap((key) => bound.get(key) ?? []);
+    platformAdmin || name === companyView
+      ? adminTaskViews[name].flatMap((key) => bound.get(key) ?? [])
+      : [];
   return {
     all: view("all"),
     accountant: view("accountant"),

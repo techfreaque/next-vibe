@@ -14,3 +14,5 @@ export const scopedTranslation = createScopedTranslation({
   pt: () => require("./pt").translations,
   id: () => require("./id").translations,
 });
+
+export type TodayT = ReturnType<typeof scopedTranslation.scopedT>["t"];

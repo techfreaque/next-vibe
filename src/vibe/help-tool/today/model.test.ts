@@ -13,10 +13,18 @@ import { TaskHealthFilter } from "next-vibe/tasks/cron/stats/enum";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { deserializeNavigationData } from "next-vibe/unified-ui/hooks/use-url-nav-stack";
 
+import { CreditTransactionType } from "@/credits/enum";
 import { NotificationType } from "@/notifications/enum";
 import type { NotificationItem } from "@/notifications/list/definition";
 
-import { getAccountQueue, getOperationsQueue, getTodaySource } from "./model";
+import type { LibraryCatalogEntry } from "../library/schema";
+import {
+  getAccountQueue,
+  getAccountTodayDestinations,
+  getAccountUsage,
+  getOperationsQueue,
+  getTodaySource,
+} from "./model";
 
 const admin: JwtPrivatePayloadType = {
   id: "c693c7d2-63e1-4bd0-8dcb-253ab73c5f16",
@@ -120,7 +128,7 @@ describe("Today follow-ups", () => {
     expect(partial.items.map(({ count }) => count)).toEqual([1]);
   });
 
-  test("uses the account total, keeps unread rows and discards notification links and stored copy", () => {
+  test("uses the unread total independently from recent read notices and drops stored links and copy", () => {
     const createdAt = new Date("2026-12-03T12:00:00Z");
     const item: NotificationItem = {
       id: "notification",
@@ -131,25 +139,96 @@ describe("Today follow-ups", () => {
       read: false,
       createdAt,
     };
-    const page = {
-      notifications: [
-        item,
-        { ...item, id: "read", read: true },
-        { ...item, id: "unknown", type: "custom" },
-      ],
-      unreadCount: 52,
-      paginationInfo: { totalCount: 100, pageCount: 34 },
-    };
-    expect(getAccountQueue(page)).toEqual({
+    expect(
+      getAccountQueue({
+        notifications: [
+          item,
+          { ...item, id: "known", read: true },
+          { ...item, id: "unknown", type: "custom", read: true },
+        ],
+        unreadCount: 52,
+        paginationInfo: { totalCount: 100, pageCount: 34 },
+      }),
+    ).toEqual({
       count: 52,
-      items: [
-        { createdAt, id: item.id, type: NotificationType.TASK_COMPLETE },
+      read: [
+        { createdAt, id: "known", type: NotificationType.TASK_COMPLETE },
         { createdAt, id: "unknown", type: undefined },
       ],
     });
-    expect(getAccountQueue({ ...page, unreadCount: 0 })).toEqual({
-      count: 0,
-      items: [],
+  });
+
+  test("keeps all sample charges in the total and only the three largest groups in the preview", () => {
+    const base = {
+      createdAt: new Date("2026-12-03T12:00:00Z"),
+      balanceAfter: 500,
+      messageId: null,
+      typeKey: CreditTransactionType.USAGE,
+    };
+    expect(
+      getAccountUsage([
+        { ...base, id: "one", detail: "Chat", amount: -4 },
+        { ...base, id: "two", detail: "Chat", amount: -6 },
+        { ...base, id: "three", detail: "Media", amount: -8 },
+        { ...base, id: "four", amount: -5 },
+        { ...base, id: "five", detail: "Audio", amount: -3 },
+        {
+          ...base,
+          id: "grant",
+          typeKey: CreditTransactionType.PURCHASE,
+          amount: 100,
+        },
+        { ...base, id: "refund", detail: "Chat", amount: 20 },
+      ]),
+    ).toEqual({
+      spent: 26,
+      top: [
+        ["Chat", 10],
+        ["Media", 8],
+        ["", 5],
+      ],
     });
   });
+});
+
+test("Today links to authorized account destinations and binds the memory folder", () => {
+  const entry = (
+    route: string,
+    data?: Partial<LibraryCatalogEntry>,
+  ): LibraryCatalogEntry => ({
+    route,
+    title: route,
+    description: "",
+    categoryLabel: "Account",
+    kind: "collection",
+    job: "my-account",
+    scope: "self",
+    ...data,
+  });
+  const media = entry("media-history");
+  const exportData = entry("user-export");
+  const memories = entry("cortex-list");
+  const companyInvoices = entry("payment-invoice-list", {
+    scope: "company",
+    recordOf: "invoice",
+  });
+  const ownInvoices = entry("test-personal-invoices", { recordOf: "invoice" });
+
+  expect(
+    getAccountTodayDestinations([
+      media,
+      exportData,
+      memories,
+      companyInvoices,
+    ]).map(({ entry, path }) => [entry.route, path]),
+  ).toEqual([
+    ["media-history", undefined],
+    ["user-export", undefined],
+    ["cortex-list", "/memories"],
+  ]);
+  expect(
+    getAccountTodayDestinations([companyInvoices, ownInvoices]).map(
+      ({ entry }) => entry.route,
+    ),
+  ).toEqual(["test-personal-invoices"]);
 });
