@@ -44,6 +44,7 @@ export const translations = {
       GOODS_RECEIVED_NOT_INVOICED: "Goods received not invoiced",
       CUSTOMER_ADVANCE: "Customer advances received",
       SUPPLIER_ADVANCE: "Advances paid to suppliers",
+      EMPLOYEE_PAYABLE: "Payables to employees (expenses)",
       OTHER: "Other",
     },
     periodStatus: {
@@ -74,6 +75,8 @@ export const translations = {
       OPENING_BALANCE: "Opening balance",
       AP_CREDIT_NOTE: "Supplier credit note",
       AP_CREDIT_REFUND: "Supplier refund",
+      EXPENSE_REPORT: "Expense report",
+      EXPENSE_REIMBURSEMENT: "Expense reimbursement",
     },
     lineType: {
       DEBIT: "Debit",

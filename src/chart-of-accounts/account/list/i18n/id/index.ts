@@ -132,6 +132,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Barang diterima belum ditagih",
       CUSTOMER_ADVANCE: "Uang muka pelanggan",
       SUPPLIER_ADVANCE: "Uang muka pemasok",
+      EMPLOYEE_PAYABLE: "Utang penggantian biaya karyawan",
       OTHER: "Lainnya",
     },
   },

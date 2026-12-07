@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Barang diterima belum ditagih",
       CUSTOMER_ADVANCE: "Uang muka pelanggan",
       SUPPLIER_ADVANCE: "Uang muka pemasok",
+      EMPLOYEE_PAYABLE: "Utang penggantian biaya karyawan",
       OTHER: "Lainnya",
     },
     periodStatus: {
@@ -76,6 +77,8 @@ export const translations: typeof enTranslations = {
       OPENING_BALANCE: "Saldo awal",
       AP_CREDIT_NOTE: "Nota kredit pemasok",
       AP_CREDIT_REFUND: "Pengembalian dana pemasok",
+      EXPENSE_REPORT: "Laporan pengeluaran",
+      EXPENSE_REIMBURSEMENT: "Penggantian biaya",
     },
     lineType: {
       DEBIT: "Debit",

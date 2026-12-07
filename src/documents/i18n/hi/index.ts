@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       product: "उत्पाद",
       contact: "संपर्क",
       bankStatementLine: "बैंक स्टेटमेंट की प्रविष्टि",
+      expenseReport: "खर्च रिपोर्ट",
     },
   },
   errors: {

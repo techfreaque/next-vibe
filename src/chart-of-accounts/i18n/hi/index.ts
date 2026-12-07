@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "माल मिला, बिल बाकी",
       CUSTOMER_ADVANCE: "ग्राहकों से मिला अग्रिम",
       SUPPLIER_ADVANCE: "आपूर्तिकर्ताओं को दिया अग्रिम",
+      EMPLOYEE_PAYABLE: "कर्मचारियों को देय खर्च",
       OTHER: "अन्य",
     },
     periodStatus: {
@@ -76,6 +77,8 @@ export const translations: typeof enTranslations = {
       OPENING_BALANCE: "ओपनिंग बैलेंस",
       AP_CREDIT_NOTE: "विक्रेता क्रेडिट नोट",
       AP_CREDIT_REFUND: "विक्रेता से रिफ़ंड",
+      EXPENSE_REPORT: "खर्च रिपोर्ट",
+      EXPENSE_REIMBURSEMENT: "खर्च की भरपाई",
     },
     lineType: {
       DEBIT: "डेबिट",

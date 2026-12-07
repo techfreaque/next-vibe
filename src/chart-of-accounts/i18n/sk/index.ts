@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Prijatý tovar bez faktúry",
       CUSTOMER_ADVANCE: "Prijaté preddavky",
       SUPPLIER_ADVANCE: "Poskytnuté preddavky",
+      EMPLOYEE_PAYABLE: "Záväzky voči zamestnancom (výdavky)",
       OTHER: "Iné",
     },
     periodStatus: {
@@ -76,6 +77,8 @@ export const translations: typeof enTranslations = {
       OPENING_BALANCE: "Počiatočný stav",
       AP_CREDIT_NOTE: "Dobropis od dodávateľa",
       AP_CREDIT_REFUND: "Vrátenie od dodávateľa",
+      EXPENSE_REPORT: "Vyúčtovanie výdavkov",
+      EXPENSE_REIMBURSEMENT: "Preplatenie výdavkov",
     },
     lineType: {
       DEBIT: "Má dať",

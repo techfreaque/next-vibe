@@ -132,6 +132,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Mercancía recibida pendiente de factura",
       CUSTOMER_ADVANCE: "Anticipos de clientes",
       SUPPLIER_ADVANCE: "Anticipos a proveedores",
+      EMPLOYEE_PAYABLE: "Gastos a reembolsar a empleados",
       OTHER: "Otro",
     },
   },

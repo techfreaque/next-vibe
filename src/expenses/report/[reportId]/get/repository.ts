@@ -1,0 +1,42 @@
+/**
+ * Expense Report Get Repository
+ * The employee, their manager and OWNER/ADMIN/ACCOUNTANT/VIEWER read a
+ * report; other companies' reports are NOT_FOUND.
+ */
+
+import "server-only";
+
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { expensesServerError, loadReportAccess } from "../../../shared/access";
+import { readReportView } from "../../../shared/report";
+import type { ExpenseReportGetResponseOutput } from "./definition";
+
+export class ExpenseReportGetRepository {
+  static async getReport(
+    reportId: string,
+    userId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ExpenseReportGetResponseOutput>> {
+    try {
+      const access = await loadReportAccess(reportId, userId, logger, locale);
+      if (!access.success) {
+        return access;
+      }
+      const { employee, rights, report } = access.data;
+      const view = await readReportView(db, report.id, employee, rights);
+      return view ? success(view) : expensesServerError(locale);
+    } catch (error) {
+      logger.error("Failed to load expense report", parseError(error));
+      return expensesServerError(locale);
+    }
+  }
+}

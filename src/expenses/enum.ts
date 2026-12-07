@@ -31,6 +31,19 @@ export const {
   COMPANY: "enums.paidBy.company",
 });
 
+/** List views: everything, my own, waiting for my approval, to post, to reimburse. */
+export const {
+  enum: ExpenseReportScope,
+  options: ExpenseReportScopeOptions,
+  Value: ExpenseReportScopeValue,
+} = createEnumOptions(scopedTranslation, {
+  ALL: "enums.reportScope.all",
+  MINE: "enums.reportScope.mine",
+  TO_APPROVE: "enums.reportScope.toApprove",
+  TO_POST: "enums.reportScope.toPost",
+  TO_REIMBURSE: "enums.reportScope.toReimburse",
+});
+
 // DB enum arrays for Drizzle (stored values are the enum translation keys)
 export const ExpenseReportStatusDB = [
   ExpenseReportStatus.DRAFT,
@@ -44,4 +57,11 @@ export const ExpenseReportStatusDB = [
 export const ExpensePaidByDB = [
   ExpensePaidBy.EMPLOYEE,
   ExpensePaidBy.COMPANY,
+] as const;
+export const ExpenseReportScopeDB = [
+  ExpenseReportScope.ALL,
+  ExpenseReportScope.MINE,
+  ExpenseReportScope.TO_APPROVE,
+  ExpenseReportScope.TO_POST,
+  ExpenseReportScope.TO_REIMBURSE,
 ] as const;

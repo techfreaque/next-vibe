@@ -89,6 +89,7 @@ const OPERATING_LIABILITY_SUBTYPES = new Set<string>([
   AccountSubtype.VAT_PAYABLE,
   AccountSubtype.ACCRUED_LIABILITY,
   AccountSubtype.CUSTOMER_ADVANCE,
+  AccountSubtype.EMPLOYEE_PAYABLE,
 ]);
 
 const FINANCING_LIABILITY_SUBTYPES = new Set<string>([

@@ -15,6 +15,7 @@ export const translations = {
       product: "Product",
       contact: "Contact",
       bankStatementLine: "Bank statement line",
+      expenseReport: "Expense report",
     },
   },
   errors: {

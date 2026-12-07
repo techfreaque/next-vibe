@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Noch nicht abgerechnete Wareneingänge",
       CUSTOMER_ADVANCE: "Erhaltene Anzahlungen",
       SUPPLIER_ADVANCE: "Geleistete Anzahlungen",
+      EMPLOYEE_PAYABLE: "Verbindlichkeiten gegenüber Mitarbeitern (Auslagen)",
       OTHER: "Sonstige",
     },
     periodStatus: {
@@ -76,6 +77,8 @@ export const translations: typeof enTranslations = {
       OPENING_BALANCE: "Eröffnungsbilanz",
       AP_CREDIT_NOTE: "Lieferantengutschrift",
       AP_CREDIT_REFUND: "Erstattung vom Lieferanten",
+      EXPENSE_REPORT: "Spesenabrechnung",
+      EXPENSE_REIMBURSEMENT: "Auslagenerstattung",
     },
     lineType: {
       DEBIT: "Soll",

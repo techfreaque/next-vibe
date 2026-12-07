@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Mercadoria recebida não faturada",
       CUSTOMER_ADVANCE: "Adiantamentos de clientes",
       SUPPLIER_ADVANCE: "Adiantamentos a fornecedores",
+      EMPLOYEE_PAYABLE: "Reembolsos a pagar a funcionários",
       OTHER: "Outros",
     },
   },

@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       product: "Produto",
       contact: "Contato",
       bankStatementLine: "Linha do extrato bancário",
+      expenseReport: "Relatório de despesas",
     },
   },
   errors: {

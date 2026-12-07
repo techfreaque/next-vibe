@@ -131,6 +131,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Marchandises reçues non facturées",
       CUSTOMER_ADVANCE: "Avances et acomptes reçus des clients",
       SUPPLIER_ADVANCE: "Avances et acomptes versés aux fournisseurs",
+      EMPLOYEE_PAYABLE: "Notes de frais à rembourser aux salariés",
       OTHER: "Autre",
     },
   },

@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Prijatý tovar bez faktúry",
       CUSTOMER_ADVANCE: "Prijaté preddavky",
       SUPPLIER_ADVANCE: "Poskytnuté preddavky",
+      EMPLOYEE_PAYABLE: "Záväzky voči zamestnancom (výdavky)",
       OTHER: "Iné",
     },
   },

@@ -63,6 +63,8 @@ export const {
   CUSTOMER_ADVANCE: "enums.accountSubtype.CUSTOMER_ADVANCE",
   /** Asset: payments made to suppliers before or beyond a bill. */
   SUPPLIER_ADVANCE: "enums.accountSubtype.SUPPLIER_ADVANCE",
+  /** Liability: expenses employees paid privately, owed back to them. */
+  EMPLOYEE_PAYABLE: "enums.accountSubtype.EMPLOYEE_PAYABLE",
   OTHER: "enums.accountSubtype.OTHER",
 });
 
@@ -120,6 +122,8 @@ export const {
   OPENING_BALANCE: "enums.journalSourceType.OPENING_BALANCE",
   AP_CREDIT_NOTE: "enums.journalSourceType.AP_CREDIT_NOTE",
   AP_CREDIT_REFUND: "enums.journalSourceType.AP_CREDIT_REFUND",
+  EXPENSE_REPORT: "enums.journalSourceType.EXPENSE_REPORT",
+  EXPENSE_REIMBURSEMENT: "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
 });
 
 /**
@@ -173,6 +177,7 @@ export const AccountSubtypeDB = [
   AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
   AccountSubtype.CUSTOMER_ADVANCE,
   AccountSubtype.SUPPLIER_ADVANCE,
+  AccountSubtype.EMPLOYEE_PAYABLE,
   AccountSubtype.OTHER,
 ] as const;
 
@@ -212,6 +217,8 @@ export const JournalSourceTypeDB = [
   JournalSourceType.OPENING_BALANCE,
   JournalSourceType.AP_CREDIT_NOTE,
   JournalSourceType.AP_CREDIT_REFUND,
+  JournalSourceType.EXPENSE_REPORT,
+  JournalSourceType.EXPENSE_REIMBURSEMENT,
 ] as const;
 
 export const LineTypeDB = [LineType.DEBIT, LineType.CREDIT] as const;

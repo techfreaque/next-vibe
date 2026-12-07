@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "माल मिला, बिल बाकी",
       CUSTOMER_ADVANCE: "ग्राहकों से मिला अग्रिम",
       SUPPLIER_ADVANCE: "आपूर्तिकर्ताओं को दिया अग्रिम",
+      EMPLOYEE_PAYABLE: "कर्मचारियों को देय खर्च",
       OTHER: "अन्य",
     },
   },

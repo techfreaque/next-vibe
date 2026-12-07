@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Mercadoria recebida não faturada",
       CUSTOMER_ADVANCE: "Adiantamentos de clientes",
       SUPPLIER_ADVANCE: "Adiantamentos a fornecedores",
+      EMPLOYEE_PAYABLE: "Reembolsos a pagar a funcionários",
       OTHER: "Outros",
     },
     periodStatus: {
@@ -76,6 +77,8 @@ export const translations: typeof enTranslations = {
       OPENING_BALANCE: "Saldo de abertura",
       AP_CREDIT_NOTE: "Nota de crédito de fornecedor",
       AP_CREDIT_REFUND: "Reembolso de fornecedor",
+      EXPENSE_REPORT: "Relatório de despesas",
+      EXPENSE_REIMBURSEMENT: "Reembolso de despesas",
     },
     lineType: {
       DEBIT: "Débito",

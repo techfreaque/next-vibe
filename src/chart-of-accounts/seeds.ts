@@ -249,6 +249,18 @@ const xxNodes: TemplateNodeDef[] = [
     sortOrder: 257,
   },
   {
+    // Accountant review pending: employee expense reimbursements.
+    code: "2170",
+    name: "Employee Expense Payables",
+    nameDe: "Verbindlichkeiten gegenüber Mitarbeitern (Auslagen)",
+    namePl: "Rozrachunki z pracownikami z tytułu wydatków",
+    type: AccountType.LIABILITY,
+    subtype: AccountSubtype.EMPLOYEE_PAYABLE,
+    parentCode: "2100",
+    isPostable: true,
+    sortOrder: 259,
+  },
+  {
     code: "2150",
     name: "Goods Received Not Invoiced",
     nameDe: "Wareneingang ohne Rechnung",
@@ -643,6 +655,19 @@ const deNodes: TemplateNodeDef[] = [
     subtype: AccountSubtype.CUSTOMER_ADVANCE,
     isPostable: true,
     sortOrder: 237,
+  },
+  {
+    // Accountant review pending: SKR03 has no dedicated account for staff
+    // expense refunds; they belong to "sonstige Verbindlichkeiten" (HGB
+    // § 266 (3) C.8), not to 1740/1755 wages.
+    code: "1700",
+    name: "Sonstige Verbindlichkeiten (Auslagen Mitarbeiter)",
+    nameDe: "Sonstige Verbindlichkeiten (Auslagen Mitarbeiter)",
+    namePl: "Rozrachunki z pracownikami z tytułu wydatków",
+    type: AccountType.LIABILITY,
+    subtype: AccountSubtype.EMPLOYEE_PAYABLE,
+    isPostable: true,
+    sortOrder: 236,
   },
   {
     code: "1792",
@@ -1089,6 +1114,18 @@ const atNodes: TemplateNodeDef[] = [
     parentCode: "210",
     isPostable: true,
     sortOrder: 247,
+  },
+  {
+    // Accountant review pending: staff expense refunds (sonstige Verbindlichkeiten).
+    code: "2108",
+    name: "Verbindlichkeiten gegenüber Dienstnehmern (Auslagen)",
+    nameDe: "Verbindlichkeiten gegenüber Dienstnehmern (Auslagen)",
+    namePl: "Rozrachunki z pracownikami z tytułu wydatków",
+    type: AccountType.LIABILITY,
+    subtype: AccountSubtype.EMPLOYEE_PAYABLE,
+    parentCode: "210",
+    isPostable: true,
+    sortOrder: 248,
   },
   {
     code: "2105",

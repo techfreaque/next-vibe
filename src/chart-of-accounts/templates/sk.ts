@@ -532,7 +532,8 @@ export const skNodes: TemplateNodeDef[] = [
     nameDe: "Sonstige Verbindlichkeiten gegenüber Mitarbeitern",
     namePl: "Pozostałe zobowiązania wobec pracowników",
     type: AccountType.LIABILITY,
-    subtype: AccountSubtype.OTHER,
+    // Expense reimbursements owed to staff (331 stays for wages). Accountant review pending.
+    subtype: AccountSubtype.EMPLOYEE_PAYABLE,
     parentCode: "3",
     isPostable: true,
     sortOrder: 460,

@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Dostawy niezafakturowane",
       CUSTOMER_ADVANCE: "Zaliczki otrzymane od odbiorców",
       SUPPLIER_ADVANCE: "Zaliczki przekazane dostawcom",
+      EMPLOYEE_PAYABLE: "Rozrachunki z pracownikami (wydatki)",
       OTHER: "Pozostałe",
     },
     periodStatus: {
@@ -76,6 +77,8 @@ export const translations: typeof enTranslations = {
       OPENING_BALANCE: "Bilans otwarcia",
       AP_CREDIT_NOTE: "Korekta od dostawcy",
       AP_CREDIT_REFUND: "Zwrot od dostawcy",
+      EXPENSE_REPORT: "Rozliczenie wydatków",
+      EXPENSE_REIMBURSEMENT: "Zwrot wydatków pracownikowi",
     },
     lineType: {
       DEBIT: "Winien",

@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
       GOODS_RECEIVED_NOT_INVOICED: "Noch nicht abgerechnete Wareneingänge",
       CUSTOMER_ADVANCE: "Erhaltene Anzahlungen",
       SUPPLIER_ADVANCE: "Geleistete Anzahlungen",
+      EMPLOYEE_PAYABLE: "Verbindlichkeiten gegenüber Mitarbeitern (Auslagen)",
       OTHER: "Sonstiges",
     },
   },
