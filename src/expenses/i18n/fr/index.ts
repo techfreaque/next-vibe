@@ -458,6 +458,7 @@ export const translations: typeof enTranslations = {
       "Cette personne ne fait pas partie des salariés de l'entreprise.",
     accountInvalid: "Choisissez un compte de charge actif de cette entreprise.",
     dimensionInvalid: "Choisissez un axe analytique actif de cette entreprise.",
+    projectInvalid: "Choisissez un projet de cette entreprise.",
     lineNotFound: "Cette ligne ne figure pas sur la note.",
     companyPaidAccountRequired:
       "Certaines lignes ont été payées par l'entreprise. Choisissez le compte de carte, de banque ou de caisse utilisé.",

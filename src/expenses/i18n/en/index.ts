@@ -443,6 +443,7 @@ export const translations = {
     employeeInvalid: "This employee does not work for the company.",
     accountInvalid: "Pick an active expense account of this company.",
     dimensionInvalid: "Pick an active dimension of this company.",
+    projectInvalid: "Pick a project of this company.",
     lineNotFound: "This line is not on the report.",
     companyPaidAccountRequired:
       "Some lines were paid by the company. Pick the card, bank or cash account they were paid from.",

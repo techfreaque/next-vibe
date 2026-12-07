@@ -1,7 +1,9 @@
 /**
  * Expense Line Add Repository
- * Validates account and dimension against the company, takes the VAT out
- * of the gross amount and recomputes the report totals.
+ * Validates account, dimension and project against the company, takes the
+ * VAT out of the gross amount and recomputes the report totals. A line
+ * booked on a project without its own dimension takes the project's active
+ * dimension, so the cost shows on the project in the P&L by dimension.
  */
 
 import "server-only";
@@ -17,6 +19,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { accountNodes } from "@/chart-of-accounts/db";
 import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
 import { AccountType } from "@/chart-of-accounts/enum";
+import { projects } from "@/projects/db";
 
 import { expenseLines } from "../../../../db";
 import { expensesFail } from "../../../../shared/access";
@@ -99,6 +102,39 @@ export class ExpenseLineAddRepository {
           }
         }
 
+        let projectDimensionId: string | null = null;
+        if (data.projectId) {
+          const [project] = await tx
+            .select({
+              id: projects.id,
+              dimensionId: accountingDimensions.id,
+            })
+            .from(projects)
+            .leftJoin(
+              accountingDimensions,
+              and(
+                eq(accountingDimensions.id, projects.dimensionId),
+                eq(accountingDimensions.companyId, report.companyId),
+                eq(accountingDimensions.isActive, true),
+              ),
+            )
+            .where(
+              and(
+                eq(projects.id, data.projectId),
+                eq(projects.companyId, report.companyId),
+              ),
+            )
+            .limit(1);
+          if (!project) {
+            return expensesFail(
+              locale,
+              "errors.projectInvalid",
+              ErrorResponseTypes.VALIDATION_ERROR,
+            );
+          }
+          projectDimensionId = project.dimensionId;
+        }
+
         const grossCents = Math.round(data.amount * 100);
         const taxCents = lineTaxCents(grossCents, data.taxRate);
         const [last] = await tx
@@ -117,7 +153,7 @@ export class ExpenseLineAddRepository {
           taxRate: String(data.taxRate),
           taxAmount: fromCents(taxCents).toFixed(2),
           paidBy: data.paidBy,
-          dimensionId: data.dimensionId ?? null,
+          dimensionId: data.dimensionId ?? projectDimensionId,
           projectId: data.projectId ?? null,
           sortOrder: Number(last?.value ?? -1) + 1,
         });

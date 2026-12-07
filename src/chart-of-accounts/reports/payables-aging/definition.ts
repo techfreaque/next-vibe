@@ -26,9 +26,11 @@ const PayablesAgingWidget = lazyWidget(() =>
   })),
 );
 
+// Signed: an unallocated supplier credit note is a negative row, so a
+// supplier's total (and the report total) can be below zero.
 const centsField = {
   type: WidgetType.TEXT,
-  schema: z.number().int().nonnegative(),
+  schema: z.number().int(),
 } as const;
 
 const totalsField = objectField(scopedTranslation, {

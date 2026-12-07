@@ -24,7 +24,9 @@ import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
 import { journalLineDimensions } from "@/chart-of-accounts/dimensions/db";
 import { JournalSourceType, LineType } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
+import { projects } from "@/projects/db";
 
+import { expenseLines } from "../db";
 import { ExpensePaidBy, ExpenseReportStatus } from "../enum";
 import reportApprove from "../report/[reportId]/approve/definition";
 import reportGet from "../report/[reportId]/get/definition";
@@ -748,6 +750,63 @@ describe("expense reports without an employee payable account", () => {
         .from(journalEntries)
         .where(eq(journalEntries.companyId, fx.companyId));
       expect(entries).toHaveLength(0);
+    },
+    TIMEOUT,
+  );
+  it(
+    "books a line on a project: only this company's projects, cost tagged with the project's dimension",
+    async () => {
+      const projectId = crypto.randomUUID();
+      // Runs before the company delete (which removes the dimension).
+      cleanups.unshift(async () => {
+        await db.delete(projects).where(eq(projects.id, projectId));
+      });
+      await db.insert(projects).values({
+        id: projectId,
+        companyId: fx.companyId,
+        name: "Trade fair stand",
+        dimensionId: fx.dimensionId,
+      });
+      const created = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: reportCreate.POST,
+        data: { companyId: fx.companyId, title: "Stand build" },
+        user: worker,
+      });
+      expect(created.success).toBe(true);
+      if (!created.success) {
+        return;
+      }
+      const reportId = created.data.report.id;
+      const line = (project: string) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: lineAdd.POST,
+          urlPathParams: { reportId },
+          data: {
+            expenseDate: today,
+            description: "Stand material",
+            accountId: fx.travelId,
+            amount: 59.5,
+            taxRate: 19,
+            paidBy: ExpensePaidBy.EMPLOYEE,
+            projectId: project,
+          },
+          user: worker,
+        });
+      // A project id that is not one of this company's projects is refused.
+      const foreign = await line(crypto.randomUUID());
+      expect(!foreign.success && foreign.errorType.errorCode).toBe(400);
+      const booked = await line(projectId);
+      expect(booked.success).toBe(true);
+      const rows = await db
+        .select({
+          projectId: expenseLines.projectId,
+          dimensionId: expenseLines.dimensionId,
+        })
+        .from(expenseLines)
+        .where(eq(expenseLines.reportId, reportId));
+      expect(rows).toEqual([{ projectId, dimensionId: fx.dimensionId }]);
     },
     TIMEOUT,
   );

@@ -450,6 +450,7 @@ export const translations: typeof enTranslations = {
     employeeInvalid: "Ten pracownik nie pracuje w tej firmie.",
     accountInvalid: "Wybierz aktywne konto kosztowe tej firmy.",
     dimensionInvalid: "Wybierz aktywny wymiar tej firmy.",
+    projectInvalid: "Wybierz projekt tej firmy.",
     lineNotFound: "Tej pozycji nie ma w rozliczeniu.",
     companyPaidAccountRequired:
       "Część pozycji opłaciła firma. Wybierz kartę, rachunek bankowy lub kasę, z których zapłacono.",

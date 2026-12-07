@@ -449,6 +449,7 @@ export const translations: typeof enTranslations = {
     employeeInvalid: "Tento zamestnanec nepracuje pre túto firmu.",
     accountInvalid: "Vyberte aktívny nákladový účet tejto firmy.",
     dimensionInvalid: "Vyberte aktívnu dimenziu tejto firmy.",
+    projectInvalid: "Vyberte projekt tejto firmy.",
     lineNotFound: "Táto položka nie je vo vyúčtovaní.",
     companyPaidAccountRequired:
       "Niektoré položky zaplatila firma. Vyberte kartu, bankový účet alebo pokladňu, z ktorých sa platilo.",

@@ -49,7 +49,8 @@ import timesheetList from "../timesheet/list/definition";
 import { createProjectsCompany, deleteProjectsCompany } from "./fixture";
 
 const TIMEOUT = 60_000;
-const DAY = "2026-11-16";
+const DAY = new Date("2026-11-16T00:00:00.000Z");
+const NEXT_DAY = new Date("2026-11-17T00:00:00.000Z");
 
 describe("projects", () => {
   let owner: JwtPrivatePayloadType;
@@ -122,6 +123,7 @@ describe("projects", () => {
   let buildTaskId = "";
   let billedEntryId = "";
   let invoiceId = "";
+  let projectDimensionId = "";
 
   it(
     "opens a time and materials project with a PROJECT dimension",
@@ -161,6 +163,7 @@ describe("projects", () => {
         return;
       }
       projectId = created.data.project.id;
+      projectDimensionId = created.data.project.dimensionId ?? "";
       const [dimension] = await db
         .select()
         .from(accountingDimensions)
@@ -290,13 +293,13 @@ describe("projects", () => {
       const second = await log({
         projectId,
         taskId: buildTaskId,
-        entryDate: "2026-11-17",
+        entryDate: NEXT_DAY,
         hours: 2.5,
         description: "Templates",
       });
       const internal = await log({
         projectId,
-        entryDate: "2026-11-17",
+        entryDate: NEXT_DAY,
         hours: 1,
         description: "Team call",
         billable: false,
@@ -410,6 +413,13 @@ describe("projects", () => {
         ["Website relaunch: Design", 3, 90],
         ["Website relaunch: Build", 2.5, 90],
       ]);
+      // Each line carries the project's dimension, so the P&L by dimension
+      // shows the revenue once the invoice is sent.
+      expect(projectDimensionId).not.toBe("");
+      expect(lines.map((line) => line.dimensionId)).toEqual([
+        projectDimensionId,
+        projectDimensionId,
+      ]);
 
       const marked = await db
         .select()
@@ -430,7 +440,11 @@ describe("projects", () => {
         toolExecutionContext: undefined,
         endpoint: projectInvoice.POST,
         urlPathParams: { projectId },
-        data: { mode: ProjectInvoiceMode.HOURS, taxRate: 0.19 },
+        data: {
+          mode: ProjectInvoiceMode.HOURS,
+          grouping: InvoiceGrouping.PER_TASK,
+          taxRate: 0.19,
+        },
         user: owner,
       });
       expect(!again.success && again.errorType).toBe(

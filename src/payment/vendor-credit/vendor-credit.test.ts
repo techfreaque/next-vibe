@@ -613,6 +613,14 @@ describe("supplier credit notes", () => {
     if (!aging.success) {
       return;
     }
+    // The negative row must also pass the endpoint's response schema, or the
+    // whole report fails with an invalid-response error.
+    const { default: payablesAgingDefinition } = await import(
+      "@/chart-of-accounts/reports/payables-aging/definition"
+    );
+    expect(
+      payablesAgingDefinition.GET.responseSchema.safeParse(aging.data).success,
+    ).toBe(true);
     const supplier = aging.data.approved.suppliers.find(
       ({ supplier: name }) => name === SUPPLIER,
     );

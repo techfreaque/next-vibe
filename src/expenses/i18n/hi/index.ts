@@ -434,6 +434,7 @@ export const translations: typeof enTranslations = {
     employeeInvalid: "यह कर्मचारी इस कंपनी में काम नहीं करता।",
     accountInvalid: "इस कंपनी का कोई सक्रिय खर्च खाता चुनें।",
     dimensionInvalid: "इस कंपनी का कोई सक्रिय डाइमेंशन चुनें।",
+    projectInvalid: "इस कंपनी का कोई प्रोजेक्ट चुनें।",
     lineNotFound: "यह लाइन इस रिपोर्ट में नहीं है।",
     companyPaidAccountRequired:
       "कुछ लाइनें कंपनी ने चुकाई हैं। वह कार्ड, बैंक या कैश खाता चुनें जिससे भुगतान हुआ।",

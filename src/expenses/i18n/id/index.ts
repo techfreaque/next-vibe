@@ -451,6 +451,7 @@ export const translations: typeof enTranslations = {
     employeeInvalid: "Karyawan ini tidak bekerja di perusahaan tersebut.",
     accountInvalid: "Pilih akun biaya yang aktif di perusahaan ini.",
     dimensionInvalid: "Pilih dimensi yang aktif di perusahaan ini.",
+    projectInvalid: "Pilih proyek milik perusahaan ini.",
     lineNotFound: "Baris ini tidak ada di laporan.",
     companyPaidAccountRequired:
       "Sebagian baris dibayar perusahaan. Pilih akun kartu, bank, atau kas yang dipakai untuk membayarnya.",

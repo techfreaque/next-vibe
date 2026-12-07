@@ -20,6 +20,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
 import { companies } from "@/companies/db";
 import { hrEmployees } from "@/hr/db";
 import { paymentInvoiceLines, paymentInvoices } from "@/payment/db";
@@ -55,6 +56,30 @@ interface DraftLine {
   quantity: number;
   unitPrice: number;
   entryIds: string[];
+}
+
+/**
+ * The project's dimension while it is active: every invoice line carries it,
+ * so the P&L by dimension shows the project's revenue.
+ */
+async function activeProjectDimension(
+  project: Project,
+): Promise<{ dimensionId?: string }> {
+  if (!project.dimensionId) {
+    return {};
+  }
+  const [row] = await db
+    .select({ id: accountingDimensions.id })
+    .from(accountingDimensions)
+    .where(
+      and(
+        eq(accountingDimensions.id, project.dimensionId),
+        eq(accountingDimensions.companyId, project.companyId),
+        eq(accountingDimensions.isActive, true),
+      ),
+    )
+    .limit(1);
+  return row ? { dimensionId: row.id } : {};
 }
 
 /** The company's standard VAT rate today; 0 under an exempt regime. */
@@ -188,6 +213,7 @@ export class ProjectInvoiceRepository {
       }
       const drafts = [...lines.values()];
       const lastDay = entries.at(-1)?.entryDate;
+      const dimension = await activeProjectDimension(project);
 
       const created = await InvoiceCreateRepository.createInvoice(
         userId,
@@ -206,6 +232,7 @@ export class ProjectInvoiceRepository {
             quantity: line.quantity,
             unitPrice: line.unitPrice,
             taxRate,
+            ...dimension,
           })),
         },
         logger,
@@ -329,6 +356,7 @@ export class ProjectInvoiceRepository {
     if (!data.milestoneAmount || !description) {
       return projectsInvalid(t("errors.milestoneRequired"));
     }
+    const dimension = await activeProjectDimension(project);
     const created = await InvoiceCreateRepository.createInvoice(
       userId,
       {
@@ -344,6 +372,7 @@ export class ProjectInvoiceRepository {
             quantity: 1,
             unitPrice: data.milestoneAmount,
             taxRate,
+            ...dimension,
           },
         ],
       },
