@@ -1238,8 +1238,19 @@ export function startWebSocketServer(
                       msg.channel,
                     )
                   : {};
-              logger.warn(
-                "[WS] Subscribe denied - socket identity may not join channel",
+              // A guest page rendered for a lead cookie the browser has since
+              // replaced (site data cleared, another tab minted a new guest)
+              // keeps asking for the old lead's channels. Denying them is the
+              // correct answer and the notice above makes the page reload its
+              // identity (replay: zero-api-1206i BROWSER-ACCEPTANCE). Only a
+              // notice that could not be sent leaves the page stuck on a warn.
+              const handledStaleGuestPage =
+                shouldRefreshGuestIdentity &&
+                guestIdentityRefreshNotice !== "dropped";
+              logger[handledStaleGuestPage ? "info" : "warn"](
+                handledStaleGuestPage
+                  ? OperationalOutcome.WS_STALE_GUEST_PAGE_REFRESHED
+                  : "[WS] Subscribe denied - socket identity may not join channel",
                 {
                   channel: msg.channel,
                   endpoint: msg.descriptor

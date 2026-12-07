@@ -32,6 +32,8 @@ export const OperationalOutcome = {
     "[WS] Reaped an abandoned browser handshake before first frame",
   WS_UPGRADE_CLIENT_ABORTED:
     "[WS] Browser closed the handshake before the upgrade completed",
+  WS_STALE_GUEST_PAGE_REFRESHED:
+    "[WS] Stale guest page denied its old lead channel and told to reload identity",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
   DELETED_THREAD_ATTACHMENT_NAVIGATED:
     "Deleted thread attachment navigation returned not found",
@@ -109,6 +111,8 @@ export const OperationalOutcome = {
   STT_CREDIT_REFUSAL_HANDLED: "STT: Recording kept after a credit refusal",
   INDEXED_DB_REMOVE_VERIFIED:
     "[storage] IndexedDB key already absent after interrupted removal",
+  INDEXED_DB_HIDDEN_WRITE_RECOVERED:
+    "[storage] IndexedDB write recovered after hidden-tab transaction abort",
   HTTP_ADMISSION_RETRY: "API request completed after edge admission retry",
   FETCH_REQUEST: "Fetch URL recovered via scraper request mode",
   FETCH_NO_CONTENT: "Fetch URL target returned no content",
@@ -179,6 +183,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
   OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,
   OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
+  OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
   OperationalOutcome.HTTP_ADMISSION_RETRY,
 ]);
 
