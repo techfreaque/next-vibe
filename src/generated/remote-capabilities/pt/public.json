@@ -86959,6 +86959,30 @@
           },
           "schemaType": "primitive"
         },
+        "quotedCredits": {
+          "hidden": true,
+          "hiddenForPlatforms": ["ai", "mcp", "cron"],
+          "type": "form_field",
+          "fieldType": "number",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "prompt": {
           "type": "form_field",
           "fieldType": "textarea",
@@ -87241,7 +87265,6 @@
           "description": "Resolução do vídeo gerado",
           "columns": 12,
           "options": [],
-          "hiddenForPlatforms": ["ai", "mcp"],
           "schema": {
             "def": {
               "type": "optional",
@@ -87469,6 +87492,26 @@
                 },
                 "type": "number",
                 "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "outputResolution": {
+          "type": "text",
+          "label": "Resolução",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
               }
             },
             "type": "optional"
@@ -88988,7 +89031,7 @@
     "category": "ai",
     "tags": ["Busca", "Web", "Internet"],
     "aliases": ["yep-search"],
-    "credits": 0.64
+    "credits": 0.32
   },
   {
     "toolName": "execute-tool",
