@@ -68,6 +68,7 @@ import type {
 } from "./endpoints-meta";
 import type { EndpointErrorTypes, Methods } from "./enums";
 import type { FieldUsage } from "./enums";
+import type { RecordStatusConfig } from "./record-status";
 import type { LocalResourceView, ResourceViewConfig } from "./resource-view";
 import type { EndpointUiMeta } from "./ui-metadata";
 
@@ -959,6 +960,12 @@ export type EndpointUiConfig<
     | { view?: never }
     | (TMethod extends Methods.GET
         ? { kind: "collection"; view: ResourceViewConfig<TKey, TFields> }
+        : never)
+  ) &
+  (
+    | { status?: never }
+    | (TMethod extends Methods.GET
+        ? { kind: "record"; status: RecordStatusConfig<TFields> }
         : never)
   );
 

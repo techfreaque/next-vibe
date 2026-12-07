@@ -65,6 +65,7 @@ export function RecordStatusbar({
   onSelect,
   pendingValue,
   error,
+  errorMessage,
 }: {
   locale: CountryLanguage;
   options: readonly RecordStatusOption[];
@@ -72,6 +73,8 @@ export function RecordStatusbar({
   onSelect?: (value: string) => void;
   pendingValue?: string;
   error?: boolean;
+  /** The server's reason, shown instead of the generic failure line. */
+  errorMessage?: string;
 }): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   if (!options.length) {
@@ -171,9 +174,12 @@ export function RecordStatusbar({
       className="@container/rs flex min-w-0 flex-1 flex-row items-center justify-end"
       data-record-statusbar=""
     >
-      {error && (
-        <Span className="me-3 text-xs text-destructive" role="alert">
-          {t("statusFailed")}
+      {(error || errorMessage) && (
+        <Span
+          className="me-3 min-w-0 text-xs text-destructive [overflow-wrap:anywhere]"
+          role="alert"
+        >
+          {errorMessage || t("statusFailed")}
         </Span>
       )}
       <Div className="flex min-w-0 flex-row items-center overflow-hidden">

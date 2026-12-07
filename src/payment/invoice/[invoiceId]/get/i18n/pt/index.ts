@@ -93,6 +93,15 @@ export const translations: typeof enTranslations = {
     description: "Fatura que você quer consultar",
     placeholder: "Informe o ID da fatura",
   },
+  enums: {
+    invoiceStatus: {
+      draft: "Rascunho",
+      open: "Em aberto",
+      paid: "Paga",
+      void: "Cancelada",
+      uncollectible: "Incobrável",
+    },
+  },
   widget: {
     recordDue: "Ainda falta pagar {{amount}}.",
     recordTotal: "O valor total da fatura é {{amount}}.",

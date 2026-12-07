@@ -93,6 +93,15 @@ export const translations: typeof enTranslations = {
     description: "Faktur yang ingin ditampilkan",
     placeholder: "Masukkan ID faktur",
   },
+  enums: {
+    invoiceStatus: {
+      draft: "Draf",
+      open: "Terbuka",
+      paid: "Lunas",
+      void: "Dibatalkan",
+      uncollectible: "Tidak tertagih",
+    },
+  },
   widget: {
     recordDue: "Sisa tagihan sebesar {{amount}}.",
     recordTotal: "Total faktur sebesar {{amount}}.",

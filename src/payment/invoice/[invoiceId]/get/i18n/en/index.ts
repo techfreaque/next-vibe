@@ -91,6 +91,15 @@ export const translations = {
     description: "The invoice to retrieve",
     placeholder: "Enter invoice ID",
   },
+  enums: {
+    invoiceStatus: {
+      draft: "Draft",
+      open: "Open",
+      paid: "Paid",
+      void: "Void",
+      uncollectible: "Uncollectible",
+    },
+  },
   widget: {
     recordDue: "{{amount}} remains due.",
     recordTotal: "The invoice total is {{amount}}.",

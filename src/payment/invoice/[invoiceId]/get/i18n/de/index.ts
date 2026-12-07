@@ -93,6 +93,15 @@ export const translations: typeof enTranslations = {
     description: "Die abzurufende Rechnung",
     placeholder: "Rechnungs-ID eingeben",
   },
+  enums: {
+    invoiceStatus: {
+      draft: "Entwurf",
+      open: "Offen",
+      paid: "Bezahlt",
+      void: "Storniert",
+      uncollectible: "Uneinbringlich",
+    },
+  },
   widget: {
     recordDue: "Noch offen: {{amount}}.",
     recordTotal: "Der Rechnungsbetrag beträgt {{amount}}.",

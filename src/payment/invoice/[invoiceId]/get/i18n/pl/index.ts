@@ -93,6 +93,15 @@ export const translations: typeof enTranslations = {
     description: "Faktura do pobrania",
     placeholder: "Wprowadź ID faktury",
   },
+  enums: {
+    invoiceStatus: {
+      draft: "Szkic",
+      open: "Otwarta",
+      paid: "Opłacona",
+      void: "Anulowana",
+      uncollectible: "Nieściągalna",
+    },
+  },
   widget: {
     recordDue: "Do zapłaty pozostało {{amount}}.",
     recordTotal: "Łączna kwota faktury to {{amount}}.",

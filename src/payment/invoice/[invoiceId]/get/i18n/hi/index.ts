@@ -93,6 +93,15 @@ export const translations: typeof enTranslations = {
     description: "जिस इनवॉइस को लाना है",
     placeholder: "इनवॉइस ID दर्ज करें",
   },
+  enums: {
+    invoiceStatus: {
+      draft: "ड्राफ़्ट",
+      open: "बकाया",
+      paid: "चुकाया",
+      void: "रद्द",
+      uncollectible: "वसूली असंभव",
+    },
+  },
   widget: {
     recordDue: "{{amount}} का भुगतान बाकी है।",
     recordTotal: "चालान की कुल राशि {{amount}} है।",

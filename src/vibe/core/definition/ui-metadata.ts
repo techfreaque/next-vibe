@@ -10,6 +10,7 @@ import {
   UserPermissionRole,
   type UserRoleValue,
 } from "../../identity/roles/enum";
+import { recordStatusSchema } from "./record-status";
 import {
   type LocalResourceView,
   type ResourceView,
@@ -81,6 +82,8 @@ export const endpointUiMetaSchema = z
   .strictObject({
     kind: uiKindSchema.optional(),
     view: resourceViewSchema.optional(),
+    /** Statusbar of a record page; see `recordStatusSchema`. */
+    status: recordStatusSchema.optional(),
     job: uiJobIdSchema.optional(),
     space: uiIdSchema.optional(),
     recordOf: uiIdSchema.optional(),
@@ -99,6 +102,9 @@ export const endpointUiMetaSchema = z
   .refine(({ preview, eligibility }) => !preview || Boolean(eligibility))
   .refine(({ kind, view }) => !view || kind === "collection", {
     path: ["view"],
+  })
+  .refine(({ kind, status }) => !status || kind === "record", {
+    path: ["status"],
   });
 
 type WithTitle<T, TKey extends string> = Omit<T, "title"> & { title: TKey };

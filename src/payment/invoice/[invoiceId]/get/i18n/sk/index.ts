@@ -93,6 +93,15 @@ export const translations: typeof enTranslations = {
     description: "Faktúra na načítanie",
     placeholder: "Zadajte ID faktúry",
   },
+  enums: {
+    invoiceStatus: {
+      draft: "Koncept",
+      open: "Otvorená",
+      paid: "Zaplatená",
+      void: "Stornovaná",
+      uncollectible: "Nevymožiteľná",
+    },
+  },
   widget: {
     recordDue: "Zostáva uhradiť {{amount}}.",
     recordTotal: "Celková suma faktúry je {{amount}}.",

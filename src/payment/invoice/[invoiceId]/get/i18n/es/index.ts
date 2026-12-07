@@ -93,6 +93,15 @@ export const translations: typeof enTranslations = {
     description: "La factura para recuperar",
     placeholder: "Introduzca la factura ID",
   },
+  enums: {
+    invoiceStatus: {
+      draft: "Borrador",
+      open: "Pendiente",
+      paid: "Pagada",
+      void: "Anulada",
+      uncollectible: "Incobrable",
+    },
+  },
   widget: {
     recordDue: "Quedan {{amount}} por pagar.",
     recordTotal: "El importe total de la factura es {{amount}}.",
@@ -143,11 +152,11 @@ export const translations: typeof enTranslations = {
     backToInvoiceList: "Volver a las facturas",
     viewJournalEntry: "Ver asiento contable",
     status: {
-      draft: "Proyecto",
-      open: "Abierto",
-      paid: "Pagado",
-      void: "Vacío",
-      uncollectible: "Incolectible",
+      draft: "Borrador",
+      open: "Pendiente",
+      paid: "Pagada",
+      void: "Anulada",
+      uncollectible: "Incobrable",
     },
   },
 };

@@ -16,11 +16,14 @@ import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { cn } from "../../_shared/cn";
 import { ControlPanel } from "../control-panel";
+import { useDeclaredRecordStatusbar } from "./declared-status";
 
 /**
  * The Odoo form view: control panel (breadcrumbs, primary action, record
  * menu), a second row with action buttons and the status bar, then the sheet
  * with the chatter beside it on wide screens and below it on narrow ones.
+ * Without a `statusbar` it shows the one the definition declares
+ * (`ui.status`); with one, the declared statusbar stays hidden.
  */
 export function RecordFormView({
   locale,
@@ -45,7 +48,9 @@ export function RecordFormView({
   chatter?: ReactNode;
   children: ReactNode;
 }): JSX.Element {
-  const hasRow = Boolean(buttons || statusbar);
+  const declared = useDeclaredRecordStatusbar();
+  const status = statusbar ?? declared;
+  const hasRow = Boolean(buttons || status);
   return (
     <Div
       data-record-form=""
@@ -64,7 +69,7 @@ export function RecordFormView({
                   {buttons}
                 </Div>
               )}
-              {statusbar}
+              {status}
             </Div>
           ) : undefined
         }

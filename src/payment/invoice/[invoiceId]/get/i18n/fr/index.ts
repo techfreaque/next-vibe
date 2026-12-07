@@ -93,6 +93,15 @@ export const translations: typeof enTranslations = {
     description: "La facture à récupérer",
     placeholder: "Saisir l'ID de facture",
   },
+  enums: {
+    invoiceStatus: {
+      draft: "Brouillon",
+      open: "Ouverte",
+      paid: "Payée",
+      void: "Annulée",
+      uncollectible: "Irrécouvrable",
+    },
+  },
   widget: {
     recordDue: "Il reste {{amount}} à régler.",
     recordTotal: "Le total de la facture s’élève à {{amount}}.",

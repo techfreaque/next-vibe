@@ -26,7 +26,11 @@ import { z } from "zod";
 
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
-import { InvoiceStatus } from "../../../enum";
+import {
+  InvoiceStatus,
+  InvoiceStatusDB,
+  InvoiceStatusOptions,
+} from "../../../enum";
 import { scopedTranslation } from "./i18n";
 
 const InvoiceGetWidgetLazy = lazyWidget(() =>
@@ -42,6 +46,12 @@ const { GET } = createEndpoint({
     kind: "record",
     recordOf: "invoice",
     scope: "company",
+    // Send, payments and void move the invoice; void and uncollectible
+    // show only while the invoice is in them.
+    status: {
+      field: "status",
+      stages: [InvoiceStatus.DRAFT, InvoiceStatus.OPEN, InvoiceStatus.PAID],
+    },
     answer: {
       steady: "widget.recordTotal",
       up: "widget.recordDue",
@@ -140,9 +150,9 @@ const { GET } = createEndpoint({
         schema: z.literal(LINE_SETTLEMENT_V1).optional(),
       }),
       status: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.status" as const,
-        schema: z.string(),
+        type: WidgetType.BADGE,
+        enumOptions: InvoiceStatusOptions,
+        schema: z.enum(InvoiceStatusDB),
       }),
       amount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

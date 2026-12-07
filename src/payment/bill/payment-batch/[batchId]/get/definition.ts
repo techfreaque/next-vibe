@@ -22,7 +22,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { PaymentBatchStatusDB } from "../../enum";
+import { PaymentBatchStatusDB, PaymentBatchStatusOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 
 const PaymentBatchGetWidgetLazy = lazyWidget(() =>
@@ -52,7 +52,16 @@ const { GET } = createEndpoint({
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
   ] as const,
-  ui: { kind: "record", job: "pay-bills", scope: "company" },
+  ui: {
+    kind: "record",
+    job: "pay-bills",
+    scope: "company",
+    // Submit, approve and export move the batch; cancelled shows only then.
+    status: {
+      field: "status",
+      stages: ["DRAFT", "PENDING_APPROVAL", "APPROVED", "EXPORTED"],
+    },
+  },
 
   fields: customWidgetObject({
     render: PaymentBatchGetWidgetLazy,
@@ -90,8 +99,8 @@ const { GET } = createEndpoint({
         schema: z.string(),
       }),
       status: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.status" as const,
+        type: WidgetType.BADGE,
+        enumOptions: PaymentBatchStatusOptions,
         schema: z.enum(PaymentBatchStatusDB),
       }),
       currency: responseField(scopedTranslation, {
