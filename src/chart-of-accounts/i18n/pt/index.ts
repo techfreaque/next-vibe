@@ -503,6 +503,8 @@ export const translations: typeof enTranslations = {
       currency: "Moeda",
       runningBalance: "Saldo",
       totalCount: "Total",
+      source: "Documento",
+      partner: "Parceiro",
     },
     success: {
       title: "Razão carregado",

@@ -36,7 +36,11 @@ import type { JSX } from "react";
 
 import { ReportRangeControl } from "@/finance/report-period-control";
 
-import { LineType } from "../../enum";
+import { JournalSourceType, LineType } from "../../enum";
+import {
+  journalSourceTypeKey,
+  openJournalSource,
+} from "../../reports/source-link";
 import { formatAccountingDateInput } from "../../shared/calendar-date";
 import type definition from "./definition";
 
@@ -73,6 +77,12 @@ export function CoaLedgerWidget(): JSX.Element {
   const changePage = (nextPage: number): void => {
     form.setValue("page", nextPage, { shouldDirty: true });
     onSubmit?.();
+  };
+
+  const sourceLabel = (sourceType: string): string => {
+    const key = journalSourceTypeKey(sourceType);
+    const known = Object.values(JournalSourceType).find((v) => v === key);
+    return known ? t(known) : sourceType;
   };
 
   const formatLocale = locale.replace(/-GLOBAL$/, "");
@@ -140,6 +150,8 @@ export function CoaLedgerWidget(): JSX.Element {
                 <TableRow>
                   <TableHead>{t("ledger.response.date")}</TableHead>
                   <TableHead>{t("ledger.response.description")}</TableHead>
+                  <TableHead>{t("ledger.response.source")}</TableHead>
+                  <TableHead>{t("ledger.response.partner")}</TableHead>
                   <TableHead>{t("ledger.response.type")}</TableHead>
                   <TableHead className="text-right">
                     {t("ledger.response.amount")}
@@ -170,6 +182,26 @@ export function CoaLedgerWidget(): JSX.Element {
                         (line.description ?? line.entryNumber)
                       )}
                     </TableCell>
+                    <TableCell>
+                      {interactive && line.sourceLink ? (
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          className="h-auto p-0 text-left whitespace-normal"
+                          onClick={() => {
+                            if (line.sourceLink) {
+                              openJournalSource(navigation, line.sourceLink);
+                            }
+                          }}
+                        >
+                          {sourceLabel(line.sourceType)}
+                        </Button>
+                      ) : (
+                        sourceLabel(line.sourceType)
+                      )}
+                    </TableCell>
+                    <TableCell>{line.partner ?? ""}</TableCell>
                     <TableCell>
                       {t(
                         line.type === LineType.DEBIT

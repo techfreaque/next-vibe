@@ -489,6 +489,8 @@ export const translations: typeof enTranslations = {
       currency: "Waluta",
       runningBalance: "Saldo",
       totalCount: "Łącznie",
+      source: "Dowód",
+      partner: "Kontrahent",
     },
     success: {
       title: "Księga załadowana",

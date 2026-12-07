@@ -474,6 +474,8 @@ export const translations: typeof enTranslations = {
       currency: "करेंसी",
       runningBalance: "बैलेंस",
       totalCount: "कुल",
+      source: "स्रोत दस्तावेज़",
+      partner: "पार्टी",
     },
     success: {
       title: "लेजर लोड हो गया",

@@ -23,6 +23,11 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { accountNodes, journalEntries, journalEntryLines } from "../../db";
 import { ledgerEntryStatuses, LineType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import type { JournalSourceLink } from "../../reports/source-link";
+import {
+  journalSourceKey,
+  resolveJournalSources,
+} from "../../reports/source-link-resolve";
 import {
   accountingDay,
   nextAccountingDay,
@@ -51,6 +56,10 @@ export class CoaLedgerRepository {
         functionalCurrency: string | null;
         exchangeRate: number | null;
         runningBalance: number;
+        sourceType: string;
+        sourceId: string | null;
+        sourceLink: JournalSourceLink;
+        partner: string | null;
       }>;
       totalCount: number;
     }>
@@ -97,6 +106,8 @@ export class CoaLedgerRepository {
           functionalCurrency: journalEntryLines.functionalCurrency,
           exchangeRate: journalEntryLines.exchangeRate,
           sortOrder: journalEntryLines.sortOrder,
+          sourceType: journalEntries.sourceType,
+          sourceId: journalEntries.sourceId,
           runningBalance: sql`sum(case
             when ${journalEntryLines.type} = ${LineType.DEBIT} then ${journalEntryLines.amount}
             else -${journalEntryLines.amount}
@@ -153,6 +164,8 @@ export class CoaLedgerRepository {
           functionalCurrency: movements.functionalCurrency,
           exchangeRate: movements.exchangeRate,
           runningBalance: movements.runningBalance,
+          sourceType: movements.sourceType,
+          sourceId: movements.sourceId,
         })
         .from(movements)
         .where(where)
@@ -165,7 +178,22 @@ export class CoaLedgerRepository {
         .limit(pageSize)
         .offset(offset);
 
-      return success({ lines, totalCount: totalCount ?? 0 });
+      const sources = await resolveJournalSources(
+        db,
+        account.companyId,
+        lines,
+      );
+      return success({
+        lines: lines.map((line) => {
+          const source = sources.get(journalSourceKey(line));
+          return {
+            ...line,
+            sourceLink: source?.link ?? null,
+            partner: source?.partner ?? null,
+          };
+        }),
+        totalCount: totalCount ?? 0,
+      });
     } catch (error) {
       logger.error("Error fetching account ledger", parseError(error));
       const { t } = scopedTranslation.scopedT(locale);

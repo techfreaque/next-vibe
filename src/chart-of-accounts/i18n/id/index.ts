@@ -496,6 +496,8 @@ export const translations: typeof enTranslations = {
       currency: "Mata uang",
       runningBalance: "Saldo",
       totalCount: "Total",
+      source: "Dokumen sumber",
+      partner: "Mitra",
     },
     success: {
       title: "Buku besar sudah dimuat",

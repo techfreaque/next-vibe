@@ -517,6 +517,8 @@ export const translations: typeof enTranslations = {
       currency: "Mena",
       runningBalance: "Zostatok",
       totalCount: "Spolu",
+      source: "Doklad",
+      partner: "Partner",
     },
     success: {
       title: "Zápisy na účte načítané",

@@ -499,6 +499,8 @@ export const translations: typeof enTranslations = {
       currency: "Währung",
       runningBalance: "Saldo",
       totalCount: "Gesamt",
+      source: "Beleg",
+      partner: "Geschäftspartner",
     },
     success: {
       title: "Kontoauszug geladen",

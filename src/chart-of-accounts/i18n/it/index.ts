@@ -508,6 +508,8 @@ export const translations: typeof enTranslations = {
       currency: "Valuta",
       runningBalance: "Bilancio",
       totalCount: "Totale",
+      source: "Documento",
+      partner: "Controparte",
     },
     success: {
       title: "Ledger carico",

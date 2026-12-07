@@ -476,6 +476,8 @@ export const translations = {
       currency: "Currency",
       runningBalance: "Balance",
       totalCount: "Total",
+      source: "Source",
+      partner: "Partner",
     },
     success: {
       title: "Ledger Loaded",

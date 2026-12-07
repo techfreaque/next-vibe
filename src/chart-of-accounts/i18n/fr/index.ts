@@ -505,6 +505,8 @@ export const translations: typeof enTranslations = {
       currency: "Devise",
       runningBalance: "Solde",
       totalCount: "Total",
+      source: "Pièce",
+      partner: "Tiers",
     },
     success: {
       title: "Grand livre chargé",

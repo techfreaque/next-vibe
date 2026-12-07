@@ -28,6 +28,7 @@ import { reportDay, reportPeriodRange } from "@/finance/report-period";
 
 import { LineTypeOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { journalSourceLinkSchema } from "../../reports/source-link";
 import { accountingDateSchema } from "../../shared/calendar-date";
 
 const CoaLedgerWidgetLazy = lazyWidget(() =>
@@ -177,6 +178,26 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "ledger.response.runningBalance" as const,
               schema: z.number(),
+            }),
+            sourceType: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "ledger.response.source" as const,
+              schema: z.string(),
+            }),
+            sourceId: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.string().nullable(),
+            }),
+            sourceLink: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: journalSourceLinkSchema,
+            }),
+            partner: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "ledger.response.partner" as const,
+              schema: z.string().nullable(),
             }),
           },
         }),
