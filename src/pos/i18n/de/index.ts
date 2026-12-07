@@ -465,12 +465,15 @@ export const translations: typeof enTranslations = {
 
   sessionClose: {
     post: {
+      cashDifferenceUnposted:
+        "Die Kassendifferenz konnte nicht gebucht werden. Prüfe die offene Buchungsperiode, das Kassenkonto der Kasse und je ein Aufwands- und Ertragskonto für Kassendifferenzen.",
       mixedCash:
         "Barzahlungen in einer anderen Währung müssen vor dem Kassenabschluss abgestimmt werden.",
       title: "Sitzung schließen",
       titleShort: "Sitzung schließen",
       description: "Kassensitzung schließen und Abschlussbestand erfassen.",
       widget: {
+        openCashDifference: "Buchung der Kassendifferenz öffnen",
         backToTerminals: "Zurück",
         sessionSummary: "Sitzungsübersicht",
         terminal: "Terminal",
@@ -549,6 +552,7 @@ export const translations: typeof enTranslations = {
         description: "Sitzung erfolgreich geschlossen",
       },
       response: {
+        cashDifferenceEntry: "Buchung Kassendifferenz",
         id: "Sitzungs-ID",
         status: "Status",
         closedAt: "Geschlossen am",
@@ -633,6 +637,7 @@ export const translations: typeof enTranslations = {
         description: "Die Kassenzahlen sind aktuell.",
       },
       response: {
+        cashDifferenceEntry: "Buchung Kassendifferenz",
         id: "Schicht",
         terminalId: "Kasse",
         terminalName: "Kasse",

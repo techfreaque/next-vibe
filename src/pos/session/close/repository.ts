@@ -8,6 +8,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   success,
@@ -16,6 +17,17 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { accountNodes, journalEntries } from "@/chart-of-accounts/db";
+import {
+  AccountSubtype,
+  JournalSourceType,
+  LineType,
+} from "@/chart-of-accounts/enum";
+import {
+  type AutoPostLine,
+  postJournalEntry,
+} from "@/chart-of-accounts/shared/auto-post";
+import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -32,6 +44,100 @@ import { scopedTranslation } from "../../i18n";
 import { isPosMinorUnitAmount } from "../../order/settlement-amounts";
 import { getPosSessionCash } from "../cash-totals";
 import type { PosSessionClosePostRequestOutput } from "./definition";
+
+/**
+ * Post the counted-minus-expected cash of a closed shift: a shortage is an
+ * expense (Dr cash difference expense / Cr cash), an overage income
+ * (Dr cash / Cr cash difference income). One entry per session, keyed by
+ * sourceId = session. Returns the entry id, null when nothing is posted
+ * (no difference, or the company keeps no ledger) and false when the
+ * posting failed (no open period or accounts), which must stop the close.
+ */
+async function postCashDifference(
+  tx: LedgerTransaction,
+  params: {
+    companyId: string;
+    sessionId: string;
+    cashAccountNodeId: string | null;
+    currency: string;
+    description: string;
+    date: Date;
+    variance: number;
+    userId: string;
+    logger: EndpointLogger;
+  },
+): Promise<string | null | false> {
+  const units = Math.round(params.variance * 10_000);
+  if (units === 0) {
+    return null;
+  }
+  const [existing] = await tx
+    .select({ id: journalEntries.id })
+    .from(journalEntries)
+    .where(
+      and(
+        eq(journalEntries.companyId, params.companyId),
+        eq(journalEntries.sourceType, JournalSourceType.POS_CASH_DIFFERENCE),
+        eq(journalEntries.sourceId, params.sessionId),
+      ),
+    )
+    .limit(1);
+  if (existing) {
+    return existing.id;
+  }
+  const [hasChart] = await tx
+    .select({ id: accountNodes.id })
+    .from(accountNodes)
+    .where(eq(accountNodes.companyId, params.companyId))
+    .limit(1);
+  if (!hasChart) {
+    return null;
+  }
+  const amount = Math.abs(units) / 10_000;
+  const currency = params.currency;
+  const cash = {
+    subtype: AccountSubtype.CASH,
+    accountNodeId: params.cashAccountNodeId ?? undefined,
+    amount,
+    currency,
+  };
+  const lines: AutoPostLine[] =
+    units < 0
+      ? [
+          {
+            type: LineType.DEBIT,
+            subtype: AccountSubtype.OPEX,
+            fallbackSubtype: AccountSubtype.FINANCIAL_EXPENSE,
+            amount,
+            currency,
+          },
+          { ...cash, type: LineType.CREDIT },
+        ]
+      : [
+          { ...cash, type: LineType.DEBIT },
+          {
+            type: LineType.CREDIT,
+            subtype: AccountSubtype.FINANCIAL_INCOME,
+            fallbackSubtype: AccountSubtype.REVENUE_SALES,
+            amount,
+            currency,
+          },
+        ];
+  const entryId = await postJournalEntry(
+    {
+      companyId: params.companyId,
+      date: params.date,
+      description: params.description,
+      sourceType: JournalSourceType.POS_CASH_DIFFERENCE,
+      sourceId: params.sessionId,
+      postedByUserId: params.userId,
+      lines,
+      logger: params.logger,
+    },
+    tx,
+  );
+  return entryId ?? false;
+}
 
 export class PosSessionCloseRepository {
   static async closeSession(
@@ -55,10 +161,12 @@ export class PosSessionCloseRepository {
         cashRefundsTotal: number;
         variance: number;
         orderCount: number;
+        cashDifferenceEntryId: string | null;
       };
     }>
   > {
     const { t } = scopedTranslation.scopedT(locale);
+    let rolledBack: ErrorResponseType | undefined;
 
     try {
       const { details } = data;
@@ -97,6 +205,7 @@ export class PosSessionCloseRepository {
           terminalName: posTerminals.name,
           companyName: companies.name,
           currency: posTerminals.currency,
+          cashAccountNodeId: posTerminals.cashAccountNodeId,
         })
         .from(posTerminals)
         .innerJoin(companies, eq(companies.id, posTerminals.companyId))
@@ -245,6 +354,25 @@ export class PosSessionCloseRepository {
             Math.round(expectedFloat * 10_000)) /
           10_000;
 
+        const cashDifference = await postCashDifference(tx, {
+          companyId: terminal.companyId,
+          sessionId: details.sessionId,
+          cashAccountNodeId: terminal.cashAccountNodeId,
+          currency: terminal.currency,
+          description: `${terminal.terminalName} ${closedAt.toISOString().slice(0, 10)}`,
+          date: closedAt,
+          variance,
+          userId,
+          logger,
+        });
+        if (cashDifference === false) {
+          rolledBack = fail({
+            message: t("sessionClose.post.cashDifferenceUnposted"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+          return tx.rollback();
+        }
+
         return success({
           result: {
             currency: terminal.currency,
@@ -257,10 +385,14 @@ export class PosSessionCloseRepository {
             cashRefundsTotal: cash.cashRefundsTotal,
             variance,
             orderCount,
+            cashDifferenceEntryId: cashDifference,
           },
         });
       });
     } catch (error) {
+      if (rolledBack) {
+        return rolledBack;
+      }
       logger.error("Error closing POS session", parseError(error));
       return fail({
         message: t("sessionClose.post.errors.server.title"),

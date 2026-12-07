@@ -79,6 +79,7 @@ export const translations: typeof enTranslations = {
       AP_CREDIT_REFUND: "Rimborso dal fornitore",
       EXPENSE_REPORT: "Nota spese",
       EXPENSE_REIMBURSEMENT: "Rimborso spese",
+      POS_CASH_DIFFERENCE: "Differenza di cassa",
     },
     lineType: {
       DEBIT: "Debito",

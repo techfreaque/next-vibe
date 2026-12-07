@@ -460,12 +460,15 @@ export const translations = {
   // Session close
   sessionClose: {
     post: {
+      cashDifferenceUnposted:
+        "Could not post the cash difference. Check the open accounting period, the drawer's cash account and an expense and an income account for cash differences.",
       mixedCash:
         "Cash payments in another currency need reconciliation before this drawer can close.",
       title: "Close till",
       titleShort: "Close till",
       description: "Close a cashier session and record the closing float.",
       widget: {
+        openCashDifference: "Open the cash difference entry",
         backToTerminals: "Back",
         sessionSummary: "Session summary",
         terminal: "Terminal",
@@ -541,6 +544,7 @@ export const translations = {
         description: "Session closed successfully",
       },
       response: {
+        cashDifferenceEntry: "Cash difference entry",
         id: "Session ID",
         status: "Status",
         closedAt: "Closed at",
@@ -625,6 +629,7 @@ export const translations = {
         description: "The drawer figures are up to date.",
       },
       response: {
+        cashDifferenceEntry: "Cash difference entry",
         id: "Shift",
         terminalId: "Till",
         terminalName: "Till",

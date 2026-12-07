@@ -77,6 +77,7 @@ export const translations = {
       AP_CREDIT_REFUND: "Supplier refund",
       EXPENSE_REPORT: "Expense report",
       EXPENSE_REIMBURSEMENT: "Expense reimbursement",
+      POS_CASH_DIFFERENCE: "POS cash difference",
     },
     lineType: {
       DEBIT: "Debit",

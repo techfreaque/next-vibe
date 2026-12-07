@@ -66,6 +66,10 @@ export const journalSourceTargets: Partial<
     via: "direct",
   },
   [JournalSourceType.POS_ORDER]: { kind: "posOrder", via: "direct" },
+  [JournalSourceType.POS_CASH_DIFFERENCE]: {
+    kind: "posSession",
+    via: "direct",
+  },
   [JournalSourceType.OPENING_BALANCE]: {
     kind: "openingBalance",
     via: "direct",

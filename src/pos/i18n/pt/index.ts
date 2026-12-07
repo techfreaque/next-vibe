@@ -468,12 +468,15 @@ export const translations: typeof enTranslations = {
   // Session close
   sessionClose: {
     post: {
+      cashDifferenceUnposted:
+        "Não foi possível lançar a quebra de caixa. Confira o período contábil aberto, a conta caixa da gaveta e uma conta de despesa e uma de receita para quebras de caixa.",
       mixedCash:
         "Concilie os pagamentos em dinheiro em outra moeda antes de fechar o caixa.",
       title: "Fechar caixa",
       titleShort: "Fechar caixa",
       description: "Feche o turno e registre o dinheiro contado na gaveta.",
       widget: {
+        openCashDifference: "Abrir o lançamento da quebra de caixa",
         backToTerminals: "Voltar",
         sessionSummary: "Resumo do turno",
         terminal: "Terminal",
@@ -552,6 +555,7 @@ export const translations: typeof enTranslations = {
         description: "O turno foi fechado.",
       },
       response: {
+        cashDifferenceEntry: "Lançamento da quebra de caixa",
         id: "ID do turno",
         status: "Status",
         closedAt: "Fechado em",
@@ -636,6 +640,7 @@ export const translations: typeof enTranslations = {
         description: "Os valores do caixa estão atualizados.",
       },
       response: {
+        cashDifferenceEntry: "Lançamento da quebra de caixa",
         id: "Turno",
         terminalId: "Caixa",
         terminalName: "Caixa",

@@ -471,6 +471,8 @@ export const translations: typeof enTranslations = {
   // Session close
   sessionClose: {
     post: {
+      cashDifferenceUnposted:
+        "Impossible de comptabiliser l'écart de caisse. Vérifiez la période comptable ouverte, le compte de caisse du tiroir et un compte de charges et de produits pour les écarts de caisse.",
       mixedCash:
         "Rapprochez les encaissements en devises avant de clôturer cette caisse.",
       title: "Clôturer la session",
@@ -478,6 +480,7 @@ export const translations: typeof enTranslations = {
       description:
         "Clôturer une session de caisse et enregistrer le fonds de caisse final.",
       widget: {
+        openCashDifference: "Ouvrir l'écriture d'écart de caisse",
         backToTerminals: "Retour",
         sessionSummary: "Récapitulatif de la session",
         terminal: "Terminal",
@@ -556,6 +559,7 @@ export const translations: typeof enTranslations = {
         description: "La session a été clôturée",
       },
       response: {
+        cashDifferenceEntry: "Écriture d'écart de caisse",
         id: "ID de la session",
         status: "Statut",
         closedAt: "Clôturée le",
@@ -641,6 +645,7 @@ export const translations: typeof enTranslations = {
         description: "Les montants du tiroir sont à jour.",
       },
       response: {
+        cashDifferenceEntry: "Écriture d'écart de caisse",
         id: "Service",
         terminalId: "Caisse",
         terminalName: "Caisse",

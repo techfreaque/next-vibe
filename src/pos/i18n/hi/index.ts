@@ -455,12 +455,15 @@ export const translations: typeof enTranslations = {
   // Session close
   sessionClose: {
     post: {
+      cashDifferenceUnposted:
+        "नकद अंतर पोस्ट नहीं हो सका। खुली लेखा अवधि, दराज़ का नकद खाता और नकद अंतर के लिए एक व्यय व एक आय खाता जाँचें।",
       mixedCash:
         "दूसरी करेंसी में नकद पेमेंट का मिलान ज़रूरी है, तब यह ड्रॉअर बंद हो सकता है।",
       title: "टिल बंद करें",
       titleShort: "टिल बंद करें",
       description: "कैशियर सेशन बंद करें और क्लोज़िंग फ़्लोट दर्ज करें।",
       widget: {
+        openCashDifference: "नकद अंतर की प्रविष्टि खोलें",
         backToTerminals: "वापस",
         sessionSummary: "सेशन का सारांश",
         terminal: "टर्मिनल",
@@ -536,6 +539,7 @@ export const translations: typeof enTranslations = {
         description: "सेशन सफलतापूर्वक बंद हुआ",
       },
       response: {
+        cashDifferenceEntry: "नकद अंतर की प्रविष्टि",
         id: "सेशन ID",
         status: "स्थिति",
         closedAt: "बंद होने का समय",
@@ -620,6 +624,7 @@ export const translations: typeof enTranslations = {
         description: "ड्रॉअर के आँकड़े अप-टू-डेट हैं।",
       },
       response: {
+        cashDifferenceEntry: "नकद अंतर की प्रविष्टि",
         id: "शिफ़्ट",
         terminalId: "टिल",
         terminalName: "टिल",

@@ -471,12 +471,15 @@ export const translations: typeof enTranslations = {
   // Session close
   sessionClose: {
     post: {
+      cashDifferenceUnposted:
+        "Selisih kas tidak bisa dijurnal. Periksa periode akuntansi yang terbuka, akun kas laci, serta akun beban dan pendapatan untuk selisih kas.",
       mixedCash:
         "Cocokkan dulu pembayaran tunai dalam mata uang lain sebelum menutup kasir ini.",
       title: "Tutup kasir",
       titleShort: "Tutup kasir",
       description: "Tutup sesi kasir dan catat saldo kas akhir.",
       widget: {
+        openCashDifference: "Buka jurnal selisih kas",
         backToTerminals: "Kembali",
         sessionSummary: "Ringkasan sesi",
         terminal: "Terminal",
@@ -552,6 +555,7 @@ export const translations: typeof enTranslations = {
         description: "Sesi berhasil ditutup",
       },
       response: {
+        cashDifferenceEntry: "Jurnal selisih kas",
         id: "ID sesi",
         status: "Status",
         closedAt: "Ditutup pada",
@@ -636,6 +640,7 @@ export const translations: typeof enTranslations = {
         description: "Angka kas sudah memakai data terbaru.",
       },
       response: {
+        cashDifferenceEntry: "Jurnal selisih kas",
         id: "Sif",
         terminalId: "Kasir",
         terminalName: "Kasir",

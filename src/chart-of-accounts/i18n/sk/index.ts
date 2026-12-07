@@ -79,6 +79,7 @@ export const translations: typeof enTranslations = {
       AP_CREDIT_REFUND: "Vrátenie od dodávateľa",
       EXPENSE_REPORT: "Vyúčtovanie výdavkov",
       EXPENSE_REIMBURSEMENT: "Preplatenie výdavkov",
+      POS_CASH_DIFFERENCE: "Pokladničný rozdiel",
     },
     lineType: {
       DEBIT: "Má dať",

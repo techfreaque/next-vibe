@@ -127,6 +127,15 @@ export function PosSessionCloseWidget({
     );
   };
 
+  const openJournalEntry = (entryId: string | null): void => {
+    if (!entryId) {
+      return;
+    }
+    void import("@/chart-of-accounts/journal/[entryId]/get/definition").then(
+      (def) => navigation.push(def.default.GET, { urlPathParams: { entryId } }),
+    );
+  };
+
   if (result?.id) {
     const tone = varianceTone(result.variance);
     return (
@@ -210,6 +219,16 @@ export function PosSessionCloseWidget({
             />
           ) : null}
         </Div>
+        {result.cashDifferenceEntryId ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="self-start"
+            onClick={() => openJournalEntry(result.cashDifferenceEntryId)}
+          >
+            {t("sessionClose.post.widget.openCashDifference")}
+          </Button>
+        ) : null}
         <Div className="flex justify-end">
           <Button type="button" onClick={openDashboard}>
             {t("sessionClose.post.widget.backToPos")}

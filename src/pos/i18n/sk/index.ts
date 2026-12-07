@@ -457,6 +457,8 @@ export const translations: typeof enTranslations = {
   },
   sessionClose: {
     post: {
+      cashDifferenceUnposted:
+        "Pokladničný rozdiel sa nepodarilo zaúčtovať. Skontroluj otvorené účtovné obdobie, pokladničný účet zásuvky a nákladový aj výnosový účet pre pokladničné rozdiely.",
       mixedCash:
         "Pred uzavretím pokladnice odsúhlaste hotovostné platby v cudzej mene.",
       title: "Uzavrieť pokladničnú zmenu",
@@ -464,6 +466,7 @@ export const translations: typeof enTranslations = {
       description:
         "Uzavrieť pokladničnú zmenu a zaznamenať konečný stav hotovosti.",
       widget: {
+        openCashDifference: "Otvoriť zápis pokladničného rozdielu",
         backToTerminals: "Späť",
         sessionSummary: "Súhrn pokladničnej zmeny",
         terminal: "Pokladničný terminál",
@@ -542,6 +545,7 @@ export const translations: typeof enTranslations = {
         description: "Pokladničná zmena sa uzavrela",
       },
       response: {
+        cashDifferenceEntry: "Zápis pokladničného rozdielu",
         id: "ID pokladničnej zmeny",
         status: "Stav",
         closedAt: "Uzavreté",
@@ -624,6 +628,7 @@ export const translations: typeof enTranslations = {
         description: "Čísla zásuvky sú aktuálne.",
       },
       response: {
+        cashDifferenceEntry: "Zápis pokladničného rozdielu",
         id: "Zmena",
         terminalId: "Pokladňa",
         terminalName: "Pokladňa",

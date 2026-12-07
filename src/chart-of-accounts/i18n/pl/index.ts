@@ -79,6 +79,7 @@ export const translations: typeof enTranslations = {
       AP_CREDIT_REFUND: "Zwrot od dostawcy",
       EXPENSE_REPORT: "Rozliczenie wydatków",
       EXPENSE_REIMBURSEMENT: "Zwrot wydatków pracownikowi",
+      POS_CASH_DIFFERENCE: "Różnica kasowa",
     },
     lineType: {
       DEBIT: "Winien",

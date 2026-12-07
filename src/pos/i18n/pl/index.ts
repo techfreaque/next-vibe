@@ -460,12 +460,15 @@ export const translations: typeof enTranslations = {
 
   sessionClose: {
     post: {
+      cashDifferenceUnposted:
+        "Nie udało się zaksięgować różnicy kasowej. Sprawdź otwarty okres księgowy, konto kasy tej szuflady oraz konto kosztów i przychodów na różnice kasowe.",
       mixedCash:
         "Przed zamknięciem kasy rozlicz płatności gotówkowe w innej walucie.",
       title: "Zamknij sesję",
       titleShort: "Zamknij sesję",
       description: "Zamknij sesję kasjera i zarejestruj stan końcowy kasy.",
       widget: {
+        openCashDifference: "Otwórz zapis różnicy kasowej",
         backToTerminals: "Wróć",
         sessionSummary: "Podsumowanie sesji",
         terminal: "Terminal",
@@ -541,6 +544,7 @@ export const translations: typeof enTranslations = {
         description: "Sesja została pomyślnie zamknięta",
       },
       response: {
+        cashDifferenceEntry: "Zapis różnicy kasowej",
         id: "ID sesji",
         status: "Status",
         closedAt: "Zamknięto o",
@@ -624,6 +628,7 @@ export const translations: typeof enTranslations = {
         description: "Stan szuflady jest aktualny.",
       },
       response: {
+        cashDifferenceEntry: "Zapis różnicy kasowej",
         id: "Zmiana",
         terminalId: "Kasa",
         terminalName: "Kasa",

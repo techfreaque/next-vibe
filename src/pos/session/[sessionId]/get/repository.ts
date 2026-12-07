@@ -3,7 +3,7 @@
  * Retrieves session details by ID
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -17,6 +17,8 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { journalEntries } from "@/chart-of-accounts/db";
+import { JournalSourceType } from "@/chart-of-accounts/enum";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -45,6 +47,7 @@ export class PosSessionGetRepository {
         closedAt: Date | null;
         openingFloat: number;
         closingFloat: number | null;
+        cashDifferenceEntryId: string | null;
         cashSalesTotal: number;
         cashRefundsTotal: number;
         expectedCash: number;
@@ -116,9 +119,25 @@ export class PosSessionGetRepository {
         session.openingFloat,
       );
 
+      const [cashDifference] = await db
+        .select({ id: journalEntries.id })
+        .from(journalEntries)
+        .where(
+          and(
+            eq(journalEntries.companyId, terminal.companyId),
+            eq(
+              journalEntries.sourceType,
+              JournalSourceType.POS_CASH_DIFFERENCE,
+            ),
+            eq(journalEntries.sourceId, session.id),
+          ),
+        )
+        .limit(1);
+
       return success({
         result: {
           ...session,
+          cashDifferenceEntryId: cashDifference?.id ?? null,
           cashierName: session.cashierName ?? undefined,
           ...cash,
           currency: terminal.currency,

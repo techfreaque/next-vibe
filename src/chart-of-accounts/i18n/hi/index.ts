@@ -79,6 +79,7 @@ export const translations: typeof enTranslations = {
       AP_CREDIT_REFUND: "विक्रेता से रिफ़ंड",
       EXPENSE_REPORT: "खर्च रिपोर्ट",
       EXPENSE_REIMBURSEMENT: "खर्च की भरपाई",
+      POS_CASH_DIFFERENCE: "POS नकद अंतर",
     },
     lineType: {
       DEBIT: "डेबिट",

@@ -122,6 +122,11 @@ const { GET } = createEndpoint({
             label: "sessionGet.get.response.closingFloat",
             schema: z.number().nullable(),
           }),
+          cashDifferenceEntryId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "sessionGet.get.response.cashDifferenceEntry",
+            schema: z.uuid().nullable(),
+          }),
           cashSalesTotal: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "sessionGet.get.response.cashSalesTotal",
@@ -211,6 +216,7 @@ const { GET } = createEndpoint({
           closedAt: null,
           openingFloat: 100.0,
           closingFloat: null,
+          cashDifferenceEntryId: null,
           cashSalesTotal: 42.5,
           cashRefundsTotal: 4.5,
           expectedCash: 138,

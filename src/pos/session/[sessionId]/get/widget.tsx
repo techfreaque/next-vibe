@@ -78,6 +78,14 @@ export function PosSessionGetWidget(
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
   const session = data?.result;
+  const openJournalEntry = (entryId: string | null): void => {
+    if (!entryId) {
+      return;
+    }
+    void import("@/chart-of-accounts/journal/[entryId]/get/definition").then(
+      (def) => navigation.push(def.default.GET, { urlPathParams: { entryId } }),
+    );
+  };
 
   const openRegister = (sessionId: string): void => {
     void import("../register/definition").then((def) =>
@@ -277,6 +285,16 @@ export function PosSessionGetWidget(
           </>
         ) : null}
       </Div>
+      {interactive && session.cashDifferenceEntryId ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start"
+          onClick={() => openJournalEntry(session.cashDifferenceEntryId)}
+        >
+          {t("sessionGet.get.response.cashDifferenceEntry")}
+        </Button>
+      ) : null}
     </WidgetShell>
   );
 }

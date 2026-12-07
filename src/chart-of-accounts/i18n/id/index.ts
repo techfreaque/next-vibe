@@ -79,6 +79,7 @@ export const translations: typeof enTranslations = {
       AP_CREDIT_REFUND: "Pengembalian dana pemasok",
       EXPENSE_REPORT: "Laporan pengeluaran",
       EXPENSE_REIMBURSEMENT: "Penggantian biaya",
+      POS_CASH_DIFFERENCE: "Selisih kas POS",
     },
     lineType: {
       DEBIT: "Debit",

@@ -467,6 +467,8 @@ export const translations: typeof enTranslations = {
   // Session close
   sessionClose: {
     post: {
+      cashDifferenceUnposted:
+        "Impossibile registrare la differenza di cassa. Controlla il periodo contabile aperto, il conto cassa del cassetto e un conto di costo e di ricavo per le differenze di cassa.",
       mixedCash:
         "Prima di chiudere la cassa, riconcilia i pagamenti in contanti in altre valute.",
       title: "Sessione chiusa",
@@ -474,6 +476,7 @@ export const translations: typeof enTranslations = {
       description:
         "Chiudere una sessione di cassiere e registrare il galleggiante di chiusura.",
       widget: {
+        openCashDifference: "Apri la registrazione della differenza di cassa",
         backToTerminals: "Indietro",
         sessionSummary: "Sintesi della sessione",
         terminal: "Terminal",
@@ -549,6 +552,7 @@ export const translations: typeof enTranslations = {
         description: "Sessione chiusa con successo",
       },
       response: {
+        cashDifferenceEntry: "Registrazione differenza di cassa",
         id: "Sessione ID",
         status: "Stato",
         closedAt: "Chiuso a",
@@ -633,6 +637,7 @@ export const translations: typeof enTranslations = {
         description: "I dati del cassetto sono aggiornati.",
       },
       response: {
+        cashDifferenceEntry: "Registrazione differenza di cassa",
         id: "Turno",
         terminalId: "Cassa",
         terminalName: "Cassa",

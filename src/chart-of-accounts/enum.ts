@@ -124,6 +124,8 @@ export const {
   AP_CREDIT_REFUND: "enums.journalSourceType.AP_CREDIT_REFUND",
   EXPENSE_REPORT: "enums.journalSourceType.EXPENSE_REPORT",
   EXPENSE_REIMBURSEMENT: "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
+  /** Counted cash minus expected cash when a POS shift closes (sourceId = session). */
+  POS_CASH_DIFFERENCE: "enums.journalSourceType.POS_CASH_DIFFERENCE",
 });
 
 /**
@@ -219,6 +221,7 @@ export const JournalSourceTypeDB = [
   JournalSourceType.AP_CREDIT_REFUND,
   JournalSourceType.EXPENSE_REPORT,
   JournalSourceType.EXPENSE_REIMBURSEMENT,
+  JournalSourceType.POS_CASH_DIFFERENCE,
 ] as const;
 
 export const LineTypeDB = [LineType.DEBIT, LineType.CREDIT] as const;

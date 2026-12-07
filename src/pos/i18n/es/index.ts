@@ -463,6 +463,8 @@ export const translations: typeof enTranslations = {
   // Session close
   sessionClose: {
     post: {
+      cashDifferenceUnposted:
+        "No se pudo contabilizar el descuadre de caja. Revisa el periodo contable abierto, la cuenta de caja del cajón y una cuenta de gastos y otra de ingresos para descuadres.",
       mixedCash:
         "Concilia los cobros en efectivo en otras divisas antes de cerrar la caja.",
       title: "Período de sesiones cerrado",
@@ -470,6 +472,7 @@ export const translations: typeof enTranslations = {
       description:
         "Cierre una sesión de cajeros y registre el carro de cierre.",
       widget: {
+        openCashDifference: "Abrir el asiento del descuadre de caja",
         backToTerminals: "Volver",
         sessionSummary: "Resumen de la sesión",
         terminal: "Terminal",
@@ -548,6 +551,7 @@ export const translations: typeof enTranslations = {
         description: "Período de sesiones cerrado con éxito",
       },
       response: {
+        cashDifferenceEntry: "Asiento del descuadre de caja",
         id: "Período de sesiones ID",
         status: "Situación",
         closedAt: "Cerrado",
@@ -632,6 +636,7 @@ export const translations: typeof enTranslations = {
         description: "Las cifras del cajón están al día.",
       },
       response: {
+        cashDifferenceEntry: "Asiento del descuadre de caja",
         id: "Turno",
         terminalId: "Caja",
         terminalName: "Caja",
