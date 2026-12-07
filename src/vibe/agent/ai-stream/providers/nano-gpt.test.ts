@@ -1,5 +1,6 @@
 import { generateText, streamText } from "ai";
-import { describe, expect, it, mock, spyOn } from "bun:test";
+import { describe, expect, it, jest, mock, spyOn } from "bun:test";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { createNanoGPT } from "./nano-gpt";
@@ -144,8 +145,11 @@ describe("NanoGPT upstream errors", () => {
   );
 
   it("still retries a short NanoGPT throttle and retains the successful receipt", async () => {
+    // Prod 2026-12-07 12:40:41 (ORo-ma): a 1 s model_overloaded 429 whose
+    // retry answered the turn was logged as an API error.
     const reporter = createEndpointLogger(false, "en-US");
-    spyOn(reporter, "error").mockImplementation(() => undefined);
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const info = spyOn(reporter, "info").mockImplementation(() => undefined);
     const request = mock(async () => completion()).mockImplementationOnce(
       async () => rateLimited("0"),
     );
@@ -159,6 +163,90 @@ describe("NanoGPT upstream errors", () => {
       usage: { cost: 0.001 },
     });
     expect(request).toHaveBeenCalledTimes(2);
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY,
+      {
+        provider: "NanoGPT",
+        model: "fixture-model",
+        failedAttempts: 1,
+        attempts: [
+          {
+            status: 429,
+            upstreamErrorCode: "rate_limit_exceeded",
+            retryAfter: "0",
+            providerRequestId: "nano-rate-limit-fixture",
+          },
+        ],
+      },
+    );
+  });
+
+  it("logs a held throttle when the turn stops during the retry wait", async () => {
+    const reporter = createEndpointLogger(false, "en-US");
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const stop = new AbortController();
+    const request = mock(async () => {
+      queueMicrotask(() => stop.abort());
+      return rateLimited("5");
+    });
+    const model = createNanoGPT(
+      reporter,
+      Object.assign(request, { preconnect: fetch.preconnect }),
+    ).chat("fixture-model");
+
+    await expect(
+      generateText({
+        model,
+        prompt: "Offline fixture",
+        abortSignal: stop.signal,
+      }),
+    ).rejects.toBeDefined();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] API Error",
+      expect.objectContaining({
+        status: 429,
+        retryEvidence: {
+          failedAttempts: 1,
+          ending: "request-aborted",
+          earlierAttempts: [],
+        },
+      }),
+    );
+  });
+
+  it("logs a held failure whose caller never retries", async () => {
+    jest.useFakeTimers();
+    try {
+      const reporter = createEndpointLogger(false, "en-US");
+      const error = spyOn(reporter, "error").mockImplementation(
+        () => undefined,
+      );
+      const request = mock(async () => rateLimited("0"));
+      const model = createNanoGPT(
+        reporter,
+        Object.assign(request, { preconnect: fetch.preconnect }),
+      ).chat("fixture-model");
+
+      await expect(
+        generateText({ model, prompt: "Offline fixture", maxRetries: 0 }),
+      ).rejects.toMatchObject({ statusCode: 429 });
+      expect(error).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(65_000);
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] API Error",
+        expect.objectContaining({
+          retryEvidence: expect.objectContaining({
+            failedAttempts: 1,
+            ending: "retry-not-started",
+          }),
+        }),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it.each(["model_temporarily_unavailable", "all_fallbacks_failed"])(
@@ -183,6 +271,8 @@ describe("NanoGPT upstream errors", () => {
             headers: {
               "content-type": "application/json",
               "retry-after": "30",
+              // The SDK prefers this header: retry at once in the fixture.
+              "retry-after-ms": "1",
               "x-request-id": "nano-outage-fixture",
             },
           }),
@@ -191,14 +281,23 @@ describe("NanoGPT upstream errors", () => {
       const model = createNanoGPT(reporter, fetchImpl).chat(modelId);
 
       await expect(
-        generateText({ model, prompt: "Offline fixture", maxRetries: 0 }),
+        generateText({ model, prompt: "Offline fixture" }),
       ).rejects.toMatchObject({
-        statusCode: 503,
-        isRetryable: true,
-        responseBody: body,
-        responseHeaders: { "retry-after": "30" },
+        lastError: {
+          statusCode: 503,
+          isRetryable: true,
+          responseBody: body,
+          responseHeaders: { "retry-after": "30" },
+        },
       });
+      // One row per failed request: the three SDK attempts of one outage.
       expect(error).toHaveBeenCalledTimes(1);
+      const attempt = {
+        status: 503,
+        upstreamErrorCode: code,
+        retryAfter: "30",
+        providerRequestId: "nano-outage-fixture",
+      };
       expect(error).toHaveBeenCalledWith("[NanoGPT] API Error", {
         status: 503,
         upstreamResponseKind: "api",
@@ -209,6 +308,11 @@ describe("NanoGPT upstream errors", () => {
           retryAfter: "30",
           requestShape: expect.objectContaining({ parsed: true, messages: 1 }),
         }),
+        retryEvidence: {
+          failedAttempts: 3,
+          ending: "retries-exhausted",
+          earlierAttempts: [attempt, attempt],
+        },
       });
       expect(JSON.stringify(error.mock.calls)).not.toContain(
         "Supplier detail fixture.",

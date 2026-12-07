@@ -23,7 +23,8 @@ import {
   type ProviderErrorStructure,
 } from "@ai-sdk/openai-compatible";
 import { safeParseJSON } from "@ai-sdk/provider-utils";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
@@ -63,25 +64,58 @@ const nanoGptErrorStructure = {
     }),
   }),
   errorToMessage: ({ error }): string => error.message,
-  isRetryable: (response, error): boolean => {
-    if (response.status !== 429) {
-      return (
-        response.status === 408 ||
-        response.status === 409 ||
-        response.status >= 500
-      );
-    }
-
-    // At 60 seconds the SDK switches from Retry-After to its own short backoff.
-    // Return the original 429 to the caller for longer NanoGPT quota windows.
-    // Retry-After alone does not establish a quota shared by fresh requests.
-    if (error?.error.type === "upstream_html_error") {
-      return true;
-    }
-    const delayMs = nanoGptRetryDelayMs(response.headers);
-    return !Number.isFinite(delayMs) || delayMs < 60_000;
-  },
+  isRetryable: (response, error): boolean =>
+    nanoGptRetriesStatus(
+      response.status,
+      response.headers,
+      error?.error.type === "upstream_html_error",
+    ),
 } satisfies ProviderErrorStructure<OpenAICompatibleErrorData>;
+
+/**
+ * Whether the AI SDK sends this failed request again (the errorStructure
+ * above decides it). The fetch wrapper uses the same answer to tell a
+ * failed attempt from a failed request.
+ */
+function nanoGptRetriesStatus(
+  status: number,
+  headers: Headers,
+  htmlEdgeError: boolean,
+): boolean {
+  if (status !== 429) {
+    return status === 408 || status === 409 || status >= 500;
+  }
+  // At 60 seconds the SDK switches from Retry-After to its own short backoff.
+  // Return the original 429 to the caller for longer NanoGPT quota windows.
+  // Retry-After alone does not establish a quota shared by fresh requests.
+  if (htmlEdgeError) {
+    return true;
+  }
+  const delayMs = nanoGptRetryDelayMs(headers);
+  return !Number.isFinite(delayMs) || delayMs < 60_000;
+}
+
+/** The AI SDK's default maxRetries (2) gives each request three attempts; no
+ *  NanoGPT caller overrides it. */
+const SDK_ATTEMPTS_PER_REQUEST = 3;
+/**
+ * The SDK waits at most 60 s before a retry (Retry-After under 60 s, else
+ * 2 s / 4 s backoff). A held failure whose retry has not started by then
+ * belongs to a caller that does not retry: it is logged, never dropped.
+ * Only the log row waits; the request itself is untouched.
+ */
+const RETRY_ARRIVAL_GRACE_MS = 65_000;
+
+/** One failed NanoGPT attempt: its full log row and the part kept per retry. */
+interface FailedAttempt {
+  metadata: { [key: string]: LoggerMetadata };
+  summary: {
+    status: number;
+    upstreamErrorCode: string | null;
+    retryAfter: string | null;
+    providerRequestId: string | null;
+  };
+}
 
 const nanoGptModelUnavailableSchema = z.object({
   error: z.object({
@@ -282,9 +316,78 @@ export function createNanoGPT(
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
-  const createFetch =
-    (requestModel: string) =>
-    async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const createFetch = (
+    requestModel: string,
+  ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) => {
+    // Failed attempts the SDK is still retrying. The SDK retries a request by
+    // calling this fetch again, so they live out here. A retry that succeeds
+    // makes them an outcome; prod 12-07 (ORo-ma 429 at 12:40:41, MWoRZJ 503
+    // at 17:15:38): both turns answered seconds later, yet every failed
+    // attempt was its own error row (NanoGPT 429s: 209 rows in 7 days).
+    let heldFailures: FailedAttempt[] = [];
+    let retryArrivalTimer: ReturnType<typeof setTimeout> | undefined;
+    const logFailedRequest = (
+      attempt: FailedAttempt,
+      ending:
+        | "retries-exhausted"
+        | "not-retried"
+        | "request-aborted"
+        | "retry-not-started"
+        | "retry-without-response",
+    ): void => {
+      clearTimeout(retryArrivalTimer);
+      logger.error("[NanoGPT] API Error", {
+        ...attempt.metadata,
+        retryEvidence: {
+          failedAttempts: heldFailures.length + 1,
+          ending,
+          earlierAttempts: heldFailures.map(({ summary }) => ({ ...summary })),
+        },
+      });
+      heldFailures = [];
+    };
+    const holdOrLogFailure = (
+      attempt: FailedAttempt,
+      retried: boolean,
+      signal: AbortSignal | null | undefined,
+    ): void => {
+      if (!retried || signal?.aborted) {
+        logFailedRequest(
+          attempt,
+          signal?.aborted ? "request-aborted" : "not-retried",
+        );
+        return;
+      }
+      if (heldFailures.length + 1 >= SDK_ATTEMPTS_PER_REQUEST) {
+        logFailedRequest(attempt, "retries-exhausted");
+        return;
+      }
+      heldFailures.push(attempt);
+      clearTimeout(retryArrivalTimer);
+      retryArrivalTimer = setTimeout(() => {
+        const last = heldFailures.pop();
+        if (last) {
+          logFailedRequest(last, "retry-not-started");
+        }
+      }, RETRY_ARRIVAL_GRACE_MS);
+      retryArrivalTimer.unref();
+      // A stop during the retry wait ends the request without another
+      // attempt: the failure stays an error.
+      signal?.addEventListener(
+        "abort",
+        () => {
+          const last = heldFailures.pop();
+          if (last) {
+            logFailedRequest(last, "request-aborted");
+          }
+        },
+        { once: true },
+      );
+    };
+    return async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
       let replaceVisibleRequested = false;
       if (clientCache && typeof init?.body === "string") {
         const parsed = await safeParseJSON({
@@ -309,7 +412,18 @@ export function createNanoGPT(
       if (typeof init?.body === "string") {
         logProviderRequest("nano-gpt", init.body);
       }
-      const response = await fetchImpl(input, init);
+      // The SDK's retry of a held failure has started.
+      clearTimeout(retryArrivalTimer);
+      const pending = fetchImpl(input, init);
+      // A transport failure still rejects to the SDK and the loop; the
+      // earlier HTTP failure of this request is logged here.
+      pending.catch(() => {
+        const last = heldFailures.pop();
+        if (last) {
+          logFailedRequest(last, "retry-without-response");
+        }
+      });
+      const response = await pending;
       if (!response.ok) {
         const upstreamError = summarizeUpstreamError(
           "NanoGPT",
@@ -329,20 +443,36 @@ export function createNanoGPT(
         if (modelUnavailable?.success) {
           // The supplier can reject several SDK attempts for the same model.
           // Keep the request and retry evidence outside the outage fingerprint.
-          logger.error("[NanoGPT] API Error", {
-            status: response.status,
-            upstreamResponseKind: "api",
-            upstreamErrorCode: modelUnavailable.value.error.code,
-            model: requestEvidence.model,
-            providerStepEvidence: {
-              providerRequestId: response.headers.get("x-request-id"),
-              cfRay: upstreamError.cfRay,
-              retryAfter: response.headers.get("retry-after"),
-              retryAfterMs: response.headers.get("retry-after-ms"),
-              requestShape: requestEvidence.requestShape,
-              imageTransportCounts: requestEvidence.imageTransportCounts,
+          holdOrLogFailure(
+            {
+              summary: {
+                status: response.status,
+                upstreamErrorCode: modelUnavailable.value.error.code,
+                retryAfter: response.headers.get("retry-after"),
+                providerRequestId: response.headers.get("x-request-id"),
+              },
+              metadata: {
+                status: response.status,
+                upstreamResponseKind: "api",
+                upstreamErrorCode: modelUnavailable.value.error.code,
+                model: requestEvidence.model,
+                providerStepEvidence: {
+                  providerRequestId: response.headers.get("x-request-id"),
+                  cfRay: upstreamError.cfRay,
+                  retryAfter: response.headers.get("retry-after"),
+                  retryAfterMs: response.headers.get("retry-after-ms"),
+                  requestShape: requestEvidence.requestShape,
+                  imageTransportCounts: requestEvidence.imageTransportCounts,
+                },
+              },
             },
-          });
+            nanoGptRetriesStatus(
+              response.status,
+              response.headers,
+              upstreamError.isHtmlPage,
+            ),
+            init?.signal,
+          );
           return upstreamErrorResponse(response, upstreamError);
         }
         const rateLimited = response.status === 429;
@@ -363,42 +493,72 @@ export function createNanoGPT(
         const retryDelayMs = rateLimited
           ? nanoGptRetryDelayMs(response.headers)
           : NaN;
-        logger.error("[NanoGPT] API Error", {
-          status: response.status,
-          statusText: response.statusText,
-          body: upstreamError.summary,
-          upstreamResponseKind: upstreamError.isHtmlPage ? "edge-html" : "api",
-          ...(rateLimitCode?.success
-            ? { upstreamErrorCode: rateLimitCode.value.error.code }
-            : {}),
-          cfRay: upstreamError.cfRay,
-          providerRequestId: response.headers.get("x-request-id"),
-          retryAfter: response.headers.get("retry-after"),
-          rateLimitEvidence: rateLimited
-            ? {
-                standardLimit: response.headers.has("ratelimit-limit"),
-                vendorLimit: response.headers.has("x-ratelimit-limit"),
-                rateLimitReset: response.headers.has("x-ratelimit-reset"),
-                retryAfterProvided: response.headers.has("retry-after"),
-                retryAfterMsProvided: response.headers.has("retry-after-ms"),
-                retryDelayMs: Number.isFinite(retryDelayMs)
-                  ? retryDelayMs
-                  : null,
-              }
-            : undefined,
-          // Some upstreams report unsupported images for multipart requests.
-          // Record the actual wire shape and separate media from text arrays.
-          ...requestShapeEvidence,
-          ...(invalidRequest?.success && {
-            providerStepEvidence: {
-              upstreamErrorType: invalidRequest.value.error.type,
-              upstreamErrorCode: invalidRequest.value.error.code,
-              upstreamErrorParam: invalidRequest.value.error.param ?? null,
-              inlineImageShape,
+        holdOrLogFailure(
+          {
+            summary: {
+              status: response.status,
+              upstreamErrorCode: rateLimitCode?.success
+                ? rateLimitCode.value.error.code
+                : null,
+              retryAfter: response.headers.get("retry-after"),
+              providerRequestId: response.headers.get("x-request-id"),
             },
-          }),
-        });
+            metadata: {
+              status: response.status,
+              statusText: response.statusText,
+              body: upstreamError.summary,
+              upstreamResponseKind: upstreamError.isHtmlPage
+                ? "edge-html"
+                : "api",
+              ...(rateLimitCode?.success
+                ? { upstreamErrorCode: rateLimitCode.value.error.code }
+                : {}),
+              cfRay: upstreamError.cfRay,
+              providerRequestId: response.headers.get("x-request-id"),
+              retryAfter: response.headers.get("retry-after"),
+              rateLimitEvidence: rateLimited
+                ? {
+                    standardLimit: response.headers.has("ratelimit-limit"),
+                    vendorLimit: response.headers.has("x-ratelimit-limit"),
+                    rateLimitReset: response.headers.has("x-ratelimit-reset"),
+                    retryAfterProvided: response.headers.has("retry-after"),
+                    retryAfterMsProvided:
+                      response.headers.has("retry-after-ms"),
+                    retryDelayMs: Number.isFinite(retryDelayMs)
+                      ? retryDelayMs
+                      : null,
+                  }
+                : undefined,
+              // Some upstreams report unsupported images for multipart requests.
+              // Record the actual wire shape and separate media from text arrays.
+              ...requestShapeEvidence,
+              ...(invalidRequest?.success && {
+                providerStepEvidence: {
+                  upstreamErrorType: invalidRequest.value.error.type,
+                  upstreamErrorCode: invalidRequest.value.error.code,
+                  upstreamErrorParam: invalidRequest.value.error.param ?? null,
+                  inlineImageShape,
+                },
+              }),
+            },
+          },
+          nanoGptRetriesStatus(
+            response.status,
+            response.headers,
+            upstreamError.isHtmlPage,
+          ),
+          init?.signal,
+        );
         return upstreamErrorResponse(response, upstreamError);
+      }
+      if (heldFailures.length > 0) {
+        logger.info(OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY, {
+          provider: "NanoGPT",
+          model: requestModel,
+          failedAttempts: heldFailures.length,
+          attempts: heldFailures.map(({ summary }) => ({ ...summary })),
+        });
+        heldFailures = [];
       }
       // Hold tool-call deltas until each call is complete, and re-send once
       // when NanoGPT ends the stream with "the final tool call was malformed"
@@ -428,6 +588,7 @@ export function createNanoGPT(
         },
       });
     };
+  };
 
   return {
     chat: (modelId: string): OpenAICompatibleChatLanguageModel =>
