@@ -29,6 +29,11 @@ import {
   useState,
 } from "react";
 
+import {
+  useToolCompanyId,
+  useWorkspaceCompany,
+} from "@/companies/_shared/workspace-company-context";
+
 import { endpointToUrlSegment } from "../../../core/core-utils/path";
 import type { NavigationStackEntry } from "../../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
@@ -89,6 +94,15 @@ import {
   readSenseFreshness,
   resolveToolPageState,
 } from "../../templates/states/model";
+import { ToolReadCaption } from "../../templates/states/read-caption";
+import {
+  ToolReadCaptionContext,
+  type ToolReadCaptionData,
+} from "../../templates/states/read-caption-context";
+import {
+  hasInlineReadScope,
+  readToolScope,
+} from "../../templates/states/read-scope";
 import { ToolPageStateView } from "../../templates/states/view";
 import { EndpointRenderer, type SubmitButtonConfig } from "./EndpointRenderer";
 
@@ -143,17 +157,19 @@ function ToolEndpointTemplate({
 }: ToolEndpointTemplateProps): React.JSX.Element {
   const queryClient = useQueryClient();
   const pickerMode = usePickerCallback() !== undefined;
+  const toolCompanyId = useToolCompanyId();
+  const workspace = useWorkspaceCompany();
   const ui = resolveUiMeta(endpoint);
   const Template = endpointTemplates[ui.kind];
   const readFailed = read?.status === "error";
   const showCache =
     readFailed && read.isCachedData && response?.success === true;
-  const cachedAt =
-    showCache && "cacheKey" in read && typeof read.cacheKey === "string"
-      ? queryClient.getQueryState([read.cacheKey])?.dataUpdatedAt
-      : undefined;
   const currentData =
-    read && response?.success === true && !read.isLoadingFresh;
+    read && read.response?.success === true && !read.isLoadingFresh;
+  const updatedAt =
+    currentData && "cacheKey" in read && typeof read.cacheKey === "string"
+      ? queryClient.getQueryState([read.cacheKey])?.dataUpdatedAt || undefined
+      : undefined;
   const empty =
     !resourceCanvas && currentData && !read.isFetching
       ? (readLegacyQueueFacts(endpoint.path, initialRequest, data) ??
@@ -171,7 +187,7 @@ function ToolEndpointTemplate({
     allowReadRetry: read !== undefined,
     readFailed,
     hasCachedData: showCache,
-    cachedAt: cachedAt || undefined,
+    cachedAt: showCache ? updatedAt : undefined,
     empty,
     sources: currentData ? readSenseFreshness(data) : [],
   });
@@ -206,6 +222,26 @@ function ToolEndpointTemplate({
   if (pickerMode) {
     return content;
   }
+  const scope = currentData ? readToolScope(endpoint.path, data) : {};
+  const boundCompany =
+    ui.scope === "company" && toolCompanyId
+      ? workspace?.companies.find(({ id }) => id === toolCompanyId)?.name
+      : undefined;
+  const caption: ToolReadCaptionData = {
+    scope: { ...scope, company: scope.company ?? boundCompany },
+    kind: ui.kind,
+    scopeKind: ui.scope,
+    basis: currentData
+      ? "read"
+      : endpoint.method === "GET"
+        ? "unread"
+        : response?.success === true
+          ? "action-result"
+          : "draft",
+    locale,
+    updatedAt,
+  };
+  const inlineScope = currentData && hasInlineReadScope(endpoint.path);
   return (
     <Div
       className={cn(
@@ -215,7 +251,14 @@ function ToolEndpointTemplate({
           : canvasWidths[ui.kind],
       )}
     >
-      {content}
+      <ToolReadCaptionContext.Provider value={caption}>
+        {!inlineScope && (
+          <Div className="mx-4 mt-4 border-b pb-2 sm:mx-8">
+            <ToolReadCaption />
+          </Div>
+        )}
+        {content}
+      </ToolReadCaptionContext.Provider>
     </Div>
   );
 }

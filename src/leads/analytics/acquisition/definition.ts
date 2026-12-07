@@ -169,6 +169,8 @@ const { GET } = createEndpoint({
         label: "get.response.kpis",
         schema: z
           .object({
+            metric: z.enum(["signups", "payers"]).optional(),
+            breakdown: z.boolean().optional(),
             bucket: z.iso.date().optional(),
             sourceKey: z.string().max(800).optional(),
             sourceMissing: z.boolean().optional(),

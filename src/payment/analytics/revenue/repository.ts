@@ -198,15 +198,19 @@ export class RevenueReportRepository {
           ? await RevenueReportRepository.dataFloor(data.includeInternal)
           : null,
       );
-      return success(
-        await RevenueReportRepository.build(win, {
-          kind: data.kind,
-          provider: data.provider,
-          currency: data.currency,
-          plan: data.plan,
-          includeInternal: data.includeInternal,
-        }),
-      );
+      const filters = {
+        kind: data.kind,
+        provider: data.provider,
+        currency: data.currency,
+        plan: data.plan,
+        includeInternal: data.includeInternal,
+      };
+      const [report, evidenceResult] = await Promise.all([
+        RevenueReportRepository.build(win, filters),
+        data.evidence &&
+          RevenueReportRepository.readEvidence(win, filters, data.evidence),
+      ]);
+      return success({ ...report, evidenceResult });
     } catch (error) {
       logger.error("Failed to build revenue report", parseError(error));
       return fail({
@@ -320,6 +324,54 @@ export class RevenueReportRepository {
         round(value),
       ),
     };
+  }
+
+  private static async readEvidence(
+    win: AnalyticsWindow,
+    filters: RevenueFilters,
+    evidence: NonNullable<RevenueReportRequestOutput["evidence"]>,
+  ): Promise<RevenueReportResponseOutput["evidenceResult"]> {
+    const { metric, page = 1 } = evidence;
+    const pageSize = 25;
+    const from = utcTs(win.from);
+    const to = utcTs(win.to);
+    const refundSign = metric === "net" ? -1 : 1;
+    const {
+      rows: [result],
+    } = await db.execute<
+      QueryResultRow & {
+        page: number;
+        total: number;
+        rows: NonNullable<
+          RevenueReportResponseOutput["evidenceResult"]
+        >["rows"];
+      }
+    >(sql`${paymentsCte(filters)}, evidence_rows AS (
+      SELECT id, id AS transaction_id, provider, at, amount, currency, usd
+      FROM pa WHERE ${metric !== "refunds"} AND paid AND at >= ${from} AND at < ${to}
+      UNION ALL
+      SELECT r.id, r.transaction_id, pa.provider, r.created_at, ${refundSign} * r.amount::numeric, r.currency,
+        ${refundSign} * ${usdSql("r.amount", "r.currency")}
+      FROM payment_refunds r JOIN pa ON pa.id = r.transaction_id
+      WHERE ${metric !== "gross"} AND r.status = ${RefundStatus.SUCCEEDED}
+        AND r.created_at >= ${from} AND r.created_at < ${to}
+    ), counts AS (
+      SELECT count(*)::int AS total,
+        LEAST(${page}, GREATEST(1, (count(*)::int - 1) / ${pageSize} + 1))::int AS page
+      FROM evidence_rows
+    )
+    SELECT total, page, coalesce((
+      SELECT jsonb_agg(to_jsonb(evidence_page)) FROM (
+        SELECT id, transaction_id AS "transactionId", provider,
+          to_char(at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at, amount, currency, usd
+        FROM evidence_rows
+        ORDER BY at DESC, id
+        LIMIT ${pageSize} OFFSET (SELECT (page - 1) * ${pageSize} FROM counts)
+      ) evidence_page
+    ), '[]'::jsonb) AS rows FROM counts`);
+    return result
+      ? { ...result, pageSize }
+      : { page: 1, total: 0, rows: [], pageSize };
   }
 
   static async paymentTotals(

@@ -1,13 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Badge } from "next-vibe/ui/components/badge";
 import { Div } from "next-vibe/ui/components/div";
-import { H2 } from "next-vibe/ui/components/typography";
 import { Span } from "next-vibe/ui/components/span";
+import { H2 } from "next-vibe/ui/components/typography";
 import type { JSX, ReactNode } from "react";
-
-import { scopedTranslation as chartTranslation } from "@/chart-of-accounts/i18n";
 
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { formatDocDate } from "../../_shared/format-money";
@@ -15,9 +12,10 @@ import {
   useWidgetEndpointMutations,
   useWidgetLocale,
 } from "../../_shared/use-widget-context";
+import { ToolReadCaption } from "../states/read-caption";
 import { useReportComparison } from "./comparison";
-import { LedgerSheet } from "./ledger-sheet";
 import { scopedTranslation } from "./i18n";
+import { LedgerSheet } from "./ledger-sheet";
 import { type ReportAccount, reportMoney, type ReportScope } from "./model";
 
 interface StatementAmount {
@@ -42,6 +40,8 @@ interface ReportStatementProps {
   answer: string;
   headline?: number;
   highlight?: ReactNode;
+  controls?: ReactNode;
+  headlineTone?: "positive" | "negative";
   sections: StatementSection[];
 }
 
@@ -50,12 +50,13 @@ export function ReportStatement({
   answer,
   headline,
   highlight,
+  controls,
+  headlineTone,
   sections,
 }: ReportStatementProps): JSX.Element {
   const locale = useWidgetLocale();
   const intlLocale = toIntlLocale(locale);
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: chartT } = chartTranslation.scopedT(locale);
   const read = useWidgetEndpointMutations()?.read;
   const queryClient = useQueryClient();
   const cacheKey =
@@ -75,47 +76,26 @@ export function ReportStatement({
           through: formatDocDate(period.through, locale),
         })
       : t("asOf", { day: formatDocDate(period.through, locale) });
-  const readTime = readAt
-    ? new Intl.DateTimeFormat(intlLocale, {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "UTC",
-      }).format(readAt)
-    : undefined;
   return (
-    <Div className="flex flex-col gap-4">
-      <Div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <Span className="text-foreground">{scope.companyName}</Span>
-        <Span>{scopeDates(scope)}</Span>
-        <Span>
-          {chartT("reports.currency")} {scope.currency}
-        </Span>
-        <Span>UTC</Span>
-        {scope.periodId && (
-          <Span>{t("fiscalPeriod", { period: scope.periodId })}</Span>
-        )}
-        {comparison ? (
-          <Span>
-            {t("comparison", { dates: scopeDates(comparison.scope) })}
-          </Span>
-        ) : (
-          <Span>{t("comparisonUnavailable")}</Span>
-        )}
-        {readTime && <Span>{t("readAt", { time: readTime })}</Span>}
-      </Div>
-      <Div className="flex flex-col gap-4 rounded-lg border bg-card p-5 sm:flex-row sm:items-start sm:justify-between">
+    <Div className="flex min-w-0 flex-col gap-4">
+      <Div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <Div className="min-w-0 space-y-2">
-          <Span className="block text-lg font-medium leading-snug">
+          <Span className="block text-lg font-semibold leading-snug sm:text-2xl">
             {answer}
           </Span>
-          <Badge variant="outline" className="whitespace-normal">
-            {t("watermarkUnavailable")}
-          </Badge>
           {highlight}
         </Div>
         {headline !== undefined && (
           <Div className="shrink-0 sm:text-right">
-            <Span className="block text-3xl font-semibold tabular-nums">
+            <Span
+              className={
+                headlineTone === "positive"
+                  ? "block text-3xl font-semibold tabular-nums text-success"
+                  : headlineTone === "negative"
+                    ? "block text-3xl font-semibold tabular-nums text-destructive"
+                    : "block text-3xl font-semibold tabular-nums"
+              }
+            >
               {amount(headline)}
             </Span>
             {comparison?.headline !== undefined && (
@@ -127,12 +107,22 @@ export function ReportStatement({
         )}
       </Div>
 
+      <ToolReadCaption
+        comparison={
+          comparison && {
+            from: comparison.scope.from,
+            to: comparison.scope.through,
+          }
+        }
+      />
+      {controls}
+
       {sections.map((section) => (
         <Div
           key={section.title}
           className="overflow-hidden rounded-lg border bg-card"
         >
-          <H2 className="border-b bg-muted/40 px-4 py-2.5 text-sm font-semibold">
+          <H2 className="border-b bg-muted/50 px-4 py-2.5 text-sm font-semibold">
             {section.title}
           </H2>
           {section.description && (
@@ -157,9 +147,9 @@ export function ReportStatement({
             return (
               <Div
                 key={line.id}
-                className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b px-4 py-2 last:border-b-0 ${comparison ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,12rem)]" : "sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]"}`}
+                className={`grid grid-cols-2 items-start gap-x-3 gap-y-1 border-b px-4 py-2 last:border-b-0 sm:items-center ${comparison ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,12rem)]" : "sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]"}`}
               >
-                <Div className="min-w-0">
+                <Div className="col-span-2 min-w-0 sm:col-span-1">
                   <LedgerSheet scope={scope} account={line} />
                   {line.explanation && (
                     <Span className="block pb-1 text-xs text-muted-foreground">
@@ -167,7 +157,12 @@ export function ReportStatement({
                     </Span>
                   )}
                 </Div>
-                <Div className="flex max-w-36 flex-col items-end gap-1 text-right sm:max-w-none">
+                <Div className="flex min-w-0 flex-col items-start gap-1 sm:items-end sm:text-right">
+                  {comparison && previous !== undefined && (
+                    <Span className="text-xs text-muted-foreground sm:hidden">
+                      {scopeDates(scope)}
+                    </Span>
+                  )}
                   {line.debit !== undefined && line.credit !== undefined && (
                     <Span className="text-xs tabular-nums text-muted-foreground">
                       {t("debitCredit", {
@@ -181,12 +176,12 @@ export function ReportStatement({
                   </Span>
                 </Div>
                 {previous !== undefined && comparison && (
-                  <Span className="col-start-2 text-right text-xs tabular-nums text-muted-foreground sm:col-start-3 sm:text-sm">
-                    <Span className="sm:hidden">
-                      {`${scopeDates(comparison.scope)} · `}
+                  <Div className="col-start-2 flex min-w-0 flex-col items-end gap-1 text-right tabular-nums text-muted-foreground sm:col-start-3">
+                    <Span className="text-xs sm:hidden">
+                      {scopeDates(comparison.scope)}
                     </Span>
-                    {amount(previous)}
-                  </Span>
+                    <Span className="text-sm">{amount(previous)}</Span>
+                  </Div>
                 )}
               </Div>
             );

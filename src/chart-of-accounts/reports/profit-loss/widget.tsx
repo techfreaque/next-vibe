@@ -154,7 +154,6 @@ export function ProfitLossWidget({
   const scope: ReportScope | undefined =
     statementMode &&
     ready &&
-    !reportRead?.isFetching &&
     !reportRead?.isLoadingFresh &&
     activeFrom &&
     through &&
@@ -265,16 +264,52 @@ export function ProfitLossWidget({
   ) : undefined;
   const compactToolbar = statementMode && hasCompany;
 
+  const controls = showInputs ? (
+    <ReportControls
+      collapsible={compactToolbar}
+      actions={compactToolbar ? reportActions : undefined}
+    >
+      <ReportCompanyPicker
+        selectedId={companyId}
+        reportId={data?.reportCompanyId}
+        reportName={data?.reportCompanyName}
+        onChange={(id) => form.setValue("companyId", id, { shouldDirty: true })}
+      />
+      <Div className="w-40">
+        <TextFieldWidget
+          fieldName="currency"
+          field={{
+            ...children.currency,
+            description: undefined,
+            placeholder: "reports.widget.autoCurrency",
+          }}
+        />
+      </Div>
+      <ReportRangeControl
+        fromLabel={t("profitLoss.from.label")}
+        toLabel={t("profitLoss.to.label")}
+        from={from ?? formatAccountingDateInput(data?.fromResponse)}
+        to={to ?? formatAccountingDateInput(data?.toResponse)}
+        defaultPreset="yearToDate"
+        onChange={({ from: start, to: end }) => {
+          form.setValue("from", start, { shouldDirty: true });
+          form.setValue("to", end, { shouldDirty: true });
+        }}
+      />
+    </ReportControls>
+  ) : undefined;
+
   return (
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
+        border={!statementMode}
         title={
           scope
             ? reportT("profitLossQuestion", { company: scope.companyName })
             : t("profitLoss.title")
         }
-        subtitle={t("profitLoss.description")}
+        subtitle={scope ? undefined : t("profitLoss.description")}
         backButton={
           interactive && navigation.canGoBack ? (
             <Button
@@ -302,42 +337,7 @@ export function ProfitLossWidget({
           )
         }
       />
-      {showInputs && (
-        <ReportControls
-          collapsible={compactToolbar}
-          actions={compactToolbar ? reportActions : undefined}
-        >
-          <ReportCompanyPicker
-            selectedId={companyId}
-            reportId={data?.reportCompanyId}
-            reportName={data?.reportCompanyName}
-            onChange={(id) =>
-              form.setValue("companyId", id, { shouldDirty: true })
-            }
-          />
-          <Div className="w-40">
-            <TextFieldWidget
-              fieldName="currency"
-              field={{
-                ...children.currency,
-                description: undefined,
-                placeholder: "reports.widget.autoCurrency",
-              }}
-            />
-          </Div>
-          <ReportRangeControl
-            fromLabel={t("profitLoss.from.label")}
-            toLabel={t("profitLoss.to.label")}
-            from={from ?? formatAccountingDateInput(data?.fromResponse)}
-            to={to ?? formatAccountingDateInput(data?.toResponse)}
-            defaultPreset="yearToDate"
-            onChange={({ from: start, to: end }) => {
-              form.setValue("from", start, { shouldDirty: true });
-              form.setValue("to", end, { shouldDirty: true });
-            }}
-          />
-        </ReportControls>
-      )}
+      {!(scope && data?.revenue !== undefined) && controls}
       {hasCompany && response?.success !== false && (
         <FormAlertWidget field={{}} />
       )}
@@ -349,20 +349,32 @@ export function ProfitLossWidget({
       {scope && data?.revenue !== undefined ? (
         <ReportStatement
           scope={scope}
-          answer={reportT(
+          controls={controls}
+          headlineTone={
             (data.netProfit ?? 0) > 0
-              ? "profit"
+              ? "positive"
               : (data.netProfit ?? 0) < 0
-                ? "loss"
-                : "breakEven",
-            {
-              amount: reportMoney(
-                Math.abs(data.netProfit ?? 0),
-                scope.currency,
-                locale,
-              ),
-            },
-          )}
+                ? "negative"
+                : undefined
+          }
+          answer={
+            data.revenue.length === 0 && (data.expenses?.length ?? 0) === 0
+              ? t("profitLoss.widget.noData")
+              : reportT(
+                  (data.netProfit ?? 0) > 0
+                    ? "profit"
+                    : (data.netProfit ?? 0) < 0
+                      ? "loss"
+                      : "breakEven",
+                  {
+                    amount: reportMoney(
+                      Math.abs(data.netProfit ?? 0),
+                      scope.currency,
+                      locale,
+                    ),
+                  },
+                )
+          }
           headline={data.netProfit}
           sections={[
             {

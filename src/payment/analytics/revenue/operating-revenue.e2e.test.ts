@@ -127,6 +127,24 @@ describe("Operating revenue audience", () => {
       expect(data.recentPayments.map((payment) => payment.id)).toEqual([
         accepted,
       ]);
+      const drill = await getAtlasFixture(
+        reportUrl,
+        {
+          ...params,
+          provider: PaymentProvider.STRIPE,
+          currency: "USD",
+          evidence: JSON.stringify({ metric: "net" }),
+        },
+        headers,
+      );
+      const netEvidence = body.parse(await drill.json()).data.evidenceResult;
+      expect(netEvidence?.total).toBe(2);
+      expect(
+        netEvidence?.rows.map(({ transactionId }) => transactionId),
+      ).toEqual([accepted, accepted]);
+      expect(netEvidence?.rows.reduce((total, { usd }) => total + usd, 0)).toBe(
+        data.kpis.netRevenueUsd.value,
+      );
       const chart = await postAtlas(
         fixture,
         "payment/data-sources/payments-revenue",
@@ -140,12 +158,22 @@ describe("Operating revenue audience", () => {
         .parse(await chart.json());
       expect(points.data.result.map((point) => point.value)).toEqual([79.25]);
       const { t } = scopedTranslation.scopedT("en-US");
-      const gross = page.getByText("$79.25", { exact: true }).first();
-      await fixture.gotoReady(
-        "/tools/revenue-report?" + new URLSearchParams(params).toString(),
-        () => gross.waitFor(),
+      const main = page.locator("#tools-main-content:visible");
+      const gross = main.getByText("$79.25", { exact: true }).first();
+      const toolParams = new URLSearchParams(
+        Object.entries(params).map(([field, value]) => [`arg.${field}`, value]),
       );
-      const admins = page.getByRole("button", {
+      await fixture.gotoReady(
+        `/tools/revenue-report?${toolParams.toString()}`,
+        async (): Promise<void> => {
+          await page
+            .locator('#admin-tools-toolbar[data-admin-ready="true"]:visible')
+            .waitFor({ timeout: 65_000 });
+          await gross.waitFor({ timeout: 65_000 });
+        },
+        "en-US",
+      );
+      const admins = main.getByRole("button", {
         name: t("widget.includeInternal"),
         exact: true,
       });
@@ -163,7 +191,7 @@ describe("Operating revenue audience", () => {
       expect(included.kpis.grossRevenueUsd.value).toBe(91.25);
       expect(included.kpis.netRevenueUsd.value).toBe(87);
       expect(included.recentPayments).toHaveLength(2);
-      await page.getByText("$91.25", { exact: true }).first().waitFor();
+      await main.getByText("$91.25", { exact: true }).first().waitFor();
       await saveAdminViewMatrix(
         page,
         "payments",

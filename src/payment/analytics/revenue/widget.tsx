@@ -39,11 +39,13 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetOnSubmit,
   useWidgetPlatform,
   useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import {
@@ -56,7 +58,14 @@ import {
   formatPeriod,
 } from "next-vibe/unified-ui/analytics/format";
 import type { BreakdownRow } from "next-vibe/unified-ui/analytics/schema";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useDashboardTemplate } from "next-vibe/unified-ui/templates/dashboard/context";
+import {
+  AnalyticsEvidenceRows,
+  AnalyticsEvidenceSheet,
+} from "next-vibe/unified-ui/templates/dashboard/evidence";
 import { DashboardLayout } from "next-vibe/unified-ui/templates/dashboard/layout";
+import { scopedTranslation as analyticsTemplateTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { type JSX, useId, useState } from "react";
 
@@ -75,11 +84,128 @@ import {
   PaymentStatus,
   type PaymentStatusValue,
 } from "../../enum";
-import type definitions from "./definition";
+import definitions, {
+  type RevenueReportRequestOutput,
+  type RevenueReportResponseOutput,
+} from "./definition";
 import { RevenueKind, type RevenueKindValue } from "./enum";
 
 const REPORT_CURRENCY = "USD";
 const DAY_MS = 86_400_000;
+
+type RevenueEvidenceMetric = NonNullable<
+  RevenueReportRequestOutput["evidence"]
+>["metric"];
+
+function RevenueEvidence({
+  window: period,
+  applied,
+  metric,
+  title,
+  scope,
+  onClose,
+  onOpen,
+}: {
+  window: RevenueReportResponseOutput["window"];
+  applied: RevenueReportResponseOutput["appliedFilters"];
+  metric: RevenueEvidenceMetric;
+  title: string;
+  scope: string;
+  onClose: () => void;
+  onOpen: (transactionId: string) => void;
+}): JSX.Element {
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const locale = useWidgetLocale();
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const [page, setPage] = useState(1);
+  const key = JSON.stringify([
+    "revenue-evidence",
+    user.id,
+    period,
+    applied,
+    metric,
+    page,
+  ]);
+  const { read } = useEndpoint(
+    definitions,
+    {
+      read: {
+        formOptions: {
+          persistForm: false,
+          persistenceKey: key,
+          autoSubmit: false,
+        },
+        queryOptions: { queryKey: key, gcTime: 0 },
+        initialState: {
+          range: AnalyticsRange.CUSTOM,
+          from: period.from,
+          to: period.to,
+          kind: applied.kind,
+          provider: applied.provider ?? undefined,
+          currency: applied.currency ?? undefined,
+          plan: applied.plan ?? undefined,
+          includeInternal: applied.includeInternal,
+          evidence: { metric, page },
+        },
+      },
+    },
+    logger,
+    user,
+  );
+  const response = read?.response;
+  const result = response?.success ? response.data.evidenceResult : undefined;
+  const code =
+    response?.success === false ? response.errorType.errorCode : undefined;
+  const eventTime = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+
+  return (
+    <AnalyticsEvidenceSheet title={title} scope={scope} onClose={onClose}>
+      <AnalyticsEvidenceRows
+        locale={locale}
+        pending={read?.isFetching ?? false}
+        failed={read?.isError ?? false}
+        denied={code === 401 || code === 403 || code === 404}
+        result={result}
+        onRetry={() => void read?.refetch()}
+        onPage={setPage}
+      >
+        {result?.rows.map((row) => (
+          <Div
+            key={row.id}
+            className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 last:border-b-0"
+          >
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto min-h-11 min-w-0 flex-col items-start p-0 text-left"
+              onClick={() => onOpen(row.transactionId)}
+            >
+              {t(row.provider)}
+              <Span className="text-xs text-muted-foreground">
+                {eventTime.format(new Date(row.at))}
+              </Span>
+            </Button>
+            <Div className="flex flex-col items-end gap-1">
+              <Span className="font-semibold tabular-nums">
+                {formatMoney(row.usd, REPORT_CURRENCY, locale)}
+              </Span>
+              {row.currency !== REPORT_CURRENCY && (
+                <Span className="text-xs text-muted-foreground">
+                  {formatMoney(row.amount, row.currency, locale)}
+                </Span>
+              )}
+            </Div>
+          </Div>
+        ))}
+      </AnalyticsEvidenceRows>
+    </AnalyticsEvidenceSheet>
+  );
+}
 
 type RevenueChart =
   | "collections"
@@ -169,6 +295,13 @@ export function RevenueReportWidget({
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
   const compactFilters =
     useWidgetPlatform() === Platform.NEXT_PAGE && isInteractive;
+  const dashboard = useDashboardTemplate();
+  const { t: dashboardT } = analyticsTemplateTranslation.scopedT(locale);
+  const [evidence, setEvidence] = useState<{
+    metric: RevenueEvidenceMetric;
+    window: RevenueReportResponseOutput["window"];
+    applied: RevenueReportResponseOutput["appliedFilters"];
+  }>();
   const filtersId = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -350,6 +483,11 @@ export function RevenueReportWidget({
 
   const kpis = value?.kpis;
   const win = value?.window;
+  const openEvidence = (metric: RevenueEvidenceMetric): void => {
+    if (win && value?.appliedFilters) {
+      setEvidence({ metric, window: win, applied: value.appliedFilters });
+    }
+  };
   const [reportOpenedOn] = useState(() => reportDay(new Date()));
   const collections = value?.collectionsTrend;
   const grossSeries = collections?.series.find(
@@ -550,16 +688,32 @@ export function RevenueReportWidget({
       title={t("widget.operatingTitle")}
       answer={
         kpis && win
-          ? t("widget.answer", {
-              amount: formatMoney(
-                kpis.netRevenueUsd.value,
-                REPORT_CURRENCY,
-                locale,
-              ),
-            })
+          ? dashboard && kpis.netRevenueUsd.previous !== null
+            ? dashboardT("evidence.revenueCompared", {
+                current: formatMoney(
+                  kpis.netRevenueUsd.value,
+                  REPORT_CURRENCY,
+                  locale,
+                ),
+                prior: formatMoney(
+                  kpis.netRevenueUsd.previous,
+                  REPORT_CURRENCY,
+                  locale,
+                ),
+              })
+            : t("widget.answer", {
+                amount: formatMoney(
+                  kpis.netRevenueUsd.value,
+                  REPORT_CURRENCY,
+                  locale,
+                ),
+              })
           : undefined
       }
       scope={t("widget.currencyBasis")}
+      scopeDetail={
+        win && win.to >= reportOpenedOn ? t("widget.todayInProgress") : ""
+      }
       backButton={
         isInteractive && <NavigateButtonWidget field={children.backButton} />
       }
@@ -568,26 +722,28 @@ export function RevenueReportWidget({
           <Div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
             {win && (
               <Div className="min-w-0 space-y-1 text-xs text-muted-foreground">
-                <Div className="flex flex-wrap gap-x-2 gap-y-1 tabular-nums">
-                  <Span className="font-medium text-foreground">
-                    {formatRevenueWindow(win.from, win.to, locale)}
-                  </Span>
-                  {win.to >= reportOpenedOn && (
-                    <Span>{t("widget.todayInProgress")}</Span>
-                  )}
-                  {win.previousFrom && win.previousTo && (
-                    <Span>
-                      {t("analytics.chart.comparedTo", {
-                        period: formatRevenueWindow(
-                          win.previousFrom,
-                          win.previousTo,
-                          locale,
-                        ),
-                      })}
+                {!dashboard && (
+                  <Div className="flex flex-wrap gap-x-2 gap-y-1 tabular-nums">
+                    <Span className="font-medium text-foreground">
+                      {formatRevenueWindow(win.from, win.to, locale)}
                     </Span>
-                  )}
-                  <Span>{t(`analytics.chart.groupedBy.${win.bucket}`)}</Span>
-                </Div>
+                    {win.to >= reportOpenedOn && (
+                      <Span>{t("widget.todayInProgress")}</Span>
+                    )}
+                    {win.previousFrom && win.previousTo && (
+                      <Span>
+                        {t("analytics.chart.comparedTo", {
+                          period: formatRevenueWindow(
+                            win.previousFrom,
+                            win.previousTo,
+                            locale,
+                          ),
+                        })}
+                      </Span>
+                    )}
+                    <Span>{t(`analytics.chart.groupedBy.${win.bucket}`)}</Span>
+                  </Div>
+                )}
                 {compactFilters && !filtersOpen && filters.length > 0 && (
                   <Div className="flex flex-wrap gap-x-3 gap-y-1 @3xl:hidden">
                     {filters.map(({ key, label, value: filterValue }) => (
@@ -742,6 +898,11 @@ export function RevenueReportWidget({
               label={t("widget.kpi.grossRevenueUsd")}
               value={kpis.grossRevenueUsd.value}
               previous={kpis.grossRevenueUsd.previous}
+              onClick={
+                dashboard && isInteractive && !isLoading
+                  ? () => openEvidence("gross")
+                  : undefined
+              }
               format="currency"
               currency={REPORT_CURRENCY}
               hint={t("widget.extra.grossHint", {
@@ -769,6 +930,11 @@ export function RevenueReportWidget({
               label={t("widget.kpi.refundsUsd")}
               value={kpis.refundsUsd.value}
               previous={kpis.refundsUsd.previous}
+              onClick={
+                dashboard && isInteractive && !isLoading
+                  ? () => openEvidence("refunds")
+                  : undefined
+              }
               format="currency"
               currency={REPORT_CURRENCY}
               invertDelta
@@ -780,6 +946,11 @@ export function RevenueReportWidget({
               label={t("widget.kpi.netRevenueUsd")}
               value={kpis.netRevenueUsd.value}
               previous={kpis.netRevenueUsd.previous}
+              onClick={
+                dashboard && isInteractive && !isLoading
+                  ? () => openEvidence("net")
+                  : undefined
+              }
               format="currency"
               currency={REPORT_CURRENCY}
               hint={t("widget.extra.netHint")}
@@ -802,6 +973,44 @@ export function RevenueReportWidget({
     >
       {kpis && win && value && (
         <>
+          {evidence && (
+            <RevenueEvidence
+              {...evidence}
+              title={t(
+                evidence.metric === "gross"
+                  ? "widget.kpi.grossRevenueUsd"
+                  : evidence.metric === "refunds"
+                    ? "widget.kpi.refundsUsd"
+                    : "widget.kpi.netRevenueUsd",
+              )}
+              scope={[
+                formatRevenueWindow(
+                  evidence.window.from,
+                  evidence.window.to,
+                  locale,
+                ),
+                t("widget.currencyBasis"),
+                evidence.applied.kind !== RevenueKind.ALL
+                  ? t(evidence.applied.kind)
+                  : undefined,
+                evidence.applied.provider
+                  ? t(evidence.applied.provider)
+                  : undefined,
+                evidence.applied.currency ?? undefined,
+                evidence.applied.plan ? t(evidence.applied.plan) : undefined,
+                evidence.applied.includeInternal
+                  ? t("widget.includeInternal")
+                  : undefined,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              onClose={() => setEvidence(undefined)}
+              onOpen={(id) => {
+                setEvidence(undefined);
+                openProcessor({ transactionId: id });
+              }}
+            />
+          )}
           <Span className="text-xs text-muted-foreground">
             {t("widget.fxNote", { rates })} {t("widget.extra.subscriptionNote")}
           </Span>

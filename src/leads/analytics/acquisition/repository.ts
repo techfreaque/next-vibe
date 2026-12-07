@@ -753,6 +753,31 @@ async function computeSignupEvidence(
     filters,
     sql`f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.channel, ${dimensionColumn(dimension)} AS key`,
   );
+  const within = (value: SQL): SQL =>
+    sql`${value} >= ${utcSql(from)} AND ${value} < ${utcSql(to)}`;
+  const sourceCondition = evidence.sourceMissing
+    ? sql`key IS NULL`
+    : evidence.sourceKey === undefined
+      ? sql`TRUE`
+      : sql`key = ${evidence.sourceKey}`;
+  const payer = evidence.metric === "payers";
+  const event = payer ? sql`first_paid_at` : sql`signed_up_at`;
+  const evidenceAccounts =
+    payer || evidence.breakdown
+      ? sql`
+      SELECT DISTINCT ON (user_id)
+        user_id AS account, id AS lead, ${event} AS occurred_at, channel
+      FROM seg
+      WHERE user_id IS NOT NULL AND ${sourceCondition} AND ${within(event)}
+        ${
+          payer && !evidence.breakdown
+            ? sql`AND user_id IN (SELECT user_id FROM seg_users WHERE ${within(event)})`
+            : sql``
+        }
+      ORDER BY user_id, ${event}, created_at, id`
+      : sql`
+      SELECT account, lead, signed_up_at AS occurred_at, channel
+      FROM signup_accounts WHERE ${sourceCondition}`;
   const pageSize = SENSE_TABLE_PAGE_SIZE;
   const requestedPage = evidence.page ?? 1;
   const {
@@ -764,23 +789,15 @@ async function computeSignupEvidence(
       records: {
         accountId: string;
         leadId: string | null;
-        signedUpAt: string;
+        signedUpAt?: string;
+        firstPaidAt?: string;
         channel: string | null;
       }[];
     }
   >(sql`
     WITH ${segment},
     ${signupAccountCte(win, filters, dimension, from, to)},
-    selected_accounts AS (
-      SELECT * FROM signup_accounts
-      WHERE ${
-        evidence.sourceMissing
-          ? sql`key IS NULL`
-          : evidence.sourceKey === undefined
-            ? sql`TRUE`
-            : sql`key = ${evidence.sourceKey}`
-      }
-    ),
+    selected_accounts AS (${evidenceAccounts}),
     counts AS (
       SELECT count(*)::int AS total,
         LEAST(${requestedPage}, GREATEST(1, (count(*)::int - 1) / ${pageSize} + 1))::int AS page
@@ -789,9 +806,9 @@ async function computeSignupEvidence(
     SELECT total, page, coalesce((
       SELECT jsonb_agg(to_jsonb(records)) FROM (
         SELECT account AS "accountId", lead AS "leadId",
-          to_char(signed_up_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "signedUpAt", channel
+          to_char(occurred_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS ${payer ? sql`"firstPaidAt"` : sql`"signedUpAt"`}, channel
         FROM selected_accounts
-        ORDER BY signed_up_at DESC, account
+        ORDER BY occurred_at DESC, account
         LIMIT ${pageSize} OFFSET (SELECT (page - 1) * ${pageSize} FROM counts)
       ) records
     ), '[]'::jsonb) AS records
@@ -805,7 +822,13 @@ async function computeSignupEvidence(
       rows:
         result?.records.map((record) => ({
           key: record.accountId,
-          cells: record,
+          cells: {
+            accountId: record.accountId,
+            leadId: record.leadId,
+            channel: record.channel,
+            ...(record.signedUpAt && { signedUpAt: record.signedUpAt }),
+            ...(record.firstPaidAt && { firstPaidAt: record.firstPaidAt }),
+          },
         })) ?? [],
     },
   };

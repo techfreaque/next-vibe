@@ -8,7 +8,10 @@ import {
   type EmptyBlockAction,
 } from "next-vibe/ui/components/empty-block";
 import { CheckCircle2 } from "next-vibe/ui/components/icons/CheckCircle2";
+import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { P } from "next-vibe/ui/components/typography";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import type { JSX, ReactNode } from "react";
 
 import type { UiKind } from "../../../core/definition/ui-metadata";
@@ -37,6 +40,54 @@ const skeletonShape = {
   report: "table",
   dashboard: "dashboard",
 } satisfies Record<UiKind, AdminRecordSkeleton>;
+
+function AnalyticsSkeleton({
+  kind,
+  title,
+  loading,
+}: {
+  kind: "report" | "dashboard";
+  title: string;
+  loading: string;
+}): JSX.Element {
+  return (
+    <WidgetShell layout="page">
+      <WidgetHeader size="page" title={title} border={false} />
+      <Div aria-live="polite" aria-busy="true">
+        <P className="sr-only">{loading}</P>
+        <Div aria-hidden="true" className="flex flex-col gap-3">
+          <Div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+            <Skeleton className="h-6 w-3/5" />
+            {kind === "dashboard" && (
+              <Div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[0, 1, 2, 3].map((item) => (
+                  <Skeleton key={item} className="h-20" />
+                ))}
+              </Div>
+            )}
+          </Div>
+          <Skeleton className="h-3 w-1/2" />
+          <Skeleton className="h-9 w-full" />
+          {kind === "report" ? (
+            <Div className="divide-y rounded-xl border bg-card">
+              {[0, 1, 2, 3].map((line) => (
+                <Div
+                  key={line}
+                  className="flex items-center justify-between gap-4 p-4"
+                >
+                  <Skeleton className="h-4 w-2/5" />
+                  <Skeleton className="h-4 w-16" />
+                </Div>
+              ))}
+            </Div>
+          ) : (
+            <Skeleton className="h-44 w-full" />
+          )}
+        </Div>
+      </Div>
+    </WidgetShell>
+  );
+}
 
 export function ToolPageStateView({
   state,
@@ -74,6 +125,11 @@ export function ToolPageStateView({
         />
       );
     case "loading":
+      if (kind === "report" || kind === "dashboard") {
+        return (
+          <AnalyticsSkeleton kind={kind} title={title} loading={t("loading")} />
+        );
+      }
       return (
         <AdminRecordDetail
           title={title}
@@ -101,7 +157,12 @@ export function ToolPageStateView({
               </P>
             </Div>
             {actions.retry && (
-              <Button type="button" size="sm" variant="outline" onClick={actions.retry}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={actions.retry}
+              >
                 {t("retry")}
               </Button>
             )}
@@ -116,7 +177,9 @@ export function ToolPageStateView({
             state={{
               kind: "error",
               title: t("failed"),
-              action: actions.retry ? { label: t("retry"), onClick: actions.retry } : actions.back,
+              action: actions.retry
+                ? { label: t("retry"), onClick: actions.retry }
+                : actions.back,
               secondaryAction: actions.retry ? actions.back : undefined,
             }}
           />

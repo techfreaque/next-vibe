@@ -45,6 +45,8 @@ beforeAll(async () => {
     INSERT INTO growth_journeys (lead_id, user_id, first_channel) VALUES
       ('${id(1)}', '${id(901)}', 'original'),
       ('${id(2)}', '${id(901)}', 'later');
+    UPDATE growth_journeys SET first_paid_at = '2026-11-29 12:00:00'
+      WHERE user_id = '${id(901)}';
     INSERT INTO leads (id, created_at)
       SELECT ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
         '2026-11-28 03:00:00'
@@ -120,6 +122,25 @@ test("source page, complete CSV and signup evidence share the authorized cohort"
   expect(
     prior.success && prior.data.signupEvidence?.result.rows[0]?.cells.leadId,
   ).toBeNull();
+  const allPayers = await read({ evidence: { metric: "payers" } });
+  const sourcePayers = await read({
+    channel: "original",
+    evidence: { metric: "payers", sourceKey: "original", breakdown: true },
+  });
+  expect(allPayers.success && allPayers.data.kpis.payers.value).toBe(1);
+  expect(allPayers.success && allPayers.data.signupEvidence?.result.total).toBe(
+    1,
+  );
+  expect(
+    sourcePayers.success && sourcePayers.data.signupEvidence?.result.total,
+  ).toBe(1);
+  expect(
+    sourcePayers.success &&
+      sourcePayers.data.signupEvidence?.result.rows[0]?.cells,
+  ).toMatchObject({
+    accountId: id(901),
+    firstPaidAt: "2026-11-29T12:00:00.000Z",
+  });
   const invalid = await read({
     table: { sort: { column: "not-a-column", direction: "asc" } },
   });

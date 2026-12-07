@@ -9,6 +9,8 @@ import { resolveUiMeta } from "../../help-tool/ui-meta";
 import { lazyWidget } from "../_shared/lazy-widget";
 import { endpointTemplates } from "./registry";
 import type { ToolPageState } from "./states/model";
+import { ToolReadCaption } from "./states/read-caption";
+import { ToolReadCaptionContext } from "./states/read-caption-context";
 import { ToolPageStateView } from "./states/view";
 
 const actions = {
@@ -55,12 +57,10 @@ test("every template preserves the legacy widget in its ready state", () => {
   }
 });
 
-test("a lazy widget displays the shared loading state in the full page", () => {
-  const pending = new Promise<{ default: () => null }>(() => undefined);
-  const WaitingWidget = lazyWidget(() => pending);
-  for (const kind of kinds) {
+test("both analytic page kinds visibly frame legacy tools without replacing their controls", () => {
+  for (const kind of ["report", "dashboard"] satisfies UiKind[]) {
     const Template = endpointTemplates[kind];
-    const render = (pickerMode: boolean, fieldName: string): string => renderToStaticMarkup(
+    const html = renderToStaticMarkup(
       <Template
         endpoint={apiKeys.GET}
         ui={{ ...resolveUiMeta(apiKeys.GET), kind }}
@@ -68,11 +68,35 @@ test("a lazy widget displays the shared loading state in the full page", () => {
         state={{ kind: "ready" }}
         actions={actions}
         data={undefined}
-        pickerMode={pickerMode}
+        pickerMode={false}
       >
-        <WaitingWidget fieldName={fieldName} />
+        <button type="button">{legacyControlLabel}</button>
       </Template>,
     );
+    expect(html).toContain(`data-ui-template="${kind}"`);
+    expect(html).toContain(legacyControlLabel);
+  }
+});
+
+test("a lazy widget displays the shared loading state in the full page", () => {
+  const pending = new Promise<{ default: () => null }>(() => undefined);
+  const WaitingWidget = lazyWidget(() => pending);
+  for (const kind of kinds) {
+    const Template = endpointTemplates[kind];
+    const render = (pickerMode: boolean, fieldName: string): string =>
+      renderToStaticMarkup(
+        <Template
+          endpoint={apiKeys.GET}
+          ui={{ ...resolveUiMeta(apiKeys.GET), kind }}
+          locale="en-US"
+          state={{ kind: "ready" }}
+          actions={actions}
+          data={undefined}
+          pickerMode={pickerMode}
+        >
+          <WaitingWidget fieldName={fieldName} />
+        </Template>,
+      );
     expect(render(false, "")).toContain("Loading");
     expect(render(true, "")).not.toContain("Loading");
     expect(render(false, "nested.field")).not.toContain("Loading");
@@ -139,4 +163,40 @@ test("a failed refresh shows cached-data feedback without a second page title", 
   expect(html).toContain("Showing saved data");
   expect(html).toContain("Try again");
   expect(html).not.toContain("Existing dashboard");
+});
+
+test("tool captions identify the scope even when no query has finished", () => {
+  const draft = renderToStaticMarkup(
+    <ToolReadCaptionContext.Provider
+      value={{
+        scope: {},
+        scopeKind: "platform",
+        kind: "action",
+        locale: "en-US",
+        basis: "draft",
+      }}
+    >
+      <ToolReadCaption />
+    </ToolReadCaptionContext.Provider>,
+  );
+  expect(draft).toContain("Platform-wide");
+  expect(draft).toContain("Draft");
+  expect(draft).toContain("No completed read");
+
+  const unread = renderToStaticMarkup(
+    <ToolReadCaptionContext.Provider
+      value={{
+        scope: { company: "Example Books" },
+        scopeKind: "company",
+        kind: "report",
+        locale: "en-US",
+        basis: "unread",
+      }}
+    >
+      <ToolReadCaption />
+    </ToolReadCaptionContext.Provider>,
+  );
+  expect(unread).toContain("Example Books");
+  expect(unread).toContain("Period not reported");
+  expect(unread).not.toContain("Query updated");
 });

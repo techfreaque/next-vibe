@@ -46,6 +46,8 @@ const RevenueReportWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.RevenueReportWidget })),
 );
 
+const revenueEvidenceMetric = z.enum(["gross", "refunds", "net"]);
+
 export const revenueKpisSchema = z.object({
   grossRevenueUsd: kpiSchema,
   netRevenueUsd: kpiSchema,
@@ -151,6 +153,39 @@ const { GET } = createEndpoint({
         schema: z.boolean().default(false),
       }),
 
+      evidence: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.response.appliedFilters",
+        schema: z
+          .object({
+            metric: revenueEvidenceMetric,
+            page: z.int().positive().max(100_000).optional(),
+          })
+          .optional(),
+      }),
+      evidenceResult: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.appliedFilters",
+        schema: z
+          .object({
+            page: z.int().positive(),
+            pageSize: z.int().positive(),
+            total: z.int().nonnegative(),
+            rows: z.array(
+              z.object({
+                id: z.uuid(),
+                transactionId: z.uuid(),
+                at: z.iso.datetime(),
+                provider: z.enum(PaymentProvider),
+                amount: z.number(),
+                currency: z.enum(CurrenciesArr),
+                usd: z.number(),
+              }),
+            ),
+          })
+          .optional(),
+      }),
       window: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.window" as const,
