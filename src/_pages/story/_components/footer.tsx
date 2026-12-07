@@ -168,6 +168,15 @@ const Footer: React.FC<FooterProps> = ({
               </Li>
               <Li>
                 <Link
+                  href={`/${locale}/story/business`}
+                  className="hover:text-foreground transition-colors flex items-center gap-2"
+                >
+                  <Briefcase className="h-4 w-4" />
+                  {t("footer.platform.featuresBusiness")}
+                </Link>
+              </Li>
+              <Li>
+                <Link
                   href={`/${locale}/docs/api`}
                   className="hover:text-foreground transition-colors flex items-center gap-2"
                 >
