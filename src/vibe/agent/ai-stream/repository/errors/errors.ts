@@ -40,7 +40,7 @@ import {
   StreamErrorType,
 } from "../core/constants";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
-import { restorePendingToolMessage } from "../core/db-writer/tools";
+import { settleInterruptedToolMessages } from "../core/db-writer/tools";
 import type { MessageDbWriter } from "../core/message-db-writer";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { clearStreamingState } from "../core/stream";
@@ -552,8 +552,8 @@ export class AbortErrorHandler {
       contentLength: ctx.currentAssistantContent.length,
     });
 
-    // Save partial content and pending tools to database.
-    // Suppressed for: tool-confirmation, loop-stop, user-cancelled, superseded.
+    // Save partial content and settle interrupted calls.
+    // Suppressed for tool-confirmation, loop-stop and superseded runs.
     // Tool confirmation and loop stop close the controller early in finish-step-handler
     // so SSE emission would panic. User-cancelled and superseded are intentional stops
     // that must not leave error messages in the thread.
@@ -877,42 +877,10 @@ export class AbortErrorHandler {
           });
         }
 
-        cleanupPhase = "restore-pending-tool-messages";
-        if (!isIncognito) {
-          // Save pending tool messages to database
-          if (ctx.pendingToolMessages.size > 0) {
-            logger.debug(
-              "[AI Stream] Saving pending tool messages to database",
-              {
-                count: ctx.pendingToolMessages.size,
-              },
-            );
-
-            for (const pendingTool of ctx.pendingToolMessages.values()) {
-              const { messageId, toolCallData } = pendingTool;
-              const { toolCall, parentId } = toolCallData;
-
-              await restorePendingToolMessage({
-                messageId,
-                threadId,
-                parentId,
-                sequenceId: ctx.sequenceId,
-                userId,
-                model,
-                toolCall,
-                logger,
-              });
-
-              // No tool billing here: a tool that ran was charged by its
-              // own handler; one that never ran must not be charged.
-            }
-          }
-
-          if (userId && totalCredits > 0) {
-            logger.debug("[AI Stream] Total credits for aborted stream", {
-              totalCredits,
-            });
-          }
+        if (!isIncognito && userId && totalCredits > 0) {
+          logger.debug("[AI Stream] Total credits for aborted stream", {
+            totalCredits,
+          });
         }
 
         // Deleting a stored thread commits before sending the same cancel
@@ -1055,6 +1023,25 @@ export class AbortErrorHandler {
             hasPartialContent: ctx.currentAssistantContent.length > 0,
           },
         });
+      } finally {
+        if (ctx.pendingToolMessages.size > 0) {
+          await settleInterruptedToolMessages({
+            ctx,
+            threadId,
+            userId,
+            model,
+            logger,
+            isIncognito,
+            error: fail({
+              message: t(
+                streamAbort?.reason === AbortReason.USER_CANCELLED
+                  ? "errors.userDeclinedTool"
+                  : "errors.toolExecutionFailed",
+              ),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+          });
+        }
       }
     }
 

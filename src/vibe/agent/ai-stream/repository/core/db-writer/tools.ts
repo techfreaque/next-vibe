@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -24,10 +24,11 @@ import {
   sanitizeToolCallForJsonb,
 } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { ChatModelId } from "../../../models";
+import type { ToolExecutionContextImpl } from "../stream";
 import { type DbWriterState, noteThreadGoneWrite } from "./shared";
 import { buildSseMessageRow } from "./sse-row";
 
-/** Backfill a missing tool row on abort without overwriting a committed result. */
+/** Restore a missing row or fail an interrupted call that has no durable continuation. */
 export async function restorePendingToolMessage(params: {
   messageId: string;
   threadId: string;
@@ -37,12 +38,41 @@ export async function restorePendingToolMessage(params: {
   model: ChatModelId;
   toolCall: ToolCall;
   logger: EndpointLogger;
-}): Promise<void> {
+  interruptionError?: ErrorResponseType;
+  isIncognito?: boolean;
+}): Promise<ToolCall | undefined> {
   const { messageId, threadId, parentId, userId, sequenceId, model, toolCall } =
     params;
-  const safeToolCall = sanitizeToolCallForJsonb(toolCall);
+  const { result } = toolCall;
+  const hasTaskId =
+    result !== null &&
+    typeof result === "object" &&
+    "taskId" in result &&
+    typeof result.taskId === "string";
+  const interruptedCall: ToolCall | undefined =
+    params.interruptionError &&
+    (toolCall.status === undefined || toolCall.status === "pending") &&
+    !toolCall.waitingForConfirmation &&
+    !toolCall.pendingCallId &&
+    !toolCall.remoteTaskId &&
+    !toolCall.error &&
+    !hasTaskId &&
+    (toolCall.result === undefined || toolCall.isPartial)
+      ? {
+          ...toolCall,
+          status: "failed",
+          result: undefined,
+          error: params.interruptionError,
+          isPartial: false,
+          isInputStreaming: false,
+        }
+      : undefined;
+  if (params.isIncognito) {
+    return interruptedCall;
+  }
+  const safeToolCall = sanitizeToolCallForJsonb(interruptedCall ?? toolCall);
   try {
-    await db.transaction(async (tx) => {
+    return await db.transaction(async (tx) => {
       // Deleting a thread commits before it cancels the stream. Lock the
       // thread through the insert so either restoration or deletion wins.
       const [thread] = await tx
@@ -101,24 +131,48 @@ export async function restorePendingToolMessage(params: {
         }
       }
 
-      await tx
-        .insert(chatMessages)
-        .values({
-          id: messageId,
-          threadId,
-          role: ChatMessageRole.TOOL,
-          content: null,
-          parentId: resolvedParentId,
-          authorId: userId ?? null,
-          sequenceId,
-          isAI: true,
-          model,
-          skill: null,
-          metadata: { toolCall: safeToolCall },
+      const insert = tx.insert(chatMessages).values({
+        id: messageId,
+        threadId,
+        role: ChatMessageRole.TOOL,
+        content: null,
+        parentId: resolvedParentId,
+        authorId: userId ?? null,
+        sequenceId,
+        isAI: true,
+        model,
+        skill: null,
+        metadata: { toolCall: safeToolCall },
+      });
+      if (!interruptedCall) {
+        await insert.onConflictDoNothing({ target: chatMessages.id });
+        return;
+      }
+
+      // The persisted row may already have a result, a task dispatch or a
+      // confirmation marker that the stream's pending map has not seen yet.
+      const storedCall = sql`${chatMessages.metadata}->'toolCall'`;
+      const [updated] = await insert
+        .onConflictDoUpdate({
+          target: chatMessages.id,
+          set: {
+            metadata: sql`jsonb_set(coalesce(${chatMessages.metadata}, '{}'::jsonb), '{toolCall}', excluded.metadata->'toolCall')`,
+            updatedAt: new Date(),
+          },
+          setWhere: and(
+            eq(chatMessages.threadId, threadId),
+            eq(chatMessages.role, ChatMessageRole.TOOL),
+            sql`coalesce(${storedCall}->>'status', 'pending') = 'pending'`,
+            sql`(${storedCall}->>'result' IS NULL OR ${storedCall}->>'isPartial' = 'true')`,
+            sql`${storedCall}->'result'->>'taskId' IS NULL`,
+            sql`${storedCall}->>'error' IS NULL`,
+            sql`${storedCall}->>'remoteTaskId' IS NULL`,
+            sql`${storedCall}->>'pendingCallId' IS NULL`,
+            sql`${storedCall}->>'waitingForConfirmation' IS DISTINCT FROM 'true'`,
+          ),
         })
-        // The pending map tracks result delivery. emitToolCall already writes
-        // the row, and a result writer might have updated it by the time we abort.
-        .onConflictDoNothing({ target: chatMessages.id });
+        .returning({ id: chatMessages.id });
+      return updated ? safeToolCall : undefined;
     });
   } catch (error) {
     params.logger.error(
@@ -132,6 +186,42 @@ export async function restorePendingToolMessage(params: {
           : { errorType: typeof error }),
       },
     );
+  }
+  return undefined;
+}
+
+export async function settleInterruptedToolMessages(params: {
+  ctx: ToolExecutionContextImpl;
+  threadId: string;
+  userId: string | undefined;
+  model: ChatModelId;
+  logger: EndpointLogger;
+  isIncognito: boolean;
+  error: ErrorResponseType;
+}): Promise<void> {
+  const { ctx, threadId, userId, model, logger, isIncognito, error } = params;
+  for (const pending of ctx.pendingToolMessages.values()) {
+    const { messageId, toolCallData } = pending;
+    const updated = await restorePendingToolMessage({
+      messageId,
+      threadId,
+      parentId: toolCallData.parentId,
+      sequenceId: ctx.sequenceId,
+      userId,
+      model,
+      toolCall: toolCallData.toolCall,
+      logger,
+      isIncognito,
+      interruptionError: pending.remoteWait ? undefined : error,
+    });
+    if (updated) {
+      ctx.wsEmit("tool-result", {
+        urlPathParams: { threadId },
+        responseData: {
+          messages: [{ id: messageId, metadata: { toolCall: updated } }],
+        },
+      });
+    }
   }
 }
 
@@ -297,8 +387,8 @@ export async function emitToolResult(
   // dispatch returned a taskId and no responsePath yet". Write it. The final
   // output never flows through THIS call for wakeUp (it lands on a separate
   // deferred message via revival), so there is nothing to clobber. Only skip when
-  // the wakeUp result is NOT a taskId dispatch (defensive: a non-dispatch write
-  // here would be the stale/final shape that resume-stream owns).
+  // non-dispatch successes here are stale/final results owned by resume-stream.
+  // A dispatch failure still needs to close the original row.
   const wakeUpResultRec =
     toolCall.result && typeof toolCall.result === "object"
       ? (toolCall.result as Record<string, WidgetData>)
@@ -307,7 +397,9 @@ export async function emitToolResult(
     toolCall.callbackMode === "wakeUp" &&
     typeof wakeUpResultRec?.["taskId"] === "string";
   const skipWakeUpClobber =
-    toolCall.callbackMode === "wakeUp" && !isWakeUpDispatch;
+    toolCall.callbackMode === "wakeUp" &&
+    !isWakeUpDispatch &&
+    toolCall.status !== "failed";
   if (!w.deps.isIncognito && !skipWakeUpClobber) {
     const [threadExists] = await db
       .select({ id: chatThreads.id })

@@ -98,6 +98,8 @@ export const translations = {
         "{{label}} API key not configured. Add {{envKey}}=<your-key> to your .env file. Get your key at {{url}}",
       conversionFailed: "Speech synthesis failed: {{error}}",
       unsupportedLanguage: "No configured voice supports this language.",
+      voiceLanguageMismatch:
+        "{{voice}} does not support {{language}}. Choose a voice that speaks this language.",
       providerUnavailable:
         "The voice provider is temporarily unavailable. Your credits were not charged. Try again shortly or pick another voice.",
       noText: "No text provided",

@@ -515,7 +515,7 @@ it("reports the streaming speech resolution failure and the matching localized e
   for (const { nanoGPT, reason, message } of cases) {
     const emitted: string[] = [];
     const voice = new StreamingTTSHandler({
-      wsEmit: (slug, event) => {
+      wsEmit: (slug, event): EmitResult => {
         if (slug === "error") {
           const result = z
             .object({ messages: z.array(z.object({ errorMessage: z.string() })) })
@@ -555,6 +555,67 @@ it("reports the streaming speech resolution failure and the matching localized e
     );
   }
   expect(synthesis).not.toHaveBeenCalled();
+});
+
+it("reports a rejected speech chunk with the provider failure and stops synthesis", async () => {
+  const { loop } = makeRenameReplay([]);
+  const { p } = loop;
+  const message = ttsTranslation
+    .scopedT(locale)
+    .t("post.errors.conversionFailed", {
+      error: "Invalid voice",
+    });
+  const synthesis = spyOn(TtsSynthesis, "run").mockResolvedValue(
+    fail({ message, errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR }),
+  );
+  const deduct = spyOn(CreditRepository, "deductCreditsForTTS");
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 0,
+      permanent: 100,
+      expiring: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  const errors: string[] = [];
+  const voice = new StreamingTTSHandler({
+    wsEmit: (slug, event): EmitResult => {
+      if (slug === "error") {
+        const parsed = z
+          .object({ messages: z.array(z.object({ errorMessage: z.string() })) })
+          .safeParse(event?.responseData);
+        if (parsed.success) {
+          errors.push(...parsed.data.messages.map((part) => part.errorMessage));
+        }
+      }
+      return { delivered: true, relayed: false, dropped: false };
+    },
+    logger: p.logger,
+    locale,
+    voiceModelSelection: {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: TtsModelId.INWORLD_MAX_JULIA,
+    },
+    language: "en",
+    user: p.user,
+    enabled: true,
+    availability: { ...(await getEnvAvailability()), nanoGPT: true },
+    toolExecutionContext: p.toolExecutionContext,
+  });
+  voice.setThreadId(p.threadId);
+  voice.setMessageId(crypto.randomUUID());
+  voice.addDelta("A short reply.");
+  await voice.flush();
+  voice.addDelta("A second reply.");
+  await voice.flush();
+
+  expect(synthesis).toHaveBeenCalledTimes(1);
+  expect(errors).toEqual([message]);
+  expect(voice.enabled).toBe(false);
+  expect(deduct).not.toHaveBeenCalled();
 });
 
 it("uses the same endLoop for the rename and the loop when the model nests it", async () => {
@@ -1150,7 +1211,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     toolExecutionContext: loop.p.toolExecutionContext,
   };
   const { tools, systemPrompt } = await ToolsSetupHandler.setupStreamingTools(setup);
-  expect(Object.keys(tools ?? {}).sort()).toEqual([
+  expect(Object.keys(tools ?? {}).toSorted()).toEqual([
     "execute-tool", "generate_image", "rename-thread", "web-search",
   ]);
   expect(systemPrompt).toContain("generate_image [native] [confirm]");
@@ -1232,7 +1293,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     ...setup,
     modelConfig: flashModel,
   });
-  expect(Object.keys(flash.tools ?? {}).sort()).toEqual([
+  expect(Object.keys(flash.tools ?? {}).toSorted()).toEqual([
     "execute-tool",
     "rename-thread",
   ]);
@@ -1355,9 +1416,9 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   expect(cortexFileTools.systemPrompt).toContain(
     'Call cortex-write with {"path":"/documents/notes/plan.md","content":',
   );
-  for (const tool of ["cortex-read", "cortex-write"]) {
+  for (const toolName of ["cortex-read", "cortex-write"]) {
     expect(cortexFileTools.systemPrompt).not.toContain(
-      `{"toolName":"${tool}","input":`,
+      `{"toolName":"${toolName}","input":`,
     );
   }
   const readSchema = asSchema(cortexFileTools.tools?.["cortex-read"]?.inputSchema);
@@ -1432,7 +1493,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     ...setup,
     modelConfig: uncensoredModel,
   });
-  expect(Object.keys(uncensored.tools ?? {}).sort()).toEqual([
+  expect(Object.keys(uncensored.tools ?? {}).toSorted()).toEqual([
     "execute-tool",
     "generate_image",
   ]);
@@ -2108,11 +2169,11 @@ it.each([true, false])(
       ),
     });
     loop.p.provider = {
-      chat: (modelId) => router.chat(modelId),
+      chat: (modelId): ReturnType<typeof router.chat> => router.chat(modelId),
       generationAttempts: new OpenRouterGenerationAttempts({
         recorder: {
-          started: () => Promise.resolve(),
-          ended: () => Promise.resolve(),
+          started: (): Promise<void> => Promise.resolve(),
+          ended: (): Promise<void> => Promise.resolve(),
         },
         modelId: loop.p.modelConfig.id,
       }),

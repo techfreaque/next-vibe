@@ -44,7 +44,10 @@ import { toStudioSettings } from "../media-studio/settings";
 import { calculateTtsCreditCost } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import { keepsExplicitMediaModel } from "../shared/media-generation";
-import { resolveTtsLanguage } from "../shared/speech-language";
+import {
+  normalizeSpeechLanguage,
+  resolveTtsLanguage,
+} from "../shared/speech-language";
 import { ModelSelectionType } from "../skills/enum";
 import type {
   TextToSpeechPostRequestInput,
@@ -56,6 +59,7 @@ import {
   calculateTtsCharge,
   calculateTtsUpstreamCost,
   getBestTtsModel,
+  ttsModelDefinitions,
   TtsModelId,
   type VoiceModelSelection,
 } from "./models";
@@ -210,14 +214,26 @@ export class TextToSpeechRepository {
     const languagePreference =
       data.language ?? (await readSpeechLanguagePreference(user, "tts"));
     const requestedLanguage = resolveTtsLanguage(languagePreference, locale);
+    const requireMatchingVoice =
+      normalizeSpeechLanguage(data.language) !== undefined;
     const { primary, failureReason } = TtsSynthesis.resolvePrimaryWithReason({
       selection,
       user,
       availability,
       requestedLanguage,
       output,
+      requireMatchingVoice,
     });
     if (!primary) {
+      if (failureReason === "voice-language-mismatch") {
+        return fail({
+          message: t("post.errors.voiceLanguageMismatch", {
+            voice: ttsModelDefinitions[data.voiceId].name,
+            language: requestedLanguage ?? "",
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       logger.warn("[TTS] No TTS provider available", {
         voiceId: data.voiceId,
         requestedLanguage: requestedLanguage ?? null,
@@ -387,6 +403,7 @@ export class TextToSpeechRepository {
         fetchImpl,
         output,
         signal: toolExecutionContext.abortSignal,
+        requireMatchingVoice,
         caller: {
           kind: "endpoint",
           hasHttpRequest: toolExecutionContext.requestId !== undefined,

@@ -84,6 +84,7 @@ import {
   StreamAbortError,
   StreamErrorType,
 } from "../core/constants";
+import { settleInterruptedToolMessages } from "../core/db-writer/tools";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
 import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
 import {
@@ -538,6 +539,20 @@ export class StreamLoop implements StreamLoopState {
         } finally {
           setPhase("settling");
           try {
+            if (!ctx.abortHandled && ctx.pendingToolMessages.size > 0) {
+              await settleInterruptedToolMessages({
+                ctx,
+                threadId: this.p.threadId,
+                userId: this.p.userId,
+                model: this.p.model,
+                logger,
+                isIncognito: this.p.isIncognito,
+                error: fail({
+                  message: this.p.t("errors.toolExecutionFailed"),
+                  errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+                }),
+              });
+            }
             if (this.wireBillingModel && !ctx.tokensBilled) {
               await billCompletedSteps(this);
             }

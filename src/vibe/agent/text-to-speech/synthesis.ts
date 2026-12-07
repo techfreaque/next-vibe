@@ -135,6 +135,7 @@ interface SynthesisParams {
   output: TtsOutputOptions;
   signal: AbortSignal;
   caller: SynthesisCaller;
+  requireMatchingVoice?: boolean;
   /** Check consent and affordability before a substitute receives the text. */
   authorizeFallback: (
     model: TtsModelOption,
@@ -156,23 +157,42 @@ export class TtsSynthesis {
     availability,
     requestedLanguage,
     output,
+    requireMatchingVoice,
   }: Pick<
     SynthesisParams,
-    "selection" | "user" | "availability" | "requestedLanguage" | "output"
+    | "selection"
+    | "user"
+    | "availability"
+    | "requestedLanguage"
+    | "output"
+    | "requireMatchingVoice"
   >):
     | { primary: TtsModelOption; failureReason: null }
     | {
         primary: null;
-        failureReason: "no-available-model" | "unsupported-language";
+        failureReason:
+          | "no-available-model"
+          | "unsupported-language"
+          | "voice-language-mismatch";
       } {
     const primary = getBestTtsModel(selection, user, availability);
-    if (!primary) {
+    if (
+      !primary ||
+      (requireMatchingVoice &&
+        selection.selectionType === ModelSelectionType.MANUAL &&
+        primary.id !== selection.manualModelId)
+    ) {
       return { primary: null, failureReason: "no-available-model" };
     }
     if (!requestedLanguage) {
       return { primary, failureReason: null };
     }
     const compatible = supportsTtsLanguage(primary, requestedLanguage);
+    if (requireMatchingVoice) {
+      return compatible
+        ? { primary, failureReason: null }
+        : { primary: null, failureReason: "voice-language-mismatch" };
+    }
     const needsRegionalVoice =
       isPortugueseVariant(requestedLanguage) &&
       !supportsTtsPortugueseVariant(primary, requestedLanguage);
@@ -201,20 +221,15 @@ export class TtsSynthesis {
     params: SynthesisParams,
   ): Promise<TtsProviderResult<TtsSynthesizedAudio>> {
     const { primary, logger, t } = params;
-    // A queued chunk can reach synthesis after the turn or audio was stopped.
-    // The streaming caller discards the cancelled result.
-    if (params.caller.kind === "streaming" && params.signal.aborted) {
+    // A queued request can reach synthesis after the turn or audio was stopped.
+    if (params.signal.aborted) {
       return fail({
         message: t("post.errors.audioFetchFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
 
-    // Keep a single synthesis deadline across retries and fallback providers.
-    const signal = AbortSignal.any([
-      params.signal,
-      AbortSignal.timeout(300_000),
-    ]);
+    const { signal } = params;
     const attempt = async (
       model: TtsModelOption,
     ): Promise<TtsProviderResult<TtsSynthesizedAudio>> => {
@@ -286,7 +301,6 @@ export class TtsSynthesis {
           params,
           model,
           fetchImpl,
-          signal,
         );
         if (!result.success) {
           return result;
@@ -314,11 +328,7 @@ export class TtsSynthesis {
             ...transport,
             elapsedMs: Math.round(performance.now() - startedAt),
             errorName: error instanceof Error ? error.name : null,
-            cancellationSource: params.signal.aborted
-              ? "caller"
-              : signal.aborted
-                ? "synthesis-deadline"
-                : null,
+            cancellationSource: signal.aborted ? "caller" : null,
             caller: params.caller.kind,
             inputChars: params.text.length,
           },
@@ -351,6 +361,7 @@ export class TtsSynthesis {
         break;
       }
       if (
+        (params.requireMatchingVoice && candidate.id !== primary.id) ||
         triedProviders.has(candidate.apiProvider) ||
         (await params.authorizeFallback(candidate))
       ) {
@@ -468,11 +479,7 @@ export class TtsSynthesis {
   }): Promise<
     TtsProviderResult<TtsProviderAudio & { route: VoiceCloneRoute }>
   > {
-    const { text, voice, routes, logger, t, output } = params;
-    const signal = AbortSignal.any([
-      params.signal,
-      AbortSignal.timeout(300_000),
-    ]);
+    const { text, voice, routes, logger, t, output, signal } = params;
     const fetchImpl: TtsFetchImpl = (url, init) =>
       params.fetchImpl(url, { ...init, signal });
     let lastFailure: ErrorResponseType & { availabilityFailure?: true } =
@@ -542,7 +549,6 @@ export class TtsSynthesis {
     params: SynthesisParams,
     model: TtsModelOption,
     fetchImpl: TtsFetchImpl,
-    synthesisSignal: AbortSignal,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
     const { text, language, requestedLanguage, logger, t, output } = params;
     switch (model.apiProvider) {
@@ -564,7 +570,6 @@ export class TtsSynthesis {
           t,
           fetchImpl,
           params.signal,
-          synthesisSignal,
           params.caller,
         );
       case ApiProvider.NANO_GPT:
@@ -798,10 +803,13 @@ export class TtsSynthesis {
           input: text,
           instructions,
           voice,
-          // OpenRouter answers raw PCM when no format is set; ask for mp3 like
-          // every other provider's default.
           response_format:
-            output.format ?? (target === "openRouter" ? "mp3" : undefined),
+            output.format ??
+            (target === "openRouter" ||
+            model === "microsoft/mai-voice-2.1" ||
+            model === "inworld-tts-1.5-max"
+              ? "mp3"
+              : undefined),
           speed: target === "nanoGPT" ? output.speed : undefined,
           // Stateless voice cloning (OpenRouter): clip, then its transcript.
           input_references: reference
@@ -889,10 +897,53 @@ export class TtsSynthesis {
       });
     }
 
+    const upstreamContentType = response.headers.get("content-type");
+    const mimeType = upstreamContentType?.split(";")[0]?.trim().toLowerCase();
+    const isAudio = mimeType?.startsWith("audio/");
+    if (
+      mimeType &&
+      !isAudio &&
+      mimeType !== "application/octet-stream" &&
+      mimeType !== "binary/octet-stream"
+    ) {
+      const errorText =
+        mimeType === "application/json" || mimeType.endsWith("+json")
+          ? await response.text()
+          : "";
+      if (!errorText) {
+        await response.body?.cancel();
+      }
+      logger.error("[TTS] Gateway returned a non-audio response", {
+        provider: label,
+        target,
+        model,
+        voice,
+        mimeType,
+        ttsRequestEvidence: {
+          providerRequestId: extractHeaderRequestId(response.headers),
+          inputChars: text.length,
+        },
+      });
+      return errorText
+        ? formatTtsProviderFailure({
+            providerLabel: label,
+            status: response.status,
+            headers: response.headers,
+            rawBody: errorText,
+            t,
+          })
+        : fail({
+            message: t("post.errors.noAudioUrl"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+    }
     const audioBuffer = await response.arrayBuffer();
     const contentType =
-      response.headers.get("content-type") ||
-      (output.format === "pcm" ? "audio/pcm" : "audio/mpeg");
+      isAudio && upstreamContentType
+        ? upstreamContentType
+        : output.format === "pcm"
+          ? "audio/pcm"
+          : "audio/mpeg";
     const base64Audio = Buffer.from(audioBuffer).toString("base64");
     const providerJobId = extractHeaderRequestId(response.headers, [
       "x-generation-id",
@@ -917,7 +968,6 @@ export class TtsSynthesis {
     t: TextToSpeechT,
     fetchImpl: TtsFetchImpl,
     callerSignal: AbortSignal,
-    synthesisSignal: AbortSignal,
     caller: SynthesisCaller,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
     if (!agentEnv.EDEN_AI_API_KEY) {
@@ -950,8 +1000,7 @@ export class TtsSynthesis {
     });
 
     if (!fetchResult.ok) {
-      const callerAborted =
-        callerSignal.aborted && callerSignal.reason === synthesisSignal.reason;
+      const callerAborted = callerSignal.aborted;
       const streamAbortSource =
         caller.kind === "streaming" && callerAborted
           ? ([
@@ -966,8 +1015,7 @@ export class TtsSynthesis {
         provider: edenLabel,
         providerFailureClass: callerAborted
           ? "caller-cancelled"
-          : synthesisSignal.aborted ||
-              /timed? ?out|timeout/i.test(fetchResult.errorMessage)
+          : /timed? ?out|timeout/i.test(fetchResult.errorMessage)
             ? "upstream-timeout"
             : "upstream-network",
         error: fetchResult.errorMessage,
@@ -975,11 +1023,7 @@ export class TtsSynthesis {
         attempts: fetchResult.attempts,
         ttsRequestEvidence: {
           ...fetchResult.networkEvidence,
-          abortSource: synthesisSignal.aborted
-            ? callerAborted
-              ? "caller"
-              : "synthesis-deadline"
-            : null,
+          abortSource: callerAborted ? "caller" : null,
           callerKind: caller.kind,
           ...(caller.kind === "streaming"
             ? {

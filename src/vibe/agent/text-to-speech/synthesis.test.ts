@@ -19,6 +19,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 const text = "Olá! Esta é uma demonstração de síntese de voz em português.";
 const nanoSpeech = "https://api.nano-gpt.com/api/v1/audio/speech";
 const openAiSpeech = "https://api.openai.com/v1/audio/speech";
+const openRouterSpeech = "https://openrouter.ai/api/v1/audio/speech";
 const edenSpeech = "https://api.edenai.run/v3/universal-ai";
 const audioUrl = "https://audio.example.test/fixture.mp3";
 const user: JWTPublicPayloadType = {
@@ -113,19 +114,118 @@ describe("shared TTS synthesis fallback", () => {
   const original = {
     nano: agentEnv.NANO_GPT_API_KEY,
     openAi: agentEnv.OPENAI_API_KEY,
+    openRouter: agentEnv.OPENROUTER_API_KEY,
     eden: agentEnv.EDEN_AI_API_KEY,
   };
 
   beforeEach(() => {
     agentEnv.NANO_GPT_API_KEY = "fixture-only";
     agentEnv.OPENAI_API_KEY = "fixture-only";
+    agentEnv.OPENROUTER_API_KEY = "fixture-only";
     agentEnv.EDEN_AI_API_KEY = "fixture-only";
   });
 
   afterEach(() => {
     agentEnv.NANO_GPT_API_KEY = original.nano;
     agentEnv.OPENAI_API_KEY = original.openAi;
+    agentEnv.OPENROUTER_API_KEY = original.openRouter;
     agentEnv.EDEN_AI_API_KEY = original.eden;
+  });
+
+  it.each([
+    [
+      TtsModelId.INWORLD_MAX_JULIA,
+      "en",
+      nanoSpeech,
+      "inworld-tts-1.5-max",
+      "Julia",
+    ],
+    [
+      TtsModelId.VOXTRAL_MARIE_NEUTRAL,
+      "fr-FR",
+      openRouterSpeech,
+      "mistralai/voxtral-mini-tts-3-0",
+      "fr_marie_neutral",
+    ],
+    [
+      TtsModelId.MAI_DE_DE_MIA,
+      "de-DE",
+      nanoSpeech,
+      "microsoft/mai-voice-2.1",
+      "de-DE-Mia:MAI-Voice-2.1",
+    ],
+  ] satisfies [TtsModelId, string, string, string, string][])(
+    "sends %s to its own model and rejects an explicit incompatible language",
+    async (voiceId, requestedLanguage, url, model, voice) => {
+      const configured = { ...availability, openRouter: true };
+      const request = {
+        selection: {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: voiceId,
+        },
+        user,
+        availability: configured,
+        output: {},
+        requireMatchingVoice: true,
+        requestedLanguage,
+      } satisfies Parameters<typeof TtsSynthesis.resolvePrimaryWithReason>[0];
+      expect(TtsSynthesis.resolvePrimaryWithReason(request).primary?.id).toBe(
+        voiceId,
+      );
+      expect(
+        TtsSynthesis.resolvePrimaryWithReason({
+          ...request,
+          requestedLanguage: requestedLanguage === "de-DE" ? "fr-FR" : "de-DE",
+        }),
+      ).toEqual({ primary: null, failureReason: "voice-language-mismatch" });
+      const fetchImpl: TtsFetchImpl = async (target, init) => {
+        expect(target).toBe(url);
+        expect(init?.body).toBe(
+          JSON.stringify({
+            model,
+            input: text,
+            voice,
+            response_format: "mp3",
+          }),
+        );
+        return audio();
+      };
+      const result = await run(
+        fetchImpl,
+        { availability: configured, requestedLanguage },
+        voiceId,
+      );
+      expect(result.success && result.data.model.id).toBe(voiceId);
+      expect(result.success && result.data.audioUrl).toBe(
+        "data:audio/mpeg;base64,SUQz",
+      );
+    },
+  );
+
+  it("fails when a gateway returns a provider error with HTTP 200", async () => {
+    const calls: string[] = [];
+    const result = await run(async (url) => {
+      calls.push(url);
+      return Response.json({ error: { message: "Invalid voice" } });
+    });
+    expect(calls).toEqual([nanoSpeech]);
+    expect(result).toMatchObject({
+      success: false,
+      message: t("post.errors.conversionFailed", { error: "Invalid voice" }),
+    });
+  });
+
+  it("fails when the gateway closes the response without audio", async () => {
+    const result = await run(
+      async () =>
+        new Response(null, {
+          headers: { "content-type": "audio/mpeg" },
+        }),
+    );
+    expect(result).toMatchObject({
+      success: false,
+      message: t("post.errors.noAudioUrl"),
+    });
   });
 
   it("correlates an interrupted audio body and delivers the fallback", async () => {

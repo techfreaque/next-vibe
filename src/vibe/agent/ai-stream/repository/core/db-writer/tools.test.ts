@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { EmitResult } from "next-vibe/realtime/core/structured-events";
@@ -105,6 +106,79 @@ it("keeps a committed result and restores a later pending tool during abort", as
   expect(restored?.parentId).toBe(savedId);
   expect(restored?.metadata?.toolCall).toEqual(toolCall);
   expect(error).not.toHaveBeenCalled();
+});
+
+it("fails interrupted inline tools and preserves committed or resumable calls", async () => {
+  const { restorePendingToolMessage } = await import("./tools");
+  const interruptionError = fail({
+    message: scopedTranslation.scopedT("en-US").t("errors.userDeclinedTool"),
+    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+  });
+  const calls: { stored?: ToolCall; fail: boolean }[] = [
+    { fail: true },
+    { stored: toolCall, fail: true },
+    { stored: { ...toolCall, status: "pending" }, fail: true },
+    { stored: { ...toolCall, result: { finished: true } }, fail: false },
+    {
+      stored: { ...toolCall, status: "failed", error: interruptionError },
+      fail: false,
+    },
+    {
+      stored: { ...toolCall, status: "pending", pendingCallId: "pending-task" },
+      fail: false,
+    },
+    {
+      stored: {
+        ...toolCall,
+        status: "pending",
+        result: { taskId: "detached-task" },
+      },
+      fail: false,
+    },
+    { stored: { ...toolCall, waitingForConfirmation: true }, fail: false },
+  ];
+
+  for (const { stored, fail: shouldFail } of calls) {
+    const messageId = crypto.randomUUID();
+    if (stored) {
+      await db.insert(chatMessages).values({
+        id: messageId,
+        threadId,
+        role: ChatMessageRole.TOOL,
+        metadata: { toolCall: stored },
+      });
+    }
+
+    const settled = await restorePendingToolMessage({
+      messageId,
+      threadId,
+      parentId: null,
+      userId: undefined,
+      sequenceId: null,
+      model: ChatModelId.GLM_5_3_UNCENSORED,
+      toolCall,
+      logger,
+      interruptionError,
+    });
+    const [persisted] = await db
+      .select({ metadata: chatMessages.metadata })
+      .from(chatMessages)
+      .where(eq(chatMessages.id, messageId));
+    if (shouldFail) {
+      expect(settled).toMatchObject({
+        status: "failed",
+        error: interruptionError,
+      });
+      expect(persisted?.metadata?.toolCall).toMatchObject({
+        status: "failed",
+        error: { message: interruptionError.message },
+        isPartial: false,
+      });
+    } else {
+      expect(settled).toBeUndefined();
+      expect(persisted?.metadata?.toolCall).toEqual(stored);
+    }
+  }
 });
 
 it("falls back to the thread's last committed message when parentId is missing on abort", async () => {
@@ -272,6 +346,7 @@ it.each(["live", "deleted", "missing", "recreated"])(
       logger,
       creditsT: creditsScopedTranslation.scopedT(locale).t,
       locale,
+
       wsEmit: (): EmitResult => ({ delivered: false, relayed: false, dropped: true }),
       emitTitle: (): void => undefined,
       streamRunId: undefined,
@@ -345,7 +420,6 @@ it("logs a real database failure without query parameters", async () => {
     );
   }
 });
-
 
 it("identifies a missing abort target without triggering a foreign-key error", async () => {
   const { restorePendingToolMessage } = await import("./tools");

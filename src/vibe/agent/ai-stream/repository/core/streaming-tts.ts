@@ -617,7 +617,7 @@ export class StreamingTTSHandler {
       },
     });
     if (!generated.success) {
-      if (generated.availabilityFailure && !signal.aborted) {
+      if (!signal.aborted) {
         this.emitVoiceError(
           generated.message,
           ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,

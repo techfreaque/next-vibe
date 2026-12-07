@@ -99,6 +99,8 @@ export const translations: typeof enTranslations = {
       conversionFailed: "Falha na síntese de voz: {{error}}",
       unsupportedLanguage:
         "Nenhuma voz configurada oferece suporte a este idioma.",
+      voiceLanguageMismatch:
+        "A voz “{{voice}}” não fala {{language}}. Escolha uma voz que fale esse idioma.",
       providerUnavailable:
         "O provedor de voz está indisponível no momento. Seus créditos seguem intactos. Tente de novo em instantes ou escolha outra voz.",
       noText: "Nenhum texto informado",

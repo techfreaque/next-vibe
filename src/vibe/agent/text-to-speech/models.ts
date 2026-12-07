@@ -4901,9 +4901,9 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
     providers: [
       {
         id: TtsModelId.MAI_DE_DE_GRANT,
-        apiProvider: ApiProvider.OPENROUTER,
+        apiProvider: ApiProvider.NANO_GPT,
         providerModel: "microsoft/mai-voice-2.1:de-DE-Grant:MAI-Voice-2.1",
-        creditCostPerCharacter: 0.0022, // updated: 2026-12-06 from openrouter-audio-api ($22/1M chars)
+        creditCostPerCharacter: 0.00374, // NanoGPT audio catalog ($37.40/1M chars)
       },
     ],
   },
@@ -4988,9 +4988,9 @@ export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
     providers: [
       {
         id: TtsModelId.MAI_DE_DE_MIA,
-        apiProvider: ApiProvider.OPENROUTER,
+        apiProvider: ApiProvider.NANO_GPT,
         providerModel: "microsoft/mai-voice-2.1:de-DE-Mia:MAI-Voice-2.1",
-        creditCostPerCharacter: 0.0022, // updated: 2026-12-06 from openrouter-audio-api ($22/1M chars)
+        creditCostPerCharacter: 0.00374, // NanoGPT audio catalog ($37.40/1M chars)
       },
     ],
   },
