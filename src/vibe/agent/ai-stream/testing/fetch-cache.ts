@@ -45,7 +45,7 @@
  * SSE streams are captured via TransformStream: live bytes flow to caller
  * immediately; cache file is written in flush() once the stream closes.
  *
- * Cache bust: delete src/generated/ai-fixtures/http-cache/{testCase}/
+ * To re-record a call, remove only that ordinal's request and response.
  */
 
 import { createHash } from "node:crypto";
@@ -515,7 +515,8 @@ export async function readFixturePrefix(
  * Credential-bearing header names (Authorization, X-Api-Key, Brave's
  * X-Subscription-Token). Fixtures are committed - secrets never reach disk.
  */
-const SECRET_HEADER = /^(authorization|x-api-key|x-subscription-token)$/i;
+const SECRET_HEADER =
+  /^(authorization|cookie|set-cookie|x-api-key|x-subscription-token)$/i;
 /** Query params that carry API keys (Scrappey's "key", "api_key", "token"). */
 const SECRET_QUERY_PARAM = /^(key|api_?key|token|access_token)$/i;
 
@@ -559,13 +560,27 @@ function sanitiseRequestHeaders(
   return out;
 }
 
-/** Parse request body for human-readable storage */
-function parseBodyForStorage(bodyStr: string): WidgetData {
+/** Parse the recorded copy. The live request keeps its original body. */
+export function parseFixtureRequestBody(
+  bodyStr: string,
+  url: string,
+): WidgetData {
   if (!bodyStr) {
     return "";
   }
   try {
-    return JSON.parse(bodyStr) as WidgetData;
+    const body: WidgetData = JSON.parse(bodyStr);
+    const hostname = URL.parse(url)?.hostname;
+    if (
+      hostname &&
+      (hostname === "modelslab.com" || hostname.endsWith(".modelslab.com")) &&
+      body &&
+      typeof body === "object" &&
+      Object.hasOwn(body, "key")
+    ) {
+      return { ...body, key: "[redacted]" };
+    }
+    return body;
   } catch {
     return bodyStr;
   }
@@ -1003,7 +1018,7 @@ async function engineFetch(
       url: redactUrl(url),
       method: init?.method ?? "GET",
       headers: sanitiseRequestHeaders(init?.headers),
-      body: parseBodyForStorage(bodyStr),
+      body: parseFixtureRequestBody(bodyStr, url),
     };
     writeFileSync(
       join(testCaseDir, `${stem}-req.json`),
@@ -1090,7 +1105,7 @@ async function engineFetch(
 
       return new Response(outStream, {
         status: real.status,
-        headers: responseHeaders,
+        headers: real.headers,
       });
     }
 
@@ -1102,7 +1117,7 @@ async function engineFetch(
 
     return new Response(bytesToStream(bytes), {
       status: real.status,
-      headers: responseHeaders,
+      headers: real.headers,
     });
   }
 }
