@@ -19,6 +19,7 @@ import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import { mintRequestId } from "../../../logger/with-log-context";
 import type { AiT } from "../../../platforms/ai/i18n";
+import { RemoteTransport } from "../../../remote-connection/transport";
 import { REMOTE_ORIGIN_INSTANCE_HEADER } from "../../constants";
 import type { RouteExecuteResponseOutput } from "../../definition";
 import executeDefinition from "../../definition";
@@ -31,6 +32,7 @@ import type { RouteExecuteContext } from "../types";
  * by the direct-http WAIT/END_LOOP leg.
  */
 export async function callToolDirect(params: {
+  connectionId?: string;
   instanceId: string;
   originInstanceId: string | undefined;
   remoteUrl: string;
@@ -44,6 +46,7 @@ export async function callToolDirect(params: {
   toolTimeoutMs?: number;
 }): Promise<ResponseType<RouteExecuteResponseOutput>> {
   const {
+    connectionId,
     instanceId,
     originInstanceId,
     remoteUrl,
@@ -147,21 +150,67 @@ export async function callToolDirect(params: {
           });
           continue;
         }
+        const refusalDetail = {
+          responseBoundary: preHandlerFailure ? "pre-handler" : "endpoint",
+          peerRequestIdMatches:
+            resp.headers.get(REQUEST_ID_HEADER_NAME) === remoteRequestId,
+          peerRequestIdPresent: resp.headers.has(REQUEST_ID_HEADER_NAME),
+          remoteErrorKey,
+          remoteCauseKey,
+          remoteMessage,
+        };
+        if (
+          connectionId &&
+          RemoteTransport.isSessionRejected(resp.status, remoteMessage)
+        ) {
+          const { RemoteConnectionRepository } =
+            await import("../../../remote-connection/repository");
+          const marked = await RemoteConnectionRepository.markSessionRejected({
+            id: connectionId,
+            remoteUrl,
+            token,
+            leadId,
+          });
+          if (marked) {
+            logger.warn(
+              "[RouteExecute] Remote session rejected; connection marked inactive",
+              {
+                toolName,
+                instanceId,
+                remoteRequestId,
+                status: resp.status,
+                attempt,
+                refusalDetail,
+              },
+            );
+          } else {
+            logger.debug(
+              "[RouteExecute] Remote session already marked inactive",
+              {
+                toolName,
+                instanceId,
+                remoteRequestId,
+                status: resp.status,
+                attempt,
+              },
+            );
+          }
+          return fail({
+            message: remoteMessage
+              ? t("executeTool.post.errors.remoteFailed.title", {
+                  message: remoteMessage,
+                })
+              : t("executeTool.post.errors.notFound.title"),
+            errorType: ErrorResponseTypes.UNAUTHORIZED,
+          });
+        }
         logger.warn("[RouteExecute] callToolDirect HTTP error", {
           toolName,
           instanceId,
           remoteRequestId,
           status: resp.status,
           attempt,
-          refusalDetail: {
-            responseBoundary: preHandlerFailure ? "pre-handler" : "endpoint",
-            peerRequestIdMatches:
-              resp.headers.get(REQUEST_ID_HEADER_NAME) === remoteRequestId,
-            peerRequestIdPresent: resp.headers.has(REQUEST_ID_HEADER_NAME),
-            remoteErrorKey,
-            remoteCauseKey,
-            remoteMessage,
-          },
+          refusalDetail,
         });
         return fail({
           message: remoteMessage

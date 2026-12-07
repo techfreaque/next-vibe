@@ -550,6 +550,7 @@ export class RemoteDispatch {
           },
         );
       const direct = await callToolDirect({
+        connectionId: connInfo.id,
         instanceId,
         originInstanceId,
         remoteUrl: connInfo.remoteUrl,

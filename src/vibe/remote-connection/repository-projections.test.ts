@@ -131,6 +131,7 @@ describe("remote_connections narrow projections and SQL capability lookups", () 
         "hermes",
       );
     expect(transport).toEqual({
+      id: expect.any(String),
       transportMode: "reverse-ws",
       remoteTransportMode: "direct-http",
       remoteUrl: "https://hermes.example",

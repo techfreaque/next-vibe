@@ -15,4 +15,6 @@ export interface ResolvedRelayContext {
     remoteTransportMode: string | null;
     syncScope: Record<string, boolean> | null;
   }>;
+  /** Direct-HTTP peers whose session was rejected during this stream. */
+  readonly rejectedInstances?: Set<string>;
 }

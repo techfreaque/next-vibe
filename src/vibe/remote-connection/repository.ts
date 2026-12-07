@@ -757,6 +757,7 @@ export class RemoteConnectionRepository {
     userId: string,
     instanceId: string,
   ): Promise<{
+    id: string;
     transportMode: "reverse-ws" | "direct-http";
     remoteTransportMode: "reverse-ws" | "direct-http" | null;
     remoteUrl: string;
@@ -767,6 +768,7 @@ export class RemoteConnectionRepository {
   } | null> {
     const [row] = await db
       .select({
+        id: remoteConnections.id,
         transportMode: remoteConnections.transportMode,
         remoteTransportMode: remoteConnections.remoteTransportMode,
         remoteUrl: remoteConnections.remoteUrl,
@@ -788,6 +790,7 @@ export class RemoteConnectionRepository {
       return null;
     }
     return {
+      id: row.id,
       transportMode: row.transportMode,
       remoteTransportMode: row.remoteTransportMode ?? null,
       remoteUrl: row.remoteUrl,

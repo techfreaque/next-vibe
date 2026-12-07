@@ -36,6 +36,7 @@ it.each(["caller closes", "peer responds"])(
       RemoteConnectionRepository,
       "getConnectionTransportForInstance",
     ).mockResolvedValue({
+      id: "00000000-0000-4000-8000-000000000099",
       transportMode: "reverse-ws",
       remoteTransportMode: "direct-http",
       remoteUrl: "https://example.test",

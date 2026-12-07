@@ -251,7 +251,11 @@ export class RemoteEventBridgeRepository {
     } catch {
       // Non-fatal: falls back to per-event queries inside pushRemoteEvent.
     }
-    return { originInstanceId, connections };
+    return {
+      originInstanceId,
+      connections,
+      rejectedInstances: new Set<string>(),
+    };
   }
 
   static async pushRemoteEvent(params: RemoteEventRelayPayload): Promise<void> {
@@ -404,6 +408,10 @@ export class RemoteEventBridgeRepository {
         continue;
       }
 
+      if (resolvedRelayContext?.rejectedInstances?.has(conn.instanceId)) {
+        continue;
+      }
+
       // direct-http: POST to the peer's bridge via the canonical remote-call.
       // DELTAS (content/reasoning) go through the per-connection ORDERED queue
       // (WAIT — the peer's receive() awaits its applier, so the next delta is
@@ -423,27 +431,44 @@ export class RemoteEventBridgeRepository {
         w: RemoteEventWirePayload,
         mode: "WAIT" | "DETACH",
       ): Promise<void> => {
+        if (resolvedRelayContext?.rejectedInstances?.has(relayInstanceId)) {
+          return;
+        }
         const { runEndpointRemote } =
           await import("../../execute-tool/repository/run-endpoint-remote");
         const { CallbackMode } = await import("../../execute-tool/constants");
         const { default: bridgeDefinition } = await import("./definition");
-        await runEndpointRemote({
-          definition: bridgeDefinition.POST,
-          instanceId: relayInstanceId,
-          callbackMode:
-            mode === "WAIT" ? CallbackMode.WAIT : CallbackMode.DETACH,
-          user: relayUser,
-          locale: defaultLocale,
-          logger,
-          platform: Platform.NEXT_API,
-          input: { eventName: BRIDGE_TRANSPORT_EVENT, payload: w },
-        }).catch((err) => {
+        try {
+          const result = await runEndpointRemote({
+            definition: bridgeDefinition.POST,
+            instanceId: relayInstanceId,
+            callbackMode:
+              mode === "WAIT" ? CallbackMode.WAIT : CallbackMode.DETACH,
+            user: relayUser,
+            locale: defaultLocale,
+            logger,
+            platform: Platform.NEXT_API,
+            input: { eventName: BRIDGE_TRANSPORT_EVENT, payload: w },
+          });
+          if (result.success) {
+            void RemoteConnectionRepository.recordTransportUse(
+              userId,
+              relayInstanceId,
+              "direct-http",
+            );
+          } else if (
+            result.errorType === ErrorResponseTypes.UNAUTHORIZED ||
+            result.errorType === ErrorResponseTypes.NOT_FOUND
+          ) {
+            resolvedRelayContext?.rejectedInstances?.add(relayInstanceId);
+          }
+        } catch (err) {
           logger.error("[RemoteEventBridge] pushRemoteEvent dispatch failed", {
             instanceId: relayInstanceId,
             eventName: envelope.eventName,
             error: err instanceof Error ? err.message : String(err),
           });
-        });
+        }
       };
       const coalesceKey = deltaCoalesceKey(envelope);
       const doneMsgId = doneMessageId(envelope);
@@ -496,11 +521,6 @@ export class RemoteEventBridgeRepository {
           state.tail = state.tail.then(drain).catch(() => undefined);
         }
       }
-      void RemoteConnectionRepository.recordTransportUse(
-        userId,
-        conn.instanceId,
-        "direct-http",
-      );
     }
   }
 
