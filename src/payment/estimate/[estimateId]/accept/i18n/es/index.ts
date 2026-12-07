@@ -11,7 +11,12 @@ export const translations: typeof enTranslations = {
       title: "Estimación",
       description: "Estimación de la marca aceptada por el cliente",
     },
-    response: { success: "Operación completada", message: "Mensaje de Estado" },
+    response: {
+      success: "Operación completada",
+      message: "Mensaje de Estado",
+      orderId: "ID del pedido",
+      orderNumber: "Pedido de venta",
+    },
     errors: {
       unauthorized: {
         title: "Se requiere autenticación",
@@ -38,6 +43,8 @@ export const translations: typeof enTranslations = {
         title: "No encontrado",
         description: "Estimación no encontrada",
       },
+      partner:
+        "El contacto del cliente está archivado o pertenece a otra empresa, o un producto no está en el catálogo de esta empresa. Corrija primero el presupuesto.",
       conflict: {
         title: "Conflicto",
         description: "No puede actuar en el estado actual",
@@ -64,6 +71,8 @@ export const translations: typeof enTranslations = {
     back: "Atrás",
     submit: "Estimación",
     accepted: "Estimación marcada como aceptada.",
+    orderCreated: "Pedido {{orderNumber}} creado y confirmado.",
+    openOrder: "Abrir pedido",
     confirmMessage: "Esto marcará la estimación aceptada por el cliente.",
   },
 };

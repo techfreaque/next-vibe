@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
       invoiceId: "ID faktur yang dibuat",
     },
     errors: {
+      orderExists:
+        "Penawaran ini sudah menjadi pesanan {{orderNumber}}. Buat faktur dari pesanan agar tidak ada tagihan ganda.",
       reconcile:
         "Jumlah item tersimpan tidak cocok dengan total penawaran. Duplikat penawaran untuk memeriksa dan memperbaiki drafnya.",
       unauthorized: {

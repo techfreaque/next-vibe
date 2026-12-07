@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
       invoiceId: "Creato Fattura ID",
     },
     errors: {
+      orderExists:
+        "Da questo preventivo è nato l'ordine {{orderNumber}}. Fatturi dall'ordine, così nulla viene addebitato due volte.",
       reconcile:
         "La somma delle righe non coincide con il totale del preventivo. Duplica il preventivo e verifica la bozza.",
       unauthorized: {

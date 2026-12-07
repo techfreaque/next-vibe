@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
       invoiceId: "ID vytvorenej faktúry",
     },
     errors: {
+      orderExists:
+        "Z tejto ponuky vznikla objednávka {{orderNumber}}. Fakturujte z objednávky, aby sa nič nefakturovalo dvakrát.",
       reconcile:
         "Uložené položky sa nezhodujú s celkovou sumou ponuky. Skopírujte ponuku a údaje v koncepte skontrolujte a opravte.",
       unauthorized: {

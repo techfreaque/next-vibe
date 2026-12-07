@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
       invoiceId: "ID da fatura criada",
     },
     errors: {
+      orderExists:
+        "Este orçamento virou o pedido {{orderNumber}}. Fature pelo pedido para não cobrar nada duas vezes.",
       reconcile:
         "Os itens salvos não batem com o total do orçamento. Duplique o orçamento para revisar e corrigir o rascunho.",
       unauthorized: {

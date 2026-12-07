@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
       invoiceId: "बने इनवॉइस की ID",
     },
     errors: {
+      orderExists:
+        "यह कोटेशन सेल्स ऑर्डर {{orderNumber}} बन चुका है। ऑर्डर से इनवॉइस बनाएं ताकि कुछ भी दो बार बिल न हो।",
       reconcile:
         "सेव किए आइटम और एस्टिमेट का कुल आपस में मेल नहीं खाते। ड्राफ़्ट देखने और सुधारने के लिए एस्टिमेट की डुप्लिकेट बनाएँ।",
       unauthorized: {

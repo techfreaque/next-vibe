@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
       invoiceId: "ID utworzonej faktury",
     },
     errors: {
+      orderExists:
+        "Z tej oferty powstało zamówienie {{orderNumber}}. Wystaw fakturę z zamówienia, aby nic nie zostało zafakturowane dwa razy.",
       reconcile:
         "Suma pozycji różni się od kwoty oferty. Powiel ofertę i sprawdź nowy szkic.",
       unauthorized: {

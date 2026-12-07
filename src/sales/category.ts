@@ -1,0 +1,112 @@
+/**
+ * Category definition for the Sales module.
+ * Sales orders, deliveries and invoicing from orders.
+ */
+
+import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+
+import { SALES_ORDERS_ALIAS } from "@/sales/order/list/constants";
+import { USER_ME_ALIAS } from "@/user/private/me/constants";
+
+export const category: CategoryDefinition = {
+  key: "sales",
+  job: "get-paid",
+  space: "sales",
+  label: {
+    "en-US": "Sales",
+    "en-GLOBAL": "Sales",
+    "de-DE": "Verkauf",
+    "pl-PL": "Sprzedaż",
+    "fr-FR": "Ventes",
+    "it-IT": "Vendite",
+    "es-ES": "Ventas",
+    "sk-SK": "Predaj",
+    "hi-IN": "बिक्री",
+    "pt-BR": "Vendas",
+    "id-ID": "Penjualan",
+  },
+  description: {
+    "en-US":
+      "Turn quotes into orders, ship goods and invoice what you delivered.",
+    "en-GLOBAL":
+      "Turn quotes into orders, ship goods and invoice what you delivered.",
+    "de-DE":
+      "Aus Angeboten Aufträge machen, Ware ausliefern und Geliefertes abrechnen.",
+    "pl-PL":
+      "Zamieniaj oferty w zamówienia, wysyłaj towar i fakturuj to, co dostarczono.",
+    "fr-FR":
+      "Transformez vos devis en commandes, livrez et facturez ce qui est livré.",
+    "it-IT":
+      "Trasformi i preventivi in ordini, spedisca la merce e fatturi il consegnato.",
+    "es-ES":
+      "Convierta presupuestos en pedidos, entregue la mercancía y facture lo entregado.",
+    "sk-SK": "Z ponúk robte objednávky, expedujte tovar a fakturujte dodané.",
+    "hi-IN": "कोटेशन को ऑर्डर बनाएं, माल भेजें और जो डिलीवर हुआ उसका इनवॉइस बनाएं।",
+    "pt-BR":
+      "Transforme orçamentos em pedidos, entregue a mercadoria e fature o que foi entregue.",
+    "id-ID":
+      "Ubah penawaran menjadi pesanan, kirim barang, dan tagih yang sudah dikirim.",
+  },
+  group: "business",
+  icon: "shopping-cart",
+  order: 35,
+  createActions: ["sales-order-create"],
+  landing: {
+    destinations: [SALES_ORDERS_ALIAS, "payment-invoice-list"],
+    actions: ["sales-order-create"],
+    destinationDescriptions: {
+      [SALES_ORDERS_ALIAS]: {
+        "en-US": "Orders by customer, delivery and invoicing status.",
+        "en-GLOBAL": "Orders by customer, delivery and invoicing status.",
+        "de-DE": "Aufträge nach Kunde, Liefer- und Abrechnungsstand.",
+        "pl-PL": "Zamówienia według klienta, stanu dostawy i fakturowania.",
+        "fr-FR": "Commandes par client, état de livraison et de facturation.",
+        "it-IT": "Ordini per cliente, stato di consegna e fatturazione.",
+        "es-ES": "Pedidos por cliente, estado de entrega y de facturación.",
+        "sk-SK": "Objednávky podľa zákazníka, stavu dodania a fakturácie.",
+        "hi-IN": "ग्राहक, डिलीवरी और इनवॉइस स्टेटस के हिसाब से ऑर्डर।",
+        "pt-BR": "Pedidos por cliente, status de entrega e de faturamento.",
+        "id-ID": "Pesanan menurut pelanggan, status pengiriman dan penagihan.",
+      },
+      "payment-invoice-list": {
+        "en-US": "Customer invoices, including those raised from orders.",
+        "en-GLOBAL": "Customer invoices, including those raised from orders.",
+        "de-DE": "Ausgangsrechnungen, auch die aus Aufträgen.",
+        "pl-PL": "Faktury sprzedaży, także te wystawione z zamówień.",
+        "fr-FR": "Factures clients, y compris celles issues des commandes.",
+        "it-IT": "Fatture ai clienti, anche quelle generate dagli ordini.",
+        "es-ES": "Facturas a clientes, también las emitidas desde pedidos.",
+        "sk-SK": "Vydané faktúry vrátane faktúr z objednávok.",
+        "hi-IN": "ग्राहक इनवॉइस, ऑर्डर से बने इनवॉइस भी।",
+        "pt-BR":
+          "Faturas de clientes, inclusive as geradas a partir de pedidos.",
+        "id-ID": "Faktur pelanggan, termasuk yang dibuat dari pesanan.",
+      },
+    },
+  },
+  defaultEntry: {
+    [UserPermissionRole.ADMIN]: SALES_ORDERS_ALIAS,
+    [UserPermissionRole.CUSTOMER]: SALES_ORDERS_ALIAS,
+    [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
+  },
+  subcategories: {
+    "Sales: Orders": {
+      icon: "file-text",
+      order: 0,
+      label: {
+        "en-US": "Orders",
+        "en-GLOBAL": "Orders",
+        "de-DE": "Aufträge",
+        "pl-PL": "Zamówienia",
+        "fr-FR": "Commandes",
+        "it-IT": "Ordini",
+        "es-ES": "Pedidos",
+        "sk-SK": "Objednávky",
+        "hi-IN": "ऑर्डर",
+        "pt-BR": "Pedidos",
+        "id-ID": "Pesanan",
+      },
+    },
+  },
+};

@@ -11,7 +11,12 @@ export const translations: typeof enTranslations = {
       title: "Prijať cenovú ponuku",
       description: "Označiť cenovú ponuku ako prijatú zákazníkom",
     },
-    response: { success: "Úspech", message: "Stavová správa" },
+    response: {
+      success: "Úspech",
+      message: "Stavová správa",
+      orderId: "ID objednávky",
+      orderNumber: "Objednávka",
+    },
     errors: {
       unauthorized: {
         title: "Vyžaduje sa prihlásenie",
@@ -38,6 +43,8 @@ export const translations: typeof enTranslations = {
         title: "Nenašlo sa",
         description: "Cenová ponuka sa nenašla",
       },
+      partner:
+        "Kontakt zákazníka je archivovaný alebo patrí inej firme, prípadne produkt nie je v katalógu tejto firmy. Najprv opravte ponuku.",
       conflict: {
         title: "Konflikt",
         description: "Nie je možné vykonať akciu v aktuálnom stave",
@@ -64,6 +71,8 @@ export const translations: typeof enTranslations = {
     back: "Späť",
     submit: "Prijať cenovú ponuku",
     accepted: "Cenová ponuka bola označená ako prijatá.",
+    orderCreated: "Objednávka {{orderNumber}} je vytvorená a potvrdená.",
+    openOrder: "Otvoriť objednávku",
     confirmMessage: "Cenová ponuka sa označí ako prijatá zákazníkom.",
   },
 };

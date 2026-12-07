@@ -1,0 +1,465 @@
+/**
+ * Order to cash on a real database, in process:
+ * quote -> accept -> sales order -> partial delivery (stock + COGS) ->
+ * 30% down payment invoice -> second delivery -> final invoice with the down
+ * payment deducted -> payments -> AR at zero and VAT in the tax report.
+ */
+
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+
+import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
+import { JournalSourceType, LineType } from "@/chart-of-accounts/enum";
+import taxReportDefinition from "@/chart-of-accounts/reports/tax-report/definition";
+import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import { stockLevels, stockMovements } from "@/inventory/db";
+import { paymentEstimateLines, paymentEstimates, paymentInvoiceLines, paymentInvoices } from "@/payment/db";
+import { EstimateStatus, InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
+import acceptDefinition from "@/payment/estimate/[estimateId]/accept/definition";
+import convertDefinition from "@/payment/estimate/[estimateId]/convert-to-invoice/definition";
+import recordPaymentDefinition from "@/payment/invoice/[invoiceId]/record-payment/definition";
+import sendDefinition from "@/payment/invoice/[invoiceId]/send/definition";
+
+import { salesDeliveries, salesOrderLines, salesOrders } from "../db";
+import {
+  SalesInvoiceMode,
+  SalesInvoiceStatus,
+  SalesOrderStatus,
+} from "../enum";
+import deliverDefinition from "../order/[orderId]/deliver/definition";
+import getDefinition from "../order/[orderId]/get/definition";
+import invoiceDefinition from "../order/[orderId]/invoice/definition";
+import {
+  createSalesFixture,
+  deleteSalesFixture,
+  type SalesFixture,
+  STOCK_ON_HAND,
+  STOCK_UNIT_COST,
+} from "./fixture";
+
+const TIMEOUT = 90_000;
+const today = new Date().toISOString().slice(0, 10);
+
+describe("order to cash", () => {
+  let admin: JwtPrivatePayloadType;
+  let fixture: SalesFixture;
+  let estimateId: string;
+  let orderId: string;
+  let goodsLineId: string;
+  const invoiceIds: string[] = [];
+  const cleanups: (() => Promise<void>)[] = [];
+
+  beforeAll(async () => {
+    admin = await resolveTestAdminUser();
+    const created = await createSalesFixture({
+      ownerUserId: admin.id,
+      name: `Sales test o2c ${crypto.randomUUID().slice(0, 8)}`,
+    });
+    expect(created).not.toBeNull();
+    if (!created) {
+      return;
+    }
+    fixture = created;
+    cleanups.push(() => deleteSalesFixture(created.companyId));
+
+    // A sent quote: 10 brackets at 10.00 (19%) and one installation at
+    // 100.00 (7%). Net 200.00.
+    const [estimate] = await db
+      .insert(paymentEstimates)
+      .values({
+        companyId: fixture.companyId,
+        estimateNumber: "EST-O2C-0001",
+        status: EstimateStatus.SENT,
+        partnerId: fixture.partnerId,
+        customerName: "Acme Buyer GmbH",
+        customerEmail: "buyer@example.com",
+        currency: "EUR",
+        subtotal: 200,
+        taxAmount: 26,
+        total: 226,
+        sentAt: new Date(),
+      })
+      .returning({ id: paymentEstimates.id });
+    estimateId = estimate?.id ?? "";
+    await db.insert(paymentEstimateLines).values([
+      {
+        estimateId,
+        description: "Steel bracket",
+        productId: fixture.goodsProductId,
+        quantity: 10,
+        unitPrice: 10,
+        taxRate: 0.19,
+        taxAmount: 19,
+        lineTotal: 119,
+        sortOrder: 0,
+      },
+      {
+        estimateId,
+        description: "Installation",
+        productId: fixture.serviceProductId,
+        quantity: 1,
+        unitPrice: 100,
+        taxRate: 0.07,
+        taxAmount: 7,
+        lineTotal: 107,
+        sortOrder: 1,
+      },
+    ]);
+  }, TIMEOUT);
+
+  afterAll(async () => {
+    for (const cleanup of cleanups) {
+      await cleanup();
+    }
+  }, TIMEOUT);
+
+  const sendInvoice = async (invoiceId: string): Promise<void> => {
+    const sent = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: sendDefinition.POST,
+      urlPathParams: { invoiceId },
+      user: admin,
+    });
+    expect(sent.success ? true : sent.message).toBe(true);
+  };
+
+  const deliver = async (
+    deliveryId: string,
+    quantity: number,
+  ) =>
+    await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: deliverDefinition.POST,
+      urlPathParams: { orderId },
+      data: {
+        deliveryId,
+        lines: [{ orderLineId: goodsLineId, quantity }],
+      },
+      user: admin,
+    });
+
+  it(
+    "accepting the quote opens a confirmed order and blocks a direct invoice",
+    async () => {
+      const accepted = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: acceptDefinition.POST,
+        urlPathParams: { estimateId },
+        user: admin,
+      });
+      expect(accepted.success ? true : accepted.message).toBe(true);
+      if (!accepted.success || !accepted.data.orderId) {
+        return;
+      }
+      orderId = accepted.data.orderId;
+
+      const [order] = await db
+        .select()
+        .from(salesOrders)
+        .where(eq(salesOrders.id, orderId));
+      expect(order).toMatchObject({
+        companyId: fixture.companyId,
+        partnerId: fixture.partnerId,
+        estimateId,
+        status: SalesOrderStatus.CONFIRMED,
+        subtotal: 200,
+        taxAmount: 26,
+        total: 226,
+      });
+      const lines = await db
+        .select()
+        .from(salesOrderLines)
+        .where(eq(salesOrderLines.orderId, orderId));
+      expect(lines).toHaveLength(2);
+      goodsLineId =
+        lines.find((line) => line.productId === fixture.goodsProductId)?.id ??
+        "";
+
+      const converted = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: convertDefinition.POST,
+        urlPathParams: { estimateId },
+        user: admin,
+      });
+      expect(!converted.success && converted.errorType).toBe(
+        ErrorResponseTypes.CONFLICT,
+      );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "a partial delivery issues stock and books COGS at average cost, once",
+    async () => {
+      const deliveryId = crypto.randomUUID();
+      const first = await deliver(deliveryId, 4);
+      expect(first.success ? true : first.message).toBe(true);
+      if (!first.success) {
+        return;
+      }
+      expect(first.data.delivery).toMatchObject({
+        status: SalesOrderStatus.PARTIALLY_DELIVERED,
+        totalCogs: 4 * STOCK_UNIT_COST,
+        replay: false,
+      });
+      const journalEntryId = first.data.delivery.journalEntryId ?? "";
+      expect(journalEntryId).toBeTruthy();
+
+      // Double submit with the same key changes nothing.
+      const replay = await deliver(deliveryId, 4);
+      expect(replay.success && replay.data.delivery.replay).toBe(true);
+
+      const [level] = await db
+        .select({ onHand: stockLevels.quantityOnHand })
+        .from(stockLevels)
+        .where(
+          and(
+            eq(stockLevels.warehouseId, fixture.warehouseId),
+            eq(stockLevels.productId, fixture.goodsProductId),
+          ),
+        );
+      expect(level?.onHand).toBe(STOCK_ON_HAND - 4);
+
+      const movements = await db
+        .select()
+        .from(stockMovements)
+        .where(eq(stockMovements.sourceId, deliveryId));
+      expect(movements).toHaveLength(1);
+      expect(movements[0]).toMatchObject({
+        sourceType: "SALES_DELIVERY",
+        quantity: -4,
+        unitCost: STOCK_UNIT_COST,
+        journalEntryId,
+      });
+
+      const [entry] = await db
+        .select({ sourceType: journalEntries.sourceType })
+        .from(journalEntries)
+        .where(eq(journalEntries.id, journalEntryId));
+      expect(entry?.sourceType).toBe(JournalSourceType.SALES_DELIVERY);
+      const [delivery] = await db
+        .select({ journalEntryId: salesDeliveries.journalEntryId })
+        .from(salesDeliveries)
+        .where(eq(salesDeliveries.id, deliveryId));
+      expect(delivery?.journalEntryId).toBe(journalEntryId);
+
+      const lines = await db
+        .select({
+          accountId: journalEntryLines.accountId,
+          type: journalEntryLines.type,
+          amount: journalEntryLines.amount,
+        })
+        .from(journalEntryLines)
+        .where(eq(journalEntryLines.journalEntryId, journalEntryId));
+      expect(
+        lines
+          .map((line) => ({ ...line, amount: Number(line.amount) }))
+          .toSorted((a, b) => a.type.localeCompare(b.type)),
+      ).toEqual([
+        {
+          accountId: fixture.accounts.inventory,
+          type: LineType.CREDIT,
+          amount: 18,
+        },
+        { accountId: fixture.accounts.cogs, type: LineType.DEBIT, amount: 18 },
+      ]);
+
+      // More than is open is refused.
+      const tooMuch = await deliver(crypto.randomUUID(), 7);
+      expect(!tooMuch.success && tooMuch.errorType).toBe(
+        ErrorResponseTypes.CONFLICT,
+      );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "a 30% down payment invoices 60.00 net split by tax rate",
+    async () => {
+      const result = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: invoiceDefinition.POST,
+        urlPathParams: { orderId },
+        data: { mode: SalesInvoiceMode.DOWN_PAYMENT, downPaymentPercent: 30 },
+        user: admin,
+      });
+      expect(result.success ? true : result.message).toBe(true);
+      if (!result.success) {
+        return;
+      }
+      // 30.00 at 19% and 30.00 at 7%.
+      expect(result.data.invoice).toMatchObject({
+        netAmount: 60,
+        taxAmount: 7.8,
+        total: 67.8,
+        // Four delivered brackets and the service are still invoiceable.
+        invoiceStatus: SalesInvoiceStatus.TO_INVOICE,
+      });
+      invoiceIds.push(result.data.invoice.invoiceId);
+      const [invoice] = await db
+        .select({
+          partnerId: paymentInvoices.partnerId,
+          status: paymentInvoices.status,
+        })
+        .from(paymentInvoices)
+        .where(eq(paymentInvoices.id, result.data.invoice.invoiceId));
+      expect(invoice).toEqual({
+        partnerId: fixture.partnerId,
+        status: InvoiceStatus.DRAFT,
+      });
+      await sendInvoice(result.data.invoice.invoiceId);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "the final invoice after the last delivery deducts the down payment",
+    async () => {
+      const second = await deliver(crypto.randomUUID(), 6);
+      expect(second.success && second.data.delivery.status).toBe(
+        SalesOrderStatus.DELIVERED,
+      );
+
+      const result = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: invoiceDefinition.POST,
+        urlPathParams: { orderId },
+        data: { mode: SalesInvoiceMode.DELIVERED },
+        user: admin,
+      });
+      expect(result.success ? true : result.message).toBe(true);
+      if (!result.success) {
+        return;
+      }
+      // 200.00 net / 26.00 VAT less the down payment 60.00 / 7.80.
+      expect(result.data.invoice).toMatchObject({
+        netAmount: 140,
+        taxAmount: 18.2,
+        total: 158.2,
+        invoiceStatus: SalesInvoiceStatus.INVOICED,
+      });
+      const invoiceId = result.data.invoice.invoiceId;
+      invoiceIds.push(invoiceId);
+
+      const deductions = await db
+        .select({
+          quantity: paymentInvoiceLines.quantity,
+          unitPrice: paymentInvoiceLines.unitPrice,
+          taxRate: paymentInvoiceLines.taxRate,
+        })
+        .from(paymentInvoiceLines)
+        .where(
+          and(
+            eq(paymentInvoiceLines.invoiceId, invoiceId),
+            sql`${paymentInvoiceLines.quantity} < 0`,
+          ),
+        );
+      expect(
+        deductions
+          .map((line) => ({
+            quantity: Number(line.quantity),
+            unitPrice: Number(line.unitPrice),
+            taxRate: Number(line.taxRate),
+          }))
+          .toSorted((a, b) => a.taxRate - b.taxRate),
+      ).toEqual([
+        { quantity: -1, unitPrice: 30, taxRate: 0.07 },
+        { quantity: -1, unitPrice: 30, taxRate: 0.19 },
+      ]);
+
+      const order = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: getDefinition.GET,
+        urlPathParams: { orderId },
+        user: admin,
+      });
+      expect(order.success).toBe(true);
+      if (!order.success) {
+        return;
+      }
+      expect(order.data.invoiceStatus).toBe(SalesInvoiceStatus.INVOICED);
+      expect(
+        order.data.lines.map((line) => [line.quantityInvoiced, line.quantity]),
+      ).toEqual([
+        [10, 10],
+        [1, 1],
+      ]);
+      expect(order.data.invoices).toHaveLength(2);
+
+      await sendInvoice(invoiceId);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "paying both invoices clears receivables and the VAT shows in the tax report",
+    async () => {
+      const invoices = await db
+        .select({ id: paymentInvoices.id, amount: paymentInvoices.amount })
+        .from(paymentInvoices)
+        .where(inArray(paymentInvoices.id, invoiceIds));
+      expect(invoices).toHaveLength(2);
+      for (const invoice of invoices) {
+        const paid = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: recordPaymentDefinition.POST,
+          urlPathParams: { invoiceId: invoice.id },
+          data: {
+            amount: Number(invoice.amount),
+            method: ManualPaymentMethod.BANK_TRANSFER,
+            accountNodeId: fixture.accounts.bank,
+          },
+          user: admin,
+        });
+        expect(paid.success ? true : paid.message).toBe(true);
+      }
+
+      const balance = getInvoiceOpenBalanceParts(db, fixture.companyId);
+      const open = await db
+        .select({ id: paymentInvoices.id, open: balance.openAmount })
+        .from(paymentInvoices)
+        .leftJoin(balance.payments, balance.paymentJoin)
+        .leftJoin(balance.credits, balance.creditJoin)
+        .where(inArray(paymentInvoices.id, invoiceIds));
+      expect(open.map((row) => Number(row.open))).toEqual([0, 0]);
+
+      const [receivable] = await db
+        .select({
+          net: sql<string>`coalesce(sum(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end), 0)`,
+        })
+        .from(journalEntryLines)
+        .where(eq(journalEntryLines.accountId, fixture.accounts.receivable));
+      expect(Number(receivable?.net)).toBe(0);
+
+      const invoiceVat = await db
+        .select({
+          vat: sql<string>`coalesce(sum(${paymentInvoiceLines.taxAmount}), 0)`,
+        })
+        .from(paymentInvoiceLines)
+        .where(inArray(paymentInvoiceLines.invoiceId, invoiceIds));
+      const report = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: taxReportDefinition.GET,
+        data: {
+          companyId: fixture.companyId,
+          currency: "EUR",
+          from: today,
+          to: today,
+        },
+        user: admin,
+      });
+      expect(report.success ? true : report.message).toBe(true);
+      if (!report.success) {
+        return;
+      }
+      expect(report.data.vatCollected).toBe(26);
+      expect(Number(invoiceVat[0]?.vat)).toBe(26);
+    },
+    TIMEOUT,
+  );
+});

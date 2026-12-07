@@ -11,7 +11,12 @@ export const translations: typeof enTranslations = {
       title: "Zaakceptuj ofertę",
       description: "Oznacz ofertę jako zaakceptowaną przez klienta",
     },
-    response: { success: "Sukces", message: "Komunikat statusu" },
+    response: {
+      success: "Sukces",
+      message: "Komunikat statusu",
+      orderId: "ID zamówienia",
+      orderNumber: "Zamówienie",
+    },
     errors: {
       unauthorized: {
         title: "Brak autoryzacji",
@@ -32,6 +37,8 @@ export const translations: typeof enTranslations = {
         title: "Nie znaleziono",
         description: "Oferta nie znaleziona",
       },
+      partner:
+        "Kontakt klienta jest zarchiwizowany lub należy do innej firmy albo produkt nie jest w katalogu tej firmy. Najpierw popraw ofertę.",
       conflict: {
         title: "Konflikt",
         description: "Akcja niemożliwa w bieżącym statusie",
@@ -58,6 +65,9 @@ export const translations: typeof enTranslations = {
     back: "Wróć",
     submit: "Zaakceptuj ofertę",
     accepted: "Oferta oznaczona jako zaakceptowana.",
+    orderCreated:
+      "Zamówienie {{orderNumber}} zostało utworzone i potwierdzone.",
+    openOrder: "Otwórz zamówienie",
     confirmMessage:
       "Oferta zostanie oznaczona jako zaakceptowana przez klienta.",
   },

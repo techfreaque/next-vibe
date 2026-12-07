@@ -42,6 +42,23 @@ export const {
   DOWN_PAYMENT: "enums.invoiceKind.downPayment",
 });
 
+/** What an order invoice bills (request option, not stored). */
+export const {
+  enum: SalesInvoiceMode,
+  options: SalesInvoiceModeOptions,
+  Value: SalesInvoiceModeValue,
+} = createEnumOptions(scopedTranslation, {
+  DELIVERED: "enums.invoiceMode.delivered",
+  DOWN_PAYMENT: "enums.invoiceMode.downPayment",
+  LINES: "enums.invoiceMode.lines",
+});
+
+export const SalesInvoiceModeDB = [
+  SalesInvoiceMode.DELIVERED,
+  SalesInvoiceMode.DOWN_PAYMENT,
+  SalesInvoiceMode.LINES,
+] as const;
+
 // DB enum arrays for Drizzle (stored values are the enum translation keys)
 export const SalesOrderStatusDB = [
   SalesOrderStatus.DRAFT,

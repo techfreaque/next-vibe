@@ -11,7 +11,12 @@ export const translations: typeof enTranslations = {
       title: "Accepter le devis",
       description: "Marquer le devis comme accepté par le client",
     },
-    response: { success: "Succès", message: "Message de statut" },
+    response: {
+      success: "Succès",
+      message: "Message de statut",
+      orderId: "ID de la commande",
+      orderNumber: "Commande",
+    },
     errors: {
       unauthorized: {
         title: "Non autorisé",
@@ -35,6 +40,8 @@ export const translations: typeof enTranslations = {
       },
       forbidden: { title: "Accès interdit", description: "Accès refusé" },
       notFound: { title: "Introuvable", description: "Devis introuvable" },
+      partner:
+        "Le contact client est archivé ou appartient à une autre société, ou un produit n'est pas dans le catalogue de cette société. Corrigez d'abord le devis.",
       conflict: {
         title: "Conflit",
         description: "Action impossible avec le statut actuel",
@@ -58,6 +65,8 @@ export const translations: typeof enTranslations = {
     back: "Retour",
     submit: "Accepter le devis",
     accepted: "Devis marqué comme accepté.",
+    orderCreated: "Commande {{orderNumber}} créée et confirmée.",
+    openOrder: "Ouvrir la commande",
     confirmMessage: "Le devis sera marqué comme accepté par le client.",
   },
 };

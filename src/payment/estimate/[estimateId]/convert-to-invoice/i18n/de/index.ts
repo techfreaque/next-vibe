@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
       invoiceId: "Erstellte Rechnungs-ID",
     },
     errors: {
+      orderExists:
+        "Aus diesem Angebot ist Auftrag {{orderNumber}} entstanden. Rechnen Sie über den Auftrag ab, damit nichts doppelt berechnet wird.",
       reconcile:
         "Die Positionen stimmen nicht mit der Angebotssumme überein. Duplizieren Sie das Angebot und prüfen Sie den neuen Entwurf.",
       unauthorized: {

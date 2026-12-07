@@ -15,6 +15,8 @@ export const translations = {
       invoiceId: "Created invoice ID",
     },
     errors: {
+      orderExists:
+        "This quote is sales order {{orderNumber}}. Invoice it from the order so nothing is billed twice.",
       reconcile:
         "The saved items and estimate total disagree. Duplicate the estimate to review and correct the draft.",
       unauthorized: {

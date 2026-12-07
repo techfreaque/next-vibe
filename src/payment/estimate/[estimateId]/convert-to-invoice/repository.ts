@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -22,6 +22,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
+import { salesOrders } from "@/sales/db";
+import { SalesOrderStatus } from "@/sales/enum";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import {
@@ -92,6 +94,27 @@ export class EstimateConvertToInvoiceRepository {
         ) {
           return fail({
             message: t("post.errors.conflict.title"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+
+        // A quote that became a sales order is invoiced from the order;
+        // converting it too would bill the customer twice.
+        const [order] = await tx
+          .select({ orderNumber: salesOrders.orderNumber })
+          .from(salesOrders)
+          .where(
+            and(
+              eq(salesOrders.estimateId, lockedEstimate.id),
+              ne(salesOrders.status, SalesOrderStatus.CANCELLED),
+            ),
+          )
+          .limit(1);
+        if (order) {
+          return fail({
+            message: t("post.errors.orderExists", {
+              orderNumber: order.orderNumber,
+            }),
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }

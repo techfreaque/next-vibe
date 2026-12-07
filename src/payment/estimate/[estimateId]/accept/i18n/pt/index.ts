@@ -11,7 +11,12 @@ export const translations: typeof enTranslations = {
       title: "Aceitar orçamento",
       description: "Marca o orçamento como aceito pelo cliente",
     },
-    response: { success: "Sucesso", message: "Mensagem de status" },
+    response: {
+      success: "Sucesso",
+      message: "Mensagem de status",
+      orderId: "ID do pedido",
+      orderNumber: "Pedido de venda",
+    },
     errors: {
       unauthorized: {
         title: "Não autorizado",
@@ -38,6 +43,8 @@ export const translations: typeof enTranslations = {
         title: "Não encontrado",
         description: "Orçamento não encontrado",
       },
+      partner:
+        "O contato do cliente está arquivado ou pertence a outra empresa, ou um produto não está no catálogo desta empresa. Corrija o orçamento primeiro.",
       conflict: {
         title: "Conflito",
         description: "Não é possível executar esta ação no status atual",
@@ -64,6 +71,8 @@ export const translations: typeof enTranslations = {
     back: "Voltar",
     submit: "Aceitar orçamento",
     accepted: "Orçamento marcado como aceito.",
+    orderCreated: "Pedido {{orderNumber}} criado e confirmado.",
+    openOrder: "Abrir pedido",
     confirmMessage: "Isso marcará o orçamento como aceito pelo cliente.",
   },
 };

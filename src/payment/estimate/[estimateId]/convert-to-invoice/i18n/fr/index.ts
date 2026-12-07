@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
       invoiceId: "ID de la facture créée",
     },
     errors: {
+      orderExists:
+        "Ce devis est devenu la commande {{orderNumber}}. Facturez depuis la commande pour ne rien facturer deux fois.",
       reconcile:
         "La somme des lignes diffère du total du devis. Dupliquez le devis pour vérifier et corriger le brouillon.",
       unauthorized: {

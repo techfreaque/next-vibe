@@ -35,7 +35,14 @@ const { POST } = createEndpoint({
   subCategory: "Transactions",
   icon: "check" as const,
   tags: ["tags.payment" as const, "tags.estimate" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  // Company roles are checked in the repository (owner, admin, accountant,
+  // member); platform admins keep access.
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   options: {
     mutationOptions: {
@@ -43,6 +50,8 @@ const { POST } = createEndpoint({
         const { refreshEstimateDocuments } =
           await import("@/finance/document-cache");
         await refreshEstimateDocuments(data.logger, data.pathParams.estimateId);
+        const { refreshSalesOrder } = await import("@/sales/order/cache");
+        await refreshSalesOrder(data.logger);
       },
     },
   },
@@ -72,6 +81,19 @@ const { POST } = createEndpoint({
       message: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.message" as const,
+        schema: z.string().nullable(),
+      }),
+
+      orderId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.orderId" as const,
+        hidden: true,
+        schema: z.uuid().nullable(),
+      }),
+
+      orderNumber: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.orderNumber" as const,
         schema: z.string().nullable(),
       }),
     },
@@ -120,7 +142,14 @@ const { POST } = createEndpoint({
     urlPathParams: {
       default: { estimateId: "456e7890-e89b-12d3-a456-426614174000" },
     },
-    responses: { default: { success: true, message: null } },
+    responses: {
+      default: {
+        success: true,
+        message: null,
+        orderId: "556e7890-e89b-12d3-a456-426614174000",
+        orderNumber: "SO-2026-0001",
+      },
+    },
   },
 
   successTypes: {

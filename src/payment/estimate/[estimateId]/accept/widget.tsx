@@ -37,6 +37,15 @@ export function EstimateAcceptWidget(_props: {
     estimateId,
     interactive && !done,
   );
+  const orderId = data?.orderId ?? null;
+  const openOrder = (): void => {
+    if (!orderId) {
+      return;
+    }
+    void import("@/sales/order/[orderId]/get/definition").then((def) =>
+      navigation.push(def.default.GET, { urlPathParams: { orderId } }),
+    );
+  };
   const unavailable =
     interactive &&
     !loading &&
@@ -68,7 +77,19 @@ export function EstimateAcceptWidget(_props: {
           field={{ text: "widget.submit" as const }}
         />
       }
-      success={done ? { title: t("widget.accepted") } : null}
+      success={
+        done
+          ? {
+              title: t("widget.accepted"),
+              message: data?.orderNumber
+                ? t("widget.orderCreated", { orderNumber: data.orderNumber })
+                : undefined,
+              primary: orderId
+                ? { label: t("widget.openOrder"), onClick: openOrder }
+                : undefined,
+            }
+          : null
+      }
     />
   );
 }

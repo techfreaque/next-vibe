@@ -11,7 +11,12 @@ export const translations: typeof enTranslations = {
       title: "Terima estimasi",
       description: "Tandai estimasi sebagai diterima oleh pelanggan",
     },
-    response: { success: "Berhasil", message: "Pesan status" },
+    response: {
+      success: "Berhasil",
+      message: "Pesan status",
+      orderId: "ID pesanan",
+      orderNumber: "Pesanan penjualan",
+    },
     errors: {
       unauthorized: {
         title: "Belum terautentikasi",
@@ -38,6 +43,8 @@ export const translations: typeof enTranslations = {
         title: "Tidak ditemukan",
         description: "Estimasi tidak ditemukan",
       },
+      partner:
+        "Kontak pelanggan diarsipkan atau milik perusahaan lain, atau ada produk yang tidak ada di katalog perusahaan ini. Perbaiki penawaran terlebih dahulu.",
       conflict: {
         title: "Konflik",
         description: "Tindakan tidak dapat dilakukan pada status saat ini",
@@ -64,6 +71,8 @@ export const translations: typeof enTranslations = {
     back: "Kembali",
     submit: "Terima estimasi",
     accepted: "Estimasi ditandai sebagai diterima.",
+    orderCreated: "Pesanan {{orderNumber}} sudah dibuat dan dikonfirmasi.",
+    openOrder: "Buka pesanan",
     confirmMessage:
       "Tindakan ini akan menandai estimasi sebagai diterima oleh pelanggan.",
   },

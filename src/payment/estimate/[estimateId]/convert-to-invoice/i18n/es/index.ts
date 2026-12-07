@@ -17,6 +17,8 @@ export const translations: typeof enTranslations = {
       invoiceId: "Invocación creada ID",
     },
     errors: {
+      orderExists:
+        "Este presupuesto ya es el pedido {{orderNumber}}. Facture desde el pedido para no cobrar nada dos veces.",
       reconcile:
         "La suma de las líneas difiere del total del presupuesto. Duplica el presupuesto para revisar y corregir el borrador.",
       unauthorized: {

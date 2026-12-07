@@ -1,6 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  category: "Ventes",
+  tags: {
+    sales: "Ventes",
+    order: "Commande client",
+    delivery: "Livraison",
+    invoice: "Facture",
+  },
   enums: {
     orderStatus: {
       draft: "Brouillon",
@@ -17,7 +24,465 @@ export const translations: typeof enTranslations = {
     },
     invoiceKind: {
       regular: "Facture",
+      downPayment: "Facture d'acompte",
+    },
+    invoiceMode: {
+      delivered: "Quantités livrées",
       downPayment: "Acompte",
+      lines: "Quantités choisies",
+    },
+  },
+  errors: {
+    validation: {
+      title: "Vérifiez la commande",
+      description: "Certaines valeurs manquent ou sont hors limites.",
+    },
+    unauthorized: {
+      title: "Connexion requise",
+      description: "Connectez-vous pour gérer les commandes clients.",
+    },
+    forbidden: {
+      title: "Accès refusé",
+      description: "Votre rôle dans cette entreprise ne le permet pas.",
+    },
+    notFound: {
+      title: "Commande introuvable",
+      description:
+        "La commande n'existe pas ou appartient à une autre entreprise.",
+    },
+    conflict: {
+      title: "Impossible dans ce statut",
+      description:
+        "La commande a été modifiée entre-temps. Rechargez-la et réessayez.",
+    },
+    server: {
+      title: "Erreur serveur",
+      description: "La commande n'a pas pu être enregistrée. Réessayez.",
+    },
+    unknown: {
+      title: "Erreur inattendue",
+      description: "Un problème est survenu. Réessayez.",
+    },
+    network: {
+      title: "Pas de connexion",
+      description: "Vérifiez votre connexion et réessayez.",
+    },
+    unsavedChanges: {
+      title: "Modifications non enregistrées",
+      description: "Enregistrez ou annulez d'abord vos modifications.",
+    },
+    invalidReference:
+      "Le client, l'adresse de livraison, l'entrepôt ou l'article n'appartient pas à cette entreprise.",
+    invalidLine:
+      "Chaque ligne doit avoir une désignation, une quantité supérieure à 0, un prix de 0 ou plus, une remise de 0 à 100 % et un taux de TVA de 0 à 100 %.",
+    invalidCurrency:
+      "Cette devise n'est pas prise en charge pour la facturation.",
+    notDraft: "Seules les commandes en brouillon sont modifiables.",
+    notOpen:
+      "Confirmez d'abord la commande. Une commande annulée ne peut être ni livrée ni facturée.",
+    noLines: "Ajoutez au moins une ligne avant de confirmer.",
+    cancelBlocked:
+      "Des marchandises ont déjà été livrées ou facturées. L'annulation n'est plus possible.",
+    overDelivery:
+      "Vous ne pouvez pas livrer plus que le reste à livrer de la ligne.",
+    noWarehouse: "Choisissez l'entrepôt d'expédition.",
+    insufficientStock:
+      "Stock insuffisant dans l'entrepôt pour cette livraison.",
+    noCogsAccounts:
+      "Paramétrez un compte de coût des marchandises vendues et un compte de stock avant de livrer des articles stockés.",
+    posting:
+      "Le coût des marchandises vendues n'a pas pu être comptabilisé. Vérifiez que la période comptable est ouverte.",
+    nothingToInvoice: "Rien n'est encore facturable sur cette commande.",
+    overInvoice:
+      "Vous ne pouvez pas facturer plus que le reste à facturer de la ligne.",
+    downPaymentInvalid:
+      "Indiquez soit un pourcentage d'acompte supérieur à 0, soit un montant fixe supérieur à 0, pas les deux.",
+    downPaymentTooLarge:
+      "Les acomptes dépasseraient le montant restant de la commande.",
+    finalNotPositive:
+      "Après déduction des acomptes, cette facture serait de 0 ou moins. Facturez une quantité plus importante.",
+    deliveryReplay:
+      "Cet identifiant de livraison a déjà servi avec d'autres quantités.",
+  },
+  fields: {
+    companyId: {
+      label: "Entreprise",
+      description: "L'entreprise qui vend.",
+      placeholder: "Choisir l'entreprise",
+    },
+    orderId: {
+      label: "Commande client",
+      description: "La commande à traiter.",
+    },
+    partnerId: {
+      label: "Client",
+      description: "Le client issu de vos contacts.",
+      placeholder: "Choisir le client",
+    },
+    deliveryPartnerId: {
+      label: "Adresse de livraison",
+      description:
+        "Livrer à une autre adresse du client. Vide : livraison à l'adresse du client.",
+      placeholder: "Identique au client",
+    },
+    warehouseId: {
+      label: "Expédié depuis",
+      description: "L'entrepôt qui livre les articles stockés.",
+      placeholder: "Choisir l'entrepôt",
+    },
+    currency: {
+      label: "Devise",
+      description:
+        "Devise des prix et des factures. Vide : devise de l'entreprise.",
+      placeholder: "Devise de l'entreprise",
+    },
+    commitmentDate: {
+      label: "Date de livraison",
+      description: "La date promise au client.",
+      placeholder: "Choisir une date",
+    },
+    customerReference: {
+      label: "Référence client",
+      description:
+        "Le numéro de bon de commande du client, imprimé sur les factures.",
+      placeholder: "ex. BC 4711",
+    },
+    paymentTermsDays: {
+      label: "Délai de paiement (jours)",
+      description:
+        "Nombre de jours avant l'échéance des factures. Vide : conditions du client.",
+      placeholder: "ex. 30",
+    },
+    notes: {
+      label: "Notes",
+      description: "Notes internes sur la commande.",
+      placeholder: "Facultatif",
+    },
+    lines: {
+      label: "Lignes",
+      description:
+        "Articles ou prestations avec quantité, prix, remise et taux de TVA.",
+    },
+    lineId: {
+      label: "Ligne",
+      description: "La ligne de commande.",
+    },
+    productId: {
+      label: "Article",
+      description:
+        "Article du catalogue. Les articles physiques sortent du stock.",
+      placeholder: "Ligne en texte libre",
+    },
+    description: {
+      label: "Désignation",
+      description: "Texte affiché sur la commande et la facture.",
+      placeholder: "ex. Table en chêne 180 cm",
+    },
+    quantity: {
+      label: "Quantité",
+      description: "Unités commandées.",
+      placeholder: "1",
+    },
+    unitPrice: {
+      label: "Prix unitaire",
+      description: "Prix HT par unité, avant remise.",
+      placeholder: "0.00",
+    },
+    discountPercent: {
+      label: "Remise %",
+      description: "Remise de ligne en pourcentage, appliquée avant TVA.",
+      placeholder: "0",
+    },
+    taxRate: {
+      label: "Taux de TVA",
+      description: "Taux de TVA en décimal, ex. 0.20 pour 20 %.",
+      placeholder: "0.20",
+    },
+    status: {
+      label: "Statut",
+      description: "Statut de livraison de la commande.",
+      placeholder: "Tous les statuts",
+    },
+    invoiceStatus: {
+      label: "Facturation",
+      description: "Part de la commande déjà facturée.",
+      placeholder: "Tous",
+    },
+    search: {
+      label: "Recherche",
+      description: "Numéro de commande, client ou référence client.",
+      placeholder: "Rechercher des commandes",
+    },
+    page: { label: "Page", description: "Numéro de page." },
+    pageSize: { label: "Par page", description: "Commandes par page." },
+    deliveryId: {
+      label: "Identifiant de livraison",
+      description:
+        "Renvoyez le même identifiant pour répéter une livraison sans risque de doublon.",
+    },
+    deliveryLines: {
+      label: "Quantités à expédier",
+      description: "Ligne de commande et quantité expédiée maintenant.",
+    },
+    mode: {
+      label: "Quoi facturer",
+      description: "Quantités livrées, acompte ou quantités choisies.",
+    },
+    downPaymentPercent: {
+      label: "Acompte %",
+      description: "Pourcentage du montant HT de la commande.",
+      placeholder: "ex. 30",
+    },
+    downPaymentAmount: {
+      label: "Montant de l'acompte",
+      description:
+        "Montant HT fixe, réparti selon les taux de TVA de la commande.",
+      placeholder: "ex. 500",
+    },
+    invoiceLines: {
+      label: "Quantités à facturer",
+      description: "Ligne de commande et quantité facturée maintenant.",
+    },
+    dueDate: {
+      label: "Date d'échéance",
+      description: "Vide : délai de paiement de la commande.",
+      placeholder: "Choisir une date",
+    },
+  },
+  response: {
+    id: "Identifiant de commande",
+    orderNumber: "Commande",
+    partnerName: "Client",
+    status: "Statut",
+    invoiceStatus: "Facturation",
+    orderDate: "Date de commande",
+    commitmentDate: "Date de livraison",
+    currency: "Devise",
+    subtotal: "HT",
+    taxAmount: "TVA",
+    total: "TTC",
+    createdAt: "Créée le",
+    customerReference: "Référence client",
+    warehouseName: "Expédié depuis",
+    deliveryPartnerName: "Adresse de livraison",
+    paymentTermsDays: "Délai de paiement (jours)",
+    estimateId: "Devis",
+    lines: "Lignes",
+    deliveries: "Livraisons",
+    invoices: "Factures",
+    deliveryNumber: "Bon de livraison",
+    deliveryId: "Identifiant de livraison",
+    journalEntryId: "Écriture comptable",
+    totalCogs: "Coût des marchandises vendues",
+    invoiceId: "Identifiant de facture",
+    invoiceAmount: "Montant de la facture",
+    invoiceKind: "Type",
+    lineCount: "Lignes",
+    canWrite: "Peut modifier",
+    canInvoice: "Peut facturer",
+  },
+  orderCreate: {
+    title: "Nouvelle commande client",
+    titleShort: "Nouvelle commande",
+    description:
+      "Créez une commande client avec lignes, remises et TVA. Elle démarre en brouillon.",
+    success: {
+      title: "Commande créée",
+      description: "Le brouillon de commande est enregistré.",
+    },
+    widget: {
+      addLine: "Ajouter une ligne",
+      removeLine: "Supprimer",
+      submit: "Créer la commande",
+      openOrder: "Ouvrir la commande",
+      back: "Retour",
+      lineTotal: "Total ligne HT",
+    },
+  },
+  orderList: {
+    title: "Commandes clients",
+    titleShort: "Commandes",
+    description:
+      "Commandes clients par client, statut de livraison et de facturation.",
+    success: {
+      title: "Commandes chargées",
+      description: "La liste des commandes est à jour.",
+    },
+    widget: {
+      newOrder: "Nouvelle commande",
+      empty: "Aucune commande client pour l'instant.",
+      emptyFiltered: "Aucune commande ne correspond à ces filtres.",
+      clearFilters: "Effacer les filtres",
+      loading: "Chargement des commandes",
+      back: "Retour",
+      order: "commande",
+      orders: "commandes",
+      toInvoice: "À facturer",
+      presetDrafts: "Brouillons",
+      presetToDeliver: "À livrer",
+      presetToInvoice: "À facturer",
+      colOrder: "Commande",
+      colDate: "Date",
+      colTotal: "TTC",
+      colStatus: "Statut",
+      retry: "Réessayer",
+    },
+  },
+  orderGet: {
+    title: "Commande client",
+    titleShort: "Commande",
+    description: "Une commande client avec ses lignes, livraisons et factures.",
+    success: {
+      title: "Commande chargée",
+      description: "La commande est à jour.",
+    },
+    widget: {
+      select: "Ouvrir la commande",
+      back: "Retour",
+      edit: "Modifier",
+      addLine: "Ajouter une ligne",
+      removeLine: "Supprimer",
+      confirm: "Confirmer la commande",
+      cancel: "Annuler la commande",
+      deliver: "Livrer",
+      invoice: "Créer la facture",
+      tabLines: "Lignes",
+      tabDeliveries: "Livraisons",
+      tabInvoices: "Factures",
+      noLines: "Aucune ligne. Ajoutez un premier article ou une prestation.",
+      noDeliveries: "Rien n'a encore été livré.",
+      noInvoices: "Aucune facture pour l'instant.",
+      colDescription: "Désignation",
+      colQuantity: "Qté",
+      colPrice: "Prix unitaire",
+      colDiscount: "Remise",
+      colTax: "TVA",
+      colNet: "HT",
+      colDelivered: "Livré",
+      colInvoiced: "Facturé",
+      customer: "Client et livraison",
+      orderDetails: "Commande",
+      deliveryDetails: "Livraison",
+      fromQuote: "Issue du devis",
+      openInvoice: "Ouvrir la facture",
+      printDeliveryNote: "Imprimer le bon de livraison",
+      deliveryNote: "Bon de livraison",
+      deliveredOn: "Livré le",
+      cogs: "Coût comptabilisé",
+      shipTo: "Livrer à",
+      signature: "Reçu par (nom, signature, date)",
+      noValue: "-",
+    },
+  },
+  orderUpdate: {
+    title: "Modifier la commande client",
+    titleShort: "Modifier la commande",
+    description:
+      "Modifiez le client, les dates, les conditions ou les notes d'une commande en brouillon.",
+    success: {
+      title: "Commande enregistrée",
+      description: "Vos modifications sont enregistrées.",
+    },
+    widget: {
+      submit: "Enregistrer",
+      back: "Retour à la commande",
+      blocked: "Seules les commandes en brouillon sont modifiables.",
+    },
+  },
+  orderLineAdd: {
+    title: "Ajouter une ligne de commande",
+    titleShort: "Ajouter une ligne",
+    description:
+      "Ajoutez un article ou une prestation à une commande en brouillon.",
+    success: {
+      title: "Ligne ajoutée",
+      description: "Les totaux de la commande sont mis à jour.",
+    },
+    widget: {
+      submit: "Ajouter la ligne",
+      back: "Retour à la commande",
+    },
+  },
+  orderLineRemove: {
+    title: "Supprimer une ligne de commande",
+    titleShort: "Supprimer la ligne",
+    description: "Supprimez une ligne d'une commande en brouillon.",
+    success: {
+      title: "Ligne supprimée",
+      description: "Les totaux de la commande sont mis à jour.",
+    },
+    widget: {
+      consequence: "La ligne est supprimée et les totaux sont recalculés.",
+      submit: "Supprimer la ligne",
+    },
+  },
+  orderConfirm: {
+    title: "Confirmer la commande",
+    titleShort: "Confirmer",
+    description:
+      "Confirmez une commande en brouillon. Les lignes sont verrouillées et la commande peut être livrée et facturée.",
+    success: {
+      title: "Commande confirmée",
+      description: "Vous pouvez maintenant la livrer et la facturer.",
+    },
+    widget: {
+      consequence:
+        "Les lignes et les prix sont figés. Livraisons et factures deviennent possibles.",
+      blocked:
+        "Seule une commande en brouillon avec au moins une ligne peut être confirmée.",
+    },
+  },
+  orderCancel: {
+    title: "Annuler la commande",
+    titleShort: "Annuler",
+    description: "Annulez une commande qui n'a encore ni livraison ni facture.",
+    success: {
+      title: "Commande annulée",
+      description: "La commande reste dans la liste avec le statut annulée.",
+    },
+    widget: {
+      consequence:
+        "La commande est clôturée. Rien n'a été livré ni facturé : le stock et la comptabilité restent inchangés.",
+      blocked:
+        "Des marchandises ont déjà été livrées ou facturées, la commande ne peut donc pas être annulée.",
+    },
+  },
+  orderDeliver: {
+    title: "Livrer les marchandises",
+    titleShort: "Livrer",
+    description:
+      "Livrez tout ou partie des quantités restantes. Le stock sort de l'entrepôt et le coût des marchandises vendues est comptabilisé.",
+    success: {
+      title: "Livraison enregistrée",
+      description:
+        "La sortie de stock et le coût des marchandises vendues sont comptabilisés.",
+    },
+    widget: {
+      open: "reste",
+      submit: "Enregistrer la livraison",
+      nothingOpen: "Toute la commande est livrée.",
+      consequence:
+        "Les articles stockés sortent de l'entrepôt au coût moyen pondéré. Ce coût est comptabilisé en coût des marchandises vendues.",
+    },
+  },
+  orderInvoice: {
+    title: "Facturer la commande",
+    titleShort: "Facturer",
+    description:
+      "Créez un brouillon de facture pour les quantités livrées, un acompte ou des quantités choisies. Les acomptes sont déduits de la facture finale.",
+    success: {
+      title: "Brouillon de facture créé",
+      description: "Vérifiez-le et envoyez-le depuis la facture.",
+    },
+    widget: {
+      submit: "Créer le brouillon de facture",
+      openInvoice: "Ouvrir la facture",
+      open: "reste",
+      downPaymentDeduction: "Acompte déduit",
+      downPaymentLine: "Acompte",
+      downPaymentHint:
+        "Saisissez un pourcentage ou un montant HT fixe. La TVA s'ajoute selon les taux de la commande.",
+      nothingOpen: "Rien à facturer pour l'instant.",
     },
   },
 };

@@ -9,7 +9,12 @@ export const translations = {
       title: "Accept estimate",
       description: "Mark estimate as accepted by customer",
     },
-    response: { success: "Success", message: "Status message" },
+    response: {
+      success: "Success",
+      message: "Status message",
+      orderId: "Sales order id",
+      orderNumber: "Sales order",
+    },
     errors: {
       unauthorized: {
         title: "Unauthorized",
@@ -30,6 +35,8 @@ export const translations = {
       },
       forbidden: { title: "Forbidden", description: "Access denied" },
       notFound: { title: "Not found", description: "Estimate not found" },
+      partner:
+        "The customer contact is archived or belongs to another company, or a product is not in this company's catalog. Fix the quote first.",
       conflict: {
         title: "Conflict",
         description: "Cannot perform action in current status",
@@ -53,6 +60,8 @@ export const translations = {
     back: "Back",
     submit: "Accept estimate",
     accepted: "Estimate marked as accepted.",
+    orderCreated: "Sales order {{orderNumber}} is created and confirmed.",
+    openOrder: "Open sales order",
     confirmMessage: "This will mark the estimate as accepted by the customer.",
   },
 };
