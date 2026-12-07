@@ -1,0 +1,168 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    assets: "Immobilisations",
+    lifecycle: "Écritures de cycle de vie",
+  },
+  eventType: {
+    ACQUISITION_POST: "Comptabilisation d'acquisition",
+    TECHNICAL_IMPROVEMENT: "Amélioration technique",
+    DISPOSAL_SALE: "Cession par vente",
+    DISPOSAL_SCRAP: "Mise au rebut",
+  },
+  lineSide: {
+    DEBIT: "Débit",
+    CREDIT: "Crédit",
+  },
+  lineRole: {
+    ASSET: "Compte d'immobilisation",
+    CLEARING: "Compte d'attente / fournisseurs",
+    ACCUMULATED_DEPRECIATION: "Amortissements cumulés",
+    RECEIVABLE_OR_CLEARING: "Créance / compte d'attente",
+    DISPOSAL_GAIN: "Plus-value de cession",
+    DISPOSAL_LOSS: "Moins-value de cession",
+  },
+  fields: {
+    companyId: "Entreprise",
+    assetId: "Immobilisation",
+    eventType: "Événement de cycle de vie",
+    eventDate: "Date de l'événement",
+    currency: "Devise",
+    amountCents: "Montant brut (centimes)",
+    accumulatedDepreciationCents: "Amortissements cumulés (centimes)",
+    proceedsCents: "Produit de cession (centimes)",
+    netBookValueCents: "Valeur nette comptable",
+    gainOrLossCents: "Gain / perte",
+    assetAccountId: "Compte d'immobilisation",
+    clearingAccountId: "Compte d'acquisition / d'attente",
+    accumulatedDepAccountId: "Compte d'amortissements cumulés",
+    receivableOrClearingAccountId: "Compte de créance / d'attente",
+    disposalGainAccountId: "Compte de plus-value",
+    disposalLossAccountId: "Compte de moins-value",
+    notes: "Notes",
+    idempotencyKey: "Clé d'idempotence",
+    journalEntry: "Écriture comptable",
+    total: "Total des événements",
+    events: "Événements de cycle de vie",
+    idempotentReplay: "Relecture idempotente",
+  },
+  placeholders: {
+    notes: "Référence, facture ou procès-verbal de sortie",
+    idempotencyKey: "Clé unique d'écriture (ex. asset-acq-2026-001)",
+    selectAccount: "Sélectionner un compte",
+    selectAsset: "Sélectionner une immobilisation",
+  },
+  list: {
+    title: "Écritures de cycle de vie des immobilisations",
+    titleShort: "Cycle de vie",
+    description:
+      "Consultez les acquisitions, améliorations techniques et sorties liées au grand livre.",
+    success: "Événements chargés",
+    back: "Retour",
+    postAction: "Comptabiliser un événement",
+    taxPlanAction: "Plan d'amortissement fiscal",
+    allEvents: "Tous les types d'événements",
+    emptyTitle: "Aucune écriture de cycle de vie",
+    emptyDescription:
+      "Comptabilisez une acquisition, une amélioration technique, une vente ou une mise au rebut.",
+    metrics: {
+      totalEvents: "Événements comptabilisés",
+      capitalizedTotal: "Additions capitalisées",
+      disposalNetGainLoss: "Résultat net de sortie",
+    },
+    columns: {
+      eventDate: "Date",
+      asset: "Immobilisation",
+      eventType: "Événement",
+      amount: "Montant brut",
+      nbv: "VNC",
+      gainLoss: "Gain / perte",
+      journalEntry: "Écriture",
+    },
+  },
+  post: {
+    title: "Comptabiliser un événement d'immobilisation",
+    titleShort: "Comptabiliser",
+    description:
+      "Génère une écriture équilibrée au grand livre pour une acquisition, amélioration, cession ou mise au rebut.",
+    success: "Événement comptabilisé",
+    submitAction: "Comptabiliser au grand livre",
+    viewListAction: "Voir les événements",
+    previewTitle: "Aperçu de l'écriture équilibrée",
+    receiptTitle: "Reçu d'écriture",
+    replayNotice:
+      "Relecture idempotente : l'événement et l'écriture déjà comptabilisés sont retournés.",
+    totalDebit: "Total débit",
+    totalCredit: "Total crédit",
+    columns: {
+      role: "Rôle",
+      account: "Compte",
+      side: "Sens",
+      amount: "Montant",
+    },
+  },
+  errors: {
+    validation: {
+      title: "Données invalides",
+      description: "Vérifiez les comptes, montants et paramètres saisis.",
+    },
+    unauthorized: {
+      title: "Connexion requise",
+      description:
+        "Connectez-vous pour gérer les écritures de cycle de vie des immobilisations.",
+    },
+    forbidden: {
+      title: "Accès refusé",
+      description:
+        "Le rôle comptable est requis pour comptabiliser des écritures d'immobilisations.",
+    },
+    notFound: {
+      title: "Immobilisation introuvable",
+      description:
+        "L'immobilisation sélectionnée est introuvable dans cette entreprise.",
+    },
+    conflict: {
+      title: "Période clôturée ou indisponible",
+      description:
+        "La date tombe dans un exercice clôturé ou sans période comptable ouverte.",
+    },
+    server: {
+      title: "Échec de la comptabilisation",
+      description: "Impossible de comptabiliser l'écriture au grand livre.",
+    },
+    network: {
+      title: "Erreur réseau",
+      description: "Impossible de joindre le serveur. Veuillez réessayer.",
+    },
+    unknown: {
+      title: "Erreur inattendue",
+      description: "Une erreur inattendue est survenue lors du traitement.",
+    },
+    unsavedChanges: {
+      title: "Modifications non enregistrées",
+      description: "Vous avez des saisies non enregistrées.",
+    },
+    accountsInvalid:
+      "Tous les comptes sélectionnés doivent être actifs et imputables dans cette entreprise.",
+    invalidAmount: "Le montant brut doit être un entier positif en centimes.",
+    invalidAccumulatedDep:
+      "Les amortissements cumulés doivent être compris entre 0 et le coût brut.",
+    invalidProceeds: "Le produit de cession doit être nul ou positif.",
+    missingClearingAccount:
+      "Un compte d'acquisition ou d'attente est requis pour cet événement.",
+    missingAccumulatedDepAccount:
+      "Un compte d'amortissements cumulés est requis pour une sortie.",
+    missingReceivableAccount:
+      "Un compte de créance ou d'attente est requis pour une vente.",
+    missingDisposalGainAccount:
+      "Un compte de plus-value est requis pour une vente.",
+    missingDisposalLossAccount:
+      "Un compte de moins-value est requis pour une sortie.",
+    unbalancedLines: "Les lignes comptables générées ne sont pas équilibrées.",
+    periodClosed:
+      "Impossible de comptabiliser dans un exercice ou une période clôturée.",
+    journalPostFailed:
+      "Échec de l'enregistrement de l'écriture équilibrée au grand livre.",
+  },
+};

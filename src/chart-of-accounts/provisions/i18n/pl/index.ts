@@ -1,0 +1,243 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    provisions: "rezerwy",
+    impairment: "odpisy",
+    accounting: "ksiegowosc",
+  },
+  list: {
+    title: "Rezerwy i odpisy aktualizujące",
+    titleShort: "Rezerwy",
+    description:
+      "Zarządzaj rezerwami prawnymi, gwarancyjnymi, podatkowymi, urlopowymi oraz odpisami aktualizującymi z księgowaniem w księdze głównej i podglądem wiekowania należności.",
+    success: "Załadowano rejestr rezerw",
+    empty:
+      "Nie zarejestrowano jeszcze żadnych rezerw ani odpisów aktualizujących dla tej firmy.",
+    createAction: "Nowa rezerwa",
+    allKinds: "Wszystkie rodzaje",
+    allStatuses: "Wszystkie statusy",
+    back: "Wstecz",
+    pickCompany:
+      "Wybierz firmę, aby wyświetlić rezerwy i odpisy aktualizujące.",
+    showAgingPreview: "Pokaż podgląd wiekowania należności",
+    hideAgingPreview: "Ukryj podgląd wiekowania należności",
+    totalProvisions: "Łącznie rezerw",
+    activeBalance: "Aktywne saldo",
+    totalUtilized: "Wykorzystane",
+    totalReleased: "Rozwiązane",
+    reconciliationTitle: "Uzgodnienie z księgą główną wg waluty",
+    registerRemaining: "Saldo aktywne w rejestrze",
+    glNetCredit: "Saldo Ma w księdze głównej",
+    variance: "Różnica",
+    agingPreviewTitle: "Podgląd odpisu na należności (wiekowanie AR)",
+    agingDisclaimer:
+      "Wyłącznie robocza propozycja na podstawie wiekowania: podatkowa kwalifikowalność odpisów i rezerw zależy od jurysdykcji i wymaga weryfikacji księgowego.",
+    agingTiersTitle: "Przedziały wiekowania",
+    agingInvoicesTitle: "Przeterminowane otwarte należności",
+    agingEmpty:
+      "Brak otwartych faktur sprzedaży pasujących do przedziałów odpisów.",
+    createFromAgingAction: "Utwórz projekt z podglądu",
+    eventsHistoryTitle: "Zdarzenia i zapisy księgowe",
+    noEvents: "Tylko szkic - jeszcze niezaksięgowane w księdze głównej.",
+    actionPost: "Zaksięguj",
+    actionIncrease: "Zwiększ",
+    actionUtilize: "Wykorzystaj",
+    actionRelease: "Rozwiąż",
+    openJournal: "Otwórz zapis",
+    basisLabel: "Podstawa wyceny",
+    counterpartyLabel: "Kontrahent",
+    sourceDocLabel: "Dokument źródłowy",
+    reviewDateLabel: "Data przeglądu",
+    effectiveDateLabel: "Data obowiązywania",
+  },
+  create: {
+    title: "Utwórz rezerwę lub odpis aktualizujący",
+    titleShort: "Nowa rezerwa",
+    description:
+      "Zarejestruj szkic rezerwy lub odpisu przed zaksięgowaniem w księdze głównej.",
+    success: "Utworzono szkic rezerwy",
+    createdNotice:
+      "Utworzono szkic rezerwy {{provisionNumber}}. Zweryfikuj dane i zaksięguj w księdze głównej.",
+    submitAction: "Utwórz szkic rezerwy",
+    detailsSection: "Szczegóły rezerwy",
+    accountsSection: "Konta kosztów i rezerw",
+    datesSection: "Daty i waluta",
+    selectAccount: "Wybierz konto",
+    viewProvisions: "Wszystkie rezerwy",
+    postNowAction: "Zaksięguj w księdze",
+    readOnlyNotice: "Masz dostęp tylko do odczytu księgi tej firmy.",
+    back: "Wstecz",
+    amountHint: "Wprowadź kwotę w groszach/centach, np. 150000 dla 1 500,00.",
+  },
+  action: {
+    title: "Zaksięguj lub skoryguj rezerwę",
+    titleShort: "Operacja na rezerwie",
+    description:
+      "Wykonaj atomowe, idempotentne zaksięgowanie, zwiększenie, wykorzystanie lub rozwiązanie rezerwy w księdze głównej.",
+    success: "Zarejestrowano zdarzenie rezerwy",
+    idempotentNotice:
+      "Zdarzenie {{eventType}} zostało już zapisane (powtórzenie idempotentne, zapis {{journalEntryNumber}}).",
+    appliedNotice:
+      "Zastosowano {{eventType}} dla {{provisionNumber}} i zaksięgowano {{journalEntryNumber}}.",
+    submitAction: "Zaksięguj zdarzenie",
+    detailsSection: "Szczegóły zdarzenia",
+    accountingSection: "Konto przeciwstawne i idempotencja",
+    selectCounterAccount: "Wybierz konto przeciwstawne",
+    counterAccountHint:
+      "Wymagane przy wykorzystaniu (np. konto rozrachunków lub spisania należności). Opcjonalne przy rozwiązaniu (domyślnie konto kosztów).",
+    viewProvisions: "Wszystkie rezerwy",
+    openJournal: "Otwórz zapis",
+    readOnlyNotice: "Masz dostęp tylko do odczytu księgi tej firmy.",
+    back: "Wstecz",
+    generateKeyAction: "Nowy klucz",
+  },
+  kind: {
+    BAD_DEBT_ALLOWANCE: "Odpis na należności wątpliwe",
+    INVENTORY_IMPAIRMENT: "Odpis aktualizujący zapasy",
+    ASSET_IMPAIRMENT: "Odpis aktualizujący środki trwałe",
+    LEGAL_PROVISION: "Rezerwa na spory prawne",
+    WARRANTY_PROVISION: "Rezerwa gwarancyjna",
+    TAX_PROVISION: "Rezerwa podatkowa",
+    UNUSED_VACATION_PROVISION: "Rezerwa na niewykorzystane urlopy",
+    OTHER_PROVISION: "Pozostała rezerwa",
+  },
+  status: {
+    DRAFT: "Szkic",
+    POSTED: "Zaksięgowana",
+    PARTIALLY_RELEASED: "Częściowo rozwiązana",
+    RELEASED: "Rozwiązana",
+    UTILIZED: "Wykorzystana",
+  },
+  eventType: {
+    POST: "Utworzenie / księgowanie",
+    INCREASE: "Zwiększenie rezerwy",
+    UTILIZE: "Wykorzystanie rezerwy",
+    RELEASE: "Rozwiązanie rezerwy",
+  },
+  fields: {
+    companyId: "Firma",
+    provisionId: "ID rezerwy",
+    provisionNumber: "Numer rezerwy",
+    kind: "Rodzaj",
+    status: "Status",
+    title: "Tytuł",
+    description: "Opis",
+    basisSummary: "Podstawa wyliczenia",
+    counterpartyName: "Kontrahent",
+    sourceDocumentRef: "Numer dokumentu źródłowego",
+    currency: "Waluta",
+    originalAmountCents: "Kwota pierwotna (grosze/centy)",
+    releasedAmountCents: "Rozwiązane (grosze/centy)",
+    utilizedAmountCents: "Wykorzystane (grosze/centy)",
+    remainingAmountCents: "Pozostało (grosze/centy)",
+    expenseAccountId: "Konto kosztów",
+    provisionAccountId: "Konto rezerwy / odpisu",
+    effectiveDate: "Data obowiązywania (RRRR-MM-DD)",
+    reviewDate: "Data przeglądu (RRRR-MM-DD)",
+    includeAgingPreview: "Dołącz podgląd wiekowania należności",
+    asOfDate: "Stan na dzień (RRRR-MM-DD)",
+    tier91To180RatePercent: "Stawka 91–180 dni (%)",
+    tier181To365RatePercent: "Stawka 181–365 dni (%)",
+    tierOver365RatePercent: "Stawka >365 dni (%)",
+    eventType: "Typ zdarzenia",
+    eventDate: "Data zdarzenia (RRRR-MM-DD)",
+    amountCents: "Kwota (grosze/centy)",
+    counterAccountId: "Konto przeciwstawne",
+    notes: "Uwagi",
+    idempotencyKey: "Klucz idempotencji",
+    journalEntryNumber: "Numer zapisu",
+    total: "Łącznie",
+    provisions: "Rezerwy",
+    reconciliationByCurrency: "Uzgodnienie wg waluty",
+    agingPreview: "Podgląd wiekowania AR",
+    agingTier: "Przedział wiekowania",
+    daysOverdue: "Dni po terminie",
+    ratePercent: "Stawka (%)",
+    overdueAmount: "Kwota przeterminowana",
+    suggestedAllowance: "Proponowany odpis",
+    invoiceNumber: "Faktura",
+    dueDate: "Termin płatności",
+    invoiceCount: "Faktury",
+    actions: "Akcje",
+  },
+  placeholders: {
+    title: "np. Odpis na przeterminowane należności 2026",
+    description: "Opcjonalne notatki audytowe",
+    basisSummary: "np. Wiekowanie należności > 180 dni wg 50%",
+    counterpartyName: "np. Przykładowa Sp. z o.o.",
+    sourceDocumentRef: "np. AR-AGING-2026-Q4",
+    effectiveDate: "2026-01-31",
+    reviewDate: "2026-06-30",
+    asOfDate: "2026-12-31",
+    notes: "Opcjonalny opis księgowania",
+    idempotencyKey: "np. prv-post-2026-0001",
+  },
+  errors: {
+    unauthorized: {
+      title: "Wymagane logowanie",
+      description: "Zaloguj się, aby uzyskać dostęp do rezerw i odpisów.",
+    },
+    validation: {
+      title: "Nieprawidłowe dane rezerwy",
+      description: "Sprawdź konta, kwoty, daty i wymagane pola.",
+    },
+    forbidden: {
+      title: "Brak dostępu",
+      description:
+        "Nie masz uprawnień do wykonania tej operacji dla tej firmy.",
+    },
+    notFound: {
+      title: "Nie znaleziono",
+      description: "Nie znaleziono żądanej rezerwy lub firmy.",
+    },
+    conflict: {
+      title: "Konflikt operacji",
+      description:
+        "Ta zmiana statusu jest niedozwolona w bieżącym stanie lub okresie.",
+    },
+    server: {
+      title: "Błąd serwera",
+      description: "Nie można teraz przetworzyć rezerw.",
+    },
+    unknown: {
+      title: "Nieoczekiwany błąd",
+      description: "Wystąpił nieoczekiwany błąd podczas przetwarzania rezerw.",
+    },
+    network: {
+      title: "Błąd sieci",
+      description: "Połączenie zostało przerwane podczas przetwarzania rezerw.",
+    },
+    unsavedChanges: {
+      title: "Niezapisane zmiany",
+      description: "Masz niezapisane zmiany w formularzu rezerwy.",
+    },
+    sameAccounts: "Konto kosztów i konto rezerwy muszą być różne.",
+    invalidAccounts:
+      "Wszystkie wybrane konta muszą być aktywnymi kontami analitycznymi tej firmy.",
+    invalidDate: "Podaj prawidłową datę w formacie RRRR-MM-DD.",
+    reviewBeforeEffective:
+      "Data przeglądu nie może być wcześniejsza niż data obowiązywania.",
+    invalidCurrency: "Waluta musi być 3-literowym kodem ISO wielkimi literami.",
+    currencyMismatch:
+      "Waluta rezerwy musi być zgodna z walutą funkcjonalną firmy.",
+    invalidAmount:
+      "Kwota musi być dodatnią liczbą całkowitą w jednostkach mniejszych.",
+    amountRequired: "Dla tego zdarzenia wymagana jest kwota.",
+    postAmountMismatch:
+      "Kwota pierwotnego księgowania musi być równa kwocie rezerwy.",
+    exceedsRemaining:
+      "Żądana kwota przekracza pozostałe aktywne saldo rezerwy.",
+    counterAccountRequired:
+      "Przy wykorzystaniu rezerwy wymagane jest konto przeciwstawne.",
+    counterAccountSameAsProvision:
+      "Konto przeciwstawne musi różnić się od konta rezerwy.",
+    invalidTransition:
+      "To zdarzenie jest niedozwolone dla obecnego statusu rezerwy.",
+    idempotencyConflict:
+      "Ten klucz idempotencji został już użyty dla innej rezerwy lub innego zdarzenia.",
+    periodClosed:
+      "Brak otwartego okresu księgowego obejmującego wybraną datę zdarzenia.",
+    provisionNotFound: "Nie znaleziono rezerwy dla tej firmy.",
+  },
+};

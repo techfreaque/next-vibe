@@ -1,0 +1,171 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    inventory: "inventaire",
+    lots: "lots",
+    fifo: "fifo",
+  },
+  trackingType: {
+    BATCH_LOT: "Lot",
+    SERIAL: "Numéro de série",
+  },
+  status: {
+    OPEN: "Ouvert",
+    DEPLETED: "Épuisé",
+    EXPIRED: "Expiré",
+    QUARANTINED: "Quarantaine",
+  },
+  expiryStatus: {
+    EXPIRED: "Expiré",
+    EXPIRING_SOON: "Expire bientôt",
+    OK: "Valide",
+    NONE: "Sans expiration",
+  },
+  list: {
+    title: "Lots & numéros de série",
+    titleShort: "Lots",
+    description:
+      "Consultez les lots, unités sérialisées, emplacements, couches FIFO et dates d'expiration.",
+    success: "Lots chargés",
+    empty: "Aucune couche de coût ne correspond aux filtres sélectionnés.",
+    receiveAction: "Réceptionner un lot",
+    consumeAction: "Sortir en FIFO",
+    back: "Retour",
+    allStatuses: "Tous les statuts",
+    allTrackingTypes: "Tous les types",
+    totalLabel: "Total lots",
+    openLabel: "Lots ouverts",
+    expiringLabel: "Expire bientôt",
+    expiredLabel: "Expirés",
+  },
+  receive: {
+    title: "Réceptionner un lot / numéro de série",
+    titleShort: "Réceptionner",
+    description:
+      "Enregistrez une couche de coût entrante avec emplacement et date d'expiration optionnels.",
+    success: "Couche de lot réceptionnée",
+    receivedNotice:
+      "Lot {{lotNumber}} ({{quantity}} unités) réceptionné dans {{warehouseName}}.",
+    submitAction: "Réceptionner le lot",
+    sectionTitle: "Détails du lot et coût",
+    backToList: "Tous les lots",
+    receiveAnother: "Réceptionner un autre",
+  },
+  consume: {
+    title: "Consommer le stock (FIFO)",
+    titleShort: "Sortie FIFO",
+    description:
+      "Consommez de manière déterministe les plus anciennes couches ouvertes et enregistrez le COGS.",
+    success: "Sortie FIFO enregistrée",
+    consumedNotice:
+      "{{quantity}} unités sorties sur {{sliceCount}} couche(s) pour {{totalCost}}.",
+    replayNotice:
+      "Relecture idempotente : allocation FIFO existante retournée pour {{idempotencyKey}}.",
+    submitAction: "Consommer en FIFO",
+    sectionTitle: "Détails de sortie",
+    slicesTitle: "Couches FIFO allouées",
+    backToList: "Tous les lots",
+    consumeAnother: "Nouvelle sortie FIFO",
+  },
+  fields: {
+    id: "ID lot",
+    companyId: "Entreprise",
+    warehouseId: "Entrepôt",
+    warehouseName: "Entrepôt",
+    productId: "Produit",
+    productName: "Produit",
+    productSku: "SKU",
+    binId: "Emplacement",
+    binCode: "Emplacement",
+    trackingType: "Type de suivi",
+    lotNumber: "Numéro de lot",
+    serialNumber: "Numéro de série",
+    receivedAt: "Reçu le",
+    expiresAt: "Expire le",
+    initialQty: "Qté initiale",
+    remainingQty: "Qté restante",
+    quantity: "Quantité",
+    unitCostCents: "Coût unitaire (centimes)",
+    unitCost: "Coût unitaire",
+    totalCostCents: "Coût total (centimes)",
+    totalValue: "Valeur de couche",
+    weightedUnitCostCents: "COGS unitaire pondéré (centimes)",
+    currency: "Devise",
+    sourceReference: "Référence source",
+    movementReference: "Référence mouvement",
+    idempotencyKey: "Clé d'idempotence",
+    issuedAt: "Sorti le",
+    includeExpired: "Inclure les lots expirés",
+    notes: "Notes",
+    status: "Statut",
+    expiryStatus: "Expiration",
+    daysUntilExpiry: "Jours avant expiration",
+    expiringWithinDays: "Expire sous (jours)",
+    asOfDate: "À la date du",
+    movementId: "ID mouvement",
+    quantityOnHand: "Qté disponible",
+    idempotentReplay: "Relecture idempotente",
+    lots: "Lots",
+    slices: "Tranches FIFO",
+    total: "Total",
+    createdAt: "Créé le",
+  },
+  placeholders: {
+    lotNumber: "ex. LOT-2026-001",
+    serialNumber: "Requis pour SERIAL (unique par produit)",
+    expiresAt: "AAAA-MM-JJ",
+    sourceReference: "ex. PO-2026-0142",
+    movementReference: "ex. SO-2026-0388",
+    idempotencyKey: "Clé unique contre les doublons FIFO",
+    notes: "Note d'entrepôt optionnelle",
+  },
+  errors: {
+    unauthorized: {
+      title: "Connexion requise",
+      description: "Connectez-vous pour accéder aux lots d'inventaire.",
+    },
+    validation: {
+      title: "Paramètres de lot invalides",
+      description: "Vérifiez les quantités, numéros de série, coûts et dates.",
+    },
+    forbidden: {
+      title: "Accès refusé",
+      description:
+        "Vous n'avez pas l'autorisation de gérer les lots de cette entreprise.",
+    },
+    notFound: {
+      title: "Introuvable",
+      description: "Entrepôt, produit, emplacement ou lot introuvable.",
+    },
+    conflict: {
+      title: "Conflit d'inventaire",
+      description: "Couches FIFO insuffisantes ou numéro de série en double.",
+    },
+    server: {
+      title: "Erreur serveur",
+      description: "Impossible de traiter l'opération de lot actuellement.",
+    },
+    unknown: {
+      title: "Erreur inattendue",
+      description: "Une erreur inattendue est survenue.",
+    },
+    network: {
+      title: "Erreur réseau",
+      description: "Connexion interrompue.",
+    },
+    unsavedChanges: {
+      title: "Modifications non enregistrées",
+      description: "Vous avez des modifications non enregistrées.",
+    },
+    serialRequiresOne:
+      "Les articles sérialisés doivent avoir une quantité de 1 et un numéro de série.",
+    duplicateSerial:
+      "Ce numéro de série est déjà enregistré pour ce produit dans cette entreprise.",
+    invalidBin: "L'emplacement sélectionné n'appartient pas à cet entrepôt.",
+    invalidDate: "Saisissez une date calendaire valide (AAAA-MM-JJ).",
+    insufficientFifoStock:
+      "Couches FIFO ouvertes insuffisantes pour la quantité demandée.",
+    mixedCurrency: "Les couches FIFO éligibles contiennent plusieurs devises.",
+  },
+};
