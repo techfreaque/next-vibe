@@ -2009,6 +2009,120 @@ describe("request id propagation", () => {
     },
   );
 
+  it("keeps waiting for visibility when a brief mobile glance hides the tab again before the retry completes", async () => {
+    const originalDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const originalOnline = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    const waitResolvers = [
+      Promise.withResolvers<void>(),
+      Promise.withResolvers<void>(),
+    ];
+    let waitIndex = 0;
+    const events = new EventTarget();
+    const doc = {
+      visibilityState: "hidden",
+      addEventListener(type: string, fn: EventListener): void {
+        events.addEventListener(type, fn);
+        if (type === "visibilitychange") {
+          waitResolvers[waitIndex]?.resolve();
+          waitIndex += 1;
+        }
+      },
+      removeEventListener: events.removeEventListener.bind(events),
+    };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: doc,
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
+    const started = 1_795_454_400_000;
+    const firstSuspend = 10 * 60 * 1000;
+    const secondSuspend = 5 * 60 * 1000;
+    const clock = spyOn(Date, "now").mockReturnValue(started);
+    try {
+      const { callApi } = await import("./call-api");
+      const rows: LogRow[] = [];
+      const before = sentHeaders.length;
+      // Attempt 1 fails while hidden; Attempt 2 starts on a brief glance and
+      // fails while hidden again; Attempt 3 succeeds on the next visible return.
+      fetchFailures = 2;
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: creditsDefinition.GET.examples.responses?.default,
+        }),
+      );
+      const pending = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await waitResolvers[0].promise;
+      // First brief glance: wake to visible, then immediately background again
+      // so the retry fails while hidden.
+      clock.mockReturnValue(started + firstSuspend);
+      doc.visibilityState = "visible";
+      events.dispatchEvent(new Event("visibilitychange"));
+      doc.visibilityState = "hidden";
+      await waitResolvers[1].promise;
+      // Second return: stays visible and succeeds.
+      clock.mockReturnValue(started + firstSuspend + secondSuspend);
+      doc.visibilityState = "visible";
+      events.dispatchEvent(new Event("visibilitychange"));
+      expect((await pending).success).toBe(true);
+      const ids = sentHeaders
+        .slice(before)
+        .map((headers) => headers[REQUEST_ID_HEADER_NAME]);
+      expect(ids).toHaveLength(3);
+      expect(
+        rows.filter(
+          (row) => row.message === "Endpoint transport failed: GET request",
+        ),
+      ).toHaveLength(0);
+      const recovered = rows.find(
+        (row) => row.message === "Endpoint request completed on retry",
+      );
+      expect(recovered?.metadata).toContainEqual(
+        expect.objectContaining({
+          requestId: ids[0],
+          retryRequestId: ids[2],
+          retryOutcome: "succeeded",
+          hiddenTabRecovered: true,
+          waitedForVisibleMs: firstSuspend + secondSuspend,
+        }),
+      );
+    } finally {
+      clock.mockRestore();
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      Object.defineProperty(
+        globalThis,
+        "document",
+        originalDocument ?? { configurable: true, value: undefined },
+      );
+      Object.defineProperty(
+        navigator,
+        "onLine",
+        originalOnline ?? { configurable: true, value: undefined },
+      );
+    }
+  });
+
   it("gives a hidden read woken into a stale socket one visible retry and recovers", async () => {
     const originalDocument = Object.getOwnPropertyDescriptor(
       globalThis,

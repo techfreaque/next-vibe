@@ -550,11 +550,20 @@ export function useEndpointSubscription(
         });
         // The cache missed events: answering this refetch from it (what
         // staleTime: Infinity queries do) would keep the stale state.
-        requireServerRefetch(cacheKey);
-        void queryClient.invalidateQueries({
-          queryKey: [cacheKey],
-          exact: true,
-        });
+        // Do not cancel an already in-flight fetch on resync: on tab resume,
+        // refetchOnWindowFocus starts a fresh fetch milliseconds before WS
+        // resume-reconcile fires, and cancelling without an AbortSignal leaves
+        // an orphaned overlapping HTTP request while launching a duplicate one.
+        if (query.state.fetchStatus !== "fetching") {
+          requireServerRefetch(cacheKey);
+        }
+        void queryClient.invalidateQueries(
+          {
+            queryKey: [cacheKey],
+            exact: true,
+          },
+          { cancelRefetch: false },
+        );
       });
     };
     // The refetch restores the cache, not what the missed events' onEvent

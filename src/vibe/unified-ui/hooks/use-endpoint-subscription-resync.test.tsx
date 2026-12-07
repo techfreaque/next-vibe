@@ -247,4 +247,60 @@ describe("useEndpointSubscription resync replays missed side effects", () => {
       queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
     }
   });
+
+  it("reuses an already in-flight fetch on tab-resume resync instead of spawning an overlapping duplicate", async () => {
+    const { useAIStreamStore } = await import(
+      "../../agent/ai-stream/stream/hooks/store"
+    );
+    const { queryClient } = await import("./store");
+    const response = {
+      success: true,
+      data: { streamingState: "idle", backgroundTasks: [], messages: [] },
+    };
+    const store = useAIStreamStore.getState();
+    const { unmount } = await mountSubscription();
+    let resolveInFlight: ((value: typeof response) => void) | undefined;
+    const queryFn = mock(
+      () =>
+        new Promise<typeof response>((resolve) => {
+          resolveInFlight = resolve;
+        }),
+    );
+    const observer = new QueryObserver(queryClient, {
+      queryKey: [CACHE_KEY],
+      queryFn,
+      retry: false,
+      staleTime: Infinity,
+    });
+    queryClient.setQueryData([CACHE_KEY], {
+      success: true,
+      data: { streamingState: "streaming", backgroundTasks: [], messages: [] },
+    });
+    const stopObserving = observer.subscribe(() => undefined);
+    try {
+      store.setAborting(THREAD_ID, true);
+      store.setPending(THREAD_ID, true);
+
+      // Simulate refetchOnWindowFocus starting right before WS resume-reconcile.
+      const pendingFetch = observer.refetch();
+      expect(queryFn).toHaveBeenCalledTimes(1);
+
+      // Resync arrives while that fetch is still in flight: must not start a 2nd fetch.
+      await resync();
+      expect(queryFn).toHaveBeenCalledTimes(1);
+
+      // When the single in-flight fetch finishes, missed side effects still replay.
+      resolveInFlight?.(response);
+      await pendingFetch;
+      for (let i = 0; i < 10; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      expect(store.isAborting(THREAD_ID)).toBe(false);
+      expect(store.isPending(THREAD_ID)).toBe(false);
+    } finally {
+      stopObserving();
+      await unmount();
+      queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
+    }
+  });
 });

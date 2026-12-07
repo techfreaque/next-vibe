@@ -548,12 +548,21 @@ function browserCanRetryRead(): boolean {
 }
 
 interface ReadRetryWaitResult {
-  outcome: "retry" | "page-unloaded" | "unavailable";
+  outcome: "retry" | "page-unloaded" | "aborted" | "unavailable";
   sawVisibleBeforeUnload: boolean;
 }
 
 /** A suspended document can be hidden for hours before the next useful read. */
-function waitForReadRetry(startedAt: number): Promise<ReadRetryWaitResult> {
+function waitForReadRetry(
+  startedAt: number,
+  signal?: AbortSignal,
+): Promise<ReadRetryWaitResult> {
+  if (signal?.aborted) {
+    return Promise.resolve({
+      outcome: "aborted",
+      sawVisibleBeforeUnload: false,
+    });
+  }
   if (
     lastPagehide !== null &&
     !lastPagehide.persisted &&
@@ -578,11 +587,15 @@ function waitForReadRetry(startedAt: number): Promise<ReadRetryWaitResult> {
   }
   return new Promise<ReadRetryWaitResult>((resolve) => {
     let sawVisibleBeforeUnload = currentVisibility() === "visible";
+    const onAbort = (): void => {
+      finish("aborted");
+    };
     const finish = (outcome: ReadRetryWaitResult["outcome"]): void => {
       removeVisibility();
       removeOnline?.();
       removePageShow?.();
       removePageHide?.();
+      signal?.removeEventListener("abort", onAbort);
       resolve({ outcome, sawVisibleBeforeUnload });
     };
     const check = (): void => {
@@ -593,6 +606,7 @@ function waitForReadRetry(startedAt: number): Promise<ReadRetryWaitResult> {
         finish("retry");
       }
     };
+    signal?.addEventListener("abort", onAbort, { once: true });
     const removeVisibility = addDocumentListener("visibilitychange", check);
     const removeOnline =
       typeof window !== "undefined" ? addWindowListener("online", check) : null;
@@ -1166,7 +1180,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   let retryOf: string | undefined;
   let retryCount = 0;
   let concurrentDropActive = false;
-  let hiddenRecoveryUsed = false;
+  let hiddenRecoveryCount = 0;
   const ownRequestIds = new Set<string>();
   let pendingRetry:
     | {
@@ -1303,41 +1317,65 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       diag.keepalive === true &&
       diag.phase === "fetch" &&
       interruptedResponse;
+    // An idempotent read interrupted while the tab is hidden (including a
+    // retry cut short by another brief mobile glance and immediate hide) must
+    // keep waiting for the next visible return or clean page unload rather than
+    // reporting a foreground transport error while hidden.
     const hiddenReadLoss =
-      !hiddenRecoveryUsed &&
-      ((isIdempotentRead &&
+      (isIdempotentRead &&
         interruptedResponse &&
+        (currentVisibility() === "hidden" ||
+          (hiddenRecoveryCount === 0 &&
+            diag.visibilityAtStart === "hidden"))) ||
+      (hiddenRecoveryCount === 0 &&
+        retryableKeepaliveLoss &&
         (diag.visibilityAtStart === "hidden" ||
-          currentVisibility() === "hidden")) ||
-        (retryableKeepaliveLoss &&
-          (diag.visibilityAtStart === "hidden" ||
-            currentVisibility() === "hidden" ||
-            !onlineAtFailure)));
+          currentVisibility() === "hidden" ||
+          !onlineAtFailure));
     if (hiddenReadLoss) {
-      hiddenRecoveryUsed = true;
-      diag.deferredFailureContext = {
-        ...requestProgress(diag),
-        ...networkFailureContext(diag, durationMs),
-      };
+      hiddenRecoveryCount += 1;
+      if (!previous) {
+        diag.deferredFailureContext = {
+          ...requestProgress(diag),
+          ...networkFailureContext(diag, durationMs),
+        };
+      }
       // Wait for the document to become visible and online again (or unload on
       // non-persisted pagehide) without an arbitrary 10-minute timer: background
       // tabs regularly stay hidden longer before the user returns (prod
       // eXKyDMbZgcowkIs_: waitedForVisibleMs 600,791 while still hidden).
-      const waitResult = await waitForReadRetry(diag.startedAt);
+      const waitResult = await waitForReadRetry(diag.startedAt, signal);
       const waitedForVisibleMs = Date.now() - failedAt;
+      if (waitResult.outcome === "aborted") {
+        removePageHide?.();
+        removePageHide = undefined;
+        if (previous) {
+          previous.diag.callerAborted = true;
+          reportPrevious(null);
+        }
+        diag.callerAborted = true;
+        reportFailure(result, diag, durationMs);
+        return result;
+      }
       if (waitResult.outcome === "retry") {
         removePageHide?.();
         removePageHide = undefined;
-        pendingRetry = previous ?? {
-          result,
-          diag,
-          durationMs,
-          failedAt,
-          isIdempotentRead,
-          interruptedResponse,
-          onlineAtFailure,
-          waitedForVisibleMs,
-        };
+        if (previous) {
+          previous.waitedForVisibleMs =
+            (previous.waitedForVisibleMs ?? 0) + waitedForVisibleMs;
+          pendingRetry = previous;
+        } else {
+          pendingRetry = {
+            result,
+            diag,
+            durationMs,
+            failedAt,
+            isIdempotentRead,
+            interruptedResponse,
+            onlineAtFailure,
+            waitedForVisibleMs,
+          };
+        }
         retryOf = previous ? previous.diag.requestId : requestId;
         // Waiting for a hidden tab to become visible is a visibility recovery,
         // not a visible transport retry; keep the visible retry budget intact
@@ -1361,8 +1399,12 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         })
       ) {
         diag.unloadedReadTeardown = true;
-        reportPrevious(null);
-        reportFailure(result, diag, durationMs);
+        if (previous) {
+          previous.diag.unloadedReadTeardown = true;
+          reportPrevious(null);
+        } else {
+          reportFailure(result, diag, durationMs);
+        }
         return result;
       }
       if (
