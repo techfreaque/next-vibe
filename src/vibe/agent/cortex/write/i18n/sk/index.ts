@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
       created: { text: "Nový súbor" },
       updated: { text: "Aktualizované" },
       updatedAt: { content: "Aktualizované" },
+      revisionId: { content: "Revízia" },
+      diff: { content: "Čo sa zmenilo" },
       content: { content: "Obsah" },
     },
     errors: {

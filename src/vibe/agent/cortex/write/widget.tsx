@@ -24,6 +24,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { CortexNav } from "../_shared/cortex-nav";
 import { DomainEnrichment } from "../_shared/domain-enrichment";
 import { formatBytes } from "../_shared/format-bytes";
+import { RevisionChanges } from "../revert/widget/revision-changes";
 import type definition from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -98,7 +99,7 @@ export function CortexWriteWidget({
                     {value.responsePath}
                   </Span>
                   <Span className="text-xs text-muted-foreground">
-                    {new Date(value.updatedAt).toLocaleString()}
+                    {new Date(value.updatedAt).toLocaleString(locale)}
                   </Span>
                 </Div>
                 <Div className="flex items-center gap-2 shrink-0">
@@ -112,6 +113,11 @@ export function CortexWriteWidget({
               </Div>
             </CardContent>
           </Card>
+          <RevisionChanges
+            path={value.responsePath}
+            diff={value.diff}
+            revisionId={value.revisionId}
+          />
           <DomainEnrichment responsePath={value.responsePath} />
         </Div>
       )}

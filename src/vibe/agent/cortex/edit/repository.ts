@@ -30,6 +30,7 @@ import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import type { CortexDiff } from "../_shared/content-diff";
 import { applyFindReplace, applyLineReplace } from "../_shared/edit-operations";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
@@ -43,6 +44,7 @@ import {
   normalizeToCanonicalPath,
   parseFrontmatter,
 } from "../repository";
+import { buildCortexDiff, recordCortexRevision } from "../revert/revisions";
 import editDefinitions from "./definition";
 import { resolveEditReplacement } from "./edit-params";
 import { type CortexEditT, scopedTranslation } from "./i18n";
@@ -68,6 +70,16 @@ function listProvidedEditParams(
   return names.length > 0
     ? names.join(", ")
     : t("patch.errors.noParamsProvided");
+}
+
+interface CortexEditResult {
+  responsePath: string;
+  size: number;
+  replacements: number;
+  updatedAt: Date;
+  /** Pass to cortex-revert to undo this edit. Null when not stored. */
+  revisionId: string | null;
+  diff: CortexDiff | null;
 }
 
 export class CortexEditRepository {
@@ -118,14 +130,7 @@ export class CortexEditRepository {
     relayed?: boolean;
     /** Fixture chain of the calling execution — the embedding call binds it. */
     toolExecutionContext: ToolExecutionContext;
-  }): Promise<
-    ResponseType<{
-      responsePath: string;
-      size: number;
-      replacements: number;
-      updatedAt: Date;
-    }>
-  > {
+  }): Promise<ResponseType<CortexEditResult>> {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
     const startLine = startLineInput ?? undefined;
     const aliased = resolveEditReplacement({
@@ -186,7 +191,8 @@ export class CortexEditRepository {
       });
     }
 
-    let content = node.content ?? "";
+    const before = node.content ?? "";
+    let content = before;
     let replacements = 0;
 
     // Strategy 1: Find and replace
@@ -284,11 +290,25 @@ export class CortexEditRepository {
       });
     }
 
+    // A relayed edit has no tool-call widget to show a diff in, and the
+    // origin instance keeps its own revision.
+    const revisionId = relayed
+      ? null
+      : await recordCortexRevision({
+          userId,
+          path,
+          before,
+          after: content,
+          logger,
+        });
+
     return success({
       responsePath: path,
       size,
       replacements,
       updatedAt: now,
+      revisionId,
+      diff: relayed ? null : buildCortexDiff(before, content),
     });
   }
 
@@ -321,14 +341,7 @@ export class CortexEditRepository {
     logger: EndpointLogger;
     t: CortexEditT;
     toolExecutionContext: ToolExecutionContext;
-  }): Promise<
-    ResponseType<{
-      responsePath: string;
-      size: number;
-      replacements: number;
-      updatedAt: Date;
-    }>
-  > {
+  }): Promise<ResponseType<CortexEditResult>> {
     const mountPrefix = getMountPrefix(path, locale);
     if (!mountPrefix) {
       return fail({
@@ -426,11 +439,21 @@ export class CortexEditRepository {
     const size = Buffer.byteLength(content, "utf8");
     logger.info(`Cortex virtual edit: ${path} (${replacements} replacements)`);
 
+    const revisionId = await recordCortexRevision({
+      userId,
+      path,
+      before: current.content,
+      after: content,
+      logger,
+    });
+
     return success({
       responsePath: path,
       size,
       replacements,
       updatedAt: new Date(),
+      revisionId,
+      diff: buildCortexDiff(current.content, content),
     });
   }
 

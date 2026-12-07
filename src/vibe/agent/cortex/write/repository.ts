@@ -22,15 +22,18 @@ import { parseError } from "next-vibe/core/utils/parse-error";
  */
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import type { CortexDiff } from "../_shared/content-diff";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import type { VirtualSshWriteFailure } from "../mounts/resolver";
 import {
   ensureParentDirs,
   getMountPrefix,
+  getNode,
   getPathValidationError,
   isVirtualWritable,
   isWritablePath,
@@ -39,6 +42,7 @@ import {
   normalizeToCanonicalPath,
   parseFrontmatter,
 } from "../repository";
+import { buildCortexDiff, recordCortexRevision } from "../revert/revisions";
 import writeDefinitions from "./definition";
 import { type CortexWriteT, scopedTranslation } from "./i18n";
 
@@ -78,6 +82,9 @@ export class CortexWriteRepository {
       created: boolean;
       updatedAt: Date;
       responseContent: string;
+      /** Pass to cortex-revert to undo this overwrite. Null when not stored. */
+      revisionId: string | null;
+      diff: CortexDiff | null;
     }>
   > {
     const rawNormalized = normalizePath(rawPath);
@@ -125,7 +132,20 @@ export class CortexWriteRepository {
         });
       }
       try {
-        const { resolveVirtualWrite } = await import("../mounts/resolver");
+        const { resolveVirtualRead, resolveVirtualWrite } =
+          await import("../mounts/resolver");
+        // Snapshot the version being overwritten so the widget can diff and
+        // revert. Skipped for /ssh: a second remote round-trip per write.
+        const previous =
+          relayed || mountPrefix === "/ssh"
+            ? null
+            : await resolveVirtualRead(
+                userId,
+                path,
+                mountPrefix,
+                !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
+                locale,
+              );
         let sshFailure: VirtualSshWriteFailure | undefined;
         const result = await resolveVirtualWrite(
           { userId, user, locale, logger, toolExecutionContext },
@@ -149,12 +169,23 @@ export class CortexWriteRepository {
             errorType: ErrorResponseTypes.INTERNAL_ERROR,
           });
         }
+        const revisionId = previous
+          ? await recordCortexRevision({
+              userId,
+              path: result.path,
+              before: previous.content,
+              after: content,
+              logger,
+            })
+          : null;
         return success({
           responsePath: result.path,
           size: Buffer.byteLength(content, "utf8"),
           created: result.created,
           updatedAt: new Date(),
           responseContent: content,
+          revisionId,
+          diff: previous ? buildCortexDiff(previous.content, content) : null,
         });
       } catch (error) {
         logger.error("Cortex virtual write failed", parseError(error), {
@@ -197,6 +228,14 @@ export class CortexWriteRepository {
       if (createParents) {
         await ensureParentDirs(userId, path);
       }
+
+      // The version being overwritten, for the diff + revert. A relayed
+      // write has no widget and the origin keeps its own revision.
+      const previous = relayed ? null : await getNode(userId, path);
+      const before =
+        previous && previous.nodeType === CortexNodeType.FILE
+          ? (previous.content ?? "")
+          : null;
 
       // Parse frontmatter from content
       const { frontmatter } = parseFrontmatter(content);
@@ -266,12 +305,25 @@ export class CortexWriteRepository {
         });
       }
 
+      const revisionId =
+        before === null
+          ? null
+          : await recordCortexRevision({
+              userId,
+              path,
+              before,
+              after: content,
+              logger,
+            });
+
       return success({
         responsePath: path,
         size,
         created: isNew,
         updatedAt: now,
         responseContent: content,
+        revisionId,
+        diff: before === null ? null : buildCortexDiff(before, content),
       });
     } catch (error) {
       logger.error("Cortex write failed", parseError(error), { path });

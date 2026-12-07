@@ -110,6 +110,17 @@ For cursor strategy, conflict resolution, loop prevention, and push/pull mechani
 
 ---
 
+## Revisions (diff + revert)
+
+Every `cortex-edit`, and every `cortex-write` that overwrites an existing file, stores a before/after snapshot in `cortex_node_revisions` and returns `revisionId` + a compact line `diff` (`_shared/content-diff.ts`). The tool-call widget renders the diff and a revert button; `cortex-revert` restores the pre-edit version.
+
+- **Safe by default:** revert only runs while the file still equals that edit's result. Otherwise it fails with `CONFLICT`; `force: true` restores anyway. A revert is itself a revision (undo the undo).
+- **Bounded:** newest 20 revisions per file, newest 500 per user, changes over 1 MiB (before + after) are not stored (diff still shown, no revert). Pruned on insert. Limits: `CORTEX_REVISION_LIMITS` in `revert/revisions.ts`. Diffs in tool results are capped at 200 lines.
+- **Local only:** revisions never sync. Relayed edits from a peer store none; the origin keeps its own. The restore goes through `cortex-write`, so permissions, mounts and sync behave like a normal write.
+- `/ssh` overwrites via `cortex-write` store no revision (no extra remote read per write); `cortex-edit` on `/ssh` does.
+
+---
+
 ## Evolution
 
 Adding a new root folder type:

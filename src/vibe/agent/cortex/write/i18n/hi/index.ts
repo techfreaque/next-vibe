@@ -38,6 +38,8 @@ export const translations: typeof enTranslations = {
       created: { text: "नई फ़ाइल" },
       updated: { text: "अपडेट हुई" },
       updatedAt: { content: "अपडेट हुआ" },
+      revisionId: { content: "रिविज़न" },
+      diff: { content: "क्या बदला" },
       content: { content: "कंटेंट" },
     },
     errors: {

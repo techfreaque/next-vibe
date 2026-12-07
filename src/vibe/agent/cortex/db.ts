@@ -122,6 +122,40 @@ export const cortexNodes = pgTable(
 );
 
 /**
+ * Cortex Node Revisions
+ * Before/after snapshot of every cortex-edit / cortex-write that changed an
+ * existing file. Powers the diff in the tool-call widget and cortex-revert.
+ * Local only (never synced): a peer records its own when it applies an edit.
+ * Bounded: see CORTEX_REVISION_LIMITS in ./revert/revisions.ts (per file,
+ * per user, max stored size). Rows cascade with the user.
+ */
+export const cortexNodeRevisions = pgTable(
+  "cortex_node_revisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Canonical cortex path (native or writable virtual mount)
+    path: text("path").notNull(),
+    beforeContent: text("before_content").notNull(),
+    afterContent: text("after_content").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    userPathCreatedIdx: index("cortex_node_revisions_user_path_idx").on(
+      table.userId,
+      table.path,
+      table.createdAt,
+    ),
+    userCreatedIdx: index("cortex_node_revisions_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+  }),
+);
+
+/**
  * Relations
  */
 export const cortexNodesRelations = relations(cortexNodes, ({ one }) => ({
@@ -162,3 +196,10 @@ export type CortexNode = z.infer<typeof selectCortexNodeSchema>;
  * Type for new Cortex node model
  */
 export type NewCortexNode = z.infer<typeof insertCortexNodeSchema>;
+
+/**
+ * Schema + type for selecting Cortex node revisions
+ */
+export const selectCortexNodeRevisionSchema =
+  createSelectSchema(cortexNodeRevisions);
+export type CortexNodeRevision = z.infer<typeof selectCortexNodeRevisionSchema>;

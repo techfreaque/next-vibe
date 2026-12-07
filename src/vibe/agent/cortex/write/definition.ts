@@ -20,6 +20,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { cortexDiffSchema } from "../_shared/content-diff";
 import { CORTEX_WRITE_ALIAS, resolveCortexIcon } from "../constants";
 import { scopedTranslation } from "./i18n";
 
@@ -115,6 +116,18 @@ const { POST } = createEndpoint({
         label: "post.response.updatedAt.content" as const,
         schema: dateSchema,
       }),
+      // Set only when an existing file was overwritten. Optional: tool
+      // results stored before diffs existed have neither.
+      revisionId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.revisionId.content" as const,
+        schema: z.uuid().nullish(),
+      }),
+      diff: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.diff.content" as const,
+        schema: cortexDiffSchema.nullish(),
+      }),
     },
   }),
 
@@ -201,6 +214,25 @@ const { POST } = createEndpoint({
         size: 120,
         created: false,
         updatedAt: "2026-04-17T15:00:00Z",
+        revisionId: "8a1d3c5e-2b4f-4d6a-8c0e-3f5a7b9c1d2e",
+        diff: {
+          added: 1,
+          removed: 0,
+          truncated: false,
+          hunks: [
+            {
+              oldStart: 5,
+              oldLines: 2,
+              newStart: 5,
+              newLines: 3,
+              lines: [
+                " # Team Meeting",
+                " ",
+                "+Discussed Cortex architecture.",
+              ],
+            },
+          ],
+        },
       },
     },
   },

@@ -5,6 +5,7 @@ export const CORTEX_LIST_ALIAS = "cortex-list";
 export const CORTEX_READ_ALIAS = "cortex-read";
 export const CORTEX_WRITE_ALIAS = "cortex-write";
 export const CORTEX_EDIT_ALIAS = "cortex-edit";
+export const CORTEX_REVERT_ALIAS = "cortex-revert";
 export const CORTEX_MKDIR_ALIAS = "cortex-mkdir";
 export const CORTEX_MOVE_ALIAS = "cortex-move";
 export const CORTEX_DELETE_ALIAS = "cortex-delete";

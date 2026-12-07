@@ -20,6 +20,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { cortexDiffSchema } from "../_shared/content-diff";
 import { CORTEX_EDIT_ALIAS, resolveCortexIcon } from "../constants";
 import { scopedTranslation } from "./i18n";
 
@@ -91,7 +92,10 @@ const { PATCH } = createEndpoint({
         columns: 12,
         // A null placeholder leaves the replacement unspecified. An empty
         // string is still a deliberate deletion.
-        schema: z.string().nullish().transform((value) => value ?? undefined),
+        schema: z
+          .string()
+          .nullish()
+          .transform((value) => value ?? undefined),
       }),
       startLine: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -140,6 +144,17 @@ const { PATCH } = createEndpoint({
         type: WidgetType.TEXT,
         label: "patch.response.updatedAt.content" as const,
         schema: dateSchema,
+      }),
+      // Optional: tool results stored before diffs existed have neither.
+      revisionId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "patch.response.revisionId.content" as const,
+        schema: z.uuid().nullish(),
+      }),
+      diff: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "patch.response.diff.content" as const,
+        schema: cortexDiffSchema.nullish(),
       }),
     },
   }),
@@ -228,6 +243,28 @@ const { PATCH } = createEndpoint({
         size: 120,
         replacements: 2,
         updatedAt: "2026-04-17T15:00:00Z",
+        revisionId: "4f9c2b1e-7a3d-4c8e-9b2a-1d5e6f7a8b9c",
+        diff: {
+          added: 2,
+          removed: 2,
+          truncated: false,
+          hunks: [
+            {
+              oldStart: 3,
+              oldLines: 4,
+              newStart: 3,
+              newLines: 4,
+              lines: [
+                " ## Action items",
+                "-- TODO: send recap",
+                "-- TODO: book room",
+                "+- DONE: send recap",
+                "+- DONE: book room",
+                " ",
+              ],
+            },
+          ],
+        },
       },
     },
   },

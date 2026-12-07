@@ -6,10 +6,17 @@
 import chalk from "chalk";
 import { Box, Text } from "ink";
 import { Platform } from "next-vibe/platforms/platforms";
-import { useWidgetPlatform } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  useWidgetLocale,
+  useWidgetPlatform,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 import { useMemo } from "react";
 
+import {
+  RevisionChangeLines,
+  revisionChangeLines,
+} from "../revert/widget/revision-lines.cli";
 import type { CortexEditResponseOutput } from "./definition";
 
 interface CliWidgetProps {
@@ -20,6 +27,7 @@ interface CliWidgetProps {
 export function CortexEditWidget({ field }: CliWidgetProps): JSX.Element {
   const platform = useWidgetPlatform();
   const isMcp = platform === Platform.MCP;
+  const locale = useWidgetLocale();
 
   const output = useMemo(() => {
     const v = field.value;
@@ -34,6 +42,17 @@ export function CortexEditWidget({ field }: CliWidgetProps): JSX.Element {
     return `${chalk.green("✓")} ${chalk.bold("Edited")} ${chalk.cyan(v.responsePath)} ${chalk.dim(`${v.replacements} replacements, ${v.size}B`)}`;
   }, [field.value, isMcp]);
 
+  const changeLines = useMemo(
+    () =>
+      revisionChangeLines({
+        diff: field.value?.diff,
+        revisionId: field.value?.revisionId,
+        color: !isMcp,
+        locale,
+      }),
+    [field.value, isMcp, locale],
+  );
+
   if (!output) {
     return <Box />;
   }
@@ -41,6 +60,7 @@ export function CortexEditWidget({ field }: CliWidgetProps): JSX.Element {
   return (
     <Box flexDirection="column">
       <Text wrap="truncate-end">{output}</Text>
+      <RevisionChangeLines lines={changeLines} />
     </Box>
   );
 }

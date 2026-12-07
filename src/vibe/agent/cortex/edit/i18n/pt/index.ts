@@ -50,6 +50,8 @@ export const translations: typeof enTranslations = {
       size: { text: "Tamanho" },
       replacements: { text: "Alterações" },
       updatedAt: { content: "Atualização" },
+      revisionId: { content: "Revisão" },
+      diff: { content: "O que mudou" },
     },
     errors: {
       validation: {

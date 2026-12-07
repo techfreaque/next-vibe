@@ -24,6 +24,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { CortexNav } from "../_shared/cortex-nav";
 import { DomainEnrichment } from "../_shared/domain-enrichment";
 import { formatBytes } from "../_shared/format-bytes";
+import { RevisionChanges } from "../revert/widget/revision-changes";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -123,6 +124,11 @@ export function CortexEditWidget({
               </Div>
             </CardContent>
           </Card>
+          <RevisionChanges
+            path={value.responsePath}
+            diff={value.diff}
+            revisionId={value.revisionId}
+          />
           <DomainEnrichment responsePath={value.responsePath} />
         </Div>
       )}

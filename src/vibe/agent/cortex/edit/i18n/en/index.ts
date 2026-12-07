@@ -48,6 +48,8 @@ export const translations = {
       size: { text: "Size" },
       replacements: { text: "Changes" },
       updatedAt: { content: "Updated" },
+      revisionId: { content: "Revision" },
+      diff: { content: "What changed" },
     },
     errors: {
       validation: {

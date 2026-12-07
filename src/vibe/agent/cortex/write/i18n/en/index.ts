@@ -36,6 +36,8 @@ export const translations = {
       created: { text: "New File" },
       updated: { text: "Updated" },
       updatedAt: { content: "Updated" },
+      revisionId: { content: "Revision" },
+      diff: { content: "What changed" },
       content: { content: "Content" },
     },
     errors: {

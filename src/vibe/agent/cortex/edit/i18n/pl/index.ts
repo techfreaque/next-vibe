@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
       size: { text: "Rozmiar" },
       replacements: { text: "Zmiany" },
       updatedAt: { content: "Zaktualizowano" },
+      revisionId: { content: "Wersja" },
+      diff: { content: "Co się zmieniło" },
     },
     errors: {
       validation: {
