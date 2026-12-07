@@ -352,4 +352,50 @@ describe("per-request credit holds", () => {
     ).toBe(0);
     expect(await unheld()).toBe(total);
   });
+
+  it("keeps model holds intact when speech bills more than its own reservation", async () => {
+    const total = await unheld();
+    const speechQuote = 0.1;
+    const modelQuote = round6(total - speechQuote);
+    const modelHold = await reserve(modelQuote, modelQuote);
+    const speechHold = await reserve(speechQuote, speechQuote);
+    expect(modelHold.holdId).not.toBeNull();
+    expect(speechHold.holdId).not.toBeNull();
+
+    const billSpeech = (cost: number, holdId?: string) =>
+      CreditRepository.deductCreditsForTTS(
+        spender.user,
+        cost,
+        logger,
+        defaultLocale,
+        creditsT,
+        undefined,
+        undefined,
+        holdId,
+      );
+    const directCharge = await billSpeech(speechQuote);
+    expect(directCharge.success).toBe(false);
+    const oversizedCharge = await billSpeech(0.2, speechHold.holdId ?? undefined);
+    expect(oversizedCharge).toMatchObject({
+      success: false,
+      errorType: { errorCode: 402 },
+    });
+
+    const nextSpeechHold = await reserve(speechQuote, speechQuote);
+    expect(nextSpeechHold.holdId).not.toBeNull();
+    const speechCharge = await billSpeech(
+      speechQuote,
+      nextSpeechHold.holdId ?? undefined,
+    );
+    expect(speechCharge).toMatchObject({
+      success: true,
+      data: { partialDeduction: false },
+    });
+    if (speechCharge.success && speechCharge.data.messageId) {
+      expect(await debitedFor(speechCharge.data.messageId)).toBe(speechQuote);
+    }
+    const modelCharge = await settle(modelQuote, modelHold.holdId ? [modelHold.holdId] : []);
+    expect(modelCharge.partial).toBe(false);
+    expect(await debitedFor(modelCharge.messageId)).toBe(modelQuote);
+  });
 });

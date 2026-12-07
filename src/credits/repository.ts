@@ -3528,7 +3528,7 @@ export class CreditRepository {
       providerJobIds?: string[];
     },
     /**
-     * Credit holds this charge settles (model usage only). Deleted inside
+     * Credit holds this charge settles. Deleted inside
      * the debit's transaction under the pool's hold lock, so a concurrent
      * reservation sees either the hold or the debit, never neither.
      */
@@ -3681,10 +3681,14 @@ export class CreditRepository {
       const deductFromWallets = async (
         tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
       ): Promise<ResponseType<DeductCreditsResult>> => {
+        const speechCharge = feature === CreditFeature.TEXT_TO_SPEECH;
+        const poolKey = freeTierPoolKey(pool);
+        if (speechCharge || holdIds?.length) {
+          await CreditRepository.lockPoolHolds(tx, poolKey);
+        }
         if (holdIds && holdIds.length > 0) {
           // Same lock as reserveModelRequest: the hold disappears in the same
           // commit that debits the credits it protected.
-          await CreditRepository.lockPoolHolds(tx, freeTierPoolKey(pool));
           await tx
             .delete(creditHolds)
             .where(inArray(creditHolds.id, [...holdIds]));
@@ -3695,6 +3699,38 @@ export class CreditRepository {
             pool.relatedFreePool.anchor,
             pool.relatedFreePool.period,
           );
+        }
+        if (speechCharge) {
+          // Speech and the model can run during the same reply. Allow speech
+          // to use its own hold and any spare credits, never another hold.
+          const [held] = await tx
+            .select({
+              total: sql<string>`coalesce(sum(${creditHolds.amount}), 0)`,
+            })
+            .from(creditHolds)
+            .where(
+              and(
+                eq(creditHolds.poolKey, poolKey),
+                gte(creditHolds.expiresAt, new Date()),
+              ),
+            );
+          const reserved = Number(held?.total ?? 0);
+          if (reserved > 0) {
+            const spendable = await CreditRepository.spendableInTx(tx, {
+              pool,
+              identifier,
+              currentLeadId,
+              freeAllowance,
+              modelId,
+              logger,
+            });
+            if (roundHoldCredits(spendable - reserved) < amount) {
+              return fail({
+                message: t("errors.insufficientCredits", { cost: amount }),
+                errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+              });
+            }
+          }
         }
         let remaining = amount;
         // One provider call can debit several wallets, packs and free buckets.
@@ -5478,6 +5514,7 @@ export class CreditRepository {
     t: CreditsT,
     attribution?: UsageAttribution,
     upstreamCost?: UsageUpstreamCost,
+    holdId?: string,
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0) {
       logger.debug("Skipping TTS credit deduction - zero cost", { cost });
@@ -5520,10 +5557,15 @@ export class CreditRepository {
               providerJobIds: attribution.providerJobIds,
             }
           : undefined,
+        holdId ? [holdId] : undefined,
       );
 
       if (!result.success) {
-        if (creditPolicyReason(result.errorType.errorKey)) {
+        if (
+          result.errorType.errorKey ===
+            ErrorResponseTypes.PAYMENT_REQUIRED.errorKey ||
+          creditPolicyReason(result.errorType.errorKey)
+        ) {
           return result;
         }
         logger.warn("TTS credit deduction failed", {

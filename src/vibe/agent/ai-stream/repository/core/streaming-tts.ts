@@ -9,11 +9,14 @@ import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { protectionEnv } from "@/credits/anti-farming/env";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
@@ -28,7 +31,10 @@ import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/e
 import type { AgentEnvAvailability } from "../../../env-availability";
 import { calculateTtsCreditCost } from "../../../models/models";
 import { UncensoredConsentRepository } from "../../../models/uncensored-consent/repository";
-import { checkMediaBalance } from "../../../shared/media-generation";
+import {
+  checkMediaBalance,
+  type MediaBalanceCheckResult,
+} from "../../../shared/media-generation";
 import { resolveTtsLanguage } from "../../../shared/speech-language";
 import { ModelSelectionType } from "../../../skills/enum";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
@@ -42,7 +48,6 @@ import {
   type TtsSynthesizedAudio,
 } from "../../../text-to-speech/synthesis";
 import {
-  calculateVoiceCloneCredits,
   PRIMARY_VOICE_CLONE_ROUTE,
   VOICE_CLONE_ROUTES,
   type VoiceCloneRoute,
@@ -66,6 +71,10 @@ import { toStoredAudioUrl } from "./streaming-tts-storage";
 type StreamingTtsAudio = Omit<TtsSynthesizedAudio, "model"> & {
   model: TtsSynthesizedAudio["model"] | VoiceCloneRoute;
 };
+
+type ReserveVoiceCredits = (
+  model: StreamingTtsAudio["model"],
+) => Promise<ResponseType<MediaBalanceCheckResult>>;
 
 export class StreamingTTSHandler {
   private buffer = "";
@@ -301,6 +310,24 @@ export class StreamingTTSHandler {
 
     const audioSignal = this.cancellation.signal;
     const signal = AbortSignal.any([this.abortSignal, audioSignal]);
+    const reservation: { current?: MediaBalanceCheckResult } = {};
+    const reserve: ReserveVoiceCredits = async (model) => {
+      await reservation.current?.releaseHold?.();
+      reservation.current = undefined;
+      const estimate = calculateTtsCreditCost(model, cleanText.length);
+      const balance = await checkMediaBalance(
+        this.user,
+        estimate,
+        this.locale,
+        this.logger,
+        model.id,
+        { reserve: estimate > 0 },
+      );
+      if (balance.success) {
+        reservation.current = balance.data;
+      }
+      return balance;
+    };
     let hasAudio = false;
     try {
       const generated = await this.generateTTS(
@@ -308,6 +335,7 @@ export class StreamingTTSHandler {
         signal,
         audioSignal,
         chunkIdx,
+        reserve,
       );
       if (signal.aborted) {
         return;
@@ -330,29 +358,6 @@ export class StreamingTTSHandler {
         return;
       }
       if (generated && audioDataUrl) {
-        hasAudio = true;
-        if (this.wsEmit) {
-          this.wsEmit("audio-chunk", {
-            urlPathParams: { threadId: this.threadId ?? "" },
-            responseData: {
-              audioMessageId: this.messageId,
-              audioData: audioDataUrl,
-              chunkIndex: chunkIdx,
-              audioIsFinal: false,
-              audioText: cleanText,
-            },
-          });
-        }
-
-        this.logger.debug("[Streaming TTS] Emitted audio chunk successfully", {
-          chunkIndex: chunkIdx,
-          textLength: cleanText.length,
-          audioDataLength: audioDataUrl.length,
-        });
-
-        // Track skill count for credit deduction
-        this.totalSkillsProcessed += cleanText.length;
-
         // Real upstream cost when the provider reported one (Eden AI),
         // otherwise the selected voice's own per-character rate.
         const creditsNeeded = this.chargeMeter.addChunk(
@@ -361,7 +366,9 @@ export class StreamingTTSHandler {
           generated.providerCostUsd,
         );
         if (creditsNeeded > 0) {
-          const { t: creditsT } = creditsScopedTranslation.scopedT(this.locale);
+          const creditsT =
+            reservation.current?.tCredits ??
+            creditsScopedTranslation.scopedT(this.locale).t;
           const { model, providerJobId } = generated;
           const deductResult = await CreditRepository.deductCreditsForTTS(
             this.user,
@@ -375,9 +382,11 @@ export class StreamingTTSHandler {
               providerJobId,
             },
             this.chargeMeter.consumePendingCost(model.apiProvider),
+            reservation.current?.holdId,
           );
 
           if (deductResult.success) {
+            await reservation.current?.releaseHold?.(true);
             this.logger.debug("[Streaming TTS] Credits deducted", {
               skills: cleanText.length,
               credits: creditsNeeded,
@@ -387,9 +396,31 @@ export class StreamingTTSHandler {
             this.logger.warn("[Streaming TTS] Failed to deduct credits", {
               skills: cleanText.length,
               creditsNeeded,
+              errorKey: deductResult.errorType.errorKey,
             });
+            this.reportCreditFailure(deductResult);
+            return;
           }
         }
+        hasAudio = true;
+        this.totalSkillsProcessed += cleanText.length;
+        if (this.wsEmit && !signal.aborted) {
+          this.wsEmit("audio-chunk", {
+            urlPathParams: { threadId: this.threadId ?? "" },
+            responseData: {
+              audioMessageId: this.messageId,
+              audioData: audioDataUrl,
+              chunkIndex: chunkIdx,
+              audioIsFinal: false,
+              audioText: cleanText,
+            },
+          });
+        }
+        this.logger.debug("[Streaming TTS] Emitted audio chunk successfully", {
+          chunkIndex: chunkIdx,
+          textLength: cleanText.length,
+          audioDataLength: audioDataUrl.length,
+        });
       } else if (this.isEnabled) {
         this.reportProviderFailure();
         const modelOption = this.resolvedTtsModel || null;
@@ -417,7 +448,19 @@ export class StreamingTTSHandler {
         chunkIndex: chunkIdx,
         textLength: cleanText.length,
       });
+    } finally {
+      await reservation.current?.releaseHold?.();
     }
+  }
+
+  private reportCreditFailure(failure: ErrorResponseType): void {
+    this.isEnabled = false;
+    this.emitVoiceError(
+      serializeError(failure),
+      failure.errorType.errorCode >= 500
+        ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey
+        : ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
+    );
   }
 
   private reportProviderFailure(): void {
@@ -468,6 +511,7 @@ export class StreamingTTSHandler {
     signal: AbortSignal,
     audioSignal: AbortSignal,
     chunkIndex: number,
+    reserve: ReserveVoiceCredits,
   ): Promise<StreamingTtsAudio | null> {
     if (this.clonedVoice === false) {
       this.clonedVoice = await VoicesRepository.resolveChatVoice(
@@ -478,7 +522,7 @@ export class StreamingTTSHandler {
       );
     }
     if (this.clonedVoice) {
-      return this.generateClonedTTS(text, this.clonedVoice, signal);
+      return this.generateClonedTTS(text, this.clonedVoice, signal, reserve);
     }
     // Resolve model once and cache. Emit WS error only on first failed resolution.
     if (this.resolvedTtsModel === false) {
@@ -532,22 +576,10 @@ export class StreamingTTSHandler {
       return null;
     }
 
-    if (
-      protectionEnv.FREE_MODEL_MODE === "enforce" ||
-      protectionEnv.FREE_CLUSTER_MODE === "enforce"
-    ) {
-      const gate = await checkMediaBalance(
-        this.user,
-        calculateTtsCreditCost(modelOption, text.length),
-        this.locale,
-        this.logger,
-        modelOption.id,
-      );
-      if (!gate.success) {
-        this.emitVoiceError(serializeError(gate), gate.errorType.errorKey);
-        this.isEnabled = false;
-        return null;
-      }
+    const gate = await reserve(modelOption);
+    if (!gate.success) {
+      this.reportCreditFailure(gate);
+      return null;
     }
     const { t } = ttsTranslation.scopedT(this.locale);
     const generated = await TtsSynthesis.run({
@@ -580,13 +612,7 @@ export class StreamingTTSHandler {
         if (!consent.success) {
           return consent;
         }
-        const balance = await checkMediaBalance(
-          this.user,
-          calculateTtsCreditCost(model, text.length),
-          this.locale,
-          this.logger,
-          model.id,
-        );
+        const balance = await reserve(model);
         return balance.success ? undefined : balance;
       },
     });
@@ -610,23 +636,12 @@ export class StreamingTTSHandler {
     text: string,
     voice: VoiceForSynthesis,
     signal: AbortSignal,
+    reserve: ReserveVoiceCredits,
   ): Promise<StreamingTtsAudio | null> {
-    if (
-      protectionEnv.FREE_MODEL_MODE === "enforce" ||
-      protectionEnv.FREE_CLUSTER_MODE === "enforce"
-    ) {
-      const gate = await checkMediaBalance(
-        this.user,
-        calculateVoiceCloneCredits(text.length),
-        this.locale,
-        this.logger,
-        PRIMARY_VOICE_CLONE_ROUTE.id,
-      );
-      if (!gate.success) {
-        this.emitVoiceError(serializeError(gate), gate.errorType.errorKey);
-        this.isEnabled = false;
-        return null;
-      }
+    const gate = await reserve(PRIMARY_VOICE_CLONE_ROUTE);
+    if (!gate.success) {
+      this.reportCreditFailure(gate);
+      return null;
     }
     const { t } = ttsTranslation.scopedT(this.locale);
     const generated = await TtsSynthesis.runClone({
