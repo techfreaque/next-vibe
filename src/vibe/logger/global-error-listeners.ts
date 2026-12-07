@@ -737,6 +737,24 @@ export function isPagehideCancelledResource(details: {
 }
 
 /**
+ * True when a user-entered Studio preview `<img>` failed and rendered its
+ * visible `role="alert"` fallback: cross-origin broken links, or same-origin
+ * 404s (e.g. a deleted/mistyped URL pasted or reused in the input). Keeps
+ * same-origin 5xx, auth, and transport failures at warning level.
+ */
+export function isHandledExternalImagePreviewFallback(details: {
+  resource: string | null;
+  responseStatus: number | null;
+  hasVisibleFallback: boolean;
+}): boolean {
+  return (
+    details.hasVisibleFallback &&
+    details.resource !== null &&
+    (!details.resource.startsWith("/") || details.responseStatus === 404)
+  );
+}
+
+/**
  * Headless crawlers and text-to-speech readers (Google-Read-Aloud, HubSpot
  * Crawler) execute page scripts cleanly while suppressing `<img>` downloads
  * before request start. Count those skipped image fetches only when the page
@@ -1090,9 +1108,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         if (
           event.isTrusted &&
           image &&
-          resource !== null &&
-          !resource.startsWith("/") &&
-          hasVisibleExternalImageFallback(event)
+          isHandledExternalImagePreviewFallback({
+            resource,
+            responseStatus: details.responseStatus,
+            hasVisibleFallback: hasVisibleExternalImageFallback(event),
+          })
         ) {
           logger.info(OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK);
           return;

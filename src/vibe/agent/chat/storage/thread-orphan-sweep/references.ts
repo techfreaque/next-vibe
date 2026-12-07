@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { like, or } from "drizzle-orm";
+import { like, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { v1MediaJobs } from "@/v1/db";
@@ -15,7 +15,7 @@ import { studioGenerations } from "../../../media-studio/db";
 import { customVoices } from "../../../text-to-speech/voices/db";
 import { referencedNamespaces } from "./selection";
 
-/** Lowercase ids of `ids` that a Studio or /v1 result URL or a voice clip points into. */
+/** Lowercase ids of `ids` that a Studio result/settings URL, a /v1 result URL, or a voice clip points into. */
 export async function findReferencedNamespaces(
   ids: readonly string[],
 ): Promise<Set<string>> {
@@ -24,9 +24,19 @@ export async function findReferencedNamespaces(
   }
   const candidates = new Set(ids.map((id) => id.toLowerCase()));
   const studioRows = await db
-    .select({ url: studioGenerations.url })
+    .select({
+      url: studioGenerations.url,
+      settingsText: sql<string | null>`${studioGenerations.settings}::text`,
+    })
     .from(studioGenerations)
-    .where(or(...ids.map((id) => like(studioGenerations.url, `%/${id}/%`))));
+    .where(
+      or(
+        ...ids.flatMap((id) => [
+          like(studioGenerations.url, `%/${id}/%`),
+          sql`${studioGenerations.settings}::text LIKE ${`%/${id}/%`}`,
+        ]),
+      ),
+    );
   const jobRows = await db
     .select({ url: v1MediaJobs.resultUrl })
     .from(v1MediaJobs)
@@ -36,7 +46,11 @@ export async function findReferencedNamespaces(
     .from(customVoices)
     .where(or(...ids.map((id) => like(customVoices.sampleUrl, `%/${id}/%`))));
   return referencedNamespaces(
-    [...studioRows, ...jobRows, ...voiceRows].map((row) => row.url),
+    [
+      ...studioRows.flatMap((row) => [row.url, row.settingsText]),
+      ...jobRows.map((row) => row.url),
+      ...voiceRows.map((row) => row.url),
+    ],
     candidates,
   );
 }

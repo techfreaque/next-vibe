@@ -61,6 +61,28 @@ export function ImageModeSwitch({ mode }: { mode: ImageMode }): JSX.Element {
   );
 }
 
+const THREAD_FILES_PATH_MARKER = "/vibe/agent/chat/threads/files/";
+const PREVIEW_IMAGE_EXT_RE =
+  /\.(?:png|jpe?g|webp|gif|avif|svg|bmp|ico|tiff?)$/i;
+export const SOURCE_IMAGE_PREVIEW_DEBOUNCE_MS = 400;
+
+function hasCompleteThreadFilePath(pathname: string): boolean {
+  const markerIndex = pathname.indexOf(THREAD_FILES_PATH_MARKER);
+  if (markerIndex < 0) {
+    return true;
+  }
+  const cleanPath = pathname.split(/[?#]/, 1)[0] ?? "";
+  const remainder = cleanPath.slice(
+    markerIndex + THREAD_FILES_PATH_MARKER.length,
+  );
+  const lastSegment = remainder.split("/").at(-1) ?? "";
+  return (
+    lastSegment.length > 0 &&
+    !lastSegment.startsWith(".") &&
+    PREVIEW_IMAGE_EXT_RE.test(lastSegment)
+  );
+}
+
 /** Return a previewable image URL, skipping partial typing and non-web schemes. */
 export function resolvePreviewImageSrc(
   value: string | undefined,
@@ -71,7 +93,7 @@ export function resolvePreviewImageSrc(
   }
   const resolved = resolveMediaSrc(trimmed);
   if (resolved.startsWith("/") && !resolved.startsWith("//")) {
-    return resolved;
+    return hasCompleteThreadFilePath(resolved) ? resolved : undefined;
   }
   const parsed = URL.parse(resolved);
   if (
@@ -88,7 +110,10 @@ export function resolvePreviewImageSrc(
       !host.startsWith(".") &&
       !host.endsWith(".") &&
       !host.includes(".."));
-  return validHost ? resolved : undefined;
+  if (!validHost || !hasCompleteThreadFilePath(parsed.pathname)) {
+    return undefined;
+  }
+  return resolved;
 }
 
 /** Link field for the picture to edit or upscale, with a preview once set. */
@@ -113,7 +138,26 @@ export function SourceImageInput({
   const pendingFallback = useRef<{ src: string; failures: Event[] } | null>(
     null,
   );
-  const src = resolvePreviewImageSrc(value);
+  const candidateSrc = resolvePreviewImageSrc(value);
+  const [debouncedSrc, setDebouncedSrc] = useState<string | undefined>(
+    () => candidateSrc,
+  );
+  const src = candidateSrc ? debouncedSrc : undefined;
+
+  useEffect(() => {
+    if (candidateSrc === debouncedSrc) {
+      return;
+    }
+    const timer = setTimeout(
+      () => {
+        setDebouncedSrc(candidateSrc);
+      },
+      candidateSrc ? SOURCE_IMAGE_PREVIEW_DEBOUNCE_MS : 0,
+    );
+    return (): void => {
+      clearTimeout(timer);
+    };
+  }, [candidateSrc, debouncedSrc]);
 
   useEffect(() => {
     if (!src || failed !== src || pendingFallback.current?.src !== src) {
@@ -159,12 +203,10 @@ export function SourceImageInput({
             unoptimized
             onError={() => setFailed(src)}
             onErrorEvent={(nativeEvent) => {
-              if (!src.startsWith("/")) {
-                if (pendingFallback.current?.src !== src) {
-                  pendingFallback.current = { src, failures: [] };
-                }
-                pendingFallback.current.failures.push(nativeEvent);
+              if (pendingFallback.current?.src !== src) {
+                pendingFallback.current = { src, failures: [] };
               }
+              pendingFallback.current.failures.push(nativeEvent);
             }}
             className="max-h-56 w-full object-contain"
           />

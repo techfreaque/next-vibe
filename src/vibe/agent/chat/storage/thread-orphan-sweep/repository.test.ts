@@ -28,6 +28,8 @@ const deletedThread = randomUUID();
 const untracked = randomUUID();
 const incognito = randomUUID();
 const studio = randomUUID();
+const studioInput = randomUUID();
+const studioFrame = randomUUID();
 const voiceClip = randomUUID();
 const recent = randomUUID();
 const screenshots = randomUUID();
@@ -50,6 +52,8 @@ const keepers = [
   makeFile(storedThread, { uploadedBy: user }),
   makeFile(incognito, { leadId: randomUUID() }),
   makeFile(studio, { uploadedBy: user }),
+  makeFile(studioInput, { uploadedBy: user }),
+  makeFile(studioFrame, { uploadedBy: user }),
   makeFile(voiceClip, { uploadedBy: user }),
   makeFile(recent, { uploadedBy: user, uploadedAt: new Date() }),
   makeFile(screenshots, {}),
@@ -86,12 +90,15 @@ beforeAll(async () => {
       thread_id uuid PRIMARY KEY,
       deleted_at timestamp NOT NULL DEFAULT now()
     );
-    CREATE TABLE studio_generations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), url text);
+    CREATE TABLE studio_generations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), url text, settings jsonb);
     CREATE TABLE v1_media_jobs (id text PRIMARY KEY, result_url text);
     CREATE TABLE custom_voices (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), sample_url text NOT NULL);
     INSERT INTO chat_threads (id) VALUES ('${storedThread}');
     INSERT INTO deleted_thread_namespaces (thread_id) VALUES ('${deletedThread}');
-    INSERT INTO studio_generations (url) VALUES ('/api/en-GLOBAL/vibe/agent/chat/threads/files/${studio}/a.png');
+    INSERT INTO studio_generations (url, settings) VALUES (
+      '/api/en-GLOBAL/vibe/agent/chat/threads/files/${studio}/a.png',
+      '{"inputMediaUrl":"https://example.test/api/en-GLOBAL/vibe/agent/chat/threads/files/${studioInput}/ref.webp","frameReferences":["/api/en-GLOBAL/vibe/agent/chat/threads/files/${studioFrame}/frame.png"]}'::jsonb
+    );
     INSERT INTO custom_voices (sample_url) VALUES ('/api/en-GLOBAL/vibe/agent/chat/threads/files/${voiceClip}/voice.mp3');
   `);
 });
@@ -111,7 +118,7 @@ test("a dry run counts orphans and deletes nothing", async () => {
   expect(result.data.untrackedOrphans).toBe(2);
   expect(result.data.filesMatched).toBe(4);
   expect(result.data.filesDeleted).toBe(0);
-  expect(stored.size).toBe(11);
+  expect(stored.size).toBe(13);
 });
 
 test("the default run empties only deleted threads' namespaces", async () => {

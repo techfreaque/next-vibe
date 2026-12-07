@@ -12,6 +12,7 @@ import {
   isBraveWalletInjectionException,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
+  isHandledExternalImagePreviewFallback,
   isHiddenAbortedEdgeImage,
   isIosBraveOpaqueScriptError,
   isPagehideCancelledResource,
@@ -580,5 +581,43 @@ describe("external image preview fallback attribution", () => {
         Reflect.deleteProperty(globalThis, "getComputedStyle");
       }
     }
+  });
+
+  it("counts handled Studio preview fallbacks for external URLs and same-origin 404s only", () => {
+    expect(
+      isHandledExternalImagePreviewFallback({
+        resource: "https://external.example/missing.webp",
+        responseStatus: 0,
+        hasVisibleFallback: true,
+      }),
+    ).toBe(true);
+    expect(
+      isHandledExternalImagePreviewFallback({
+        resource: "/api/en-GLOBAL/vibe/agent/chat/threads/files/:token/:id",
+        responseStatus: 404,
+        hasVisibleFallback: true,
+      }),
+    ).toBe(true);
+    expect(
+      isHandledExternalImagePreviewFallback({
+        resource: "/api/en-GLOBAL/vibe/agent/chat/threads/files/:token/:id",
+        responseStatus: 500,
+        hasVisibleFallback: true,
+      }),
+    ).toBe(false);
+    expect(
+      isHandledExternalImagePreviewFallback({
+        resource: "/api/en-GLOBAL/vibe/agent/chat/threads/files/:token/:id",
+        responseStatus: 0,
+        hasVisibleFallback: true,
+      }),
+    ).toBe(false);
+    expect(
+      isHandledExternalImagePreviewFallback({
+        resource: "/api/en-GLOBAL/vibe/agent/chat/threads/files/:token/:id",
+        responseStatus: 404,
+        hasVisibleFallback: false,
+      }),
+    ).toBe(false);
   });
 });

@@ -41,4 +41,27 @@ describe("resolvePreviewImageSrc", () => {
       resolvePreviewImageSrc("data:image/png;base64,iVBORw0KGgo="),
     ).toBeUndefined();
   });
+
+  it("rejects partial or backspaced internal thread-file paths until an image filename is complete", () => {
+    const completeRelative =
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.webp";
+    const completeAbsolute = `https://example.test${completeRelative}?v=1`;
+    expect(resolvePreviewImageSrc(completeRelative)).toBe(completeRelative);
+    expect(resolvePreviewImageSrc(completeAbsolute)).toBe(
+      `${completeRelative}?v=1`,
+    );
+
+    for (const partial of [
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.web",
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.w",
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.",
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa",
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/a",
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/",
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/.png",
+      "https://example.test/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-2222-4333-8444-555555555555/aaaaaaaa",
+    ]) {
+      expect(resolvePreviewImageSrc(partial)).toBeUndefined();
+    }
+  });
 });
