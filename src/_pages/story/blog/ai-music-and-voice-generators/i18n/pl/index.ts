@@ -206,7 +206,7 @@ export const translations: typeof enTranslations = {
     link: "Zobacz plany i pakiety kredytów",
   },
   limits: {
-    title: "Ograniczenia, bez owijania",
+    title: "Ograniczenia bez owijania w bawełnę",
     intro: "Poznaj granice, zanim wydasz choćby kredyt.",
     musicLength:
       "Klipy muzyczne trwają maksymalnie {{longestMusic}} sekund. Bez trzyminutowych utworów, bez przedłużania klipu.",

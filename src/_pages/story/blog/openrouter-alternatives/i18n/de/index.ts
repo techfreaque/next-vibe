@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
       "Welche OpenRouter-Modelle sind unzensiert? 17 Roleplay-Tunes, 0 abliterierte. Vergleiche OpenRouter mit abliterierten APIs, NanoGPT, Venice und {{appName}}.",
     category: "Entwickler-Guide",
     imageAlt:
-      "OpenRouter unzensierte Modelle und abliterierte API-Alternativen",
+      "Unzensierte Modelle auf OpenRouter und abliterierte API-Alternativen",
     keywords:
       "OpenRouter unzensierte Modelle, unzensierte OpenRouter Alternative, OpenRouter Alternative, OpenRouter Alternativen, abliterierte Modelle API, unzensierte LLM API, Seiten wie OpenRouter, LLM API Gateway, OpenAI kompatible API, Anthropic kompatible API, OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, Featherless, OpenRouter vs NanoGPT, uncensored OpenRouter alternative, {{appName}}",
   },
@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     category: "Entwickler-Guide",
     readTime: "11 Min. Lesezeit",
     title:
-      "OpenRouter unzensierte Modelle: Was OpenRouter bietet und wo es abliterierte Modelle gibt",
+      "Unzensierte Modelle auf OpenRouter: was es gibt und wo abliterierte Modelle laufen",
     subtitle:
       "OpenRouter listet 17 Roleplay-Tunes und 0 abliterierte Modelle. Vergleiche {{count}} unzensierte APIs und {{appName}} nach Modellen, Formaten und Gebühren. Stand {{date}}.",
   },

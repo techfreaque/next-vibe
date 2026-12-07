@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     own: "Po naszej stronie: ID modeli, trasy, ceny i obsługa narzędzi, odczytywane na żywo z katalogu modeli przy renderowaniu tej strony.",
   },
   cta: {
-    title: "Dwie wiadomości i wiesz",
+    title: "Dwie wiadomości i wszystko jasne",
     subtitle:
       "Wyślij jeden prompt do każdego. {{guestCredits}} darmowych kredytów miesięcznie, bez konta.",
     start: "Zacznij od {{cheaperName}}",

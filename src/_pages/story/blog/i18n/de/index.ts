@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 Min. Lesezeit",
     },
     uncensoredAiAlternatives: {
-      title: "uncensored.ai Alternativen mit mehr Modellen und Medien",
+      title: "uncensored.ai-Alternativen mit mehr Modellen und Medien",
       category: "Vergleich",
       excerpt:
         "uncensored.ai bietet ein 32K-Modell (UncensoredLM). Vergleiche Plattformen mit UncensoredLM, abliterierten Modellen, Bild-/Videotools und OpenAI-/Anthropic-API.",
@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 Min. Lesezeit",
     },
     freedomGptAlternatives: {
-      title: "FreedomGPT Alternativen. Gleiche Idee, weniger Haken.",
+      title: "FreedomGPT-Alternativen. Gleiche Idee, weniger Haken.",
       category: "Vergleich",
       excerpt:
         "Was die Credits von FreedomGPT wirklich bringen, was die eigene FAQ zugibt, und sechs Alternativen von Venice bis Ollama, geprüft auf ihren eigenen Seiten.",
@@ -206,7 +206,7 @@ export const translations: typeof enTranslations = {
       readTime: "5 Minuten Lesezeit",
     },
     gabAiAlternatives: {
-      title: "Gab AI Alternativen. Meinungsfreiheit ohne Kleingedrucktes.",
+      title: "Gab-AI-Alternativen. Meinungsfreiheit ohne Kleingedrucktes.",
       category: "Vergleich",
       excerpt:
         "Gab AI ist frei bei Politik, streng bei Erwachseneninhalten und speichert deine Chats. Sechs Alternativen, geprüft an ihren Bedingungen, Preisen und Datenschutzseiten.",
@@ -220,7 +220,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 Min. Lesezeit",
     },
     noFilterGptAlternatives: {
-      title: "NoFilterGPT Alternativen. Mehr Modelle, gleiche Freiheit.",
+      title: "NoFilterGPT-Alternativen. Mehr Modelle, gleiche Freiheit.",
       category: "Vergleich",
       excerpt:
         "Venice, uncensored.ai, FreedomGPT, NanoGPT, Gab AI, LM Studio und wir, geprüft an ihren eigenen Preis-, Datenschutz- und Filterseiten. Wähl das Modell, nicht nur den Filter.",
@@ -402,14 +402,14 @@ export const translations: typeof enTranslations = {
       readTime: "7 Min. Lesezeit",
     },
     referralDevelopers: {
-      title: "Du hast was mit KI gebaut. Jetzt verdien damit, es zu teilen.",
+      title: "Du hast mit KI etwas gebaut. Teil es und verdien mit.",
       category: "Empfehlungen",
       excerpt:
         "Mit deinem Empfehlungslink kannst du Geld verdienen. Hier erfährst du, wie sich das in Blogposts, READMEs und Tutorials rechnet.",
       readTime: "5 Min. Lesezeit",
     },
     skillSharingEconomy: {
-      title: "Deine AI Skills sind bares Geld wert. So verdienst du damit.",
+      title: "Deine KI-Skills sind bares Geld wert. So verdienst du damit.",
       category: "Skill Economy",
       excerpt:
         "Erstelle eigene AI Skills, teile sie mit deinem Empfehlungslink und verdiene 10 % wiederkehrende Provision von jedem Nutzer, der sich über deine Skill-Seite anmeldet.",
@@ -482,7 +482,7 @@ export const translations: typeof enTranslations = {
       readTime: "6 Min. Lesezeit",
     },
     glmUncensoredModelGuide: {
-      title: "GLM 5.3 unzensiert: Flash oder das volle Modell?",
+      title: "GLM 5.3 unzensiert: Flash oder das große Modell?",
       category: "Modell-Ratgeber",
       excerpt:
         "Zwei unzensierte GLM-5.3-Builds im Vergleich: Tempo, Preis pro Nachricht, Kontext und Bildeingabe. Mit Rechenbeispiel und den IDs, die bei Z.ai, Hugging Face und hier funktionieren.",
@@ -538,14 +538,14 @@ export const translations: typeof enTranslations = {
       readTime: "8 Min. Lesezeit",
     },
     janitorAiVsSillyTavern: {
-      title: "Janitor AI vs SillyTavern: zur Miete wohnen oder selbst bauen",
+      title: "Janitor AI vs. SillyTavern: mieten oder selbst bauen",
       category: "Vergleich",
       excerpt:
         "Gehosteter Charakter-Chat gegen ein Gratis-Frontend mit eigener Modell-API. Einrichtung, echte Kosten pro Antwort, Export, Datenschutz und Handy, belegt mit den Seiten beider Projekte.",
       readTime: "8 Min. Lesezeit",
     },
     chubAiVsCharacterAi: {
-      title: "Chub AI vs Character.AI: Wer lässt Ihre Charaktere ziehen?",
+      title: "Chub AI vs. Character.AI: Wo Ihre Charaktere nicht festsitzen",
       category: "Vergleich",
       excerpt:
         "Offene Tavern-Kartenfelder und NSFW bei Chub, strenge Regeln und kein Kartenexport bei Character.AI. Formate, Veröffentlichung, Datenschutz und der Umzug eines Charakters Schritt für Schritt.",

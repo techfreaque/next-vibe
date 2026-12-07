@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       "26B A4B: około {{q4Moe}} GB, 31B: około {{q4Dense}} GB. Karta z 16 do 24 GB.",
     callout:
       "Hugging Face ma setki abliterowanych repozytoriów Gemmy 4. Przed pobraniem sprawdź wydawcę, model bazowy i metodę.",
-    noGpuLink: "Nieocenzurowany LLM online, bez GPU",
+    noGpuLink: "LLM bez cenzury online, bez GPU",
   },
   compare: {
     title: "Obok siebie",

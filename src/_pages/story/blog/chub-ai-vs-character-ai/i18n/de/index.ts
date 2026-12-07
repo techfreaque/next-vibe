@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chub AI vs Character.AI: Wer lässt Ihre Charaktere ziehen?",
+    title: "Chub AI vs. Character.AI: Wer gibt Ihre Charaktere frei?",
     description:
       "Chub nutzt offene Tavern-Kartenfelder und erlaubt NSFW. Character.AI verbietet Pornografie, Kartenexport fehlt. Formate, Veröffentlichung, Datenschutz, Umzug.",
     category: "Vergleich",
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "8 Min. Lesezeit",
-    title: "Chub AI vs Character.AI: Wo Ihre Charaktere wieder rauskommen",
+    title: "Chub AI vs. Character.AI: Wo Ihre Charaktere nicht festsitzen",
     subtitle:
       "Kartenformate, Veröffentlichung, Regeln für Erwachseneninhalte und Datenschutz, aus Dokumentation und Hilfecenter beider Plattformen am {{date}}.",
   },

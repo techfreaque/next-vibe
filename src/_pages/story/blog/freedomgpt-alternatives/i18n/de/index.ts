@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     description:
       "Unzensierte Alternativen zu FreedomGPT: {{appName}}, Venice, NanoGPT, LM Studio und Ollama. Cloud vs. lokaler PC, echte Kosten, Datenschutz und Gratis-Limits.",
     category: "Vergleich",
-    imageAlt: "FreedomGPT Alternativen im direkten Vergleich",
+    imageAlt: "FreedomGPT-Alternativen im direkten Vergleich",
     keywords:
       "FreedomGPT Alternative, FreedomGPT Alternativen, Seiten wie FreedomGPT, Apps wie FreedomGPT, FreedomGPT vs Venice, FreedomGPT Liberty, FreedomGPT Desktop Alternative, unzensierte KI App, KI ohne Zensur, unzensierter KI-Chat, {{appName}}",
   },
@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
     apiLink: "Unzensierte LLM-API: Modell-IDs, Code und Limits",
   },
   cta: {
-    title: "Wissen, wofür du zahlst. Dann alles fragen.",
+    title: "Klare Preise. Dann frag, was du willst.",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Inkognito starten und jedes Modell testen.",
     start: "Inkognito-Chat starten",

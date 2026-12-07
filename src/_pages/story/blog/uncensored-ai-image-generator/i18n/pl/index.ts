@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     link: "Zobacz plany i pakiety kredytów",
   },
   limits: {
-    title: "Ograniczenia, bez owijania",
+    title: "Ograniczenia bez owijania w bawełnę",
     intro: "Poznaj słabe strony, zanim wydasz kredyty.",
     textOnly:
       "Oba generatory bez cenzury przyjmują tylko tekst. Żeby edytować istniejący obraz bez cenzury, przełącz się na niecenzurowany model edycji.",

@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
     },
   },
   cta: {
-    title: "Bez instalacji. Karty idą z tobą.",
+    title: "Bez instalacji. Karty zabierasz ze sobą.",
     subtitle:
       "{{guestCredits}} darmowych kredytów miesięcznie, bez konta i bez klucza API.",
     start: "Zacznij roleplay",

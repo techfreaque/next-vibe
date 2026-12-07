@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chub AI czy Character.AI: kto wypuści twoje postacie?",
+    title: "Chub AI czy Character.AI: skąd zabierzesz swoje postacie?",
     description:
       "Chub używa otwartych pól kart Tavern i pozwala na NSFW. Character.AI zakazuje pornografii i nie eksportuje kart. Formaty, publikacja, prywatność, przenosiny.",
     category: "Porównanie",
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Porównanie",
     readTime: "8 min czytania",
-    title: "Chub AI czy Character.AI: skąd twoje postacie mogą odejść",
+    title: "Chub AI czy Character.AI: gdzie twoje postacie są naprawdę twoje",
     subtitle:
       "Formaty kart, publikacja, zasady dla treści dla dorosłych i prywatność, z dokumentacji i centrum pomocy obu platform, {{date}}.",
   },
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
         b: "Publiczna, Niepubliczna (tylko z linkiem) lub Prywatna. Do zmiany w każdej chwili.",
       },
       export: {
-        label: "Wyciąganie danych",
+        label: "Eksport danych",
         a: "Czaty eksportujesz jako JSONL dla SillyTavern, PNG lub tekst.",
         b: "Wniosek o eksport danych konta. Trwa {{exportWeeks}} tygodnie, a link do pobrania działa {{linkDays}} dni.",
       },

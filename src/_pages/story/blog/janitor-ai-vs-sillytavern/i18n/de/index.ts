@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "8 Min. Lesezeit",
-    title: "Janitor AI vs SillyTavern: zur Miete wohnen oder selbst bauen",
+    title: "Janitor AI vs. SillyTavern: mieten oder selbst bauen",
     subtitle:
       "Gehostete Charakter-Plattform gegen ein Frontend, das Sie selbst betreiben. Geprüft auf den eigenen Seiten beider Projekte am {{date}}.",
   },

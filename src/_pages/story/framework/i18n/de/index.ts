@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
   },
   framework: {
     eyebrow: "Das Framework",
-    title: "Ein Endpoint, einmal komplett.",
+    title: "Ein Endpoint von Anfang bis Ende.",
     intro:
       "Das Kontaktformular aus diesem Repo, gekürzt, aber echt. Aus einer Definition werden Web-UI, CLI-Befehl, MCP-Tool, nativer Screen, KI-Tool und Cron-Job.",
     tabAdd: "Eigenes Feature",

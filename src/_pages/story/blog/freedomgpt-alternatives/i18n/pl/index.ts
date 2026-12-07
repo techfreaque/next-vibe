@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
     apiLink: "API LLM bez cenzury: ID modeli, kod i limity",
   },
   cta: {
-    title: "Wiedz, za co płacisz. Potem pytaj o wszystko.",
+    title: "Jasne ceny. Pytaj, o co chcesz.",
     subtitle:
       "{{guestCredits}} darmowych kredytów miesięcznie, bez konta. Zacznij incognito i wypróbuj dowolny model.",
     start: "Zacznij czat incognito",

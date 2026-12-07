@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Guide",
     readTime: "8 Min. Lesezeit",
-    title: "GLM 4.7 Flash Heretic online. Wissen, welcher Checkpoint läuft.",
+    title: "GLM 4.7 Flash Heretic online: Welcher Checkpoint wirklich läuft",
     subtitle:
       "Ein Name, mehrere verschiedene Modelle auf Hugging Face. Hier stehen die genaue Kette der Gewichte, was über sie dokumentiert ist, worin sich die gehostete Version von einer lokalen Datei unterscheidet, und das Promptformat.",
   },
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
       "Verlässlich ist das Repo, nicht der Name: Olafangensan/GLM-4.7-Flash-heretic. Ein Hosting-Anbieter, der seine Quelle nennt, verweist auf dieses Repo, oder er betreibt etwas anderes.",
   },
   online: {
-    title: 'Was "online" bei diesem Modell bedeutet',
+    title: "Was „online“ bei diesem Modell bedeutet",
     intro:
       "Venice führt das Modell in seiner öffentlichen Modell-API und nennt die Quelle. Abgelesen aus dieser API am {{checked}}:",
     veniceId:

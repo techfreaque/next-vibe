@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Przewodnik po modelach",
     readTime: "7 min czytania",
-    title: "DeepSeek bez cenzury: które buildy V4 zdejmują filtr",
+    title: "DeepSeek bez cenzury: które buildy V4 przestały odmawiać",
     subtitle:
       "{{count}} nieocenzurowane buildy DeepSeeka obok zwykłego DeepSeeka. Od {{buildPrice}} za wiadomość, w przeglądarce.",
   },
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     buildTitle: "3. Użyj buildu bez cenzury",
     build:
       "Ktoś wziął wagi DeepSeeka i usunął zachowanie odmawiające, zwykle przez abliterację. Ten sam model, ta sama szybkość, to samo okno kontekstu. Przestaje się wykręcać. Hostowany, więc nic nie instalujesz.",
-    noGpuLink: "Nieocenzurowany LLM online, bez GPU",
+    noGpuLink: "LLM bez cenzury online, bez GPU",
   },
   models: {
     title: "Modele DeepSeek na tej platformie",

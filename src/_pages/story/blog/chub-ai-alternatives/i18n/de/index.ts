@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte Chub AI Alternativen: Karten & Preise (2026)",
+    title: "Unzensierte Chub-AI-Alternativen: Karten & Preise (2026)",
     description:
       "Chub AI nimmt nur Krypto und deckelt Gratis-Chats. Unzensierte Alternativen: {{appName}}, Janitor AI, SillyTavern, RisuAI, SpicyChat und CrushOn im Test.",
     category: "Vergleich",
-    imageAlt: "Chub AI Alternativen für Figurenrollenspiel im Vergleich",
+    imageAlt: "Chub-AI-Alternativen für Figurenrollenspiel im Vergleich",
     keywords:
       "Chub AI Alternativen, Chub AI Alternative, Seiten wie Chub AI, chub.ai Alternative, Chub Venus Alternative, Character Cards Chat, unzensierte Character AI, Lorebook Rollenspiel, KI Rollenspiel ohne Filter, Chub AI App Alternative, Janitor AI vs Chub, Chub AI alternatives, sites like Chub AI, {{appName}}",
   },

@@ -536,7 +536,7 @@ export const translations: typeof enTranslations = {
       },
     },
     table: {
-      title: "Wszystkie {{count}} platformy i {{appName}} obok siebie",
+      title: "Wszystkie platformy ({{count}}) i {{appName}} obok siebie",
       intro:
         "Na telefonie przewiń w bok. Najnowsze sprawdzenie: {{date}}. Datę dla każdej platformy znajdziesz na jej karcie. Nasze dane pochodzą z aktualnej konfiguracji.",
       footnote:
@@ -577,7 +577,7 @@ export const translations: typeof enTranslations = {
     upstream:
       "{{appName}} uruchamia {{models}} modeli przez API platformy {{name}} (w tym {{uncensored}} bez cenzury), m.in. {{examples}}. Te same modele, nasz czat, nasze rozliczenia.",
     us: {
-      title: "Gdzie pasuje {{appName}}, uczciwie",
+      title: "Do czego {{appName}} się nadaje, a do czego nie",
       intro:
         "Nie jesteśmy laboratorium modeli. Jesteśmy czatem, który zbiera każdy rodzaj modelu w jednym miejscu i daje Ci wybór filtra.",
       models:
@@ -688,7 +688,7 @@ export const translations: typeof enTranslations = {
   versus: {
     venice: {
       meta: {
-        title: "Venice AI alternatywa: {{appName}} vs Venice AI 2026",
+        title: "Alternatywa dla Venice AI: {{appName}} vs Venice AI 2026",
         description:
           "{{appName}} vs Venice.ai: ceny, modele bez cenzury, Mature Filter, prywatność i API obok siebie. Kupujemy od Venice, więc mówimy dokładnie, kto gdzie wygrywa.",
         keywords:
@@ -842,7 +842,7 @@ export const translations: typeof enTranslations = {
     },
     janitorAi: {
       meta: {
-        title: "Janitor AI alternatywa: {{appName}} vs Janitor AI (2026)",
+        title: "Alternatywa dla Janitor AI: {{appName}} vs Janitor AI",
         description:
           "{{appName}} vs Janitor AI: JLLM kontra {{modelCount}} modeli, limity kontekstu, zasady NSFW, proxy, prywatność i cena. Uczciwe plusy i minusy do roleplayu.",
         keywords:
@@ -921,7 +921,7 @@ export const translations: typeof enTranslations = {
     },
     nanoGpt: {
       meta: {
-        title: "NanoGPT alternatywa: {{appName}} vs NanoGPT 2026",
+        title: "Alternatywa dla NanoGPT: {{appName}} vs NanoGPT 2026",
         description:
           "{{appName}} vs NanoGPT: płatność za użycie czy plany, modele bez cenzury i abliterowane, prywatność, API, media. Kupujemy od NanoGPT i mówimy, gdzie wygrywa.",
         keywords:
@@ -998,7 +998,7 @@ export const translations: typeof enTranslations = {
     },
     freedomGpt: {
       meta: {
-        title: "FreedomGPT alternatywa: {{appName}} vs FreedomGPT (2026)",
+        title: "Alternatywa dla FreedomGPT: {{appName}} vs FreedomGPT",
         description:
           "{{appName}} vs FreedomGPT: Liberty i opcje bez cenzury, zasady treści, prywatność, kredyty, API i open source. Fakty ze źródłami, obie strony.",
         keywords:
@@ -1077,7 +1077,7 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "Gab AI alternatywa: {{appName}} vs Gab AI (2026)",
+        title: "Alternatywa dla Gab AI: {{appName}} vs Gab AI (2026)",
         description:
           "{{appName}} vs Gab AI: Arya, 214 modeli, zakaz treści seksualnych, prywatność, kredyty i API obok siebie. Kupujemy od Gab, więc mówimy, kto gdzie wygrywa.",
         keywords:
@@ -1154,7 +1154,7 @@ export const translations: typeof enTranslations = {
     },
     uncensoredAi: {
       meta: {
-        title: "uncensored.ai alternatywa: {{appName}} vs uncensored.ai",
+        title: "Alternatywa dla uncensored.ai: {{appName}} vs uncensored.ai",
         description:
           "{{appName}} vs uncensored.ai: ten sam model UncensoredLM, inna aplikacja. Darmowe limity, cena Pro, API, prywatność i media obok siebie, ze źródłami.",
         keywords:
@@ -1227,11 +1227,11 @@ export const translations: typeof enTranslations = {
           a: "Tak: API na własnym endpoincie z treścią zapytania w stylu OpenAI, 0,05 USD za zapytanie, kredyty kupowane osobno od 5 USD. W {{appName}} ten sam model wywołasz przez nasze API zgodne z OpenAI i Anthropic po zakupie dowolnego planu lub kredytów.",
         },
       },
-      cta: { title: "Postaw jego zdanie obok każdego innego modelu" },
+      cta: { title: "Porównaj jego zdanie z każdym innym modelem" },
     },
     openRouter: {
       meta: {
-        title: "OpenRouter alternatywa do czatu: {{appName}} vs OpenRouter",
+        title: "Alternatywa dla OpenRoutera: {{appName}} vs OpenRouter",
         description:
           "{{appName}} vs OpenRouter: gotowa aplikacja czatu kontra router API dla deweloperów. Modele bez cenzury, opłaty, prywatność i API obok siebie, ze źródłami.",
         keywords:

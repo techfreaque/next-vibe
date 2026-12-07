@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
   },
   posts: {
     paymentCensorship: {
-      title: "Nie potrzebowali ustawy. Po prostu wyłączyli nam karty.",
+      title: "Nie potrzebowali ustawy. Po prostu odcięli nam płatności kartą.",
       category: "Za kulisami",
       excerpt:
         "Nasz operator kart uznał AI wolnego słowa za treści dla dorosłych i odciął nam płatności. Nie okroiliśmy modeli. Karty wróciły po czterech i pół godziny.",
@@ -140,8 +140,7 @@ export const translations: typeof enTranslations = {
       readTime: "9 min czytania",
     },
     bestUncensoredLlm: {
-      title:
-        "Najlepszy nieocenzurowany LLM. Według zadania, nie według hype'u.",
+      title: "Najlepszy LLM bez cenzury. Według zadania, nie według hype'u.",
       category: "Przewodnik po modelach",
       excerpt:
         "Jeden zwycięzca na zadanie: rozumowanie, codzienny czat, kod, NSFW i mroczna fikcja, przeciwne poglądy i obrazy. Do tego GLM 5.3 Uncensored kontra DeepSeek V4.1 Flash Uncensored, z cenami na żywo.",
@@ -156,7 +155,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min czytania",
     },
     unbiasedChatbot: {
-      title: "Nie ma bezstronnego chatbota AI. Zapytaj kilka.",
+      title: "Nie ma bezstronnego chatbota AI. Zapytaj kilka naraz.",
       category: "Poradnik",
       excerpt:
         "Dlaczego każdy model ma przechył, jak modele mainstreamowe, abliterowane i przekorne ujmują to samo pytanie i cztery kroki, by w jednym czacie usłyszeć każdą stronę.",
@@ -170,7 +169,7 @@ export const translations: typeof enTranslations = {
       readTime: "6 min czytania",
     },
     noGpu: {
-      title: "Nieocenzurowany LLM online. Bez GPU. Bez instalacji.",
+      title: "LLM bez cenzury online. Bez GPU. Bez instalacji.",
       category: "Przewodnik po modelach",
       excerpt:
         "Ile VRAM naprawdę potrzebują lokalne nieocenzurowane modele, kiedy lokalnie nadal wygrywa i każdy nieocenzurowany model, który działa w karcie przeglądarki, z kontekstem i ceną za wiadomość.",
@@ -300,7 +299,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min czytania",
     },
     uncensoredGuide: {
-      title: "Modele niecenzurowane, jeden po drugim.",
+      title: "Modele bez cenzury, jeden po drugim.",
       category: "Przewodnik po modelach",
       excerpt:
         "Dwa rodzaje braku cenzury: modele z głównego nurtu z wyciętymi odmowami i UncensoredLM, trenowany na zakazanych książkach i dokumentach. Venice, GLM, DeepSeek, Qwen, Gemma, Arya, FreedomGPT i więcej, z mocnymi i słabymi stronami.",
@@ -343,7 +342,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 min czytania",
     },
     whatsNewMay2026: {
-      title: "Cortex. Dreamer. Autopilot. Twoja AI w koncu pamieta.",
+      title: "Cortex. Dreamer. Autopilot. Twoja AI w końcu pamięta.",
       category: "Aktualizacja produktu",
       excerpt:
         "Trwala pamiec, nocna refleksja, automatyczne dzialanie. Do tego generowanie mediow i {{credits}} kredytow, pelny miesiac gratis, za szczere opinie.",
@@ -380,7 +379,7 @@ export const translations: typeof enTranslations = {
       readTime: "14 min czytania",
     },
     oneEndpoint: {
-      title: "Jeden endpoint. Każda powierzchnia.",
+      title: "Jeden endpoint. Każdy interfejs.",
       category: "Architektura",
       excerpt:
         "Jeden plik definition.ts na funkcję. Od razu masz formularz webowy, polecenie CLI, narzędzie MCP, ekran natywny i zadanie cron.",
@@ -402,7 +401,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 min czytania",
     },
     referralDevelopers: {
-      title: "Zbudowałeś coś z AI. Teraz zarabiaj na dzieleniu się tym.",
+      title: "Zbudowałeś coś z AI? Udostępnij to i zarabiaj.",
       category: "Polecenia",
       excerpt:
         "Twój link polecający może na Ciebie zarabiać. Zobacz, jak wygląda to w liczbach, gdy udostępniasz go na blogu, w README lub w samouczku.",
@@ -531,7 +530,7 @@ export const translations: typeof enTranslations = {
       readTime: "9 min czytania",
     },
     glmFlashHereticGuide: {
-      title: "GLM 4.7 Flash Heretic online: jaki checkpoint dostajesz",
+      title: "GLM 4.7 Flash Heretic online: jaki checkpoint naprawdę działa",
       category: "Przewodnik po modelach",
       excerpt:
         "Jakie wagi kryją się pod nazwą, co karta modelu dokumentuje, a czego nie, czym wersja hostowana różni się od lokalnego GGUF i format czatu na prostym przykładzie.",
@@ -545,7 +544,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min czytania",
     },
     chubAiVsCharacterAi: {
-      title: "Chub AI czy Character.AI: skąd twoje postacie mogą odejść",
+      title: "Chub AI czy Character.AI: gdzie twoje postacie są naprawdę twoje",
       category: "Porównanie",
       excerpt:
         "Otwarte pola kart Tavern i NSFW w Chub, surowe zasady i brak eksportu kart w Character.AI. Formaty, publikowanie, prywatność i przeprowadzka postaci krok po kroku.",
@@ -607,7 +606,7 @@ export const translations: typeof enTranslations = {
   },
   topics: {
     uncensored: {
-      title: "Nieocenzurowana AI",
+      title: "AI bez cenzury",
       intro:
         "Który model bez cenzury wybrać, jak działa abliteracja i gdzie czatować bez cenzury i bez konta.",
     },

@@ -11,10 +11,10 @@ export const translations: typeof enTranslations = {
       "next-vibe, automatyzacja AI, platforma deweloperska, automatyzacja biznesu, integracja ERP, automatyzacja produkcji, {{appName}}",
     ogTitle: "Buduj z next-vibe: {{appName}}",
     ogDescription:
-      "Jedna baza kodu. Każda powierzchnia. Automatyzuj linie produkcyjne, systemy ERP, przepływy pracy na pulpicie: wszystko, co człowiek robi na komputerze.",
+      "Jedna baza kodu. Każdy interfejs. Automatyzuj linie produkcyjne, systemy ERP, przepływy pracy na pulpicie: wszystko, co człowiek robi na komputerze.",
     twitterTitle: "Buduj z next-vibe: {{appName}}",
     twitterDescription:
-      "Jedna baza kodu. Każda powierzchnia. Automatyzuj linie produkcyjne, systemy ERP, przepływy pracy na pulpicie: wszystko, co człowiek robi na komputerze.",
+      "Jedna baza kodu. Każdy interfejs. Automatyzuj linie produkcyjne, systemy ERP, przepływy pracy na pulpicie: wszystko, co człowiek robi na komputerze.",
   },
 
   hero: {
@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
   },
 
   architecture: {
-    title: "Jedna definicja. Każda powierzchnia.",
+    title: "Jedna definicja. Każdy interfejs.",
     subtitle: "Napisz jedną definition.ts na funkcję. Reszta jest generowana.",
     surfaces: {
       web: "Formularz web",

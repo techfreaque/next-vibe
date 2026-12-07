@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Jeden endpoint. Każda powierzchnia. (next-vibe)",
+    title: "Jeden endpoint. Każdy interfejs. (next-vibe)",
     description:
       "Jeden plik definition.ts na funkcję. Działa jako formularz web, polecenie CLI, narzędzie MCP, ekran natywny i zadanie cron. Bez duplikacji. Typy pilnowane.",
     category: "Architektura",
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Powrót do bloga",
     category: "Architektura",
     readTime: "5 min czytania",
-    title: "Jeden endpoint. Każda powierzchnia.",
+    title: "Jeden endpoint. Każdy interfejs.",
     subtitle:
       "Jedna definicja na funkcję. Formularz web, polecenie CLI, narzędzie MCP, ekran natywny, zadanie cron: wszystko naraz. Bez duplikacji.",
   },

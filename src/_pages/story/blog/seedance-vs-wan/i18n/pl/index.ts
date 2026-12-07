@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       "Przewodnik po Lustify v8: fotorealistyczne obrazy bez cenzury",
   },
   limits: {
-    title: "Ograniczenia, bez owijania",
+    title: "Ograniczenia bez owijania w bawełnę",
     intro: "Poznaj je, zanim wydasz kredyty.",
     chat: "W czacie długość, rozdzielczość i proporcje zostają domyślne ({{chatSeconds}} sekund). W generatorze wideo ustawisz wszystko.",
     time: "Klip powstaje od około minuty do kilku minut. Przekroczenie czasu nic nie kosztuje.",

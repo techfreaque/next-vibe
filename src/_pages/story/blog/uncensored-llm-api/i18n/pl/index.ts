@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
       "Potrzebujesz więcej? Subskrybenci dokupują w każdej chwili paczki po {{packCreditsFormatted}} kredytów za {{packPrice}}. Kredyty z paczek nigdy nie wygasają.",
   },
   models: {
-    title: "{{count}} nieocenzurowanych modeli w API",
+    title: "{{count}} modeli bez cenzury w API",
     intro:
       "Każdy aktualny nieocenzurowany model tekstowy, od najtańszego. Wpisz identyfikator dokładnie tak, jak w tabeli, w pole model.",
     colModel: "Model",
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     once: "Potem twoje klucze mogą wywoływać nieocenzurowane modele.",
   },
   kinds: {
-    title: "Który nieocenzurowany model do jakiej pracy",
+    title: "Który model bez cenzury do jakiej pracy",
     intro: "W tabeli są trzy rodzaje. Zachowują się różnie.",
     abliterated:
       "Abliterowany: model z głównego nurtu albo otwarty, z wyciętym z wag odruchem odmowy. Ten sam trening, ta sama wiedza, ten sam światopogląd. Po prostu odpowiada. Domyślny wybór dla większości aplikacji.",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     bedrockLink: "Alternatywy dla AWS Bedrock bez cenzury, w całości",
   },
   others: {
-    title: "Inne nieocenzurowane API, uczciwie",
+    title: "Inne API bez cenzury: uczciwe porównanie",
     intro:
       "Nie jesteśmy jedyną opcją. U części z nich sami kupujemy. Fakty z ich własnej dokumentacji, list modeli i cenników, odczytane {{date}}.",
     versusLink: "{{appName}} vs {{name}}: pełne porównanie",

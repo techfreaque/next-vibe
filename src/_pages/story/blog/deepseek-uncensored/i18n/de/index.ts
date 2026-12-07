@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Guide",
     readTime: "7 Min. Lesezeit",
-    title: "DeepSeek unzensiert: Welche V4-Builds ohne Filter antworten",
+    title: "DeepSeek unzensiert: Welche V4-Builds wirklich antworten",
     subtitle:
       "{{count}} unzensierte DeepSeek-Builds direkt neben Standard-DeepSeek. Ab {{buildPrice}} pro Nachricht, im Browser.",
   },

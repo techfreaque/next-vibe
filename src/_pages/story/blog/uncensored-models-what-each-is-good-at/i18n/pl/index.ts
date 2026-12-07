@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     description:
       "Modele AI bez cenzury ({{uncensoredCount}}) porównane według zadań: wersje abliterowane, które przestały się wykręcać, i UncensoredLM z własnym światopoglądem. Test gratis.",
     category: "Przewodnik po modelach",
-    imageAlt: "{{appName}} przewodnik po modelach niecenzurowanych",
+    imageAlt: "{{appName}}: przewodnik po modelach bez cenzury",
     keywords:
       "{{appName}}, niecenzurowane modele AI, modele abliterowane, abliterowany a niecenzurowany, Venice, GLM niecenzurowany, DeepSeek niecenzurowany, Gab Arya, FreedomGPT, UncensoredLM, niecenzurowany roleplay, AI do mrocznego roleplayu, niecenzurowana AI do polityki, AI wolności słowa",
   },
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     p2: "To uczciwy przegląd. Prawdziwi dostawcy, prawdziwe mocne strony, prawdziwe słabości. I dwa rodzaje braku cenzury. Większość modeli tutaj to modele z głównego nurtu z wyciętymi odmowami: ten sam trening, ten sam światopogląd, po prostu przestały się wykręcać. UncensoredLM to drugi rodzaj: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, z poglądami politycznymi pod prąd mainstreamu. Ta różnica decyduje, z którym idziesz w politykę, poglądy spoza mainstreamu i najmroczniejszą fikcję. W pozostałych sprawach wybieraj według zadania, nie według najgłośniejszej etykiety.",
   },
   whatItMeans: {
-    title: 'Co tu naprawdę znaczy "niecenzurowany"',
+    title: "Co tu naprawdę znaczy „bez cenzury”",
     p1: "Każdy model na platformie ma poziom treści: mainstream, otwarty albo niecenzurowany. Modele niecenzurowane odpowiadają bez teatru odmów i moralnego wstępu. Dochodzą do tego na dwa sposoby. Większość to modele z głównego nurtu z usuniętym odruchem odmowy, przez abliterację (kierunek odmowy zostaje wycięty z wag) albo przez dostrajanie znoszące cenzurę. Ta sama inteligencja, te same dane treningowe, ten sam światopogląd. Po prostu przestają mówić nie. Drugi sposób to inny światopogląd. UncensoredLM pochodzi od uncensored.ai i jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Zapytaj go o politykę, a dostaniesz poglądy, których nie da ci żaden model z głównego nurtu, odblokowany czy nie.",
     callout:
       "Odblokowany albo z innym światopoglądem. Model abliterowany to model z głównego nurtu, który odpowiada na wszystko: zapytany o politykę, odpowiada tak jak jego macierzyste laboratorium, tylko bez wykrętów. UncensoredLM widzi świat inaczej, więc spodziewaj się przeciwnych poglądów politycznych. Pierwszy bierzesz po moc bez odmów. Drugi po drugą stronę sporu.",
@@ -31,12 +31,12 @@ export const translations: typeof enTranslations = {
   },
   groups: {
     builtUncensored: {
-      title: "Poznaj ten z własnym światopoglądem",
+      title: "Jedyny model z własnym światopoglądem",
       intro:
         "UncensoredLM wyłamuje się z szeregu. To nie odblokowany model z głównego nurtu, który zachował jego obraz świata. Trenowano go na książkach i dokumentach zakazanych w mainstreamowym internecie, dlatego prowadzi w trzech zadaniach: pytania polityczne i kontrowersyjne, poglądy, których mainstream nie wypowie, oraz mroczny roleplay i tematy tabu.",
     },
     creative: {
-      title: "Gdy potrzebujesz roleplay i mrocznej fikcji",
+      title: "Gdy potrzebujesz roleplayu i mrocznej fikcji",
       intro:
         "Postacie, które trzymają się roli. Sceny, które idą tam, gdzie prowadzi historia. W tym, co mroczne i tabu, prowadzi UncensoredLM. Alternatywy wygrywają przy długich kampaniach, obrazach albo cenie.",
       topPickReason:
@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
     },
   },
   why: {
-    title: "Dlaczego opcje mają znaczenie",
+    title: "Dlaczego wybór ma znaczenie",
     intro: "Wybór to nie dodatek. To cała istota rzeczy.",
     p1: "Odmowa jednego modelu to odpowiedź drugiego. Pytanie medyczne, prawny przypadek graniczny, kawałek fikcji, analiza bezpieczeństwa, pogląd spoza mainstreamu: pojedynczy filtrowany model decyduje za ciebie, o co wolno ci zapytać. Szeroki wachlarz modeli oddaje tę decyzję tobie.",
     p2: "Niecenzurowana seria to też po prostu lepszy zestaw narzędzi. UncensoredLM do mrocznego roleplay, fikcji tabu, polityki i poglądów, których mainstream unika. Venice Role Play do długich kampanii. Qwen do kodu, który inni oznaczają. GLM 5.3 do czołowego rozumowania. Model flash do taniej masy. Gab Arya, gdy świadomie chcesz prawicowego nachylenia. Inne zadania, inne narzędzia. Modele mainstreamowe też zachowujesz, na tym samym koncie, na chwile, gdy filtr to dokładnie to, czego praca wymaga.",

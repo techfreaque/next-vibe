@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Für Entwickler",
     readTime: "5 Min. Lesezeit",
-    title: "Du hast was mit KI gebaut. Jetzt verdien damit, es zu teilen.",
+    title: "Du hast mit KI etwas gebaut. Teil es und verdien mit.",
     subtitle:
       "Du shippst bereits mit KI. Dein Empfehlungslink ist ein Einkommensstrom, den du noch nicht angezapft hast.",
   },

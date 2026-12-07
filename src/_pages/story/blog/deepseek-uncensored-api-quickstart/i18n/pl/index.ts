@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
     },
   },
   limits: {
-    title: "Ograniczenia, bez owijania",
+    title: "Ograniczenia bez owijania w bawełnę",
     intro: "Czego niecenzurowane buildy nie zmieniają.",
     refusals:
       "Mniej odmów, nie zero. Model po abliteracji też może odmówić albo pomylić fakty. Testuj na swoich prawdziwych promptach.",

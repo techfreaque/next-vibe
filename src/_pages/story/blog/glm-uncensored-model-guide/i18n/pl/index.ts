@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
     base: "ID z Z.ai i repozytoria na Hugging Face to oryginalne modele, razem z odmowami. Strona Flash w Z.ai wymienia też glm-5.3-flashx i glm-5.3-flashx-legal; to również oryginały. Hugging Face podaje dla wag Flash licencję MIT.",
     local:
       "Uruchomienie u siebie: na Hugging Face są społecznościowe abliterowane buildy GGUF obu modeli, np. od huihui-ai. Sam Flash potrzebuje przy 4 bitach około {{flashQ4}} GB na wagi, daleko poza możliwości komputera do gier.",
-    noGpuLink: "Nieocenzurowany LLM online, bez GPU",
+    noGpuLink: "LLM bez cenzury online, bez GPU",
   },
   builds: {
     title: "Jedna nazwa, różne buildy",

@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Poradnik",
     readTime: "7 min czytania",
-    title: "Nie ma bezstronnego chatbota AI. Zapytaj kilka.",
+    title: "Nie ma bezstronnego chatbota AI. Zapytaj kilka naraz.",
     subtitle:
       "Dlaczego każdy model ma swoje skrzywienie, jak {{count}} modeli różnie ujmuje to samo pytanie i metoda w czterech krokach, żeby usłyszeć każdą stronę w jednym czacie.",
   },

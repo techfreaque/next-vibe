@@ -117,7 +117,8 @@ export const translations: typeof enTranslations = {
     chatLink: "Mit {{model}} chatten",
   },
   kinds: {
-    title: "Zwei Arten von unzensiert. Wissen Sie, welche Sie wählen.",
+    title:
+      "Unzensiert ist nicht gleich unzensiert. Die zwei Arten im Überblick.",
     intro: "Hinter dem Etikett steckt ein echter Unterschied.",
     abliterated:
       "Abliterierte und nachtrainierte Versionen: Mainstream- oder offene Modelle, leicht verändert, damit sie Fragen nicht mehr ausweichen. Gleiches Training, gleiches Weltbild. Sie antworten einfach.",
@@ -179,7 +180,7 @@ export const translations: typeof enTranslations = {
     platformsLink: "Unzensierte KI-Plattformen im Vergleich",
   },
   cta: {
-    title: "Schluss mit Ranglisten. Stellen Sie die echte Frage.",
+    title: "Genug Ranglisten gelesen. Stellen Sie Ihre eigene Frage.",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Mit dem Sieger starten, jederzeit wechseln.",
     start: "Mit {{topModel}} chatten",

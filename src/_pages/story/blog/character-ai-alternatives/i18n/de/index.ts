@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte Character.AI Alternativen für Roleplay (2026)",
+    title: "Unzensierte Character.AI-Alternativen für Roleplay (2026)",
     category: "KI-Rollenspiel",
     description:
       "Unzensierte Character.AI-Alternativen für Rollenspiel und Fiktion: {{appName}}, Janitor AI, SpicyChat, DreamGen und SillyTavern. Preise, Speicher, Limits.",

@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Za kulisami",
     readTime: "5 min czytania",
-    title: "Nie potrzebowali ustawy. Po prostu wyłączyli nam karty.",
+    title: "Nie potrzebowali ustawy. Po prostu odcięli nam płatności kartą.",
     subtitle:
       "Nasz operator kart uznał, że AI wolnego słowa to treści dla dorosłych. Nie okroiliśmy modeli, żeby odzyskać przycisk płatności. Po czterech i pół godziny karty znów działały.",
   },

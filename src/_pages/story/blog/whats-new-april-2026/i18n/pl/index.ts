@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
   },
 
   skills: {
-    title: "{{skillCount}} umiejętności. Każdy smak. Do każdego zadania.",
+    title: "{{skillCount}} umiejętności. Na każdy gust i do każdego zadania.",
     p1: "Umiejętność to kompletne ustawienie AI jednym kliknięciem: osobowość, instrukcje, który model obsługuje które zadanie, ustawienia głosu i generowania obrazów. Wybierasz umiejętność, wszystko konfiguruje się samo.",
     p2: "Biblioteka obejmuje dużo: rozumowanie medyczne, niecenzurowaną debatę, twórcze pisanie, analizę biznesową, kodowanie. Każda umiejętność ma warianty dostosowane do różnych potrzeb: szybkości, głębokości, budżetu lub bez żadnych ograniczeń.",
     p3: "Trzy sposoby na zbudowanie własnej: skonfiguruj ręcznie na stronie umiejętności, poproś Theę lub Hermesa o pomoc przy tworzeniu szkicu, lub (jako deweloper) poproś agenta, żeby wygenerował skill.ts bezpośrednio.",
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
     example4Body:
       "Zna twój stack, egzekwuje twoje konwencje. Udostępniony w społecznościach inżynieryjnych pełnych ludzi wydających 100-200 $/mies. na AI. Wartościowe rejestracje, które zostają.",
     note: "Mechanizm zarabiania działa już teraz. Więcej narzędzi dla twórców jest aktywnie budowanych.",
-    cta: "Eksploruj umiejętności",
+    cta: "Przeglądaj umiejętności",
     ctaReferral: "Skonfiguruj kod polecający",
   },
 
@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
   },
 
   feedback: {
-    title: "Chcemy od ciebie usłyszeć",
+    title: "Napisz, co myślisz",
     p1: "Jeśli próbowałeś {{appName}} wcześniej i miałeś złe doświadczenia. Powiedz nam, co poszło nie tak. Nie żeby się spierać. Tylko żeby to naprawić.",
     p2: "Jeśli używasz go teraz i czegoś brakuje lub jest zepsute, tak samo. To, co budujemy dalej, wynika bezpośrednio z tego, co użytkownicy naprawdę mówią.",
     rewardTitle:
@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
   },
 
   close: {
-    title: "Przyjdź zobaczyć, co zbudowaliśmy",
+    title: "Zobacz, co zbudowaliśmy",
     p1: "Aplikacja jest wyraźnie inna niż była. Jeśli odszedłeś wcześnie (a wiemy, że wiele osób to zrobiło) warto spróbować jeszcze raz.",
     p2: "I jeśli znajdziesz coś jeszcze zepsutego: dobrze. Powiedz nam. To właśnie ten rodzaj sygnału, który popycha rzeczy naprzód.",
     cta: "Otwórz {{appName}}",

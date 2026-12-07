@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
       "Abliterowany, dostrojony czy z własnym światopoglądem: trzy rodzaje",
   },
   cta: {
-    title: "Wysłuchaj każdej strony. Potem zdecyduj.",
+    title: "Posłuchaj wszystkich stron. Oceń sam.",
     subtitle:
       "{{guestCredits}} darmowych kredytów miesięcznie, bez konta. Zacznij incognito i zadaj to samo pytanie dwóm modelom.",
     start: "Zacznij czat incognito",

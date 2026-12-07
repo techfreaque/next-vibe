@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
       "Bez cenzury na {{appName}} oznacza modele czatu i obrazów. Wideo działa na modelach mainstreamowych z filtrami ich dostawców, także Wan 3.0. Bez moderacji hosta działają tylko otwarte wagi na własnym sprzęcie.",
   },
   limits: {
-    title: "Ograniczenia, bez owijania",
+    title: "Ograniczenia bez owijania w bawełnę",
     intro: "Warto wiedzieć, zanim wydasz kredyty.",
     filters:
       "Każdy model wideo tutaj pochodzi z mainstreamowego laboratorium i działa za moderacją swojego dostawcy. Treści seksualne, prawdziwe osoby publiczne, nieletni i drastyczna przemoc mogą zostać odrzucone po drodze. Nieudane zadanie nic nie kosztuje.",

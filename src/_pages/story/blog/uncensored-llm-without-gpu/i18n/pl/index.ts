@@ -4,9 +4,9 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "LLM bez cenzury online: bez GPU | {{appName}}",
     description:
-      "Nieocenzurowany LLM online, bez karty graficznej. Ile VRAM potrzebują modele lokalne, które abliterowane działają w przeglądarce i ile kosztuje wiadomość.",
+      "LLM bez cenzury online, bez karty graficznej. Ile VRAM potrzebują modele lokalne, które abliterowane działają w przeglądarce i ile kosztuje wiadomość.",
     category: "Przewodnik po modelach",
-    imageAlt: "Nieocenzurowany LLM online, bez GPU",
+    imageAlt: "LLM bez cenzury online, bez GPU",
     keywords:
       "nieocenzurowany LLM online, nieocenzurowany LLM bez GPU, alternatywa dla lokalnego LLM online, AI bez cenzury bez karty graficznej, abliterowany model online, nieocenzurowany model w przeglądarce, ile VRAM do lokalnego LLM, alternatywa dla Ollama online, alternatywa dla LM Studio, {{appName}}",
   },
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Przewodnik po modelach",
     readTime: "8 min czytania",
-    title: "Nieocenzurowany LLM online. Bez GPU. Bez instalacji.",
+    title: "LLM bez cenzury online. Bez GPU. Bez instalacji.",
     subtitle:
       "Czego lokalny nieocenzurowany model naprawdę wymaga od twojego sprzętu i {{count}} nieocenzurowanych modeli, które zamiast tego działają w karcie przeglądarki. Ceny i kontekst prosto z naszego rejestru modeli.",
   },
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       "W skrócie: masz mocne GPU, chcesz pełnej prywatności i wystarczy ci średni model? Uruchom lokalnie. Chcesz dużych modeli, długiego kontekstu albo po prostu odpowiedzi w ciągu minuty? Korzystaj online.",
   },
   online: {
-    title: "{{count}} nieocenzurowanych modeli prosto w przeglądarce",
+    title: "{{count}} modeli bez cenzury prosto w przeglądarce",
     intro:
       "Każdy aktualny nieocenzurowany model na {{appName}}, od najtańszego. Kontekst i cena za wiadomość prosto z naszego rejestru modeli. Kliknij model i rozmawiaj.",
     colChat: "Wypróbuj",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
     },
   },
   kinds: {
-    title: "Dwa rodzaje braku cenzury, oba online",
+    title: "Dwa rodzaje modeli bez cenzury, oba online",
     intro:
       "Nie każdy nieocenzurowany model jest nieocenzurowany w ten sam sposób.",
     abliterated:
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
       "Porównanie platform AI bez cenzury, z narzędziami lokalnymi",
   },
   cta: {
-    title: "Bez pobierania. Pytaj teraz.",
+    title: "Nic nie pobierasz. Pytasz od razu.",
     subtitle:
       "{{guestCredits}} darmowych kredytów miesięcznie, bez konta. Wybierz nieocenzurowany model i zmieniaj, kiedy chcesz.",
     start: "Zacznij nieocenzurowany czat",

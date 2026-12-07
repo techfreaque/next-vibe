@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Gab AI Alternativen (2026): Unzensierter KI-Chat & Arya",
+    title: "Gab-AI-Alternativen (2026): Unzensierter KI-Chat & Arya",
     description:
       "Vergleiche Gab AI und Arya mit {{appName}}, Venice, Grok, Perplexity und lokaler KI. Regeln für Erwachseneninhalte, Bias, Datenschutz, API und Gratis-Tarife.",
     category: "Vergleich",
-    imageAlt: "Gab AI Alternativen im direkten Vergleich",
+    imageAlt: "Gab-AI-Alternativen im direkten Vergleich",
     keywords:
       "Gab AI Alternative, Gab AI Alternativen, Seiten wie Gab AI, Gab AI Arya, Gab AI vs Venice, konservativer KI-Chatbot, KI ohne Zensur, unzensierte KI für Politik, KI ohne politische Schlagseite, Meinungsfreiheit KI, {{appName}}",
   },
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
       "Abliteriert, feinjustiert oder eigenes Weltbild: die drei Arten",
   },
   cta: {
-    title: "Hör jede Seite. Dann entscheide.",
+    title: "Alle Seiten hören. Dann selbst urteilen.",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat, kein Konto nötig. Inkognito starten und zwei Modelle auf dieselbe Frage ansetzen.",
     start: "Inkognito-Chat starten",

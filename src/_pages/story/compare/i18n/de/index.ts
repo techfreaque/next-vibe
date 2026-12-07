@@ -518,7 +518,7 @@ export const translations: typeof enTranslations = {
         body: "Janitor AI für eine riesige Gratis-Bot-Bibliothek. SillyTavern, wenn du volle Kontrolle willst und es selbst einrichtest.",
       },
       companions: {
-        title: "Ein langfristiger KI-Companion: Kindroid oder Nomi",
+        title: "Ein KI-Begleiter auf Dauer: Kindroid oder Nomi",
         body: "Gedächtnis, Selfies, Sprachanrufe. Kindroid hat keinen dauerhaften Gratis-Tarif; Nomi schon, filtert aber Nacktheit in Bildern.",
       },
       developers: {
@@ -577,7 +577,7 @@ export const translations: typeof enTranslations = {
     upstream:
       "{{appName}} betreibt {{models}} Modelle über die API von {{name}} ({{uncensored}} davon unzensiert), darunter {{examples}}. Gleiche Modelle, unser Chat, unsere Abrechnung.",
     us: {
-      title: "Wo {{appName}} hingehört, ehrlich",
+      title: "Wofür {{appName}} taugt und wofür nicht",
       intro:
         "Wir sind kein Modell-Labor. Wir sind der Chat, der jede Art von Modell an einen Ort bringt und dich den Filter wählen lässt.",
       models:
@@ -688,7 +688,7 @@ export const translations: typeof enTranslations = {
   versus: {
     venice: {
       meta: {
-        title: "Venice AI Alternative: {{appName}} vs Venice im Vergleich",
+        title: "Venice-AI-Alternative: {{appName}} vs Venice im Vergleich",
         description:
           "{{appName}} vs Venice.ai: Preise, unzensierte Modelle, Mature Filter, Datenschutz und API im Vergleich. Wir kaufen bei Venice ein und sagen, wer vorne liegt.",
         keywords:
@@ -842,7 +842,7 @@ export const translations: typeof enTranslations = {
     },
     janitorAi: {
       meta: {
-        title: "Janitor AI Alternative: {{appName}} vs. Janitor AI",
+        title: "Janitor-AI-Alternative: {{appName}} vs. Janitor AI",
         description:
           "{{appName}} vs. Janitor AI: JLLM gegen {{modelCount}} Modelle, Kontext, NSFW-Regeln, Proxys, Datenschutz und Preis. Ehrlicher Vergleich fürs Rollenspiel.",
         keywords:
@@ -922,7 +922,7 @@ export const translations: typeof enTranslations = {
     },
     nanoGpt: {
       meta: {
-        title: "NanoGPT Alternative: {{appName}} vs NanoGPT im Vergleich",
+        title: "NanoGPT-Alternative: {{appName}} vs NanoGPT im Vergleich",
         description:
           "{{appName}} vs NanoGPT: Pay-as-you-go gegen Tarife, unzensierte und abliterierte Modelle, Datenschutz, API, Medien. Als NanoGPT-Kunde sagen wir, wo es führt.",
         keywords:
@@ -995,11 +995,11 @@ export const translations: typeof enTranslations = {
           a: "NanoGPT listet insgesamt mehr. {{appName}} hat {{uncensored}}, ausgewählt und getestet, von NanoGPT, Venice, uncensored.ai, FreedomGPT und Gab AI.",
         },
       },
-      cta: { title: "Vergleich die NanoGPT-Modelle mit allen anderen" },
+      cta: { title: "Vergleiche die NanoGPT-Modelle mit allen anderen" },
     },
     freedomGpt: {
       meta: {
-        title: "FreedomGPT Alternative: {{appName}} vs. FreedomGPT",
+        title: "FreedomGPT-Alternative: {{appName}} vs. FreedomGPT",
         description:
           "{{appName}} vs FreedomGPT: Liberty und unzensierte Optionen, Inhaltsregeln, Datenschutz, Credits, API und Open Source. Fakten mit Quellen, beide Seiten.",
         keywords:
@@ -1076,7 +1076,7 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "Gab AI Alternative: {{appName}} vs. Gab AI im Vergleich",
+        title: "Gab-AI-Alternative: {{appName}} vs. Gab AI im Vergleich",
         description:
           "{{appName}} vs Gab AI: Arya, 214 Modelle, Verbot sexueller Inhalte, Datenschutz, Credits und API. Wir kaufen bei Gab ein und sagen, wer wo gewinnt.",
         keywords:
@@ -1153,7 +1153,7 @@ export const translations: typeof enTranslations = {
     },
     uncensoredAi: {
       meta: {
-        title: "uncensored.ai Alternative: {{appName}} vs. uncensored.ai",
+        title: "uncensored.ai-Alternative: {{appName}} vs. uncensored.ai",
         description:
           "{{appName}} vs uncensored.ai: dasselbe UncensoredLM-Modell, eine andere App. Gratis-Limits, Pro-Preis, API, Datenschutz und Medien im Vergleich, mit Quellen.",
         keywords:
@@ -1226,11 +1226,11 @@ export const translations: typeof enTranslations = {
           a: "Ja: eine API an eigenem Endpunkt mit Anfragen im OpenAI-Stil, 0,05 USD pro Anfrage, Credits separat kaufbar ab 5 USD. Bei {{appName}} ist dasselbe Modell nach dem Kauf eines Tarifs oder von Credits über unsere OpenAI- und Anthropic-kompatible API aufrufbar.",
         },
       },
-      cta: { title: "Stell seine Sicht neben jedes andere Modell" },
+      cta: { title: "Teste seine Sicht gegen jedes andere Modell" },
     },
     openRouter: {
       meta: {
-        title: "OpenRouter Alternative für Chat: {{appName}} vs OpenRouter",
+        title: "OpenRouter-Alternative für Chat: {{appName}} vs OpenRouter",
         description:
           "{{appName}} vs OpenRouter: fertige Chat-App gegen Entwickler-API-Router. Unzensierte Modelle, Gebühren, Datenschutz und API im Vergleich, mit Quellen.",
         keywords:

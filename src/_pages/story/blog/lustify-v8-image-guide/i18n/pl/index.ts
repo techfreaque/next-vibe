@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     },
   },
   workflow: {
-    title: "Workflow: kreatywny portret bez treści explicit",
+    title: "Workflow: kreatywny portret bez treści dosadnych",
     intro:
       "Przykładowe zlecenie: portret na okładkę opowiadania. Nic dosłownego. Poniżej jest to, co wpisujesz. Wynik przy każdym uruchomieniu wygląda inaczej, więc oceń go sam.",
     steps: {
@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
         body: "2:3 daje 1024×1536 pikseli. Tapeta na telefon: 9:16, czyli 1024×1792. Baner: 16:9, czyli 1792×1024.",
       },
       iterate: {
-        title: "Zmieniaj jedną rzecz na raz",
+        title: "Zmieniaj jedną rzecz naraz",
         body: "Bez seeda każde uruchomienie to nowy obraz. Zmieniaj po jednej frazie (światło, obiektyw, kolory), wtedy wiesz, co przesunęło wynik. {{runs}} uruchomień kosztuje {{tenRuns}} kredytów ({{tenRunsPrice}}).",
       },
       keep: {
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
     allLink: "Wszystkie modele obrazów z poziomem filtra i ceną",
   },
   limits: {
-    title: "Ograniczenia, bez owijania",
+    title: "Ograniczenia bez owijania w bawełnę",
     intro: "Poznaj je, zanim wydasz kredyty.",
     textOnly:
       "Tekst na wejściu, obraz na wyjściu. Bez obrazu referencyjnego, bez inpaintingu, bez blokady twarzy.",

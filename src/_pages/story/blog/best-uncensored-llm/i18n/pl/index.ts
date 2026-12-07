@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     bestAiLink: "Najlepsza AI bez cenzury do obrazów, wideo i czatu",
   },
   all: {
-    title: "Wszystkie {{count}} nieocenzurowane modele, od najtańszego",
+    title: "Wszystkie modele bez cenzury ({{count}}), od najtańszego",
     intro:
       "Cały poziom bez cenzury na {{appName}} w tej chwili. Kliknij model, żeby zobaczyć jego stronę, albo od razu zacznij z nim czat.",
     footnote:
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     chatLink: "Rozmawiaj z {{model}}",
   },
   kinds: {
-    title: "Dwa rodzaje braku cenzury. Wiedz, który wybierasz.",
+    title: "„Bez cenzury” to nie zawsze to samo. Poznaj dwa rodzaje.",
     intro: "Za etykietą kryje się prawdziwa różnica.",
     abliterated:
       "Wersje abliterowane i dostrojone: modele z głównego nurtu albo otwarte, lekko zmienione, żeby przestały unikać pytań. Ten sam trening, ten sam światopogląd. Po prostu odpowiadają.",
@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
     hosted:
       "W hostingu: każdy model z tej strony w przeglądarce, także te w rozmiarze frontier. Dostawca widzi twój prompt.",
     api: "API: te same modele przez endpointy zgodne z OpenAI i Anthropic. Klucze API odblokowuje każdy zakup.",
-    noGpuLink: "Nieocenzurowany LLM online, bez GPU",
+    noGpuLink: "LLM bez cenzury online, bez GPU",
     apiLink: "API nieocenzurowanych LLM: identyfikatory, ceny, kod",
   },
   pairs: {
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
     platformsLink: "Porównanie platform AI bez cenzury",
   },
   cta: {
-    title: "Dość rankingów. Zadaj prawdziwe pytanie.",
+    title: "Dość czytania rankingów. Zadaj własne pytanie.",
     subtitle:
       "{{guestCredits}} darmowych kredytów miesięcznie, bez konta. Zacznij od zwycięzcy, zmieniaj, kiedy chcesz.",
     start: "Rozmawiaj z {{topModel}}",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "GLM 5.3 Uncensored: Flash oder voll? | {{appName}}",
+    title: "GLM 5.3 Uncensored: Flash oder Vollversion? | {{appName}}",
     description:
       "GLM 5.3 Uncensored gegen GLM 5.3 Flash Uncensored: Tempo, Preis pro Nachricht, Kontext und Bildeingabe im Vergleich, mit geprüften Modell-IDs für Chat und API.",
     category: "Modell-Ratgeber",
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Ratgeber",
     readTime: "7 Min. Lesezeit",
-    title: "GLM 5.3 unzensiert: Flash oder das volle Modell?",
+    title: "GLM 5.3 unzensiert: Flash oder das große Modell?",
     subtitle:
       "{{count}} unzensierte GLM-5.3-Builds. Einer schnell und günstig, einer das Schwergewicht. Nach Tempo, Preis und Kontext wählen, dann mit der richtigen ID aufrufen.",
   },

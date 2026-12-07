@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
       q: "Czy potrzebuję konta, żeby spróbować?",
       a: "Nie na {{appName}}: czat incognito działa bez konta. Darmowe konto trzyma czaty na wszystkich urządzeniach i podnosi darmowy limit do {{freeCredits}} kredytów miesięcznie.",
     },
-    noGpuLink: "Nieocenzurowany LLM online, bez GPU",
+    noGpuLink: "LLM bez cenzury online, bez GPU",
     apiLink: "Nieocenzurowane API LLM: identyfikatory, kod i limity",
     openRouterLink: "Alternatywy dla OpenRouter bez cenzury, porównane",
   },

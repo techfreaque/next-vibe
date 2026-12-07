@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
     allLink: "Wszystkie modele wideo w porównaniu, z cenami",
   },
   limits: {
-    title: "Ograniczenia, bez owijania",
+    title: "Ograniczenia bez owijania w bawełnę",
     intro: "Poznaj je, zanim wydasz kredyty.",
     filter:
       "Poziom otwarty: sami nie wprowadzamy cenzury, ale obowiązuje moderacja dostawcy. Treści explicit mogą zostać odrzucone u źródła.",

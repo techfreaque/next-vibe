@@ -121,7 +121,8 @@ export const translations: typeof enTranslations = {
       "Ehrliche Einschätzung: Bei den Preisen gewinnen die Router. OpenUncensored und Refuseless verkaufen abliterierte Versionen von GLM 5.3 Flash und DeepSeek V4.1 Flash für $0.12 Input. Unser gelisteter Preis enthält {{markup}}% Marge. Die zahlen Sie für einen Schlüssel über unzensierte, offene und Mainstream-Modelle, Medien, das Anthropic-Format und einen Chat, den Ihr Team nutzen kann.",
   },
   noFilter: {
-    title: "Cloud-LLM-APIs mit abgeschalteten Filtern: was Aus wirklich heißt",
+    title:
+      "Cloud-LLM-APIs mit abgeschalteten Filtern: was „aus“ wirklich heißt",
     intro:
       "Jede große Cloud lässt Sie einen Filter senken. Keine entfernt die antrainierten Verweigerungen des Modells oder seine Nutzungsrichtlinie.",
     vertex:

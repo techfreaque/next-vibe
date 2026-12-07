@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "DeepSeek R1 2026: Lohnt es noch? Die Nachfolger",
+    title: "DeepSeek R1 2026: Lohnt es sich noch? Die Nachfolger",
     description:
       "DeepSeek R1 läuft noch, ist aber nicht mehr DeepSeeks bestes Modell. Was R1 ist, was V4 Pro und V4.1 Flash ändern und welche unzensierten Builds du nimmst.",
     category: "Modell-Guide",

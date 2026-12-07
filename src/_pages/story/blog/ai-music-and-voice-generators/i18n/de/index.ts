@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modellvergleich",
     readTime: "11 Min. Lesezeit",
-    title: "Songs, Beats, Stimmen, Transkripte. Ein Account.",
+    title: "Songs, Beats, Stimmen, Transkripte. Ein Konto.",
     subtitle:
       "{{musicCount}} Musikmodelle, {{voiceCount}} Stimmen, {{sttCount}} Transkriptionsmodelle auf einem {{appName}}-Guthaben. Der echte Preis pro Clip, pro Minute, pro Stunde. Und welches Modell zu welchem Job passt.",
   },

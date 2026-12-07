@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
     },
   },
   cta: {
-    title: "Pomiń konfigurację. Zostań przy historii.",
+    title: "Bez konfiguracji. Od razu do historii.",
     subtitle:
       "{{guestCredits}} darmowych kredytów miesięcznie, bez konta i bez klucza API.",
     start: "Zacznij roleplay",

@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
   },
 
   skills: {
-    title: "{{skillCount}} Skills. Jeder Geschmack. Für jede Aufgabe.",
+    title: "{{skillCount}} Skills. Für jeden Geschmack und jede Aufgabe.",
     p1: "Ein Skill ist ein vollständiges AI-Setup auf Knopfdruck: Persönlichkeit, Anweisungen, welches Modell welche Aufgabe übernimmt, Stimme, Bildgenerierungs-Einstellungen. Du wählst ein Skill, alles konfiguriert sich selbst.",
     p2: "Das Angebot ist breit: medizinisches Reasoning, unzensierte Debatte, kreatives Schreiben, Geschäftsanalyse, Coding. Jedes Skill hat mehrere Varianten: für Geschwindigkeit, Tiefe, Budget oder ohne jede Einschränkung.",
     p3: "Drei Wege, deinen eigenen zu bauen: manuell auf der Skill-Seite, Thea oder Hermes beim Brainstorming fragen, oder (als Entwickler) deinen Agenten eine skill.ts direkt generieren lassen.",
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
   },
 
   selfHost: {
-    title: "Eigene AI-Plattform starten. Ab Tag eins.",
+    title: "Eigene KI-Plattform betreiben. Ab Tag eins.",
     p1: "{{appName}} ist Open Source. Auf deinem Server kannst du den Modellkatalog, Begleiter, Skills, Medienerstellung, Fehlerüberwachung und den Skill-Marktplatz nutzen.",
     p2: "Wer ein AI-basiertes Produkt oder Startup aufbaut, muss nicht bei null anfangen. next-vibe selbst hosten, und du startest auf {{appName}}-Niveau: ab Tag eins. Deine Marke, deine Modelle, deine Regeln.",
     note: "Die selbst gehostete Variante wird aktiv gepflegt. Dokumentation, Deployment-Guides und Community-Support inklusive.",
@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
   },
 
   feedback: {
-    title: "Wir wollen von dir hören",
+    title: "Sag uns, was du denkst",
     p1: "Wenn du {{appName}} früher ausprobiert hast und eine schlechte Erfahrung hattest. Sag uns, was schiefgelaufen ist. Nicht zum Streiten. Nur um es zu beheben.",
     p2: "Wenn du es jetzt nutzt und etwas fehlt oder kaputt ist, genauso. Was wir als nächstes bauen, hängt direkt davon ab, was Nutzer wirklich sagen.",
     rewardTitle:
@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
   },
 
   close: {
-    title: "Komm und sieh, was wir gebaut haben",
+    title: "Sieh dir an, was wir gebaut haben",
     p1: "Die App hat sich deutlich verändert. Viele sind früh abgesprungen. Wenn du dazugehört hast, lohnt sich ein neuer Versuch.",
     p2: "Und wenn du noch etwas Kaputtes findest: gut. Sag es uns. Genau das bringt Dinge voran.",
     cta: "{{appName}} öffnen",
