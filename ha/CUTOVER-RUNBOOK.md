@@ -23,7 +23,7 @@ remaining deploy action is Phase 4 (start Server 2 app) + Phase 6 (edge).
 
 - ✅ WireGuard mesh `192.0.2.1 ⇄ 192.0.2.2` up + persistent (`wg show`).
 - ✅ `wireguard-tools` + `keepalived` installed on both nodes.
-- ✅ Server 2 shared `prod-postgres`: `unbottled` DB created + schema loaded
+- ✅ Server 2 shared `prod-postgres`: `app_replica` DB created + schema loaded
   (132 tables, plv8+vector) — the co-hosted site's `postgres` DB (111 tables) intact.
 - ✅ `/opt/next-vibe/` on Server 2 holds compose + `ha/` configs.
 
@@ -100,8 +100,8 @@ sense. If Server 1 is still filesystem+local-WS, do this first.
 4. `ha/postgres/setup-replication.sh verify` → wait for `pg_subscription_rel`
    state `r` (ready) on all tables and `pg_stat_subscription` streaming.
 
-- **Rollback:** on Server 2 `DROP SUBSCRIPTION unbottled_sub;` on Server 1
-  `DROP PUBLICATION unbottled_pub;` — the `unbottled` DB copy stays, harmless.
+- **Rollback:** on Server 2 `DROP SUBSCRIPTION app_sub;` on Server 1
+  `DROP PUBLICATION app_pub;` — the `app_replica` DB copy stays, harmless.
 
 ## Phase 3 — Redis replica + Sentinel + MinIO replication (no stream impact)
 
@@ -121,7 +121,7 @@ sense. If Server 1 is still filesystem+local-WS, do this first.
    (docker save | ssh | docker load), OR retag an already-loaded image.
 2. `cd /opt/next-vibe && docker compose -f docker-compose.prod.yml -f docker-compose.ha.yml up -d app`
    - binds `192.0.2.2:3100/4100` (never 3000/4000 → the co-hosted site safe),
-   - connects to the `unbottled` DB in the shared container,
+   - connects to the `app_replica` DB in the shared container,
    - uses local Redis/MinIO.
 3. Health: `curl -fsS http://192.0.2.2:3100/vibe/platforms/web/health` → 2xx.
 

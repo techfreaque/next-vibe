@@ -24,7 +24,7 @@
 2. **Subscriber side (Server 2)** needs NO `wal_level` change and NO restart —
    a subscriber only needs `max_logical_replication_workers`/`max_replication_slots`
    headroom (the co-hosted site's container already has `max_replication_slots=10`,
-   `max_wal_senders=10`). Creating the `unbottled` DB + the subscription is a
+   `max_wal_senders=10`). Creating the `app_replica` DB + the subscription is a
    pure additive operation; the co-hosted site's `postgres` DB is never read or
    written.
 3. All replication traffic rides **WireGuard** (`192.0.2.1:5432`), never the
@@ -40,7 +40,7 @@ currently primary). On a Server-1 loss:
 
 1. keepalived moves the VIP `192.0.2.10` to Server 2 and runs the
    `notify_master` hook (`ha/keepalived/notify-pg.sh`), which **promotes** the
-   Server 2 `unbottled` DB: `ALTER SUBSCRIPTION ... DISABLE` + make it writable
+   Server 2 `app_replica` DB: `ALTER SUBSCRIPTION ... DISABLE` + make it writable
    (it already is — a logical subscriber is a normal read/write DB; we just stop
    pulling from the dead primary and repoint the apps).
 2. PgBouncer on both nodes now resolves `192.0.2.10` to Server 2 → apps write

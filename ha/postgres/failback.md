@@ -8,7 +8,7 @@ Server 1 auto-resume the primary role on boot (keepalived `nopreempt` +
 ## State after failover
 
 - keepalived moved VIP `192.0.2.10` to Server 2; `notify-pg.sh master` ran:
-  disabled `unbottled_sub` (Server 1 is gone), left the `unbottled` DB writable.
+  disabled `app_sub` (Server 1 is gone), left the `app_replica` DB writable.
 - Apps write to Server 2 via PgBouncer → VIP → Server 2.
 - Server 1's data is now STALE (anything written to Server 2 since the failover
   is missing on Server 1).
@@ -19,7 +19,7 @@ Server 1 auto-resume the primary role on boot (keepalived `nopreempt` +
    stays BACKUP on srv1 while `PROMOTED` sentinel exists on srv2).
 2. **Re-seed Server 1 from Server 2** (Server 2 is now the source of truth):
    - On Server 1, drop + recreate the `postgres` DB (or a fresh `unbottled`),
-     load a fresh `pg_dump` from Server 2's `unbottled` DB.
+     load a fresh `pg_dump` from Server 2's `app_replica` DB.
    - Reverse the direction temporarily: make Server 2 the publisher and Server 1
      the subscriber until caught up (`setup-replication.sh` with PRIMARY_WG=192.0.2.2
      and swapped DBs), OR take a short write-freeze and a full dump/restore.

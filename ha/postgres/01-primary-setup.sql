@@ -1,4 +1,4 @@
--- Run on SERVER 1 (primary), DB `postgres`.
+-- Render through setup-replication.sh before running on the primary.
 -- Prereq (set in postgresql.conf / container command, needs ONE restart):
 --   wal_level = logical
 --   max_replication_slots >= 10   (already 10)
@@ -9,24 +9,24 @@
 -- 1. A dedicated replication role, reachable only over WireGuard (pg_hba).
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'unbottled_repl') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '@@HA_LOGICAL_ROLE@@') THEN
     -- Password is injected by setup-replication.sh (REPL_PASSWORD), never hard-coded here.
-    EXECUTE format('CREATE ROLE unbottled_repl WITH REPLICATION LOGIN PASSWORD %L',
-                   current_setting('unbottled.repl_password', true));
+    EXECUTE format('CREATE ROLE @@HA_LOGICAL_ROLE@@ WITH REPLICATION LOGIN PASSWORD %L',
+                   current_setting('next_vibe.repl_password', true));
   END IF;
 END $$;
 
 -- Grant read on everything the publication will carry.
-GRANT USAGE ON SCHEMA public TO unbottled_repl;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO unbottled_repl;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO unbottled_repl;
+GRANT USAGE ON SCHEMA public TO @@HA_LOGICAL_ROLE@@;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO @@HA_LOGICAL_ROLE@@;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO @@HA_LOGICAL_ROLE@@;
 
 -- 2. Publication for ALL tables. FOR ALL TABLES auto-includes new tables, so a
 -- future migration that adds a table is replicated without touching this.
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'unbottled_pub') THEN
-    CREATE PUBLICATION unbottled_pub FOR ALL TABLES;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = '@@HA_LOGICAL_PUBLICATION@@') THEN
+    CREATE PUBLICATION @@HA_LOGICAL_PUBLICATION@@ FOR ALL TABLES;
   END IF;
 END $$;
 
