@@ -34,7 +34,7 @@ interface StreamControlSignal {
 }
 
 type StreamControlDelivery =
-  | { source: "replacement"; replacingRunId: string }
+  | { source: "replacement"; replacingRunId: string; replacedRunId?: string }
   | { source: "watchdog" | "cancel-request" };
 
 const STREAM_CONTROL_EVENT = "stream-control" as const;
@@ -56,6 +56,11 @@ export function parseStreamControl(
     return null;
   }
   if (payload.source === "replacement") {
+    if (typeof payload.replacedRunId === "string") {
+      return payload.replacedRunId === streamRunId
+        ? { source: "replacement" }
+        : null;
+    }
     return payload.replacingRunId === streamRunId
       ? null
       : { source: "replacement" };

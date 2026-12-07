@@ -95,12 +95,13 @@ import type { SetupCreditRefusal } from "../core/credit-validator-handler";
 import { wireEscalateToTask } from "../core/escalation-handler";
 import { ProviderFactory as ProviderFactoryClass } from "../core/infra";
 import { checkInputCost } from "../core/input-cost-gate";
+import { LocalStreamRuns } from "../core/local-stream-runs";
 import {
   type BridgeContext,
   ModalityResolver,
 } from "../core/modality-resolver";
 import { canFundCompaction, computeOutputCap } from "../core/output-cost-cap";
-import { AbortControllerSetup } from "../core/stream";
+import { AbortControllerSetup, clearStreamingState } from "../core/stream";
 import { StreamControl } from "../core/stream-control";
 import { transitionStreamingState } from "../core/streaming-state";
 import { ToolsSetupHandler } from "../core/tools-setup-handler";
@@ -109,6 +110,7 @@ import {
   createUserMessageWithAttachments,
   processOperation,
 } from "../intake/messages";
+import { emitStreamFinished } from "../revival/revival";
 import { runConfirmationsPhase } from "./confirmations-phase";
 import { runModelCreditPhase } from "./model-credit-phase";
 
@@ -684,23 +686,66 @@ interface AiStreamSetupParams {
   cronTaskId?: string;
   resolvedRelayContext?: ResolvedRelayContext;
   onCreditRefusal: (evidence: SetupCreditRefusal) => void;
+  onConfirmationAccepted?: (messageId: string) => void;
   timing: TurnTiming;
 }
 
+interface SetupStreamRun {
+  threadId: string;
+  runId: string;
+  release: () => void;
+}
+
+type StreamSetupOutcome =
+  | StreamSetupResult
+  | { confirmationOnly: true; threadId: string; aiMessageId: string };
+
 export async function setupAiStream(
   params: AiStreamSetupParams,
-): Promise<ResponseType<StreamSetupResult>> {
+): Promise<ResponseType<StreamSetupOutcome>> {
   let unusedReservation: string | undefined;
+  let setupRun: SetupStreamRun | undefined;
   try {
-    const result = await prepareAiStream(params, (id) => {
-      unusedReservation = id;
-    });
-    if (result.success && !result.data.skipAiTurn) {
+    const result = await prepareAiStream(
+      params,
+      (id) => {
+        unusedReservation = id;
+      },
+      (run) => {
+        setupRun = run;
+      },
+    );
+    if (
+      result.success &&
+      !("confirmationOnly" in result.data) &&
+      !result.data.skipAiTurn
+    ) {
       // A model call will run. Its usage settlement owns this reservation.
       unusedReservation = undefined;
+      setupRun = undefined;
     }
     return result;
   } finally {
+    if (setupRun) {
+      setupRun.release();
+      const state = await clearStreamingState(
+        setupRun.threadId,
+        params.logger,
+        params.user,
+        setupRun.runId,
+      );
+      if (!state.superseded) {
+        await emitStreamFinished({
+          threadId: setupRun.threadId,
+          state: state.state,
+          updatedAt: state.updatedAt,
+          rootFolderId: params.data.rootFolderId,
+          logger: params.logger,
+          user: params.user,
+          resolvedRelayContext: params.resolvedRelayContext,
+        });
+      }
+    }
     if (unusedReservation) {
       await PublicCapRepository.releaseUnusedReservation(
         unusedReservation,
@@ -713,7 +758,8 @@ export async function setupAiStream(
 async function prepareAiStream(
   params: AiStreamSetupParams,
   onFreeTierReservation: (id: string | undefined) => void,
-): Promise<ResponseType<StreamSetupResult>> {
+  onSetupRun: (run: SetupStreamRun) => void,
+): Promise<ResponseType<StreamSetupOutcome>> {
   const {
     data: requestData,
     timing,
@@ -805,6 +851,77 @@ async function prepareAiStream(
   const streamAbortController = AbortControllerSetup.setupAbortController(
     params.parentAbortSignal,
   );
+  const streamRunId = crypto.randomUUID();
+  const aiMessageId = crypto.randomUUID();
+  let releaseStreamControl: (() => void) | undefined;
+  const activateStream = async (
+    threadId: string,
+    isNew: boolean,
+  ): Promise<void> => {
+    if (releaseStreamControl) {
+      return;
+    }
+    const [previous] =
+      isIncognito || isNew
+        ? []
+        : await db
+            .select({ runId: chatThreads.streamingRunId })
+            .from(chatThreads)
+            .where(eq(chatThreads.id, threadId))
+            .limit(1);
+    const control = StreamControl.subscribe(
+      threadId,
+      streamRunId,
+      user,
+      logger,
+    );
+    void control.signal.then(({ source }) => {
+      streamAbortController.abort(
+        new StreamAbortError(
+          source === "replacement"
+            ? AbortReason.SUPERSEDED
+            : AbortReason.USER_CANCELLED,
+          undefined,
+          source,
+        ),
+      );
+      return undefined;
+    });
+    releaseStreamControl = control.cancel;
+    if (!isIncognito) {
+      const deregister = LocalStreamRuns.register({
+        threadId,
+        runId: streamRunId,
+        rootFolderId: data.rootFolderId,
+        ownerKey: user.isPublic ? user.leadId : user.id,
+        controller: streamAbortController,
+      });
+      releaseStreamControl = (): void => {
+        control.cancel();
+        deregister();
+      };
+      onSetupRun({
+        threadId,
+        runId: streamRunId,
+        release: releaseStreamControl,
+      });
+      await transitionStreamingState({
+        threadId,
+        state: ThreadStreamingState.STREAMING,
+        logger,
+        user,
+        streamingRunId: streamRunId,
+        resolvedRelayContext,
+      });
+      if (previous?.runId) {
+        StreamControl.deliver(threadId, "cancel", user, logger, undefined, {
+          source: "replacement",
+          replacingRunId: streamRunId,
+          replacedRunId: previous.runId,
+        });
+      }
+    }
+  };
 
   // ── Load favorite ONCE for all downstream resolution
   const resolvedFavoriteConfig = await loadFavoriteOnce(
@@ -878,12 +995,28 @@ async function prepareAiStream(
     // only explicit carrier here.
     toolExecutionContext: { ...threadFixtureContext, resolvedMediaSelections },
     resolvedRelayContext,
+    onConfirmationClaimed: async (threadId) => {
+      await activateStream(threadId, false);
+      params.onConfirmationAccepted?.(aiMessageId);
+    },
   });
   if (!confirmationsResult.success) {
     return confirmationsResult;
   }
   const { toolConfirmationResults, confirmationSetWaitingForRemote } =
     confirmationsResult.data;
+
+  if (
+    data.threadId &&
+    data.toolConfirmations?.length &&
+    (toolConfirmationResults.length === 0 ||
+      streamAbortController.signal.aborted)
+  ) {
+    return {
+      success: true,
+      data: { confirmationOnly: true, threadId: data.threadId, aiMessageId },
+    };
+  }
 
   const endModelAndCredits = timing.phase("modelAndCredits");
   const modelCreditResult = await runModelCreditPhase({
@@ -1224,14 +1357,13 @@ async function prepareAiStream(
 
   // Generate AI message ID and timestamp BEFORE building context
   // CRITICAL: Use same timestamp for metadata AND database to ensure cache stability
-  const aiMessageId = crypto.randomUUID();
   const aiMessageCreatedAt = new Date();
 
   // Build the rich stream context - passed through to all tool executions
   const toolExecutionContext: ToolExecutionContext = {
     // Ownership token for this stream's 'streaming' claim — only the owner
     // may clear the state later (clearStreamingState guard).
-    streamRunId: crypto.randomUUID(),
+    streamRunId,
     rootFolderId: data.rootFolderId,
     threadId: threadResult.data.threadId,
     // Sub-stream lineage in-context: an incognito sub-stream (image-gen) has no
@@ -1592,39 +1724,6 @@ async function prepareAiStream(
     model: data.model,
   });
 
-  // Supersede an earlier stream when reopening an existing persisted thread.
-  // The publish crosses the hub asynchronously, so this run also filters its
-  // own replacement signal if it arrives after the new subscription opens.
-  const controlRunId = toolExecutionContext.streamRunId ?? crypto.randomUUID();
-  if (!isIncognito && !threadResult.data.isNew) {
-    StreamControl.deliver(
-      threadResult.data.threadId,
-      "cancel",
-      user,
-      logger,
-      undefined,
-      { source: "replacement", replacingRunId: controlRunId },
-    );
-  }
-
-  // Subscribe to this thread's control channel so a `cancel` delivered on the
-  // hub/bridge aborts THIS stream — in whatever process/instance it runs. The
-  // AbortController lives in this stream's own closure (no shared registry).
-  // Cross-process (and cross-instance with a targetInstanceId). The sub is
-  // returned in the setup result so the caller tears it down on cleanup.
-  const streamControlSub = StreamControl.subscribe(
-    threadResult.data.threadId,
-    controlRunId,
-    user,
-    logger,
-  );
-  void streamControlSub.signal.then(({ source }) => {
-    streamAbortController.abort(
-      new StreamAbortError(AbortReason.USER_CANCELLED, undefined, source),
-    );
-    return undefined;
-  });
-
   // When the user cancels the stream, propagate cancellation to any escalated task.
   // The abort signal fires when the control channel delivers a cancel.
   streamAbortController.signal.addEventListener(
@@ -1642,22 +1741,7 @@ async function prepareAiStream(
     { once: true },
   );
 
-  // Mark thread as streaming (for refresh recovery + cross-tab detection) AND
-  // fan the transition out on all three client channels so the sidebar shows
-  // the spinner immediately — for continuation turns too, where no
-  // thread-created event fires. Claim ownership: streamingRunId records WHICH
-  // stream execution owns the state, so a stale finalizer from a superseded
-  // stream can never clear it.
-  if (!isIncognito) {
-    await transitionStreamingState({
-      threadId: threadResult.data.threadId,
-      state: ThreadStreamingState.STREAMING,
-      logger,
-      user,
-      streamingRunId: toolExecutionContext.streamRunId,
-      resolvedRelayContext,
-    });
-  }
+  await activateStream(threadResult.data.threadId, threadResult.data.isNew);
 
   return {
     success: true,
@@ -1709,7 +1793,7 @@ async function prepareAiStream(
       activeToolNames,
       provider,
       streamAbortController,
-      cancelStreamControlSub: streamControlSub.cancel,
+      cancelStreamControlSub: releaseStreamControl ?? (() => undefined),
       effectiveCompactTrigger,
       toolExecutionContext,
       bridgeContext,

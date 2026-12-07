@@ -48,6 +48,7 @@ export async function runConfirmationsPhase(params: {
   /** Fixture chain of the stream — confirmed tool executions ride it. */
   toolExecutionContext: ToolExecutionContext;
   resolvedRelayContext?: ResolvedRelayContext;
+  onConfirmationClaimed?: (threadId: string) => Promise<void>;
 }): Promise<ResponseType<ConfirmationsPhaseResult>> {
   const {
     data,
@@ -114,6 +115,7 @@ export async function runConfirmationsPhase(params: {
     t: aiStreamT,
     toolExecutionContext: confirmationtoolExecutionContext,
     resolvedRelayContext: params.resolvedRelayContext,
+    onConfirmationClaimed: params.onConfirmationClaimed,
   });
 
   if (!confirmationResult.success) {

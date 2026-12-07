@@ -36,7 +36,10 @@ import type { FieldValues } from "react-hook-form";
 import { chatProse } from "@/_pages/chat/lib/design-tokens";
 
 import { getChatModelById } from "../../../../../ai-stream/models";
-import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
+import type {
+  SendMessageParams,
+  SendMessageResult,
+} from "../../../../../ai-stream/stream/hooks/send-message";
 import { calculateCreditCost } from "../../../../../models/models";
 import { useSkill } from "../../../../../skills/[id]/hooks";
 import {
@@ -67,6 +70,10 @@ import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
 import { StepsGroup } from "./steps-group";
 import { type ToolDecision, ToolDisplay } from "./tool-display";
 
+type ConfirmationSender = (
+  params: SendMessageParams,
+) => Promise<SendMessageResult> | void;
+
 interface GroupedAssistantMessageProps {
   group: MessageGroup;
   locale: CountryLanguage;
@@ -84,7 +91,7 @@ interface GroupedAssistantMessageProps {
   /** User for rendering */
   user: JwtPayloadType;
   /** Send message callback for tool confirmations (null in read-only mode) */
-  sendMessage: ((params: SendMessageParams) => void) | null;
+  sendMessage: ConfirmationSender | null;
   /** TTS autoplay setting */
   ttsAutoplay: boolean;
   /** TTS voice preference */
@@ -514,7 +521,7 @@ interface MessagesListProps {
   user: JwtPayloadType;
   logger: EndpointLogger;
   collapseState: CollapseStateStore | null;
-  sendMessage: ((params: SendMessageParams) => void) | null;
+  sendMessage: ConfirmationSender | null;
   platformOverride: Platform | null;
   rootFolderId: DefaultFolderId;
 }
@@ -574,10 +581,66 @@ const MessagesList = memo(function MessagesList({
     setBatchDecisions(next);
   }
 
-  // Batch confirmation handlers
+  const setBatchDecision = useCallback(
+    (messageId: string, decision: ToolDecision): void => {
+      const next = new Map(batchDecisions);
+      next.set(messageId, decision);
+      setBatchDecisions(next);
+      if (!sendMessage || hasSubmittedRef.current) {
+        return;
+      }
+
+      const toolConfirmations = toolsWaitingForConfirmation.flatMap((tool) => {
+        const choice = next.get(tool.messageId);
+        return !choice || choice.type === "pending"
+          ? []
+          : [
+              {
+                messageId: tool.messageId,
+                confirmed: choice.type === "confirmed",
+                updatedArgs:
+                  choice.type === "confirmed" ? choice.updatedArgs : undefined,
+              },
+            ];
+      });
+      if (
+        toolConfirmations.length === 0 ||
+        toolConfirmations.length !== toolsWaitingForConfirmation.length
+      ) {
+        return;
+      }
+
+      hasSubmittedRef.current = true;
+      // All decisions share the assistant parent that issued their tool calls.
+      const parentId = toolsWaitingForConfirmation[0]?.parentId ?? undefined;
+      void Promise.resolve(
+        sendMessage({
+          content: "",
+          attachments: [],
+          threadId: primaryThreadId,
+          parentId,
+          toolConfirmations,
+        }),
+      ).then((result) => {
+        hasSubmittedRef.current = false;
+        if (result?.success === false) {
+          setBatchDecisions((current) => {
+            const reset = new Map(current);
+            for (const confirmation of toolConfirmations) {
+              reset.set(confirmation.messageId, { type: "pending" });
+            }
+            return reset;
+          });
+        }
+        return undefined;
+      });
+    },
+    [batchDecisions, toolsWaitingForConfirmation, sendMessage, primaryThreadId],
+  );
+
   const handleBatchConfirm = useCallback(
-    (messageId: string, formData: FieldValues) => {
-      const argsRecord: Record<string, string | number | boolean | null> = {};
+    (messageId: string, formData: FieldValues): void => {
+      const updatedArgs: Record<string, string | number | boolean | null> = {};
       for (const [key, value] of Object.entries(formData)) {
         if (
           typeof value === "string" ||
@@ -585,127 +648,18 @@ const MessagesList = memo(function MessagesList({
           typeof value === "boolean" ||
           value === null
         ) {
-          argsRecord[key] = value;
+          updatedArgs[key] = value;
         }
       }
-
-      const newDecisions = new Map(batchDecisions);
-      newDecisions.set(messageId, {
-        type: "confirmed",
-        updatedArgs: argsRecord,
-      });
-      setBatchDecisions(newDecisions);
-
-      const allDecided = toolsWaitingForConfirmation.every((tool) => {
-        const decision = newDecisions.get(tool.messageId);
-        return decision && decision.type !== "pending";
-      });
-
-      if (
-        allDecided &&
-        hasToolWaitingForConfirmation &&
-        !hasSubmittedRef.current
-      ) {
-        hasSubmittedRef.current = true;
-
-        const toolConfirmations = toolsWaitingForConfirmation
-          .map((tool) => {
-            const decision = newDecisions.get(tool.messageId);
-            if (!decision || decision.type === "pending") {
-              return null;
-            }
-
-            return {
-              messageId: tool.messageId,
-              confirmed: decision.type === "confirmed",
-              updatedArgs:
-                decision.type === "confirmed"
-                  ? decision.updatedArgs
-                  : undefined,
-            };
-          })
-          .filter((conf): conf is NonNullable<typeof conf> => conf !== null);
-
-        // Pass the tool message's parentId as the confirm stream's parent.
-        // All approve tools in a batch share the same parentId (children of the
-        // same assistant placeholder). Using this ensures the confirm stream
-        // always continues from the correct branch - even if a wakeUp revival
-        // has added new messages to the thread since the approve was issued.
-        // If parentId is null (incognito / root), send-message falls back to leafMessageId.
-        const confirmParentId =
-          toolsWaitingForConfirmation[0]?.parentId ?? null;
-        sendMessage?.({
-          content: "",
-          attachments: [],
-          threadId: primaryThreadId,
-          parentId: confirmParentId ?? undefined,
-          toolConfirmations,
-        });
-      }
+      setBatchDecision(messageId, { type: "confirmed", updatedArgs });
     },
-    [
-      batchDecisions,
-      hasToolWaitingForConfirmation,
-      toolsWaitingForConfirmation,
-      sendMessage,
-      primaryThreadId,
-    ],
+    [setBatchDecision],
   );
 
   const handleBatchCancel = useCallback(
-    (messageId: string) => {
-      const newDecisions = new Map(batchDecisions);
-      newDecisions.set(messageId, { type: "declined" });
-      setBatchDecisions(newDecisions);
-
-      const allDecided = toolsWaitingForConfirmation.every((tool) => {
-        const decision = newDecisions.get(tool.messageId);
-        return decision && decision.type !== "pending";
-      });
-
-      if (
-        allDecided &&
-        hasToolWaitingForConfirmation &&
-        !hasSubmittedRef.current
-      ) {
-        hasSubmittedRef.current = true;
-
-        const toolConfirmations = toolsWaitingForConfirmation
-          .map((tool) => {
-            const decision = newDecisions.get(tool.messageId);
-            if (!decision || decision.type === "pending") {
-              return null;
-            }
-
-            return {
-              messageId: tool.messageId,
-              confirmed: decision.type === "confirmed",
-              updatedArgs:
-                decision.type === "confirmed"
-                  ? decision.updatedArgs
-                  : undefined,
-            };
-          })
-          .filter((conf): conf is NonNullable<typeof conf> => conf !== null);
-
-        // Same as handleBatchConfirm: use the tool message's parentId.
-        const cancelParentId = toolsWaitingForConfirmation[0]?.parentId ?? null;
-        sendMessage?.({
-          content: "",
-          attachments: [],
-          threadId: primaryThreadId,
-          parentId: cancelParentId ?? undefined,
-          toolConfirmations,
-        });
-      }
-    },
-    [
-      batchDecisions,
-      hasToolWaitingForConfirmation,
-      toolsWaitingForConfirmation,
-      sendMessage,
-      primaryThreadId,
-    ],
+    (messageId: string): void =>
+      setBatchDecision(messageId, { type: "declined" }),
+    [setBatchDecision],
   );
 
   // Create stable callback references for tool handlers

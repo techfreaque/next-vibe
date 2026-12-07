@@ -121,10 +121,20 @@ export class ConfirmedExecution {
           WidgetData
         > | null) ?? {})
       : (baseArgs as Record<string, WidgetData>);
+    const targetInstanceId =
+      shouldUnwrapExecuteTool &&
+      baseArgs !== null &&
+      typeof baseArgs === "object" &&
+      !Array.isArray(baseArgs) &&
+      "instanceId" in baseArgs &&
+      typeof baseArgs.instanceId === "string"
+        ? baseArgs.instanceId
+        : undefined;
 
     // Set currentToolMessageId so the wakeUp path calls handleTaskCompletion with
     // the correct toolMessageId for revival backfill.
     toolExecutionContext.currentToolMessageId = toolMessageId;
+    toolExecutionContext.callerToolCallId = toolCall.toolCallId;
     // Signal a confirmed re-execution so execute-tool's requiresConfirmation gate
     // is bypassed — the user already confirmed, we must not halt again.
     toolExecutionContext.isConfirmedReExecution = true;
@@ -140,6 +150,7 @@ export class ConfirmedExecution {
     const execResult = await runEndpointByName({
       toolName: execToolName,
       input: execInput,
+      instanceId: targetInstanceId,
       callbackMode: isWakeUpConfirm ? CallbackMode.WAKE_UP : CallbackMode.WAIT,
       user,
       locale,

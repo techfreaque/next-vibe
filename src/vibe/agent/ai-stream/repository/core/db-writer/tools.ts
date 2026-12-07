@@ -169,6 +169,7 @@ export async function restorePendingToolMessage(params: {
             sql`${storedCall}->>'remoteTaskId' IS NULL`,
             sql`${storedCall}->>'pendingCallId' IS NULL`,
             sql`${storedCall}->>'waitingForConfirmation' IS DISTINCT FROM 'true'`,
+            sql`${storedCall}->>'isConfirmed' IS DISTINCT FROM 'true'`,
           ),
         })
         .returning({ id: chatMessages.id });

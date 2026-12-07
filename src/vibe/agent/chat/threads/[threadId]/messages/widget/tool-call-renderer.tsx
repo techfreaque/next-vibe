@@ -17,6 +17,7 @@
  */
 
 "use client";
+import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { definitionLoader } from "next-vibe/core/definition/loader";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -72,6 +73,7 @@ import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
 import type { ToolCall } from "../../../../db";
 import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
+import { scopedTranslation as chatTranslation } from "../../../../i18n";
 import { isDeletedMediaResult } from "../../../../storage/deleted-media";
 import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
 import { getDefinitionOpenState } from "./tool-open-state";
@@ -455,11 +457,13 @@ export function ToolCallRenderer({
         : undefined;
     }
     if (isExecuteTool) {
-      // execute-tool directly: inner result is in result.result
-      return executeToolResult?.result &&
-        typeof executeToolResult.result === "object"
-        ? (executeToolResult.result as WidgetData)
-        : undefined;
+      // Confirmed calls may store the endpoint's result directly.
+      const nestedResult = executeToolResult?.result;
+      return nestedResult && typeof nestedResult === "object"
+        ? nestedResult
+        : toolCall.isConfirmed
+          ? executeToolResult
+          : undefined;
     }
     if (isAwaitTaskOuter) {
       // await-task outer: inner result is in result.result
@@ -475,6 +479,11 @@ export function ToolCallRenderer({
     innerToolName && loadedInnerTool?.name === innerToolName
       ? loadedInnerTool.definition
       : null;
+  const wrappedVideoDefinition = innerToolDefinition?.aliases?.includes(
+    VIDEO_GEN_ALIAS,
+  )
+    ? innerToolDefinition
+    : null;
 
   useEffect((): (() => void) => {
     if (!innerToolName) {
@@ -618,7 +627,7 @@ export function ToolCallRenderer({
       !isSentToBackground &&
       !isWakeUpBackground &&
       !isWaitingForRemote &&
-      !isConfirmedByUser);
+      (!isConfirmedByUser || toolCall.status === "pending"));
 
   /** Extract a displayable error message from toolCall.error or toolCall.result (when it's an ErrorResponseType) */
   const getErrorMessage = (): string => {
@@ -919,22 +928,43 @@ export function ToolCallRenderer({
     response?: ToolCall["result"];
   }) => number | undefined;
 
+  const innerDynamicCredits = innerToolDefinition?.dynamicCredits as
+    | DynamicCreditsFn
+    | undefined;
   const dynamicCreditsFn = definition?.dynamicCredits as
     | DynamicCreditsFn
     | undefined;
-  const dynamicCost = dynamicCreditsFn?.({
-    request: toolCall.args,
-    response: toolCall.result,
-  });
+  const dynamicCost =
+    innerDynamicCredits?.({
+      request: innerToolRequest,
+      response: innerToolResponse,
+    }) ??
+    dynamicCreditsFn?.({
+      request: toolCall.args,
+      response: toolCall.result,
+    });
+  const isVideoTool =
+    wrappedVideoDefinition !== null ||
+    definition?.aliases?.includes(VIDEO_GEN_ALIAS) === true;
   const credits =
-    dynamicCost ?? definition?.credits ?? toolCall.creditsUsed ?? 0;
+    isVideoTool && hasError
+      ? (toolCall.creditsUsed ?? 0)
+      : (dynamicCost ?? definition?.credits ?? toolCall.creditsUsed ?? 0);
+  const { t: chatT } = chatTranslation.scopedT(locale);
   const creditsDisplay = credits
-    ? t(
-        credits === 1
-          ? "widgets.toolCall.creditsUsed_one"
-          : "widgets.toolCall.creditsUsed_other",
-        { count: credits },
-      )
+    ? isWaitingForConfirmation || (isVideoTool && isLoading)
+      ? `≈ ${chatT(
+          credits === 1
+            ? "components.credits.credit"
+            : "components.credits.credits",
+          { count: credits },
+        )}`
+      : t(
+          credits === 1
+            ? "widgets.toolCall.creditsUsed_one"
+            : "widgets.toolCall.creditsUsed_other",
+          { count: credits },
+        )
     : null;
 
   // Confirmation handlers (used by the confirmation form below)
@@ -1517,7 +1547,29 @@ export function ToolCallRenderer({
                     {/* GET endpoints: use EndpointsPage so auto-fetch works.
                         Widget submit is also wired to handleConfirmFromForm via onSubmit override.
                         Real API is NOT called - confirm goes through sendMessage. */}
-                    {isGetConfirmation ? (
+                    {wrappedVideoDefinition &&
+                    innerToolRequest &&
+                    typeof innerToolRequest === "object" &&
+                    !Array.isArray(innerToolRequest) &&
+                    !(innerToolRequest instanceof Date) ? (
+                      <NavigationStackProvider>
+                        <EndpointRenderer
+                          key={wrappedVideoDefinition.path.join("/")}
+                          user={user}
+                          endpoint={wrappedVideoDefinition}
+                          locale={locale}
+                          data={innerToolRequest}
+                          logger={logger}
+                          platform={loadPlatform}
+                          disabled
+                          response={
+                            !isWaitingForConfirmation && innerToolResponse
+                              ? { success: true, data: innerToolResponse }
+                              : undefined
+                          }
+                        />
+                      </NavigationStackProvider>
+                    ) : isGetConfirmation ? (
                       <EndpointsPage
                         logger={logger}
                         endpoint={{ GET: definition }}

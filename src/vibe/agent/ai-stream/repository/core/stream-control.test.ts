@@ -18,6 +18,14 @@ describe("stream control cancellation", () => {
     });
   });
 
+  it("only replaces the intended run even if a newer run is listening", () => {
+    const targeted = { ...replacement, replacedRunId: "old-run" };
+    expect(parseStreamControl(targeted, threadId, "old-run")).toEqual({
+      source: "replacement",
+    });
+    expect(parseStreamControl(targeted, threadId, "newest-run")).toBeNull();
+  });
+
   it("keeps explicit cancellation and older wire payloads working", () => {
     expect(
       parseStreamControl(

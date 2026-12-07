@@ -4,14 +4,16 @@
 
 import "server-only";
 
-import { and, eq, gt, isNull, ne, type SQL } from "drizzle-orm";
+import { and, eq, gt, isNull, ne, type SQL, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
   type ResponseType,
+  success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { CallbackMode } from "next-vibe/execute-tool/constants";
 import { ConfirmedExecution } from "next-vibe/execute-tool/repository/confirmed";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -59,11 +61,13 @@ class ToolConfirmationHandler {
     t: AiStreamT;
     toolExecutionContext: ToolExecutionContext;
     resolvedRelayContext?: ResolvedRelayContext;
+    onConfirmationClaimed?: (threadId: string) => Promise<void>;
   }): Promise<
     ResponseType<{
       threadId: string;
       toolMessageId: string;
       wakeUpPending?: boolean;
+      alreadyDecided?: boolean;
     }>
   > {
     const {
@@ -90,7 +94,7 @@ class ToolConfirmationHandler {
       toolMessage = messageHistory.find(
         (msg) => msg.id === toolConfirmation.messageId,
       ) as ChatMessage | undefined;
-    } else if (!isIncognito) {
+    } else if (!isIncognito && params.toolExecutionContext.threadId) {
       // Only the thread owner may confirm (and so execute) a pending tool call.
       // A message id from someone else's thread reads as not found.
       const [dbMessage] = await db
@@ -100,6 +104,8 @@ class ToolConfirmationHandler {
         .where(
           and(
             eq(chatMessages.id, toolConfirmation.messageId),
+            eq(chatMessages.threadId, params.toolExecutionContext.threadId),
+            eq(chatMessages.role, ChatMessageRole.TOOL),
             ToolConfirmationHandler.ownsThreadFilter(user),
           ),
         )
@@ -127,6 +133,71 @@ class ToolConfirmationHandler {
       });
     }
 
+    const alreadyDecided = success({
+      threadId: toolMessage.threadId,
+      toolMessageId: toolMessage.id,
+      alreadyDecided: true,
+    });
+    if (!toolCall.waitingForConfirmation) {
+      return alreadyDecided;
+    }
+
+    if (!isIncognito) {
+      const toolCallAfterDecision: ToolCall =
+        toolConfirmation.confirmed &&
+        toolCall.callbackMode !== CallbackMode.WAKE_UP
+          ? {
+              ...toolCall,
+              waitingForConfirmation: false,
+              isConfirmed: true,
+              status: "pending",
+              result: undefined,
+            }
+          : { ...toolCall, waitingForConfirmation: false };
+      const [claimed] = await db
+        .update(chatMessages)
+        .set({
+          metadata: {
+            ...toolMessage.metadata,
+            toolCall: toolCallAfterDecision,
+          },
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(chatMessages.id, toolMessage.id),
+            sql`${chatMessages.metadata}->'toolCall'->>'waitingForConfirmation' = 'true'`,
+          ),
+        )
+        .returning({ id: chatMessages.id });
+      if (!claimed) {
+        return alreadyDecided;
+      }
+
+      const [thread] = await db
+        .select({ rootFolderId: chatThreads.rootFolderId })
+        .from(chatThreads)
+        .where(eq(chatThreads.id, toolMessage.threadId))
+        .limit(1);
+      if (thread) {
+        createMessagesEmitter(logger, user, {
+          threadId: toolMessage.threadId,
+          rootFolderId: thread.rootFolderId,
+          resolvedRelayContext,
+        })("tool-result", {
+          responseData: {
+            messages: [
+              {
+                id: toolMessage.id,
+                metadata: { toolCall: toolCallAfterDecision },
+              },
+            ],
+          },
+        });
+      }
+      await params.onConfirmationClaimed?.(toolMessage.threadId);
+    }
+
     if (toolConfirmation.confirmed) {
       // Re-execute the confirmed call. All execute-tool-specific knowledge
       // (unwrap EXECUTE_TOOL_ALIAS, callbackMode override, { result: ... } strip,
@@ -134,49 +205,6 @@ class ToolConfirmationHandler {
       // the message-tree persistence below.
       params.toolExecutionContext.currentToolMessageId =
         toolConfirmation.messageId;
-
-      // Write + emit "executing" state before the tool runs so all devices
-      // transition from "pending confirmation" to the loading spinner immediately.
-      // Without this, DB still has waitingForConfirmation:true and other devices
-      // see no state change until the result arrives (which can take seconds).
-      if (!isIncognito) {
-        const [threadRowEarly] = await db
-          .select({ rootFolderId: chatThreads.rootFolderId })
-          .from(chatThreads)
-          .where(eq(chatThreads.id, toolMessage.threadId))
-          .limit(1);
-        if (threadRowEarly?.rootFolderId) {
-          const executingToolCall: ToolCall = {
-            ...toolCall,
-            waitingForConfirmation: false,
-          };
-          await db
-            .update(chatMessages)
-            .set({
-              metadata: {
-                ...toolMessage.metadata,
-                toolCall: executingToolCall,
-              },
-              updatedAt: new Date(),
-            })
-            .where(eq(chatMessages.id, toolConfirmation.messageId));
-          const earlyEmitter = createMessagesEmitter(logger, user, {
-            threadId: toolMessage.threadId,
-            rootFolderId: threadRowEarly.rootFolderId,
-            resolvedRelayContext,
-          });
-          earlyEmitter("tool-result", {
-            responseData: {
-              messages: [
-                {
-                  id: toolConfirmation.messageId,
-                  metadata: { toolCall: executingToolCall },
-                },
-              ],
-            },
-          });
-        }
-      }
 
       const confirmed = await ConfirmedExecution.run({
         toolCall,
@@ -208,6 +236,11 @@ class ToolConfirmationHandler {
         args: baseArgs,
         result: toolResult,
         error: toolError,
+        status: toolError
+          ? "failed"
+          : params.toolExecutionContext.waitingForRemoteResult
+            ? "pending"
+            : "completed",
         isConfirmed: true,
         waitingForConfirmation: false,
         originalToolCallId: toolCall.toolCallId,
@@ -522,18 +555,38 @@ class ToolConfirmationHandler {
     const deferredId = crypto.randomUUID();
     const seqId = toolMessage.sequenceId ?? crypto.randomUUID();
 
-    await db.insert(chatMessages).values({
-      id: deferredId,
-      threadId,
-      role: ChatMessageRole.TOOL,
-      content: null,
-      parentId: deferredParentId,
-      authorId: toolMessage.authorId,
-      sequenceId: seqId,
-      isAI: true,
-      model: toolMessage.model,
-      skill: toolMessage.skill,
-      metadata: { toolCall },
+    const originalToolCall = toolMessage.metadata?.toolCall;
+    const settledOriginal: ToolCall | undefined = originalToolCall
+      ? {
+          ...originalToolCall,
+          waitingForConfirmation: false,
+          isConfirmed: toolCall.isConfirmed,
+          status: "completed",
+        }
+      : undefined;
+    await db.transaction(async (tx) => {
+      await tx.insert(chatMessages).values({
+        id: deferredId,
+        threadId,
+        role: ChatMessageRole.TOOL,
+        content: null,
+        parentId: deferredParentId,
+        authorId: toolMessage.authorId,
+        sequenceId: seqId,
+        isAI: true,
+        model: toolMessage.model,
+        skill: toolMessage.skill,
+        metadata: { toolCall },
+      });
+      if (settledOriginal) {
+        await tx
+          .update(chatMessages)
+          .set({
+            metadata: { ...toolMessage.metadata, toolCall: settledOriginal },
+            updatedAt: new Date(),
+          })
+          .where(eq(chatMessages.id, toolMessage.id));
+      }
     });
 
     // Emit WS so the client has this message in cache before any revival stream events.
@@ -566,6 +619,9 @@ class ToolConfirmationHandler {
     emitter("tool-result", {
       responseData: {
         messages: [
+          ...(settledOriginal
+            ? [{ id: toolMessage.id, metadata: { toolCall: settledOriginal } }]
+            : []),
           {
             id: deferredId,
             metadata: { toolCall },
@@ -602,6 +658,7 @@ export class ToolConfirmationProcessor {
     t: AiStreamT;
     toolExecutionContext: ToolExecutionContext;
     resolvedRelayContext?: ResolvedRelayContext;
+    onConfirmationClaimed?: (threadId: string) => Promise<void>;
   }): Promise<
     ResponseType<
       Array<{
@@ -645,10 +702,14 @@ export class ToolConfirmationProcessor {
           t,
           toolExecutionContext: params.toolExecutionContext,
           resolvedRelayContext: params.resolvedRelayContext,
+          onConfirmationClaimed: params.onConfirmationClaimed,
         });
 
       if (!confirmResult.success) {
         return confirmResult;
+      }
+      if (confirmResult.data.alreadyDecided) {
+        continue;
       }
 
       // wakeUpPending=true means the goroutine is still running - resume-stream handles
@@ -668,9 +729,11 @@ export class ToolConfirmationProcessor {
 
       // toolMessageId is either the original (updated in-place) or a new deferred row.
       const toolMessageId = confirmResult.data.toolMessageId;
-      const updatedMessage = await chatDb.query.chatMessages.findFirst({
-        where: eq(chatMessages.id, toolMessageId),
-      });
+      const updatedMessage = isIncognito
+        ? messageHistory?.find((message) => message.id === toolMessageId)
+        : await chatDb.query.chatMessages.findFirst({
+            where: eq(chatMessages.id, toolMessageId),
+          });
 
       if (updatedMessage?.metadata?.toolCall) {
         results.push({

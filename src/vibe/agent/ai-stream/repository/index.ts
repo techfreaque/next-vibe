@@ -148,6 +148,8 @@ const CONTEXT_REFUSAL_FACTOR = 1.5;
  */
 
 export interface CreateAiStreamParams {
+  /** A browser approval can return once its decision and run are durable. */
+  onConfirmationAccepted?: (messageId: string) => void;
   data: AiStreamPostRequestOutput;
   locale: CountryLanguage;
   logger: EndpointLogger;
@@ -853,7 +855,58 @@ export class AiStreamRepository {
     params: CreateAiStreamParams & { awaitResult?: false },
   ): Promise<ResponseType<AiStreamPostResponseOutput>>;
 
-  static async createAiStream({
+  static async createAiStream(
+    params: CreateAiStreamParams & { awaitResult?: boolean },
+  ): Promise<
+    | ResponseType<AiStreamPostResponseOutput>
+    | ResponseType<HeadlessAiStreamResult>
+  > {
+    const { data } = params;
+    if (
+      !params.awaitResult &&
+      !params.onConfirmationAccepted &&
+      data.executionContext.mode === "local" &&
+      data.rootFolderId !== DefaultFolderId.INCOGNITO &&
+      data.threadId &&
+      data.toolConfirmations?.length
+    ) {
+      const { threadId } = data;
+      const accepted =
+        Promise.withResolvers<ResponseType<AiStreamPostResponseOutput>>();
+      const confirmation = AiStreamRepository.runAiStream({
+        ...params,
+        onConfirmationAccepted: (messageId) => {
+          accepted.resolve(
+            success({
+              success: true,
+              messageId,
+              responseThreadId: threadId,
+            }),
+          );
+        },
+      }).catch(async (error: Error) => {
+        params.logger.error("[AI Stream] Confirmation run failed", {
+          threadId,
+          error: parseError(error).message,
+        });
+        const failure = fail({
+          message: params.t("route.errors.streamCreationFailed"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+        await emitSetupError({
+          setupResult: failure,
+          data,
+          user: params.user,
+          logger: params.logger,
+        });
+        return failure;
+      });
+      return Promise.race([accepted.promise, confirmation]);
+    }
+    return AiStreamRepository.runAiStream(params);
+  }
+
+  private static async runAiStream({
     data,
     locale,
     logger,
@@ -891,6 +944,7 @@ export class AiStreamRepository {
     fixtureScopeId,
     cronTaskId,
     skipUncensoredConsentGate,
+    onConfirmationAccepted,
   }: CreateAiStreamParams & {
     awaitResult?: boolean;
   }): Promise<
@@ -1210,6 +1264,7 @@ export class AiStreamRepository {
       onCreditRefusal: (evidence) => {
         creditRefusal = evidence;
       },
+      onConfirmationAccepted,
     });
 
     if (!setupResult.success) {
@@ -1309,20 +1364,40 @@ export class AiStreamRepository {
       // recovery actions. Broadcasting it as a message creates a second
       // credit card in this thread and in every other open tab.
       if (
-        !isPersonTurn ||
-        !request ||
-        cronTaskId ||
-        errorCode !== ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
+        !setupResult.expected &&
+        (!isPersonTurn ||
+          !request ||
+          cronTaskId ||
+          errorCode !== ErrorResponseTypes.PAYMENT_REQUIRED.errorCode)
       ) {
         await emitSetupError({ setupResult, data, user, logger, cronTaskId });
       }
       return setupResult;
     }
 
+    if ("confirmationOnly" in setupResult.data) {
+      const { threadId, aiMessageId } = setupResult.data;
+      return awaitResult
+        ? success({
+            threadId,
+            lastAiMessageId: aiMessageId,
+            lastAiMessageContent: null,
+            lastGeneratedMediaUrl: null,
+            totalCreditsDeducted: 0,
+            pinnedToolCount: 0,
+          })
+        : success({
+            success: true,
+            messageId: aiMessageId,
+            responseThreadId: threadId,
+          });
+    }
+
     const {
       isIncognito,
       modelCost,
       creditBalance,
+      freeTierReservationId,
       dailyLimitMessage,
       effectiveParentMessageId,
       effectiveContent,
@@ -2172,7 +2247,7 @@ export class AiStreamRepository {
             t: aiStreamT,
             toolExecutionContext,
             creditBalance,
-            freeTierReservationId: setupResult.data.freeTierReservationId,
+            freeTierReservationId,
             dailyLimitMessage,
             modelCost,
             maxToolCalls,
@@ -2454,23 +2529,21 @@ export class AiStreamRepository {
         // just sent (prod 2026-12-06). Released, they stay in the thread and
         // the user's next send continues from them. A newer stream that
         // superseded this claim owns the queue and is left alone.
-        if (wasAborted) {
+        if (wasAborted && !clearResult.superseded) {
           QueueRegistry.clear(threadResultThreadId);
-          if (!clearResult.superseded) {
-            const { releaseQueuedMessages } = await import("./intake/queue");
-            await releaseQueuedMessages({
+          const { releaseQueuedMessages } = await import("./intake/queue");
+          await releaseQueuedMessages({
+            threadId: threadResultThreadId,
+            logger,
+            user,
+            rootFolderId: data.rootFolderId,
+            reason: "turn-ended",
+          }).catch((err: Error) => {
+            logger.error("[Queue] Failed to release queued messages", {
+              error: err.message,
               threadId: threadResultThreadId,
-              logger,
-              user,
-              rootFolderId: data.rootFolderId,
-              reason: "turn-ended",
-            }).catch((err: Error) => {
-              logger.error("[Queue] Failed to release queued messages", {
-                error: err.message,
-                threadId: threadResultThreadId,
-              });
             });
-          }
+          });
         }
 
         // Queue processing: if the stream completed naturally, check for
