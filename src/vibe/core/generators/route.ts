@@ -14,8 +14,10 @@ export const { tools } = endpointsHandler({
   endpoint: generateAllEndpoints,
   [Methods.POST]: {
     handler: async ({ data, logger, user }) =>
-      (
-        await import(/* @vite-ignore */ "./repository")
-      ).GenerateAllRepository.generateAll(data, logger, user),
+      (await import("./repository")).GenerateAllRepository.generateAll(
+        data,
+        logger,
+        user,
+      ),
   },
 });

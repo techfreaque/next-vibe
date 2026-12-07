@@ -29,6 +29,27 @@ COPY patches ./patches
 
 ENV NODE_ENV=production
 
+# Opt-in production image. BuildKit skips this stage for the default image.
+FROM base AS tanstack
+# The Vite compiler needs build-time dependencies such as @vitejs/plugin-react.
+RUN NODE_ENV=development bun install --frozen-lockfile --ignore-scripts
+COPY . .
+RUN RAYON_NUM_THREADS=2 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=--max-old-space-size=12288 VIBE_BUILD_PLACEHOLDER_ENV=true \
+    bun src/vibe/platforms/cli/vibe-runtime.ts build --framework=tanstack --migrate=false --seed=false && \
+    (test -s .dist-tanstack/server/index.mjs && test -d .dist-tanstack/public || \
+      (echo "ERROR: TanStack production build is missing its Nitro server entry or public directory" >&2 && exit 1))
+
+ARG VIBE_IMAGE_REVISION
+RUN printf '%s\n' "$VIBE_IMAGE_REVISION" > .vibe-image-revision
+
+EXPOSE 3000 4000
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+CMD ["bun", "src/vibe/platforms/cli/vibe-runtime.ts", "start", "--framework=tanstack"]
+
+# Keep the final stage as the default for Docker and Compose builds.
+FROM base AS next
+
 # Install dependencies
 # No cache mount: sharing=locked deadlocks on stale flock from killed builds; sharing=shared still causes
 # low-throughput stalls (DNS was the real culprit — see --network=host on buildx). Plain install without any
@@ -48,12 +69,13 @@ COPY . .
 # real ones. Real public config + the secrets behind NEXT_PUBLIC_AGENT_* never need to
 # reach the build; the container patches the compiled bundle with real values at start.
 # See runtime-env-placeholders.ts / server/server/start/runtime-env-patch.ts.
-# Keep the webpack cache between solves. Bound V8 old space and the native
-# Tailwind/SWC worker pools separately; the heap limit does not cover them.
-# Skip cache packs for the Node webpack compiler to reduce peak RSS.
+# Bypass the Node compiler cache to reduce peak RSS. The client and edge
+# compilers still use the cache mount.
 ARG VIBE_DISABLE_NEXT_SERVER_WEBPACK_CACHE=1
 ARG VIBE_IMAGE_REVISION
 ENV NEXT_DEPLOYMENT_ID=$VIBE_IMAGE_REVISION
+# Bound V8 old space and the native Tailwind/SWC worker pools separately;
+# the heap limit does not cover them.
 # Start with compact route-handler keys from the patched Next loader.
 # The v2 cache retains past copies of the route table in its server index.
 RUN --mount=type=cache,target=/app/.next-prod/cache,id=next-vibe-next-cache-v3,sharing=locked \

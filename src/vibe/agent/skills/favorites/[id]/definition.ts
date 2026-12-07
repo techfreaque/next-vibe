@@ -533,9 +533,8 @@ const { PATCH } = createEndpoint({
 
         // Also optimistically update the single favorite GET endpoint cache
         // This ensures that navigating back to edit shows the updated data
-        const favoriteByIdDefinition = await import("./definition");
         apiClient.updateEndpointData(
-          favoriteByIdDefinition.default.GET,
+          GET,
           logger,
           (prevData) => {
             if (!prevData?.success) {

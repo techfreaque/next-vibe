@@ -377,12 +377,11 @@ const { PATCH } = createEndpoint({
         // Import apiClient, skills list GET endpoint, and repository client
         const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
         const skillsDefinition = await import("../definition");
-        const skillSingleDefinitions = await import("./definition");
         const updatedSkillIds = [data.pathParams.id];
 
         // Optimistically update the skill GET endpoint cache
         apiClient.updateEndpointData(
-          skillSingleDefinitions.default.GET,
+          GET,
           data.logger,
           (oldData) => {
             if (!oldData?.success) {

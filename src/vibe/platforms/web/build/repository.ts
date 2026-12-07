@@ -4,7 +4,7 @@
  */
 
 import { buildPackageRunnerCommand, coreEnv } from "../../../core/env";
-import { GenerateAllRepository } from "../../../core/generators/repository";
+import { GeneratorRunner } from "../../../core/generators/repository";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
 import {
@@ -19,7 +19,6 @@ import { SeedRepository } from "../../../database/seed/repository";
 import { scopedTranslation as dockerOperationsScopedTranslation } from "../../../database/utils/docker-operations/i18n";
 import { scopedTranslation as dbUtilsScopedTranslation } from "../../../database/utils/i18n";
 import { VibeMode } from "../../../env/env-util";
-import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import { scopedTranslation as builderScopedTranslation } from "../../../tooling/builder/i18n";
 import { withRuntimeEnvPlaceholders } from "../../cli/runtime/runtime-env-placeholders";
@@ -29,6 +28,7 @@ import { readPidFilePort, VIBE_START_PID_FILE } from "../pid";
 import { patchPublicUrlPort } from "../public-url";
 import type { BuildRequestOutput, BuildResponseOutput } from "./definition";
 import type { ServerBuildT } from "./i18n";
+import { tanstackBuildConfig } from "./tanstack-config";
 
 /**
  * Build Repository
@@ -39,7 +39,6 @@ export class BuildRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: ServerBuildT,
-    user: JwtPayloadType,
   ): Promise<ResponseType<BuildResponseOutput>> {
     type BuildResponseType = BuildResponseOutput;
     const startTime = Date.now();
@@ -68,18 +67,20 @@ export class BuildRepository {
       } else {
         output.push(t("post.repository.messages.generatingEndpoints"));
         try {
-          const generateResult = await GenerateAllRepository.generateAll(
-            { force: false },
-            logger,
-            user,
-          );
+          const generateResult = await GeneratorRunner.runGenerators({ logger });
 
-          if (generateResult.success) {
+          if (generateResult.failed.length === 0) {
             output.push(t("post.repository.messages.generationSuccess"));
             steps.push({ label: "Generate", ok: true, skipped: false });
           } else {
             steps.push({ label: "Generate", ok: false, skipped: false });
-            errors.push(t("post.repository.messages.generationFailed"));
+            errors.push(
+              t("post.repository.messages.generationFailedDetail", {
+                error: generateResult.failed
+                  .map(({ key, error }) => `${key}: ${error}`)
+                  .join("\n"),
+              }),
+            );
             if (!data.force) {
               const response: BuildResponseType = {
                 success: false,
@@ -116,108 +117,7 @@ export class BuildRepository {
       if (!data.nextBuild) {
         output.push(t("post.repository.messages.skipNextBuild"));
         steps.push({ label: "Next.js", ok: true, skipped: true });
-        if (data.package) {
-          // Still run the package build (CLI + browser files) when nextBuild is skipped
-          output.push(t("post.repository.messages.packageBuildStart"));
-          try {
-            const { builderRepository } =
-              await import("../../../tooling/builder/repository");
-            const { t: builderT } = builderScopedTranslation.scopedT(locale);
-            const builderResult = await builderRepository.execute(
-              { configPath: "build.config.ts" },
-              logger,
-              builderT,
-            );
-            if (builderResult.success && builderResult.data) {
-              output.push(builderResult.data.output);
-              output.push(t("post.repository.messages.packageBuildSuccess"));
-              steps.push({ label: "Package", ok: true, skipped: false });
-            } else {
-              steps.push({ label: "Package", ok: false, skipped: false });
-              const builderReason =
-                builderResult.message ??
-                t("post.repository.messages.unknownError");
-              errors.push(
-                t("post.repository.messages.packageBuildFailed", {
-                  error: builderReason,
-                }),
-              );
-              if (!data.force) {
-                const response: BuildResponseType = {
-                  success: false,
-                  output: output.join("\n"),
-                  duration: Date.now() - startTime,
-                  errors,
-                  steps,
-                };
-                return success(response);
-              }
-            }
-          } catch (buildError) {
-            const parsedError = parseError(buildError);
-            const failure = t("post.repository.messages.packageBuildFailed", {
-              error: parsedError.message,
-            });
-            steps.push({ label: "Package", ok: false, skipped: false });
-            errors.push(failure);
-            if (!data.force) {
-              return fail({
-                message: failure,
-                errorType: ErrorResponseTypes.INTERNAL_ERROR,
-              });
-            }
-          }
-        }
-      } else if (data.framework === ServerFramework.TANSTACK) {
-        // Build TanStack Start (SSR) via vibe builder (uses build.config.ts).
-        // build.config.ts already includes both the CLI/browser files (package)
-        // and tanstack-start, so a single run covers both - no separate package build needed.
-        output.push(t("post.repository.messages.tanstackBuildStart"));
-        try {
-          const { builderRepository } =
-            await import("../../../tooling/builder/repository");
-          const { t: builderT } = builderScopedTranslation.scopedT(locale);
-          const tanstackBuildResult = await builderRepository.execute(
-            { configPath: "build.config.ts" },
-            logger,
-            builderT,
-          );
-          if (tanstackBuildResult.success && tanstackBuildResult.data) {
-            output.push(tanstackBuildResult.data.output);
-            output.push(t("post.repository.messages.tanstackBuildSuccess"));
-            steps.push({ label: "TanStack", ok: true, skipped: false });
-            if (data.package) {
-              steps.push({ label: "Package", ok: true, skipped: false });
-            }
-          } else {
-            steps.push({ label: "TanStack", ok: false, skipped: false });
-            const failure = t("post.repository.messages.tanstackBuildFailed");
-            errors.push(failure);
-            if (!data.force) {
-              return fail({
-                message: failure,
-                errorType: ErrorResponseTypes.INTERNAL_ERROR,
-              });
-            }
-          }
-        } catch (buildError) {
-          const parsedError = parseError(buildError);
-          // The builder can also fail without throwing, and that path reports
-          // the cause-free key - so the thrown variant carries its own.
-          const errorMsg = t(
-            "post.repository.messages.tanstackBuildFailedDetail",
-            { error: parsedError.message },
-          );
-          steps.push({ label: "TanStack", ok: false, skipped: false });
-          errors.push(errorMsg);
-          if (!data.force) {
-            return fail({
-              message: errorMsg,
-              errorType: ErrorResponseTypes.INTERNAL_ERROR,
-            });
-          }
-        }
-      } else {
+      } else if (data.framework === ServerFramework.NEXT) {
         // Build Next.js application with proper NODE_ENV
         output.push(t("post.repository.messages.buildingNextjs"));
 
@@ -240,8 +140,8 @@ export class BuildRepository {
             ...process.env,
             NODE_ENV: "production",
             NEXT_DIST_DIR: ".next-prod",
-            // Caller's NODE_OPTIONS --max-old-space-size wins (e.g. Dockerfile);
-            // otherwise derive a cgroup-aware default (capped at 16384 MB).
+            // Caller's NODE_OPTIONS --max-old-space-size wins (Dockerfile sets it);
+            // otherwise derive a cgroup-aware default (up to 16 GB; 10 GB OOMed with the fr locale).
             NODE_OPTIONS: resolveBuildNodeOptions(process.env.NODE_OPTIONS),
             ...(data.vibeMode ? { NEXT_PUBLIC_VIBE_MODE: data.vibeMode } : {}),
           }),
@@ -279,57 +179,113 @@ export class BuildRepository {
             });
           }
         }
+      }
 
-        // Run package build (CLI + browser files) if requested
-        if (data.package) {
-          output.push(t("post.repository.messages.packageBuildStart"));
-          try {
-            const { builderRepository } =
-              await import("../../../tooling/builder/repository");
-            const { t: builderT } = builderScopedTranslation.scopedT(locale);
-            const builderResult = await builderRepository.execute(
-              { configPath: "build.config.ts" },
-              logger,
-              builderT,
-            );
-            if (builderResult.success && builderResult.data) {
-              output.push(builderResult.data.output);
-              output.push(t("post.repository.messages.packageBuildSuccess"));
-              steps.push({ label: "Package", ok: true, skipped: false });
-            } else {
-              steps.push({ label: "Package", ok: false, skipped: false });
-              const builderReason =
-                builderResult.message ??
-                t("post.repository.messages.unknownError");
-              errors.push(
-                t("post.repository.messages.packageBuildFailed", {
-                  error: builderReason,
-                }),
-              );
-              if (!data.force) {
-                const response: BuildResponseType = {
-                  success: false,
-                  output: output.join("\n"),
-                  duration: Date.now() - startTime,
-                  errors,
-                  steps,
-                };
-                return success(response);
-              }
-            }
-          } catch (buildError) {
-            const parsedError = parseError(buildError);
-            const failure = t("post.repository.messages.packageBuildFailed", {
-              error: parsedError.message,
-            });
+      // Run package build (CLI + browser files) if requested
+      if (data.package) {
+        output.push(t("post.repository.messages.packageBuildStart"));
+        try {
+          const { builderRepository } =
+            await import("../../../tooling/builder/repository");
+          const { t: builderT } = builderScopedTranslation.scopedT(locale);
+          const builderResult = await builderRepository.execute(
+            { configPath: "build.config.ts" },
+            logger,
+            builderT,
+          );
+          if (builderResult.success && builderResult.data) {
+            output.push(builderResult.data.output);
+            output.push(t("post.repository.messages.packageBuildSuccess"));
+            steps.push({ label: "Package", ok: true, skipped: false });
+          } else {
             steps.push({ label: "Package", ok: false, skipped: false });
-            errors.push(failure);
+            const builderReason =
+              builderResult.message ??
+              t("post.repository.messages.unknownError");
+            errors.push(
+              t("post.repository.messages.packageBuildFailed", {
+                error: builderReason,
+              }),
+            );
+            if (!data.force) {
+              const response: BuildResponseType = {
+                success: false,
+                output: output.join("\n"),
+                duration: Date.now() - startTime,
+                errors,
+                steps,
+              };
+              return success(response);
+            }
+          }
+        } catch (buildError) {
+          const parsedError = parseError(buildError);
+          const failure = t("post.repository.messages.packageBuildFailed", {
+            error: parsedError.message,
+          });
+          steps.push({ label: "Package", ok: false, skipped: false });
+          errors.push(failure);
+          if (!data.force) {
+            return fail({
+              message: failure,
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+        }
+      }
+
+      // Nitro copies public assets, including the files emitted by Package.
+      if (data.nextBuild && data.framework === ServerFramework.TANSTACK) {
+        output.push(t("post.repository.messages.tanstackBuildStart"));
+        try {
+          const { viteCompiler } =
+            await import("../../../tooling/builder/repository/vite-compiler");
+          const { t: builderT } = builderScopedTranslation.scopedT(locale);
+          const result = await viteCompiler.compileFile(
+            tanstackBuildConfig,
+            output,
+            [],
+            logger,
+            builderT,
+            false,
+            undefined,
+            "production",
+            withRuntimeEnvPlaceholders({
+              ...process.env,
+              ...(data.vibeMode
+                ? { NEXT_PUBLIC_VIBE_MODE: data.vibeMode }
+                : {}),
+            }),
+          );
+          if (result.success) {
+            output.push(t("post.repository.messages.tanstackBuildSuccess"));
+            steps.push({ label: "TanStack", ok: true, skipped: false });
+          } else {
+            const message = t(
+              "post.repository.messages.tanstackBuildFailedDetail",
+              { error: result.message },
+            );
+            steps.push({ label: "TanStack", ok: false, skipped: false });
+            errors.push(message);
             if (!data.force) {
               return fail({
-                message: failure,
-                errorType: ErrorResponseTypes.INTERNAL_ERROR,
+                message,
+                errorType: result.errorType,
               });
             }
+          }
+        } catch (error) {
+          const message = t(
+            "post.repository.messages.tanstackBuildFailedDetail",
+            { error: parseError(error).message },
+          );
+          steps.push({ label: "TanStack", ok: false, skipped: false });
+          errors.push(message);
+          if (!data.force) {
+            return fail({
+              message,
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
           }
         }
       }

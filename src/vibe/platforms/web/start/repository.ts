@@ -392,9 +392,11 @@ export class ServerStartRepository {
     // Use Object.assign to avoid Next.js inlining NEXT_PUBLIC_* vars at build time,
     // which would turn the assignment into `"literal string" = value` (invalid JS).
     if (!current) {
+      const url = `http://localhost:${String(port)}`;
       Object.assign(process.env, {
-        NEXT_PUBLIC_APP_URL: `http://localhost:${String(port)}`,
+        NEXT_PUBLIC_APP_URL: url,
       });
+      Object.assign(coreEnv, { NEXT_PUBLIC_APP_URL: url });
       return;
     }
     try {
@@ -402,6 +404,9 @@ export class ServerStartRepository {
       if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
         parsed.port = String(port);
         Object.assign(process.env, { NEXT_PUBLIC_APP_URL: parsed.toString() });
+        Object.assign(coreEnv, {
+          NEXT_PUBLIC_APP_URL: parsed.toString().replace(/\/$/, ""),
+        });
       }
     } catch {
       // Not a valid URL - leave it as-is
@@ -1811,8 +1816,7 @@ export class ServerStartRepository {
 
     // Patch Docker-build runtime-env placeholders with real values BEFORE
     // Next.js starts serving and BEFORE the task runner boots (no contention).
-    // TanStack inlines NEXT_PUBLIC_APP_URL via Vite's `define` at build time
-    // instead - no sentinel involved there.
+    // TanStack's server reads its public configuration from the runtime env.
     if (data.framework !== ServerFramework.TANSTACK) {
       await trackStartupPhase("runtime-env-patch", () =>
         patchRuntimeEnvPlaceholders(logger),
@@ -2071,17 +2075,13 @@ export class ServerStartRepository {
 
   /**
    * Start TanStack Start production server (.dist-tanstack/server/index.mjs).
-   * Spawns the Nitro server output produced by `vibe build --tanstack`.
-   * NEXT_PUBLIC_APP_URL is inlined at build time via Vite's `define` config,
-   * so no runtime patching is needed here.
+   * Serves the Nitro artifact through the same HTTP and WebSocket proxy as Next.
    */
   private static async startTanstackServer(
     port: number,
     logger: EndpointLogger,
     t: ServerStartT,
   ): Promise<ResponseType<void>> {
-    ServerStartRepository.killProcessOnPort(port, logger);
-
     const { existsSync: fsExistsSync } = await import("node:fs");
     // Use join to prevent Turbopack from statically analyzing this as a module import
     const distDir = [".dist-tanstack"].join("");
@@ -2091,6 +2091,13 @@ export class ServerStartRepository {
         message: t("post.errors.tanstackBuildNotFound"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
+    }
+
+    const { resolveWebProxyPorts, startWebProxy } = await import("../proxy");
+    const { appPort, wsPort, disableProxy } = await resolveWebProxyPorts(port);
+    ServerStartRepository.killProcessOnPort(appPort, logger);
+    if (disableProxy) {
+      ServerStartRepository.killProcessOnPort(wsPort, logger);
     }
 
     const tanstackProcess = spawn(
@@ -2104,7 +2111,8 @@ export class ServerStartRepository {
         stdio: "pipe",
         env: {
           ...process.env,
-          PORT: String(port),
+          PORT: String(appPort),
+          ...(disableProxy ? {} : { HOST: "127.0.0.1" }),
           NODE_ENV: "production",
           VIBE_LOG_TARGET: resolveLogTarget(),
           [PG_APP_NAME_ENV]: "vibe-app",
@@ -2148,18 +2156,28 @@ export class ServerStartRepository {
       }
     });
 
-    // Give it a moment to start
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 1500);
-    });
-
-    if (tanstackProcess.exitCode !== null) {
+    const ready = await ServerStartRepository.waitForNextServer(
+      `http://127.0.0.1:${String(appPort)}`,
+      NEXT_STARTUP_GRACE_MS,
+      logger,
+      "TanStack Start",
+    );
+    if (!ready || tanstackProcess.exitCode !== null) {
+      tanstackProcess.kill("SIGTERM");
       return fail({
         message: t("post.errors.tanstackServerExited"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
 
+    ServerStartRepository.wsServerHandle =
+      (await startWebProxy({
+        port: wsPort,
+        appPort,
+        isRendererReady: () =>
+          !tanstackProcess.killed && tanstackProcess.exitCode === null,
+        logger,
+      })) ?? null;
     logger.info(`TanStack Start production server started on port ${port}`);
     return success(undefined);
   }
@@ -2676,6 +2694,7 @@ export class ServerStartRepository {
     url: string,
     timeoutMs: number,
     logger: EndpointLogger,
+    renderer = "Next.js",
   ): Promise<boolean> {
     const start = Date.now();
     const pollInterval = 500;
@@ -2700,13 +2719,11 @@ export class ServerStartRepository {
       });
 
       if ((Date.now() - start) % 5000 < pollInterval) {
-        logger.debug(`Still waiting for Next.js on ${url}...`);
+        logger.debug(`Still waiting for ${renderer} on ${url}...`);
       }
     }
 
-    logger.warn(
-      `Next.js did not respond within ${timeoutMs}ms - continuing anyway`,
-    );
+    logger.warn(`${renderer} did not respond within ${timeoutMs}ms`);
     return false;
   }
 
@@ -2746,20 +2763,28 @@ export class ServerStartRepository {
       ServerStartRepository.healthSnapshotInterval = null;
     }
 
-    const child = ServerStartRepository.nextServerProcess;
-    if (child && !child.killed) {
+    const next = ServerStartRepository.nextServerProcess;
+    const child =
+      next ?? ServerStartRepository.runningProcesses.get("tanstack");
+    const renderer = next ? "Next.js" : "TanStack Start";
+    if (child && child.exitCode === null && child.signalCode === null) {
       logger.info(
-        `🛑 Graceful shutdown — draining Next.js (up to ${Math.round(graceMs / 1000)}s)`,
+        `🛑 Graceful shutdown — draining ${renderer} (up to ${Math.round(graceMs / 1000)}s)`,
       );
       await new Promise<void>((resolve) => {
-        let settled = false;
         const done = (): void => {
-          if (settled) {
-            return;
-          }
-          settled = true;
+          clearTimeout(timeout);
+          child.off("exit", done);
           resolve();
         };
+        const timeout = setTimeout(() => {
+          if (child.exitCode === null && child.signalCode === null) {
+            logger.warn(
+              `${renderer} did not drain within the shutdown window - SIGKILL`,
+            );
+            child.kill("SIGKILL");
+          }
+        }, graceMs);
         child.once("exit", done);
         try {
           child.kill("SIGTERM");
@@ -2767,20 +2792,6 @@ export class ServerStartRepository {
           done();
           return;
         }
-        // Hard-kill fallback if the child overruns the drain window.
-        setTimeout(() => {
-          try {
-            if (!child.killed) {
-              logger.warn(
-                "Next.js did not drain within the shutdown window - SIGKILL",
-              );
-              child.kill("SIGKILL");
-            }
-          } catch {
-            // already dead
-          }
-          done();
-        }, graceMs);
       });
     }
     ServerStartRepository.nextServerProcess = null;

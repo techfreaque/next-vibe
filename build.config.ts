@@ -9,12 +9,12 @@
  *   vibe builder --configPath="build.config.ts"  # Explicit config
  */
 
+import { tanstackBuildConfig } from "next-vibe/platforms/web/build/tanstack-config";
 import {
   BunBuildTypeEnum,
   BunTargetEnum,
   OutputFormatEnum,
   SourcemapModeEnum,
-  ViteBuildTypeEnum,
 } from "next-vibe/tooling/builder/enum";
 import type { BuildConfig } from "next-vibe/tooling/builder/repository";
 
@@ -167,24 +167,9 @@ const config: BuildConfig = {
       },
     },
 
-    // ── TanStack Start (SSR) ─────────────────────────────────────────────────
-    // Full-stack SSR build using @tanstack/react-start + nitro.
-    // `input` = srcDirectory for tanstackStart plugin (src/generated/app-tanstack).
-    // `output` = .dist-tanstack (Nitro outputs .dist-tanstack/server/index.mjs).
-    {
-      disabled: true,
-      input: "src/generated/app-tanstack",
-      output: ".dist-tanstack",
-      type: ViteBuildTypeEnum.TANSTACK_START,
-      viteOptions: {
-        // Map Next.js imports → TanStack equivalents.
-        // Applied as resolve.alias so they work in both client and SSR module runner.
-        moduleAliases: {
-          // server-only throws in Vite SSR (no Next.js boundaries) - stub it out
-          "server-only": "src/vibe/ui/tanstack/lib/server-only.ts",
-        },
-      },
-    },
+    // Dev reads the TanStack entry from this config. The default package build
+    // skips it, and the web build command compiles it only when requested.
+    { ...tanstackBuildConfig, disabled: true },
   ],
 
   // Files or folders to copy after compilation

@@ -192,6 +192,7 @@ class BunCompiler implements IBunCompiler {
     // Build with Bun
     const result = await Bun.build({
       entrypoints: [entrypointPath],
+      throw: false,
       outdir: outDir,
       naming,
       target: bunOptions?.target || "bun",

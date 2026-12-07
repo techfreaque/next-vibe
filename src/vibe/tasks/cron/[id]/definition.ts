@@ -871,9 +871,8 @@ const { PUT } = createEndpoint({
         });
 
         // Update the individual task GET cache
-        const idDef = await import("./definition");
         apiClient.updateEndpointData(
-          idDef.default.GET,
+          GET,
           logger,
           (old) => {
             if (!old?.success) {

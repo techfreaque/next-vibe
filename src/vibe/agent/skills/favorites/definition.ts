@@ -397,43 +397,37 @@ const { GET } = createEndpoint({
           return;
         }
         const payload = parsed.data;
-        const [{ apiClient }, favoritesDefinition, charactersDefinition] =
-          await Promise.all([
-            import("next-vibe/unified-ui/hooks/store"),
-            import("./definition"),
-            import("../definition"),
-          ]);
+        const [{ apiClient }, charactersDefinition] = await Promise.all([
+          import("next-vibe/unified-ui/hooks/store"),
+          import("../definition"),
+        ]);
 
         const baseSkillId = parseSkillId(payload.skillId).skillId;
 
         // View 1 — favorites list: upsert the server cards by id. A card already
         // present (optimistic insert) is replaced, keeping its activeBadge (the
         // create never changes which favorite is active).
-        apiClient.updateEndpointData(
-          favoritesDefinition.default.GET,
-          logger,
-          (old) => {
-            if (!old?.success) {
-              return old;
+        apiClient.updateEndpointData(GET, logger, (old) => {
+          if (!old?.success) {
+            return old;
+          }
+          const incoming = new Map(payload.favorites.map((f) => [f.id, f]));
+          const updated = old.data.favorites.map((existing) => {
+            const card = incoming.get(existing.id);
+            if (!card) {
+              return existing;
             }
-            const incoming = new Map(payload.favorites.map((f) => [f.id, f]));
-            const updated = old.data.favorites.map((existing) => {
-              const card = incoming.get(existing.id);
-              if (!card) {
-                return existing;
-              }
-              incoming.delete(existing.id);
-              return { ...card, activeBadge: existing.activeBadge };
-            });
-            return {
-              ...old,
-              data: {
-                ...old.data,
-                favorites: [...updated, ...incoming.values()],
-              },
-            };
-          },
-        );
+            incoming.delete(existing.id);
+            return { ...card, activeBadge: existing.activeBadge };
+          });
+          return {
+            ...old,
+            data: {
+              ...old.data,
+              favorites: [...updated, ...incoming.values()],
+            },
+          };
+        });
 
         // View 2 — characters/skills list: flip addedToFav on the matching skill.
         apiClient.updateEndpointData(
@@ -472,36 +466,30 @@ const { GET } = createEndpoint({
       onEvent: async ({ payload: rawPayload, logger }) => {
         const { id: deletedId } =
           favoriteDeletedPayloadSchema.parse(rawPayload);
-        const [{ apiClient }, favoritesDefinition, charactersDefinition] =
-          await Promise.all([
-            import("next-vibe/unified-ui/hooks/store"),
-            import("./definition"),
-            import("../definition"),
-          ]);
+        const [{ apiClient }, charactersDefinition] = await Promise.all([
+          import("next-vibe/unified-ui/hooks/store"),
+          import("../definition"),
+        ]);
 
         // Read the favorite's skillId before removing it, so the characters list
         // can flip addedToFav back off for that skill.
         let deletedSkillId: string | null = null;
 
         // View 1 — favorites list: remove the row.
-        apiClient.updateEndpointData(
-          favoritesDefinition.default.GET,
-          logger,
-          (old) => {
-            if (!old?.success) {
-              return old;
-            }
-            const deleted = old.data.favorites.find((f) => f.id === deletedId);
-            deletedSkillId = deleted?.skillId ?? null;
-            return {
-              ...old,
-              data: {
-                ...old.data,
-                favorites: old.data.favorites.filter((f) => f.id !== deletedId),
-              },
-            };
-          },
-        );
+        apiClient.updateEndpointData(GET, logger, (old) => {
+          if (!old?.success) {
+            return old;
+          }
+          const deleted = old.data.favorites.find((f) => f.id === deletedId);
+          deletedSkillId = deleted?.skillId ?? null;
+          return {
+            ...old,
+            data: {
+              ...old.data,
+              favorites: old.data.favorites.filter((f) => f.id !== deletedId),
+            },
+          };
+        });
 
         // View 2 — characters/skills list: flip addedToFav off on the skill.
         if (deletedSkillId) {

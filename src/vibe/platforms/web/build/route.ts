@@ -12,13 +12,12 @@ import buildEndpoints from "./definition";
 export const { tools } = endpointsHandler({
   endpoint: buildEndpoints,
   [Methods.POST]: {
-    handler: async ({ data, locale, logger, t, user }) =>
+    handler: async ({ data, locale, logger, t }) =>
       (await import("./repository")).BuildRepository.execute(
         data,
         locale,
         logger,
         t,
-        user,
       ),
   },
 });

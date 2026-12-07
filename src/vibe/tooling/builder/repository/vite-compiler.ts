@@ -6,6 +6,7 @@
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   statSync,
@@ -15,7 +16,9 @@ import type { Server as NodeHttpServer } from "node:http";
 import { networkInterfaces } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
+import type { tanstackStart as tanstackStartFactory } from "@tanstack/react-start/plugin/vite";
 import type { Subprocess, SyncSubprocess } from "bun";
+import type { nitro as nitroFactory } from "nitro/vite";
 import type { OutputBundle, OutputOptions, RolldownOptions } from "rolldown";
 import {
   type BuildOptions,
@@ -63,6 +66,14 @@ import {
   snapshotEnvFile,
 } from "./env-file-reload";
 import { outputFormatter } from "./output-formatter";
+import {
+  resolveTanstackAppAlias,
+  splitTanstackEndpointMeta,
+  stripTanstackClientPage,
+  tanstackEndpointMetaChunkGroup,
+  tanstackPublicDefines,
+  transformTanstackProductionLocales,
+} from "./tanstack-production";
 
 /** Build Vite `define` entries for all NEXT_PUBLIC_AGENT_* flags.
  *  Reads from process.env (set by loadEnvironment() before Vite starts). */
@@ -285,7 +296,7 @@ function nodeAsyncHooksClientShimPlugin(): Plugin {
       if (source !== "node:async_hooks" && source !== "async_hooks") {
         return null;
       }
-      if (this.environment?.name === "ssr") {
+      if (this.environment.name !== "client") {
         return null;
       }
       return VIRTUAL;
@@ -518,8 +529,7 @@ function serverOnlyTracePlugin(
 
     resolveId(source, importer, options): undefined {
       // Only record edges for the client environment - SSR imports are fine.
-      const envName = (this.environment as { name?: string } | undefined)?.name;
-      if (envName === "ssr") {
+      if (this.environment.name !== "client") {
         return undefined;
       }
       // The dependency optimizer's scan walks every route file, server handlers
@@ -557,8 +567,7 @@ function serverOnlyTracePlugin(
       }
 
       // SSR: let the real shim file load (no-op on server)
-      const envName = (this.environment as { name?: string } | undefined)?.name;
-      if (envName === "ssr") {
+      if (this.environment.name !== "client") {
         return null;
       }
 
@@ -718,6 +727,7 @@ class ViteCompiler {
     dryRun?: boolean,
     verbose?: boolean,
     profile: BuildProfile = "development",
+    buildEnv: NodeJS.ProcessEnv = process.env,
   ): Promise<ResponseType<string[]>> {
     const inputFilePath = resolve(ROOT_DIR, fileConfig.input);
     const outputDir = resolve(ROOT_DIR, dirname(fileConfig.output));
@@ -770,6 +780,7 @@ class ViteCompiler {
       outputDir,
       verbose,
       profile,
+      buildEnv,
     );
 
     // Run Vite build - dynamic import prevents Turbopack from tracing vite's
@@ -780,9 +791,28 @@ class ViteCompiler {
       // `buildApp` hook runs - this triggers the server (Nitro) build in
       // addition to the client build.  The simple `build()` only builds the
       // first environment and never fires `buildApp`.
-      const { createBuilder } = await import("vite");
-      const builder = await createBuilder(viteConfig);
-      await builder.buildApp();
+      // Vite uses the process environment to resolve production package exports
+      // and the JSX runtime, even when its configuration sets mode explicitly.
+      const previousNodeEnv = process.env.NODE_ENV;
+      Object.assign(process.env, { NODE_ENV: "production" });
+      try {
+        const { createBuilder } = await import("vite");
+        const builder = await createBuilder(viteConfig);
+        await builder.buildApp();
+      } finally {
+        if (previousNodeEnv === undefined) {
+          Reflect.deleteProperty(process.env, "NODE_ENV");
+        } else {
+          Object.assign(process.env, { NODE_ENV: previousNodeEnv });
+        }
+      }
+      const serverEntry = join(fileConfig.output, "server", "index.mjs");
+      if (!existsSync(resolve(ROOT_DIR, serverEntry))) {
+        return fail({
+          message: t("errors.inputFileNotFound", { filePath: serverEntry }),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
     } else {
       const { build: viteBuild } = await import("vite");
       await viteBuild(viteConfig);
@@ -818,6 +848,7 @@ class ViteCompiler {
     outputDir: string,
     verbose?: boolean,
     profile: BuildProfile = "development",
+    buildEnv: NodeJS.ProcessEnv = process.env,
   ): Promise<InlineConfig> {
     const profileSettings = PROFILE_DEFAULTS[profile];
     const viteOpts = fileConfig.viteOptions || {};
@@ -968,7 +999,12 @@ class ViteCompiler {
 
     // TanStack Start SSR build: uses @tanstack/react-start plugin + nitro
     if (fileConfig.type === "tanstack-start") {
-      return this.buildTanstackStartConfig(fileConfig, verbose, profile);
+      return this.buildTanstackStartConfig(
+        fileConfig,
+        verbose,
+        profile,
+        buildEnv,
+      );
     }
 
     // Package mode with TypeScript declarations
@@ -1157,79 +1193,63 @@ class ViteCompiler {
     fileConfig: FileToCompile,
     verbose?: boolean,
     profile: BuildProfile = "development",
+    buildEnv: NodeJS.ProcessEnv = process.env,
   ): Promise<InlineConfig> {
     const profileSettings = PROFILE_DEFAULTS[profile];
 
     const tanstackStartPkg = "@tanstack/react-start/plugin/vite";
-    const { tanstackStart } = (await import(
-      /* webpackIgnore: true */ /* @vite-ignore */ tanstackStartPkg
-    )) as {
-      tanstackStart: (opts: {
-        srcDirectory: string;
-        importProtection?: {
-          behavior?:
-            | "error"
-            | "mock"
-            | { dev?: "error" | "mock"; build?: "error" | "mock" };
-          client?: { specifiers?: string[] };
-        };
-      }) => PluginOption;
-    };
+    const { tanstackStart }: { tanstackStart: typeof tanstackStartFactory } =
+      await import(
+        /* webpackIgnore: true */ /* @vite-ignore */ tanstackStartPkg
+      );
 
     const nitroPkg = "nitro/vite";
-    const { nitro } = (await import(
+    const { nitro }: { nitro: typeof nitroFactory } = await import(
       /* webpackIgnore: true */ /* @vite-ignore */ nitroPkg
-    )) as {
-      nitro: (opts?: {
-        output?: { dir?: string; publicDir?: string; serverDir?: string };
-        rollupConfig?: { external?: (id: string) => boolean };
-      }) => PluginOption;
-    };
+    );
 
     const tailwindVite = (await import("@tailwindcss/vite")).default;
     const react = (await import("@vitejs/plugin-react")).default;
 
-    const srcDirectory = fileConfig.input;
-
-    const srcDir = getSrcDir();
-    const nextVibeDir = join(getSrcDir(), "vibe");
-    const nextVibeSystemDir = join(getSrcDir(), "vibe");
-    const tanstackUiDir = join(getSrcDir(), "vibe/ui/tanstack");
-    const webUiDir = join(getSrcDir(), "vibe/ui/web");
+    const srcDir = getSrcDir().replaceAll("\\", "/");
     const moduleAliases = fileConfig.viteOptions?.moduleAliases ?? {};
-
-    const exts = [
-      ".ts",
-      ".tsx",
-      ".js",
-      ".jsx",
-      "/index.ts",
-      "/index.tsx",
-      "/index.js",
-    ];
-    const tryResolve = (bases: string[], sub: string): string | null => {
-      for (const base of bases) {
-        for (const ext of exts) {
-          const candidate = resolve(base, sub + ext);
-          if (existsSync(candidate) && statSync(candidate).isFile()) {
-            return candidate;
-          }
-        }
-      }
-      return null;
-    };
+    // Shared definitions have synchronous form consumers and async registry
+    // consumers. Keep each in its own chunk so discovery can still load it on demand.
+    const sharedChunks = Object.entries({
+      "vibe/agent/skills/[id]/definition.ts": "skill-detail-definition",
+      "vibe/agent/skills/favorites/[id]/definition.ts":
+        "favorite-detail-definition",
+      "vibe/agent/skills/favorites/definition.ts": "favorites-definition",
+      "vibe/tasks/cron/[id]/definition.ts": "cron-detail-definition",
+      "pos/fiscal/settings/definition.ts": "fiscal-settings-definition",
+      "payment/refund/clawback.ts": "payment-clawback",
+      "vibe/agent/ai-stream/repository/context/convert.ts": "stream-convert",
+      "vibe/agent/ai-stream/repository/errors/errors.ts": "stream-errors",
+      "vibe/agent/ai-stream/repository/core/credit-validator-handler.ts":
+        "stream-credit-validator",
+    }).map(([path, name]) => ({
+      name,
+      test: (id: string): boolean =>
+        id.replaceAll("\\", "/") === `${srcDir}/${path}`,
+      includeDependenciesRecursively: false,
+    }));
 
     return {
       root: ROOT_DIR,
+      configFile: false,
+      mode: "production",
       plugins: [
         tailwindVite(),
+        splitTanstackEndpointMeta(srcDir),
         tanstackStart({
-          srcDirectory,
+          srcDirectory: fileConfig.input,
+          router: { enableRouteTreeFormatting: false },
           // server-only is handled by our server-only-trace plugin (not TanStack's importProtection)
           // so we get importer info in the error message instead of a generic proxy mock.
         }),
         react(),
         nitro({
+          preset: "bun",
           output: {
             dir: resolve(ROOT_DIR, fileConfig.output),
             publicDir: resolve(ROOT_DIR, fileConfig.output, "public"),
@@ -1254,148 +1274,72 @@ class ViteCompiler {
           },
         }),
         {
-          name: "next-vibe-ui-ssr-resolver",
+          name: "next-vibe-tanstack-aliases",
           enforce: "pre",
-          resolveId(id: string): string | null {
-            if (id.startsWith("next-vibe/ui/")) {
-              const sub = id.slice("next-vibe/ui/".length);
-              return tryResolve([tanstackUiDir, webUiDir], sub);
-            }
-            if (id in moduleAliases) {
-              const rel = moduleAliases[id];
-              if (rel) {
-                return resolve(ROOT_DIR, rel);
-              }
-            }
-            // General `next-vibe/*` → vibe/* FIRST, then the domain root
-            // (mirrors tsconfig `"next-vibe/*": ["./src/vibe/*", "./src/*"]`). The
-            // single-string `resolve.alias` below can only map to ONE base, so
-            // framework files that were moved under system/ (e.g.
-            // next-vibe/logger/file → system/logger/file) fail there; this
-            // two-candidate resolver runs `enforce:"pre"` and fixes them.
-            if (id.startsWith("next-vibe/")) {
-              const sub = id.slice("next-vibe/".length);
-              return tryResolve([nextVibeSystemDir, nextVibeDir], sub);
-            }
-            return null;
+          resolveId(id) {
+            return resolveTanstackAppAlias(id, srcDir);
           },
-        } satisfies PluginOption,
+        } satisfies Plugin,
+        {
+          name: "tanstack-production-locales",
+          enforce: "pre",
+          transform(code, id) {
+            const rewritten = transformTanstackProductionLocales(
+              code,
+              id,
+              this.environment.name === "client",
+            );
+            return rewritten === code
+              ? undefined
+              : { code: rewritten, map: null };
+          },
+        } satisfies Plugin,
+        {
+          name: "tanstack-custom-route-directive",
+          enforce: "pre",
+          transform(code, id) {
+            if (
+              !id.startsWith(`${resolve(ROOT_DIR, fileConfig.input)}/routes/`)
+            ) {
+              return undefined;
+            }
+            // Codegen reads this source marker. It has no runtime semantics.
+            const rewritten = code.replace(/^["']use[- ]custom["'];?/m, "");
+            return rewritten === code
+              ? undefined
+              : { code: rewritten, map: null };
+          },
+        } satisfies Plugin,
         nodeAsyncHooksClientShimPlugin(),
         // Resolve `server-only` with importer tracing: SSR gets the shim,
         // client gets a virtual module whose error message names the source file.
         serverOnlyTracePlugin(moduleAliases, ROOT_DIR),
-        // Strip server-only exports from layout/page files for the client bundle.
-        // Same as the dev server plugin - required for production builds too.
         {
           name: "tanstack-layout-client-strip",
           enforce: "pre",
-          async transform(
-            code: string,
-            id: string,
-            opts,
-          ): Promise<{ code: string; map: null } | undefined> {
-            if (opts?.ssr || this.environment?.name === "ssr") {
-              return undefined;
-            }
+          applyToEnvironment(env) {
+            return env.name === "client";
+          },
+          transform(code, id) {
+            const path = id.replace(/\?.*$/, "");
             if (
-              !id.replace(/\?.*$/, "").includes("/src/_pages/") ||
-              (!id.replace(/\?.*$/, "").endsWith("/layout.tsx") &&
-                !id.replace(/\?.*$/, "").endsWith("/page.tsx"))
+              !path.startsWith(`${srcDir}/_pages/`) ||
+              !/\/(?:layout|page)\.tsx$/.test(path)
             ) {
               return undefined;
             }
-            if (!code.includes("tanstackLoader")) {
-              return undefined;
-            }
-            let result = code;
-            // Remove default export (Next.js server component)
-            result = result.replace(
-              /\nexport default async function\s+\w+[\s\S]*?(?=\nexport |\nfunction |\nconst |\nclass |\ninterface |\ntype |\n\/\/|$)/,
-              "\n",
-            );
-            // Remove tanstackLoader (server-side data loader)
-            result = result.replace(
-              /\nexport async function tanstackLoader[\s\S]*?(?=\nexport |\nfunction |\nconst |\nclass |\ninterface |\ntype |\n\/\/|$)/,
-              "\n",
-            );
-            // Remove Next.js-only server exports that may pull in server-only imports:
-            // generateMetadata (both `export async function` and `export const = async` forms), viewport
-            result = result.replace(
-              /\nexport async function generateMetadata[\s\S]*?(?=\nexport |\nfunction |\nconst |\nclass |\ninterface |\ntype |\n\/\/|$)/,
-              "\n",
-            );
-            result = result.replace(
-              /\nexport const generateMetadata\s*=\s*async[\s\S]*?(?=\nexport |\nfunction |\nconst |\nclass |\ninterface |\ntype |\n\/\/|$)/,
-              "\n",
-            );
-            result = result.replace(/\nexport const viewport[\s\S]*?;\n/, "\n");
-            // Remove imports whose bindings are no longer referenced.
-            const lines = result.split("\n");
-            const nonImportCode = lines
-              .filter((l) => !l.trimStart().startsWith("import "))
-              .join("\n");
-            // Comments and string literals are blanked in ONE left-to-right pass
-            // (see blankStringsAndComments): sweeping them with independent
-            // regexes let an apostrophe in prose open a string and blank the code
-            // up to the next real quote, dropping imports that were still used.
-            const nonImportCodeNoStrings =
-              blankStringsAndComments(nonImportCode);
-            const filteredLines = lines.filter((line) => {
-              const trimmed = line.trimStart();
-              if (
-                !trimmed.startsWith("import ") ||
-                trimmed.startsWith("import type ")
-              ) {
-                return true;
-              }
-              const namedMatch = /import\s*\{([^}]+)\}/.exec(trimmed);
-              const defaultMatch = /import\s+(\w+)\s+from/.exec(trimmed);
-              const bindings: string[] = [];
-              if (namedMatch?.[1]) {
-                for (const part of namedMatch[1].split(",")) {
-                  const alias = part
-                    .trim()
-                    .split(/\s+as\s+/)
-                    .pop()
-                    ?.trim();
-                  if (alias) {
-                    bindings.push(alias);
-                  }
-                }
-              } else if (defaultMatch?.[1]) {
-                bindings.push(defaultMatch[1]);
-              }
-              if (bindings.length === 0) {
-                return true;
-              }
-              return bindings.some((b) => {
-                const re = new RegExp(`\\b${b}\\b`);
-                return re.test(nonImportCodeNoStrings);
-              });
-            });
-            return { code: filteredLines.join("\n"), map: null };
+            const rewritten = stripTanstackClientPage(code, path);
+            return rewritten === code
+              ? undefined
+              : { code: rewritten, map: null };
           },
-        } as Plugin,
+        } satisfies Plugin,
         {
           name: "native-node-externals",
           enforce: "pre",
           resolveId(id: string) {
             if (id.endsWith(".node")) {
               return { id, external: true };
-            }
-            return null;
-          },
-        } as Plugin,
-        {
-          name: "exclude-generator-seeds",
-          enforce: "pre",
-          load(id: string) {
-            const clean = id.replace(/\?.*$/, "");
-            if (
-              clean.endsWith("/generator.ts") ||
-              clean.endsWith("/seeds.ts")
-            ) {
-              return "export default {};";
             }
             return null;
           },
@@ -1527,34 +1471,69 @@ class ViteCompiler {
         tsconfigPaths: true,
         alias: [
           { find: /^@\//, replacement: `${srcDir}/` },
-          // next-vibe/ui/* and next-vibe/* handled by the ui resolver plugin (tanstack-first).
-          { find: /^next-vibe\/(?!ui\/)/, replacement: `${nextVibeDir}/` },
+          {
+            find: "@root-layout",
+            replacement: resolve(ROOT_DIR, ROOT_LAYOUT_DIR).replaceAll(
+              "\\",
+              "/",
+            ),
+          },
           ...Object.entries(moduleAliases).map(([specifier, relativePath]) => ({
             find: specifier,
-            replacement: resolve(ROOT_DIR, relativePath),
+            replacement: resolve(ROOT_DIR, relativePath).replaceAll("\\", "/"),
           })),
         ],
       },
-      // Inline env vars at build time so the compiled bundle has the correct
-      // values without any runtime patching.  NEXT_PUBLIC_APP_URL defaults to
-      // http://localhost:3000 if not set - set it in your build environment to
-      // produce a build that targets a different origin.
-      define: {
-        "process.env.NEXT_PUBLIC_APP_URL": JSON.stringify(
-          process.env["NEXT_PUBLIC_APP_URL"] ?? "http://localhost:3000",
-        ),
-        "process.env.NODE_ENV": JSON.stringify("production"),
-        ...publicEnvs(),
+      environments: {
+        ssr: {
+          build: {
+            rolldownOptions: {
+              output: {
+                strictExecutionOrder: true,
+                codeSplitting: { groups: sharedChunks },
+              },
+            },
+          },
+        },
+        client: {
+          define: tanstackPublicDefines(buildEnv),
+          build: {
+            target: "es2022",
+            rolldownOptions: {
+              output: {
+                strictExecutionOrder: true,
+                codeSplitting: {
+                  groups: [
+                    ...sharedChunks,
+                    tanstackEndpointMetaChunkGroup,
+                    {
+                      name: "prism-languages",
+                      test: /[\\/]node_modules[\\/]refractor[\\/]lang[\\/]/,
+                      maxSize: 400_000,
+                      includeDependenciesRecursively: false,
+                    },
+                    {
+                      name: "prosemirror",
+                      test: /[\\/]node_modules[\\/]prosemirror-[^\\/]+[\\/]/,
+                      maxSize: 400_000,
+                      includeDependenciesRecursively: false,
+                    },
+                    {
+                      name: "tiptap",
+                      test: /[\\/]node_modules[\\/](?:@tiptap|tiptap-markdown)[\\/]/,
+                      maxSize: 400_000,
+                      includeDependenciesRecursively: false,
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
       },
       build: {
         minify: profileSettings.minify,
         sourcemap: profileSettings.sourcemap !== false,
-        // `exclude-generator-seeds` stubs every generator.ts / seeds.ts to
-        // `export default {}`. The stubbed modules are only ever reached by
-        // CLI-side code (tool repositories that run a generator), which the
-        // app never calls at runtime; without shimming, the bundler rejects
-        // their named imports (`generator`, `generate`) as MISSING_EXPORT.
-        rollupOptions: { shimMissingExports: true },
       },
       logLevel: verbose ? "info" : "warn",
     };
@@ -1720,6 +1699,16 @@ class ViteCompiler {
         ),
       );
       const nextBuildRootPrefix = `${watchRoot}/.next-`;
+      // Verification copies can live beside src. Chokidar would otherwise
+      // register and close a second set of watches for the same project.
+      const nestedCheckoutRoots = readdirSync(ROOT_DIR, { withFileTypes: true })
+        .filter(
+          (entry) =>
+            entry.isDirectory() &&
+            entry.name.startsWith(".") &&
+            existsSync(join(ROOT_DIR, entry.name, ".git")),
+        )
+        .map((entry) => entry.name);
       const ignoredWatchRoots = [
         ".tmp",
         ".dist",
@@ -1729,9 +1718,11 @@ class ViteCompiler {
         ".git",
         "chat-data",
         "data.db",
+        "dist",
         "node_modules",
         "scratchpad",
         "test-results",
+        ...nestedCheckoutRoots,
       ].map((dir) => `${watchRoot}/${dir}/`);
 
       // The startup banner already displays the public URL. Preserve the
@@ -2743,9 +2734,13 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
             clientFiles: [`${srcDirectory}/router.tsx`],
           },
         } as InlineConfig["server"],
-        // Use a TanStack-specific cache dir so it doesn't conflict with
-        // the Next.js Vite cache in node_modules/.vite/deps/
-        cacheDir: resolve(ROOT_DIR, "node_modules/.vite-tanstack"),
+        // The optimizer replaces the entire deps directory. Atlas and Hermes
+        // can run together and must not replace each other's live chunks.
+        // Use the public port so an internal fallback or restart keeps its cache.
+        cacheDir: resolve(
+          ROOT_DIR,
+          `node_modules/.vite-tanstack-${String(publicPort ?? port ?? 3001)}`,
+        ),
         logLevel: "info",
         build: {
           // drizzle-zod sourcemaps reference paths outside their package (packaging bug).

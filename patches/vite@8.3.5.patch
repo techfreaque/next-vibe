@@ -209,8 +209,11 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  	if (config.command === "serve" && node.type === "ExportAllDeclaration" && !node.exported) config.logger.warn(import_picocolors.default.yellow(`\nUnable to interop \`${importExp}\` in ${importer}, this may lose module exports. Please export "${rawUrl}" as ESM or use named exports instead, e.g. \`export { A, B } from "${rawUrl}"\``));
  	else if (node.type === "ImportDeclaration" || node.type === "ExportNamedDeclaration") {
  		if (!node.specifiers.length) return { importLine: `import "${url}"` };
-@@ -29110,7 +29160,8 @@
+@@ -29110,7 +29160,11 @@
  		root: config.root,
++		// Transformed package modules include URLs into this optimizer directory.
++		// Moving it must also invalidate immutable browser responses for those modules.
++		cacheDir: getDepsCacheDir(environment),
  		resolve: config.resolve,
  		assetsInclude: config.assetsInclude,
 -		plugins: config.plugins.map((p) => p.name),
@@ -219,7 +222,7 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  		optimizeDeps: {
  			include: optimizeDeps.include ? unique(optimizeDeps.include).sort() : void 0,
  			exclude: optimizeDeps.exclude ? unique(optimizeDeps.exclude).sort() : void 0,
-@@ -29729,7 +29780,7 @@
+@@ -29729,7 +29783,7 @@
  	async function resolve(environment, id, importer) {
  		let pluginContainer = pluginContainerMap.get(environment);
  		if (!pluginContainer) {
@@ -228,7 +231,7 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  				root: config.root,
  				isProduction: config.isProduction,
  				isBuild: config.command === "build",
-@@ -29739,9 +29790,15 @@
+@@ -29739,9 +29793,15 @@
  				...options,
  				idOnly: true
  			}, environment.config, true)], void 0, false);
@@ -246,7 +249,7 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  	}
  	const aliasOnlyPluginContainerMap = /* @__PURE__ */ new Map();
  	async function resolveAlias(environment, id, importer) {
-@@ -33637,17 +33694,11 @@
+@@ -33637,17 +33697,11 @@
  }
  function patternToIdFilter(pattern, cwd) {
  	if (pattern instanceof RegExp) return (id) => {
@@ -266,7 +269,7 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  }
  function patternToCodeFilter(pattern) {
  	if (pattern instanceof RegExp) return (code) => {
-@@ -33659,10 +33710,15 @@
+@@ -33659,10 +33713,15 @@
  }
  function createFilter(exclude, include) {
  	if (!exclude && !include) return;
@@ -285,7 +288,7 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  	};
  }
  function normalizeFilter(filter) {
-@@ -33678,7 +33734,9 @@
+@@ -33678,7 +33737,9 @@
  	const { exclude, include } = normalizeFilter(filter);
  	const excludeFilter = exclude?.map((p) => patternToIdFilter(p, cwd));
  	const includeFilter = include?.map((p) => patternToIdFilter(p, cwd));
@@ -296,7 +299,7 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  }
  function createCodeFilter(filter) {
  	if (!filter) return;
-@@ -33709,8 +33767,9 @@
+@@ -33709,8 +33770,9 @@
  //#endregion
  //#region src/node/plugins/wasm.ts
  const wasmHelperId = "\0vite/wasm-helper.js";

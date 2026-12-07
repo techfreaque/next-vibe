@@ -347,11 +347,21 @@ async function loadMetaForLocale(
 ): Promise<SkillEndpointInfo[]> {
   const file = getLanguageFromLocale(locale);
 
-  const mod = (await import(`@/generated/endpoints/meta/${file}`)) as {
-    endpointsMeta: SkillEndpointInfo[];
+  const loaders = {
+    en: () => import("@/generated/endpoints/meta/en"),
+    de: () => import("@/generated/endpoints/meta/de"),
+    es: () => import("@/generated/endpoints/meta/es"),
+    fr: () => import("@/generated/endpoints/meta/fr"),
+    hi: () => import("@/generated/endpoints/meta/hi"),
+    id: () => import("@/generated/endpoints/meta/id"),
+    it: () => import("@/generated/endpoints/meta/it"),
+    pl: () => import("@/generated/endpoints/meta/pl"),
+    pt: () => import("@/generated/endpoints/meta/pt"),
+    sk: () => import("@/generated/endpoints/meta/sk"),
   };
+  const { endpointsMeta } = await loaders[file]();
 
-  return mod.endpointsMeta.filter(
+  return endpointsMeta.filter(
     (ep) => !ep.allowedRoles.includes(ROLE_SKILL_OFF),
   );
 }

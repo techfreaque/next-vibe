@@ -80,5 +80,6 @@ temp
 .next-prod
 .next
 .dist
+.dist-tanstack
 .tanstack
 ./memory
