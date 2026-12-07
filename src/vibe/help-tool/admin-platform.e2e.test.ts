@@ -84,6 +84,14 @@ describe("E2E: whole-platform administration", () => {
       const nav = adminNav(page);
       await gotoReady(root, () => waitForToolsShell(page));
       await nav.waitFor();
+      expect(
+        await nav
+          .getByRole("button", { name: shellT("today"), exact: true })
+          .getAttribute("aria-current"),
+      ).toBe("page");
+      await nav
+        .getByRole("button", { name: shellT("library"), exact: true })
+        .click();
       await page
         .getByRole("heading", { name: libraryT("library"), exact: true })
         .waitFor();
@@ -159,9 +167,7 @@ describe("E2E: whole-platform administration", () => {
       await gotoReady(`${root}?shell=today`, () => waitForToolsShell(page));
       await adminNav(page).waitFor();
       await page.locator("html.dark").waitFor({ state: "attached" });
-      await page
-        .getByRole("heading", { name: t("catalog.favorites"), exact: true })
-        .waitFor();
+      await page.locator("main h1").waitFor();
       await page
         .locator("#admin-catalog [aria-busy=true]")
         .first()
@@ -185,12 +191,16 @@ describe("E2E: whole-platform administration", () => {
         animations: "disabled",
       });
       await page.goBack();
-      await page
-        .getByRole("heading", { name: t("catalog.favorites"), exact: true })
-        .waitFor();
+      await page.locator("main h1").waitFor();
 
       await page.setViewportSize({ width: 390, height: 844 });
       await waitForToolsShell(page);
+      await adminNav(page)
+        .getByRole("button", { name: shellT("youDestination"), exact: true })
+        .click();
+      await page
+        .getByRole("heading", { name: shellT("youDestination"), exact: true })
+        .waitFor();
       await page
         .getByRole("button", { name: shellT("you"), exact: true })
         .click();
@@ -410,7 +420,12 @@ describe("E2E: whole-platform administration", () => {
       await unpin.waitFor();
       const unpinned = await capture(settings.POST, () => unpin.click());
       expect(unpinned.response.success).toBe(true);
-      expect(unpinned.requestBody.toolPreference).toEqual({
+      const unpinnedInput = settings.POST.requestSchema.safeParse(
+        unpinned.requestBody,
+      );
+      expect(
+        unpinnedInput.success && unpinnedInput.data.toolPreference,
+      ).toEqual({
         key: "webPins",
         toolId: toolRoute,
         value: false,
@@ -432,7 +447,10 @@ describe("E2E: whole-platform administration", () => {
       await pin.waitFor();
       const pinned = await capture(settings.POST, () => pin.click());
       expect(pinned.response.success).toBe(true);
-      expect(pinned.requestBody.toolPreference).toEqual({
+      const pinnedInput = settings.POST.requestSchema.safeParse(
+        pinned.requestBody,
+      );
+      expect(pinnedInput.success && pinnedInput.data.toolPreference).toEqual({
         key: "webPins",
         toolId: toolRoute,
         value: true,

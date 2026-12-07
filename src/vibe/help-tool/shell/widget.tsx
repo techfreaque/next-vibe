@@ -18,6 +18,9 @@ import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { Building } from "next-vibe/ui/components/icons/Building";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { CircleUserRound } from "next-vibe/ui/components/icons/CircleUserRound";
+import { Inbox } from "next-vibe/ui/components/icons/Inbox";
+import { Library } from "next-vibe/ui/components/icons/Library";
+import { MoreHorizontal } from "next-vibe/ui/components/icons/MoreHorizontal";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Main } from "next-vibe/ui/components/main";
@@ -31,10 +34,18 @@ import { Logo } from "@/_pages/_components/logo";
 import type { WorkspaceCompany } from "@/companies/_shared/workspace-company";
 
 import { scopedTranslation } from "./i18n";
+import {
+  ToolsScopeCaption,
+  type ToolsScopeCaptionProps,
+} from "./scope-caption";
 
 interface ToolsShellProps {
   locale: CountryLanguage;
-  location: "today" | "library" | "tool";
+  location: "today" | "library" | "you" | "tool";
+  title?: string;
+  contextCaption: string;
+  scopeCaption?: Omit<ToolsScopeCaptionProps, "locale">;
+  todayCount?: number;
   navigationKey?: string;
   hydrated: boolean;
   company?: WorkspaceCompany;
@@ -44,6 +55,7 @@ interface ToolsShellProps {
   searchControl?: ReactNode;
   onToday?: () => void;
   onLibrary: () => void;
+  onYou: () => void;
   onSearch?: () => void;
   youMenu: ReactNode;
   children: ReactNode;
@@ -73,6 +85,10 @@ function ToolsMenu({
 export function ToolsShell({
   locale,
   location,
+  title,
+  contextCaption,
+  scopeCaption,
+  todayCount,
   navigationKey,
   hydrated,
   company,
@@ -83,6 +99,7 @@ export function ToolsShell({
   onToday,
   onLibrary,
   onSearch,
+  onYou,
   youMenu,
   children,
   overlay,
@@ -103,27 +120,71 @@ export function ToolsShell({
       getElementById(contentId)?.focus();
     }
   }, [hydrated, navigationKey, searchOpen]);
+  const places = [
+    { place: "today", Icon: Inbox, open: onToday },
+    { place: "search", Icon: Search, open: onSearch },
+    { place: "library", Icon: Library, open: onLibrary },
+    { place: "you", Icon: CircleUserRound, open: onYou },
+  ] as const;
+  const activePlace = searchOpen
+    ? "search"
+    : location === "tool"
+      ? "library"
+      : location;
   const navButton = (
-    place: "today" | "library",
-    open: () => void,
+    { place, Icon, open }: (typeof places)[number],
+    mobile = false,
   ): JSX.Element => {
     const current =
-      location === place
-        ? "page"
-        : place === "library" && location === "tool"
+      activePlace === place
+        ? location === "tool" && place === "library"
           ? "true"
-          : undefined;
+          : "page"
+        : undefined;
     return (
       <Button
+        key={place}
         type="button"
-        variant={current ? "secondary" : "ghost"}
+        variant="ghost"
         size="sm"
-        disabled={!hydrated}
+        disabled={!hydrated || !open}
         aria-current={current}
+        aria-label={t(place === "you" ? "youDestination" : place)}
+        aria-haspopup={
+          place === "search" && !searchControl ? "dialog" : undefined
+        }
+        aria-expanded={
+          place === "search" && !searchControl ? searchOpen : undefined
+        }
         onClick={open}
-        className={cn("min-h-11 px-2.5", !current && "text-muted-foreground")}
+        className={cn(
+          "relative min-w-0 gap-2 text-muted-foreground",
+          mobile
+            ? "h-16 flex-col justify-center gap-1 rounded-none border-t-2 border-transparent px-1 text-[11px] leading-tight"
+            : "h-9 shrink-0 px-3 text-sm",
+          current &&
+            (mobile
+              ? "border-primary bg-primary/5 text-primary"
+              : "bg-accent text-accent-foreground"),
+        )}
       >
-        {t(place)}
+        <Icon
+          className={mobile ? "size-[18px] shrink-0" : "size-4 shrink-0"}
+          aria-hidden="true"
+        />
+        <Span className="max-w-full truncate">
+          {t(place === "you" ? "youDestination" : place)}
+        </Span>
+        {place === "today" && todayCount !== undefined && todayCount > 0 && (
+          <Span
+            className={cn(
+              "rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground tabular-nums",
+              mobile && "absolute start-[calc(50%+0.35rem)] top-1",
+            )}
+          >
+            {todayCount}
+          </Span>
+        )}
       </Button>
     );
   };
@@ -135,7 +196,7 @@ export function ToolsShell({
       />
       <Span className="min-w-0 truncate">{company.name}</Span>
       {company.currency && (
-        <Span className="hidden shrink-0 text-xs text-muted-foreground xl:inline">
+        <Span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">
           {company.currency}
         </Span>
       )}
@@ -154,92 +215,144 @@ export function ToolsShell({
       <Div
         id="admin-tools-toolbar"
         data-admin-ready={hydrated ? "true" : undefined}
-        className="relative z-10 grid min-w-0 shrink-0 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 border-b bg-background px-3 py-2 md:grid-cols-[auto_auto_auto_minmax(0,1fr)] md:gap-x-4 md:px-6"
+        className="relative z-30 shrink-0 border-b bg-background"
       >
-        <Logo
-          locale={locale}
-          size="h-7"
-          linkClassName="[&>span]:hidden sm:[&>span]:inline"
-          disabled
-        />
-        <Nav
-          aria-label={t("navigation")}
-          className="flex shrink-0 items-center gap-1"
-        >
-          {navButton("library", onLibrary)}
-          {onToday && navButton("today", onToday)}
-        </Nav>
-        <Div className="flex min-w-0 items-center justify-end gap-1 md:gap-2">
-          {companyChip &&
-            (companyFixed ? (
-              <Span className="inline-flex min-w-0 max-w-48 items-center gap-1.5 rounded-md border px-2 py-1 text-xs md:py-2 md:text-sm">
-                {companyChip}
-              </Span>
-            ) : (
-              <ToolsMenu
-                menu={youMenu}
-                trigger={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={!hydrated}
-                    className="min-h-11 min-w-0 max-w-48 gap-1.5 px-2"
-                    aria-label={companyLabel ?? t("company")}
-                  >
-                    {companyChip}
-                    <ChevronDown
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  </Button>
-                }
-              />
-            ))}
-          <ToolsMenu
-            menu={youMenu}
-            trigger={
+        <Div className="flex min-h-14 min-w-0 flex-wrap items-center gap-x-3 px-4 lg:flex-nowrap lg:gap-4 lg:px-6">
+          <Logo
+            locale={locale}
+            size="h-7"
+            linkClassName="[&>span]:hidden lg:[&>span]:inline"
+            disabled
+          />
+          <Div className="min-w-0 flex-1 lg:hidden">
+            <Span className="block truncate text-[15px] font-semibold">
+              {title ??
+                t(activePlace === "you" ? "youDestination" : activePlace)}
+            </Span>
+            <Span className="block truncate text-[11px] leading-4 text-muted-foreground">
+              {contextCaption}
+            </Span>
+          </Div>
+          <Nav
+            aria-label={t("navigation")}
+            className="hidden shrink-0 items-center gap-1 lg:flex"
+          >
+            {navButton(places[0])}
+            {navButton(places[2])}
+          </Nav>
+          <Div
+            className={cn(
+              "order-last w-full min-w-0 lg:order-none lg:block lg:max-w-[32.5rem] lg:flex-1",
+              searchControl
+                ? "basis-full pb-2 lg:basis-auto lg:pb-0"
+                : "hidden",
+            )}
+          >
+            {searchControl ?? (
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                disabled={!hydrated}
-                aria-label={t("you")}
-                className="min-h-11 min-w-11 shrink-0 gap-2 px-2"
+                disabled={!hydrated || !onSearch}
+                aria-label={t("search")}
+                aria-haspopup="dialog"
+                aria-expanded={searchOpen}
+                onClick={onSearch}
+                className="h-9 w-full min-w-0 justify-start gap-2 border-border bg-muted/35 px-3 text-start font-normal text-muted-foreground"
               >
-                <CircleUserRound
-                  className="size-5 shrink-0 text-muted-foreground"
+                <Search className="size-4 shrink-0" aria-hidden="true" />
+                <Span className="min-w-0 flex-1 truncate">
+                  {t("searchPlaceholder")}
+                </Span>
+                <Span
                   aria-hidden="true"
-                />
+                  className="hidden shrink-0 rounded border bg-background px-1.5 text-[11px] xl:inline"
+                >
+                  {t("searchShortcut")}
+                </Span>
               </Button>
-            }
-          />
-        </Div>
-        <Div className="col-span-3 w-full min-w-0 md:col-span-1 md:max-w-xl md:justify-self-end">
-          {searchControl ?? (
+            )}
+          </Div>
+          <Div className="ms-auto flex min-w-0 shrink-0 items-center gap-2">
+            {companyChip &&
+              (companyFixed ? (
+                <Span className="inline-flex min-w-0 max-w-24 items-center gap-1.5 rounded-md border px-2 py-1 text-xs sm:max-w-44 lg:max-w-52">
+                  {companyChip}
+                </Span>
+              ) : (
+                <ToolsMenu
+                  menu={youMenu}
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!hydrated}
+                      className="h-9 min-w-0 max-w-24 gap-1.5 px-2 sm:max-w-44 lg:max-w-52"
+                      aria-label={companyLabel ?? t("company")}
+                    >
+                      {companyChip}
+                      <ChevronDown
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  }
+                />
+              ))}
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
-              disabled={!hydrated || !onSearch}
-              aria-haspopup="dialog"
-              aria-expanded={searchOpen}
-              onClick={onSearch}
-              className="h-11 w-full min-w-0 justify-start gap-2 border-border bg-muted/50 px-3 text-start font-normal text-muted-foreground"
+              disabled={!hydrated}
+              aria-current={activePlace === "you" ? "page" : undefined}
+              aria-label={t("youDestination")}
+              onClick={onYou}
+              className="hidden h-10 min-w-0 items-center gap-2 px-2.5 text-start lg:inline-flex aria-[current=page]:bg-accent"
             >
-              <Search className="size-4 shrink-0" aria-hidden="true" />
-              <Span className="min-w-0 flex-1 truncate">{t("search")}</Span>
-              <Span
+              <CircleUserRound
+                className="size-7 shrink-0 rounded-full bg-primary/10 p-1.5 text-primary"
                 aria-hidden="true"
-                className="hidden shrink-0 rounded border bg-background px-1.5 py-0.5 text-xs lg:inline"
-              >
-                {t("searchShortcut")}
+              />
+              <Span className="min-w-0">
+                <Span className="block leading-4">{t("youDestination")}</Span>
+                <Span className="block max-w-40 truncate text-[11px] font-normal leading-4 text-muted-foreground">
+                  {contextCaption}
+                </Span>
               </Span>
             </Button>
-          )}
+            <ToolsMenu
+              menu={youMenu}
+              trigger={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={!hydrated}
+                  aria-label={t("you")}
+                  className="size-9 shrink-0 text-muted-foreground"
+                >
+                  <MoreHorizontal className="size-5" aria-hidden="true" />
+                </Button>
+              }
+            />
+          </Div>
         </Div>
+        {scopeCaption && (
+          <ToolsScopeCaption
+            {...scopeCaption}
+            locale={locale}
+            className="border-t bg-muted/15 px-4 py-1.5 lg:px-6"
+          />
+        )}
+        <Nav
+          aria-label={t("navigation")}
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
+        >
+          {places.map((place) => navButton(place, true))}
+        </Nav>
       </Div>
-      <Main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+      <Main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <Div
           id={contentId}
           tabIndex={-1}

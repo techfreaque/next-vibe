@@ -12,7 +12,7 @@ export const translations = {
   answer: "Answer",
   do: "Actions",
   records: "Records",
-  tools: "Tools",
+  tools: "Library",
   recent: "Recent",
   people: "People",
   actions: "Actions",

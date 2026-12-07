@@ -18,7 +18,8 @@ import "server-only";
 
 import { z } from "zod";
 
-import { listWorkspaceCompanies } from "@/companies/_shared/workspace-company.repository";
+import { CompanyMemberRole } from "@/companies/enum";
+import { listWorkspaceMemberships } from "@/companies/_shared/workspace-company.repository";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 
 import {
@@ -70,6 +71,7 @@ import type {
 } from "./definition";
 import { scopedTranslation } from "./i18n";
 import { isSelfCatalogActor, scopeToolsPageCatalog } from "./jobs";
+import { readAccountPlan } from "./library/account-plan.server";
 import { narrowPublicPins, resolveAgentPins } from "./repository/agent-pins";
 import {
   buildCategories,
@@ -357,8 +359,31 @@ export class HelpRepository {
       data.statsFilter !== "chat" &&
       data.statsFilter !== "chatPinned" &&
       data.statsFilter !== "chatHidden";
+    const requestedCompanyId = data.catalogCompanyId;
+    const confirmedCompany =
+      toolsPageNavigation &&
+      requestedCompanyId &&
+      !data.instanceId &&
+      !viewAsRole &&
+      !effectiveUser.isPublic
+        ? await listWorkspaceMemberships(effectiveUser.id)
+            .then((companies) =>
+              companies.find(({ id }) => id === requestedCompanyId),
+            )
+            .catch((error: Error) => {
+              logger.error(
+                "Unable to resolve the Library company",
+                parseError(error),
+              );
+              return undefined;
+            })
+        : undefined;
     if (toolsPageNavigation) {
-      allMeta = scopeToolsPageCatalog(allMeta, effectiveUser);
+      allMeta = scopeToolsPageCatalog(
+        allMeta,
+        effectiveUser,
+        confirmedCompany?.role,
+      );
     }
 
     // Filter meta by platform + user roles
@@ -602,43 +627,47 @@ export class HelpRepository {
 
     const adminTasksEnabled =
       isAdmin && isWebPlatform && data.catalogNavigation && !viewAsRole;
+    const companyHome =
+      confirmedCompany?.role !== undefined &&
+      confirmedCompany.role !== CompanyMemberRole.VIEWER;
     const showHomeTasks =
-      adminTasksEnabled &&
+      (adminTasksEnabled || companyHome) &&
       statsFilter === "webPinned" &&
       !data.query?.trim() &&
       !data.category &&
       !data.subCategory;
     const showLibrary = usesNavigation && !chatView && !effectiveUser.isPublic;
-    const { catalogCompanyId } = data;
-    const confirmedCompanyId =
+    const accountPlan =
       showLibrary &&
-      !isSelfCatalogActor(effectiveUser) &&
-      catalogCompanyId &&
-      (await listWorkspaceCompanies(effectiveUser.id)
-        .then((companies) =>
-          companies.some(({ id }) => id === catalogCompanyId),
-        )
-        .catch((error: Error) => {
-          logger.error(
-            "Unable to resolve the Library company",
-            parseError(error),
-          );
-          return false;
-        }))
-        ? catalogCompanyId
+      data.includeAccountPlan &&
+      !data.instanceId &&
+      !data.toolName &&
+      !viewAsRole &&
+      !user.isPublic &&
+      isSelfCatalogActor(user, confirmedCompany !== undefined)
+        ? await readAccountPlan(user.id, logger)
         : undefined;
     const catalogMeta = {
       ...navigationMeta,
       ...adminMeta,
+      ...(usesNavigation &&
+        !chatView && { catalogCheckedAt: new Date().toISOString() }),
+      accountPlan,
       ...(showHomeTasks && {
-        adminHomeTasks: buildAdminHomeTasks(visibleWeb, t),
+        adminHomeTasks: buildAdminHomeTasks(
+          visibleWeb,
+          t,
+          effectiveUser,
+          confirmedCompany?.role,
+        ),
       }),
       ...(showLibrary && {
         libraryCatalog: buildLibraryCatalog({
           visibleTools: visibleWeb,
           categories: CATEGORY_REGISTRY,
           user: effectiveUser,
-          companyId: confirmedCompanyId,
+          companyId: confirmedCompany?.id,
+          companyRole: confirmedCompany?.role,
           locale,
         }),
       }),

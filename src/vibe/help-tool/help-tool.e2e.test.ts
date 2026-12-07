@@ -272,6 +272,9 @@ describe("E2E: /tools tool browser", () => {
       );
       await page.setViewportSize({ width: 390, height: 844 });
       await gotoReady(TOOLS_PAGE, () => waitForToolsShell(page));
+      await page
+        .getByRole("button", { name: shellT("library"), exact: true })
+        .click();
       const job = page.getByTestId("directory-job-close-month");
       await job.press("Enter");
       await page.waitForURL(
@@ -353,21 +356,50 @@ describe("E2E: /tools tool browser", () => {
         await nav
           .getByRole("button")
           .filter({ visible: true })
-          .allTextContents(),
-      ).toEqual([shellT("library"), shellT("today")]);
-      await page
-        .getByRole("heading", { name: libraryT("yourLibrary"), exact: true })
-        .waitFor();
+          .evaluateAll((buttons) =>
+            buttons.map((button) => button.getAttribute("aria-label")),
+          ),
+      ).toEqual([
+        shellT("today"),
+        shellT("search"),
+        shellT("library"),
+        shellT("youDestination"),
+      ]);
+      expect(
+        await nav
+          .getByRole("button", { name: shellT("today"), exact: true })
+          .getAttribute("aria-current"),
+      ).toBe("page");
       const search = toolbar.getByRole("button", {
         name: shellT("search"),
         exact: true,
       });
       const searchButtonBox = await search.boundingBox();
-      expect(searchButtonBox?.width).toBeGreaterThan(300);
-      expect(searchButtonBox?.y).toBeLessThan(75);
+      expect(searchButtonBox?.width).toBeGreaterThan(80);
+      expect(searchButtonBox?.y).toBeGreaterThan(760);
       await search.click();
-      await page.getByRole("dialog").getByRole("textbox").waitFor();
+      const palette = page.getByRole("dialog");
+      const paletteInput = palette.getByRole("textbox");
+      await paletteInput.fill("user-me");
+      const currentResult = palette.locator('button[aria-current="true"]');
+      await currentResult.filter({ hasText: /profile/iu }).waitFor();
+      await paletteInput.press("Enter");
+      await page.waitForURL((url) => url.pathname.endsWith("/tools/user-me"));
+      await page.locator("#admin-tool-user-me").waitFor();
+      await page.goBack();
+      await paletteInput.waitFor();
+      expect(await paletteInput.inputValue()).toBe("user-me");
       await page.keyboard.press("Escape");
+      await nav
+        .getByRole("button", { name: shellT("youDestination"), exact: true })
+        .click();
+      await page.waitForURL((url) => url.searchParams.get("shell") === "you");
+      await page
+        .getByRole("heading", { name: shellT("youDestination"), exact: true })
+        .waitFor();
+      await page
+        .getByRole("button", { name: shellT("profileSettings"), exact: true })
+        .waitFor();
       await page
         .getByRole("button", { name: shellT("you"), exact: true })
         .click();

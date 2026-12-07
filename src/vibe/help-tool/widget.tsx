@@ -98,7 +98,7 @@ import { ThemeToggleDropdown } from "@/_pages/_components/theme-toggle";
 import {
   clearToolsPalette,
   copyToolDestinationSearchParams,
-  parseToolsInitialState,
+  parseToolsPageState,
   parseToolsShellState,
   readEndpointSearchParams,
   toolAliasFromPathname,
@@ -109,7 +109,10 @@ import {
   ToolCompanyContext,
   useWorkspaceCompany,
 } from "@/companies/_shared/workspace-company-context";
+import { CompanyMemberRole } from "@/companies/enum";
+import { scopedTranslation as companyTranslation } from "@/companies/i18n";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
+import paymentsDefinition from "@/payment/processor/definition";
 
 import {
   getDefaultToolIdsForUser,
@@ -136,6 +139,7 @@ import { coreClientEnv } from "../core/env-client";
 import { parseError } from "../core/utils/parse-error";
 import { EXECUTE_TOOL_ALIAS } from "../execute-tool/constants";
 import { UserPermissionRole } from "../identity/roles/enum";
+import { scopedTranslation as roleTranslation } from "../identity/roles/i18n";
 import { Platform } from "../platforms/platforms";
 import { VibeFrameHost } from "../platforms/vibe-frame/VibeFrameHost";
 import remoteConnectionListDefinition from "../remote-connection/list/definition";
@@ -164,9 +168,7 @@ import {
 } from "../unified-ui/hooks/use-url-nav-stack";
 import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
 import { humanCategoryName, recentToolIds } from "./admin-catalog-model";
-import { AdminTaskHome } from "./admin-task-home";
 import { getAdminTaskInputs } from "./admin-task-inputs";
-import { AdminBusinessToday, AdminTillToday } from "./admin-task-today";
 import {
   type AdminStartView,
   adminStartViewSchema,
@@ -195,7 +197,9 @@ import {
 } from "./erp-company-scope";
 import { scopedTranslation } from "./i18n";
 import { catalogJobs, isSelfCatalogActor } from "./jobs";
+import { LibraryPaymentViewContext } from "./library/payment-view-context";
 import type { LibraryCatalog } from "./library/schema";
+import type { LibraryView } from "./library/views";
 import { ToolsLibrary } from "./library/widget";
 import { categoryLabel, localizedLabel } from "./localized-label";
 import { scopedTranslation as paletteTranslation } from "./palette/i18n";
@@ -205,6 +209,7 @@ import { resolveEffectiveUser } from "./repository/meta-filter";
 import { canOpenToolsRoute, resolveToolsRouteName } from "./route-access";
 import { scopedTranslation as shellTranslation } from "./shell/i18n";
 import { ToolsShellPageContext } from "./shell/page-context";
+import type { ToolsScopeCaptionProps } from "./shell/scope-caption";
 import {
   getToolsShortcuts,
   shortcutEntry,
@@ -212,6 +217,7 @@ import {
 } from "./shell/shortcut-model";
 import { ToolsShortcuts } from "./shell/shortcuts";
 import { ToolsBreadcrumbs, ToolsShell } from "./shell/widget";
+import { ToolsYou } from "./shell/you";
 import {
   isToolNavigationScopeForViewer,
   parseSidebarPathFromSearch,
@@ -414,6 +420,18 @@ export function HelpToolsWidget(): JSX.Element {
   const hasLocalWorkspace =
     !user.isPublic && !activeViewAsRole && !activeInstanceId;
   const activeCompany = hasLocalWorkspace ? workspace?.active : undefined;
+  const companyRole = activeCompany?.role;
+  const companyHome =
+    !isAdminUser &&
+    companyRole !== undefined &&
+    companyRole !== CompanyMemberRole.VIEWER;
+  const companyStartView =
+    companyRole === CompanyMemberRole.MEMBER ? "support" : "accountant";
+  const allowedStartViews: readonly AdminStartView[] = isAdminUser
+    ? adminStartViewSchema.options
+    : companyHome
+      ? [companyStartView]
+      : [];
   const [recordCompany, setRecordCompany] = useState<{
     key: string;
     companyId: string;
@@ -484,20 +502,31 @@ export function HelpToolsWidget(): JSX.Element {
     parseToolsShellState(searchParams, isAdminUser),
   );
   const [toolHistory, setToolHistory] = useState<string | null>(null);
+  const [todayAttentionCount, setTodayAttentionCount] = useState<number>();
   const returnsToPalette = toolHistory === PALETTE_RETURN_STATE;
   const startViewStorageId =
-    isAdminLayout && isAdminUser && !user.isPublic
-      ? `admin-start-view:${user.id}`
+    isAdminLayout && !user.isPublic
+      ? isAdminUser
+        ? `admin-start-view:${user.id}`
+        : companyHome
+          ? `company-start-view:${user.id}:${activeCompany?.id}`
+          : undefined
       : undefined;
   const [savedStartView, setSavedStartView] = useState<{
     key: string;
     view: AdminStartView;
   }>();
-  const adminStartView =
+  const preferredStartView =
     (startViewStorageId && shellState.lens) ||
-    (savedStartView && savedStartView.key === startViewStorageId
-      ? savedStartView.view
-      : "all");
+    (savedStartView?.key === startViewStorageId
+      ? savedStartView?.view
+      : undefined);
+  const adminStartView =
+    preferredStartView && allowedStartViews.includes(preferredStartView)
+      ? preferredStartView
+      : companyHome
+        ? companyStartView
+        : "all";
   useEffect(() => {
     if (!startViewStorageId) {
       return;
@@ -524,7 +553,10 @@ export function HelpToolsWidget(): JSX.Element {
   const response = useWidgetValue<typeof definition.GET>();
   const endpointResponse = useWidgetResponse();
   const shellUser = resolveEffectiveUser(user, activeViewAsRole);
-  const accountOnly = isSelfCatalogActor(shellUser);
+  const accountOnly = isSelfCatalogActor(
+    shellUser,
+    activeCompany !== undefined,
+  );
   const canUsePalette = !shellUser.isPublic && !activeInstanceId;
   const visibleScope = toolNavigationScope(
     {
@@ -534,20 +566,40 @@ export function HelpToolsWidget(): JSX.Element {
     },
     user,
   );
-  const scopeMatches = response?.navigationScope === visibleScope;
+  const scopeMatches =
+    response?.navigationScope === visibleScope &&
+    (!hasLocalWorkspace ||
+      response?.libraryCatalog?.companyId === activeCompany?.id);
   const catalogDestinations = scopeMatches
     ? response?.adminCatalogDestinations
     : undefined;
-  const libraryCatalog =
-    scopeMatches &&
-    (!response?.libraryCatalog?.companyId ||
-      response.libraryCatalog.companyId === activeCompany?.id)
-      ? response?.libraryCatalog
-      : undefined;
+  const libraryCatalog = scopeMatches ? response?.libraryCatalog : undefined;
+  const getToolFormValues = form.getValues;
+  const hasWorkspaceCompany = activeCompany !== undefined;
   const canOpenLocalEndpoint = useCallback(
-    (endpoint: CreateApiEndpointAny): boolean =>
-      canOpenToolsRoute(endpoint, user, platform, form.getValues()),
-    [form, platform, user],
+    (endpoint: CreateApiEndpointAny): boolean => {
+      const values = getToolFormValues();
+      return (
+        (!isAdminLayout ||
+          resolveUiMeta(endpoint).scope !== "company" ||
+          !isSelfCatalogActor(
+            resolveEffectiveUser(
+              user,
+              isAdminUser ? values.viewAsRole : undefined,
+            ),
+            hasWorkspaceCompany,
+          )) &&
+        canOpenToolsRoute(endpoint, user, platform, values)
+      );
+    },
+    [
+      getToolFormValues,
+      hasWorkspaceCompany,
+      isAdminLayout,
+      isAdminUser,
+      platform,
+      user,
+    ],
   );
 
   const [selectedAdminEndpoint, setSelectedAdminEndpointState] =
@@ -596,6 +648,12 @@ export function HelpToolsWidget(): JSX.Element {
     push = false,
     originState = "",
   ): void => {
+    if (
+      toolAliasFromPathname(newPath) &&
+      form.getValues("includeAccountPlan")
+    ) {
+      form.setValue("includeAccountPlan", undefined);
+    }
     effectivePathnameRef.current = newPath;
     effectiveSearchRef.current = newSearch;
     setShellState(parseToolsShellState(newSearch, isAdminUser));
@@ -737,9 +795,11 @@ export function HelpToolsWidget(): JSX.Element {
     setShellState(
       parseToolsShellState(effectiveSearchRef.current, isAdminUser),
     );
-    const filters = parseToolsInitialState(
+    const filters = parseToolsPageState(
       effectiveSearchRef.current,
-      isAdminUser,
+      user,
+      toolAliasFromPathname(effectivePathnameRef.current),
+      activeCompany?.id,
     );
     const previous = getCatalogValues();
     const changed =
@@ -751,7 +811,8 @@ export function HelpToolsWidget(): JSX.Element {
       previous.pageSize !== filters.pageSize ||
       previous.instanceId !== filters.instanceId ||
       previous.includeProdOnly !== filters.includeProdOnly ||
-      previous.viewAsRole !== filters.viewAsRole;
+      previous.viewAsRole !== filters.viewAsRole ||
+      previous.includeAccountPlan !== filters.includeAccountPlan;
     if (changed) {
       setCatalogValue("query", filters.query);
       setCatalogValue("category", filters.category);
@@ -762,6 +823,7 @@ export function HelpToolsWidget(): JSX.Element {
       setCatalogValue("instanceId", filters.instanceId);
       setCatalogValue("includeProdOnly", filters.includeProdOnly);
       setCatalogValue("viewAsRole", filters.viewAsRole);
+      setCatalogValue("includeAccountPlan", filters.includeAccountPlan);
       setTimeout(triggerRefetchRef.current, 50);
     }
   };
@@ -958,16 +1020,19 @@ export function HelpToolsWidget(): JSX.Element {
     restoreEffectRef.current(true);
   }, [isAdminLayout, pathname, routerSearch]);
 
+  const restoreScopedTool = useEffectEvent((): void => {
+    if (toolAliasFromPathname(effectivePathnameRef.current)) {
+      restoreEffectRef.current(false);
+    }
+  });
   const restoredCatalogScope = useRef(visibleScope);
   useEffect(() => {
     if (!isAdminLayout || restoredCatalogScope.current === visibleScope) {
       return;
     }
     restoredCatalogScope.current = visibleScope;
-    if (toolAliasFromPathname(effectivePathnameRef.current)) {
-      restoreEffectRef.current(false);
-    }
-  }, [isAdminLayout, visibleScope]);
+    restoreScopedTool();
+  }, [isAdminLayout, restoredCatalogScope, visibleScope]);
 
   const [localeDialogOpen, setLocaleDialogOpen] = useState(false);
   const [showPickerNavigation, setShowPickerNavigation] = useState(false);
@@ -1310,7 +1375,11 @@ export function HelpToolsWidget(): JSX.Element {
       path: string[],
       filter?: StatsFilter,
       mode: "home" | "directory" = "home",
-      shell?: { mode: "library" | "today"; job?: UiJobId; view?: string },
+      shell?: {
+        mode: "library" | "today" | "you";
+        job?: UiJobId;
+        view?: string;
+      },
     ): void => {
       setSidebarPathRaw(path);
       const sp = copyToolDestinationSearchParams(effectiveSearchRef.current);
@@ -1344,10 +1413,16 @@ export function HelpToolsWidget(): JSX.Element {
       }
       const nextFilter = filter ?? form.getValues("statsFilter") ?? "webPinned";
       const previous = form.getValues();
+      const includeAccountPlan =
+        shell?.mode === "today" &&
+        isSelfCatalogActor(user, activeCompany !== undefined)
+          ? true
+          : undefined;
       const needsCatalogRead =
         previous.category !== path[0] ||
         previous.subCategory !== path[1] ||
         previous.statsFilter !== nextFilter ||
+        previous.includeAccountPlan !== includeAccountPlan ||
         previous.page !== undefined ||
         Boolean(previous.query);
       writeCatalogFilter(sp, nextFilter);
@@ -1356,6 +1431,7 @@ export function HelpToolsWidget(): JSX.Element {
       form.setValue("subCategory", path[1], { shouldDirty: true });
       form.setValue("statsFilter", nextFilter, { shouldDirty: true });
       form.setValue("page", undefined, { shouldDirty: true });
+      form.setValue("includeAccountPlan", includeAccountPlan);
       selectionRevision.current += 1;
       setSelectedAdminEndpoint(null);
       setUnavailableSelection(false);
@@ -1366,7 +1442,14 @@ export function HelpToolsWidget(): JSX.Element {
         setTimeout(triggerRefetchRef.current, 50);
       }
     },
-    [form, locale, setSelectedAdminEndpoint, writeSilentUrl],
+    [
+      activeCompany,
+      form,
+      locale,
+      setSelectedAdminEndpoint,
+      user,
+      writeSilentUrl,
+    ],
   );
 
   // Browser Back/Forward is handled by useUrlNavStack hook.
@@ -2820,12 +2903,20 @@ export function HelpToolsWidget(): JSX.Element {
     };
     const privilegedCatalog = isAdminUser && hasLocalWorkspace;
     const isHome = shellState.mode === "today" && !activeInstanceId;
+    const isYou = shellState.mode === "you";
     const canEditPreferences = canPin && !activeInstanceId && !activeViewAsRole;
     const createCompanyAction = scopeMatches
       ? response?.adminCategoryLandings?.companies?.createActions[0]
       : undefined;
     const goHome = (): void => {
       setSidebarPath([], "webPinned", "home", { mode: "today" });
+    };
+    const openYou = (): void => {
+      if (!isYou || !browsingWorkspace) {
+        setSidebarPath([], activeInstanceId ? "all" : "webPinned", "home", {
+          mode: "you",
+        });
+      }
     };
     const openLibrary = (job?: UiJobId, view?: string): void => {
       if (activeInstanceId) {
@@ -3014,25 +3105,14 @@ export function HelpToolsWidget(): JSX.Element {
         : undefined;
     const landingOverview = adminLanding?.summary ?? adminLanding?.overview;
     const homeTasks =
-      privilegedCatalog && scopeMatches
+      (privilegedCatalog || companyHome) && scopeMatches
         ? response?.adminHomeTasks?.[adminStartView]
-        : undefined;
-    const posToday =
-      isHome && adminStartView === "support"
-        ? homeTasks?.find(({ key }) => key === "takePayment")
-        : undefined;
-    const businessToday =
-      isHome &&
-      savedStartView?.key === startViewStorageId &&
-      adminStartView === "ceo"
-        ? homeTasks?.find(({ key }) => key === "reviewBusiness")
         : undefined;
     const renderLandingReport = (
       report: NonNullable<
         HelpGetResponseOutput["adminCategoryLandings"]
       >[string]["summary"],
       contextualActions = false,
-      home = false,
     ): JSX.Element | undefined => {
       if (!report) {
         return undefined;
@@ -3062,7 +3142,7 @@ export function HelpToolsWidget(): JSX.Element {
           queryKey={
             report.scope === "company" && activeCompany && !user.isPublic
               ? JSON.stringify([
-                  home ? "admin-home" : "admin-category",
+                  "admin-category",
                   report.alias,
                   user.id,
                   activeCompany.id,
@@ -3094,7 +3174,11 @@ export function HelpToolsWidget(): JSX.Element {
       void handleOpenTool(route, { data: args ?? {}, fromShell: true });
     };
     const openTask = (task: AdminTask): void => {
-      if (!privilegedCatalog || (task.scope === "company" && !activeCompany)) {
+      if (
+        (task.scope === "platform" && !privilegedCatalog) ||
+        (task.scope === "company" &&
+          (!activeCompany || (!privilegedCatalog && !companyHome)))
+      ) {
         return;
       }
       const data = getAdminTaskInputs(task.preset, activeCompany);
@@ -3200,7 +3284,7 @@ export function HelpToolsWidget(): JSX.Element {
         : undefined;
     const showBreadcrumbs =
       !isRestoringTool &&
-      Boolean(breadcrumbJob || (navCategory && scopeMatches) || toolTitle);
+      Boolean(pageEndpoint || (navCategory && scopeMatches));
     const trail = [
       {
         id: "directory",
@@ -3246,19 +3330,84 @@ export function HelpToolsWidget(): JSX.Element {
         : []),
       ...(toolTitle ? [{ id: "tool", label: toolTitle }] : []),
     ];
-    const pageScopeLabel = companyInToolbar
-      ? undefined
-      : pageUi?.scope === "self"
-        ? shellT("account")
-        : pageUi?.scope === "platform" && !pageUi.fallback.scope
-          ? t("taskHome.platformScope")
-          : undefined;
     const shellLocation =
       pageEndpoint || isRestoringTool || unavailableSelection
         ? "tool"
-        : isHome
-          ? "today"
-          : "library";
+        : isYou
+          ? "you"
+          : isHome
+            ? "today"
+            : "library";
+    const { t: roleT } = roleTranslation.scopedT(locale);
+    const { t: companyT } = companyTranslation.scopedT(locale);
+    const workspaceRole = shellUser.isPublic
+      ? UserPermissionRole.PUBLIC
+      : shellUser.roles.includes(UserPermissionRole.ADMIN)
+        ? UserPermissionRole.ADMIN
+        : shellUser.roles.includes(UserPermissionRole.PARTNER_ADMIN)
+          ? UserPermissionRole.PARTNER_ADMIN
+          : UserPermissionRole.PARTNER_EMPLOYEE;
+    const contextCaption = activeInstanceId
+      ? activeInstanceId
+      : activeViewAsRole
+        ? roleT(activeViewAsRole)
+        : pageUi?.scope === "self" || accountOnly
+          ? shellT("account")
+          : pageUi?.scope === "platform" && !companyInToolbar
+            ? `${roleT(workspaceRole)} · ${t("taskHome.platformScope")}`
+            : privilegedCatalog
+              ? `${roleT(workspaceRole)} · ${t(`taskHome.${adminStartView}`)}`
+              : companyRole
+                ? companyHome
+                  ? `${companyT(companyRole)} · ${t(`taskHome.${adminStartView}`)}`
+                  : companyT(companyRole)
+                : roleT(workspaceRole);
+    const catalogCheckedAt =
+      scopeMatches &&
+      (!hasLocalWorkspace ||
+        !activeCompany ||
+        libraryCatalog?.companyId === activeCompany.id)
+        ? response?.catalogCheckedAt
+        : undefined;
+    const directoryScope =
+      accountOnly || activeViewAsRole === UserPermissionRole.CUSTOMER
+        ? shellT("account")
+        : activeViewAsRole === UserPermissionRole.PUBLIC
+          ? roleT(UserPermissionRole.PUBLIC)
+          : !companyInToolbar
+            ? shellT("scope.platform")
+            : workspaceRole === UserPermissionRole.ADMIN
+              ? shellT("scope.platformAndCompany", {
+                  name: companyInToolbar.name,
+                })
+              : shellT("scope.company", { name: companyInToolbar.name });
+    const scopeCaption: Omit<ToolsScopeCaptionProps, "locale"> = {
+      scope: directoryScope,
+      basis: shellLocation === "today" ? "today" : "directory",
+      directoryCheckedAt: catalogCheckedAt,
+    };
+    const roleOptions = allowedStartViews.map((value) => ({
+      value,
+      label: t(`taskHome.${value}`),
+    }));
+    const previewOptions = [
+      { value: "admin", label: t("get.fields.viewAsRole.options.admin") },
+      {
+        value: UserPermissionRole.CUSTOMER,
+        label: t("get.fields.viewAsRole.options.customer"),
+      },
+      {
+        value: UserPermissionRole.PUBLIC,
+        label: t("get.fields.viewAsRole.options.public"),
+      },
+    ];
+    const selectRoleLens = (value: string): void => {
+      const parsed = adminStartViewSchema.safeParse(value);
+      if (parsed.success && allowedStartViews.includes(parsed.data)) {
+        selectStartView(parsed.data);
+      }
+    };
+    const openAccount = (): void => router.push(`/${locale}/user/settings`);
     const explicitPins = settingsState.read?.data?.toolPreferences?.webPins;
     const currentPinIds = mergeWebPins([...webPinnedSet], explicitPins);
     const pagePinId = pageEndpoint
@@ -3294,6 +3443,54 @@ export function HelpToolsWidget(): JSX.Element {
       title: recentTitles.get(entry.route) ?? entry.title,
     }));
 
+    const toolAdminContext = {
+      browse: browseTools,
+      browseLabel: t("catalog.browse"),
+      retryLabel: t("catalog.retry"),
+      accessDeniedLabel: t("admin.recordAccessDenied"),
+      recordBack,
+      selectLabel: t("catalog.selectRecord"),
+      openLabel: t("catalog.openRecord"),
+      loadingLabel: t("aiTools.modal.loading"),
+    };
+    const renderLibraryView = ({
+      id,
+      entry,
+      args,
+    }: LibraryView): JSX.Element | undefined => {
+      if (
+        !args ||
+        entry.scope !== "platform" ||
+        getPreferredToolName(paymentsDefinition.GET) !==
+          getPreferredName(entry.route) ||
+        !canOpenLocalEndpoint(paymentsDefinition.GET)
+      ) {
+        return undefined;
+      }
+      const input = paymentsDefinition.GET.requestSchema.safeParse(args);
+      if (!input.success) {
+        return undefined;
+      }
+      return (
+        <AdminRecordContext.Provider value={toolAdminContext}>
+          <LibraryPaymentViewContext.Provider value>
+            <EndpointsPage
+              {...toolPageProps}
+              key={`${visibleScope}:${id}`}
+              endpoint={{ GET: paymentsDefinition.GET }}
+              navigationOverride={catalogOverviewNavigation}
+              endpointOptions={{
+                read: {
+                  initialState: input.data,
+                  formOptions: { persistForm: false },
+                },
+              }}
+            />
+          </LibraryPaymentViewContext.Provider>
+        </AdminRecordContext.Provider>
+      );
+    };
+
     const mainContent = (
       <Div
         id={
@@ -3324,11 +3521,6 @@ export function HelpToolsWidget(): JSX.Element {
             back={back}
             actions={
               <>
-                {pageScopeLabel && (
-                  <Span className="px-2 py-1 text-xs text-muted-foreground">
-                    {pageScopeLabel}
-                  </Span>
-                )}
                 {canPinPage && pagePinId && (
                   <Button
                     type="button"
@@ -3364,18 +3556,7 @@ export function HelpToolsWidget(): JSX.Element {
             )}
             data-tool-page-kind={pageUi?.kind}
           >
-            <AdminRecordContext.Provider
-              value={{
-                browse: browseTools,
-                browseLabel: t("catalog.browse"),
-                retryLabel: t("catalog.retry"),
-                accessDeniedLabel: t("admin.recordAccessDenied"),
-                recordBack,
-                selectLabel: t("catalog.selectRecord"),
-                openLabel: t("catalog.openRecord"),
-                loadingLabel: t("aiTools.modal.loading"),
-              }}
-            >
+            <AdminRecordContext.Provider value={toolAdminContext}>
               <AdminRecordCompanyContext.Provider
                 value={
                   recordCompanyKey
@@ -3423,6 +3604,82 @@ export function HelpToolsWidget(): JSX.Element {
             locale={locale}
             back={{ label: shellT("backToTools"), onClick: browseTools }}
           />
+        ) : isYou ? (
+          <ToolsYou
+            locale={locale}
+            contextCaption={contextCaption}
+            localeLabel={localeLabel.text}
+            onAccount={openAccount}
+            onLocale={() => setLocaleDialogOpen(true)}
+            preferences={[
+              ...(hasLocalWorkspace &&
+              workspace &&
+              workspace.companies.length > 0
+                ? [
+                    {
+                      label: shellT("company"),
+                      value: activeCompany?.id,
+                      options: workspace.companies.map(({ id, name }) => ({
+                        value: id,
+                        label: name,
+                      })),
+                      onChange: selectWorkspaceCompany,
+                    },
+                  ]
+                : []),
+              ...(roleOptions.length > 0
+                ? [
+                    {
+                      label: shellT("roleLens"),
+                      value: adminStartView,
+                      options: roleOptions,
+                      onChange: selectRoleLens,
+                    },
+                  ]
+                : []),
+              ...(isAdminUser
+                ? [
+                    {
+                      label: shellT("sessionPreview"),
+                      value: activeViewAsRole ?? "admin",
+                      options: previewOptions,
+                      onChange: handleViewAsRoleChange,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        ) : isHome ? (
+          <Div className="mx-auto w-full max-w-[82.5rem] min-w-0 px-4 py-5 lg:px-8 lg:py-7">
+            <ToolsToday
+              locale={locale}
+              logger={logger}
+              user={user}
+              platform={platform}
+              preview={!!activeViewAsRole}
+              destinations={catalogDestinations}
+              view={adminStartView}
+              company={activeCompany}
+              companyHome={companyHome}
+              tasks={homeTasks}
+              onTask={openTask}
+              onAttentionCount={setTodayAttentionCount}
+              accountCatalog={
+                accountOnly && !activeViewAsRole ? libraryCatalog : undefined
+              }
+              planSnapshot={
+                accountOnly && !activeViewAsRole && scopeMatches
+                  ? (response?.accountPlan ?? null)
+                  : null
+              }
+              onOpen={openShellTool}
+              onCreateCompany={
+                createCompanyAction
+                  ? (): void => openTool(createCompanyAction.alias)
+                  : undefined
+              }
+            />
+          </Div>
         ) : showShellLibrary ? (
           libraryCatalog ? (
             <ToolsLibrary
@@ -3432,6 +3689,7 @@ export function HelpToolsWidget(): JSX.Element {
               view={shellState.jobView}
               onSelectJob={openLibrary}
               onOpenTool={openShellTool}
+              renderView={renderLibraryView}
               homeShortcuts={
                 shortcuts && (
                   <ToolsShortcuts
@@ -3479,7 +3737,7 @@ export function HelpToolsWidget(): JSX.Element {
           )
         ) : (
           <LandingCountsContext.Provider value={publishLandingCounts}>
-            {!isHome && !activeInstanceId && (
+            {!activeInstanceId && (
               <Div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pt-4 sm:px-8">
                 {searchBox}
                 <Button
@@ -3502,7 +3760,7 @@ export function HelpToolsWidget(): JSX.Element {
               activeSubCategory={activeSubKey}
               tools={scopeMatches ? visibleTools : []}
               landing={adminLanding}
-              isHome={isHome}
+              isHome={false}
               adminHome={privilegedCatalog}
               showLanding={
                 !showDirectory &&
@@ -3523,65 +3781,6 @@ export function HelpToolsWidget(): JSX.Element {
               overview={renderLandingReport(
                 landingOverview,
                 adminLanding?.contextualActions,
-              )}
-              homeStart={
-                <>
-                  <ToolsToday
-                    locale={locale}
-                    logger={logger}
-                    user={user}
-                    platform={platform}
-                    preview={!!activeViewAsRole}
-                    destinations={catalogDestinations}
-                    onOpen={openShellTool}
-                  />
-                  {homeTasks && (
-                    <AdminTaskHome
-                      t={t}
-                      view={adminStartView}
-                      tasks={homeTasks}
-                      hasCompany={!!activeCompany}
-                      onView={selectStartView}
-                      onTask={openTask}
-                      onBrowse={(): void => browseDirectory()}
-                      onCreateCompany={
-                        createCompanyAction
-                          ? (): void => openTool(createCompanyAction.alias)
-                          : undefined
-                      }
-                    />
-                  )}
-                </>
-              }
-              homeToday={
-                businessToday ? (
-                  <AdminBusinessToday
-                    task={businessToday}
-                    locale={locale}
-                    logger={logger}
-                    user={user}
-                    t={t}
-                    onOpen={openTask}
-                  />
-                ) : posToday && activeCompany ? (
-                  <AdminTillToday
-                    key={activeCompany.id}
-                    task={posToday}
-                    company={activeCompany}
-                    locale={locale}
-                    logger={logger}
-                    user={user}
-                    t={t}
-                    onOpen={openTask}
-                  />
-                ) : undefined
-              }
-              homeSummary={renderLandingReport(
-                adminStartView === "accountant" && scopeMatches
-                  ? response?.adminCategoryLandings?.accounting?.overview
-                  : undefined,
-                false,
-                true,
               )}
               taskMatches={
                 searchesAdminTasks &&
@@ -3631,9 +3830,7 @@ export function HelpToolsWidget(): JSX.Element {
             {t("erp.companySwitch.current", { name: companyInToolbar.name })}
           </DropdownMenuLabel>
         )}
-        <DropdownMenuItem
-          onSelect={() => router.push(`/${locale}/user/settings`)}
-        >
+        <DropdownMenuItem onSelect={openAccount}>
           {shellT("account")}
         </DropdownMenuItem>
         {hasLocalWorkspace && workspace && workspace.companies.length > 0 && (
@@ -3655,7 +3852,7 @@ export function HelpToolsWidget(): JSX.Element {
             </DropdownMenuRadioGroup>
           </>
         )}
-        {privilegedCatalog && (
+        {roleOptions.length > 0 && (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               {shellT("roleLens")}
@@ -3663,16 +3860,11 @@ export function HelpToolsWidget(): JSX.Element {
             <DropdownMenuSubContent>
               <DropdownMenuRadioGroup
                 value={adminStartView}
-                onValueChange={(value) => {
-                  const parsed = adminStartViewSchema.safeParse(value);
-                  if (parsed.success) {
-                    selectStartView(parsed.data);
-                  }
-                }}
+                onValueChange={selectRoleLens}
               >
-                {adminStartViewSchema.options.map((view) => (
-                  <DropdownMenuRadioItem key={view} value={view}>
-                    {t(`taskHome.${view}`)}
+                {roleOptions.map(({ value, label }) => (
+                  <DropdownMenuRadioItem key={value} value={value}>
+                    {label}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -3772,11 +3964,21 @@ export function HelpToolsWidget(): JSX.Element {
       <ToolsShell
         locale={locale}
         location={shellLocation}
+        title={toolTitle || breadcrumbJob?.name}
+        contextCaption={contextCaption}
+        scopeCaption={
+          pageEndpoint && !isRestoringTool ? undefined : scopeCaption
+        }
+        todayCount={
+          isHome && browsingWorkspace && !activeViewAsRole
+            ? todayAttentionCount
+            : undefined
+        }
         navigationKey={
           isRestoringTool
             ? undefined
             : (pageAlias ??
-              `${shellState.mode}:${activeJob ?? activeCatKey ?? ""}:${activeSubKey ?? ""}`)
+              `${shellState.mode}:${activeJob ?? activeCatKey ?? ""}:${shellState.jobView ?? activeSubKey ?? ""}`)
         }
         hydrated={hydrated}
         company={companyInToolbar}
@@ -3790,7 +3992,14 @@ export function HelpToolsWidget(): JSX.Element {
         searchControl={activeInstanceId ? searchBox : undefined}
         onToday={activeInstanceId ? undefined : goHome}
         onLibrary={() => openLibrary()}
-        onSearch={canUsePalette ? () => setPaletteOpen(true) : undefined}
+        onYou={openYou}
+        onSearch={
+          canUsePalette
+            ? () => setPaletteOpen(true)
+            : activeInstanceId
+              ? () => getElementById(CATALOG_SEARCH_ID)?.focus()
+              : undefined
+        }
         youMenu={youMenu}
         overlay={
           <>
@@ -3804,6 +4013,20 @@ export function HelpToolsWidget(): JSX.Element {
               <SearchPalette
                 catalog={catalogError ? emptySearchCatalog : libraryCatalog}
                 locale={locale}
+                scopeCaption={{
+                  scope: accountOnly
+                    ? shellT("account")
+                    : hasLocalWorkspace && activeCompany
+                      ? shellT(
+                          workspaceRole === UserPermissionRole.ADMIN
+                            ? "scope.platformAndCompany"
+                            : "scope.company",
+                          { name: activeCompany.name },
+                        )
+                      : shellT("scope.platform"),
+                  basis: "directory",
+                  directoryCheckedAt: catalogCheckedAt,
+                }}
                 user={shellUser}
                 open={shellState.paletteOpen}
                 query={shellState.paletteQuery}

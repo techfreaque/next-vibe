@@ -10,8 +10,9 @@ import {
   adminStartViewSchema,
 } from "next-vibe/help-tool/admin-task-types";
 import type { HelpGetRequestInput } from "next-vibe/help-tool/definition";
-import { isCatalogJob } from "next-vibe/help-tool/jobs";
+import { isCatalogJob, isSelfCatalogActor } from "next-vibe/help-tool/jobs";
 import { parseSidebarPathFromSearch } from "next-vibe/help-tool/sidebar-path";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 interface SearchParamsReader {
@@ -65,7 +66,7 @@ const FILTER_PARAM_KEYS = [
 ];
 
 export interface ToolsShellState {
-  mode: "library" | "today" | "legacy";
+  mode: "library" | "today" | "you" | "legacy";
   job?: UiJobId;
   jobView?: string;
   lens?: AdminStartView;
@@ -90,13 +91,15 @@ export function parseToolsShellState(
     positiveInt(search.get("p")) !== undefined ||
     positiveInt(search.get("ps")) !== undefined;
   const mode =
-    shell === "library" || shell === "today"
+    shell === "library" || shell === "today" || shell === "you"
       ? shell
-      : legacyView
-        ? "legacy"
-        : lens.success || filter === "webPinned"
-          ? "today"
-          : "library";
+      : shell === "menu"
+        ? "you"
+        : legacyView
+          ? "legacy"
+          : job && isCatalogJob(job)
+            ? "library"
+            : "today";
   const activeJob =
     mode === "library" && job && isCatalogJob(job) ? job : undefined;
   const paletteOpen = search.get("palette") === "1";
@@ -270,5 +273,28 @@ export function parseToolsInitialState(
     state.pageSize = pageSize;
   }
 
+  return state;
+}
+
+/** Keep the server load and the browser's first directory query equivalent. */
+export function parseToolsPageState(
+  search: SearchParamsReader,
+  user: JwtPayloadType,
+  toolPath?: string,
+  workspaceCompanyId?: string,
+): Partial<HelpGetRequestInput> {
+  const canPreview =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  const state = parseToolsInitialState(search, canPreview);
+  if (
+    !toolPath &&
+    isSelfCatalogActor(user, workspaceCompanyId !== undefined) &&
+    parseToolsShellState(search, canPreview).mode === "today"
+  ) {
+    state.includeAccountPlan = true;
+  }
+  if (workspaceCompanyId && !state.viewAsRole && !state.instanceId) {
+    state.catalogCompanyId = workspaceCompanyId;
+  }
   return state;
 }

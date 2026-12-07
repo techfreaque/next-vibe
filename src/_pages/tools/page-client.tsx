@@ -8,7 +8,6 @@ import type {
 import helpDefinitions from "next-vibe/help-tool/definition";
 import { ToolsShellPageContext } from "next-vibe/help-tool/shell/page-context";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -27,7 +26,7 @@ import type { WorkspaceCompany } from "@/companies/_shared/workspace-company";
 import { WorkspaceCompanyProvider } from "@/companies/_shared/workspace-company-context";
 
 import { scopedTranslation } from "./i18n";
-import { parseToolsInitialState } from "./initial-state";
+import { parseToolsPageState } from "./initial-state";
 
 export interface ToolsPublicEntry {
   path: "models" | "threads/public" | "story/refusal-index";
@@ -136,17 +135,12 @@ export function ToolsPageClient({
   const searchParams = useSearchParams();
   const logger = useLogger();
 
-  const initialState = parseToolsInitialState(
+  const initialState = parseToolsPageState(
     searchParams,
-    user.roles.includes(UserPermissionRole.ADMIN),
+    user,
+    toolPath,
+    workspaceCompanyId,
   );
-  if (
-    workspaceCompanyId &&
-    !initialState.viewAsRole &&
-    !initialState.instanceId
-  ) {
-    initialState.catalogCompanyId = workspaceCompanyId;
-  }
   const snapshotMatchesUrl =
     JSON.stringify(initialState) === JSON.stringify(serverState);
   const endpointOptions = {
@@ -157,6 +151,8 @@ export function ToolsPageClient({
         : undefined,
       formOptions: { persistForm: false, autoSubmit: false },
       queryOptions: {
+        // Only this surface opts into private directory and account snapshots.
+        queryKey: JSON.stringify(["tools-directory", user.id, locale]),
         staleTime: 60 * 1000,
         refetchOnWindowFocus: false,
       },

@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   answer: "Resposta",
   do: "Ações",
   records: "Registos",
-  tools: "Ferramentas",
+  tools: "Biblioteca",
   recent: "Abertos recentemente",
   people: "Pessoas",
   actions: "Ações",

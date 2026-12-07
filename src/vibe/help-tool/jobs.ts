@@ -1,3 +1,8 @@
+import {
+  CompanyMemberRole,
+  type CompanyMemberRoleValue,
+} from "@/companies/enum";
+
 import { isToolDiscoverable } from "../agent/chat/settings/tool-preferences";
 import type { EndpointMeta, UiJobId } from "../core/definition/endpoints-meta";
 import { Methods } from "../core/definition/enums";
@@ -108,8 +113,12 @@ export function directoryShortcuts(
     .slice(0, limit);
 }
 
-export function isSelfCatalogActor(user: JwtPayloadType): boolean {
+export function isSelfCatalogActor(
+  user: JwtPayloadType,
+  hasCompany = false,
+): boolean {
   return (
+    !hasCompany &&
     !user.isPublic &&
     !user.roles.includes(UserPermissionRole.ADMIN) &&
     !user.roles.includes(UserPermissionRole.PARTNER_ADMIN) &&
@@ -150,17 +159,27 @@ export function isPublicPlatformRead(
 export function scopeToolsPageCatalog(
   entries: EndpointMeta[],
   user: JwtPayloadType,
+  companyRole?: typeof CompanyMemberRoleValue,
 ): EndpointMeta[] {
   if (user.isPublic || !user.id) {
     return [];
   }
-  return isSelfCatalogActor(user)
-    ? entries.filter(
-        (entry) =>
-          resolveUiMeta(entry).scope === "self" ||
-          isPublicPlatformRead(entry, user),
-      )
-    : entries;
+  if (!isSelfCatalogActor(user)) {
+    return entries;
+  }
+  return entries.filter((entry) => {
+    const { scope } = resolveUiMeta(entry);
+    return (
+      scope === "self" ||
+      isPublicPlatformRead(entry, user) ||
+      (scope === "company" &&
+        companyRole !== undefined &&
+        (entry.method === Methods.GET ||
+          (companyRole !== CompanyMemberRole.VIEWER &&
+            (companyRole !== CompanyMemberRole.MEMBER ||
+              entry.category === "pos"))))
+    );
+  });
 }
 
 /** Call on endpoints already authorized for the current web actor. */
@@ -196,11 +215,7 @@ export function catalogJobMeta(
   ) {
     return placement;
   }
-  if (
-    meta.scope === "company" &&
-    (user.roles.includes(UserPermissionRole.PARTNER_ADMIN) ||
-      user.roles.includes(UserPermissionRole.PARTNER_EMPLOYEE))
-  ) {
+  if (meta.scope === "company" && hasAuthorizedCompany) {
     return placement;
   }
   return undefined;

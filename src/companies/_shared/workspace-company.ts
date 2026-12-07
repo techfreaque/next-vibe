@@ -1,7 +1,10 @@
+import type { CompanyMemberRoleValue } from "../enum";
+
 export interface WorkspaceCompany {
   id: string;
   name: string;
   currency: string | null;
+  role?: typeof CompanyMemberRoleValue;
 }
 
 export const WORKSPACE_COMPANY_COOKIE = "erp-workspace-company";

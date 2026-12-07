@@ -1,8 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  library: "टूल",
-  yourLibrary: "आपके टूल",
+  library: "लाइब्रेरी",
+  yourLibrary: "आपकी लाइब्रेरी",
+  filterLibrary: "टूल या काम के नाम से छाँटें",
+  jobCount: "काम के हिसाब से {{count}} टूल देखें",
+  libraryCount: "{{count}} टूल",
+  views: "व्यू",
+  openView: "पूरा व्यू खोलें",
   count: "टूल ({{count}})",
   allCount: "सभी टूल ({{count}})",
   filter: "इस समूह में फ़िल्टर करें",

@@ -2,15 +2,17 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
+import { Search } from "next-vibe/ui/components/icons/Search";
 import { Input } from "next-vibe/ui/components/input";
 import { Li } from "next-vibe/ui/components/li";
 import { Link } from "next-vibe/ui/components/link";
+import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, H2, P } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
-import { getElementById } from "next-vibe/ui/lib/dom";
-import { type JSX, type ReactNode, useEffect, useId, useState } from "react";
+import { type JSX, type ReactNode, useId, useState } from "react";
 
 import type { UiJobId } from "../../core/definition/endpoints-meta";
 import type { CountryLanguage } from "../../core/i18n/core/config";
@@ -24,6 +26,7 @@ import {
   type LibraryCatalogEntry,
   libraryPageHref,
 } from "./schema";
+import { type LibraryView, libraryViews } from "./views";
 
 export interface ToolsLibraryProps {
   catalog: LibraryCatalog;
@@ -31,7 +34,8 @@ export interface ToolsLibraryProps {
   job?: UiJobId;
   view?: string;
   homeShortcuts?: ReactNode;
-  onSelectJob: (job: UiJobId) => void;
+  onSelectJob: (job?: UiJobId, view?: string) => void;
+  renderView?: (view: LibraryView) => ReactNode;
   onOpenTool: (route: string, args?: Record<string, string>) => void;
 }
 
@@ -53,7 +57,7 @@ function ToolRow({
   const href = libraryPageHref(entry, locale);
   const { title } = entry;
   const className = cn(
-    "h-auto min-h-11 w-full min-w-0 justify-start gap-3 whitespace-normal px-3 py-2 text-start",
+    "h-auto min-h-11 w-full min-w-0 justify-start gap-2 whitespace-normal px-3 py-2 text-start text-sm font-normal lg:min-h-8 lg:py-1.5",
     current && "bg-accent text-accent-foreground",
   );
   const content = (
@@ -160,111 +164,228 @@ function ToolSection({
   );
 }
 
+function matchesTool(entry: LibraryCatalogEntry, query: string): boolean {
+  return [
+    entry.title,
+    entry.fullTitle ?? "",
+    entry.categoryLabel,
+    entry.sectionLabel ?? "",
+    entry.directoryDescription ?? entry.description,
+    ...(entry.keywords ?? []),
+    ...(entry.aliases ?? []),
+  ].some((field) => textRank(field, query) > 0);
+}
+
+function LibraryFilter({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}): JSX.Element {
+  return (
+    <Div className="relative min-w-0">
+      <Search
+        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <Input
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-10 w-full bg-muted/25 ps-9"
+      />
+    </Div>
+  );
+}
+
 function JobTools({
   title,
+  question,
   tools,
   view,
   locale,
   open,
+  onBack,
+  onView,
+  onOpenView,
+  renderView,
 }: {
   title: string;
+  question: string;
   tools: LibraryCatalogEntry[];
   view?: string;
   locale: CountryLanguage;
   open: OpenEntry;
+  onBack: () => void;
+  onView: (view: string) => void;
+  onOpenView: (view: LibraryView) => void;
+  renderView?: ToolsLibraryProps["renderView"];
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const [query, setQuery] = useState("");
-  const headingId = useId();
   const value = query.trim();
+  const views = libraryViews(tools, locale);
+  const selected =
+    view === "all"
+      ? undefined
+      : (views.find(
+          ({ id, entry }) =>
+            id === view || (view && entry.aliases?.includes(view)),
+        ) ?? views[0]);
   const visible = value
-    ? tools.filter((entry) =>
-        [
-          entry.title,
-          entry.fullTitle ?? "",
-          entry.categoryLabel,
-          entry.sectionLabel ?? "",
-          entry.directoryDescription ?? entry.description,
-          ...(entry.keywords ?? []),
-          ...(entry.aliases ?? []),
-        ].some((field) => textRank(field, value) > 0),
-      )
+    ? tools.filter((entry) => matchesTool(entry, value))
     : tools;
-  const current = visible.find(({ route, aliases }) =>
-    view ? route === view || aliases?.includes(view) : false,
-  );
-  const featured = value
-    ? []
-    : directoryShortcuts(visible, 8).filter((entry) => entry !== current);
-  const primary = current ? [current, ...featured] : featured;
-  const featuredEntries = new Set(primary);
+  const featured = directoryShortcuts(visible, 5);
   const sections = Map.groupBy(
-    visible.filter((entry) => !featuredEntries.has(entry)),
+    visible,
     ({ sectionLabel, categoryLabel }) => sectionLabel ?? categoryLabel,
   );
-
-  useEffect(() => {
-    getElementById(headingId)?.focus();
-  }, [headingId]);
+  const related = selected
+    ? featured.filter((entry) => entry.route !== selected.entry.route)
+    : [];
+  const preview = !value && selected ? renderView?.(selected) : undefined;
+  const showCatalog = Boolean(value || !selected);
 
   return (
-    <>
-      <Div className="flex flex-wrap items-end justify-between gap-3">
-        <Div id={headingId} tabIndex={-1} className="min-w-0 outline-none">
-          <H1 className="break-words text-2xl font-semibold sm:text-3xl">
+    <Div className="grid min-h-full w-full min-w-0 flex-1 lg:grid-cols-[minmax(12rem,15.5rem)_minmax(0,1fr)]">
+      <Div className="min-w-0 border-b bg-muted/15 px-4 py-3 lg:border-b-0 lg:border-e lg:px-3 lg:py-5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          className="-ms-2 gap-2 px-2 text-muted-foreground"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {t("library")}
+        </Button>
+        <Div className="mb-3 mt-2 flex min-w-0 flex-wrap items-baseline justify-between gap-2">
+          <H2 className="min-w-0 border-0 p-0 text-sm font-semibold">
             {title}
+          </H2>
+          <Span className="text-xs tabular-nums text-muted-foreground">
+            {t("libraryCount", { count: tools.length })}
+          </Span>
+        </Div>
+        <LibraryFilter label={t("filter")} value={query} onChange={setQuery} />
+        <Nav
+          aria-label={t("views")}
+          className="-mx-1 mt-3 flex items-center gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:items-stretch lg:overflow-visible lg:px-0"
+        >
+          {views.length > 0 && (
+            <P className="hidden px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground lg:block">
+              {t("views")}
+            </P>
+          )}
+          {views.map(({ id, title: label }) => (
+            <Button
+              key={id}
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-current={!value && selected?.id === id ? "page" : undefined}
+              onClick={() => {
+                setQuery("");
+                onView(id);
+              }}
+              className="min-h-9 shrink-0 justify-start rounded-lg px-2 text-start text-xs font-normal text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground lg:h-auto lg:min-w-0 lg:whitespace-normal"
+            >
+              {label}
+            </Button>
+          ))}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-current={!value && !selected ? "page" : undefined}
+            onClick={() => {
+              setQuery("");
+              onView("all");
+            }}
+            className="min-h-9 shrink-0 justify-start rounded-lg px-2 text-start text-xs font-medium text-primary aria-[current=page]:bg-accent lg:mt-2 lg:border-t"
+          >
+            {t("allCount", { count: tools.length })}
+          </Button>
+        </Nav>
+      </Div>
+      <Div className="min-w-0 space-y-4 px-4 py-5 sm:px-7 lg:py-6">
+        <Div className="space-y-1">
+          <H1 className="break-words text-[22px] font-semibold tracking-tight lg:text-[28px]">
+            {showCatalog ? title : selected?.title}
           </H1>
+          <P className="max-w-3xl break-words text-sm text-muted-foreground">
+            {showCatalog
+              ? question
+              : (selected?.entry.directoryDescription ??
+                selected?.entry.description)}
+          </P>
           <Span aria-live="polite" aria-atomic="true" className="sr-only">
             {t("count", { count: visible.length })}
           </Span>
         </Div>
-        {tools.length > 10 && (
-          <Input
-            aria-label={t("filter")}
-            placeholder={t("filter")}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="w-full sm:max-w-64"
-          />
+        {selected && !showCatalog && (
+          <>
+            <Div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                data-testid={`directory-tool-${selected.entry.route}`}
+                onClick={() => onOpenView(selected)}
+                className="min-h-11"
+              >
+                {t("openView")}
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+            </Div>
+            {preview}
+            {related.length > 0 && (
+              <ToolSection
+                label={t("featured")}
+                entries={related}
+                locale={locale}
+                open={open}
+                filtering={false}
+              />
+            )}
+          </>
+        )}
+        {showCatalog && sections.size > 0 && (
+          <Div className="grid items-start gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+            {[...sections].map(([label, entries]) => (
+              <ToolSection
+                key={label}
+                label={label}
+                entries={entries}
+                locale={locale}
+                open={open}
+                filtering={Boolean(value)}
+              />
+            ))}
+          </Div>
+        )}
+        {visible.length === 0 && (
+          <P className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
+            {t("empty")}
+          </P>
         )}
       </Div>
-      {primary.length > 0 && (
-        <Div className="space-y-2">
-          <H2 className="text-sm font-semibold">{t("featured")}</H2>
-          <Ul className="grid list-none gap-1 rounded-xl border bg-card p-1.5 sm:grid-cols-2 lg:grid-cols-3">
-            {primary.map((entry) => (
-              <Li key={entry.route} className="min-w-0">
-                <ToolRow
-                  entry={entry}
-                  open={open}
-                  locale={locale}
-                  current={entry === current}
-                />
-              </Li>
-            ))}
-          </Ul>
-        </Div>
-      )}
-      {sections.size > 0 && (
-        <Div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {[...sections].map(([label, entries]) => (
-            <ToolSection
-              key={label}
-              label={label}
-              entries={entries}
-              locale={locale}
-              open={open}
-              filtering={Boolean(value)}
-            />
-          ))}
-        </Div>
-      )}
-      {visible.length === 0 && (
-        <P className="text-sm text-muted-foreground">{t("empty")}</P>
-      )}
-    </>
+    </Div>
   );
 }
+
+const jobOrder: readonly UiJobId[] = [
+  "get-paid",
+  "pay-bills",
+  "close-month",
+  "help-customer",
+  "grow",
+  "operations",
+  "ai-media",
+  "my-account",
+];
 
 export function ToolsLibrary({
   catalog,
@@ -274,92 +395,162 @@ export function ToolsLibrary({
   homeShortcuts,
   onSelectJob,
   onOpenTool,
+  renderView,
 }: ToolsLibraryProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const [query, setQuery] = useState("");
+  const value = query.trim();
   const groups = groupDirectoryTools(catalog.entries, locale);
-  const labels = catalogJobs(locale);
+  const labels = catalogJobs(locale).toSorted(
+    (left, right) => jobOrder.indexOf(left.id) - jobOrder.indexOf(right.id),
+  );
   const selected = labels.find(({ id }) => id === job);
   const selectedTools = selected && groups.get(selected.id);
-  const open: OpenEntry = (entry) => {
+  const open = (
+    entry: LibraryCatalogEntry,
+    args?: Record<string, string>,
+  ): void => {
     const companyId = entry.scope === "company" ? catalog.companyId : undefined;
-    onOpenTool(
-      entry.picker?.route ?? entry.route,
-      companyId ? { companyId } : undefined,
-    );
+    onOpenTool(entry.picker?.route ?? entry.route, {
+      ...args,
+      ...(companyId ? { companyId } : {}),
+    });
   };
+  if (selected && selectedTools) {
+    return (
+      <JobTools
+        key={selected.id}
+        title={selected.name}
+        question={selected.question}
+        tools={selectedTools}
+        view={view}
+        locale={locale}
+        open={open}
+        onBack={() => onSelectJob()}
+        onView={(id) => onSelectJob(selected.id, id)}
+        onOpenView={({ entry, args }) => open(entry, args)}
+        renderView={renderView}
+      />
+    );
+  }
   const orderedLabels = catalog.selfOnly
     ? labels.toSorted(
         (left, right) =>
           Number(right.id === "my-account") - Number(left.id === "my-account"),
       )
     : labels;
+  const total = [...groups.values()].reduce(
+    (sum, entries) => sum + entries.length,
+    0,
+  );
+  const cards = orderedLabels.flatMap((label) => {
+    const tools = groups.get(label.id);
+    if (!tools) {
+      return [];
+    }
+    const matches =
+      !value || textRank(label.name, value) > 0
+        ? tools
+        : tools.filter((entry) => matchesTool(entry, value));
+    return matches.length ? [{ ...label, tools, matches }] : [];
+  });
 
   return (
-    <Div className="mx-auto w-full max-w-7xl min-w-0 space-y-4 px-4 py-4 sm:px-8 sm:py-6">
-      {selected && selectedTools ? (
-        <JobTools
-          key={selected.id}
-          title={selected.name}
-          tools={selectedTools}
-          view={view}
-          locale={locale}
-          open={open}
-        />
-      ) : (
-        <>
-          <H1 className="text-2xl font-semibold sm:text-3xl">
+    <Div className="mx-auto w-full max-w-[82.5rem] min-w-0 space-y-5 px-4 py-5 lg:px-8 lg:py-7">
+      <Div className="grid min-w-0 items-end gap-3 md:grid-cols-[minmax(0,1fr)_minmax(14rem,22rem)]">
+        <Div className="space-y-1">
+          <H1 className="text-[22px] font-semibold tracking-tight lg:text-[28px]">
             {t(catalog.selfOnly ? "yourLibrary" : "library")}
           </H1>
-          {groups.size > 0 ? (
-            <Ul className="grid list-none gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {orderedLabels.map(({ id, icon, name }) => {
-                const tools = groups.get(id);
-                if (!tools) {
-                  return null;
-                }
-                const highlights = directoryShortcuts(tools, 4).map(
-                  ({ title }) => title,
-                );
-                return (
-                  <Li key={id} className="min-w-0">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      data-testid={`directory-job-${id}`}
-                      className="h-full min-h-14 w-full min-w-0 justify-start gap-3 whitespace-normal rounded-xl bg-card px-3 py-2 text-start"
-                      onClick={() => onSelectJob(id)}
-                    >
-                      <Icon
-                        icon={icon}
-                        className="size-5 shrink-0 text-primary"
-                        aria-hidden="true"
-                      />
-                      <Span className="min-w-0 flex-1 space-y-0.5">
-                        <Span className="block break-words font-semibold">
-                          {name}
-                        </Span>
-                        <Span className="block break-words text-xs font-normal text-muted-foreground">
-                          {highlights.join(" · ")}
-                        </Span>
-                      </Span>
-                      <Span className="sr-only">
-                        {t("allCount", { count: tools.length })}
-                      </Span>
-                      <ChevronRight
-                        className="size-4 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    </Button>
-                  </Li>
-                );
-              })}
-            </Ul>
-          ) : (
-            <P className="text-sm text-muted-foreground">{t("empty")}</P>
-          )}
-          {homeShortcuts}
-        </>
+          <P className="text-sm text-muted-foreground">
+            {t("jobCount", { count: total })}
+          </P>
+        </Div>
+        <LibraryFilter
+          label={t("filterLibrary")}
+          value={query}
+          onChange={setQuery}
+        />
+      </Div>
+      {cards.length > 0 ? (
+        <Ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {cards.map(({ id, icon, name, question, tools, matches }) => {
+            const preview = value
+              ? matches.slice(0, 5)
+              : directoryShortcuts(matches, 5);
+            const spaces = Map.groupBy(
+              tools.filter(({ space }) => space),
+              ({ sectionLabel, categoryLabel }) =>
+                sectionLabel ?? categoryLabel,
+            );
+            return (
+              <Li
+                key={id}
+                className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card"
+              >
+                <Div className="border-b px-4 pb-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    data-testid={`directory-job-${id}`}
+                    onClick={() => onSelectJob(id)}
+                    className="-ms-2 flex h-auto min-h-10 w-[calc(100%+1rem)] min-w-0 justify-start gap-2 whitespace-normal px-2 text-start"
+                  >
+                    <Icon
+                      icon={icon}
+                      className="size-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <Span className="min-w-0 flex-1 break-words font-semibold">
+                      {name}
+                    </Span>
+                    <Span className="shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground">
+                      {t("libraryCount", {
+                        count: value ? matches.length : tools.length,
+                      })}
+                    </Span>
+                  </Button>
+                  <P className="break-words text-xs leading-relaxed text-muted-foreground">
+                    {question}
+                  </P>
+                </Div>
+                <Ul className="m-0 flex-1 list-none px-1 py-1">
+                  {preview.map((entry) => (
+                    <Li key={entry.route}>
+                      <ToolRow entry={entry} locale={locale} open={open} />
+                    </Li>
+                  ))}
+                </Ul>
+                {tools.length > 20 && spaces.size > 1 && (
+                  <P className="border-t px-4 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                    {[...spaces]
+                      .slice(0, 4)
+                      .map(([label, entries]) => `${label} ${entries.length}`)
+                      .join(" · ")}
+                  </P>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onSelectJob(id, "all")}
+                  className="h-auto min-h-10 justify-start rounded-none border-t px-4 text-start text-xs font-medium text-primary"
+                >
+                  {t("allCount", { count: tools.length })}
+                </Button>
+              </Li>
+            );
+          })}
+        </Ul>
+      ) : (
+        <P
+          aria-live="polite"
+          className="rounded-lg border bg-card p-4 text-sm text-muted-foreground"
+        >
+          {t("empty")}
+        </P>
       )}
+      {!value && homeShortcuts}
     </Div>
   );
 }

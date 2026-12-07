@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   answer: "Jawaban",
   do: "Tindakan",
   records: "Catatan",
-  tools: "Alat",
+  tools: "Pustaka",
   recent: "Terakhir dibuka",
   people: "Orang",
   actions: "Tindakan",

@@ -16,8 +16,12 @@ import {
 import { Div, type DivKeyboardEvent } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
+import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
+import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { History } from "next-vibe/ui/components/icons/History";
+import { Key } from "next-vibe/ui/components/icons/Key";
 import { Library } from "next-vibe/ui/components/icons/Library";
+import { Receipt } from "next-vibe/ui/components/icons/Receipt";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { User } from "next-vibe/ui/components/icons/User";
@@ -30,6 +34,7 @@ import { H3 } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
 import { useRouter } from "next-vibe/ui/hooks/use-navigation";
 import { getElementById, querySelector } from "next-vibe/ui/lib/dom";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { type JSX, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { catalogJobs } from "../jobs";
@@ -39,6 +44,10 @@ import {
   libraryPageHref,
 } from "../library/schema";
 import { RecordSearchRow } from "../record-search";
+import {
+  ToolsScopeCaption,
+  type ToolsScopeCaptionProps,
+} from "../shell/scope-caption";
 import { shortcutTitles } from "../shell/shortcut-model";
 import { scopedTranslation } from "./i18n";
 import {
@@ -75,6 +84,7 @@ import { refundedPaymentsArgs, useRecordMatches } from "./use-record-matches";
 export interface SearchPaletteProps {
   catalog: LibraryCatalog | undefined;
   locale: CountryLanguage;
+  scopeCaption: Omit<ToolsScopeCaptionProps, "locale">;
   user: JwtPayloadType;
   open: boolean;
   query: string;
@@ -83,7 +93,7 @@ export interface SearchPaletteProps {
   onOpenTool: (route: string, args?: Record<string, string>) => void;
 }
 
-const resultGroups = ["tools", "records", "do", "answer", "recent"] as const;
+const resultGroups = ["answer", "do", "records", "tools", "recent"] as const;
 type ResultGroup = (typeof resultGroups)[number];
 type Group = ResultGroup | "all";
 
@@ -95,6 +105,15 @@ const resultIcons = {
   tools: Library,
   recent: History,
 };
+const recordIcons = {
+  customer: User,
+  payment: CreditCard,
+  sale: Receipt,
+  bill: FileText,
+  invoice: FileText,
+  apiKey: Key,
+} satisfies Record<RecordKind, typeof User>;
+
 const recordPlaceholders = {
   customer: "peoplePlaceholder",
   payment: "paymentPlaceholder",
@@ -166,7 +185,7 @@ export function SearchPalette(props: SearchPaletteProps): JSX.Element | null {
       }}
     >
       <DialogContent
-        className="top-0 max-h-[100dvh] w-full max-w-[57.5rem] translate-y-0 gap-0 overflow-hidden rounded-none bg-popover p-0 text-popover-foreground sm:top-[min(8dvh,4.5rem)] sm:w-[calc(100%-2rem)] sm:rounded-xl"
+        className="top-0 h-dvh w-full max-w-[57.5rem] translate-y-0 gap-0 overflow-hidden rounded-none border-0 bg-popover p-0 text-popover-foreground lg:top-[min(8dvh,4.5rem)] lg:h-auto lg:max-h-[86dvh] lg:w-[calc(100%-2rem)] lg:rounded-xl lg:border lg:shadow-2xl [&>button:last-child]:grid [&>button:last-child]:size-8 [&>button:last-child]:place-items-center [&>button:last-child]:top-2.5"
         overlayClassName="bg-background/70 backdrop-blur-[1px]"
         onOpenAutoFocus={(event) => {
           previousFocus.current = querySelector<HTMLElement>(":focus");
@@ -210,7 +229,14 @@ export function SearchPalette(props: SearchPaletteProps): JSX.Element | null {
             setPicker={setPicker}
           />
         ) : (
-          <LoadingBlock announce size="sm" message={t("loading")} />
+          <Div>
+            <ToolsScopeCaption
+              {...props.scopeCaption}
+              locale={locale}
+              className="border-b px-4 py-3"
+            />
+            <LoadingBlock announce size="sm" message={t("loading")} />
+          </Div>
         )}
       </DialogContent>
     </Dialog>
@@ -220,6 +246,7 @@ export function SearchPalette(props: SearchPaletteProps): JSX.Element | null {
 function PaletteContents({
   catalog,
   locale,
+  scopeCaption,
   user,
   query,
   onQueryChange,
@@ -237,6 +264,7 @@ function PaletteContents({
 }: {
   catalog: LibraryCatalog;
   locale: CountryLanguage;
+  scopeCaption: Omit<ToolsScopeCaptionProps, "locale">;
   user: JwtPrivatePayloadType;
   query: string;
   onQueryChange: SearchPaletteProps["onQueryChange"];
@@ -329,7 +357,7 @@ function PaletteContents({
     }
     return (
       parsed.mode === "all" &&
-      kind === "customer" &&
+      (kind === "customer" || (catalog.selfOnly && kind === "apiKey")) &&
       !showRefunds &&
       !matchesTerms(parsed.text, terms.bookBill)
     );
@@ -446,7 +474,10 @@ function PaletteContents({
       .flatMap(toolResult)
       .slice(0, 10),
     records: recordResults,
-    tools: ranked.flatMap(toolResult).slice(0, 10),
+    tools: ranked
+      .filter(({ kind }) => kind !== "action")
+      .flatMap(toolResult)
+      .slice(0, 10),
     recent,
   };
   const visibleGroups: readonly ResultGroup[] = target
@@ -455,11 +486,16 @@ function PaletteContents({
       ? ["do"]
       : group !== "all"
         ? [group]
-        : ["answer", "tools", "records", "recent"];
+        : resultGroups;
   const visible = visibleGroups.flatMap((key) => grouped[key]);
+  const firstRanked = ranked[0];
+  const rankedId = firstRanked && `tool:${routeKey(firstRanked.route)}`;
   const selected =
     visible.find(({ id }) => id === selection) ??
-    (showRefunds && group === "all" ? grouped.tools[0] : undefined) ??
+    (showRefunds && group === "all" ? grouped.do[0] : undefined) ??
+    (group === "all" && rankedId
+      ? visible.find(({ id }) => id === rankedId)
+      : undefined) ??
     visible[0];
   const selectedId = selected?.id;
   useEffect(() => {
@@ -581,7 +617,7 @@ function PaletteContents({
 
   return (
     <Div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
-      <Div className="flex items-center gap-2 border-b px-3 py-1 pr-12 sm:px-4 sm:pr-14">
+      <Div className="flex shrink-0 items-center gap-2 px-4 py-1 pe-14">
         {targetTitle ? (
           <Button
             type="button"
@@ -618,19 +654,37 @@ function PaletteContents({
           onKeyDown={handleInputKeys}
         />
         {!targetTitle && (
-          <Div className="hidden items-center gap-2 text-xs text-muted-foreground lg:flex">
+          <Div className="hidden items-center gap-3 text-xs text-muted-foreground lg:flex">
+            {kinds.includes("customer") && (
+              <Span>
+                <Span className="me-1 rounded border bg-muted px-1.5 py-0.5 font-mono">
+                  {prefixes.people}
+                </Span>
+                {t("people")}
+              </Span>
+            )}
+            {targets.size > 0 && (
+              <Span>
+                <Span className="me-1 rounded border bg-muted px-1.5 py-0.5 font-mono">
+                  {prefixes.records}
+                </Span>
+                {t("records")}
+              </Span>
+            )}
             <Span>
-              {prefixes.people} {t("people")}
-            </Span>
-            <Span>
-              {prefixes.records} {t("records")}
-            </Span>
-            <Span>
-              {prefixes.actions} {t("actions")}
+              <Span className="me-1 rounded border bg-muted px-1.5 py-0.5 font-mono">
+                {prefixes.actions}
+              </Span>
+              {t("actions")}
             </Span>
           </Div>
         )}
       </Div>
+      <ToolsScopeCaption
+        {...scopeCaption}
+        locale={locale}
+        className="shrink-0 border-b px-4 pb-2"
+      />
       <Span {...liveStatus} className="sr-only">
         {selected?.title}
       </Span>
@@ -642,14 +696,14 @@ function PaletteContents({
           </Div>
         </Div>
       ) : (
-        <Div className="flex shrink-0 flex-wrap items-center gap-1 border-b px-2 py-1 sm:px-4">
+        <Div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b px-3 py-2 sm:px-4">
           {(["all", ...resultGroups] as const).map((key) => (
             <Button
               key={key}
               type="button"
               variant={group === key ? "secondary" : "ghost"}
               size="sm"
-              className="h-auto min-h-8 max-w-full shrink-0 whitespace-normal px-2 text-xs sm:px-3"
+              className="h-auto min-h-8 shrink-0 gap-1.5 px-2 text-xs sm:px-3"
               aria-pressed={group === key}
               onClick={() => {
                 setGroup(key);
@@ -659,13 +713,22 @@ function PaletteContents({
               }}
             >
               {t(key)}
+              <Span className="tabular-nums text-muted-foreground">
+                {key === "all"
+                  ? resultGroups.reduce(
+                      (total, resultGroup) =>
+                        total + grouped[resultGroup].length,
+                      0,
+                    )
+                  : grouped[key].length}
+              </Span>
             </Button>
           ))}
         </Div>
       )}
-      <Div className="grid min-h-0 min-w-0 sm:min-h-56 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <Div className="flex min-h-0 min-w-0 flex-1 flex-col lg:grid lg:min-h-56 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Div
-          className="max-h-[min(70dvh,32rem)] min-w-0 overflow-y-auto p-2 lg:border-r"
+          className="min-w-0 flex-1 overflow-y-auto p-2 lg:max-h-[min(65dvh,32rem)] lg:border-e"
           onKeyDown={handleResultKeys}
         >
           {visibleGroups.map((key) => {
@@ -675,10 +738,17 @@ function PaletteContents({
               return null;
             }
             return (
-              <Div key={key} className="mb-1 last:mb-0">
+              <Div
+                key={key}
+                className={
+                  key === "answer"
+                    ? "mb-2 rounded-lg border border-primary/25 bg-primary/5 p-1"
+                    : "mb-2 last:mb-0"
+                }
+              >
                 <H3
                   id={`${listId}-${key}`}
-                  className="px-2 py-1.5 text-xs font-medium text-muted-foreground"
+                  className={`px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide ${key === "answer" ? "text-primary" : "text-muted-foreground"}`}
                 >
                   {t(key)}
                 </H3>
@@ -686,44 +756,49 @@ function PaletteContents({
                   aria-labelledby={`${listId}-${key}`}
                   className="m-0 list-disc p-0 marker:text-transparent"
                 >
-                  {results.map((result) => (
-                    <Li key={result.id}>
-                      <Button
-                        id={resultRowId(listId, result.id)}
-                        type="button"
-                        variant="ghost"
-                        tabIndex={result.id === selectedId ? 0 : -1}
-                        aria-current={
-                          result.id === selectedId ? "true" : undefined
-                        }
-                        className={`h-auto min-h-11 w-full justify-start gap-3 whitespace-normal rounded-md px-2 py-2 hover:bg-accent aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground ${
-                          key === "answer"
-                            ? "border border-primary/30 bg-primary/5 p-3"
-                            : ""
-                        }`}
-                        onMouseEnter={() => {
-                          if (result.id !== selectedId) {
-                            rememberSelection(result.id);
+                  {results.map((result) => {
+                    const ResultIcon = result.record
+                      ? recordIcons[result.record.kind]
+                      : Icon;
+                    return (
+                      <Li key={result.id}>
+                        <Button
+                          id={resultRowId(listId, result.id)}
+                          type="button"
+                          variant="ghost"
+                          tabIndex={result.id === selectedId ? 0 : -1}
+                          aria-current={
+                            result.id === selectedId ? "true" : undefined
                           }
-                        }}
-                        onClick={() => openResult(result)}
-                      >
-                        <Icon
-                          className="size-4 shrink-0 self-start text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <RecordSearchRow
-                          title={result.title}
-                          description={result.description}
-                          details={result.details}
-                        />
-                        <ArrowRight
-                          className="size-4 shrink-0 self-start text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                      </Button>
-                    </Li>
-                  ))}
+                          className={cn(
+                            "h-auto min-h-11 w-full justify-start gap-3 whitespace-normal rounded-md px-2 py-2 text-start hover:bg-accent aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground",
+                            (key === "tools" || key === "do") &&
+                              "[&>span>span:nth-child(2)]:line-clamp-2",
+                          )}
+                          onMouseEnter={() => {
+                            if (result.id !== selectedId) {
+                              rememberSelection(result.id);
+                            }
+                          }}
+                          onClick={() => openResult(result)}
+                        >
+                          <ResultIcon
+                            className="size-4 shrink-0 self-start text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <RecordSearchRow
+                            title={result.title}
+                            description={result.description}
+                            details={result.details}
+                          />
+                          <ArrowRight
+                            className="size-4 shrink-0 self-start text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                      </Li>
+                    );
+                  })}
                 </Ul>
               </Div>
             );
@@ -741,9 +816,9 @@ function PaletteContents({
         </Div>
         {selected && (
           <Div
-            className={`min-w-0 overflow-y-auto p-4 lg:max-h-[min(70dvh,32rem)] ${previewActions.length ? "border-t lg:border-t-0" : "hidden lg:block"}`}
+            className={`min-w-0 shrink-0 overflow-y-auto bg-muted/15 p-4 lg:max-h-[min(65dvh,32rem)] lg:p-5 ${previewActions.length ? "max-h-40 border-t pb-[max(1rem,env(safe-area-inset-bottom))] lg:border-t-0" : "hidden lg:block"}`}
           >
-            <Div className="hidden text-xs font-medium text-muted-foreground lg:block">
+            <Div className="hidden text-[11px] font-semibold uppercase tracking-wide text-muted-foreground lg:block">
               {t("preview")}
             </Div>
             <Div className="mt-2 hidden lg:block">
@@ -753,7 +828,7 @@ function PaletteContents({
                 details={selected.details}
               />
               {selected.category && (
-                <Div className="mt-2 text-xs text-muted-foreground">
+                <Div className="mt-3 inline-flex rounded-md border bg-background px-2 py-1 text-xs text-muted-foreground">
                   {selected.category}
                 </Div>
               )}

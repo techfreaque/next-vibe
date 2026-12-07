@@ -7,12 +7,11 @@ import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { HelpGetResponseOutput } from "next-vibe/help-tool/definition";
 import type { HelpGetRequestInput } from "next-vibe/help-tool/definition";
-import { isSelfCatalogActor } from "next-vibe/help-tool/jobs";
 import type {
   JwtPayloadType,
   JWTPublicPayloadType,
 } from "next-vibe/identity/auth/types";
-import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { cookies } from "next-vibe/ui/lib/headers";
@@ -27,7 +26,7 @@ import {
 } from "@/companies/_shared/workspace-company";
 import { DEMO_COMPANY_NAME } from "@/companies/demo-company";
 
-import { parseToolsInitialState } from "./initial-state";
+import { parseToolsPageState } from "./initial-state";
 import { ToolsLoadError } from "./load-error";
 import {
   ToolsPageClient,
@@ -132,9 +131,6 @@ export async function tanstackLoader({
     },
   );
   const { user } = auth;
-  const canPreview =
-    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-  const initialState = parseToolsInitialState(search, canPreview);
   const resolvedToolPath = toolPath?.join("/");
   if (user.isPublic) {
     const publicEntries =
@@ -154,31 +150,29 @@ export async function tanstackLoader({
       publicEntries,
       platform: Platform.NEXT_PAGE,
       initialHelpData: null,
-      initialState,
+      initialState: parseToolsPageState(search, user, resolvedToolPath),
       loadFailed: auth.failed,
     };
   }
 
-  const workspace = !isSelfCatalogActor(user)
-    ? await Promise.all([
-        import("@/companies/_shared/workspace-company.repository").then(
-          ({ listWorkspaceCompanies }) => listWorkspaceCompanies(user.id),
+  const workspace = await Promise.all([
+    import("@/companies/_shared/workspace-company.repository").then(
+      ({ listWorkspaceMemberships }) => listWorkspaceMemberships(user.id),
+    ),
+    cookies().then(
+      (store) =>
+        store.get(workspaceCompanyCookieName(user.id))?.value ??
+        readWorkspaceCompanyCookie(
+          store.get(WORKSPACE_COMPANY_COOKIE)?.value,
+          user.id,
         ),
-        cookies().then(
-          (store) =>
-            store.get(workspaceCompanyCookieName(user.id))?.value ??
-            readWorkspaceCompanyCookie(
-              store.get(WORKSPACE_COMPANY_COOKIE)?.value,
-              user.id,
-            ),
-        ),
-      ]).catch((error: Error) => {
-        logger.warn("Unable to load workspace companies", {
-          error: parseError(error).message,
-        });
-        return null;
-      })
-    : null;
+    ),
+  ]).catch((error: Error) => {
+    logger.warn("Unable to load workspace companies", {
+      error: parseError(error).message,
+    });
+    return null;
+  });
 
   const [workspaceCompanies, savedCompanyId] = workspace ?? [null, undefined];
 
@@ -191,13 +185,12 @@ export async function tanstackLoader({
     workspaceCompanies ?? [],
     preferredCompanyId,
   )?.id;
-  if (
-    workspaceCompanyId &&
-    !initialState.viewAsRole &&
-    !initialState.instanceId
-  ) {
-    initialState.catalogCompanyId = workspaceCompanyId;
-  }
+  const initialState = parseToolsPageState(
+    search,
+    user,
+    resolvedToolPath,
+    workspaceCompanyId,
+  );
   const initialHelpData = await import("next-vibe/help-tool/repository")
     .then(({ HelpRepository }) =>
       HelpRepository.getTools(

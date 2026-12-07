@@ -1,6 +1,11 @@
 export const translations = {
-  library: "Tools",
-  yourLibrary: "Your tools",
+  library: "Library",
+  yourLibrary: "Your library",
+  filterLibrary: "Filter by tool or job",
+  jobCount: "{{count}} tools to browse by job",
+  libraryCount: "{{count}} tools",
+  views: "Views",
+  openView: "Open full view",
   count: "Tools ({{count}})",
   allCount: "All tools ({{count}})",
   filter: "Filter these tools",

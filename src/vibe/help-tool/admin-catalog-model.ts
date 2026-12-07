@@ -1,3 +1,5 @@
+import type { CompanyMemberRoleValue } from "@/companies/enum";
+
 import {
   getPreferredName,
   pathSegmentsToToolName,
@@ -30,15 +32,21 @@ export function buildLibraryCatalog({
   visibleTools,
   categories,
   user,
-  companyId,
+  companyId: requestedCompanyId,
+  companyRole,
   locale,
 }: {
   visibleTools: readonly EndpointMeta[];
   categories: readonly CategoryDefinitionSerialized[];
   user: JwtPayloadType;
   companyId?: string;
+  companyRole?: typeof CompanyMemberRoleValue;
   locale: CountryLanguage;
 }): LibraryCatalog {
+  const companyId =
+    !isSelfCatalogActor(user) || companyRole !== undefined
+      ? requestedCompanyId
+      : undefined;
   const registry = new Map(
     categories
       .toSorted(
@@ -263,7 +271,7 @@ export function buildLibraryCatalog({
   const counts = countCatalogJobs(catalogEntries.filter(isLibraryEntry));
   return {
     companyId,
-    selfOnly: isSelfCatalogActor(user),
+    selfOnly: isSelfCatalogActor(user, companyId !== undefined),
     jobs: [...counts].flatMap(([id, count]) =>
       count > 0 ? [{ id, count }] : [],
     ),

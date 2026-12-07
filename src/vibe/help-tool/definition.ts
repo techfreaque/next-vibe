@@ -11,7 +11,9 @@
 
 import { z } from "zod";
 
-import { iconSchema } from "../core/definition/common.schema";
+import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
+
+import { dateSchema, iconSchema } from "../core/definition/common.schema";
 import { createEndpoint } from "../core/definition/create-i18n";
 import {
   EndpointErrorTypes,
@@ -305,6 +307,13 @@ const { GET } = createEndpoint({
         label: "get.fields.statsFilter.label",
         schema: z.boolean().optional(),
       }),
+      includeAccountPlan: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        hidden: true,
+        label: "admin.workspaces",
+        schema: z.boolean().optional(),
+      }),
       catalogCompanyId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
@@ -397,6 +406,23 @@ const { GET } = createEndpoint({
         schema: z.string().optional(),
       }),
 
+      catalogCheckedAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "admin.workspaces",
+        schema: z.iso.datetime().optional(),
+      }),
+      accountPlan: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "admin.workspaces",
+        schema: z
+          .object({
+            plan: z.enum(SubscriptionPlan).optional(),
+            status: z.enum(SubscriptionStatus).optional(),
+            currentPeriodEnd: dateSchema.optional(),
+            cancelAtPeriodEnd: z.boolean().optional(),
+          })
+          .nullish(),
+      }),
       adminCatalogDestinations: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "admin.workspaces",

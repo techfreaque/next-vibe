@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 
+import { CompanyMemberRole } from "@/companies/enum";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 import { endpointsMeta } from "@/generated/endpoints/meta/en";
 
@@ -68,6 +69,51 @@ function libraryFor(
   });
 }
 
+test("genuine members discover the selected company without inheriting platform tools", () => {
+  const role = CompanyMemberRole.ACCOUNTANT;
+  const visibleTools = filterMetaForUser(
+    scopeToolsPageCatalog(endpointsMeta, customer, role),
+    Platform.NEXT_PAGE,
+    customer,
+  );
+  const catalog = buildLibraryCatalog({
+    visibleTools,
+    categories: CATEGORY_REGISTRY,
+    user: customer,
+    companyId,
+    companyRole: role,
+    locale: "en-US",
+  });
+  expect(catalog).toMatchObject({ companyId, selfOnly: false });
+  expect(catalog.entries).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ route: "payment-bill-list", scope: "company" }),
+      expect.objectContaining({
+        route: "payment/bill/create/POST",
+        scope: "company",
+      }),
+    ]),
+  );
+  expect(
+    catalog.entries.some(
+      ({ route }) => route === "payment-processor" || route === "error-logs",
+    ),
+  ).toBe(false);
+  expect(
+    libraryFor(customer, companyId).entries.some(
+      ({ scope }) => scope === "company",
+    ),
+  ).toBe(false);
+  const viewerTools = scopeToolsPageCatalog(
+    endpointsMeta,
+    customer,
+    CompanyMemberRole.VIEWER,
+  );
+  expect(
+    viewerTools.some(({ toolName }) => toolName === "payment_bill_create_POST"),
+  ).toBe(false);
+});
+
 test("the classified admin job places only self tools in My account", () => {
   const admin: JwtPayloadType = {
     ...customer,
@@ -93,9 +139,11 @@ test("the authorized directory provides the task destinations in one job each", 
     CATEGORY_REGISTRY.map((category) => [category.key, category]),
   );
   const permitted = filterMetaForUser(endpointsMeta, Platform.NEXT_PAGE, admin);
-  const visibleTools = classifyAdminCatalog(permitted, CATEGORY_REGISTRY).filter(
-    (tool) =>
-      isToolDiscoverable(tool, categories.get(tool.category)?.navigation, "web"),
+  const visibleTools = classifyAdminCatalog(
+    permitted,
+    CATEGORY_REGISTRY,
+  ).filter((tool) =>
+    isToolDiscoverable(tool, categories.get(tool.category)?.navigation, "web"),
   );
   const catalog = buildLibraryCatalog({
     visibleTools,
@@ -170,7 +218,9 @@ test("the authorized directory provides the task destinations in one job each", 
     "whop-catalog-sync",
   ]);
   expect(
-    directoryShortcuts(jobs.get("help-customer") ?? [], 3).map(({ route }) => route),
+    directoryShortcuts(jobs.get("help-customer") ?? [], 3).map(
+      ({ route }) => route,
+    ),
   ).toEqual(["users-list", "grant-credits", "system-mail-inbox"]);
 
   const landings = getAdminCategoryLandings(CATEGORY_REGISTRY, visibleTools);
@@ -181,7 +231,9 @@ test("the authorized directory provides the task destinations in one job each", 
     "payment-bill-list",
   );
   expect(byRoute.get("payment-bill-list")?.job).toBe("pay-bills");
-  expect(byRoute.get("payment-bill-list")?.categoryLabel).toBe("Supplier bills");
+  expect(byRoute.get("payment-bill-list")?.categoryLabel).toBe(
+    "Supplier bills",
+  );
 
   const updatedCategories = CATEGORY_REGISTRY.map((category) =>
     category.key === "serviceHealth"
@@ -268,20 +320,31 @@ test("customer task words reach their own pages without exposing directory tools
     locale: "en-US",
   });
   const search = (query: string) =>
-    rankTools(catalog.entries, parseSearch(query), translations.terms, new Map());
+    rankTools(
+      catalog.entries,
+      parseSearch(query),
+      translations.terms,
+      new Map(),
+    );
   const taskPages: readonly (readonly [string, string])[] = [
     ["image", "/en-US/create/image"],
     ["speech", "/en-US/create/speech"],
-    ["password", "/en-US/user/settings?view=user%2Fprivate%2Fme%2Fpassword%2FPOST"],
+    [
+      "password",
+      "/en-US/user/settings?view=user%2Fprivate%2Fme%2Fpassword%2FPOST",
+    ],
     ["referral", "/en-US/user/referral"],
   ];
   for (const [query, href] of taskPages) {
-    expect(search(query).some((entry) => libraryPageHref(entry, "en-US") === href))
-      .toBe(true);
+    expect(
+      search(query).some((entry) => libraryPageHref(entry, "en-US") === href),
+    ).toBe(true);
   }
   const users = search("users");
   expect(users.some(({ route }) => route === "user-me")).toBe(true);
-  expect(users.some(({ route }) => route === paletteRoutes.customerSearch)).toBe(false);
+  expect(
+    users.some(({ route }) => route === paletteRoutes.customerSearch),
+  ).toBe(false);
 });
 
 test("narrow catalogs can search and reopen a public platform read without advertising private tools", () => {

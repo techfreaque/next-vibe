@@ -1,8 +1,13 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  library: "Herramientas",
-  yourLibrary: "Tus herramientas",
+  library: "Biblioteca",
+  yourLibrary: "Tu biblioteca",
+  filterLibrary: "Filtra por herramienta o tarea",
+  jobCount: "{{count}} herramientas agrupadas por tarea",
+  libraryCount: "{{count}} herramientas",
+  views: "Vistas",
+  openView: "Abrir vista completa",
   count: "Herramientas ({{count}})",
   allCount: "Todas las herramientas ({{count}})",
   filter: "Filtrar en este grupo",
