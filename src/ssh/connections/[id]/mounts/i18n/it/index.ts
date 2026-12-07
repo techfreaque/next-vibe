@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Percorso di directory",
         description:
-          "Percorso assoluto sulla macchina, ad esempio /home/max/project. Sezione Cortex = nome base. Il cwd predefinito del terminale quando questo è il mount predefinito.",
+          "Percorso assoluto sulla macchina, ad esempio /home/deploy/project. Sezione Cortex = nome base. Il cwd predefinito del terminale quando questo è il mount predefinito.",
         placeholder: "/home/utente/progetto",
       },
       isDefault: {

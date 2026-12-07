@@ -78,7 +78,7 @@ export const sshConnectionMounts = pgTable("ssh_connection_mounts", {
     .references(() => sshConnections.id, { onDelete: "cascade" }),
   // Human-readable name, defaults to path basename. Shown in cortex as /ssh/<slug>/<name>/
   name: text("name").notNull(),
-  // Absolute path on the machine, e.g. /home/max/project. Unique per user+connection.
+  // Absolute path on the machine, e.g. /home/deploy/project. Unique per user+connection.
   // Cortex segment derived: path.split('/').filter(Boolean).at(-1)
   path: text("path").notNull(),
   // Whether this is the default mount (one per connection; sets initial CWD for new terminals)

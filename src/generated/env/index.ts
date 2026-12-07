@@ -171,6 +171,11 @@ import {
   releaseEnvExamples,
   releaseEnvSchema,
 } from "../../vibe/tooling/release/env";
+import {
+  testingEnv,
+  testingEnvExamples,
+  testingEnvSchema,
+} from "../../vibe/tooling/testing/env";
 
 // Platform detection
 const platform = {
@@ -322,6 +327,11 @@ export const envModules: Record<
     schema: releaseEnvSchema,
     examples: releaseEnvExamples,
   },
+  testing: {
+    env: testingEnv,
+    schema: testingEnvSchema,
+    examples: testingEnvExamples,
+  },
 };
 
 // Combined schema using merge
@@ -358,7 +368,8 @@ export const envSchema = apiKeysEnvSchema
   .merge(checkEnvSchema)
   .merge(imagePushEnvSchema)
   .merge(infraEnvSchema)
-  .merge(releaseEnvSchema);
+  .merge(releaseEnvSchema)
+  .merge(testingEnvSchema);
 
 export type Env = z.infer<typeof envSchema>;
 

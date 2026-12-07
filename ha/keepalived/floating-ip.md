@@ -4,7 +4,7 @@ The public address for `example.com` must survive a node death. Two cases:
 
 ## A. Provider floating IP (Hostinger / Hetzner) — recommended
 
-Both VPS are Hostinger (`*.hstgr.cloud`). A provider **floating IP** is a single
+This example uses a provider that offers floating IPs. A provider **floating IP** is a single
 public IP you can reassign between servers via the provider API/panel. DNS `A`
 record → the floating IP (stable). On takeover, `VI_PUBLIC`'s `notify_master`
 runs `floating-ip-attach.sh` which calls the provider API to reattach the

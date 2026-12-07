@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "डायरेक्टरी पाथ",
         description:
-          "मशीन पर पूरा पाथ, जैसे /home/max/project। Cortex सेगमेंट = बेसनेम। ये डिफ़ॉल्ट माउंट हो तो टर्मिनल की डिफ़ॉल्ट cwd।",
+          "मशीन पर पूरा पाथ, जैसे /home/deploy/project। Cortex सेगमेंट = बेसनेम। ये डिफ़ॉल्ट माउंट हो तो टर्मिनल की डिफ़ॉल्ट cwd।",
         placeholder: "/home/user/project",
       },
       isDefault: {

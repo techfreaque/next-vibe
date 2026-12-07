@@ -340040,7 +340040,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Percorso di directory",
-          "description": "Percorso assoluto sulla macchina, ad esempio /home/max/project. Sezione Cortex = nome base. Il cwd predefinito del terminale quando questo è il mount predefinito.",
+          "description": "Percorso assoluto sulla macchina, ad esempio /home/deploy/project. Sezione Cortex = nome base. Il cwd predefinito del terminale quando questo è il mount predefinito.",
           "placeholder": "/home/utente/progetto",
           "schema": {
             "def": {
@@ -771058,7 +771058,7 @@
           "fieldType": "text",
           "label": "Tag the app image gets on SSH_SERVER2. Never `latest`: Server 2 co-hosts another site that runs :latest. The previous image moves to :<tag>-rollback.",
           "description": "Tag the app image gets on SSH_SERVER2. Never `latest`: Server 2 co-hosts another site that runs :latest. The previous image moves to :<tag>-rollback.",
-          "placeholder": "unbottled",
+          "placeholder": "ha",
           "columns": 12,
           "schema": {
             "def": {
@@ -771082,7 +771082,7 @@
           "fieldType": "text",
           "label": "Script run on SSH_SERVER2 after the image is loaded (synced from the deployed commit first). Set to empty string to transfer only.",
           "description": "Script run on SSH_SERVER2 after the image is loaded (synced from the deployed commit first). Set to empty string to transfer only.",
-          "placeholder": "/root/unbottled/scripts/deploy-ha-node.sh",
+          "placeholder": "/opt/next-vibe/scripts/deploy-ha-node.sh",
           "columns": 12,
           "schema": {
             "def": {
@@ -771104,9 +771104,9 @@
         "SSH_SERVER2_RELAY_ADDR": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Public address of SSH_SERVER2 (host or host:sshPort) for the box-to-box image relay: SSH_SERVER pipes docker save over plain SSH/TCP with its restricted /root/.ssh/ha-image-relay key, which SSH_SERVER2 only accepts from SSH_SERVER's IPs (see ha/README.md). Deliberately NOT the WireGuard IP: multi-GB transfers over WireGuard/UDP trip the provider's DDoS filter, which then drops all UDP between the boxes. Empty = upload to SSH_SERVER2 from this machine instead (much slower).",
-          "description": "Public address of SSH_SERVER2 (host or host:sshPort) for the box-to-box image relay: SSH_SERVER pipes docker save over plain SSH/TCP with its restricted /root/.ssh/ha-image-relay key, which SSH_SERVER2 only accepts from SSH_SERVER's IPs (see ha/README.md). Deliberately NOT the WireGuard IP: multi-GB transfers over WireGuard/UDP trip the provider's DDoS filter, which then drops all UDP between the boxes. Empty = upload to SSH_SERVER2 from this machine instead (much slower).",
-          "placeholder": "179.198.214.41",
+          "label": "Public address of SSH_SERVER2 (host or host:sshPort) for the box-to-box image relay: SSH_SERVER pipes docker save over plain SSH/TCP with its restricted image-relay SSH key, which SSH_SERVER2 only accepts from SSH_SERVER's IPs (see ha/README.md). Deliberately NOT the WireGuard IP: multi-GB transfers over WireGuard/UDP trip the provider's DDoS filter, which then drops all UDP between the boxes. Empty = upload to SSH_SERVER2 from this machine instead (much slower).",
+          "description": "Public address of SSH_SERVER2 (host or host:sshPort) for the box-to-box image relay: SSH_SERVER pipes docker save over plain SSH/TCP with its restricted image-relay SSH key, which SSH_SERVER2 only accepts from SSH_SERVER's IPs (see ha/README.md). Deliberately NOT the WireGuard IP: multi-GB transfers over WireGuard/UDP trip the provider's DDoS filter, which then drops all UDP between the boxes. Empty = upload to SSH_SERVER2 from this machine instead (much slower).",
+          "placeholder": "198.51.100.20",
           "columns": 12,
           "schema": {
             "def": {
@@ -771130,7 +771130,7 @@
           "fieldType": "text",
           "label": "Path of the prod .env on SSH_SERVER. image-push copies it to SSH_SERVER2 (server to server through this process, never written locally or logged) so both nodes share identity and keys.",
           "description": "Path of the prod .env on SSH_SERVER. image-push copies it to SSH_SERVER2 (server to server through this process, never written locally or logged) so both nodes share identity and keys.",
-          "placeholder": "/unbottled/.env",
+          "placeholder": "/opt/next-vibe/.env",
           "columns": 12,
           "schema": {
             "def": {
@@ -771154,7 +771154,7 @@
           "fieldType": "text",
           "label": "Script to run on SSH_SERVER after a successful image push to trigger the deploy (docker compose pull + up). Set to empty string to skip.",
           "description": "Script to run on SSH_SERVER after a successful image push to trigger the deploy (docker compose pull + up). Set to empty string to skip.",
-          "placeholder": "/unbottled/scripts/install-docker.sh",
+          "placeholder": "/opt/next-vibe/scripts/install-docker.sh",
           "columns": 12,
           "schema": {
             "def": {
@@ -771275,6 +771275,54 @@
           "label": "GitHub token used to create/update the weekly dependency-update PR. Set automatically in GitHub Actions.",
           "description": "GitHub token used to create/update the weekly dependency-update PR. Set automatically in GitHub Actions.",
           "placeholder": "ghp_your_github_token",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "PRODUCTION_GUARD_HOSTS": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Extra production hostnames and IPs to block from tests, separated by commas or spaces. A hostname also blocks its subdomains.",
+          "description": "Extra production hostnames and IPs to block from tests, separated by commas or spaces. A hostname also blocks its subdomains.",
+          "placeholder": "example.com,203.0.113.10,198.51.100.20",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "PRODUCTION_GUARD_DATABASES": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Extra database names to block from tests, separated by commas or spaces.",
+          "description": "Extra database names to block from tests, separated by commas or spaces.",
+          "placeholder": "app_production",
           "columns": 12,
           "schema": {
             "def": {
@@ -771992,9 +772040,9 @@
         "NEXT_PUBLIC_PROJECT_URL": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Project URL - defaults to https://unbottled.ai. Override to use your own domain.",
-          "description": "Project URL - defaults to https://unbottled.ai. Override to use your own domain.",
-          "placeholder": "https://unbottled.ai",
+          "label": "Public project URL. Set it if the project website uses a different origin from NEXT_PUBLIC_APP_URL.",
+          "description": "Public project URL. Set it if the project website uses a different origin from NEXT_PUBLIC_APP_URL.",
+          "placeholder": "https://example.com",
           "columns": 12,
           "schema": {
             "def": {

@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Caminho do diretório",
         description:
-          "Caminho absoluto na máquina, ex.: /home/max/project. Segmento no Cortex = basename. Define o cwd padrão do terminal quando esta é a montagem padrão.",
+          "Caminho absoluto na máquina, ex.: /home/deploy/project. Segmento no Cortex = basename. Define o cwd padrão do terminal quando esta é a montagem padrão.",
         placeholder: "/home/user/project",
       },
       isDefault: {

@@ -71,36 +71,36 @@ export const {
     sensitive: true,
   },
   SSH_SERVER2_IMAGE_TAG: {
-    schema: z.string().default("unbottled"),
-    example: "unbottled",
+    schema: z.string().default("ha"),
+    example: "ha",
     comment:
       "Tag the app image gets on SSH_SERVER2. Never `latest`: Server 2 co-hosts another site that runs :latest. The previous image moves to :<tag>-rollback.",
     commented: true,
   },
   SSH_SERVER2_DEPLOY_SCRIPT: {
-    schema: z.string().default("/root/unbottled/scripts/deploy-ha-node.sh"),
-    example: "/root/unbottled/scripts/deploy-ha-node.sh",
+    schema: z.string().default("/opt/next-vibe/scripts/deploy-ha-node.sh"),
+    example: "/opt/next-vibe/scripts/deploy-ha-node.sh",
     comment:
       "Script run on SSH_SERVER2 after the image is loaded (synced from the deployed commit first). Set to empty string to transfer only.",
     commented: true,
   },
   SSH_SERVER2_RELAY_ADDR: {
-    schema: z.string().default("179.198.214.41"),
-    example: "179.198.214.41",
+    schema: z.string().default(""),
+    example: "198.51.100.20",
     comment:
-      "Public address of SSH_SERVER2 (host or host:sshPort) for the box-to-box image relay: SSH_SERVER pipes docker save over plain SSH/TCP with its restricted /root/.ssh/ha-image-relay key, which SSH_SERVER2 only accepts from SSH_SERVER's IPs (see ha/README.md). Deliberately NOT the WireGuard IP: multi-GB transfers over WireGuard/UDP trip the provider's DDoS filter, which then drops all UDP between the boxes. Empty = upload to SSH_SERVER2 from this machine instead (much slower).",
+      "Public address of SSH_SERVER2 (host or host:sshPort) for the box-to-box image relay: SSH_SERVER pipes docker save over plain SSH/TCP with its restricted image-relay SSH key, which SSH_SERVER2 only accepts from SSH_SERVER's IPs (see ha/README.md). Deliberately NOT the WireGuard IP: multi-GB transfers over WireGuard/UDP trip the provider's DDoS filter, which then drops all UDP between the boxes. Empty = upload to SSH_SERVER2 from this machine instead (much slower).",
     commented: true,
   },
   SSH_SERVER_ENV_PATH: {
-    schema: z.string().default("/unbottled/.env"),
-    example: "/unbottled/.env",
+    schema: z.string().default("/opt/next-vibe/.env"),
+    example: "/opt/next-vibe/.env",
     comment:
       "Path of the prod .env on SSH_SERVER. image-push copies it to SSH_SERVER2 (server to server through this process, never written locally or logged) so both nodes share identity and keys.",
     commented: true,
   },
   SSH_DEPLOY_SCRIPT: {
-    schema: z.string().default("/unbottled/scripts/install-docker.sh"),
-    example: "/unbottled/scripts/install-docker.sh",
+    schema: z.string().default("/opt/next-vibe/scripts/install-docker.sh"),
+    example: "/opt/next-vibe/scripts/install-docker.sh",
     comment:
       "Script to run on SSH_SERVER after a successful image push to trigger the deploy (docker compose pull + up). Set to empty string to skip.",
     commented: true,

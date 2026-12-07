@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Chemin du répertoire",
         description:
-          "Chemin absolu sur la machine, ex. /home/max/project. Segment cortex = nom de base. Répertoire de travail par défaut du terminal quand c'est le montage par défaut.",
+          "Chemin absolu sur la machine, ex. /home/deploy/project. Segment cortex = nom de base. Répertoire de travail par défaut du terminal quand c'est le montage par défaut.",
         placeholder: "/home/user/project",
       },
       isDefault: {

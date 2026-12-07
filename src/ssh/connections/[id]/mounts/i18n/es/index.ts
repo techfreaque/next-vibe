@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Directorio de caminos",
         description:
-          "Camino absoluto en la máquina, por ejemplo /home/max/project. Cortex segmento = nombre de base. El cierre predeterminado de la terminal cuando este es el montaje predeterminado.",
+          "Camino absoluto en la máquina, por ejemplo /home/deploy/project. Cortex segmento = nombre de base. El cierre predeterminado de la terminal cuando este es el montaje predeterminado.",
         placeholder: "/home/user/project",
       },
       isDefault: {

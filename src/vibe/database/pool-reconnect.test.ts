@@ -60,7 +60,7 @@ describe("retryTransientConnect", () => {
       calls++;
       if (calls <= 2) {
         // eslint-disable-next-line restricted/restricted-syntax -- simulated connect failure
-        throw errorWithCode("ECONNREFUSED", "connect ECONNREFUSED 10.88.0.1:5432");
+        throw errorWithCode("ECONNREFUSED", "connect ECONNREFUSED 10.23.0.1:5432");
       }
       return "client";
     }, opts);

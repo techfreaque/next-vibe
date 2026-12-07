@@ -124,7 +124,7 @@ export const { POST } = createEndpoint({
     urlPathParams: { default: { id: "00000000-0000-0000-0000-000000000000" } },
     requests: {
       default: {
-        path: "/home/max/project",
+        path: "/home/deploy/project",
         isDefault: true,
       },
     },

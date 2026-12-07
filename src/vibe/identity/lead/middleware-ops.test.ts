@@ -94,11 +94,11 @@ afterAll(async () => {
 
 describe("isServerSideIp", () => {
   it("treats loopback/private client IPs as the server only in production", () => {
-    for (const ip of ["127.0.0.1", "::1", "10.88.0.2", "172.18.0.1"]) {
+    for (const ip of ["127.0.0.1", "::1", "10.23.0.2", "172.18.0.1"]) {
       expect(isServerSideIp(ip, true)).toBe(true);
       expect(isServerSideIp(ip, false)).toBe(false);
     }
-    for (const ip of ["203.0.113.7", "2a02:4780::1"]) {
+    for (const ip of ["203.0.113.7", "2600::1"]) {
       expect(isServerSideIp(ip, true)).toBe(false);
     }
   });

@@ -55,7 +55,7 @@ describe("findUnsafeProviderHost", () => {
     expect(
       await findUnsafeProviderHost({
         mappUsername: "u",
-        mappDomain: "10.88.0.1:9000/minio/admin#",
+        mappDomain: "10.23.0.1:9000/minio/admin#",
       }),
     ).toBe("mappDomain");
     expect(

@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Verzeichnispfad",
         description:
-          "Absoluter Pfad auf dem Rechner, z.B. /home/max/projekt. Cortex-Segment = Basename. Startverzeichnis des Terminals bei Standard-Einhängepunkt.",
+          "Absoluter Pfad auf dem Rechner, z.B. /home/deploy/projekt. Cortex-Segment = Basename. Startverzeichnis des Terminals bei Standard-Einhängepunkt.",
         placeholder: "/home/benutzer/projekt",
       },
       isDefault: {

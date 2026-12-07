@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Jalur direktori",
         description:
-          "Jalur absolut di mesin, mis. /home/max/project. Segmen cortex = nama folder akhir. Menjadi direktori kerja awal terminal bila dijadikan bawaan.",
+          "Jalur absolut di mesin, mis. /home/deploy/project. Segmen cortex = nama folder akhir. Menjadi direktori kerja awal terminal bila dijadikan bawaan.",
         placeholder: "/home/user/project",
       },
       isDefault: {

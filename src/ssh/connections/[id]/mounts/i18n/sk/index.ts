@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Cesta k adresáru",
         description:
-          "Absolútna cesta na zariadení, napríklad /home/max/project. Cortex použije ako poslednú časť cesty názov adresára. Ak ide o predvolený pripojený adresár, terminál v ňom otvorí novú reláciu.",
+          "Absolútna cesta na zariadení, napríklad /home/deploy/project. Cortex použije ako poslednú časť cesty názov adresára. Ak ide o predvolený pripojený adresár, terminál v ňom otvorí novú reláciu.",
         placeholder: "/home/user/project",
       },
       isDefault: {

@@ -66,11 +66,12 @@ export const {
     },
     NEXT_PUBLIC_PROJECT_URL: {
       // eslint-disable-next-line i18next/no-literal-string
-      schema: z.string().url().default("https://unbottled.ai"),
-      value: process.env.NEXT_PUBLIC_PROJECT_URL,
-      example: "https://unbottled.ai",
+      schema: z.string().url().default("http://localhost:3000"),
+      value:
+        process.env.NEXT_PUBLIC_PROJECT_URL ?? process.env.NEXT_PUBLIC_APP_URL,
+      example: "https://example.com",
       comment:
-        "Project URL - defaults to https://unbottled.ai. Override to use your own domain.",
+        "Public project URL. Set it if the project website uses a different origin from NEXT_PUBLIC_APP_URL.",
       commented: true,
     },
     NEXT_PUBLIC_VIBE_MODE: {

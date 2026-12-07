@@ -132,7 +132,7 @@ describe("clientIpFromHeaders", () => {
   it("takes the first X-Forwarded-For hop", () => {
     expect(
       clientIpFromHeaders(
-        new Headers({ "x-forwarded-for": " 203.0.113.9 , 10.88.0.1" }),
+        new Headers({ "x-forwarded-for": " 203.0.113.9 , 10.23.0.1" }),
       ),
     ).toBe("203.0.113.9");
   });

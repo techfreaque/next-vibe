@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Ścieżka katalogu",
         description:
-          "Bezwzględna ścieżka na maszynie, np. /home/max/projekt. Katalog startowy terminala gdy to jest domyślny punkt montowania.",
+          "Bezwzględna ścieżka na maszynie, np. /home/deploy/projekt. Katalog startowy terminala gdy to jest domyślny punkt montowania.",
         placeholder: "/home/uzytkownik/projekt",
       },
       isDefault: {

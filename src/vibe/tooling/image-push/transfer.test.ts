@@ -272,7 +272,7 @@ describe("compression & pipeline builders", () => {
     const hex = "0".repeat(64);
     const relay = buildSecondaryRelayCmd({
       shaRef: "ghcr.io/techfreaque/next-vibe-app:r1206p",
-      relayAddr: "179.198.214.41",
+      relayAddr: "198.51.100.20",
       omittableBlobHexes: [hex],
       senderTools: new Set<TransferTool>(["pigz", "python3", "zstd"]),
     });
@@ -284,7 +284,7 @@ describe("compression & pipeline builders", () => {
     expect(relay.cmd).toContain(hex);
     expect(relay.cmd).toContain("| pigz -1 -c |");
     expect(relay.cmd).toContain("ssh -T -i /root/.ssh/ha-image-relay");
-    expect(relay.cmd).toContain("'root@179.198.214.41'");
+    expect(relay.cmd).toContain("'root@198.51.100.20'");
     expect(relay.cmd).not.toContain("10.88.0.");
 
     // Full fallback omits python3 filter cleanly.

@@ -66,7 +66,7 @@ export const translations = {
       path: {
         label: "Directory Path",
         description:
-          "Absolute path on the machine, e.g. /home/max/project. Cortex segment = basename. The terminal's default cwd when this is the default mount.",
+          "Absolute path on the machine, e.g. /home/deploy/project. Cortex segment = basename. The terminal's default cwd when this is the default mount.",
         placeholder: "/home/user/project",
       },
       isDefault: {

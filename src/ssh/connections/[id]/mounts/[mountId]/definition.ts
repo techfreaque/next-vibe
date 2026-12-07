@@ -144,7 +144,7 @@ export const { GET } = createEndpoint({
     responses: {
       default: {
         name: "project",
-        path: "/home/max/project",
+        path: "/home/deploy/project",
         isDefault: true,
         createdAt: "2026-01-01T00:00:00Z",
       },

@@ -1701,7 +1701,7 @@ export class ImagePushRepository {
     return success(undefined);
   }
 
-  /** `/root/unbottled/scripts/deploy.sh` -> `/root/unbottled`. */
+  /** `/opt/next-vibe/scripts/deploy.sh` -> `/opt/next-vibe`. */
   private static projectDirOf(script: string): string {
     const scriptDir = script.split("/").slice(0, -1).join("/") || "/";
     return scriptDir.endsWith("/scripts")
