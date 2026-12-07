@@ -75,6 +75,7 @@ export const translations: typeof enTranslations = {
       "Itens sem vínculo com a fatura precisam de uma conta de despesa, estoque ou mercadorias recebidas.",
     invalidAccount:
       "Use uma conta ativa de despesa, estoque, despesas antecipadas, imobilizado ou mercadorias recebidas desta empresa.",
+    invalidProduct: "Este produto não está no catálogo desta empresa.",
     lineNotFound: "Este item não está na nota de crédito.",
     originalPosting:
       "Não foi possível ler o lançamento da fatura creditada. Confira o lançamento contábil da fatura.",

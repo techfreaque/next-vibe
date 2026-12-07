@@ -19,6 +19,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getDocumentAccess } from "@/finance/document-company-scope";
+import { estimateProductScope } from "@/payment/estimate/draft";
 import { resolveUnitPrice } from "@/sales/pricing";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 import { scopedTranslation as regimeTranslation } from "@/tax/regime/i18n";
@@ -98,6 +99,20 @@ export class InvoiceLineAddRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
+        // Only the company's (or the caller's personal) products; checked
+        // before any price lookup so no other company's price is read.
+        if (
+          data.productId &&
+          (!invoice.companyId ||
+            !(await estimateProductScope(tx, invoice.companyId, userId, [
+              data.productId,
+            ])))
+        ) {
+          return fail({
+            message: t("post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         // No price typed: the customer's pricelist (or the list price).
         const requestedPrice =
           data.unitPrice ??
@@ -105,6 +120,7 @@ export class InvoiceLineAddRepository {
             ? (
                 await resolveUnitPrice(tx, {
                   companyId: invoice.companyId,
+                  userId,
                   partnerId: invoice.partnerId,
                   productId: data.productId,
                   quantity: data.quantity ?? 1,

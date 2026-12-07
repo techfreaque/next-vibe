@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
       "Les lignes sans ligne de facture doivent avoir un compte de charges, de stock ou de réception de marchandises.",
     invalidAccount:
       "Utilisez un compte actif de charges, de stock, de charges constatées d'avance, d'immobilisations ou de réception de marchandises de cette société.",
+    invalidProduct: "Ce produit ne figure pas au catalogue de cette société.",
     lineNotFound: "Cette ligne ne figure pas sur l'avoir.",
     originalPosting:
       "L'écriture de la facture concernée est illisible. Vérifiez l'écriture comptable de la facture.",

@@ -45,6 +45,7 @@ import {
   vendorCreditRemaining,
 } from "@/finance/document-balance";
 import { decimalToUnits } from "@/payment/settlement";
+import { catalogProducts } from "@/products/db";
 import { calculateSettledTaxLine } from "@/tax/line-settlement";
 
 import { paymentBillLines, paymentBills } from "../db";
@@ -309,6 +310,12 @@ export async function prepareLine(
   note: Pick<VendorCreditNote, "id" | "companyId" | "originalBillId">,
   input: VendorCreditLineInput,
 ): Promise<{ line: PreparedLine } | { error: VendorCreditTranslationKey }> {
+  if (
+    input.productId &&
+    !(await isCompanyProduct(tx, note.companyId, input.productId))
+  ) {
+    return { error: "errors.invalidProduct" };
+  }
   if (input.originalBillLineId) {
     if (!note.originalBillId) {
       return { error: "errors.billLineMismatch" };
@@ -325,6 +332,14 @@ export async function prepareLine(
       .limit(1);
     if (!billLine) {
       return { error: "errors.billLineMismatch" };
+    }
+    // An overriding account must be a creditable account of the company,
+    // exactly like on a free line.
+    const overrideAccountId = input.accountId
+      ? await findCreditableAccount(tx, note.companyId, input.accountId)
+      : null;
+    if (input.accountId && !overrideAccountId) {
+      return { error: "errors.invalidAccount" };
     }
     const unitPrice = input.unitPrice ?? billLine.unitPrice;
     if (unitPrice > billLine.unitPrice) {
@@ -377,7 +392,7 @@ export async function prepareLine(
         originalBillLineId: billLine.id,
         description: input.description ?? billLine.description,
         productId: input.productId ?? billLine.productId,
-        accountId: input.accountId ?? null,
+        accountId: overrideAccountId,
         quantity: amounts.quantity,
         unitPrice: amounts.unitPrice,
         taxRate: amounts.taxRate,
@@ -422,6 +437,25 @@ export async function prepareLine(
       lineTotal: amounts.lineTotal,
     },
   };
+}
+
+/** True when the product is in the company's catalog. */
+async function isCompanyProduct(
+  tx: Pick<typeof db, "select">,
+  companyId: string,
+  productId: string,
+): Promise<boolean> {
+  const [product] = await tx
+    .select({ id: catalogProducts.id })
+    .from(catalogProducts)
+    .where(
+      and(
+        eq(catalogProducts.id, productId),
+        eq(catalogProducts.companyId, companyId),
+      ),
+    )
+    .limit(1);
+  return Boolean(product);
 }
 
 /** An active, postable expense or stock-side account of the company. */

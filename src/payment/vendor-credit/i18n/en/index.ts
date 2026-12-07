@@ -71,6 +71,7 @@ export const translations = {
       "Lines without a bill line need an expense, stock or goods received account.",
     invalidAccount:
       "Use an active expense, stock, prepaid, fixed asset or goods received account of this company.",
+    invalidProduct: "This product is not in this company's catalog.",
     lineNotFound: "This line is not on the credit note.",
     originalPosting:
       "The posting of the credited bill could not be read. Check the bill's journal entry.",

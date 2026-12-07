@@ -15,7 +15,7 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or, type SQL } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 
 import { contactPartners } from "@/contacts/db";
@@ -50,6 +50,8 @@ export interface ResolvedPrice {
 
 export interface ResolveUnitPriceInput {
   companyId: string;
+  /** The caller: their personal products count next to the company's. */
+  userId: string;
   partnerId?: string | null;
   /** The document's pricelist; wins over the partner's. */
   pricelistId?: string | null;
@@ -60,20 +62,40 @@ export interface ResolveUnitPriceInput {
 }
 
 /**
+ * Products a document of the company may use: the company's own, or a
+ * personal product (no company) of the caller.
+ */
+export function productInScope(
+  scope: Pick<ResolveUnitPriceInput, "companyId" | "userId">,
+): SQL | undefined {
+  return or(
+    eq(catalogProducts.companyId, scope.companyId),
+    and(
+      isNull(catalogProducts.companyId),
+      eq(catalogProducts.ownerUserId, scope.userId),
+    ),
+  );
+}
+
+/**
  * Active standard price of the product in the currency (catalog price list),
- * else its base price when that is in the same currency.
+ * else its base price when that is in the same currency. Null for a product
+ * outside the scope, so another company's prices never leak.
  */
 export async function productListPrice(
   client: Reader,
+  scope: Pick<ResolveUnitPriceInput, "companyId" | "userId">,
   productId: string,
   currency: string,
 ): Promise<number | null> {
   const [price] = await client
     .select({ price: productPrices.price, tierName: productPrices.tierName })
     .from(productPrices)
+    .innerJoin(catalogProducts, eq(catalogProducts.id, productPrices.productId))
     .where(
       and(
         eq(productPrices.productId, productId),
+        productInScope(scope),
         eq(productPrices.currency, currency),
         eq(productPrices.isActive, true),
         or(
@@ -94,7 +116,7 @@ export async function productListPrice(
       currency: catalogProducts.currency,
     })
     .from(catalogProducts)
-    .where(eq(catalogProducts.id, productId))
+    .where(and(eq(catalogProducts.id, productId), productInScope(scope)))
     .limit(1);
   // A base price of 0 is the column default: no price was set.
   if (
@@ -215,9 +237,18 @@ export async function resolveUnitPrice(
   input: ResolveUnitPriceInput,
 ): Promise<ResolvedPrice | null> {
   const date = input.date ?? new Date();
+  const [product] = await client
+    .select({ id: catalogProducts.id })
+    .from(catalogProducts)
+    .where(and(eq(catalogProducts.id, input.productId), productInScope(input)))
+    .limit(1);
+  if (!product) {
+    return null;
+  }
   const pricelistId = await applicablePricelistId(client, input);
   const listPrice = await productListPrice(
     client,
+    input,
     input.productId,
     input.currency,
   );

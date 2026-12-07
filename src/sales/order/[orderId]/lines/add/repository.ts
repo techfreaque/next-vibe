@@ -66,6 +66,7 @@ export class SalesOrderLineAddRepository {
           if (unitPrice === undefined && data.productId) {
             const resolved = await resolveUnitPrice(tx, {
               companyId: order.companyId,
+              userId,
               partnerId: order.partnerId,
               pricelistId: order.pricelistId,
               productId: data.productId,

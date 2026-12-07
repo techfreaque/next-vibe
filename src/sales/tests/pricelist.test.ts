@@ -142,6 +142,7 @@ describe("sales pricelists", () => {
   const resolve = (partnerId: string, productId: string, quantity: number) =>
     resolveUnitPrice(db, {
       companyId: fixture.companyId,
+      userId: admin.id,
       partnerId,
       productId,
       quantity,

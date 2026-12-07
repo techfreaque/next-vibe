@@ -89,6 +89,20 @@ export class EstimateLineAddRepository {
           .select({ last: max(paymentEstimateLines.sortOrder) })
           .from(paymentEstimateLines)
           .where(eq(paymentEstimateLines.estimateId, estimate.id));
+        // Product scope first: no price lookup on another company's product.
+        if (
+          !(await estimateProductScope(
+            tx,
+            locked.companyId,
+            userId,
+            data.productId ? [data.productId] : [],
+          ))
+        ) {
+          return fail({
+            message: t("post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         // No price typed: the pricelist (or the list price) decides.
         const unitPrice =
           data.unitPrice ??
@@ -96,6 +110,7 @@ export class EstimateLineAddRepository {
             ? (
                 await resolveUnitPrice(tx, {
                   companyId: locked.companyId,
+                  userId,
                   partnerId: locked.partnerId,
                   pricelistId: locked.pricelistId,
                   productId: data.productId,
@@ -119,13 +134,7 @@ export class EstimateLineAddRepository {
           !values ||
           Math.round(locked.total * 10_000) +
             Math.round(values.lineTotal * 10_000) >=
-            1_000_000_000_000 ||
-          !(await estimateProductScope(
-            tx,
-            locked.companyId,
-            userId,
-            data.productId ? [data.productId] : [],
-          ))
+            1_000_000_000_000
         ) {
           return fail({
             message: t("post.errors.validation.title"),

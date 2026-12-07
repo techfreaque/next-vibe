@@ -73,6 +73,7 @@ export const translations: typeof enTranslations = {
       "Pozycje bez powiązania z fakturą potrzebują konta kosztów, zapasów lub towarów otrzymanych.",
     invalidAccount:
       "Wybierz aktywne konto kosztów, zapasów, rozliczeń międzyokresowych, środków trwałych lub towarów otrzymanych tej firmy.",
+    invalidProduct: "Tego produktu nie ma w katalogu tej firmy.",
     lineNotFound: "Tej pozycji nie ma na korekcie.",
     originalPosting:
       "Nie udało się odczytać księgowania korygowanej faktury. Sprawdź zapis księgowy faktury.",

@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
       "Položky bez väzby na faktúru potrebujú nákladový účet, účet zásob alebo účet prijatého tovaru.",
     invalidAccount:
       "Použite aktívny nákladový účet, účet zásob, nákladov budúcich období, dlhodobého majetku alebo prijatého tovaru tejto firmy.",
+    invalidProduct: "Tento produkt nie je v katalógu tejto firmy.",
     lineNotFound: "Táto položka nie je na dobropise.",
     originalPosting:
       "Zaúčtovanie dobropisovanej faktúry sa nepodarilo načítať. Skontrolujte účtovný zápis faktúry.",

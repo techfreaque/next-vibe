@@ -73,6 +73,7 @@ export const translations: typeof enTranslations = {
       "Baris tanpa baris tagihan perlu akun beban, persediaan, atau barang diterima.",
     invalidAccount:
       "Gunakan akun beban, persediaan, biaya dibayar di muka, aset tetap, atau barang diterima yang aktif di perusahaan ini.",
+    invalidProduct: "Produk ini tidak ada di katalog perusahaan ini.",
     lineNotFound: "Baris ini tidak ada di nota kredit.",
     originalPosting:
       "Jurnal tagihan yang dikreditkan tidak bisa dibaca. Periksa jurnal tagihan tersebut.",

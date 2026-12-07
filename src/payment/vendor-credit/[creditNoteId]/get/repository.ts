@@ -86,7 +86,10 @@ export class VendorCreditGetRepository {
             .from(vendorCreditNoteLines)
             .leftJoin(
               accountNodes,
-              eq(accountNodes.id, vendorCreditNoteLines.accountId),
+              and(
+                eq(accountNodes.id, vendorCreditNoteLines.accountId),
+                eq(accountNodes.companyId, note.companyId),
+              ),
             )
             .leftJoin(
               paymentBillLines,

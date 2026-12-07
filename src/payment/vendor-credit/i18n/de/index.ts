@@ -81,6 +81,8 @@ export const translations: typeof enTranslations = {
       "Positionen ohne Rechnungsbezug brauchen ein Aufwands-, Bestands- oder Wareneingangskonto.",
     invalidAccount:
       "Verwenden Sie ein aktives Aufwands-, Bestands-, Rechnungsabgrenzungs-, Anlage- oder Wareneingangskonto dieses Unternehmens.",
+    invalidProduct:
+      "Dieses Produkt steht nicht im Katalog dieses Unternehmens.",
     lineNotFound: "Diese Position steht nicht auf der Gutschrift.",
     originalPosting:
       "Die Buchung der gutgeschriebenen Rechnung konnte nicht gelesen werden. Prüfen Sie den Buchungssatz der Rechnung.",

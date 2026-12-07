@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
       "Le righe senza riga di fattura richiedono un conto di costo, di magazzino o di merci ricevute.",
     invalidAccount:
       "Usa un conto attivo di costo, magazzino, risconti attivi, immobilizzazioni o merci ricevute di questa azienda.",
+    invalidProduct: "Questo prodotto non è nel catalogo di questa azienda.",
     lineNotFound: "Questa riga non è presente nella nota di credito.",
     originalPosting:
       "Impossibile leggere la registrazione della fattura stornata. Controlla la scrittura contabile della fattura.",

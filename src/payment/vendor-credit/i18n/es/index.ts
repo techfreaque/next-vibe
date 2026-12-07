@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
       "Las líneas sin línea de factura necesitan una cuenta de gasto, de existencias o de mercancía recibida.",
     invalidAccount:
       "Usa una cuenta activa de gasto, existencias, gastos anticipados, inmovilizado o mercancía recibida de esta empresa.",
+    invalidProduct: "Este producto no está en el catálogo de esta empresa.",
     lineNotFound: "Esta línea no está en la nota de crédito.",
     originalPosting:
       "No se pudo leer el asiento de la factura abonada. Revisa el asiento contable de la factura.",
