@@ -6,6 +6,8 @@
  * while a card `system_prompt` is ignored unless the user opts in.
  */
 
+import type { CardGreetings } from "../../import/card/parser";
+
 /** Character Card V2 (`chara_card_v2`), the fields every Tavern app reads. */
 export interface CharacterCardV2 {
   spec: "chara_card_v2";
@@ -43,6 +45,7 @@ export interface SkillCardSource {
   creatorName: string | null;
   /** Public skill page, only for skills anyone can open. */
   skillUrl: string | null;
+  cardGreetings?: CardGreetings;
 }
 
 const DEFAULT_CREATOR = "unbottled.ai";
@@ -66,12 +69,12 @@ export function buildCharacterCard(
       description: source.systemPrompt?.trim() || source.description || "",
       personality: "",
       scenario: "",
-      first_mes: "",
+      first_mes: source.cardGreetings?.firstMessage ?? "",
       mes_example: "",
       creator_notes: notes.join("\n\n"),
       system_prompt: "",
       post_history_instructions: "",
-      alternate_greetings: [],
+      alternate_greetings: source.cardGreetings?.alternateGreetings ?? [],
       tags: [source.categoryLabel, DEFAULT_CREATOR],
       creator: source.creatorName ?? DEFAULT_CREATOR,
       character_version: "1.0",

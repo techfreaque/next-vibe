@@ -31,6 +31,7 @@ import {
   cardToCharacter,
   decodeCard,
   parseCardJson,
+  readCardGreetings,
 } from "./parser";
 import { readCardPng, validatePngAvatar } from "./png";
 
@@ -400,6 +401,72 @@ describe("export card", () => {
     expect(decoded.ok && decoded.card.data.description).toBe(
       source.systemPrompt,
     );
+  });
+
+  it("round-trips the exact V2 greetings through saved metadata, JSON and PNG", () => {
+    const firstMessage = "  Hello, {{user}}!\r\n";
+    const alternateGreetings = [
+      "  {{char}} waves.\n",
+      "",
+      "Stay {{original}}\0",
+      "  {{char}} waves.\n",
+    ];
+    const imported = parseCardJson(
+      JSON.stringify({
+        ...V2,
+        data: {
+          ...V2.data,
+          first_mes: firstMessage,
+          alternate_greetings: alternateGreetings,
+        },
+      }),
+    );
+    const savedSource = {
+      platform: SkillImportPlatform.CHARACTER_CARD,
+      sourceId: "fixture-card",
+      sourceUrl: "",
+      creatorName: null,
+      creatorUrl: null,
+      tags: [],
+      importedAt: "2026-01-01T00:00:00.000Z",
+      cardGreetingsJson: imported?.cardGreetingsJson,
+    };
+    expect(savedSource.cardGreetingsJson).not.toContain("\0");
+    const cardGreetings = readCardGreetings(savedSource);
+    expect(cardGreetings).toEqual({ firstMessage, alternateGreetings });
+    const card = buildCharacterCard({ ...source, cardGreetings }, null);
+    expect(card.data.first_mes).toBe(firstMessage);
+    expect(card.data.alternate_greetings).toEqual(alternateGreetings);
+
+    const json = JSON.stringify(card);
+    const png = embedCharaChunk(pngWithText([]), json);
+    expect(png).not.toBeNull();
+    if (!png) {
+      return;
+    }
+    for (const encoded of [json, png.toString("base64")]) {
+      const decoded = decodeCard(encoded);
+      expect(decoded.ok).toBe(true);
+      if (decoded.ok) {
+        expect(decoded.card.data.cardGreetingsJson).toBe(
+          savedSource.cardGreetingsJson,
+        );
+      }
+    }
+  });
+
+  it("keeps V1 and V3 import behavior and the empty greeting export defaults", () => {
+    const legacy = parseCardJson(JSON.stringify(V2.data));
+    const newer = parseCardJson(
+      JSON.stringify({ ...V2, spec: "chara_card_v3", spec_version: "3.0" }),
+    );
+    for (const imported of [legacy, newer]) {
+      expect(imported?.first_mes).toBe(V2.data.first_mes);
+      expect(imported?.cardGreetingsJson).toBeUndefined();
+    }
+    const card = buildCharacterCard(source, null);
+    expect(card.data.first_mes).toBe("");
+    expect(card.data.alternate_greetings).toEqual([]);
   });
 
   it("falls back to unbottled.ai as creator and skips the page link when private", () => {

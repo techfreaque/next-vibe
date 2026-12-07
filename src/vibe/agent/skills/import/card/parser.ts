@@ -4,13 +4,14 @@
  * Reads V1 (flat JSON), V2 (`chara_card_v2`) and V3 (`chara_card_v3`) cards,
  * as raw JSON or embedded in a PNG (`chara` / `ccv3` tEXt or iTXt chunk,
  * base64 JSON). Pure functions: no network, no DB, nothing in the card is
- * executed. Card text only ever lands in a skill prompt.
+ * executed. Card V2 greetings are retained for export.
  */
 
 import { createHash } from "node:crypto";
 
 import { z } from "zod";
 
+import type { SkillImportSource } from "../../db";
 import { SkillImportPlatform } from "../enum";
 import type { ParsedCharacter } from "../parsers";
 import { clean, parseJson } from "../parsers";
@@ -26,6 +27,17 @@ const MAX_TAGS = 20;
 const TAG_MAX = 40;
 
 const optionalText = z.string().nullish().catch(null);
+const cardGreetingsSchema = z.object({
+  firstMessage: z.string(),
+  alternateGreetings: z.array(z.string()),
+});
+
+export type CardGreetings = z.infer<typeof cardGreetingsSchema>;
+
+const cardImportSourceSchema = z.object({
+  platform: z.literal(SkillImportPlatform.CHARACTER_CARD),
+  cardGreetingsJson: z.string(),
+});
 
 /** Card fields we read. Unknown keys (extensions, assets, books) are dropped. */
 const cardDataSchema = z.object({
@@ -34,6 +46,9 @@ const cardDataSchema = z.object({
   personality: optionalText,
   scenario: optionalText,
   first_mes: optionalText,
+  alternate_greetings: cardGreetingsSchema.shape.alternateGreetings
+    .nullish()
+    .catch(null),
   mes_example: optionalText,
   creator_notes: optionalText,
   system_prompt: optionalText,
@@ -43,7 +58,7 @@ const cardDataSchema = z.object({
   tags: z.array(z.string()).max(128).nullish().catch(null),
 });
 
-type CardData = z.infer<typeof cardDataSchema>;
+type CardData = z.infer<typeof cardDataSchema> & { cardGreetingsJson?: string };
 
 /** One schema for every version: V2/V3 wrap the fields in `data`, V1 is flat. */
 const cardFileSchema = cardDataSchema.extend({
@@ -82,7 +97,29 @@ export function parseCardJson(text: string): CardData | null {
   }
   const { spec, data: wrapped, ...flat } = parsed;
   const data = spec?.startsWith("chara_card_v") && wrapped ? wrapped : flat;
-  return clean(data.name) ? data : null;
+  if (!clean(data.name)) {
+    return null;
+  }
+  if (spec !== "chara_card_v2" || !wrapped) {
+    return data;
+  }
+
+  const greetings: CardGreetings = {
+    firstMessage: wrapped.first_mes ?? "",
+    alternateGreetings: wrapped.alternate_greetings ?? [],
+  };
+  // Store escaped JSON so characters such as U+0000 survive PostgreSQL JSONB.
+  return { ...wrapped, cardGreetingsJson: JSON.stringify(greetings) };
+}
+
+export function readCardGreetings(
+  source: SkillImportSource | null | undefined,
+): CardGreetings | undefined {
+  const metadata = cardImportSourceSchema.safeParse(source);
+  return metadata.success
+    ? (parseJson(metadata.data.cardGreetingsJson, cardGreetingsSchema) ??
+        undefined)
+    : undefined;
 }
 
 function decodeBase64Json(value: string): CardData | null {

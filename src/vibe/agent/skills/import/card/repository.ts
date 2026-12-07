@@ -125,6 +125,7 @@ export class SkillCardImportRepository {
 
         const created = await SkillImportRepository.createImportedSkill({
           character,
+          cardGreetingsJson: decoded.card.data.cardGreetingsJson,
           key,
           visibility: data.visibility,
           avatarUrl,

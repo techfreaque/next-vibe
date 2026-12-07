@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import { and, eq, or } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -15,6 +16,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -24,13 +26,36 @@ import { parseSkillId } from "../../../chat/slugify";
 import { getStorageAdapter } from "../../../chat/storage/index";
 import { parseStorageUrl } from "../../../chat/storage/url-utils";
 import { NO_SKILL_ID, SKILL_AVATAR_STORAGE_NAMESPACE } from "../../constants";
+import { customSkills } from "../../db";
 import { SkillOwnershipType } from "../../enum";
+import { readCardGreetings } from "../../import/card/parser";
+import { SkillImportPlatform } from "../../import/enum";
 import { scopedTranslation as skillLabelsScopedTranslation } from "../../labels/i18n";
 import { SkillsRepository } from "../../repository";
 import { buildCharacterCard, cardFileName, cardPngFileName } from "./card";
 import type { SkillExportGetResponseOutput } from "./definition";
 import type { SkillExportT } from "./i18n";
 import { renderCharacterCardPng } from "./png";
+
+async function loadCardGreetings(
+  skillId: string,
+  user: JwtPayloadType,
+): Promise<ReturnType<typeof readCardGreetings>> {
+  const isPublic = eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC);
+  const [record] = await db
+    .select({ importSource: customSkills.importSource })
+    .from(customSkills)
+    .where(
+      and(
+        SkillsRepository.resolveSkillIdCondition(skillId),
+        user.isPublic
+          ? isPublic
+          : or(eq(customSkills.userId, user.id), isPublic),
+      ),
+    )
+    .limit(1);
+  return readCardGreetings(record?.importSource);
+}
 
 async function loadSkillAvatarBytes(
   avatarUrl: string | null | undefined,
@@ -113,6 +138,10 @@ export class SkillExportRepository {
         : null;
 
       const categoryLabel = labelsT(skill.category);
+      const cardGreetings =
+        skill.importedFrom?.platform === SkillImportPlatform.CHARACTER_CARD
+          ? await loadCardGreetings(skill.internalId ?? skillId, user)
+          : undefined;
       const card = buildCharacterCard(
         {
           name: skill.name,
@@ -125,6 +154,7 @@ export class SkillExportRepository {
             (skill.isPublic ? skill.creatorProfile?.publicName : null) ??
             null,
           skillUrl,
+          cardGreetings,
         },
         skillUrl ? t("get.card.skillPage", { url: skillUrl }) : null,
       );

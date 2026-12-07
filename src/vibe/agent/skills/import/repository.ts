@@ -491,6 +491,7 @@ export class SkillImportRepository {
    */
   static async createImportedSkill({
     character,
+    cardGreetingsJson,
     key,
     visibility,
     avatarUrl,
@@ -502,6 +503,7 @@ export class SkillImportRepository {
     toolExecutionContext,
   }: {
     character: ParsedCharacter;
+    cardGreetingsJson?: string;
     key: string;
     visibility: SkillImportPostRequestOutput["visibility"];
     avatarUrl: string | null;
@@ -523,7 +525,7 @@ export class SkillImportRepository {
     }
 
     const isPublic = visibility === SkillImportVisibility.PUBLIC;
-    const importSource: SkillImportSource = {
+    const importSource: SkillImportSource & { cardGreetingsJson?: string } = {
       platform: character.platform,
       sourceUrl: character.sourceUrl,
       sourceId: character.sourceId,
@@ -531,6 +533,7 @@ export class SkillImportRepository {
       creatorUrl: character.creatorUrl,
       tags: character.tags,
       importedAt: new Date().toISOString(),
+      ...(cardGreetingsJson === undefined ? {} : { cardGreetingsJson }),
     };
     const status =
       visibility === SkillImportVisibility.PUBLIC
