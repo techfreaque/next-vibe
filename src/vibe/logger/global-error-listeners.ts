@@ -51,6 +51,7 @@ import {
   recordApplicationScriptFailure,
   routeRenderTransportEvidence,
 } from "./browser-transport-evidence";
+import { chunkRetryFor } from "./chunk-load-retry";
 import {
   currentBuildId,
   handleChunkLoadFailure,
@@ -1069,6 +1070,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         nearbyAssetHttpErrors: details.nearbyAssetHttpErrors,
       });
       let reported = false;
+      let chunkRetrySettledAt: number | null = null;
       let timer: ReturnType<typeof setTimeout> | null = null;
       let removeVisibilityRecheck: (() => void) | null = null;
       const reportRecheck = (completed: boolean): void => {
@@ -1086,7 +1088,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         if (
           script &&
           applicationBundle &&
-          wasChunkUrlHandledByReload(resource, resourceFailedAt)
+          wasChunkUrlHandledByReload(
+            resource,
+            chunkRetrySettledAt ?? resourceFailedAt,
+          )
         ) {
           logger.debug(
             "Resource failed to load: <script> already handled by chunk-reload",
@@ -1198,7 +1203,50 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 recheckAfterMs: RESOURCE_RECHECK_MS,
               }
             : { recheckInterruptedBy: "pagehide" }),
+          ...(chunkRetrySettledAt !== null ? { chunkRetry: "failed" } : {}),
         });
+      };
+      // chunk-load-retry downloads a chunk that got no answer once more. If
+      // that load succeeds, every importer received the module and the page
+      // never saw the failure. If it fails, the importer reports it (chunk
+      // reload), so the usual recheck window starts from that second failure.
+      const recheckAfterChunkRetry = (): void => {
+        timer = null;
+        const retry =
+          script && applicationBundle ? chunkRetryFor(resource) : null;
+        if (retry === null) {
+          reportRecheck(true);
+          return;
+        }
+        if (
+          retry.retryStartedAt !== null &&
+          resourceFailedAt >= retry.retryStartedAt
+        ) {
+          // The retry's own element: the first failure reports both attempts.
+          reported = true;
+          removePageHide();
+          logger.debug(
+            "Resource failed to load: <script> retry attempt, reported with the first failure",
+            { resource },
+          );
+          return;
+        }
+        void (async (): Promise<void> => {
+          const recovered = await retry.settlement;
+          if (reported) {
+            return;
+          }
+          if (!recovered) {
+            chunkRetrySettledAt = Date.now();
+            timer = setTimeout(() => reportRecheck(true), RESOURCE_RECHECK_MS);
+            return;
+          }
+          reported = true;
+          removeVisibilityRecheck?.();
+          removeVisibilityRecheck = null;
+          removePageHide();
+          logger.info(OperationalOutcome.CHUNK_RETRY_RECOVERED);
+        })();
       };
       if (hiddenAbortedEdgeImage) {
         removeVisibilityRecheck = addDocumentListener(
@@ -1215,7 +1263,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           },
         );
       } else {
-        timer = setTimeout(() => reportRecheck(true), RESOURCE_RECHECK_MS);
+        timer = setTimeout(recheckAfterChunkRetry, RESOURCE_RECHECK_MS);
       }
       const removePageHide = addWindowListener("pagehide", () =>
         reportRecheck(false),

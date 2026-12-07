@@ -6,6 +6,7 @@ export const OperationalOutcome = {
   CHUNK_RELOAD: "[chunk] Page started after reload",
   CHUNK_LATER_NAVIGATION: "[chunk] Page started on a later navigation",
   CHUNK_ABORTED_ON_PAGEHIDE: "[chunk] Load aborted during page unload",
+  CHUNK_RETRY_RECOVERED: "[chunk] Load recovered on retry",
   EXTENSION_EXCEPTION: "[browser] Extension-only exception observed",
   BRAVE_WALLET_EXCEPTION: "[browser] Brave Wallet injection exception observed",
   IOS_BRAVE_OPAQUE_SCRIPT_ERROR:
@@ -160,6 +161,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.CHUNK_RELOAD,
   OperationalOutcome.CHUNK_LATER_NAVIGATION,
   OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE,
+  OperationalOutcome.CHUNK_RETRY_RECOVERED,
   OperationalOutcome.EXTENSION_EXCEPTION,
   OperationalOutcome.BRAVE_WALLET_EXCEPTION,
   OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
