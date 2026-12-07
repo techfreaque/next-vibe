@@ -133,8 +133,10 @@ export function buildGeneralLedgerCsv(params: {
     return null;
   }
   const currency =
-    params.currency.trim().toLowerCase().replaceAll(/[^a-z0-9]+/gu, "") ||
-    "cur";
+    params.currency
+      .trim()
+      .toLowerCase()
+      .replaceAll(/[^a-z0-9]+/gu, "") || "cur";
   return {
     filename: `general-ledger-${slugifyReportCompany(params.companyName)}-${currency}-${params.fromDate}-to-${params.toDate}.csv`,
     content,

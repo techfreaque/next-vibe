@@ -50,6 +50,15 @@ function addCents(totals: Totals, bucket: AgingBucket, amount: number): void {
   totals.total += amount;
 }
 
+/** Booked by the cut-off: the posting's journal date, else the document date. */
+function bookedBefore(
+  journalEntryId: AnyPgColumn,
+  documentDate: AnyPgColumn,
+  limit: Date,
+): SQL {
+  return sql`coalesce((select ${journalEntries.date} from ${journalEntries} where ${journalEntries.id} = ${journalEntryId}), ${documentDate}) < ${limit.toISOString()}::timestamp`;
+}
+
 export class PayablesAgingRepository {
   static async getPayablesAging(
     data: PayablesAgingRequest,
@@ -65,12 +74,6 @@ export class PayablesAgingRepository {
     const cutoff = data.asOf
       ? new Date(Date.parse(data.asOf) + 86_400_000)
       : undefined;
-    const bookedBefore = (
-      journalEntryId: AnyPgColumn,
-      documentDate: AnyPgColumn,
-      limit: Date,
-    ): SQL =>
-      sql`coalesce((select ${journalEntries.date} from ${journalEntries} where ${journalEntries.id} = ${journalEntryId}), ${documentDate}) < ${limit.toISOString()}::timestamp`;
     try {
       const companies = await getDocumentCompanies(userId, data.companyId);
       const company = companies.length === 1 ? companies[0] : undefined;

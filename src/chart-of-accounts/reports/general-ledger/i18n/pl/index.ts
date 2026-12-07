@@ -36,12 +36,20 @@ export const translations: typeof enTranslations = {
     label: "Rodzaj konta",
     description: "Pokaż tylko aktywa, pasywa, kapitał, przychody albo koszty.",
   },
+  accountTypes: {
+    ASSET: "Aktywa",
+    LIABILITY: "Pasywa",
+    EQUITY: "Kapitał własny",
+    REVENUE: "Przychody",
+    EXPENSE: "Koszty",
+  },
   page: {
     label: "Strona",
   },
   pageSize: {
     label: "Kont na stronę",
-    description: "Ile kont pokazuje jedna strona, każde ze wszystkimi zapisami.",
+    description:
+      "Ile kont pokazuje jedna strona, każde ze wszystkimi zapisami.",
   },
   columns: {
     code: "Nr konta",
@@ -117,7 +125,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Kilka walut",
-      description: "Część zapisów nie ma wartości w walucie firmy. Wybierz walutę.",
+      description:
+        "Część zapisów nie ma wartości w walucie firmy. Wybierz walutę.",
     },
     unknown: {
       title: "Nieoczekiwany błąd",

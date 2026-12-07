@@ -178,11 +178,7 @@ export class CoaLedgerRepository {
         .limit(pageSize)
         .offset(offset);
 
-      const sources = await resolveJournalSources(
-        db,
-        account.companyId,
-        lines,
-      );
+      const sources = await resolveJournalSources(db, account.companyId, lines);
       return success({
         lines: lines.map((line) => {
           const source = sources.get(journalSourceKey(line));

@@ -9,7 +9,17 @@
 
 import "server-only";
 
-import { and, asc, eq, gte, inArray, lt, lte, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  lte,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -149,9 +159,10 @@ export class GeneralLedgerRepository {
               netUnits: sql<string>`(sum(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${amount} else -${amount} end) * 10000)::numeric(30, 0)`,
               periodDebitUnits: sql<string>`(coalesce(sum(case when ${inPeriod} and ${journalEntryLines.type} = ${LineType.DEBIT} then ${amount} end), 0) * 10000)::numeric(30, 0)`,
               periodCreditUnits: sql<string>`(coalesce(sum(case when ${inPeriod} and ${journalEntryLines.type} = ${LineType.CREDIT} then ${amount} end), 0) * 10000)::numeric(30, 0)`,
-              periodLines: sql<number>`count(*) filter (where ${inPeriod})`.mapWith(
-                Number,
-              ),
+              periodLines:
+                sql<number>`count(*) filter (where ${inPeriod})`.mapWith(
+                  Number,
+                ),
             })
             .from(journalEntryLines)
             .innerJoin(
@@ -162,7 +173,9 @@ export class GeneralLedgerRepository {
               accountNodes,
               eq(journalEntryLines.accountId, accountNodes.id),
             )
-            .where(and(...entryConditions, ...accountConditions, currencyCondition))
+            .where(
+              and(...entryConditions, ...accountConditions, currencyCondition),
+            )
             .groupBy(
               accountNodes.id,
               accountNodes.code,

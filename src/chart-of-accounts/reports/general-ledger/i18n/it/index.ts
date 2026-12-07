@@ -37,12 +37,20 @@ export const translations: typeof enTranslations = {
     description:
       "Mostra solo attività, passività, patrimonio netto, ricavi o costi.",
   },
+  accountTypes: {
+    ASSET: "Attività",
+    LIABILITY: "Passività",
+    EQUITY: "Patrimonio netto",
+    REVENUE: "Ricavi",
+    EXPENSE: "Costi",
+  },
   page: {
     label: "Pagina",
   },
   pageSize: {
     label: "Conti per pagina",
-    description: "Quanti conti mostra una pagina, ognuno con tutti i movimenti.",
+    description:
+      "Quanti conti mostra una pagina, ognuno con tutti i movimenti.",
   },
   columns: {
     code: "N. conto",

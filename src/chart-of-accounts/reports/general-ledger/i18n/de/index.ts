@@ -37,12 +37,20 @@ export const translations: typeof enTranslations = {
     description:
       "Nur Aktiva, Passiva, Eigenkapital, Erträge oder Aufwendungen zeigen.",
   },
+  accountTypes: {
+    ASSET: "Aktiva",
+    LIABILITY: "Passiva",
+    EQUITY: "Eigenkapital",
+    REVENUE: "Erträge",
+    EXPENSE: "Aufwendungen",
+  },
   page: {
     label: "Seite",
   },
   pageSize: {
     label: "Konten pro Seite",
-    description: "So viele Konten zeigt eine Seite, jeweils mit allen Buchungen.",
+    description:
+      "So viele Konten zeigt eine Seite, jeweils mit allen Buchungen.",
   },
   columns: {
     code: "Kontonr.",

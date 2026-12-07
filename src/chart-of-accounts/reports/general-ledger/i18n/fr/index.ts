@@ -37,12 +37,20 @@ export const translations: typeof enTranslations = {
     description:
       "Afficher uniquement l'actif, le passif, les capitaux propres, les produits ou les charges.",
   },
+  accountTypes: {
+    ASSET: "Actif",
+    LIABILITY: "Passif",
+    EQUITY: "Capitaux propres",
+    REVENUE: "Produits",
+    EXPENSE: "Charges",
+  },
   page: {
     label: "Page",
   },
   pageSize: {
     label: "Comptes par page",
-    description: "Nombre de comptes par page, chacun avec toutes ses écritures.",
+    description:
+      "Nombre de comptes par page, chacun avec toutes ses écritures.",
   },
   columns: {
     code: "N° de compte",

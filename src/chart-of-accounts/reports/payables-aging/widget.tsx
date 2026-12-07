@@ -5,8 +5,8 @@ import {
   CurrenciesArr,
 } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronDownIcon } from "next-vibe/ui/components/icons/ChevronDownIcon";

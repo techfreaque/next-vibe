@@ -5,6 +5,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+
 import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
@@ -142,7 +143,9 @@ export async function createLedgerFixture(opts: {
       await db
         .delete(journalEntries)
         .where(eq(journalEntries.companyId, companyId));
-      await db.delete(accountNodes).where(eq(accountNodes.companyId, companyId));
+      await db
+        .delete(accountNodes)
+        .where(eq(accountNodes.companyId, companyId));
       await db
         .delete(accountingPeriods)
         .where(eq(accountingPeriods.companyId, companyId));

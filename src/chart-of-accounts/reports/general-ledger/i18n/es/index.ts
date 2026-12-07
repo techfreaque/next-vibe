@@ -34,7 +34,15 @@ export const translations: typeof enTranslations = {
   },
   accountType: {
     label: "Tipo de cuenta",
-    description: "Muestra solo activo, pasivo, patrimonio neto, ingresos o gastos.",
+    description:
+      "Muestra solo activo, pasivo, patrimonio neto, ingresos o gastos.",
+  },
+  accountTypes: {
+    ASSET: "Activo",
+    LIABILITY: "Pasivo",
+    EQUITY: "Patrimonio neto",
+    REVENUE: "Ingresos",
+    EXPENSE: "Gastos",
   },
   page: {
     label: "Página",

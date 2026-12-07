@@ -11,6 +11,11 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ data, logger, user, locale }) =>
-      await GeneralLedgerRepository.getGeneralLedger(data, logger, user, locale),
+      await GeneralLedgerRepository.getGeneralLedger(
+        data,
+        logger,
+        user,
+        locale,
+      ),
   },
 });

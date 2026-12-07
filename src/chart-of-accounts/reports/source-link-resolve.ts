@@ -116,7 +116,10 @@ export async function resolveJournalSources(
         >`coalesce(${contactPartners.name}, case when jsonb_typeof(${paymentInvoices.metadata}->'customerName') = 'string' then nullif(trim(${paymentInvoices.metadata}->>'customerName'), '') end)`,
       })
       .from(paymentInvoices)
-      .leftJoin(contactPartners, eq(contactPartners.id, paymentInvoices.partnerId))
+      .leftJoin(
+        contactPartners,
+        eq(contactPartners.id, paymentInvoices.partnerId),
+      )
       .where(
         and(
           eq(paymentInvoices.companyId, companyId),
@@ -323,7 +326,10 @@ export async function resolveJournalSources(
     resolved.set(
       key,
       hit
-        ? { link: { kind: hit.kind, id: hit.id, companyId }, partner: hit.partner }
+        ? {
+            link: { kind: hit.kind, id: hit.id, companyId },
+            partner: hit.partner,
+          }
         : { link: null, partner: null },
     );
   }

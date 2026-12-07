@@ -37,7 +37,7 @@ import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useMemo } from "react";
+import type { JSX } from "react";
 
 import { DocumentTextExportButton } from "@/finance/document-text-export";
 import { ReportRangeControl } from "@/finance/report-period-control";
@@ -102,39 +102,33 @@ export function GeneralLedgerWidget({
     })();
   };
 
-  const csvExport = useMemo(() => {
-    if (!data?.accounts?.length || !data.fromResponse || !data.toResponse) {
-      return null;
-    }
-    return buildGeneralLedgerCsv({
-      companyName: data.reportCompanyName,
-      fromDate: data.fromResponse,
-      toDate: data.toResponse,
-      currency: data.reportCurrency ?? "",
-      headers: {
-        company: t("company.label"),
-        currency: t("currency.label"),
-        code: t("columns.code"),
-        account: t("columns.account"),
-        date: t("columns.date"),
-        entry: t("columns.entry"),
-        source: t("columns.source"),
-        partner: t("columns.partner"),
-        description: t("columns.description"),
-        debit: t("columns.debit"),
-        credit: t("columns.credit"),
-        balance: t("columns.balance"),
-      },
-      openingLabel: t("widget.openingRow"),
-      closingLabel: t("widget.closingRow"),
-      sourceLabel: (sourceType) => {
-        const key = journalSourceTypeKey(sourceType);
-        const known = Object.values(JournalSourceType).find((v) => v === key);
-        return known ? coaT(known) : sourceType;
-      },
-      accounts: data.accounts,
-    });
-  }, [data, t, coaT]);
+  const csvExport =
+    data?.accounts?.length && data.fromResponse && data.toResponse
+      ? buildGeneralLedgerCsv({
+          companyName: data.reportCompanyName,
+          fromDate: data.fromResponse,
+          toDate: data.toResponse,
+          currency: data.reportCurrency ?? "",
+          headers: {
+            company: t("company.label"),
+            currency: t("currency.label"),
+            code: t("columns.code"),
+            account: t("columns.account"),
+            date: t("columns.date"),
+            entry: t("columns.entry"),
+            source: t("columns.source"),
+            partner: t("columns.partner"),
+            description: t("columns.description"),
+            debit: t("columns.debit"),
+            credit: t("columns.credit"),
+            balance: t("columns.balance"),
+          },
+          openingLabel: t("widget.openingRow"),
+          closingLabel: t("widget.closingRow"),
+          sourceLabel,
+          accounts: data.accounts,
+        })
+      : null;
 
   const renderLine = (line: LedgerLine): JSX.Element => {
     const link = line.sourceLink;
@@ -293,7 +287,7 @@ export function GeneralLedgerWidget({
         }
       />
       {showInputs && (
-        <ReportControls>
+        <ReportControls collapsible={false}>
           <ReportCompanyPicker
             selectedId={companyId}
             reportId={data?.reportCompanyId}

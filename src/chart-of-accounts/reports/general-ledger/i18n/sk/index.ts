@@ -34,7 +34,15 @@ export const translations: typeof enTranslations = {
   },
   accountType: {
     label: "Druh účtu",
-    description: "Zobraz len aktíva, pasíva, vlastné imanie, výnosy alebo náklady.",
+    description:
+      "Zobraz len aktíva, pasíva, vlastné imanie, výnosy alebo náklady.",
+  },
+  accountTypes: {
+    ASSET: "Aktíva",
+    LIABILITY: "Pasíva",
+    EQUITY: "Vlastné imanie",
+    REVENUE: "Výnosy",
+    EXPENSE: "Náklady",
   },
   page: {
     label: "Strana",

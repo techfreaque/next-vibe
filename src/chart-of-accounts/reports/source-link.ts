@@ -120,8 +120,7 @@ export function openJournalSource(
         return;
       }
       case "expenseReport": {
-        const def =
-          await import("@/expenses/report/[reportId]/get/definition");
+        const def = await import("@/expenses/report/[reportId]/get/definition");
         navigation.push(def.default.GET, { urlPathParams: { reportId: id } });
         return;
       }

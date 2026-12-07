@@ -36,6 +36,13 @@ export const translations: typeof enTranslations = {
     label: "खाते का प्रकार",
     description: "सिर्फ़ परिसंपत्ति, देयता, पूँजी, आय या व्यय दिखाएँ।",
   },
+  accountTypes: {
+    ASSET: "परिसंपत्तियाँ",
+    LIABILITY: "देयताएँ",
+    EQUITY: "पूँजी",
+    REVENUE: "आय",
+    EXPENSE: "व्यय",
+  },
   page: {
     label: "पेज",
   },
@@ -117,8 +124,7 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "कई मुद्राएँ",
-      description:
-        "कुछ प्रविष्टियों का कंपनी की मुद्रा में मूल्य नहीं है। एक मुद्रा चुनें।",
+      description: "कुछ प्रविष्टियों का कंपनी की मुद्रा में मूल्य नहीं है। एक मुद्रा चुनें।",
     },
     unknown: {
       title: "अनपेक्षित त्रुटि",

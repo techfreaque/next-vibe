@@ -37,6 +37,13 @@ export const translations: typeof enTranslations = {
     description:
       "Mostre só ativo, passivo, patrimônio líquido, receitas ou despesas.",
   },
+  accountTypes: {
+    ASSET: "Ativo",
+    LIABILITY: "Passivo",
+    EQUITY: "Patrimônio líquido",
+    REVENUE: "Receitas",
+    EXPENSE: "Despesas",
+  },
   page: {
     label: "Página",
   },

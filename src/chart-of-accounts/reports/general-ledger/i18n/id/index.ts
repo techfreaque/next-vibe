@@ -34,14 +34,23 @@ export const translations: typeof enTranslations = {
   },
   accountType: {
     label: "Jenis akun",
-    description: "Tampilkan hanya aset, liabilitas, ekuitas, pendapatan, atau beban.",
+    description:
+      "Tampilkan hanya aset, liabilitas, ekuitas, pendapatan, atau beban.",
+  },
+  accountTypes: {
+    ASSET: "Aset",
+    LIABILITY: "Liabilitas",
+    EQUITY: "Ekuitas",
+    REVENUE: "Pendapatan",
+    EXPENSE: "Beban",
   },
   page: {
     label: "Halaman",
   },
   pageSize: {
     label: "Akun per halaman",
-    description: "Jumlah akun per halaman, masing-masing dengan semua jurnalnya.",
+    description:
+      "Jumlah akun per halaman, masing-masing dengan semua jurnalnya.",
   },
   columns: {
     code: "No. akun",

@@ -25,7 +25,7 @@ import { z } from "zod";
 
 import { reportDay, reportPeriodRange } from "@/finance/report-period";
 
-import { AccountTypeDB, AccountTypeOptions } from "../../enum";
+import { AccountType, AccountTypeDB } from "../../enum";
 import { accountingDateSchema } from "../../shared/calendar-date";
 import { journalSourceLinkSchema } from "../source-link";
 import { scopedTranslation } from "./i18n";
@@ -33,6 +33,14 @@ import { scopedTranslation } from "./i18n";
 const GeneralLedgerWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.GeneralLedgerWidget })),
 );
+
+const accountTypeOptions = [
+  { value: AccountType.ASSET, label: "accountTypes.ASSET" as const },
+  { value: AccountType.LIABILITY, label: "accountTypes.LIABILITY" as const },
+  { value: AccountType.EQUITY, label: "accountTypes.EQUITY" as const },
+  { value: AccountType.REVENUE, label: "accountTypes.REVENUE" as const },
+  { value: AccountType.EXPENSE, label: "accountTypes.EXPENSE" as const },
+];
 
 const amountField = { type: WidgetType.TEXT, schema: z.number() } as const;
 
@@ -127,7 +135,7 @@ const { GET } = createEndpoint({
         label: "accountType.label",
         description: "accountType.description",
         columns: 4,
-        options: AccountTypeOptions,
+        options: accountTypeOptions,
         schema: z.enum(AccountTypeDB).optional(),
       }),
       page: requestField(scopedTranslation, {
@@ -196,7 +204,7 @@ const { GET } = createEndpoint({
             type: responseField(scopedTranslation, {
               type: WidgetType.BADGE,
               text: "accountType.label",
-              options: AccountTypeOptions,
+              options: accountTypeOptions,
               schema: z.string(),
             }),
             openingBalance: responseField(scopedTranslation, {
@@ -268,17 +276,17 @@ const { GET } = createEndpoint({
                     schema: z.string().nullable(),
                   }),
                   debit: responseField(scopedTranslation, {
-              ...amountField,
-              label: "columns.debit",
-            }),
+                    ...amountField,
+                    label: "columns.debit",
+                  }),
                   credit: responseField(scopedTranslation, {
-              ...amountField,
-              label: "columns.credit",
-            }),
+                    ...amountField,
+                    label: "columns.credit",
+                  }),
                   runningBalance: responseField(scopedTranslation, {
-              ...amountField,
-              label: "columns.balance",
-            }),
+                    ...amountField,
+                    label: "columns.balance",
+                  }),
                 },
               }),
             }),
@@ -291,13 +299,13 @@ const { GET } = createEndpoint({
         schema: z.number().int(),
       }),
       totalDebits: responseField(scopedTranslation, {
-              ...amountField,
-              label: "totals.debits",
-            }),
+        ...amountField,
+        label: "totals.debits",
+      }),
       totalCredits: responseField(scopedTranslation, {
-              ...amountField,
-              label: "totals.credits",
-            }),
+        ...amountField,
+        label: "totals.credits",
+      }),
       isBalanced: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "totals.balanced",

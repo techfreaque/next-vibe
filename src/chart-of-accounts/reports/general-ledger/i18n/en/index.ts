@@ -34,6 +34,13 @@ export const translations = {
     label: "Account type",
     description: "Show only assets, liabilities, equity, revenue or expenses.",
   },
+  accountTypes: {
+    ASSET: "Assets",
+    LIABILITY: "Liabilities",
+    EQUITY: "Equity",
+    REVENUE: "Revenue",
+    EXPENSE: "Expenses",
+  },
   page: {
     label: "Page",
   },
