@@ -69,9 +69,10 @@ beforeAll(async () => {
       provider_invoice_id text, invoice_number text, invoice_sequence_number int,
       amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
       due_date timestamp, paid_at timestamp, callback_token text, notes text,
-      journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
+      journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
+      partner_id uuid
     );
-    CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid);
+    CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE pos_terminals (id uuid PRIMARY KEY, company_id uuid);
     CREATE TABLE pos_sessions (id uuid PRIMARY KEY, terminal_id uuid);
     CREATE TABLE pos_orders (id uuid PRIMARY KEY, session_id uuid);

@@ -44,6 +44,7 @@ import {
   formatCents,
   parseAmountToCents,
 } from "./model";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -181,7 +182,8 @@ beforeAll(async () => {
       journal_entry_id uuid,
       metadata jsonb,
       created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL
+      updated_at timestamp DEFAULT now() NOT NULL,
+      partner_id uuid
     );
     CREATE TABLE IF NOT EXISTS accounting_provisions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -232,6 +234,7 @@ beforeAll(async () => {
     CREATE UNIQUE INDEX IF NOT EXISTS uq_accounting_provision_events_company_idempotency
       ON accounting_provision_events (company_id, idempotency_key);
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 
   await pg.query(`INSERT INTO users (id) VALUES ($1), ($2), ($3)`, [
     accountantA,

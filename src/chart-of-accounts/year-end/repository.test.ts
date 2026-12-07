@@ -891,12 +891,15 @@ test("the dated reporting routes preserve invoice and bill evidence through annu
     CREATE TABLE payment_invoices (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, invoice_number text NOT NULL,
       amount numeric(10,2) NOT NULL, currency text NOT NULL,
-      journal_entry_id uuid
+      journal_entry_id uuid,
+      partner_id uuid
     );
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, bill_number text NOT NULL,
       bill_date timestamp NOT NULL, total numeric(14,4) NOT NULL, currency text NOT NULL,
-      journal_entry_id uuid
+      journal_entry_id uuid,
+      vendor_id uuid,
+      purchase_order_id uuid
     );
   `);
   const invoiceId = crypto.randomUUID();

@@ -134,7 +134,8 @@ beforeAll(async () => {
       source_type text,
       notes text,
       created_by_user_id uuid NOT NULL REFERENCES users(id) ON DELETE restrict,
-      created_at timestamp DEFAULT now() NOT NULL
+      created_at timestamp DEFAULT now() NOT NULL,
+      journal_entry_id uuid
     );
     CREATE TABLE IF NOT EXISTS warehouse_bins (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

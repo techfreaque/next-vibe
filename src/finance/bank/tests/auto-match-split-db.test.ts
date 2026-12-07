@@ -146,7 +146,8 @@ beforeAll(async () => {
       journal_entry_id uuid,
       metadata jsonb,
       created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL
+      updated_at timestamp DEFAULT now() NOT NULL,
+      partner_id uuid
     );
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY,
@@ -166,7 +167,9 @@ beforeAll(async () => {
       journal_entry_id uuid,
       metadata jsonb,
       created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL
+      updated_at timestamp DEFAULT now() NOT NULL,
+      vendor_id uuid,
+      purchase_order_id uuid
     );
     CREATE TABLE purchasing_vendors (
       id uuid PRIMARY KEY,
@@ -175,7 +178,8 @@ beforeAll(async () => {
       notes text,
       is_active boolean DEFAULT true NOT NULL,
       created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
+      updated_at timestamp DEFAULT now(),
+      partner_id uuid
     );
     CREATE TABLE bank_statement_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -29,7 +29,8 @@ export function createNowPaymentsTestDatabase(): {
           invoice_sequence_number int, amount numeric(10, 2), currency text,
           status text, invoice_url text, invoice_pdf text, due_date timestamp,
           paid_at timestamp, callback_token text, notes text, journal_entry_id uuid,
-          metadata jsonb, created_at timestamp, updated_at timestamp
+          metadata jsonb, created_at timestamp, updated_at timestamp,
+          partner_id uuid
         );
         CREATE TABLE payment_webhooks (
           id uuid DEFAULT gen_random_uuid() PRIMARY KEY,

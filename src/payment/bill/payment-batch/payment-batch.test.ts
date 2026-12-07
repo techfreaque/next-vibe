@@ -104,7 +104,9 @@ beforeAll(async () => {
       paid_at timestamp,
       metadata jsonb,
       created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now()
+      updated_at timestamp NOT NULL DEFAULT now(),
+      vendor_id uuid,
+      purchase_order_id uuid
     );
     CREATE TABLE IF NOT EXISTS account_nodes (
       id uuid PRIMARY KEY,

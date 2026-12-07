@@ -23,6 +23,7 @@ import {
 } from "../enum";
 import { migrateCloseReceiptFixture } from "../period/[periodId]/close/test-fixture";
 import { formatJournalUnits } from "../shared/journal-validation";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -75,8 +76,8 @@ beforeAll(async () => {
       country text NOT NULL DEFAULT 'GLOBAL', is_active boolean NOT NULL DEFAULT true
     );
     CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
-    CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, amount numeric(10,2), currency text, status text, metadata jsonb);
-    CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, total numeric(10,2), currency text, status text, paid_at timestamp, bill_date timestamp, bill_number text);
+    CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, amount numeric(10,2), currency text, status text, metadata jsonb, partner_id uuid);
+    CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, total numeric(10,2), currency text, status text, paid_at timestamp, bill_date timestamp, bill_number text, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, code text NOT NULL,
       name text NOT NULL, type text NOT NULL, subtype text NOT NULL,
@@ -130,6 +131,7 @@ beforeAll(async () => {
       ('${foreignBank}', '${otherCompanyId}', '1000', 'Foreign bank', '${AccountType.ASSET}', '${AccountSubtype.BANK}', true),
       ('${parentBank}', '${companyId}', '0999', 'All bank accounts', '${AccountType.ASSET}', '${AccountSubtype.BANK}', false);
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await migrateCloseReceiptFixture(pg);
   const annualClose = new URL("../../../drizzle/20261207002500_accounting_year_closings.sql", import.meta.url);
   await pg.exec(await Bun.file(annualClose).text());

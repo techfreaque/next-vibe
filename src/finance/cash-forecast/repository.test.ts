@@ -37,6 +37,7 @@ import {
   computeCustomerPaymentDelays,
   roundLedgerUnitsToCents,
 } from "./model";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -207,7 +208,8 @@ beforeAll(async () => {
       journal_entry_id uuid,
       metadata jsonb,
       created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL
+      updated_at timestamp DEFAULT now() NOT NULL,
+      partner_id uuid
     );
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -227,7 +229,9 @@ beforeAll(async () => {
       paid_at timestamp,
       metadata jsonb,
       created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL
+      updated_at timestamp DEFAULT now() NOT NULL,
+      vendor_id uuid,
+      purchase_order_id uuid
     );
     CREATE TABLE recurring_invoice_schedules (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -253,6 +257,7 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now() NOT NULL
     );
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 
 afterAll(async () => {

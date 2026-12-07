@@ -14,6 +14,7 @@ import {
   JournalSourceType,
   LineType,
 } from "../../enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -37,7 +38,8 @@ beforeAll(async () => {
     CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean);
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text);
     CREATE TABLE payment_invoices (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, invoice_number text,
-      invoice_sequence_number int, amount numeric(10,2), currency text, status text, due_date timestamp, metadata jsonb);
+      invoice_sequence_number int, amount numeric(10,2), currency text, status text, due_date timestamp, metadata jsonb,
+      partner_id uuid);
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
     CREATE TABLE journal_entries (id uuid PRIMARY KEY, source_id uuid, source_type text, company_id uuid, status text, reversal_of_id uuid, reversed_by_id uuid);
     CREATE TABLE journal_entry_lines (account_id uuid, journal_entry_id uuid, amount numeric, currency text, type text);
@@ -60,6 +62,7 @@ beforeAll(async () => {
     INSERT INTO journal_entries VALUES ('${receipt}', '${openInvoice}', '${JournalSourceType.AR_PAYMENT}', '${company}', '${JournalEntryStatus.POSTED}', null, null);
     INSERT INTO journal_entry_lines VALUES ('${account}', '${receipt}', 22.22, 'EUR', '${LineType.CREDIT}');
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 afterAll(() => pg.close());
 

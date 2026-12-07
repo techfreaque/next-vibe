@@ -196,11 +196,14 @@ beforeAll(async () => {
     );
     CREATE TABLE payment_invoices (
       id uuid PRIMARY KEY, company_id uuid, invoice_number text, invoice_sequence_number int,
-      journal_entry_id uuid, amount numeric(10,2), status text, currency text, created_at timestamp
+      journal_entry_id uuid, amount numeric(10,2), status text, currency text, created_at timestamp,
+      partner_id uuid
     );
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY, company_id uuid, bill_number text, supplier_name text,
-      journal_entry_id uuid, total numeric(12,4), status text, currency text, bill_date timestamp
+      journal_entry_id uuid, total numeric(12,4), status text, currency text, bill_date timestamp,
+      vendor_id uuid,
+      purchase_order_id uuid
     );
   `);
   await pg.query(

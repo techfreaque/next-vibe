@@ -15,6 +15,7 @@ import {
 } from "../../enum";
 import { type AgingBucket, billAgingBucket } from "./model";
 import { PayablesAgingRepository } from "./repository";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -35,7 +36,9 @@ beforeAll(async () => {
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, supplier_name text NOT NULL,
       supplier_vat_number text, bill_number text, bill_date timestamp, due_date timestamp,
-      currency text, status text, total numeric(12,4), paid_at timestamp
+      currency text, status text, total numeric(12,4), paid_at timestamp,
+      vendor_id uuid,
+      purchase_order_id uuid
     );
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
     CREATE TABLE journal_entries (
@@ -46,6 +49,7 @@ beforeAll(async () => {
       journal_entry_id uuid, account_id uuid, amount numeric(14,4), currency text, type text
     );
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await pg.query(
     "INSERT INTO companies VALUES ($1,'Alpine','EUR',true), ($2,'Other company','EUR',true)",
     [companyId, otherCompanyId],

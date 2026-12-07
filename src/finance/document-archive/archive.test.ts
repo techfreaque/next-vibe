@@ -55,7 +55,9 @@ beforeAll(async () => {
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY, company_id uuid NOT NULL REFERENCES companies(id), bill_date timestamp NOT NULL,
       bill_number text NOT NULL, supplier_name text NOT NULL, total numeric NOT NULL,
-      currency text NOT NULL, journal_entry_id uuid
+      currency text NOT NULL, journal_entry_id uuid,
+      vendor_id uuid,
+      purchase_order_id uuid
     );
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, source_id uuid NOT NULL,

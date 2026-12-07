@@ -42,20 +42,24 @@ beforeAll(async () => {
     );
     CREATE TABLE purchasing_vendors (
       id uuid PRIMARY KEY, company_id uuid, name text, vat_number text,
-      tax_id text, country text, is_active boolean, default_payment_terms_days int
+      tax_id text, country text, is_active boolean, default_payment_terms_days int,
+      partner_id uuid
     );
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, supplier_name text,
       supplier_vat_number text, bill_number text, bill_date timestamp, due_date timestamp,
       currency text, status text DEFAULT '${BillStatus.DRAFT}', subtotal numeric(12,4),
       tax_amount numeric(12,4), total numeric(12,4), notes text, journal_entry_id uuid,
-      paid_at timestamp, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
+      paid_at timestamp, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
+      vendor_id uuid,
+      purchase_order_id uuid
     );
     CREATE TABLE payment_bill_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bill_id uuid REFERENCES payment_bills(id),
       description text, product_id uuid, expense_account_id uuid, quantity numeric(12,4),
       unit_price numeric(12,4), tax_rate numeric(12,4), tax_amount numeric(12,4), line_total numeric(12,4),
-      sort_order int, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
+      sort_order int, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
+      purchase_order_line_id uuid
     );
     INSERT INTO users VALUES ('${userId}'), ('${viewerId}');
     INSERT INTO companies (id, name, registration_number, country, currency, is_active) VALUES

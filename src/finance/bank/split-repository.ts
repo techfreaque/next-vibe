@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -30,7 +30,10 @@ import {
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import {
+  getBillPaymentsSubquery,
+  getInvoiceOpenBalanceParts,
+} from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
@@ -319,8 +322,24 @@ export class BankSplitRepository {
                   errorType: ErrorResponseTypes.VALIDATION_ERROR,
                 });
               }
-              const billUnitsVal = BigInt(Math.round(bill.total * 10_000));
-              if (-alloc.units > billUnitsVal) {
+              // Remaining amount: earlier payments and split allocations
+              // already reduced the bill, so the cap is not the bill total.
+              const billPaid = getBillPaymentsSubquery(
+                tx,
+                data.companyId,
+                line.currency,
+              );
+              const [paidRow] = await tx
+                .select({ paid: billPaid.paid })
+                .from(billPaid)
+                .where(sql`${billPaid.billId} = ${bill.id}`)
+                .limit(1);
+              const paidUnits = BigInt(
+                Math.round(Number(paidRow?.paid ?? 0) * 10_000),
+              );
+              const billUnitsVal =
+                BigInt(Math.round(bill.total * 10_000)) - paidUnits;
+              if (billUnitsVal <= BigInt(0) || -alloc.units > billUnitsVal) {
                 return fail({
                   message: t("check.splitTargetInvalid"),
                   errorType: ErrorResponseTypes.VALIDATION_ERROR,

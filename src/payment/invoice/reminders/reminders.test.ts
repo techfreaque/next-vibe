@@ -38,6 +38,7 @@ import type {
 
 const pg = new PGlite();
 import { scopedTranslation } from "./i18n";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
@@ -177,7 +178,8 @@ beforeAll(async () => {
       journal_entry_id uuid,
       metadata jsonb,
       created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now()
+      updated_at timestamp NOT NULL DEFAULT now(),
+      partner_id uuid
     );
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY,
@@ -203,6 +205,8 @@ beforeAll(async () => {
       amount numeric(14, 4) NOT NULL
     );
   `);
+
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 
   // Apply existing reminder-drafts migration so send-reminder integration also works
   await pg.exec(

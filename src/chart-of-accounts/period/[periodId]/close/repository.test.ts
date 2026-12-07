@@ -61,10 +61,10 @@ beforeAll(async () => {
       end_date timestamp, status text, closed_at timestamp, closed_by_user_id uuid, created_at timestamp, updated_at timestamp);
     CREATE TABLE bank_statement_lines (id uuid PRIMARY KEY, company_id uuid, transaction_id text,
       booked_date date, matched_journal_line_id uuid, matched_at timestamp);
-    CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, bill_number text, bill_date timestamp, status text);
+    CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, bill_number text, bill_date timestamp, status text, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE journal_entries (id uuid PRIMARY KEY, company_id uuid, period_id uuid, entry_number text,
       date timestamp, status text, source_type text);
-    CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, status text, invoice_number text, metadata jsonb, journal_entry_id uuid);
+    CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, status text, invoice_number text, metadata jsonb, journal_entry_id uuid, partner_id uuid);
     CREATE TABLE payment_invoice_lines (id uuid PRIMARY KEY, invoice_id uuid, tax_rate numeric);
     INSERT INTO companies VALUES ('${companyId}', 'Fixture Company', 'EUR', 'SK', true),
       ('${foreignCompanyId}', 'Foreign Fixture Company', 'EUR', 'SK', true);

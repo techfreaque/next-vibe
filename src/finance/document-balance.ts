@@ -1,7 +1,7 @@
 import "server-only";
 
-import { and, eq, isNull, lt, type SQL, sql } from "drizzle-orm";
-import type { SubqueryWithSelection } from "drizzle-orm/pg-core";
+import { and, eq, isNotNull, isNull, lt, type SQL, sql } from "drizzle-orm";
+import { type SubqueryWithSelection, unionAll } from "drizzle-orm/pg-core";
 import type { db } from "next-vibe/database";
 
 import {
@@ -15,19 +15,33 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 
+/** Amount received per invoice (see getInvoicePaymentsSubquery). */
+export type InvoicePaymentsSubquery = SubqueryWithSelection<
+  {
+    invoiceId: SQL.Aliased<string>;
+    companyId: SQL.Aliased<string>;
+    currency: SQL.Aliased<string>;
+    received: SQL.Aliased<string>;
+  },
+  "invoice_payments"
+>;
+
+/** Amount paid per bill (see getBillPaymentsSubquery). */
+export type BillPaymentsSubquery = SubqueryWithSelection<
+  {
+    billId: SQL.Aliased<string>;
+    currency: SQL.Aliased<string>;
+    paid: SQL.Aliased<string>;
+  },
+  "bill_payments"
+>;
+
 interface InvoiceOpenBalanceParts {
-  payments: SubqueryWithSelection<
-    {
-      invoiceId: typeof journalEntries.sourceId;
-      currency: typeof journalEntryLines.currency;
-      companyId: typeof journalEntries.companyId;
-      received: SQL.Aliased<string>;
-    },
-    "invoice_payments"
-  >;
+  payments: InvoicePaymentsSubquery;
   credits: SubqueryWithSelection<
     {
       invoiceId: SQL.Aliased<string>;
@@ -49,39 +63,12 @@ export function getInvoiceOpenBalanceParts(
   currency?: string,
   asOfExclusive?: Date,
 ): InvoiceOpenBalanceParts {
-  const payments = client
-    .select({
-      invoiceId: journalEntries.sourceId,
-      currency: journalEntryLines.currency,
-      companyId: journalEntries.companyId,
-      received: sql<string>`sum(${journalEntryLines.amount})`.as("received"),
-    })
-    .from(journalEntries)
-    .innerJoin(
-      journalEntryLines,
-      eq(journalEntryLines.journalEntryId, journalEntries.id),
-    )
-    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
-    .where(
-      and(
-        companyId ? eq(journalEntries.companyId, companyId) : undefined,
-        currency ? eq(journalEntryLines.currency, currency) : undefined,
-        asOfExclusive ? lt(journalEntries.date, asOfExclusive) : undefined,
-        eq(accountNodes.companyId, journalEntries.companyId),
-        eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
-        eq(journalEntries.status, JournalEntryStatus.POSTED),
-        isNull(journalEntries.reversalOfId),
-        isNull(journalEntries.reversedById),
-        eq(journalEntryLines.type, LineType.CREDIT),
-        eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_RECEIVABLE),
-      ),
-    )
-    .groupBy(
-      journalEntries.sourceId,
-      journalEntries.companyId,
-      journalEntryLines.currency,
-    )
-    .as("invoice_payments");
+  const payments = getInvoicePaymentsSubquery(
+    client,
+    companyId,
+    currency,
+    asOfExclusive,
+  );
 
   const originalId = sql<string>`${paymentInvoices.metadata}->>'originalInvoiceId'`;
   const credits = client
@@ -107,8 +94,8 @@ export function getInvoiceOpenBalanceParts(
     .as("invoice_credits");
 
   const paymentJoin = and(
-    eq(payments.invoiceId, paymentInvoices.id),
-    eq(payments.companyId, paymentInvoices.companyId),
+    sql`${payments.invoiceId} = ${paymentInvoices.id}`,
+    sql`${payments.companyId} = ${paymentInvoices.companyId}`,
     sql`${payments.currency} = ${paymentInvoices.currency}`,
   );
   const creditJoin = and(
@@ -120,4 +107,168 @@ export function getInvoiceOpenBalanceParts(
   const openAmount = sql<string>`greatest(0, round(${paymentInvoices.amount} - ${amountPaid} - coalesce(${credits.credited}, 0), 2))`;
 
   return { payments, credits, paymentJoin, creditJoin, amountPaid, openAmount };
+}
+
+/**
+ * Amount received per invoice: AR_PAYMENT credits to receivables plus every
+ * posted bank-split allocation to the invoice. A split posts one
+ * BANK_RECONCILIATION entry for the whole bank line, so its per-invoice
+ * amount lives in bank_statement_line_splits, not in the entry's source.
+ */
+export function getInvoicePaymentsSubquery(
+  client: Pick<typeof db, "select">,
+  companyId?: string,
+  currency?: string,
+  asOfExclusive?: Date,
+): InvoicePaymentsSubquery {
+  const ledgerRows = client
+    .select({
+      invoiceId: sql<string>`${journalEntries.sourceId}`.as("pay_invoice_id"),
+      companyId: sql<string>`${journalEntries.companyId}`.as("pay_company_id"),
+      currency: sql<string>`${journalEntryLines.currency}`.as("pay_currency"),
+      amount: sql<string>`${journalEntryLines.amount}`.as("pay_amount"),
+    })
+    .from(journalEntries)
+    .innerJoin(
+      journalEntryLines,
+      eq(journalEntryLines.journalEntryId, journalEntries.id),
+    )
+    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+    .where(
+      and(
+        companyId ? eq(journalEntries.companyId, companyId) : undefined,
+        currency ? eq(journalEntryLines.currency, currency) : undefined,
+        asOfExclusive ? lt(journalEntries.date, asOfExclusive) : undefined,
+        eq(accountNodes.companyId, journalEntries.companyId),
+        eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
+        eq(journalEntries.status, JournalEntryStatus.POSTED),
+        isNull(journalEntries.reversalOfId),
+        isNull(journalEntries.reversedById),
+        eq(journalEntryLines.type, LineType.CREDIT),
+        eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_RECEIVABLE),
+      ),
+    );
+  const splitRows = client
+    .select({
+      invoiceId: sql<string>`${bankStatementLineSplits.invoiceId}`.as(
+        "pay_invoice_id",
+      ),
+      companyId: sql<string>`${bankStatementLineSplits.companyId}`.as(
+        "pay_company_id",
+      ),
+      currency: sql<string>`${bankStatementLines.currency}`.as("pay_currency"),
+      amount: sql<string>`${bankStatementLineSplits.amount}`.as("pay_amount"),
+    })
+    .from(bankStatementLineSplits)
+    .innerJoin(
+      bankStatementLines,
+      eq(bankStatementLines.id, bankStatementLineSplits.bankStatementLineId),
+    )
+    .innerJoin(
+      journalEntries,
+      eq(journalEntries.id, bankStatementLineSplits.createdJournalEntryId),
+    )
+    .where(
+      and(
+        companyId
+          ? eq(bankStatementLineSplits.companyId, companyId)
+          : undefined,
+        currency ? eq(bankStatementLines.currency, currency) : undefined,
+        asOfExclusive ? lt(journalEntries.date, asOfExclusive) : undefined,
+        eq(bankStatementLineSplits.targetType, "invoice"),
+        isNotNull(bankStatementLineSplits.invoiceId),
+        eq(journalEntries.companyId, bankStatementLineSplits.companyId),
+        eq(journalEntries.status, JournalEntryStatus.POSTED),
+        isNull(journalEntries.reversalOfId),
+        isNull(journalEntries.reversedById),
+      ),
+    );
+  const rows = unionAll(ledgerRows, splitRows).as("invoice_payment_rows");
+  return client
+    .select({
+      invoiceId: rows.invoiceId,
+      companyId: rows.companyId,
+      currency: rows.currency,
+      received: sql<string>`sum(${rows.amount})`.as("received"),
+    })
+    .from(rows)
+    .groupBy(rows.invoiceId, rows.companyId, rows.currency)
+    .as("invoice_payments");
+}
+
+/**
+ * Amount paid per bill: AP_PAYMENT debits to payables plus every posted
+ * bank-split allocation to the bill (stored negative on the split row).
+ * Join on `billId` + `currency`; `paid` is a positive decimal string.
+ */
+export function getBillPaymentsSubquery(
+  client: Pick<typeof db, "select">,
+  companyId: string,
+  currency?: string,
+  asOfExclusive?: Date,
+): BillPaymentsSubquery {
+  const ledgerRows = client
+    .select({
+      billId: sql<string>`${journalEntries.sourceId}`.as("pay_bill_id"),
+      currency: sql<string>`${journalEntryLines.currency}`.as("pay_currency"),
+      amount: sql<string>`${journalEntryLines.amount}`.as("pay_amount"),
+    })
+    .from(journalEntries)
+    .innerJoin(
+      journalEntryLines,
+      eq(journalEntryLines.journalEntryId, journalEntries.id),
+    )
+    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+    .where(
+      and(
+        eq(journalEntries.companyId, companyId),
+        currency ? eq(journalEntryLines.currency, currency) : undefined,
+        asOfExclusive ? lt(journalEntries.date, asOfExclusive) : undefined,
+        eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
+        eq(journalEntries.status, JournalEntryStatus.POSTED),
+        isNull(journalEntries.reversalOfId),
+        isNull(journalEntries.reversedById),
+        eq(accountNodes.companyId, companyId),
+        eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_PAYABLE),
+        eq(journalEntryLines.type, LineType.DEBIT),
+      ),
+    );
+  const splitRows = client
+    .select({
+      billId: sql<string>`${bankStatementLineSplits.billId}`.as("pay_bill_id"),
+      currency: sql<string>`${bankStatementLines.currency}`.as("pay_currency"),
+      amount: sql<string>`-${bankStatementLineSplits.amount}`.as("pay_amount"),
+    })
+    .from(bankStatementLineSplits)
+    .innerJoin(
+      bankStatementLines,
+      eq(bankStatementLines.id, bankStatementLineSplits.bankStatementLineId),
+    )
+    .innerJoin(
+      journalEntries,
+      eq(journalEntries.id, bankStatementLineSplits.createdJournalEntryId),
+    )
+    .where(
+      and(
+        eq(bankStatementLineSplits.companyId, companyId),
+        currency ? eq(bankStatementLines.currency, currency) : undefined,
+        asOfExclusive ? lt(journalEntries.date, asOfExclusive) : undefined,
+        eq(bankStatementLineSplits.targetType, "bill"),
+        isNotNull(bankStatementLineSplits.billId),
+        eq(journalEntries.companyId, companyId),
+        eq(journalEntries.status, JournalEntryStatus.POSTED),
+        isNull(journalEntries.reversalOfId),
+        isNull(journalEntries.reversedById),
+      ),
+    );
+  const rows = unionAll(ledgerRows, splitRows).as("bill_payment_rows");
+  return client
+    .select({
+      billId: rows.billId,
+      currency: rows.currency,
+      paid: sql<string>`sum(${rows.amount})`.as("paid"),
+    })
+    .from(rows)
+    .groupBy(rows.billId, rows.currency)
+    .as("bill_payments");
 }

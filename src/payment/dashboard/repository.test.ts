@@ -13,6 +13,7 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { BillStatus, InvoiceStatus } from "../enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 it("keeps dashboard amounts separated by currency and excludes bills already paid or still in draft", async () => {
   const pg = new PGlite();
@@ -34,7 +35,8 @@ it("keeps dashboard amounts separated by currency and excludes bills already pai
       CREATE TABLE payment_invoices (
         id uuid DEFAULT gen_random_uuid(), company_id uuid, currency text, status text,
         amount numeric(10,2), invoice_number text, invoice_sequence_number int, due_date timestamp,
-        metadata jsonb, created_at timestamp DEFAULT now()
+        metadata jsonb, created_at timestamp DEFAULT now(),
+        partner_id uuid
       );
       CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
       CREATE TABLE journal_entries (
@@ -42,11 +44,12 @@ it("keeps dashboard amounts separated by currency and excludes bills already pai
         status text, reversal_of_id uuid, reversed_by_id uuid
       );
       CREATE TABLE journal_entry_lines (journal_entry_id uuid, account_id uuid, currency text, type text, amount numeric(14,4));
-      CREATE TABLE payment_bills (company_id uuid, currency text, status text, total numeric(12,4));
+      CREATE TABLE payment_bills (company_id uuid, currency text, status text, total numeric(12,4), vendor_id uuid, purchase_order_id uuid);
       CREATE TABLE payment_estimates (
         id uuid DEFAULT gen_random_uuid(), company_id uuid, currency text, status text,
         total numeric(12,4), estimate_number text, customer_name text,
-        valid_until timestamp, created_at timestamp
+        valid_until timestamp, created_at timestamp,
+        partner_id uuid
       );
       CREATE TABLE users (id uuid PRIMARY KEY, private_name text, public_name text);
       INSERT INTO companies (id, currency) VALUES ('${companyId}', 'EUR');
@@ -71,6 +74,7 @@ it("keeps dashboard amounts separated by currency and excludes bills already pai
         ('${companyId}', 'EUR', '${BillStatus.PAID}', 700),
         ('${companyId}', 'PLN', '${BillStatus.RECEIVED}', 120);
     `);
+    await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
     const { PaymentDashboardRepository } = await import("./repository");
     const logger = createEndpointLogger(false, defaultLocale);
     const response = await PaymentDashboardRepository.getDashboard(

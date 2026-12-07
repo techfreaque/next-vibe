@@ -47,7 +47,9 @@ beforeAll(async () => {
       supplier_vat_number text, bill_number text, bill_date timestamp,
       due_date timestamp, currency text, status text, subtotal numeric(12,4),
       tax_amount numeric(12,4), total numeric(12,4), notes text, journal_entry_id uuid,
-      paid_at timestamp, metadata jsonb, created_at timestamp, updated_at timestamp
+      paid_at timestamp, metadata jsonb, created_at timestamp, updated_at timestamp,
+      vendor_id uuid,
+      purchase_order_id uuid
     );
     CREATE TABLE accounting_import_applications (company_id uuid, bill_id uuid);
     CREATE TABLE bill_mailbox_review (company_id uuid, bill_id uuid);
@@ -56,7 +58,8 @@ beforeAll(async () => {
       product_id uuid, expense_account_id uuid, quantity numeric(12,4),
       unit_price numeric(12,4), tax_rate numeric(12,4), tax_amount numeric(12,4),
       line_total numeric(12,4), sort_order int DEFAULT 0, created_at timestamp,
-      updated_at timestamp
+      updated_at timestamp,
+      purchase_order_line_id uuid
     );
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text,

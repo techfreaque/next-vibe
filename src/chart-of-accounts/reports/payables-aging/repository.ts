@@ -12,17 +12,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getBillPaymentsSubquery } from "@/finance/document-balance";
 import { getDocumentCompanies } from "@/finance/document-company-scope";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 
-import { accountNodes, journalEntries, journalEntryLines } from "../../db";
-import {
-  AccountSubtype,
-  JournalEntryStatus,
-  JournalSourceType,
-  LineType,
-} from "../../enum";
 import type { PayablesAgingRequest, PayablesAgingResponse } from "./definition";
 import { scopedTranslation } from "./i18n";
 import { type AgingBucket, billAgingBucket } from "./model";
@@ -85,35 +79,7 @@ export class PayablesAgingRepository {
         });
       }
 
-      const payments = db
-        .select({
-          billId: journalEntries.sourceId,
-          paid: sql<string>`sum(${journalEntryLines.amount})`.as("paid"),
-        })
-        .from(journalEntries)
-        .innerJoin(
-          journalEntryLines,
-          eq(journalEntryLines.journalEntryId, journalEntries.id),
-        )
-        .innerJoin(
-          accountNodes,
-          eq(accountNodes.id, journalEntryLines.accountId),
-        )
-        .where(
-          and(
-            eq(journalEntries.companyId, company.id),
-            eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
-            eq(journalEntries.status, JournalEntryStatus.POSTED),
-            isNull(journalEntries.reversalOfId),
-            isNull(journalEntries.reversedById),
-            eq(accountNodes.companyId, company.id),
-            eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_PAYABLE),
-            eq(journalEntryLines.type, LineType.DEBIT),
-            sql`${journalEntryLines.currency} = ${currency}`,
-          ),
-        )
-        .groupBy(journalEntries.sourceId)
-        .as("bill_payments");
+      const payments = getBillPaymentsSubquery(db, company.id, currency);
       const bills = await db
         .select({
           id: paymentBills.id,
@@ -130,7 +96,13 @@ export class PayablesAgingRepository {
           ),
         })
         .from(paymentBills)
-        .leftJoin(payments, eq(payments.billId, paymentBills.id))
+        .leftJoin(
+          payments,
+          and(
+            sql`${payments.billId} = ${paymentBills.id}`,
+            sql`${payments.currency} = ${paymentBills.currency}`,
+          ),
+        )
         .where(
           and(
             eq(paymentBills.companyId, company.id),

@@ -76,7 +76,7 @@ beforeAll(async () => {
     );
     CREATE TABLE bank_statement_lines (id uuid, company_id uuid, matched_journal_line_id uuid,
       matched_at timestamp, booked_date date, transaction_id text);
-    CREATE TABLE payment_bills (id uuid, company_id uuid, status text, bill_date timestamp, bill_number text);
+    CREATE TABLE payment_bills (id uuid, company_id uuid, status text, bill_date timestamp, bill_number text, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
       period_id uuid NOT NULL, date timestamp NOT NULL, status text NOT NULL, source_type text NOT NULL, entry_number text

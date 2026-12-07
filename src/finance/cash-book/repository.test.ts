@@ -48,6 +48,7 @@ import { translations as it } from "./i18n/it";
 import { translations as pl } from "./i18n/pl";
 import { translations as pt } from "./i18n/pt";
 import { translations as sk } from "./i18n/sk";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -95,7 +96,8 @@ beforeAll(async () => {
       provider_invoice_id text, invoice_number text, invoice_sequence_number int,
       amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
       due_date timestamp, paid_at timestamp, callback_token text, notes text,
-      journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
+      journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
+      partner_id uuid
     );
     CREATE TABLE payment_invoice_receipts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid NOT NULL REFERENCES payment_invoices(id),
@@ -105,13 +107,16 @@ beforeAll(async () => {
     );
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, bill_number text, currency text, status text,
-      total numeric(14,4), journal_entry_id uuid, paid_at timestamp, updated_at timestamp DEFAULT now()
+      total numeric(14,4), journal_entry_id uuid, paid_at timestamp, updated_at timestamp DEFAULT now(),
+      vendor_id uuid,
+      purchase_order_id uuid
     );
     CREATE TABLE exchange_rates (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), base_currency text, quote_currency text, rate numeric(16,8),
       rate_date date, source text, created_by_user_id uuid, created_at timestamp DEFAULT now()
     );
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   const ddl = await Bun.file(
     new URL("./migration.sql", import.meta.url),
   ).text();

@@ -53,14 +53,17 @@ beforeAll(async () => {
       currency text, status text, invoice_url text, invoice_pdf text,
       due_date timestamp, paid_at timestamp, callback_token text, notes text,
       journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
+      updated_at timestamp DEFAULT now(),
+      partner_id uuid
     );
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY, company_id uuid, supplier_name text, supplier_vat_number text,
       bill_number text, bill_date timestamp, due_date timestamp, currency text,
       subtotal numeric(12,4), tax_amount numeric(12,4), total numeric(12,4),
       status text, paid_at timestamp, notes text, journal_entry_id uuid,
-      metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
+      metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
+      vendor_id uuid,
+      purchase_order_id uuid
     );
     INSERT INTO users VALUES ('${accountantId}'), ('${viewerId}');
     INSERT INTO companies (id, is_active, currency, name) VALUES ('${companyId}', true, 'EUR', 'Ledger Studio'), ('${otherCompanyId}', true, 'EUR', 'Foreign company');

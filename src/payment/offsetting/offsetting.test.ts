@@ -52,6 +52,7 @@ import {
   validateOffsetAllocations,
 } from "./model";
 import { OFFSET_CLEARING_ACCOUNT_CODE } from "./shared";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -294,7 +295,8 @@ beforeAll(async () => {
       journal_entry_id uuid,
       metadata jsonb,
       created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now()
+      updated_at timestamp NOT NULL DEFAULT now(),
+      partner_id uuid
     );
     CREATE TABLE IF NOT EXISTS payment_bills (
       id uuid PRIMARY KEY,
@@ -314,7 +316,9 @@ beforeAll(async () => {
       paid_at timestamp,
       metadata jsonb,
       created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now()
+      updated_at timestamp NOT NULL DEFAULT now(),
+      vendor_id uuid,
+      purchase_order_id uuid
     );
     CREATE TABLE IF NOT EXISTS mutual_offsets (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -373,6 +377,7 @@ beforeAll(async () => {
       )
     );
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 
   // Seed users, companies, memberships
   await pg.query(

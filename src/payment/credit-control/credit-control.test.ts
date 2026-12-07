@@ -46,6 +46,7 @@ import { translations as itTranslations } from "./i18n/it";
 import { translations as plTranslations } from "./i18n/pl";
 import { translations as ptTranslations } from "./i18n/pt";
 import { translations as skTranslations } from "./i18n/sk";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -148,7 +149,8 @@ beforeAll(async () => {
       journal_entry_id uuid,
       metadata jsonb,
       created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now()
+      updated_at timestamp NOT NULL DEFAULT now(),
+      partner_id uuid
     );
     CREATE TABLE IF NOT EXISTS account_nodes (
       id uuid PRIMARY KEY,
@@ -244,6 +246,8 @@ beforeAll(async () => {
     CREATE INDEX IF NOT EXISTS idx_invoice_late_charge_drafts_invoice
       ON invoice_late_charge_drafts (invoice_id, created_at);
   `);
+
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 
   // Seed synthetic users, companies, memberships, AR account, and test invoices
   const partialJeId = crypto.randomUUID();

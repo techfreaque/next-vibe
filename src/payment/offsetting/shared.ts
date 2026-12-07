@@ -16,21 +16,18 @@ import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 
-import {
-  accountNodes,
-  journalEntries,
-  journalEntryLines,
-} from "@/chart-of-accounts/db";
+import { accountNodes, journalEntryLines } from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
   AccountType,
-  JournalEntryStatus,
-  JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
 import { convertToFunctional } from "@/chart-of-accounts/exchange-rates/ecb";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
-import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import {
+  getBillPaymentsSubquery,
+  getInvoiceOpenBalanceParts,
+} from "@/finance/document-balance";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -241,35 +238,11 @@ export async function loadLiveBills(
     return [];
   }
 
-  const billPayments = executor
-    .select({
-      billId: journalEntries.sourceId,
-      currency: journalEntryLines.currency,
-      paid: sql<string>`sum(${journalEntryLines.amount})`.as("paid"),
-    })
-    .from(journalEntries)
-    .innerJoin(
-      journalEntryLines,
-      eq(journalEntryLines.journalEntryId, journalEntries.id),
-    )
-    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
-    .where(
-      and(
-        eq(journalEntries.companyId, companyId),
-        eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
-        eq(journalEntries.status, JournalEntryStatus.POSTED),
-        isNull(journalEntries.reversalOfId),
-        isNull(journalEntries.reversedById),
-        eq(accountNodes.companyId, companyId),
-        eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_PAYABLE),
-        eq(journalEntryLines.type, LineType.DEBIT),
-        options?.currency
-          ? sql`${journalEntryLines.currency} = ${options.currency}`
-          : undefined,
-      ),
-    )
-    .groupBy(journalEntries.sourceId, journalEntryLines.currency)
-    .as("offset_bill_payments");
+  const billPayments = getBillPaymentsSubquery(
+    executor,
+    companyId,
+    options?.currency,
+  );
 
   const rows = await executor
     .select({
@@ -292,7 +265,7 @@ export async function loadLiveBills(
     .leftJoin(
       billPayments,
       and(
-        eq(billPayments.billId, paymentBills.id),
+        sql`${billPayments.billId} = ${paymentBills.id}`,
         sql`${billPayments.currency} = ${paymentBills.currency}`,
       ),
     )

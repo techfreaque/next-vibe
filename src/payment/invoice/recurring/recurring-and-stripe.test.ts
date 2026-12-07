@@ -22,6 +22,7 @@ import {
   recurringInvoiceSchedules,
 } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -99,7 +100,8 @@ beforeAll(async () => {
       invoice_url text, invoice_pdf text, due_date timestamp, paid_at timestamp,
       callback_token text, notes text, journal_entry_id uuid,
       metadata jsonb, created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
+      updated_at timestamp DEFAULT now(),
+      partner_id uuid
     );
     CREATE TABLE payment_invoice_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -155,6 +157,7 @@ beforeAll(async () => {
     INSERT INTO accounting_periods (company_id, name, start_date, end_date, status) VALUES
       ('${companyId}', 'FY 2026', '2026-01-01T00:00:00Z', '2026-12-31T23:59:59Z', '${PeriodStatus.OPEN}');
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 
 afterAll(async () => {
