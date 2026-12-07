@@ -76,11 +76,15 @@ class StubResourceTiming implements PerformanceResourceTiming {
   readonly duration: number = 0;
   readonly connectEnd: number = 0;
   readonly connectStart: number = 0;
+  readonly contentType: string = "";
   readonly decodedBodySize: number = 0;
+  readonly deliveryType: string = "";
   readonly domainLookupEnd: number = 0;
   readonly domainLookupStart: number = 0;
   readonly encodedBodySize: number = 0;
   readonly fetchStart: number = 0;
+  readonly finalResponseHeadersStart: number = 0;
+  readonly firstInterimResponseStart: number = 0;
   readonly initiatorType: string = "script";
   readonly nextHopProtocol: string = "";
   readonly redirectEnd: number = 0;
@@ -1449,6 +1453,33 @@ describe("handleChunkLoadFailure", () => {
       ]);
       const storedRaw = session.getItem(CHUNK_RELOAD_KEY);
       expect(storedRaw).toContain('\\"duplicatePendingFailures\\":2');
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("defers reload while the tab is hidden until visibility returns (prod ViM8aiSxAFAeDp64)", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const started = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(started);
+    visibility = "hidden";
+    try {
+      expect(
+        handleChunkLoadFailure(logger, {
+          source: "unhandledrejection",
+          error: chunkError("645163"),
+        }),
+      ).toBe(true);
+      await waitForReload();
+      // The 800ms timer elapsed while hidden: do not reload in the background.
+      expect(reloads).toBe(0);
+      expect(calls).toHaveLength(0);
+      // Returning to the foreground triggers the deferred reload once.
+      clock.mockReturnValue(started + 2_000);
+      visibility = "visible";
+      visibilityEvents.dispatchEvent(new Event("visibilitychange"));
+      expect(reloads).toBe(1);
     } finally {
       clock.mockRestore();
     }

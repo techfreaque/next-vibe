@@ -9,18 +9,14 @@
  * on platform themselves.
  */
 
-import { parseError } from "next-vibe/core/utils/parse-error";
-import {
-  handleChunkLoadFailure,
-  isChunkLoadError,
-} from "next-vibe/logger/chunk-reload";
 import { Span } from "next-vibe/ui/components/span";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import type { JSX } from "react";
 import React, { useEffect, useState } from "react";
 
 import { cn } from "../../../_shared/cn";
-import type { IconComponent, IconKey, IconLibraryName } from "./icons";
+import { startLazyIconLoad } from "./icon-load-retry";
+import type { IconComponent, IconKey } from "./icons";
 import { ICON_REGISTRY, loadIcon } from "./icons";
 
 /**
@@ -105,49 +101,23 @@ const LazyIcon: React.FC<{
     if (typeof registryValue !== "string") {
       return;
     }
+    if (loadedIconCache.has(registryValue)) {
+      return;
+    }
 
-    (async (): Promise<void> => {
-      try {
-        const iconModule = await loadIcon(registryValue);
-        const IconComp = iconModule[registryValue as IconLibraryName];
-        if (!IconComp) {
-          logger.warn("Icon library has no export for registered icon", {
-            component: "Icon",
-            operation: "loadIcon",
-            icon: registryValue,
-          });
+    return startLazyIconLoad({
+      registryValue,
+      logger,
+      load: loadIcon,
+      missingFallback: MissingIconFallback,
+      errorFallback: ErrorIconFallback,
+      onResolved: ({ component, cacheable }) => {
+        if (cacheable) {
+          loadedIconCache.set(registryValue, component);
         }
-        const Component = IconComp
-          ? (IconComp as IconComponent)
-          : MissingIconFallback;
-        if (IconComp) {
-          loadedIconCache.set(registryValue, Component);
-        }
-        setLoaded({ name: registryValue, Component });
-      } catch (error) {
-        const parsed = parseError(error);
-        if (isChunkLoadError(parsed)) {
-          handleChunkLoadFailure(logger, {
-            source: "icon-loader",
-            error: parsed,
-            level: "warn",
-            context: {
-              component: "Icon",
-              operation: "loadIcon",
-              icon: registryValue,
-            },
-          });
-        } else {
-          logger.warn("Icon library failed to load", {
-            component: "Icon",
-            operation: "loadIcon",
-            icon: registryValue,
-            error: parsed.message,
-          });
-        }
-        setLoaded({ name: registryValue, Component: ErrorIconFallback });
-      }
-    })();
+        setLoaded({ name: registryValue, Component: component });
+      },
+    });
   }, [registryValue, logger]);
 
   // Handle component from registry (emoji or special)

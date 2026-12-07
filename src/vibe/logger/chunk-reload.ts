@@ -1048,10 +1048,11 @@ export function handleChunkLoadFailure(
     if (pendingReload !== record || reloadRequestedAt !== null) {
       return;
     }
-    if (isOnline() === false) {
-      // Calling location.reload() while offline fails or gets aborted by
-      // mobile browsers, leaving pendingReload wedged (prod i5c9gjjj6JmPi7rh).
-      // Wait for the browser's online event before reloading.
+    if (isOnline() === false || getVisibilityState() === "hidden") {
+      // Calling location.reload() while offline or hidden fails, gets aborted,
+      // or turns into a delayed non-reload navigation on mobile browsers (prod
+      // i5c9gjjj6JmPi7rh, ViM8aiSxAFAeDp64). Wait for the browser to return
+      // online and visible before reloading.
       return;
     }
     stopWatchingTriggers();
