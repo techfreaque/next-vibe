@@ -132,22 +132,19 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
-    subject:
-      "Livre demais para a nossa processadora de cartões. Migre seu plano até {{deadline}}",
-    subjectPastDue:
-      "Livre demais para a nossa processadora de cartões. Migre seu plano agora",
-    subjectNoDate:
-      "Livre demais para a nossa processadora de cartões. Migre seu plano para mantê-lo",
+    subject: "Migre seu plano da {{appName}} até {{deadline}}",
+    subjectPastDue: "A renovação da {{appName}} falhou. Migre seu plano agora",
+    subjectNoDate: "Migre seu plano da {{appName}} para mantê-lo ativo",
     previewText:
-      "Sem pressa e sem perder nada. Cartão ou cripto, em um clique.",
-    headline: "Livre demais para as regras deles. Na medida certa para você.",
+      "Os pagamentos por cartão pararam. Migre seu plano {{planName}} em um clique e mantenha seus créditos.",
+    headline: "Migre seu plano para continuar usando.",
     greeting: "Oi, {{privateName}},",
     intro:
-      "Nossa processadora de cartões decidiu que uma IA que responde livremente não se encaixa nas regras dela, então os pagamentos por cartão foram interrompidos. Seu plano {{planName}} segue ativo até {{deadline}}. Sem pressa: migre quando quiser antes dessa data.",
+      "A processadora parou de aceitar nossos pagamentos por cartão. Migre seu plano {{planName}} em um clique até {{deadline}}. Se preferir encerrar o plano, seus créditos ficam na conta.",
     introPastDue:
-      "Nossa processadora de cartões decidiu que uma IA que responde livremente não se encaixa nas regras dela, então a última renovação do seu plano {{planName}} não foi processada. Migre seu plano agora para mantê-lo ativo.",
+      "A processadora parou de aceitar nossos pagamentos por cartão e a última renovação falhou. Migre seu plano {{planName}} agora para reativá-lo. Seus créditos ficam na conta.",
     introNoDate:
-      "Nossa processadora de cartões decidiu que uma IA que responde livremente não se encaixa nas regras dela, então os pagamentos por cartão do seu plano {{planName}} foram interrompidos. Sem pressa: migre quando quiser antes do fim do seu período pago.",
+      "A processadora parou de aceitar nossos pagamentos por cartão. Migre seu plano {{planName}} antes do fim do período pago para mantê-lo ativo. Seus créditos ficam na conta.",
     carry:
       "A migração cobra um mês inteiro agora, mesmo se você acabou de pagar. Você não perde nada: esse mês é somado depois que o período atual terminar, então seu plano segue até {{newEnd}}.",
     carryYear:
@@ -163,9 +160,8 @@ export const translations: typeof enTranslations = {
     cta: "Migrar meu plano",
     methods: "Cartão ou cripto: você escolhe na próxima etapa.",
     reassurance:
-      "Mesmo plano, mesmo preço. Seu plano antigo no cartão nunca mais vai cobrar você, e todos os seus créditos continuam seus.",
-    stance:
-      "A gente troca de processadora antes de censurar uma única resposta.",
+      "O plano e o preço continuam os mesmos. Os dias já pagos são mantidos, sem cobrança em duplicidade, e seus créditos ficam na conta.",
+    stance: "Vamos continuar oferecendo uma IA que responde livremente.",
     help: "Dúvidas? Responda a este e-mail. Uma pessoa lê todas as mensagens.",
     signoff: "Obrigado por estar com a gente,\nEquipe {{appName}}",
   },

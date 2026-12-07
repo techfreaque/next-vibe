@@ -87,11 +87,13 @@ describe("plan move notice testRecipient", () => {
     }
     expect(result.data.testSentTo).toBe(recipient);
     expect(result.data.sent).toBe(1);
-    expect(result.data.previewSubject).toContain("Move your plan by");
+    expect(result.data.previewSubject).toMatch(
+      /^Action needed: move your .+ plan by .+$/,
+    );
     expect(await noticeCount()).toBe(before);
 
     const raw = await findSinkedMail(recipient);
-    expect(raw).toContain("From: \"Unbottled.ai\" <hi@unbottled.ai>");
+    expect(raw).toContain('From: "Unbottled.ai" <hi@unbottled.ai>');
     expect(raw).toContain("multipart/related");
     expect(raw).toContain(`Content-ID: <${EMAIL_LOGO_CID}>`);
     expect(raw).toContain("Content-Type: image/png");

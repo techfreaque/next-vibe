@@ -133,21 +133,21 @@ export const translations: typeof enTranslations = {
 
   email: {
     subject:
-      "Troppa libertà per il nostro gestore carte. Sposta il tuo piano entro il {{deadline}}",
+      "Azione richiesta: sposta il tuo piano {{appName}} entro il {{deadline}}",
     subjectPastDue:
-      "Troppa libertà per il nostro gestore carte. Sposta il tuo piano ora",
+      "Azione richiesta: il rinnovo {{appName}} non è andato a buon fine. Sposta il piano ora",
     subjectNoDate:
-      "Troppa libertà per il nostro gestore carte. Sposta il tuo piano per tenerlo",
+      "Azione richiesta: sposta il tuo piano {{appName}} per tenerlo",
     previewText:
-      "Nessuna fretta, non perdi nulla. Carta o crypto, con un clic.",
-    headline: "Troppa libertà per le loro regole. Quella giusta per te.",
+      "Pagamenti con carta fermi. Un clic sposta il tuo piano {{planName}}. I crediti restano.",
+    headline: "Pagamenti con carta fermi. Sposta il piano per tenerlo.",
     greeting: "Ciao {{privateName}},",
     intro:
-      "Il nostro gestore dei pagamenti con carta ha deciso che un'AI che risponde liberamente non rientra nelle sue regole, quindi i pagamenti con carta si sono fermati. Il tuo piano {{planName}} è attivo fino al {{deadline}}. Nessuna fretta: spostalo quando vuoi prima di quella data.",
+      "Il nostro gestore dei pagamenti con carta ha smesso di incassare per noi, quindi sposta il tuo piano {{planName}} con un clic entro il {{deadline}}. Altrimenti il piano termina il {{deadline}} e i tuoi crediti restano sul tuo account.",
     introPastDue:
-      "Il nostro gestore dei pagamenti con carta ha deciso che un'AI che risponde liberamente non rientra nelle sue regole, quindi l'ultimo rinnovo del tuo piano {{planName}} non è andato a buon fine. Sposta il piano ora per tenerlo.",
+      "Il nostro gestore dei pagamenti con carta ha smesso di incassare per noi, per questo il tuo ultimo rinnovo non è andato a buon fine. Sposta il tuo piano {{planName}} con un clic adesso, altrimenti termina e sul tuo account restano solo i crediti.",
     introNoDate:
-      "Il nostro gestore dei pagamenti con carta ha deciso che un'AI che risponde liberamente non rientra nelle sue regole, quindi i pagamenti con carta del tuo piano {{planName}} si sono fermati. Nessuna fretta: spostalo prima che finisca il periodo già pagato.",
+      "Il nostro gestore dei pagamenti con carta ha smesso di incassare per noi, quindi sposta il tuo piano {{planName}} con un clic per tenerlo. Altrimenti il piano termina con il periodo già pagato e i tuoi crediti restano sul tuo account.",
     carry:
       "Spostare addebita subito un mese intero, anche se hai appena pagato. Non perdi nulla: quel mese si aggiunge dopo la fine di quello attuale, quindi il tuo piano dura fino al {{newEnd}}.",
     carryYear:
@@ -163,8 +163,9 @@ export const translations: typeof enTranslations = {
     cta: "Sposta il mio piano",
     methods: "Carta o crypto: scegli al passo successivo.",
     reassurance:
-      "Stesso piano, stesso prezzo. Il vecchio piano con carta non ti addebita più nulla, e ogni credito resta tuo.",
-    stance: "Cambiamo gestore prima di censurare anche una sola risposta.",
+      "Stesso piano, stesso prezzo. I giorni già pagati restano tuoi. Non paghi mai due volte, e ogni credito sul tuo account è al sicuro.",
+    stance:
+      "A loro un'AI che risponde liberamente non piace. A noi sì. E anche a te.",
     help: "Domande? Rispondi a questa mail. Ogni risposta la legge una persona.",
     signoff: "Grazie di essere dalla nostra parte,\nIl team di {{appName}}",
   },

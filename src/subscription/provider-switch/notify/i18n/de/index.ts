@@ -134,21 +134,21 @@ export const translations: typeof enTranslations = {
 
   email: {
     subject:
-      "Zu frei für unseren Kartenanbieter. Zieh deinen Plan bis zum {{deadline}} um",
+      "Handlungsbedarf: Zieh deinen {{appName}}-Plan bis zum {{deadline}} um",
     subjectPastDue:
-      "Zu frei für unseren Kartenanbieter. Zieh deinen Plan jetzt um",
+      "Handlungsbedarf: Deine {{appName}}-Verlängerung ist fehlgeschlagen. Zieh deinen Plan jetzt um",
     subjectNoDate:
-      "Zu frei für unseren Kartenanbieter. Zieh deinen Plan um und behalte ihn",
+      "Handlungsbedarf: Zieh deinen {{appName}}-Plan um, damit er bleibt",
     previewText:
-      "Kein Stress, nichts geht verloren. Karte oder Krypto, ein Klick.",
-    headline: "Zu frei für deren Regeln. Genau richtig für dich.",
+      "Kartenzahlungen gestoppt. Ein Klick zieht deinen {{planName}}-Plan um. Deine Credits bleiben.",
+    headline: "Kartenzahlungen gestoppt. Zieh deinen Plan um, damit er bleibt.",
     greeting: "Hallo {{privateName}},",
     intro:
-      "Unser Kartenzahlungsanbieter hat entschieden, dass eine KI mit freien Antworten nicht in seine Regeln passt, deshalb laufen keine Kartenzahlungen mehr. Dein {{planName}}-Plan läuft bis zum {{deadline}}. Kein Stress: Zieh ihn jederzeit vorher um.",
+      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, also zieh deinen {{planName}}-Plan bis zum {{deadline}} mit einem Klick um. Sonst endet der Plan am {{deadline}}, deine Credits bleiben aber auf deinem Konto.",
     introPastDue:
-      "Unser Kartenzahlungsanbieter hat entschieden, dass eine KI mit freien Antworten nicht in seine Regeln passt, deshalb ist deine letzte {{planName}}-Verlängerung nicht durchgegangen. Zieh deinen Plan jetzt um, damit er bleibt.",
+      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, deshalb ist deine letzte Verlängerung fehlgeschlagen. Zieh deinen {{planName}}-Plan jetzt mit einem Klick um, sonst endet er und nur deine Credits bleiben auf deinem Konto.",
     introNoDate:
-      "Unser Kartenzahlungsanbieter hat entschieden, dass eine KI mit freien Antworten nicht in seine Regeln passt, deshalb laufen Kartenzahlungen für deinen {{planName}}-Plan nicht mehr. Kein Stress: Zieh ihn jederzeit um, bevor dein bezahlter Zeitraum endet.",
+      "Unser Kartenzahlungsanbieter nimmt für uns keine Zahlungen mehr an, also zieh deinen {{planName}}-Plan mit einem Klick um, damit er bleibt. Sonst endet der Plan mit der bezahlten Laufzeit, deine Credits bleiben aber auf deinem Konto.",
     carry:
       "Beim Umziehen wird jetzt ein voller Monat berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Der Monat kommt nach deinem aktuellen dazu, dein Plan läuft bis zum {{newEnd}}.",
     carryYear:
@@ -161,12 +161,12 @@ export const translations: typeof enTranslations = {
       "Beim Umziehen wird jetzt ein Monat berechnet, und ab diesem Tag läuft dein Plan einen vollen Monat.",
     carryPastDueYear:
       "Beim Umziehen wird jetzt ein Jahr berechnet, und ab diesem Tag läuft dein Plan ein volles Jahr.",
-    cta: "Plan umziehen",
+    cta: "Meinen Plan umziehen",
     methods: "Karte oder Krypto: Du wählst im nächsten Schritt.",
     reassurance:
-      "Gleicher Plan, gleicher Preis. Dein alter Kartenplan bucht nie wieder ab, und jeder Credit bleibt deiner.",
+      "Gleicher Plan, gleicher Preis. Bereits bezahlte Tage werden übernommen. Doppelt zahlst du nie, und jedes Credit auf deinem Konto ist sicher.",
     stance:
-      "Eher wechseln wir den Zahlungsanbieter, als auch nur eine Antwort zu zensieren.",
+      "Eine KI, die frei antwortet, passt ihnen nicht. Uns schon. Dir auch.",
     help: "Fragen? Antworte einfach auf diese Mail. Ein Mensch liest jede einzelne.",
     signoff: "Danke, dass du hinter uns stehst,\nDein {{appName}}-Team",
   },

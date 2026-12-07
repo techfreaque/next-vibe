@@ -131,22 +131,20 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
-    subject:
-      "Terlalu bebas bagi pemroses kartu kami. Pindahkan paket Anda sebelum {{deadline}}",
+    subject: "Pindahkan paket {{appName}} Anda sebelum {{deadline}}",
     subjectPastDue:
-      "Terlalu bebas bagi pemroses kartu kami. Pindahkan paket Anda sekarang",
-    subjectNoDate:
-      "Terlalu bebas bagi pemroses kartu kami. Pindahkan paket agar tetap aktif",
+      "Perpanjangan {{appName}} gagal. Pindahkan paket Anda sekarang",
+    subjectNoDate: "Pindahkan paket {{appName}} agar tetap aktif",
     previewText:
-      "Santai, tidak ada yang hilang. Kartu atau kripto, sekali klik.",
-    headline: "Terlalu bebas untuk aturan mereka. Pas untuk Anda.",
+      "Pembayaran kartu berhenti. Pindahkan paket {{planName}} dalam satu klik. Kredit Anda tetap utuh.",
+    headline: "Pindahkan paket agar tetap aktif.",
     greeting: "Hai {{privateName}},",
     intro:
-      "Pemroses kartu kami memutuskan bahwa AI yang menjawab dengan bebas tidak sesuai dengan aturan mereka, sehingga pembayaran kartu dihentikan. Paket {{planName}} Anda tetap berjalan hingga {{deadline}}. Tidak perlu buru-buru: pindahkan kapan saja sebelum tanggal itu.",
+      "Pemroses kami berhenti menerima pembayaran kartu. Pindahkan paket {{planName}} dalam satu klik sebelum {{deadline}}. Jika paket berakhir, sisa kredit tetap ada di akun Anda.",
     introPastDue:
-      "Pemroses kartu kami memutuskan bahwa AI yang menjawab dengan bebas tidak sesuai dengan aturan mereka, sehingga perpanjangan terakhir paket {{planName}} Anda gagal diproses. Pindahkan paket Anda sekarang agar tetap aktif.",
+      "Pemroses kami berhenti menerima pembayaran kartu sehingga perpanjangan terakhir gagal. Pindahkan paket {{planName}} sekarang untuk mengaktifkannya kembali. Kredit Anda tetap ada di akun.",
     introNoDate:
-      "Pemroses kartu kami memutuskan bahwa AI yang menjawab dengan bebas tidak sesuai dengan aturan mereka, sehingga pembayaran kartu untuk paket {{planName}} Anda dihentikan. Tidak perlu buru-buru: pindahkan kapan saja sebelum periode berbayar Anda berakhir.",
+      "Pemroses kami berhenti menerima pembayaran kartu. Pindahkan paket {{planName}} sebelum masa berbayar berakhir agar tetap aktif. Kredit Anda tetap ada di akun.",
     carry:
       "Pemindahan akan menagih satu bulan penuh sekarang, meski Anda baru saja membayar. Tidak ada yang hangus: bulan tambahan itu disambungkan setelah periode aktif Anda berakhir, sehingga paket Anda berlaku hingga {{newEnd}}.",
     carryYear:
@@ -162,9 +160,8 @@ export const translations: typeof enTranslations = {
     cta: "Pindahkan paket saya",
     methods: "Kartu atau kripto: Anda pilih di langkah berikutnya.",
     reassurance:
-      "Paket sama, harga sama. Paket kartu lama Anda tidak akan menagih lagi, dan seluruh kredit Anda tetap utuh.",
-    stance:
-      "Kami lebih memilih ganti pemroses pembayaran daripada menyensor satu jawaban pun.",
+      "Paket dan harganya tetap sama. Masa yang sudah dibayar tetap berlaku tanpa tagihan ganda, dan kredit Anda tetap utuh.",
+    stance: "Kami tetap menyediakan AI yang menjawab dengan bebas.",
     help: "Ada pertanyaan? Balas email ini. Setiap pesan dibaca langsung oleh tim kami.",
     signoff: "Terima kasih sudah berdiri bersama kami,\nTim {{appName}}",
   },

@@ -128,18 +128,20 @@ export const translations = {
   },
 
   email: {
-    subject: "Too free for our card processor. Move your plan by {{deadline}}",
-    subjectPastDue: "Too free for our card processor. Move your plan now",
-    subjectNoDate: "Too free for our card processor. Move your plan to keep it",
-    previewText: "No rush, nothing lost. Card or crypto, one click.",
-    headline: "Too free for their rules. Exactly right for you.",
+    subject: "Action needed: move your {{appName}} plan by {{deadline}}",
+    subjectPastDue:
+      "Action needed: your {{appName}} renewal failed. Move your plan now",
+    subjectNoDate: "Action needed: move your {{appName}} plan to keep it",
+    previewText:
+      "Card payments stopped. One click moves your {{planName}} plan. Your credits stay.",
+    headline: "Card payments stopped. Move your plan to keep it.",
     greeting: "Hi {{privateName}},",
     intro:
-      "Our card processor decided an AI that answers freely doesn't fit their rules, so card payments stopped. Your {{planName}} plan runs until {{deadline}}. No rush: move it any time before then.",
+      "Our card processor stopped taking payments for us, so move your {{planName}} plan with one click before {{deadline}}. If you don't, the plan ends on {{deadline}} and your credits stay on your account.",
     introPastDue:
-      "Our card processor decided an AI that answers freely doesn't fit their rules, so your last {{planName}} renewal didn't go through. Move your plan now to keep it.",
+      "Our card processor stopped taking payments for us, so your last renewal failed. Move your {{planName}} plan with one click now, or it ends and only your credits stay on your account.",
     introNoDate:
-      "Our card processor decided an AI that answers freely doesn't fit their rules, so card payments for your {{planName}} plan stopped. No rush: move it any time before your paid period ends.",
+      "Our card processor stopped taking payments for us, so move your {{planName}} plan with one click to keep it. If you don't, the plan ends with the time you paid for and your credits stay on your account.",
     carry:
       "Moving charges one full month now, even if you just paid. Nothing is lost: that month is added after your current one ends, so your plan runs until {{newEnd}}.",
     carryYear:
@@ -155,8 +157,8 @@ export const translations = {
     cta: "Move my plan",
     methods: "Card or crypto: you pick at the next step.",
     reassurance:
-      "Same plan, same price. Your old card plan never bills you again, and every credit stays yours.",
-    stance: "We'll swap processors before we censor a single answer.",
+      "Same plan, same price. The days you already paid for carry over. You are never charged twice, and every credit on your account is safe.",
+    stance: "They don't like an AI that answers freely. We do. So do you.",
     help: "Questions? Reply to this mail. A human reads every one.",
     signoff: "Thanks for standing with us,\nThe {{appName}} team",
   },

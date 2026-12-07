@@ -134,21 +134,22 @@ export const translations: typeof enTranslations = {
 
   email: {
     subject:
-      "Trop libre pour notre prestataire de cartes. Transférez votre forfait avant le {{deadline}}",
+      "Action requise : transférez votre forfait {{appName}} avant le {{deadline}}",
     subjectPastDue:
-      "Trop libre pour notre prestataire de cartes. Transférez votre forfait maintenant",
+      "Action requise : votre renouvellement {{appName}} a échoué. Transférez votre forfait maintenant",
     subjectNoDate:
-      "Trop libre pour notre prestataire de cartes. Transférez votre forfait pour le garder",
+      "Action requise : transférez votre forfait {{appName}} pour le garder",
     previewText:
-      "Pas de précipitation, rien de perdu. Carte ou crypto, en un clic.",
-    headline: "Trop libre pour leurs règles. Parfait pour vous.",
+      "Paiements par carte arrêtés. Un clic transfère votre forfait {{planName}}. Vos crédits restent.",
+    headline:
+      "Paiements par carte arrêtés. Transférez votre forfait pour le garder.",
     greeting: "Bonjour {{privateName}},",
     intro:
-      "Notre prestataire de paiement par carte a décidé qu'une IA qui répond librement ne rentre pas dans ses règles, donc les paiements par carte sont arrêtés. Votre forfait {{planName}} est actif jusqu'au {{deadline}}. Pas de précipitation : transférez-le quand vous voulez avant cette date.",
+      "Notre prestataire de paiement par carte n'encaisse plus pour nous, alors transférez votre forfait {{planName}} en un clic avant le {{deadline}}. Sinon, le forfait prend fin le {{deadline}} et vos crédits restent sur votre compte.",
     introPastDue:
-      "Notre prestataire de paiement par carte a décidé qu'une IA qui répond librement ne rentre pas dans ses règles, donc le dernier renouvellement de votre forfait {{planName}} n'est pas passé. Transférez votre forfait maintenant pour le garder.",
+      "Notre prestataire de paiement par carte n'encaisse plus pour nous, c'est pourquoi votre dernier renouvellement a échoué. Transférez votre forfait {{planName}} en un clic maintenant, sinon il prend fin et seuls vos crédits restent sur votre compte.",
     introNoDate:
-      "Notre prestataire de paiement par carte a décidé qu'une IA qui répond librement ne rentre pas dans ses règles, donc les paiements par carte de votre forfait {{planName}} sont arrêtés. Pas de précipitation : transférez-le avant la fin de votre période payée.",
+      "Notre prestataire de paiement par carte n'encaisse plus pour nous, alors transférez votre forfait {{planName}} en un clic pour le garder. Sinon, il prend fin avec la période déjà payée et vos crédits restent sur votre compte.",
     carry:
       "Le transfert facture maintenant un mois complet, même si vous venez de payer. Vous ne perdez rien : ce mois s'ajoute à la fin du mois en cours, votre forfait est donc actif jusqu'au {{newEnd}}.",
     carryYear:
@@ -164,9 +165,9 @@ export const translations: typeof enTranslations = {
     cta: "Transférer mon forfait",
     methods: "Carte ou crypto : vous choisissez à l'étape suivante.",
     reassurance:
-      "Même forfait, même prix. Votre ancien forfait par carte ne prélèvera plus rien, et chaque crédit reste à vous.",
+      "Même forfait, même prix. Les jours déjà payés sont conservés. Vous ne payez jamais deux fois, et chaque crédit de votre compte est en sécurité.",
     stance:
-      "Nous changerons de prestataire plutôt que de censurer une seule réponse.",
+      "Une IA qui répond librement ne leur plaît pas. À nous, si. Et à vous aussi.",
     help: "Une question ? Répondez simplement à ce mail. Un humain lit chaque réponse.",
     signoff: "Merci d'être à nos côtés,\nL'équipe {{appName}}",
   },

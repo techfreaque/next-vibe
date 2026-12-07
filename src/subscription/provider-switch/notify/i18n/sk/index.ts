@@ -131,21 +131,20 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
-    subject:
-      "Príliš veľa slobody pre nášho kartového spracovateľa. Presuň plán do {{deadline}}",
+    subject: "Treba konať: presuň svoj plán {{appName}} do {{deadline}}",
     subjectPastDue:
-      "Príliš veľa slobody pre nášho kartového spracovateľa. Presuň plán hneď",
-    subjectNoDate:
-      "Príliš veľa slobody pre nášho kartového spracovateľa. Presuň plán a nechaj si ho",
-    previewText: "Bez náhlenia, nič nestrácaš. Karta alebo krypto, jeden klik.",
-    headline: "Pre ich pravidlá príliš slobodné. Pre teba akurát.",
+      "Treba konať: obnovenie {{appName}} neprešlo. Presuň plán hneď",
+    subjectNoDate: "Treba konať: presuň svoj plán {{appName}}, nech ti zostane",
+    previewText:
+      "Platby kartou sú zastavené. Jeden klik presunie tvoj plán {{planName}}. Kredity zostávajú.",
+    headline: "Platby kartou sú zastavené. Presuň plán, nech ti zostane.",
     greeting: "Ahoj {{privateName}},",
     intro:
-      "Náš spracovateľ kartových platieb rozhodol, že AI, ktorá odpovedá slobodne, nezapadá do jeho pravidiel, a tak sa platby kartou zastavili. Tvoj plán {{planName}} beží do {{deadline}}. Bez náhlenia: presuň ho kedykoľvek pred týmto dátumom.",
+      "Náš spracovateľ platieb kartou pre nás prestal prijímať platby, tak presuň svoj plán {{planName}} jedným klikom do {{deadline}}. Ak to neurobíš, plán skončí {{deadline}} a kredity ti zostanú na účte.",
     introPastDue:
-      "Náš spracovateľ kartových platieb rozhodol, že AI, ktorá odpovedá slobodne, nezapadá do jeho pravidiel, a tak posledné obnovenie tvojho plánu {{planName}} neprešlo. Presuň plán hneď, nech ti zostane.",
+      "Náš spracovateľ platieb kartou pre nás prestal prijímať platby, preto tvoje posledné obnovenie neprešlo. Presuň svoj plán {{planName}} jedným klikom hneď, inak skončí a na účte ti zostanú len kredity.",
     introNoDate:
-      "Náš spracovateľ kartových platieb rozhodol, že AI, ktorá odpovedá slobodne, nezapadá do jeho pravidiel, a tak sa platby kartou za tvoj plán {{planName}} zastavili. Bez náhlenia: presuň ho pred koncom zaplateného obdobia.",
+      "Náš spracovateľ platieb kartou pre nás prestal prijímať platby, tak presuň svoj plán {{planName}} jedným klikom, nech ti zostane. Ak to neurobíš, plán skončí s už zaplateným obdobím a kredity ti zostanú na účte.",
     carry:
       "Presun si hneď strhne celý mesiac, aj keď si zaplatil len nedávno. Nič nestrácaš: ten mesiac sa pripočíta po skončení aktuálneho, takže tvoj plán beží do {{newEnd}}.",
     carryYear:
@@ -161,9 +160,8 @@ export const translations: typeof enTranslations = {
     cta: "Presunúť môj plán",
     methods: "Karta alebo krypto: vyberieš si v ďalšom kroku.",
     reassurance:
-      "Rovnaký plán, rovnaká cena. Starý kartový plán ti už nič nestrhne a každý kredit zostáva tvoj.",
-    stance:
-      "Skôr vymeníme spracovateľa platieb, než by sme cenzurovali jedinú odpoveď.",
+      "Rovnaký plán, rovnaká cena. Už zaplatené dni sa prenesú. Nikdy neplatíš dvakrát a každý kredit na tvojom účte je v bezpečí.",
+    stance: "Im sa nepáči AI, ktorá odpovedá slobodne. Nám áno. A tebe tiež.",
     help: "Otázky? Stačí odpísať na tento mail. Každú odpoveď číta človek.",
     signoff: "Vďaka, že stojíš pri nás,\nTím {{appName}}",
   },
