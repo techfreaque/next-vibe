@@ -1,4 +1,5 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -79,6 +80,18 @@ const deliveryRecordSchema = z.object({
   sentAt: z.string(),
 });
 
+// The list links back to this activity. Keep its picker loader at the field contract.
+const invoiceIdField = requestUrlPathParamsField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.ENTITY_PICKER,
+  label: "fields.invoiceId" as const,
+  schema: z.uuid(),
+  hidden: true,
+  listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+    (await import("../../list/definition")).default.GET,
+  labelField: "invoiceSequenceNumber",
+});
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -96,16 +109,7 @@ const { GET } = createEndpoint({
     render: DeliveryLogWidgetLazy,
     usage: { request: "urlPathParams", response: true },
     children: {
-      invoiceId: requestUrlPathParamsField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.invoiceId" as const,
-        schema: z.uuid(),
-        hidden: true,
-        listEndpoint: async () =>
-          (await import("../../list/definition")).default.GET,
-        labelField: "invoiceSequenceNumber",
-      }),
+      invoiceId: invoiceIdField,
       documentNumber: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "pdf.documentNumber" as const,
@@ -161,30 +165,11 @@ const { POST } = createEndpoint({
   icon: "send" as const,
   tags: ["tags.payment" as const, "tags.email" as const],
   allowedRoles: [UserRole.ADMIN] as const,
-  options: {
-    mutationOptions: {
-      onSuccess: async (ctx) => {
-        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-        await apiClient.refetchEndpoint(GET, ctx.logger, {
-          urlPathParams: { invoiceId: ctx.pathParams.invoiceId },
-        });
-      },
-    },
-  },
   fields: customWidgetObject({
     render: DeliverySendWidgetLazy,
     usage: { request: "data&urlPathParams", response: true },
     children: {
-      invoiceId: requestUrlPathParamsField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "fields.invoiceId" as const,
-        schema: z.uuid(),
-        hidden: true,
-        listEndpoint: async () =>
-          (await import("../../list/definition")).default.GET,
-        labelField: "invoiceSequenceNumber",
-      }),
+      invoiceId: invoiceIdField,
       documentType: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
@@ -223,6 +208,16 @@ const { POST } = createEndpoint({
       }),
     },
   }),
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger, pathParams }) => {
+        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
+        await apiClient.refetchEndpoint(GET, logger, {
+          urlPathParams: pathParams,
+        });
+      },
+    },
+  },
   errorTypes,
   examples: {
     urlPathParams: {
@@ -251,7 +246,7 @@ const { POST } = createEndpoint({
           errorMessage: null,
           isResend: false,
           sentAt: "2026-11-26T12:00:00Z",
-        },
+        } satisfies z.output<typeof deliveryRecordSchema>,
       },
     },
   },
