@@ -600,6 +600,61 @@ it.each([
   },
 );
 
+it("counts a CSRF rejection for a script posing as Chrome instead of warning", async () => {
+  const locale = "en-US";
+  const logger = serverLogger.createEndpointLogger(false, locale);
+  const warn = mock<typeof logger.warn>();
+  const info = mock<typeof logger.info>();
+  const impl = spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const handler = mock(() =>
+    Promise.resolve(success(trackingDefinitions.POST.examples.responses.default)),
+  );
+  const route = createNextHandler<CreateApiEndpointAny>({
+    endpoint: trackingDefinitions.POST,
+    handler,
+  });
+  try {
+    // Prod GDRkMG-pVx6h_RB6: copied cookies, a Chrome user agent and none of
+    // the fetch metadata, referer or page build header Chrome and our page send.
+    const request = new NextRequest(
+      "https://example.test/api/en-US/leads/tracking",
+      {
+        method: "POST",
+        headers: {
+          cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-private-cookie`,
+          "user-agent": "Mozilla/5.0 Chrome/100.0 fixture-private-agent",
+          "x-forwarded-for": "192.0.2.91",
+        },
+      },
+    );
+    const response = await route(request, {
+      params: Promise.resolve({ locale }),
+    });
+    expect(response.status).toBe(403);
+    expect(handler).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalledWith(
+      "[CSRF] Mutating request rejected",
+      expect.anything(),
+    );
+    expect(info).toHaveBeenCalledWith(
+      "API request from a script posing as a browser rejected",
+      expect.objectContaining({
+        reason: "csrf_header_missing",
+        httpCaller: expect.objectContaining({
+          userAgentFamily: "chrome",
+          reportedPageBuildId: null,
+        }),
+      }),
+    );
+  } finally {
+    impl.mockRestore();
+  }
+});
+
 it("records a guest visit when standard headers establish its public origin", async () => {
   const locale = "en-US";
   const leadId = "00000000-0000-4000-8000-000000000001";

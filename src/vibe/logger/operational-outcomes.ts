@@ -54,6 +54,8 @@ export const OperationalOutcome = {
     "Public model crawl served without provisioning a guest lead",
   UNREGISTERED_PROBE_READ: "API probe target returned not found",
   UNSUPPORTED_METHOD_PROBE: "API probe used a method its route does not serve",
+  BROWSER_IMPERSONATING_SCRIPT_REJECTED:
+    "API request from a script posing as a browser rejected",
   UNREGISTERED_THREAD_FILES_LIST: "Thread attachment list returned not found",
   UNREGISTERED_CREDITS_HISTORY_READ:
     "Unregistered credits history read returned not found",

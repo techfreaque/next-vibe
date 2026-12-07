@@ -23,7 +23,13 @@ const ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const SESSION_JWT = /^[\w-]+\.[\w-]+\.[\w-]+$/;
 const SERVER_GROUP = Symbol.for("next-vibe.logger.http-refusal-group");
 
-type CallerOrigin = "app" | "extension" | "other-web" | "opaque" | "other" | null;
+type CallerOrigin =
+  | "app"
+  | "extension"
+  | "other-web"
+  | "opaque"
+  | "other"
+  | null;
 
 type CallerIdentity = { userId: string | null; leadId: string | null };
 export type HttpCaller = CallerIdentity & {
@@ -52,6 +58,42 @@ export type HttpRefusalLog = {
   httpRefusalClass: string;
   httpCaller: HttpCaller;
 };
+
+/** Browsers that attach Sec-Fetch-* metadata to every HTTPS request they send. */
+const FETCH_METADATA_BROWSER_FAMILIES = new Set([
+  "chrome",
+  "chrome-mobile",
+  "edge",
+  "edge-mobile",
+  "opera",
+  "opera-mobile",
+  "firefox",
+  "firefox-mobile",
+]);
+
+/**
+ * A caller whose user agent claims Chromium or Firefox but whose request has
+ * none of the fetch metadata those browsers attach to every HTTPS request, no
+ * origin or referer, and no page build header (our web client sends it on
+ * every same-origin call). No first-party client sends this: the native app,
+ * CLI and remote instances do not claim a browser user agent. It is a script
+ * reusing a browser user agent (prod `frD_eY1kXDUEfdZa` GET
+ * `chat/threads/1`, `I0tkwHRmfVL67Qj0` urlencoded login POST).
+ */
+export function isBrowserImpersonatingScript(caller: HttpCaller): boolean {
+  const context = caller.requestContext;
+  return (
+    context !== undefined &&
+    FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily) &&
+    caller.reportedPageBuildId === null &&
+    context.fetchSite === null &&
+    context.fetchMode === null &&
+    context.fetchDestination === null &&
+    context.origin === null &&
+    context.referer === null &&
+    !context.electronUserAgent
+  );
+}
 
 function loggableId(value: string | undefined | null): string | null {
   return value && ID.test(value) ? value.toLowerCase() : null;

@@ -5,6 +5,7 @@ import indonesianZodLocale from "zod/v4/locales/id.js";
 import portugueseZodLocale from "zod/v4/locales/pt.js";
 import slovakZodLocale from "zod/v4/locales/sk.js";
 
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { sanitizeLogText } from "../../logger/telemetry-privacy";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import type { Platform } from "../../platforms/platforms";
@@ -60,6 +61,12 @@ export function validateData<TSchema extends z.ZodType>(
     phase: "rejected" | "exception",
   ) => Record<string, LoggerMetadata>,
   excludeInputFromLog = false,
+  /**
+   * The HTTP caller is a script posing as a browser (server-side
+   * `isBrowserImpersonatingScript`). Its rejected input is answered with a 400
+   * and counted; rejected input from our own clients stays an error.
+   */
+  rejectedInputFromForeignScript = false,
 ): ResponseType<z.infer<TSchema>> {
   if (isEmptyObjectSchema(schema)) {
     return { success: true, data: {} as z.infer<TSchema> };
@@ -104,7 +111,13 @@ export function validateData<TSchema extends z.ZodType>(
         isCliPlatform(platform) || isAgentPlatform(platform);
       const logValidationDetails = isQuietPlatform
         ? logger.debug.bind(logger)
-        : logger.error.bind(logger);
+        : rejectedInputFromForeignScript
+          ? (...[, metadata]: [string, LoggerMetadata]): void =>
+              logger.info(
+                OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+                metadata,
+              )
+          : logger.error.bind(logger);
       // The CLI is the only surface with room for the example command and the
       // --interactive hint; every other surface gets the compact field list.
       // Formatting here is what lets the response carry finished text instead of

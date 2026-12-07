@@ -202,3 +202,49 @@ test("Portuguese and Indonesian validation uses localized Zod defaults", () => {
     }
   }
 });
+
+test("counts a browser-impersonating script's rejected input and keeps first-party rejections as errors", () => {
+  const error = mock<EndpointLogger["error"]>();
+  const info = mock<EndpointLogger["info"]>();
+  const schema = z.object({ threadId: z.uuid() });
+  const scripted = validateData(
+    { threadId: "1" },
+    schema,
+    { ...logger, error, info },
+    Platform.NEXT_API,
+    "fixture/GET/url-params",
+    "en-US",
+    undefined,
+    undefined,
+    true,
+    true,
+  );
+  expect(scripted.success).toBe(false);
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    "API request from a script posing as a browser rejected",
+    expect.objectContaining({
+      endpoint: "fixture/GET/url-params",
+      validationIssueShapes: [
+        expect.objectContaining({ path: ["threadId"], format: "uuid" }),
+      ],
+    }),
+  );
+
+  const firstParty = validateData(
+    { threadId: "1" },
+    schema,
+    { ...logger, error, info },
+    Platform.NEXT_API,
+    "fixture/GET/url-params",
+    "en-US",
+    undefined,
+    undefined,
+    true,
+  );
+  expect(firstParty.success).toBe(false);
+  expect(error).toHaveBeenCalledWith(
+    "Validation error details",
+    expect.objectContaining({ endpoint: "fixture/GET/url-params" }),
+  );
+});

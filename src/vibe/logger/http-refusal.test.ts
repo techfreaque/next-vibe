@@ -8,6 +8,7 @@ import {
   type HttpCaller,
   httpRefusalFingerprint,
   httpRefusalMetadata,
+  isBrowserImpersonatingScript,
 } from "./http-refusal";
 
 function caller(ip: string, userId: string | null = null): HttpCaller {
@@ -100,4 +101,62 @@ it("keeps categorical browser evidence without retaining header values", () => {
   expect(JSON.stringify(callerEvidence)).not.toMatch(
     /fixture-extension|fixture-only|unrecognized-value/,
   );
+});
+
+it("recognizes a script reusing a browser user agent and never our own clients", () => {
+  const context = {
+    origin: null,
+    referer: null,
+    fetchSite: null,
+    fetchMode: null,
+    fetchDestination: null,
+    edgeClientHint: false,
+    electronUserAgent: false,
+  };
+  // Prod frD_eY1kXDUEfdZa: GET chat/threads/1 with a Chrome user agent, a lead
+  // cookie and none of the headers Chrome sends.
+  const scripted: HttpCaller = {
+    ...caller("203.0.113.1"),
+    leadCookiePresent: true,
+    cookieHeaderPresent: true,
+    requestContext: context,
+  };
+  expect(isBrowserImpersonatingScript(scripted)).toBe(true);
+  // Our web client: fetch metadata, referer and the page build header.
+  expect(
+    isBrowserImpersonatingScript({
+      ...scripted,
+      reportedPageBuildId: "1515ede70bf1a672784e5ccf531de25ac3122740",
+      requestContext: {
+        ...context,
+        referer: "app",
+        fetchSite: "same-origin",
+        fetchMode: "cors",
+        fetchDestination: "empty",
+      },
+    }),
+  ).toBe(false);
+  // A page build header alone marks our web client, even without metadata.
+  expect(
+    isBrowserImpersonatingScript({
+      ...scripted,
+      reportedPageBuildId: "1515ede70bf1a672784e5ccf531de25ac3122740",
+    }),
+  ).toBe(false);
+  // Old Safari sends no fetch metadata; the native app and CLI do not claim
+  // a browser user agent.
+  for (const userAgentFamily of ["safari", "safari-mobile", "script", "other"]) {
+    expect(isBrowserImpersonatingScript({ ...scripted, userAgentFamily })).toBe(
+      false,
+    );
+  }
+  expect(
+    isBrowserImpersonatingScript({
+      ...scripted,
+      requestContext: { ...context, electronUserAgent: true },
+    }),
+  ).toBe(false);
+  expect(
+    isBrowserImpersonatingScript({ ...scripted, requestContext: undefined }),
+  ).toBe(false);
 });

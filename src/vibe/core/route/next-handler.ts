@@ -25,6 +25,8 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 
+import { isBrowserImpersonatingScript } from "../../logger/http-refusal";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
@@ -341,6 +343,9 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
                   : "different-origin",
           csrfRetry,
         };
+        const csrfCaller = httpCallerForLogger(logger);
+        const scriptedCaller =
+          csrfCaller !== undefined && isBrowserImpersonatingScript(csrfCaller);
         const securityRejection =
           csrfCheck.reason === "csrf_cross_site" &&
           originMatchesPublicApp === false &&
@@ -350,8 +355,20 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
             endpoint: endpointPath,
             reason: csrfCheck.reason,
             keys: ["origin", "sec-fetch-site"],
-            ip: httpCallerForLogger(logger)?.ip ?? null,
+            ip: csrfCaller?.ip ?? null,
           });
+        } else if (scriptedCaller) {
+          // A script holding copied cookies has no victim to protect; the
+          // 403 is its answer (prod GDRkMG-pVx6h_RB6: 21 login POSTs with a
+          // Chrome user agent and no fetch metadata). Our pages always send
+          // the page build header, so their CSRF failures stay warnings.
+          logger.info(
+            OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+            {
+              ...csrfDetails,
+              ...httpRefusalForLogger(logger, csrfCheck.reason),
+            },
+          );
         } else {
           logger.warn("[CSRF] Mutating request rejected", {
             ...csrfDetails,
