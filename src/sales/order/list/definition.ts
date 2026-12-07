@@ -4,6 +4,7 @@
  * status groups (list and kanban in the Sales app).
  */
 
+import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
@@ -180,13 +181,13 @@ const fields = customWidgetObject({
             type: WidgetType.TEXT,
             fieldType: FieldDataType.DATE,
             label: "response.orderDate" as const,
-            schema: z.coerce.date(),
+            schema: dateSchema,
           }),
           commitmentDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             fieldType: FieldDataType.DATE,
             label: "response.commitmentDate" as const,
-            schema: z.coerce.date().nullable(),
+            schema: dateSchema.nullable(),
           }),
           total: responseField(scopedTranslation, {
             type: WidgetType.TEXT,

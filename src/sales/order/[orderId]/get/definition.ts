@@ -3,6 +3,7 @@
  * GET: one order with its lines, deliveries and invoices (Odoo form view).
  */
 
+import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
@@ -56,7 +57,7 @@ const lineSchema = z.object({
 const deliverySchema = z.object({
   id: z.uuid(),
   deliveryNumber: z.string(),
-  deliveredAt: z.coerce.date(),
+  deliveredAt: dateSchema,
   warehouseName: z.string().nullable(),
   journalEntryId: z.uuid().nullable(),
   notes: z.string().nullable(),
@@ -77,7 +78,7 @@ const invoiceSchema = z.object({
   invoiceNumber: z.string().nullable(),
   invoiceStatus: z.string().nullable(),
   invoiceTotal: z.number().nullable(),
-  createdAt: z.coerce.date(),
+  createdAt: dateSchema,
 });
 
 const { GET } = createEndpoint({
@@ -197,13 +198,13 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         fieldType: FieldDataType.DATE,
         label: "response.orderDate" as const,
-        schema: z.coerce.date(),
+        schema: dateSchema,
       }),
       commitmentDate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         fieldType: FieldDataType.DATE,
         label: "response.commitmentDate" as const,
-        schema: z.coerce.date().nullable(),
+        schema: dateSchema.nullable(),
       }),
       customerReference: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -3,6 +3,7 @@
  * POST: create a draft sales order for a customer partner with its lines
  */
 
+import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
@@ -221,7 +222,7 @@ const { POST } = createEndpoint({
             type: WidgetType.TEXT,
             fieldType: FieldDataType.DATETIME,
             label: "response.createdAt" as const,
-            schema: z.coerce.date(),
+            schema: dateSchema,
           }),
         },
       }),
