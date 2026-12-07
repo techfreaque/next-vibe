@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   app: {
-    title: "unbottled.ai Installer",
+    title: "unbottled.ai इंस्टॉलर",
     name: "unbottled.ai",
     tagline: "next-vibe पर बना",
   },

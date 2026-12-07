@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "API key",
-  metaTitle: "API key: {{appName}}",
+  title: "API keys",
+  metaTitle: "API keys: {{appName}}",
   description:
     "एक key, {{modelCount}} मॉडल। OpenAI और Anthropic फ़ॉर्मेट, बिल आपके क्रेडिट से।",
   unauthenticated: {
-    title: "अपनी API key मैनेज करने के लिए साइन इन करें",
+    title: "अपनी API keys मैनेज करने के लिए साइन इन करें",
     subtitle:
       "key आपके अकाउंट से जुड़ी होती हैं। साइन इन करें, {{subPrice}} महीने से कोई भी प्लान चुनें, और सेकंडों में अपनी पहली key बनाएँ।",
-    point1: "एक OpenAI कम्पैटिबल endpoint के पीछे {{modelCount}} मॉडल",
+    point1: "एक OpenAI कम्पैटिबल एंडपॉइंट के पीछे {{modelCount}} मॉडल",
     point2:
       "Claude Code, Codex, OpenCode, Cline और किसी भी OpenAI SDK में चलता है",
     point3: "चैट जितनी ही कीमत। API का कोई अलग बिल नहीं।",

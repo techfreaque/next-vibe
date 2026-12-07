@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "मैसेंजर अकाउंट",
-  tag: "messenger-accounts",
+  tag: "मैसेंजर अकाउंट",
   enums: {
     channel: {
       email: "ईमेल",
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       messagebird: "MessageBird",
       http: "HTTP",
       whatsappBusiness: "WhatsApp Business",
-      telegramBot: "Telegram Bot",
+      telegramBot: "Telegram बॉट",
     },
     providerFilter: {
       any: "सभी प्रोवाइडर",

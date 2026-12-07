@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       "रेफ़रल लिंक → हर यूज़र पर {{directPct}}, हमेशा। दूसरों ने आपका स्किल शेयर किया → हर यूज़र पर {{skillBonusPct}}। दो सोर्स, कोई एक्स्ट्रा मेहनत नहीं।",
     step3Title: "पेमेंट पाएँ",
     step3Body:
-      "हर पेमेंट के {{holdDays}} दिन बाद कमाई अनलॉक होती है, यानी रिफ़ंड विंडो के बाद। फिर इसे क्रेडिट के रूप में खर्च करें या {{minPayout}} से BTC/USDC में निकालें।",
+      "हर पेमेंट के {{holdDays}} दिन बाद (रिफ़ंड अवधि पूरी होने पर) कमाई निकालने के लिए तैयार हो जाती है। फिर इसे क्रेडिट की तरह खर्च करें या {{minPayout}} से BTC/USDC में निकालें।",
   },
 
   manage: {
@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     pitch1: "{{directPct}} रेफ़रल कमीशन: बार बार, बिना एक्सपायरी",
     pitch2: "स्किल पब्लिश करें → दूसरों के लाए हर यूज़र से {{skillBonusPct}}",
     pitch3:
-      "पेमेंट के {{holdDays}} दिन बाद अनलॉक। {{minPayout}} से BTC/USDC विदड्रॉल।",
+      "पेमेंट के {{holdDays}} दिन बाद कमाई तैयार। {{minPayout}} से BTC/USDC विदड्रॉल।",
   },
   payout: {
     title: "अपनी कमाई निकालें",
