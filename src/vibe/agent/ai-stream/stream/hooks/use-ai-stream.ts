@@ -57,6 +57,10 @@ import type { AiStreamPostRequestOutput } from "../definition";
 import definitions from "../definition";
 import { scopedTranslation } from "../i18n";
 import { getAudioQueue } from "./audio-queue";
+import {
+  confirmSendAdmitted,
+  followAdmittedSend,
+} from "./confirm-admitted-send";
 import { useAIStreamStore } from "./store";
 import {
   fitIncognitoMessageHistoryToBodyLimit,
@@ -661,6 +665,7 @@ export function useAIStream(): UseAIStreamReturn {
       const attempt: {
         requestId?: string;
         transportFailureReportedId?: string;
+        lostResponseAdmitted?: boolean;
       } = {};
       const requestStartedAt = performance.now();
       const requestVisibility = getVisibilityState();
@@ -676,6 +681,15 @@ export function useAIStream(): UseAIStreamReturn {
         },
         onTransportFailureReported: (id) => {
           attempt.transportFailureReportedId = id;
+        },
+        confirmLostWrite: async () => {
+          attempt.lostResponseAdmitted = await confirmSendAdmitted({
+            data: requestData,
+            logger,
+            user,
+            locale,
+          });
+          return attempt.lostResponseAdmitted;
         },
       });
       const postStarted = post.then(
@@ -699,6 +713,15 @@ export function useAIStream(): UseAIStreamReturn {
         }
       });
       if (!result.success) {
+        // The browser lost the response, but the server stored this send
+        // (callApi counted it): the run goes on, and WS events or the refetch
+        // bring its reply. Its user message is confirmed, so not pending.
+        if (attempt.lostResponseAdmitted && threadId) {
+          storeSetPending(threadId, false);
+          useAIStreamStore.getState().setCreditRefusal(false);
+          followAdmittedSend(threadId, data.rootFolderId, logger);
+          return true;
+        }
         if (threadId) {
           storeSetPending(threadId, false);
         }
@@ -903,7 +926,15 @@ export function useAIStream(): UseAIStreamReturn {
       });
       return true;
     },
-    [logger, t, streamMutation, locale, storeSetPending, holdForConsent],
+    [
+      logger,
+      t,
+      streamMutation,
+      locale,
+      storeSetPending,
+      holdForConsent,
+      user,
+    ],
   );
 
   /**

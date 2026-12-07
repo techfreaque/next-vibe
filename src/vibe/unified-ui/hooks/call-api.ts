@@ -434,6 +434,8 @@ interface CallDiagnostics {
   unloadedHiddenTelemetry?: boolean;
   /** The caller explicitly aborted this request via its AbortSignal. */
   callerAborted?: boolean;
+  /** A write whose response was lost, and the caller proved the server stored it. */
+  lostResponseAdmitted?: boolean;
 }
 
 let devFullReloadAt = 0;
@@ -1092,6 +1094,10 @@ function reportApiFailure(
     );
     return;
   }
+  if (diag.lostResponseAdmitted) {
+    logger.info(OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST, context);
+    return;
+  }
   if (
     isContentBlockedWebVitalsResponse({
       endpointPath,
@@ -1152,11 +1158,18 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     retryReadOnlyTransport = false,
     retryPreRequestTransport = false,
     onTransportFailureReported,
+    confirmLostWrite,
     signal,
   }: {
     retryReadOnlyTransport?: boolean;
     retryPreRequestTransport?: boolean;
     onTransportFailureReported?: (requestId: string) => void;
+    /**
+     * Asked once when a write lost its response to a browser network error.
+     * Resolve true only when the server provably stored the write; the caller
+     * then treats it as sent and the loss is counted instead of reported.
+     */
+    confirmLostWrite?: (requestId: string) => Promise<boolean>;
     signal?: AbortSignal;
   } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
@@ -1548,9 +1561,32 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         continue;
       }
     }
+    // A write the server answered while the browser lost the response (iOS
+    // app switch, prod a_YdKZQAtIFQSIjI 2026-12-07: handler 200, message and
+    // reply stored, client "Load failed" 41 s later) is not a failed send.
+    if (
+      confirmLostWrite &&
+      !isIdempotentRead &&
+      interruptedResponse &&
+      (await confirmLostWriteSafely(confirmLostWrite, requestId))
+    ) {
+      diag.lostResponseAdmitted = true;
+    }
     reportPrevious(false);
     reportFailure(result, diag, durationMs);
     return result;
+  }
+}
+
+async function confirmLostWriteSafely(
+  confirmLostWrite: (requestId: string) => Promise<boolean>,
+  requestId: string,
+): Promise<boolean> {
+  try {
+    return await confirmLostWrite(requestId);
+  } catch {
+    // An unanswered proof keeps the original transport failure.
+    return false;
   }
 }
 

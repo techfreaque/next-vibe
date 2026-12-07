@@ -3208,6 +3208,112 @@ describe("request id propagation", () => {
     }
   });
 
+  it("counts a write whose lost response the caller proves stored, and reports it otherwise (prod a_YdKZQAtIFQSIjI)", async () => {
+    const { callApi } = await import("./call-api");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    const user = {
+      isPublic: true as const,
+      leadId: "00000000-0000-4000-8000-000000000002",
+      roles: [],
+    };
+    const send = async (
+      confirmLostWrite: (requestId: string) => Promise<boolean>,
+    ): Promise<{
+      rows: LogRow[];
+      asked: string[];
+      issued: string[];
+      reported: string[];
+      success: boolean;
+    }> => {
+      const rows: LogRow[] = [];
+      const asked: string[] = [];
+      const issued: string[] = [];
+      const reported: string[] = [];
+      const result = await callApi<CreateApiEndpointAny>(
+        signupDefinition.PATCH,
+        recordingLogger(rows),
+        user,
+        "en-US",
+        { pendingId: "00000000-0000-4000-8000-000000000004" },
+        undefined,
+        (id) => {
+          issued.push(id);
+        },
+        {
+          onTransportFailureReported: (id) => {
+            reported.push(id);
+          },
+          confirmLostWrite: (id) => {
+            asked.push(id);
+            return confirmLostWrite(id);
+          },
+        },
+      );
+      return { rows, asked, issued, reported, success: result.success };
+    };
+    try {
+      // The browser lost the response and the server holds the write.
+      fetchFailures = 1;
+      const stored = await send(() => Promise.resolve(true));
+      expect(stored.success).toBe(false);
+      expect(stored.asked).toEqual(stored.issued);
+      expect(stored.issued).toHaveLength(1);
+      expect(stored.reported).toEqual([]);
+      expect(
+        stored.rows.filter((r) => r.level === "error" || r.level === "warn"),
+      ).toEqual([]);
+      expect(stored.rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
+          metadata: expect.arrayContaining([
+            expect.objectContaining({
+              requestId: stored.issued[0],
+              responseReceived: false,
+            }),
+          ]),
+        }),
+      );
+
+      // No proof (write not found, or the proof read failed): still an error.
+      for (const confirm of [
+        (): Promise<boolean> => Promise.resolve(false),
+        (): Promise<boolean> => Promise.reject(new Error("proof read failed")),
+      ]) {
+        fetchFailures = 1;
+        const lost = await send(confirm);
+        expect(lost.asked).toHaveLength(1);
+        expect(lost.reported).toEqual(lost.issued);
+        expect(lost.rows).toContainEqual(
+          expect.objectContaining({
+            level: "error",
+            message: "Endpoint transport failed: PATCH request",
+          }),
+        );
+        expect(
+          lost.rows.some(
+            (r) =>
+              r.message === OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
+          ),
+        ).toBe(false);
+      }
+
+      // A server answer is never a lost response: the caller is not asked.
+      const answered = await send(() => Promise.resolve(true));
+      expect(answered.asked).toEqual([]);
+      expect(answered.rows).toContainEqual(
+        expect.objectContaining({
+          level: "error",
+          message: "Endpoint call failed: user/public/signup/PATCH",
+        }),
+      );
+    } finally {
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+    }
+  });
+
   it("logs caller-aborted requests at debug without retrying or emitting warnings (prod u1S3UPXklgqEioeR / 7mQjHuOLKyynwx73)", async () => {
     const { callApi } = await import("./call-api");
     const rows: LogRow[] = [];

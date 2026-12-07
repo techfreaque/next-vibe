@@ -1,0 +1,88 @@
+/**
+ * Proof that a stream send whose HTTP response the browser lost was stored.
+ *
+ * iOS and Android drop the response of a request that is in flight when the
+ * user switches apps. The server can still accept the send and answer it
+ * (prod a_YdKZQAtIFQSIjI 2026-12-07: handler 200, user message and reply
+ * stored, client "Load failed" 41 s later, user sent the text again). The
+ * thread's latest messages show whether the server holds this send's user
+ * message id: only then is the send treated as sent.
+ */
+
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+
+import { DefaultFolderId } from "../../../../core/execution-context";
+import { useChatStore } from "../../../chat/hooks/store";
+import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
+import type { AiStreamPostRequestOutput } from "../definition";
+
+/** The just-sent user message sits on the latest page well inside this. */
+const ADMISSION_PROOF_PAGE_SIZE = 20;
+
+/**
+ * Only a send into a thread the server already holds can be proven: a new
+ * thread may not exist (its list read would be a logged 404) and incognito
+ * threads are never stored.
+ */
+export function canProveSendAdmission(
+  data: AiStreamPostRequestOutput,
+  isThreadPendingCreate: (threadId: string) => boolean,
+): boolean {
+  return (
+    data.operation === "send" &&
+    !!data.threadId &&
+    !!data.userMessageId &&
+    data.rootFolderId !== DefaultFolderId.INCOGNITO &&
+    !isThreadPendingCreate(data.threadId)
+  );
+}
+
+export async function confirmSendAdmitted({
+  data,
+  logger,
+  user,
+  locale,
+}: {
+  data: AiStreamPostRequestOutput;
+  logger: EndpointLogger;
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+}): Promise<boolean> {
+  const { threadId, userMessageId } = data;
+  if (
+    !threadId ||
+    !userMessageId ||
+    !canProveSendAdmission(data, (id) =>
+      useChatStore.getState().isThreadPendingCreate(id),
+    )
+  ) {
+    return false;
+  }
+  const response = await apiClient.fetch(
+    messagesDefinitions.GET,
+    logger,
+    user,
+    { rootFolderId: data.rootFolderId, limit: ADMISSION_PROOF_PAGE_SIZE },
+    { threadId },
+    locale,
+  );
+  return (
+    response.success &&
+    response.data.messages.some((message) => message.id === userMessageId)
+  );
+}
+
+/** Load the stored turn: the reply may have finished while the page was away. */
+export function followAdmittedSend(
+  threadId: string,
+  rootFolderId: AiStreamPostRequestOutput["rootFolderId"],
+  logger: EndpointLogger,
+): void {
+  void apiClient.refetchEndpoint(messagesDefinitions.GET, logger, {
+    urlPathParams: { threadId },
+    requestData: { rootFolderId },
+  });
+}

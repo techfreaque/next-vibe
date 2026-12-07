@@ -48,6 +48,8 @@ export type MutationVariables<TRequest, TUrlVariables> = MutationData<
   onRequestId?: (requestId: string) => void;
   /** Invoked when callApi already logged the canonical error for this requestId. */
   onTransportFailureReported?: (requestId: string) => void;
+  /** Proves a write that lost its response was stored (see callApi). */
+  confirmLostWrite?: (requestId: string) => Promise<boolean>;
   /** Optional caller abort signal (e.g. user cancelling an in-flight upload). */
   signal?: AbortSignal;
 };
@@ -180,6 +182,7 @@ export function useApiMutation<TEndpoint extends CreateApiEndpointAny>(
         onRequestId: variables.onRequestId,
         options: {
           onTransportFailureReported: variables.onTransportFailureReported,
+          confirmLostWrite: variables.confirmLostWrite,
           signal: variables.signal,
           onSuccess: options.onSuccess
             ? (

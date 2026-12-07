@@ -25,6 +25,8 @@ interface MutationExecutorOptions<TRequest, TResponse, TUrlVariables> {
   retryPreRequestTransport?: boolean;
   /** Identifies an attempt whose canonical error row was already logged by callApi. */
   onTransportFailureReported?: (requestId: string) => void;
+  /** Proves a write that lost its response was stored (see callApi). */
+  confirmLostWrite?: (requestId: string) => Promise<boolean>;
   /** Optional caller abort signal (e.g. user cancelling an in-flight upload). */
   signal?: AbortSignal;
 
@@ -193,6 +195,7 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
         retryReadOnlyTransport: options.retryReadOnlyTransport,
         retryPreRequestTransport: options.retryPreRequestTransport,
         onTransportFailureReported: options.onTransportFailureReported,
+        confirmLostWrite: options.confirmLostWrite,
         signal: options.signal,
       },
     );
