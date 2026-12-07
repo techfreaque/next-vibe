@@ -1,0 +1,17 @@
+{
+  "url": "https://api.aimlapi.com/v1/images/generations",
+  "method": "POST",
+  "headers": {
+    "Authorization": "[redacted]",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "model": "aimlapi/seedream-5.5-uncensored",
+    "prompt": "A red apple on a wooden table, soft daylight, photo",
+    "size": {
+      "width": 1920,
+      "height": 1088
+    },
+    "response_format": "url"
+  }
+}

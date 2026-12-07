@@ -1,0 +1,57 @@
+{
+  "type": "json",
+  "url": "https://api.aimlapi.com/v1/images/generations",
+  "status": 200,
+  "headers": {
+    "access-control-allow-credentials": "true",
+    "access-control-expose-headers": "x-inference-id, x-aimlapi-model, x-aimlapi-provider, x-aimlapi-credits-used, x-aimlapi-usd-spent",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "a65e1e576be530e8-FRA",
+    "connection": "keep-alive",
+    "content-encoding": "zstd",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 20:42:56 GMT",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=tzc8L8CeY%2FAqtQkk2w9uXhFGCCnOpy4GeNq0WBofx9GFwVP%2FJPlVAsk2nOOY%2B9iCtqFRuNqI3NkAd3Jvw5Usm5XFstCS1bEt6CAy4R3JedpmY1QYGO0qXDAB1GMgdwm1huc%3D\"}]}",
+    "server": "cloudflare",
+    "transfer-encoding": "chunked",
+    "vary": "Origin",
+    "x-aimlapi-credits-used": "48000",
+    "x-aimlapi-model": "aimlapi/seedream-5.5-uncensored",
+    "x-aimlapi-provider": "aimlapi",
+    "x-aimlapi-usd-spent": "0.024000000",
+    "x-inference-id": "nYW4I9HVMqz-9A759OM43",
+    "x-powered-by": "Express",
+    "x-request-id": "8kxuCTf0SSyK0pVXUW0Gc"
+  },
+  "body": {
+    "model": "dola-seedream-5-5-261028",
+    "created": 1796589773,
+    "data": [
+      {
+        "url": "https://files.aimlapi.com/files/f6388cb0-f461-8bd2-94ca-324094523f4e_4ENwLrHHvABYJhVwEwYD42FQRzAvRBCC.png",
+        "size": "1920x1088",
+        "output_format": "png",
+        "background": "opaque"
+      }
+    ],
+    "usage": {
+      "input_images": 0,
+      "generated_images": 1,
+      "output_tokens": 8160,
+      "total_tokens": 8160
+    },
+    "meta": {
+      "model": "aimlapi/seedream-5.5-uncensored",
+      "provider": "aimlapi",
+      "usage": {
+        "credits_used": 48000,
+        "usd_spent": 0.024
+      },
+      "metrics": {
+        "duration_ms": 12472
+      }
+    }
+  }
+}
