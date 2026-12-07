@@ -696,16 +696,23 @@ export async function middleware(
       const routePath = routeSegments.join("/");
       const safePath = sanitizeRoutePath(path);
       const route = safePath.split("/").slice(3).join("/");
+      // Files have a per-file endpoint at threads/files/{threadId}/{filename}.
+      // The observed threads/{threadId}/files link names no downloadable file.
+      const missingAttachmentListRoute =
+        routeSegments.length === 6 &&
+        routePath.startsWith("vibe/agent/chat/threads/") &&
+        routeSegments[5] === "files";
       if (
         (path === `/api/${locale}/status` ||
           path === `/api/${locale}/pricing` ||
-          path === `/api/${locale}/credits/packages`) &&
+          path === `/api/${locale}/credits/packages` ||
+          missingAttachmentListRoute) &&
         (request.method === "GET" || request.method === "HEAD") &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         !request.headers.has("cookie")
       ) {
-        // These observed probe targets have no route. Signing in cannot
+        // These observed destinations have no route. Signing in cannot
         // recover the request. Keep the same edge refusal accounting.
         const caller = describeHttpCaller(request, verifiedSession);
         const guardEvidence = refusalGuardEvidence(guardIp, route);
@@ -726,13 +733,18 @@ export async function middleware(
                 { status: 404, headers },
               );
         addCorsHeaders(request, response, path);
-        logger.info(OperationalOutcome.UNREGISTERED_PROBE_READ, {
-          requestId,
-          route,
-          method: request.method,
-          httpCaller: caller,
-          refusalGuardEvidence: guardEvidence,
-        });
+        logger.info(
+          missingAttachmentListRoute
+            ? OperationalOutcome.UNREGISTERED_THREAD_FILES_LIST
+            : OperationalOutcome.UNREGISTERED_PROBE_READ,
+          {
+            requestId,
+            route,
+            method: request.method,
+            httpCaller: caller,
+            refusalGuardEvidence: guardEvidence,
+          },
+        );
         return response;
       }
       if (

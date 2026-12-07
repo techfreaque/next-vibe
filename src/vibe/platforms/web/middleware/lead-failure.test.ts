@@ -484,6 +484,51 @@ it("returns a counted not-found response for observed unregistered probe targets
   expect(warn).toHaveBeenCalledTimes(2);
 });
 
+it("returns not found when a browser navigates to the unregistered thread files list", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+  const threadId = crypto.randomUUID();
+  const address = "198.51.100.238";
+  const list = apiRequestFromAddress(
+    `vibe/agent/chat/threads/${threadId}/files`,
+    address,
+  );
+  list.headers.delete("cookie");
+  list.headers.set("sec-fetch-site", "same-site");
+  list.headers.set("sec-fetch-mode", "navigate");
+  list.headers.set("sec-fetch-dest", "document");
+  list.headers.set("accept", "text/html");
+  const response = await middleware(list, options);
+  expect(response.status).toBe(404);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(response.headers.get("x-request-id")).toBe(requestId);
+  expect(response.headers.has("location")).toBe(false);
+  expect(errorResponseSchema.parse(await response.json())).toMatchObject({
+    success: false,
+    errorType: { errorCode: 404, errorKey: "errorTypes.not_found" },
+  });
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.UNREGISTERED_THREAD_FILES_LIST,
+    expect.objectContaining({ requestId, method: "GET" }),
+  );
+  expect(JSON.stringify(info.mock.calls)).not.toContain(threadId);
+  expect(warn).not.toHaveBeenCalled();
+
+  const file = apiRequestFromAddress(
+    `vibe/agent/chat/threads/files/${threadId}/fixture.png`,
+    address,
+  );
+  file.headers.delete("cookie");
+  expect((await middleware(file, options)).status).toBe(401);
+  expect(warn).toHaveBeenCalledTimes(1);
+});
+
 it("sends an anonymous attachment link navigation to sign-in with a safe return path", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const info = mock<EndpointLogger["info"]>();
