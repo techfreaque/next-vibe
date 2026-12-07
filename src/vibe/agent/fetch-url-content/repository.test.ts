@@ -122,3 +122,53 @@ it("distinguishes a cache read failure from an ordinary miss", async () => {
     scraper.mockRestore();
   }
 });
+
+it("sends the request lane through a proxy in the host's country", async () => {
+  const bodies: string[] = [];
+  const fetch = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        bodies.push(typeof init?.body === "string" ? init.body : "");
+        return Response.json(
+          { status: "error", error: "fixture supplier failure" },
+          { status: 500 },
+        );
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  );
+  try {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    // Prod 2026-12-07: a Turkey-only site that the default pool never reached.
+    const geofenced = await service.fetchRawHtml(
+      "https://www.example.com.tr/",
+      globalThis.fetch,
+    );
+    expect(bodies.map((body) => JSON.parse(body))).toEqual([
+      { cmd: "request.get", url: "https://www.example.com.tr/" },
+      {
+        cmd: "request.get",
+        url: "https://www.example.com.tr/",
+        requestType: "request",
+        proxyCountry: "Turkey",
+      },
+    ]);
+    expect(geofenced.scraperAttempts?.[1]?.providerStepEvidence).toMatchObject({
+      requestTypeField: "request",
+      proxyCountry: "Turkey",
+    });
+
+    bodies.length = 0;
+    await service.fetchRawHtml("https://example.com/item", globalThis.fetch);
+    expect(bodies.map((body) => JSON.parse(body))).toEqual([
+      { cmd: "request.get", url: "https://example.com/item" },
+      {
+        cmd: "request.get",
+        url: "https://example.com/item",
+        requestType: "request",
+      },
+    ]);
+  } finally {
+    fetch.mockRestore();
+  }
+});

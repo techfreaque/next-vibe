@@ -31,6 +31,7 @@ import type { FetchWorkerEvidence } from "./fetch-worker";
 import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
+import { proxyCountryForHost } from "./proxy-country";
 import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "./public-url";
 import {
   describeSupplierError,
@@ -174,6 +175,8 @@ export interface ScrapeAttempt extends ScrapeResponseEvidence {
     supplierError?: ReturnType<typeof describeSupplierError>;
     command: typeof SCRAPPEY_REQUEST_COMMAND;
     requestTypeField: "request" | "omitted";
+    /** Scrappey exit country the request lane asked for (ccTLD host). */
+    proxyCountry?: string;
     supplierRedirected?: boolean;
   };
   error?: string;
@@ -1217,6 +1220,7 @@ class FetchUrlService {
             supplierError: result.supplierError,
             command: SCRAPPEY_REQUEST_COMMAND,
             requestTypeField: mode === "request" ? "request" : "omitted",
+            proxyCountry: this.requestLaneProxyCountry(url, mode),
             supplierRedirected: result.supplierRedirected,
           },
       failureStage: result.failureStage,
@@ -1250,6 +1254,25 @@ class FetchUrlService {
     return result;
   }
 
+  /**
+   * The request lane exits in the host's country (see proxy-country.ts): a
+   * geofenced national site never answers the default pool. The browser lane
+   * keeps the default pool, so sites reachable worldwide are unaffected.
+   */
+  private requestLaneProxyCountry(
+    url: string,
+    mode: ScrapeMode,
+  ): string | undefined {
+    if (mode !== "request") {
+      return undefined;
+    }
+    try {
+      return proxyCountryForHost(new URL(url).hostname);
+    } catch {
+      return undefined;
+    }
+  }
+
   private async requestScrappey(
     url: string,
     signal: AbortSignal,
@@ -1259,6 +1282,7 @@ class FetchUrlService {
     onHeadersReceived?: () => void,
   ): Promise<ScrappeyAttemptResult> {
     const apiUrl = `${this.SCRAPPEY_API_URL}?key=${agentEnv.SCRAPPEY_API_KEY}`;
+    const proxyCountry = this.requestLaneProxyCountry(url, mode);
     const proxyStartedAt = performance.now();
     const evidence: ScrapeResponseEvidence = {};
 
@@ -1273,6 +1297,7 @@ class FetchUrlService {
           url: url,
           // "browser" is Scrappey's default; only the fallback names a mode.
           ...(mode === "request" ? { requestType: "request" } : {}),
+          ...(proxyCountry ? { proxyCountry } : {}),
         }),
         signal,
       });
