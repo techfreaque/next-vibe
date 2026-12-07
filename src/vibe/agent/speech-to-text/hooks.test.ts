@@ -7,7 +7,9 @@ import {
 } from "../../logger/operational-outcomes";
 import {
   classifyMicrophoneUnavailableLog,
+  getDevicePlatform,
   getMicrophoneErrorMessage,
+  isIosInAppBrowser,
   isMicrophonePromptDismissed,
   PROMPT_DISMISSAL_MIN_DURATION_MS,
 } from "./hooks";
@@ -100,6 +102,47 @@ describe("STT logging and client fingerprint ignore keys", () => {
         },
       }),
     ).toEqual(warning);
+
+    // iOS in-app WKWebViews (e.g. Pinterest/iOS, prod Uqg4F87qebrkFw9t) reject
+    // getUserMedia immediately with WebKit's platform NotAllowedError while
+    // leaving permissionState at "prompt"; the UI shows Open-in-Safari guidance.
+    const pinterestUa =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Pinterest/iOS";
+    const iosSafariUa =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1";
+    expect(isIosInAppBrowser(pinterestUa)).toBe(true);
+    expect(getDevicePlatform(pinterestUa)).toBe("ios-in-app");
+    expect(isIosInAppBrowser(iosSafariUa)).toBe(false);
+    expect(getDevicePlatform(iosSafariUa)).toBe("ios");
+    expect(
+      classifyMicrophoneUnavailableLog({
+        ...denied,
+        devicePlatform: "ios-in-app",
+        errorMessage:
+          "The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+        diagnostics: {
+          ...denied.diagnostics,
+          permissionState: "prompt",
+          microphoneAllowedByPolicy: null,
+        },
+      }),
+    ).toEqual({
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+    });
+    const { t } = chatScopedTranslation.scopedT("en-US");
+    expect(
+      getMicrophoneErrorMessage("NotAllowedError", t, {
+        permissionState: "prompt",
+        devicePlatform: "ios-in-app",
+      }),
+    ).toBe(t("hooks.stt.permission-denied-ios-in-app"));
+    expect(
+      getMicrophoneErrorMessage("NotAllowedError", t, {
+        permissionState: "prompt",
+        devicePlatform: "ios",
+      }),
+    ).toBe(t("hooks.stt.permission-denied-ios"));
   });
 
   it("recognizes Firefox and Safari one-time prompt dismissals and selects retry guidance", () => {

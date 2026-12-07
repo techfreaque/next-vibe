@@ -445,6 +445,8 @@ export const translations: typeof enTranslations = {
         "Acceso al micrófono bloqueado. Permitir el micrófono en la configuración de su navegador y volver a cargar la página.",
       "permission-denied-ios":
         "El micrófono está bloqueado. Ir a Ajustes → Safari → El micrófono y permitir el acceso para este sitio.",
+      "permission-denied-ios-in-app":
+        "El micrófono está bloqueado en este navegador integrado. Abre esta página en Safari para usar la entrada de voz.",
       "permission-denied-android":
         "El micrófono está bloqueado. Pulse el icono de bloqueo en la barra de direcciones → Ajustes del sitio → Micrófono → Permitir.",
       "permission-denied-mac":

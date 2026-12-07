@@ -438,6 +438,8 @@ export const translations = {
         "Microphone access blocked. Allow microphone in your browser settings and reload the page.",
       "permission-denied-ios":
         "Microphone blocked. Go to Settings → Safari → Microphone and allow access for this site.",
+      "permission-denied-ios-in-app":
+        "Microphone is blocked in this in-app browser. Open this page in Safari to use voice input.",
       "permission-denied-android":
         "Microphone blocked. Tap the lock icon in the address bar → Site settings → Microphone → Allow.",
       "permission-denied-mac":

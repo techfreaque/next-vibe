@@ -91,6 +91,29 @@ export function isMicrophonePromptDismissed({
   );
 }
 
+export type MicrophoneDevicePlatform =
+  | "ios"
+  | "ios-in-app"
+  | "android"
+  | "mac"
+  | "windows"
+  | "generic";
+
+/**
+ * True when the user agent is an iOS in-app WKWebView (Pinterest/iOS,
+ * Instagram, Facebook, TikTok, etc.): iOS WebKit with `Mobile/` and without
+ * `Safari/`. Standalone iOS browsers (Safari, Chrome CriOS, Firefox FxiOS,
+ * Edge EdgiOS, DuckDuckGo Ddg) include `Safari/` in their UA string.
+ */
+export function isIosInAppBrowser(userAgent: string): boolean {
+  return (
+    /iPhone|iPad|iPod/.test(userAgent) &&
+    /AppleWebKit\//.test(userAgent) &&
+    /\bMobile\//.test(userAgent) &&
+    !/\bSafari\//.test(userAgent)
+  );
+}
+
 /**
  * The UI provides retry guidance for prompt dismissal and for a confirmed
  * browser permission block on a working microphone surface.
@@ -100,12 +123,14 @@ export function classifyMicrophoneUnavailableLog({
   errorName,
   errorMessage,
   userActivationActive,
+  devicePlatform,
   diagnostics,
 }: {
   promptDismissed: boolean;
   errorName: string;
   errorMessage?: string | null;
   userActivationActive: boolean | null;
+  devicePlatform?: MicrophoneDevicePlatform;
   diagnostics: Awaited<ReturnType<typeof getMicrophoneDiagnostics>>;
 }): {
   level: "info" | "warn";
@@ -117,14 +142,18 @@ export function classifyMicrophoneUnavailableLog({
       message: "STT: Microphone prompt dismissed",
     };
   }
-  // iOS WKWebView browsers (e.g. DuckDuckGo iOS, prod Uqg4F87qebrkFw9t) report
-  // permissionState: "prompt" even when OS-level microphone access is off and
-  // immediately reject getUserMedia with NotAllowedError("Permission denied")
-  // while the UI displays platform settings guidance.
+  // iOS WKWebView browsers (e.g. DuckDuckGo iOS, Pinterest/iOS, prod
+  // Uqg4F87qebrkFw9t) report permissionState: "prompt" even when the host app
+  // or OS denies microphone access and immediately reject getUserMedia with
+  // NotAllowedError while the UI displays platform/in-app guidance.
   const explicitPermissionDenied =
     diagnostics.permissionState === "denied" ||
     (diagnostics.permissionState === "prompt" &&
-      /^\s*permission denied\.?\s*$/i.test(errorMessage ?? ""));
+      (/^\s*permission denied\.?\s*$/i.test(errorMessage ?? "") ||
+        (devicePlatform === "ios-in-app" &&
+          /not allowed by the user agent or the platform/i.test(
+            errorMessage ?? "",
+          ))));
   if (
     (errorName === "NotAllowedError" ||
       errorName === "PermissionDeniedError") &&
@@ -187,20 +216,23 @@ interface UseEdenAISpeechReturn {
 /**
  * Detect device platform from userAgent for device-specific microphone hints
  */
-function getDevicePlatform():
-  | "ios"
-  | "android"
-  | "mac"
-  | "windows"
-  | "generic" {
-  if (typeof navigator === "undefined") {
+export function getDevicePlatform(
+  userAgent?: string,
+): MicrophoneDevicePlatform {
+  const ua =
+    userAgent ?? (typeof navigator === "undefined" ? "" : getUserAgent());
+  if (!ua) {
     return "generic";
   }
-  const ua = getUserAgent();
   // iOS check must come before Mac check (iPad reports as Macintosh with touch)
+  if (isIosInAppBrowser(ua)) {
+    return "ios-in-app";
+  }
   if (
     /iPhone|iPad|iPod/.test(ua) ||
-    (/Macintosh/.test(ua) && "ontouchend" in document)
+    (/Macintosh/.test(ua) &&
+      typeof document !== "undefined" &&
+      "ontouchend" in document)
   ) {
     return "ios";
   }
@@ -226,6 +258,7 @@ export function getMicrophoneErrorMessage(
     errorMessage?: string | null;
     permissionState?: string | null;
     promptDismissed?: boolean;
+    devicePlatform?: MicrophoneDevicePlatform;
   },
 ): string {
   switch (name) {
@@ -239,11 +272,12 @@ export function getMicrophoneErrorMessage(
       ) {
         return t("hooks.stt.permission-dismissed");
       }
-      const platform = getDevicePlatform();
+      const platform = context.devicePlatform ?? getDevicePlatform();
       // Desktop with the SITE permission denied: the fix is the site
       // settings next to the address bar, not the OS privacy settings.
       if (
         platform !== "ios" &&
+        platform !== "ios-in-app" &&
         platform !== "android" &&
         context.permissionState === "denied"
       ) {
@@ -251,6 +285,7 @@ export function getMicrophoneErrorMessage(
       }
       const permissionKeys = {
         ios: "hooks.stt.permission-denied-ios",
+        "ios-in-app": "hooks.stt.permission-denied-ios-in-app",
         android: "hooks.stt.permission-denied-android",
         mac: "hooks.stt.permission-denied-mac",
         windows: "hooks.stt.permission-denied-windows",
@@ -653,17 +688,20 @@ export function useEdenAISpeech({
           durationMs,
           diagnostics,
         });
+        const devicePlatform = getDevicePlatform();
         const micLog = classifyMicrophoneUnavailableLog({
           promptDismissed,
           errorName,
           errorMessage: micResult.errorMessage,
           userActivationActive: micResult.userActivationActive,
+          devicePlatform,
           diagnostics,
         });
         const errorMsg = getMicrophoneErrorMessage(errorName, t, {
           errorMessage: micResult.errorMessage,
           permissionState: diagnostics.permissionState,
           promptDismissed,
+          devicePlatform,
         });
         setError(errorMsg);
         onError?.(errorMsg, {
@@ -691,7 +729,7 @@ export function useEdenAISpeech({
           microphoneDetail: {
             policyAllowsMicrophone: diagnostics.microphoneAllowedByPolicy,
             labelledAudioInputCount: diagnostics.labelledAudioInputCount,
-            guidanceShownFor: getDevicePlatform(),
+            guidanceShownFor: devicePlatform,
           },
           promptDismissed,
           durationMs,

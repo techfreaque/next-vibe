@@ -434,6 +434,8 @@ export const translations: typeof enTranslations = {
         "माइक्रोफ़ोन एक्सेस ब्लॉक है। ब्राउज़र सेटिंग्स में माइक्रोफ़ोन की अनुमति दें और पेज रीलोड करें।",
       "permission-denied-ios":
         "माइक्रोफ़ोन ब्लॉक है। Settings → Safari → Microphone में जाकर इस साइट को अनुमति दें।",
+      "permission-denied-ios-in-app":
+        "इस इन-ऐप ब्राउज़र में माइक्रोफ़ोन ब्लॉक है। वॉइस इनपुट के लिए इस पेज को Safari में खोलें।",
       "permission-denied-android":
         "माइक्रोफ़ोन ब्लॉक है। एड्रेस बार में लॉक आइकन दबाएँ → Site settings → Microphone → Allow चुनें।",
       "permission-denied-mac":
