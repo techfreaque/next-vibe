@@ -2052,6 +2052,88 @@ describe("Scrappey proxy failures", () => {
       agentEnv.SCRAPPEY_API_KEY = apiKey;
     }
   });
+
+  it("reuses request mode on repeat exact-URL fetches after browser CODE-0048 407 fails and request verifies 404", async () => {
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const url = `https://example.test/code-0048-${crypto.randomUUID()}`;
+    const modes: string[] = [];
+    const fixture: typeof fetch = Object.assign(
+      async (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+        const mode =
+          typeof init?.body === "string" &&
+          init.body.includes('"requestType":"request"')
+            ? "request"
+            : "browser";
+        modes.push(mode);
+        if (mode === "browser") {
+          return Response.json(
+            {
+              data: "error",
+              error: "CODE-0048",
+              solution: { verified: false, statusCode: 407 },
+            },
+            { status: 500 },
+          );
+        }
+        return Response.json({
+          data: "success",
+          solution: {
+            verified: true,
+            statusCode: 404,
+            currentUrl: url,
+          },
+        });
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+      fetchUrl(target, fixture),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const first = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(first).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: { statusCode: 404, fetchedUrl: url },
+      });
+      expect(modes).toEqual(["browser", "request"]);
+      expect(error).toHaveBeenCalledTimes(1);
+
+      const second = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(second).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: { statusCode: 404, fetchedUrl: url },
+      });
+      // Repeat request goes straight to request mode with no browser 407 failure.
+      expect(modes).toEqual(["browser", "request", "request"]);
+      expect(error).toHaveBeenCalledTimes(1);
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+      scrape.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
 });
 
 /**

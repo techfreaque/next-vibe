@@ -599,7 +599,8 @@ class FetchUrlService {
       (attempt.failureStage === "proxy-result" ||
         (attempt.failureStage === "proxy-status" &&
           attempt.upstreamStatus === 500 &&
-          (attempt.proxyErrorCode === "CODE-0050" ||
+          (attempt.proxyErrorCode === "CODE-0048" ||
+            attempt.proxyErrorCode === "CODE-0050" ||
             attempt.proxyErrorCode === "CODE-0053" ||
             attempt.proxyErrorCode === "CODE-0059")))
     );
