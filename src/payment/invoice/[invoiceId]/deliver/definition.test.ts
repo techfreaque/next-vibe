@@ -13,5 +13,7 @@ test("both delivery pickers resolve the invoice list and accept the same invoice
     expect(endpoint.requestUrlPathParamsSchema.parse(path)).toEqual(path);
     expect(endpoint.requestUrlPathParamsSchema.safeParse({}).success).toBe(false);
   }
-  expect(invoiceList.GET.ui?.view?.activity?.path).toEqual(delivery.GET.path);
+  expect(invoiceList.GET.ui?.view?.activity?.path.join("/")).toBe(
+    delivery.GET.path.join("/"),
+  );
 });
