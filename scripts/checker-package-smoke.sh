@@ -75,7 +75,7 @@ NODE
 # node_modules or app dependencies to the installed checker.
 tool_specs=$(node - "$repo_dir/package.json" <<'NODE'
 const { dependencies, devDependencies } = require(process.argv[2]);
-for (const name of ["oxlint", "oxfmt", "@typescript/native-preview", "typescript", "eslint-plugin-simple-import-sort"]) {
+for (const name of ["oxlint", "oxfmt", "tsrs", "typescript", "eslint-plugin-simple-import-sort"]) {
   process.stdout.write(`${name}@${devDependencies[name] ?? dependencies[name]}\n`);
 }
 NODE

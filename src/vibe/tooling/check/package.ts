@@ -29,7 +29,7 @@ import { VIBE_CHECK_ALIAS } from "./constants";
 const manifest: PackageManifest = {
   name: "@next-vibe/checker",
   description:
-    "Fast parallel code quality: oxlint + oxfmt + tsgo + ESLint in one command. MCP server enforces correct agent usage.",
+    "Fast parallel code quality: oxlint + oxfmt + tsrs + ESLint in one command. MCP server enforces correct agent usage.",
   version: "source",
 
   endpoints: [VIBE_CHECK_ALIAS, CHECK_CONFIG_CREATE_ALIAS],

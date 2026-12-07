@@ -726,7 +726,7 @@ export default checkConfig.eslint?.buildFlatConfig?.(
         "@next-vibe/checker/oxlint-plugins/$1.js",
       );
 
-      // New projects default to cold-tsgo; LSP daemon is opt-in per project
+      // New projects default to cold-tsrs; LSP daemon is opt-in per project
       templateContent = templateContent.replaceAll(
         /useLspDaemon:\s*true/g,
         "useLspDaemon: false",

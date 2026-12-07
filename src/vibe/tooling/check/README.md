@@ -2,11 +2,11 @@
 
 Fast parallel checks. Clean output for humans and AI.
 
-`vibe-check` runs **oxlint + oxfmt + tsgo + ESLint** in parallel from one config file - linting, formatting, and type checking in a single command. The same toolchain powers [unbottled.ai](https://unbottled.ai).
+`vibe-check` runs **oxlint + oxfmt + tsrs + ESLint** in parallel from one config file - linting, formatting, and type checking in a single command. The same toolchain powers [unbottled.ai](https://unbottled.ai).
 
 **For humans:** one command replaces four tools, output is structured and readable, warm runs are near-instant.
 
-**For AI agents:** add the MCP server and agents receive the `check` tool with instructions baked into the tool schema itself - not a README they might skip, not a shell command they'll misuse. The tool description enforces: _use this, never shell out to `tsc` or `eslint`_. Paginated structured results, no context pollution.
+**For AI agents:** the MCP server exposes the `check` tool with instructions to use it for type checking and linting. Results are structured and paginated.
 
 ## What it runs
 
@@ -14,7 +14,7 @@ Fast parallel checks. Clean output for humans and AI.
 | ---------- | ------------------------------------------------------------ | ------------ |
 | **oxlint** | Rust linter - primary linter, handles most rules             | ~240ms       |
 | **oxfmt**  | Rust formatter - auto-formats on every run, no separate step | ~50ms        |
-| **tsgo**   | Native TypeScript checker (`@typescript/native-preview`)     | ~130ms       |
+| **tsrs**   | TypeScript checker written in Rust                           |              |
 | **ESLint** | Optional bridge, off by default (see below)                  | ~830ms       |
 
 All four run in parallel. Total time = slowest tool, not the sum.
@@ -23,36 +23,34 @@ All four run in parallel. Total time = slowest tool, not the sum.
 
 ## Performance
 
-tsgo uses incremental builds (`tsbuildinfo`) - warm runs on unchanged files are near-instant.
-
-| Project size     | Files | Cold  | Warm   |
-| ---------------- | ----- | ----- | ------ |
-| Small            | 13    | ~1.2s | ~300ms |
-| Medium (Next.js) | 77    | ~4s   | ~440ms |
-| Large (monorepo) | 8k+   | ~25s  | ~3s    |
+The TypeScript step runs `tsrs --noEmit --skipLibCheck --pretty false --project <tsconfig>`.
+Set `typecheck.useLspDaemon: true` to keep the tsrs language server warm between checks.
+Set `TSRS_PATH` to use a specific tsrs executable. This setting replaces `TSGO_PATH`.
 
 ## Install
 
 The npm executable uses Node.js 22.18 or newer.
 
 ```sh
-bun add -D @next-vibe/checker oxlint oxfmt @typescript/native-preview typescript \
+bun add -D @next-vibe/checker oxlint oxfmt tsrs \
   eslint-plugin-simple-import-sort
 ```
 
-Want ESLint for custom rules (TypeScript <= 6 only)? Add `eslint eslint-plugin-react-compiler eslint-plugin-react-hooks typescript-eslint` and set `skipEslint: false` in `check.config.ts`.
+Want ESLint for custom rules (TypeScript <= 6 only)? Add `typescript eslint eslint-plugin-react-compiler eslint-plugin-react-hooks typescript-eslint` and set `skipEslint: false` in `check.config.ts`.
 
-| Package                            | Version    | Role                                                   |
-| ---------------------------------- | ---------- | ------------------------------------------------------ |
-| `oxlint`                           | `>=1.0.0`  | Rust linter                                            |
-| `oxfmt`                            | `>=0.40.0` | Rust formatter - replaces Prettier, runs automatically |
-| `@typescript/native-preview`       | `>=7.0.0`  | Native TS checker (`tsgo`) - 10× faster than `tsc`     |
-| `typescript`                       | `>=5.0.0`  | Type definitions (used by tsgo + ESLint)               |
-| `eslint`                           | `>=9.0.0`  | Optional - import sorting, React hooks rules           |
-| `eslint-plugin-react-compiler`     | `>=19.0.0` | React compiler rules                                   |
-| `eslint-plugin-react-hooks`        | `>=5.0.0`  | React hooks rules                                      |
-| `eslint-plugin-simple-import-sort` | `>=12.0.0` | Import sorting (runs as an oxlint JS plugin)           |
-| `typescript-eslint`                | `>=8.0.0`  | TypeScript ESLint parser                               |
+| Package                            | Version        | Role                                                   |
+| ---------------------------------- | -------------- | ------------------------------------------------------ |
+| `oxlint`                           | `>=1.0.0`      | Rust linter                                            |
+| `oxfmt`                            | `>=0.40.0`     | Rust formatter - replaces Prettier, runs automatically |
+| `tsrs`                             | `>=7.1.0-rc.1` | TypeScript checker                                     |
+| `typescript`                       | `>=5.0.0`      | Optional for ESLint and legacy tsconfig support        |
+| `eslint`                           | `>=9.0.0`      | Optional - import sorting, React hooks rules           |
+| `eslint-plugin-react-compiler`     | `>=19.0.0`     | React compiler rules                                   |
+| `eslint-plugin-react-hooks`        | `>=5.0.0`      | React hooks rules                                      |
+| `eslint-plugin-simple-import-sort` | `>=12.0.0`     | Import sorting (runs as an oxlint JS plugin)           |
+| `typescript-eslint`                | `>=8.0.0`      | TypeScript ESLint parser                               |
+
+Projects using TypeScript options removed in version 7, such as `baseUrl` or an ES5 target, can still use their installed legacy `typescript` compiler.
 
 ## Quick Start
 
@@ -93,7 +91,7 @@ The MCP entry is the same in all cases - only the file location differs:
 
 The config wizard (`vibe-check config`) handles `.mcp.json` automatically - just say yes to the MCP question and it writes the file. For other editors, write the entry to the correct location above.
 
-Once set up, agents see `check` in their tool list with a description that instructs: _use this tool, never `tsc` or `eslint` in a shell_. Enforcement is at the MCP protocol level - in the tool schema the agent receives.
+Once set up, agents see `check` in their tool list with instructions to use it for code quality checks.
 
 ## CLI Reference
 
@@ -140,7 +138,6 @@ const config = (): CheckConfig => ({
   },
   typecheck: {
     enabled: true,
-    tsgo: true, // @typescript/native-preview - 10× faster than tsc
   },
   // ESLint: optional, for custom rules only (needs TypeScript <= 6).
   eslint: {
@@ -170,15 +167,14 @@ export default config;
 
 ### Feature Flags
 
-| Flag                | Default | What it enables                                          |
-| ------------------- | ------- | -------------------------------------------------------- |
-| `react`             | `true`  | React-specific oxlint rules                              |
-| `nextjs`            | `true`  | Next.js-specific rules                                   |
-| `i18n`              | `true`  | i18n string literal checks                               |
-| `tsgo`              | `true`  | Use `@typescript/native-preview` - 10× faster than `tsc` |
-| `jsxCapitalization` | `false` | Enforce uppercase JSX component names                    |
-| `pedantic`          | `false` | Stricter style rules                                     |
-| `restrictedSyntax`  | `true`  | Ban `throw`, `unknown`, bare `object` types              |
+| Flag                | Default | What it enables                             |
+| ------------------- | ------- | ------------------------------------------- |
+| `react`             | `true`  | React-specific oxlint rules                 |
+| `nextjs`            | `true`  | Next.js-specific rules                      |
+| `i18n`              | `true`  | i18n string literal checks                  |
+| `jsxCapitalization` | `false` | Enforce uppercase JSX component names       |
+| `pedantic`          | `false` | Stricter style rules                        |
+| `restrictedSyntax`  | `true`  | Ban `throw`, `unknown`, bare `object` types |
 
 ### Custom Oxlint Plugins
 
@@ -214,11 +210,11 @@ I want to migrate this project to @next-vibe/checker. Please do the following:
    any custom rules I should know about, and what would be lost vs. preserved.
 
 2. Install vibe-check and its peer deps:
-   bun add -D @next-vibe/checker oxlint oxfmt @typescript/native-preview typescript \
-     eslint eslint-plugin-react-compiler eslint-plugin-react-hooks \
+   bun add -D @next-vibe/checker oxlint oxfmt tsrs \
+     typescript eslint eslint-plugin-react-compiler eslint-plugin-react-hooks \
      eslint-plugin-simple-import-sort typescript-eslint
 
-   If the project has no ESLint usage, skip the eslint-* packages.
+   If the project has no ESLint usage, skip the optional ESLint dependencies.
 
 3. Run the interactive config wizard:
    bunx vibe-check config

@@ -2,7 +2,7 @@
  * Vibe Check Integration Tests — End to End
  *
  * Runs the full check pipeline on the test-project in two modes:
- *   A) useLspDaemon: false  — TypeScript via tsgo cold path
+ *   A) useLspDaemon: false  — TypeScript via tsrs cold path
  *   B) useLspDaemon: true   — TypeScript via warm LSP daemon (finds more TS errors)
  *
  * Both modes run the same five invocation patterns:
@@ -26,7 +26,7 @@ import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 
 import type { LspIssue } from "./repository/typecheck/lsp-daemon";
-import { TsgoDaemon } from "./repository/typecheck/lsp-daemon";
+import { TsrsDaemon } from "./repository/typecheck/lsp-daemon";
 
 const TEST_PROJECT_PATH = resolve(__dirname, "./test-project");
 const ROOT_PATH = resolve(__dirname, "../../../..");
@@ -59,7 +59,7 @@ interface FileStat {
 }
 
 /**
- * Mode A (no-lsp, tsgo cold): verified from actual output (2026-11-13,
+ * Mode A (no-lsp, tsrs cold): verified from actual output (2026-11-13,
  * oxlint 1.91, TypeScript 7 / tsgo). Oxlint now prints short plugin names
  * ("jsx-a11y(...)", "restricted(no-throw)"), and the restricted-syntax plugin
  * reports one rule per restriction instead of a single "restricted-syntax".
@@ -719,9 +719,9 @@ function buildInvocationSuite(
 }
 
 // ============================================================
-// MODE A — useLspDaemon: false (default cold tsgo path)
+// MODE A — useLspDaemon: false (default cold tsrs path)
 // ============================================================
-describe("Mode A: useLspDaemon=false (cold tsgo)", () => {
+describe("Mode A: useLspDaemon=false (cold tsrs)", () => {
   buildInvocationSuite("no-lsp", NO_LSP_FILE_COUNTS, NO_LSP_TOTALS);
 });
 
@@ -821,18 +821,18 @@ describe("Compiled Runtime", () => {
 });
 
 // ============================================================
-// LSP DAEMON API — direct TsgoDaemon tests
+// LSP DAEMON API — direct TsrsDaemon tests
 // ============================================================
 
-// Platform-aware, mirroring findTsgo() in repository/typecheck/repository.ts:
-// bun ships the shim as tsgo.exe on Windows, so the bare POSIX name resolves to
+// Platform-aware, mirroring findTsrs() in repository/typecheck/repository.ts:
+// bun ships the shim as tsrs.exe on Windows, so the bare POSIX name resolves to
 // nothing there and every daemon spawn fails before it can speak LSP.
-const TSGO_PATH = join(
+const TSRS_PATH = join(
   ROOT_PATH,
   "node_modules/.bin",
-  process.platform === "win32" ? "tsgo.exe" : "tsgo",
+  process.platform === "win32" ? "tsrs.exe" : "tsrs",
 );
-const LSP_PID_PATH = join(ROOT_PATH, ".tmp/tsgo-lsp-spec.pid");
+const LSP_PID_PATH = join(ROOT_PATH, ".tmp/tsrs-lsp-spec.pid");
 
 const TYPE_ERRORS_KNOWN: Array<{ line: number; code: string }> = [
   { line: 24, code: "2322" },
@@ -876,7 +876,7 @@ function findInFile(
   return issues.find((i) => i.file.includes(file) && i.rule === code);
 }
 
-const daemon = TsgoDaemon.get(LSP_PID_PATH, TSGO_PATH, TEST_PROJECT_PATH);
+const daemon = TsrsDaemon.get(LSP_PID_PATH, TSRS_PATH, TEST_PROJECT_PATH);
 
 describe("LSP Daemon API: single file — cold start", () => {
   let issues: LspIssue[] = [];

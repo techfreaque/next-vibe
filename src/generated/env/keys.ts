@@ -3971,11 +3971,11 @@ export const ENV_KEYS = [
     onboardingRequired: false,
   },
   {
-    key: "TSGO_PATH",
+    key: "TSRS_PATH",
     module: "check",
     comment:
-      "Explicit path to the tsgo binary. Auto-discovered from the project or the checker's own node_modules when unset.",
-    example: "/path/to/tsgo",
+      "Explicit path to the tsrs binary. Auto-discovered from the project or the checker's own node_modules when unset.",
+    example: "/path/to/tsrs",
     sensitive: false,
     fieldType: "text",
     onboardingRequired: false,

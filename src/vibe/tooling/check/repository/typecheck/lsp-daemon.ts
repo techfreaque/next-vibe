@@ -1,24 +1,24 @@
 /**
- * tsgo LSP daemon client.
+ * tsrs LSP daemon client.
  *
- * Keeps a single warm `tsgo --lsp --stdio` process alive across vibe check
+ * Keeps a single warm `tsrs --lsp --stdio` process alive across vibe check
  * calls by running it as a detached background process bridged through a Unix
  * socket. The first caller spawns the bridge; subsequent callers connect to it.
  *
  * Architecture:
- *   [vibe check] ←→ Unix socket ←→ [bridge process] ←→ tsgo --lsp --stdio
+ *   [vibe check] ←→ Unix socket ←→ [bridge process] ←→ tsrs --lsp --stdio
  *
  * Bridge process (this file, when run as __DAEMON_MODE__):
- *   - Spawns tsgo --lsp --stdio as a child
+ *   - Spawns tsrs --lsp --stdio as a child
  *   - Listens on a Unix socket
- *   - Multiplexes messages between all connected clients and the single tsgo process
+ *   - Multiplexes messages between all connected clients and the single tsrs process
  *
  * Client mode (normal import):
  *   - Connects to the socket
  *   - Performs LSP handshake on first connection
  *   - Pulls textDocument/diagnostic per file (no didOpen needed)
  *
- * tsgo discovers the project from tsconfig.json on the first pull (cold ~1-2s),
+ * tsrs discovers the project from tsconfig.json on the first pull (cold ~1-2s),
  * keeps the type graph in memory, then serves subsequent pulls from cache.
  */
 
@@ -126,18 +126,19 @@ interface LspDiagnosticItem {
 // ============================================================
 
 function runBridge(
-  tsgoPath: string,
+  tsrsPath: string,
   projectRoot: string,
   sockPath: string,
   pidPath: string,
 ): void {
-  const tsgoChild = spawn(tsgoPath, ["--lsp", "--stdio"], {
+  const tsrsChild = spawn(tsrsPath, ["--lsp", "--stdio"], {
+    shell: process.platform === "win32" && tsrsPath.endsWith(".cmd"),
     cwd: projectRoot,
     stdio: ["pipe", "pipe", "ignore"],
     detached: false,
   });
 
-  const tsgoReader = new LspReader();
+  const tsrsReader = new LspReader();
   const clients = new Set<Socket>();
 
   // Cached initialize result to replay for new clients
@@ -145,28 +146,28 @@ function runBridge(
   let initResult: any = null;
   let bridgeInitId: number | string | null = null;
 
-  // Queued client initialize requests received before tsgo replied to the bridge's own initialize
+  // Queued client initialize requests received before tsrs replied to the bridge's own initialize
   const pendingInits: Array<{ client: Socket; id: number | string }> = [];
 
-  // Track which URIs tsgo has seen via didOpen — clients can skip didOpen + settle for these
+  // Track which URIs tsrs has seen via didOpen — clients can skip didOpen + settle for these
   const openedUris = new Set<string>();
 
   // Cache of all publishDiagnostics received, keyed by URI — replayed to new clients
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- diagnostic items are heterogeneous
   const diagCache = new Map<string, any[]>();
 
-  // Pending responses from tsgo keyed by id — routed back to originating client
+  // Pending responses from tsrs keyed by id — routed back to originating client
   const pending = new Map<
     number | string,
     { client: Socket; clientId: number | string }
   >();
 
-  // tsgo → clients (route responses back to originating client; broadcast notifications)
-  tsgoChild.stdout?.on("data", (chunk: Buffer) => {
-    tsgoReader.feed(chunk);
+  // tsrs → clients (route responses back to originating client; broadcast notifications)
+  tsrsChild.stdout?.on("data", (chunk: Buffer) => {
+    tsrsReader.feed(chunk);
   });
 
-  tsgoReader.onMessage((msg) => {
+  tsrsReader.onMessage((msg) => {
     const id = msg.id;
     const method = msg.method;
 
@@ -174,11 +175,11 @@ function runBridge(
     if (id !== undefined && id === bridgeInitId) {
       initResult = msg.result;
       bridgeInitId = null;
-      if (tsgoChild.stdin) {
-        tsgoChild.stdin.write(
+      if (tsrsChild.stdin) {
+        tsrsChild.stdin.write(
           encode({ jsonrpc: "2.0", method: "initialized", params: {} }),
         );
-        tsgoChild.stdin.write(
+        tsrsChild.stdin.write(
           encode({
             jsonrpc: "2.0",
             method: "workspace/didChangeConfiguration",
@@ -201,8 +202,8 @@ function runBridge(
     // Server→client requests during handshake — reply on behalf of all clients
     if (method === "workspace/configuration" && id !== undefined) {
       const items: Array<{ section?: string }> = msg.params?.items ?? [];
-      if (tsgoChild.stdin) {
-        tsgoChild.stdin.write(
+      if (tsrsChild.stdin) {
+        tsrsChild.stdin.write(
           encode({
             jsonrpc: "2.0",
             id,
@@ -214,8 +215,8 @@ function runBridge(
     }
 
     if (method === "client/registerCapability" && id !== undefined) {
-      if (tsgoChild.stdin) {
-        tsgoChild.stdin.write(encode({ jsonrpc: "2.0", id, result: null }));
+      if (tsrsChild.stdin) {
+        tsrsChild.stdin.write(encode({ jsonrpc: "2.0", id, result: null }));
       }
       return;
     }
@@ -249,7 +250,7 @@ function runBridge(
     }
   });
 
-  tsgoChild.on("exit", () => {
+  tsrsChild.on("exit", () => {
     for (const client of clients) {
       client.destroy();
     }
@@ -258,14 +259,14 @@ function runBridge(
     process.exit(0);
   });
 
-  // Shared request counter for bridge → tsgo requests
+  // Shared request counter for bridge → tsrs requests
   let bridgeReqId = 100_000;
 
-  // clients → tsgo (intercept initialize, proxy everything else)
+  // clients → tsrs (intercept initialize, proxy everything else)
   const server = createServer((client) => {
     clients.add(client);
 
-    // Notify the client which URIs are already open in tsgo — warm path optimization
+    // Notify the client which URIs are already open in tsrs — warm path optimization
     if (openedUris.size > 0) {
       client.write(
         encode({
@@ -302,7 +303,7 @@ function runBridge(
     });
 
     clientReader.onMessage((msg) => {
-      // Intercept initialize — reply from cache or queue until tsgo is ready
+      // Intercept initialize — reply from cache or queue until tsrs is ready
       if (msg.method === "initialize" && msg.id !== undefined) {
         if (initResult !== null) {
           client.write(
@@ -322,7 +323,7 @@ function runBridge(
         return;
       }
 
-      if (!tsgoChild.stdin || tsgoChild.killed) {
+      if (!tsrsChild.stdin || tsrsChild.killed) {
         return;
       }
 
@@ -338,10 +339,10 @@ function runBridge(
       if (msg.id !== undefined && msg.id !== null) {
         const bridgeId = bridgeReqId++;
         pending.set(bridgeId, { client, clientId: msg.id });
-        tsgoChild.stdin.write(encode({ ...msg, id: bridgeId }));
+        tsrsChild.stdin.write(encode({ ...msg, id: bridgeId }));
       } else {
         // Notification — forward as-is
-        tsgoChild.stdin.write(encode(msg));
+        tsrsChild.stdin.write(encode(msg));
       }
     });
 
@@ -361,13 +362,13 @@ function runBridge(
   server.listen(sockPath, () => {
     writeFileSync(pidPath, String(process.pid), "utf8");
 
-    // Bridge performs the one-time initialize with tsgo.
-    // Capabilities mirror what the VSCode native-preview extension sends so tsgo
+    // Bridge performs the one-time initialize with tsrs.
+    // Capabilities mirror what the VSCode native-preview extension sends so tsrs
     // pushes publishDiagnostics for source files (not just tsconfig.json).
     bridgeInitId = 1;
     const rootUri = `file://${projectRoot}`;
-    if (tsgoChild.stdin) {
-      tsgoChild.stdin.write(
+    if (tsrsChild.stdin) {
+      tsrsChild.stdin.write(
         encode({
           jsonrpc: "2.0",
           id: bridgeInitId,
@@ -417,8 +418,8 @@ function runBridge(
 // Client
 // ============================================================
 
-export class TsgoDaemon {
-  private static instances = new Map<string, TsgoDaemon>();
+export class TsrsDaemon {
+  private static instances = new Map<string, TsrsDaemon>();
 
   private socket: Socket | null = null;
   private reader = new LspReader();
@@ -437,21 +438,21 @@ export class TsgoDaemon {
 
   private constructor(
     private readonly pidPath: string,
-    private readonly tsgoPath: string,
+    private readonly tsrsPath: string,
     private readonly projectRoot: string,
   ) {}
 
   static get(
     pidPath: string,
-    tsgoPath: string,
+    tsrsPath: string,
     projectRoot: string,
-  ): TsgoDaemon {
-    const existing = TsgoDaemon.instances.get(pidPath);
+  ): TsrsDaemon {
+    const existing = TsrsDaemon.instances.get(pidPath);
     if (existing) {
       return existing;
     }
-    const inst = new TsgoDaemon(pidPath, tsgoPath, projectRoot);
-    TsgoDaemon.instances.set(pidPath, inst);
+    const inst = new TsrsDaemon(pidPath, tsrsPath, projectRoot);
+    TsrsDaemon.instances.set(pidPath, inst);
     return inst;
   }
 
@@ -475,7 +476,7 @@ export class TsgoDaemon {
     }
     rmSync(sockPath, { force: true });
     // Drop any cached instance so the next call spawns fresh
-    TsgoDaemon.instances.delete(pidPath);
+    TsrsDaemon.instances.delete(pidPath);
   }
 
   // --------------------------------------------------------
@@ -513,8 +514,8 @@ export class TsgoDaemon {
   private spawnBridge(): void {
     // Spawn this same file as a background bridge process
     const bridgeArgs = [
-      "--tsgo",
-      this.tsgoPath,
+      "--tsrs",
+      this.tsrsPath,
       "--root",
       this.projectRoot,
       "--sock",
@@ -615,7 +616,7 @@ export class TsgoDaemon {
     this.socket!.on("close", () => {
       this.socket = null;
       this.initialized = false;
-      TsgoDaemon.instances.delete(this.pidPath);
+      TsrsDaemon.instances.delete(this.pidPath);
       for (const [, p] of this.pendingRequests) {
         p.reject(new Error("LSP socket closed"));
       }
@@ -891,7 +892,7 @@ export class TsgoDaemon {
     }
 
     // Combine tsconfig.json excludes with any caller-supplied ignore patterns so
-    // we never pull diagnostics for files tsgo would skip in a batch build.
+    // we never pull diagnostics for files tsrs would skip in a batch build.
     const allIgnore = [
       ...this.readTsconfigExcludes(),
       ...(ignorePatterns ?? []),
@@ -914,7 +915,7 @@ export class TsgoDaemon {
         : files;
 
     // Pull diagnostics directly — no didOpen needed.
-    // tsgo discovers the project from tsconfig.json on the first pull (cold ~1-2s),
+    // tsrs discovers the project from tsconfig.json on the first pull (cold ~1-2s),
     // then keeps the type graph in memory for instant subsequent pulls.
     // A file whose diagnostic request failed was NOT checked, and an unchecked
     // file is not a clean file. Counting them is the whole point: if the daemon
@@ -978,7 +979,7 @@ export class TsgoDaemon {
         file: "TypeScript LSP daemon",
         rule: "check/tool-failure",
         severity: "error",
-        message: `The LSP daemon returned no diagnostics for ${failedFiles} of ${filtered.length} file(s) — those files were NOT checked, so this is not a pass. Set typecheck.useLspDaemon to false in check.config.ts to fall back to a cold tsgo run.`,
+        message: `The LSP daemon returned no diagnostics for ${failedFiles} of ${filtered.length} file(s) — those files were NOT checked, so this is not a pass. Set typecheck.useLspDaemon to false in check.config.ts to fall back to a cold tsrs run.`,
       });
     }
 
@@ -996,12 +997,12 @@ if (process.argv[2] === "__DAEMON_MODE__") {
     const idx = args.indexOf(flag);
     return idx !== -1 ? (args[idx + 1] ?? "") : "";
   };
-  const tsgoPath = get("--tsgo");
+  const tsrsPath = get("--tsrs");
   const projectRoot = get("--root");
   const sockPath = get("--sock");
   const pidPath = get("--pid");
 
-  if (!tsgoPath || !projectRoot || !sockPath || !pidPath) {
+  if (!tsrsPath || !projectRoot || !sockPath || !pidPath) {
     process.stderr.write("Bridge: missing required args\n");
     process.exit(1);
   }
@@ -1011,5 +1012,5 @@ if (process.argv[2] === "__DAEMON_MODE__") {
     mkdirSync(dir, { recursive: true });
   }
 
-  runBridge(tsgoPath, projectRoot, sockPath, pidPath);
+  runBridge(tsrsPath, projectRoot, sockPath, pidPath);
 }

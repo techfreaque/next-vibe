@@ -13,11 +13,11 @@ export const {
   schema: checkEnvSchema,
   examples: checkEnvExamples,
 } = defineEnv({
-  TSGO_PATH: {
+  TSRS_PATH: {
     schema: z.string().optional(),
-    example: "/path/to/tsgo",
+    example: "/path/to/tsrs",
     comment:
-      "Explicit path to the tsgo binary. Auto-discovered from the project or the checker's own node_modules when unset.",
+      "Explicit path to the tsrs binary. Auto-discovered from the project or the checker's own node_modules when unset.",
     commented: true,
   },
 });

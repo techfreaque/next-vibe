@@ -70,7 +70,6 @@ const features = {
   vibeBoundary: true, // Enforce src/vibe/ internal boundary (no cross-boundary imports)
   importSort: true, // simple-import-sort, run as an oxlint JS plugin
   // TypeScript
-  tsgo: true, // Use tsgo instead of tsc for type checking
   strictTypes: true, // Strict type checking rules
 } as const;
 
@@ -175,12 +174,11 @@ const { oxlintIgnores, eslintIgnores } = formatIgnorePatterns([
 const typecheck = {
   enabled: true as const,
   cachePath: ".tmp/typecheck-cache",
-  useTsgo: features.tsgo,
   ignorePatterns: oxlintIgnores,
   nonExtensiveIgnorePatterns: nonExtensivePatterns,
-  // Keep a warm tsgo LSP daemon instead of cold-spawning tsgo on every check.
+  // Keep a warm tsrs LSP daemon instead of cold-spawning tsrs on every check.
   // First run pays the cold-start cost; subsequent runs return in ~1-3s.
-  // Requires useTsgo: true. Daemon socket at .tmp/tsgo-lsp.sock.
+  // Daemon socket at .tmp/tsrs-lsp.sock.
   useLspDaemon: false,
 };
 
@@ -837,7 +835,7 @@ const vscode: CheckConfig["vscode"] = {
       validateEnable: true,
       suggestAutoImports: true,
       preferTypeOnlyAutoImports: true,
-      useTsgo: typecheck.enabled && typecheck.useTsgo,
+      useTsgo: typecheck.enabled,
     },
     files: { eol: "\n" },
     search: {

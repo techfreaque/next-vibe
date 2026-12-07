@@ -159,7 +159,7 @@ const config: BuildConfig = {
     peerDependencies: {
       oxlint: ">=1.0.0",
       oxfmt: ">=0.40.0",
-      "@typescript/native-preview": ">=7.0.0-dev.0",
+      tsrs: ">=7.1.0-rc.1",
       eslint: ">=9.0.0",
       typescript: ">=5.0.0",
       "eslint-plugin-react-compiler": ">=19.0.0",
@@ -170,7 +170,7 @@ const config: BuildConfig = {
     peerDependenciesMeta: {
       oxlint: { optional: true },
       oxfmt: { optional: true },
-      "@typescript/native-preview": { optional: true },
+      tsrs: { optional: true },
       eslint: { optional: true },
       typescript: { optional: true },
       "eslint-plugin-react-compiler": { optional: true },

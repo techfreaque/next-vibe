@@ -2,8 +2,8 @@
  * Run TypeScript type checking Repository
  * Handles run typescript type checking operations
  *
- * This repository supports both tsc and tsgo type checkers.
- * The choice is controlled by the `useTsgo` config option.
+ * tsrs checks modern projects. Older projects with compiler options removed
+ * in TypeScript 7 can use their installed TypeScript compiler.
  */
 
 import { spawn } from "node:child_process";
@@ -41,7 +41,7 @@ import {
   parseFilters,
 } from "../filter-utils";
 import { parseJsonWithComments } from "../parse-json";
-import { TsgoDaemon } from "./lsp-daemon";
+import { TsrsDaemon } from "./lsp-daemon";
 import {
   createTypecheckConfig,
   getDisplayPath,
@@ -115,23 +115,13 @@ interface TsConfig {
   exclude?: string[];
 }
 
-/** Parsed issue from typecheck output */
-interface ParsedIssue {
-  file: string;
-  line?: number;
-  column?: number;
-  code?: string;
-  severity: "error" | "warning" | "info";
-  message: string;
-}
-
 /**
- * Find tsgo binary by walking up from startDir.
- * Handles nested projects (e.g. test-project) that don't have their own tsgo.
+ * Find tsrs binary by walking up from startDir.
+ * Handles nested projects (e.g. test-project) that don't have their own tsrs.
  */
-function findTsgoFrom(startDir: string): string | undefined {
+function findTsrsFrom(startDir: string): string | undefined {
   const binaryNames =
-    process.platform === "win32" ? ["tsgo.exe", "tsgo"] : ["tsgo"];
+    process.platform === "win32" ? ["tsrs.exe", "tsrs.cmd", "tsrs"] : ["tsrs"];
   let dir = startDir;
   while (true) {
     for (const binaryName of binaryNames) {
@@ -148,27 +138,27 @@ function findTsgoFrom(startDir: string): string | undefined {
   }
 }
 
-function findTsgo(startDir: string): string {
-  if (checkEnv.TSGO_PATH) {
-    return checkEnv.TSGO_PATH;
+function findTsrs(startDir: string): string {
+  if (checkEnv.TSRS_PATH) {
+    return checkEnv.TSRS_PATH;
   }
 
-  const projectBinary = findTsgoFrom(startDir);
+  const projectBinary = findTsrsFrom(startDir);
   if (projectBinary) {
     return projectBinary;
   }
 
-  const checkerBinary = findTsgoFrom(dirname(fileURLToPath(import.meta.url)));
+  const checkerBinary = findTsrsFrom(dirname(fileURLToPath(import.meta.url)));
   if (checkerBinary) {
     return checkerBinary;
   }
 
-  const binaryName = process.platform === "win32" ? "tsgo.exe" : "tsgo";
+  const binaryName = process.platform === "win32" ? "tsrs.exe" : "tsrs";
   return join(startDir, "node_modules/.bin", binaryName);
 }
 
 /**
- * Find the real tsc binary by walking up from startDir, same as findTsgoFrom.
+ * Find the real tsc binary by walking up from startDir, same as findTsrsFrom.
  */
 function findTscFrom(startDir: string): string | undefined {
   const binaryNames =
@@ -190,7 +180,7 @@ function findTscFrom(startDir: string): string | undefined {
 }
 
 /**
- * Locate the real tsc binary directly, the same way findTsgo locates tsgo —
+ * Locate the real tsc binary directly —
  * NOT through `bunx`/`npx`. `bunx tsc` was measured to be non-deterministic
  * under this checker's concurrent (4-at-once) command execution: the exact
  * same generated config produced anywhere from 2 to 352 diagnostics across
@@ -198,7 +188,7 @@ function findTscFrom(startDir: string): string | undefined {
  * the same config was stable at 2 every time. `bunx` re-resolves/re-verifies
  * the package on each invocation, and that resolution isn't safe to run
  * concurrently against a large node_modules tree — calling the installed
- * binary directly sidesteps it entirely, same as tsgo already does.
+ * binary directly sidesteps it entirely.
  */
 function findTsc(startDir: string): string | undefined {
   const projectBinary = findTscFrom(startDir);
@@ -234,7 +224,7 @@ function findProjectRoot(): string {
  * That single off-by-one silently disabled directory-scoped typechecking on any
  * project whose tsconfig includes from its own root: clampGlobsToIncludes
  * intersected the real target against `**\/*.t`, found no overlap, emitted an
- * EMPTY `include`, and tsgo dutifully compiled nothing in 0.1s and reported
+ * EMPTY `include`, and the compiler checked nothing and reported
  * zero errors. File-scoped checks were unaffected because exact files bypass
  * the intersection entirely — which is exactly the "passes at file scope, green
  * at directory scope" signature that exposed it.
@@ -272,12 +262,13 @@ function isPathUnderOrEqual(child: string, parent: string): boolean {
  * dangerous output this tool can produce, because a green check is exactly when
  * nobody looks closer.
  *
- * Both runtimes are represented. tsgo is Go, so it aborts with `fatal error:` /
- * `panic:` and a goroutine dump; tsc is Node, which dies with
- * `FATAL ERROR: ... heap out of memory`.
+ * The legacy tsc fallback can use either the Go or Node runtime.
  */
 const CRASH_SIGNATURES = [
-  // Go (tsgo)
+  // Rust (tsrs)
+  /^thread '.*' .*panicked at/im,
+  /^memory allocation of \d+ bytes failed/im,
+  // Go (TypeScript 7 tsc)
   /fatal error:\s*runtime:/i,
   /runtime:\s*out of memory/i,
   /cannot allocate memory/i,
@@ -295,7 +286,7 @@ const CRASH_SIGNATURES = [
 /**
  * Why this run cannot be trusted, or null if it can.
  *
- * Exit codes are NOT sufficient on their own. tsc and tsgo use exit 1 and 2 for
+ * Exit codes are NOT sufficient on their own. tsc and tsrs use exit 1 and 2 for
  * "I found type errors" — a SUCCESSFUL run whose diagnostics are sitting in
  * stdout — so classifying by exit code alone would throw away every real result
  * the checker exists to report. This looks at HOW the process died instead:
@@ -468,7 +459,7 @@ export class TypecheckRepository {
    *
    * `exec`/`execFile` allocate a single `maxBuffer` and throw
    * ERR_CHILD_PROCESS_STDIO_MAXBUFFER the instant output exceeds it — and the
-   * thrown error carries only TRUNCATED output. tsgo/tsc emit far more than a
+   * thrown error carries only TRUNCATED output. tsrs/tsc emit far more than a
    * few MB on a large error cascade, so the old `maxBuffer: 10MB` exec silently
    * truncated, was misclassified as an "unexpected" error (its code is a string,
    * not exit code 1/2), and surfaced as a false "0 issues" pass. Streaming via
@@ -535,31 +526,11 @@ export class TypecheckRepository {
   // --------------------------------------------------------
 
   /**
-   * Get the base command for type checking.
-   * @param useTsgo - Whether to use tsgo instead of tsc
-   * @param searchDir - Directory to start the binary search from. Must be the
-   * checked project's own directory (not the checker process's cwd) so a
-   * project with its own locally-installed typescript version resolves that
-   * version's tsc/tsgo instead of always finding the repo root's.
-   * @returns The base command string
+   * Use a legacy TypeScript installation for options removed in TypeScript 7.
+   * Resolve the installed binary first, keeping package-runner resolution as
+   * the fallback when the project's local binary is missing.
    */
-  private static getBaseCommand(useTsgo: boolean, searchDir: string): string {
-    if (useTsgo) {
-      return JSON.stringify(findTsgo(searchDir));
-    }
-    // This string is handed to `spawn(..., { shell: true })`, so the runner is
-    // spelled out rather than passed as an argv array.
-    //
-    // The increased memory tsc needs for large projects is set via `env` on
-    // the spawn call (see executeCommand), NOT an inline `NODE_OPTIONS=...`
-    // prefix here: that's POSIX shell syntax, and `shell: true` on Windows
-    // runs through cmd.exe, which doesn't understand it and fails the spawn
-    // outright — every tsc invocation died before reaching TypeScript at all.
-    //
-    // Call the installed tsc binary directly rather than through
-    // `bunx`/`npx` — measured non-deterministic under this checker's
-    // concurrent command execution (see findTsc), the same class of problem
-    // tsgo already avoids by never going through a package-runner wrapper.
+  private static getLegacyTscCommand(searchDir: string): string {
     const directTsc = findTsc(searchDir);
     if (directTsc) {
       return JSON.stringify(directTsc);
@@ -568,20 +539,11 @@ export class TypecheckRepository {
     return [runner.command, ...runner.args, "tsc"].join(" ");
   }
 
-  /**
-   * Build the full typecheck command with all flags.
-   *
-   * NO `--incremental`. tsgo does not re-emit cached diagnostics for files the
-   * .tsbuildinfo says are unchanged (tsc does), so a second identical run
-   * reported only the files touched since the first — 40 issues, then 5, for
-   * the same command. A checker that under-reports on re-run is worse than a
-   * slower one; tsgo is fast enough without the cache.
-   */
   private static buildTypecheckCommand(
     baseCommand: string,
     projectConfig: string,
   ): string {
-    return `${baseCommand} --noEmit --skipLibCheck --project ${projectConfig}`;
+    return `${baseCommand} --noEmit --skipLibCheck --pretty false --project ${projectConfig}`;
   }
 
   /**
@@ -602,84 +564,11 @@ export class TypecheckRepository {
     return command.slice(idx + marker.length).trim();
   }
 
-  // --------------------------------------------------------
-  // Static Private Helpers - Error Patterns
-  // --------------------------------------------------------
-
-  /**
-   * Get the error pattern regex for tsc output.
-   * Format: file.ts(line,column): error TS1234: message
-   */
-  private static getTscErrorPattern(): RegExp {
-    return /^(.+?)\((\d+),(\d+)\):\s+(error|warning)\s+(TS\d+):\s*(.+)$/;
-  }
-
-  /**
-   * Get the error pattern regex for tsgo output.
-   * Format: file.ts:line:column - error TS1234: message
-   */
-  private static getTsgoErrorPattern(): RegExp {
-    return /^(.+?):(\d+):(\d+)\s+-\s+(error|warning)\s+(TS\d+):\s*(.+)$/;
-  }
-
-  // --------------------------------------------------------
-  // Static Private Helpers - Output Parsing
-  // --------------------------------------------------------
-
-  /**
-   * Strip ANSI color codes from output.
-   * tsgo adds color codes to its output which need to be removed for parsing.
-   */
-  private static stripAnsiCodes(text: string): string {
-    const ESC = String.fromCodePoint(0x1b);
-    const ansiPattern = new RegExp(`${ESC}\\[[0-9;]*m`, "g");
-    return text.replaceAll(ansiPattern, "");
-  }
-
-  /**
-   * Parse a single output line for TypeScript errors/warnings.
-   * Tries both tsc and tsgo patterns.
-   */
-  private static parseOutputLine(
-    line: string,
-    useTsgo: boolean,
-  ): ParsedIssue | null {
-    // Try patterns in order based on which tool is being used
-    const primaryPattern = useTsgo
-      ? TypecheckRepository.getTsgoErrorPattern()
-      : TypecheckRepository.getTscErrorPattern();
-    const fallbackPattern = useTsgo
-      ? TypecheckRepository.getTscErrorPattern()
-      : TypecheckRepository.getTsgoErrorPattern();
-
-    let match = line.match(primaryPattern);
-    if (!match) {
-      match = line.match(fallbackPattern);
-    }
-
-    if (!match) {
-      return null;
-    }
-
-    const [, file, lineNum, colNum, severity, code, message] = match;
-    const ruleCode = code.trim();
-
-    return {
-      file: file.trim(),
-      line: parseInt(lineNum, 10),
-      column: parseInt(colNum, 10),
-      ...(ruleCode && { rule: ruleCode }),
-      severity: severity === "error" ? "error" : "warning",
-      message: message.trim(),
-    };
-  }
-
   /**
    * Parse typecheck output into structured issues.
    */
-  private static parseTypecheckOutput(
+  static parseTypecheckOutput(
     output: string,
-    useTsgo: boolean,
     targetPath: string | string[] | undefined,
     disableFilter: boolean,
     tempConfigOwners: Map<string, string> = new Map(),
@@ -699,23 +588,25 @@ export class TypecheckRepository {
      * is what keeps them apart.
      */
     defaultOwner?: string,
-  ): { errors: ParsedIssue[]; warnings: ParsedIssue[] } {
-    const errors: ParsedIssue[] = [];
-    const warnings: ParsedIssue[] = [];
+  ): { errors: TypecheckIssue[]; warnings: TypecheckIssue[] } {
+    const errors: TypecheckIssue[] = [];
+    const warnings: TypecheckIssue[] = [];
 
-    const cleanOutput = TypecheckRepository.stripAnsiCodes(output);
-    // tsc emits CRLF line endings under `bunx`/Windows; splitting on "\n"
-    // alone leaves a trailing "\r" on every line. JS regex `.` treats "\r" as
-    // a line terminator it can never match, so the `$` anchor in both
-    // per-file patterns below then fails on EVERY line — every diagnostic,
-    // regardless of how well-formed, fell through to the pathless global
-    // bucket as a result, discarding its real file/line/column entirely.
-    const lines = cleanOutput.split(/\r?\n/);
-
-    for (const line of lines) {
-      const issue = TypecheckRepository.parseOutputLine(line, useTsgo);
-
-      if (issue) {
+    for (const line of output.split(/\r?\n/)) {
+      // Both tsrs and the legacy compiler use this format with --pretty false.
+      const match = line.match(
+        /^(.+?)\((\d+),(\d+)\):\s+(error|warning)\s+(TS\d+):\s*(.+)$/,
+      );
+      if (match) {
+        const [, file, lineNumber, column, category, rule, message] = match;
+        const issue: TypecheckIssue = {
+          file: file.trim(),
+          line: Number(lineNumber),
+          column: Number(column),
+          rule,
+          severity: category === "error" ? "error" : "warning",
+          message: message.trim(),
+        };
         // Apply filtering based on target path and disableFilter setting
         const included = Array.isArray(targetPath)
           ? targetPath.some((p) =>
@@ -1032,13 +923,13 @@ export class TypecheckRepository {
 
   /**
    * Intersect folder/glob targets with the owning project's `include`, so a
-   * scoped check compiles the same file set `tsgo -p <project>` would.
+   * scoped check compiles the same file set `tsrs -p <project>` would.
    *
    * Both sides reduce to directories (globs stripped of their `*` suffix); the
    * result is the narrower of each overlapping pair, re-expanded to a `**\/*`
    * glob. A target under an include root stays as the target; the project root
    * as a target expands to the include roots; disjoint pairs drop out (a folder
-   * the project does not include yields nothing, exactly as `tsgo -p` sees it).
+   * the project does not include yields nothing, exactly as `tsrs -p` sees it).
    *
    * `targets` are project-root-relative; `baseIncludes` are owner-relative and
    * rebased through `ownerDir`. When the project declares no `include`, targets
@@ -1101,7 +992,7 @@ export class TypecheckRepository {
    * not optional. A root config that includes an env/augmentation `.d.ts` (the
    * kind that adds a prop to every component of a UI library) is invisible to a
    * scoped check without this, and the check then reports dozens of errors that
-   * `tsgo -p tsconfig.json` does not have. `collectAmbientDeclarations` cannot
+   * `tsrs -p tsconfig.json` does not have. `collectAmbientDeclarations` cannot
    * cover this: it is skipped when the owning config IS the root, precisely the
    * case here.
    *
@@ -1320,13 +1211,13 @@ export class TypecheckRepository {
   }
 
   /**
-   * Whether tsgo can compile a config as declared, given its EFFECTIVE
-   * (inherited-through-`extends`) `module`/`moduleResolution`. tsgo hard-
+   * Whether tsrs can compile a config as declared, given its EFFECTIVE
+   * (inherited-through-`extends`) `module`/`moduleResolution`. tsrs hard-
    * rejects the legacy "node"/"node10" moduleResolution some projects still
-   * carry (tsc accepts it fine — it was never a problem before tsgo
+   * carry (tsc accepts it fine — it was never a problem before tsrs
    * existed).
    *
-   * - "compatible": nothing legacy declared, tsgo runs as-is.
+   * - "compatible": nothing legacy declared, tsrs runs as-is.
    * - "needs-bundler": legacy moduleResolution, but `module` is already
    *   esnext/preserve-family — safe to bump moduleResolution to "bundler"
    *   for the ephemeral compile-only config, no observable behavior change.
@@ -1335,23 +1226,23 @@ export class TypecheckRepository {
    *   but measured against this repo's own commonjs projects it introduces
    *   unrelated false positives (paths-mapped bare specifiers stop
    *   resolving, every relative import needs an explicit `.js` extension) —
-   *   tsgo simply cannot compile these projects as they're written. Falling
+   *   tsrs simply cannot compile these projects as they're written. Falling
    *   back to tsc, which never removed classic "node" resolution, is the
    *   only option that doesn't trade a hard failure for wrong results.
    *
-   *   Also "needs-tsc" whenever `target` is "es5": tsgo/TS7 removed ES5 as a
+   *   Also "needs-tsc" whenever `target` is "es5": tsrs/TS7 removed ES5 as a
    *   compile target outright (there's no override that brings it back, unlike
    *   the moduleResolution "bundler" swap above), so any project still
    *   targeting es5 can only be checked by a real tsc.
    *
-   *   Also "needs-tsc" whenever `baseUrl` is declared at all: tsgo/TS7 removed
+   *   Also "needs-tsc" whenever `baseUrl` is declared at all: tsrs/TS7 removed
    *   `baseUrl` as a compilerOption outright too, and unlike moduleResolution
    *   there is no rewrite that keeps the ephemeral config semantically
    *   equivalent — `paths` entries that relied on `baseUrl` resolve
    *   differently once it's gone, and rewriting every entry to inline the
    *   base is not something that can be done as a blind per-project text
    *   transform without risking silently wrong resolution. Measured directly:
-   *   `tsgo -p` on a config with BOTH `baseUrl` and `paths` set (the case
+   *   `tsrs -p` on a config with BOTH `baseUrl` and `paths` set (the case
    *   TS7's own migration guidance describes as supported) still hard-fails
    *   with `TS5102 Option 'baseUrl' has been removed` — this is not
    *   conditional on `paths`, so presence alone is disqualifying. Projects that
@@ -1359,7 +1250,7 @@ export class TypecheckRepository {
    *   config are already routed to "needs-tsc" above before baseUrl is ever
    *   considered.
    */
-  private static classifyTsgoCompatibility(settings: {
+  private static classifyTsrsCompatibility(settings: {
     module?: string;
     moduleResolution?: string;
     target?: string;
@@ -1401,33 +1292,26 @@ export class TypecheckRepository {
   }
 
   /**
-   * The command to actually run for a given owning tsconfig — tsgo unless
+   * The command to actually run for a given owning tsconfig — tsrs unless
    * that config's own moduleResolution needs the "needs-tsc" fallback (see
-   * `classifyTsgoCompatibility`), in which case tsc runs instead. The real
+   * `classifyTsrsCompatibility`), in which case tsc runs instead. The real
    * tsconfig.json is only ever READ here, never written — the fallback is a
    * choice of which binary to invoke, not a config edit.
    */
-  private static selectEngineCommand(
-    owningTsconfigPath: string,
-    useTsgo: boolean,
-  ): string {
+  private static selectEngineCommand(owningTsconfigPath: string): string {
     const searchDir = dirname(owningTsconfigPath);
-    if (!useTsgo) {
-      return TypecheckRepository.getBaseCommand(false, searchDir);
-    }
     const settings =
       TypecheckRepository.resolveEffectiveModuleSettings(owningTsconfigPath);
     const compatibility =
-      TypecheckRepository.classifyTsgoCompatibility(settings);
-    return TypecheckRepository.getBaseCommand(
-      compatibility !== "needs-tsc",
-      searchDir,
-    );
+      TypecheckRepository.classifyTsrsCompatibility(settings);
+    return compatibility === "needs-tsc"
+      ? TypecheckRepository.getLegacyTscCommand(searchDir)
+      : JSON.stringify(findTsrs(searchDir));
   }
 
   /**
    * Normalize a path for use as a temp-config-owner map key/value: forward
-   * slashes only. tsc/tsgo echo the `--project` path back verbatim in
+   * slashes only. tsc/tsrs echo the `--project` path back verbatim in
    * config-level diagnostics, and that path was built with `join`/`resolve`
    * (backslashes on Windows), so the raw diagnostic text and our stored key
    * would otherwise mismatch on this platform alone.
@@ -1488,16 +1372,6 @@ export class TypecheckRepository {
      * infer an owner from, and inferring would land on the root config.
      */
     owningTsconfigOverride?: string,
-    /**
-     * Whether this run compiles with tsgo. tsgo hard-rejects the legacy
-     * `moduleResolution: "node"`/`"Node"` values ("Option 'moduleResolution=
-     * node10' has been removed") that several project tsconfigs still declare
-     * for their real build tooling (tsc, and tsc still accepts them fine).
-     * Only the ephemeral temp config generated here gets bumped to "bundler"
-     * so tsgo can run at all — the owning tsconfig.json is never touched, so
-     * the project's actual build/editor tooling is unaffected.
-     */
-    useTsgo = false,
   ): ApiResponseType<void> {
     // Read and validate the tsconfig that OWNS these files.
     //
@@ -1561,7 +1435,7 @@ export class TypecheckRepository {
     // from a shared base config), an unset rootDir
     // defaults to the directory containing THIS temp config — .tmp/typecheck-
     // cache — and every project file then fails TS6059 ("is not under
-    // 'rootDir'"). Pin it to what `tsgo -p <owner>` would use: the owner's
+    // 'rootDir'"). Pin it to what `tsrs -p <owner>` would use: the owner's
     // declared rootDir rebased, or the owner's own directory.
     const ownerRootDir = mainTsConfig.compilerOptions?.rootDir;
     const adjustedRootDir = ownerRootDir
@@ -1572,7 +1446,7 @@ export class TypecheckRepository {
     //
     // The temp config lives in the cache dir, so TypeScript's default lookup
     // ("./node_modules/@types" upward from the config) starts in the wrong place
-    // — and a config whose `types` cannot resolve does not merely warn: tsgo
+    // — and a config whose `types` cannot resolve does not merely warn: tsrs
     // reports the one TS2688 and type-checks NOTHING, which reads as a clean
     // pass. This was previously only appended when the base config already had
     // typeRoots — so defaulting is what makes a nested project without its own
@@ -1582,20 +1456,20 @@ export class TypecheckRepository {
     // @types` UPWARD from the containing directory — so a nested project sees
     // both its own deps and the hoisted ones at the root. Listing only the
     // owner's would be narrower than stock tsc: it would make the checker
-    // disagree with `tsgo -p <project>` about which errors exist.
+    // disagree with the owning project about which errors exist.
     // The owning project contributes its `@types` ONLY — never its bare
     // node_modules. A bare node_modules typeRoot makes TypeScript treat every
     // package inside it as an auto-included type package, which pulls their
     // declarations in globally and *masks* real module errors (a genuine
     // TS2307 for a missing module disappears). Measured against
-    // `tsgo -p <project>`: @types-only reports a false TS2688, adding the
+    // `tsrs -p <project>`: @types-only reports a false TS2688, adding the
     // owner's bare node_modules reports nothing, and this shape reports
     // exactly what the project's own config does.
     //
     // The walk continues ABOVE the project root as well: a standalone project
     // nested inside another checkout (the checker's own test-project) has no
     // node_modules of its own and resolves `types: ["react", "node"]` from the
-    // enclosing repo's @types, exactly like `tsgo -p <project>` does.
+    // enclosing repo's @types, exactly like `tsrs -p <project>` does.
     const adjustedTypeRoots = existingTypeRoots ?? [
       ...(prefix === rootPrefix ? [] : [`${prefix}node_modules/@types`]),
       `${rootPrefix}node_modules/@types`,
@@ -1627,7 +1501,7 @@ export class TypecheckRepository {
     // `TS2688: Cannot find type definition file` for every stub package
     // hoisted anywhere under those directories, even though nothing about the
     // directories or their contents changed. Verified directly: an explicit
-    // `typeRoots` naming the exact single directory `tsgo -p <owner>` already
+    // `typeRoots` naming the exact single directory `tsrs -p <owner>` already
     // walks by default reproduces the error; omitting `typeRoots` entirely
     // (real default) does not — so this is a TypeScript allowance tied to the
     // unset/default code path specifically, not a property of the directory
@@ -1703,7 +1577,7 @@ export class TypecheckRepository {
         ]
       : [];
     // Clamp folder/glob targets to the project's own include roots, so checking
-    // a whole project dir sees exactly what `tsgo -p <project>` sees. Raw, the
+    // a whole project dir sees exactly what `tsrs -p <project>` sees. Raw, the
     // glob `<project>/**/*` drags in root-level files the project's own
     // `include` deliberately leaves out and reports errors the project itself
     // never has. The intersection keeps the
@@ -1726,7 +1600,7 @@ export class TypecheckRepository {
     //
     // With explicit targets, `files` and `include` below OVERRIDE the base's
     // include — so if both come back empty, the generated config describes a
-    // compilation of nothing. tsgo runs it happily, finishes in ~0.1s and
+    // compilation of nothing. The compiler runs it and
     // reports zero diagnostics, and the check prints a green TypeScript row over
     // source it never opened. That is the same false-green class as a crashed
     // checker: silence read as success.
@@ -1762,12 +1636,11 @@ export class TypecheckRepository {
     //
     // `extends` sidesteps the whole class: TypeScript resolves the base's
     // `paths`, `baseUrl` and `types` relative to the BASE file, which is exactly
-    // what the project's own tsconfig means. Verified against
-    // `tsgo -p <project>`: identical output.
+    // what the project's own tsconfig means.
     //
     // moduleResolution is inherited via `extends` like everything else, but
-    // tsgo hard-rejects the legacy "node"/"Node" value some projects still
-    // carry (tsc accepts it fine, so it was never a problem before tsgo).
+    // tsrs hard-rejects the legacy "node"/"Node" value some projects still
+    // carry (tsc accepts it fine, so it was never a problem before tsrs).
     // Bump it here, in the ephemeral temp config only — never in the owning
     // tsconfig.json, which real build/editor tooling still reads as-is.
     //
@@ -1780,15 +1653,12 @@ export class TypecheckRepository {
     // relative import needs an explicit `.js` extension (TS2835) — Node16
     // enforces ECMAScript-style resolution rules this codebase was never
     // written for. Trading "fails to run" for "reports the wrong errors" is
-    // worse, so commonjs projects are left alone here; they keep failing
-    // under tsgo until they get a real moduleResolution migration.
-    const compatibility = TypecheckRepository.classifyTsgoCompatibility(
+    // worse, so legacy CommonJS projects retain their existing tsc fallback.
+    const compatibility = TypecheckRepository.classifyTsrsCompatibility(
       TypecheckRepository.resolveEffectiveModuleSettings(owningTsconfig),
     );
     const moduleResolutionOverride =
-      useTsgo && compatibility === "needs-bundler"
-        ? { moduleResolution: "bundler" }
-        : {};
+      compatibility === "needs-bundler" ? { moduleResolution: "bundler" } : {};
     const tempTsConfig: TsConfig = {
       extends: relative(dirname(tempConfigPath), owningTsconfig).replaceAll(
         "\\",
@@ -1931,15 +1801,13 @@ export class TypecheckRepository {
       }
 
       const typecheckConfig = checkConfig.typecheck;
-      const useTsgo = typecheckConfig.useTsgo ?? false;
-      const useLspDaemon = useTsgo && (typecheckConfig.useLspDaemon ?? false);
 
       // ── LSP daemon fast-path ─────────────────────────────────────────
-      if (useLspDaemon) {
+      if (typecheckConfig.useLspDaemon) {
         const projectRoot = findProjectRoot();
-        const tsgoPath = findTsgo(projectRoot);
-        const pidPath = `${projectRoot}/.tmp/tsgo-lsp.pid`;
-        const daemon = TsgoDaemon.get(pidPath, tsgoPath, projectRoot);
+        const tsrsPath = findTsrs(projectRoot);
+        const pidPath = `${projectRoot}/.tmp/tsrs-lsp.pid`;
+        const daemon = TsrsDaemon.get(pidPath, tsrsPath, projectRoot);
 
         logger.debug("[TYPESCRIPT] Using LSP daemon for diagnostics");
 
@@ -1967,10 +1835,6 @@ export class TypecheckRepository {
       }
       // ── end LSP daemon fast-path ─────────────────────────────────────
 
-      logger.debug(
-        `[TYPESCRIPT] Using ${useTsgo ? "tsgo" : "tsc"} for type checking`,
-      );
-
       // Create TypeScript checking configuration
       config = createTypecheckConfig(data.path, typecheckConfig.cachePath);
 
@@ -1978,12 +1842,12 @@ export class TypecheckRepository {
       // checks continue to use a single temporary config. Neither takes a
       // single shared base command any more — each owning tsconfig picks its
       // own engine (see selectEngineCommand), since some nested projects
-      // can't compile under tsgo as declared.
+      // can't compile under tsrs as declared.
       //
       // tempConfigOwners is populated as a side effect of building the
       // commands below — every ephemeral temp config maps back to the real
       // tsconfig.json it extends, so a config-level diagnostic (which tsc/
-      // tsgo always reports against whatever file was passed via --project)
+      // tsrs always reports against whatever file was passed via --project)
       // can be attributed back to the project the user actually needs to fix.
       const tempConfigOwners = new Map<string, string>();
       const workspaceResult = TypecheckRepository.buildWorkspaceCommands(
@@ -1993,7 +1857,6 @@ export class TypecheckRepository {
         checkConfig,
         data.strict ?? false,
         activeIgnorePatterns,
-        useTsgo,
         tempConfigOwners,
       );
       if (!workspaceResult.success) {
@@ -2009,7 +1872,6 @@ export class TypecheckRepository {
             typecheckConfig,
             data.strict ?? false,
             activeIgnorePatterns,
-            useTsgo,
             tempConfigOwners,
           );
 
@@ -2030,8 +1892,8 @@ export class TypecheckRepository {
       // For multiple paths use targetPaths array for filtering, otherwise single targetPath
       const filterTarget = config.targetPaths ?? config.targetPath;
       let combinedExitCode = 0;
-      const allErrors: ParsedIssue[] = [];
-      const allWarnings: ParsedIssue[] = [];
+      const allErrors: TypecheckIssue[] = [];
+      const allWarnings: TypecheckIssue[] = [];
       const concurrency = 4;
       for (let offset = 0; offset < commands.length; offset += concurrency) {
         const batch = commands.slice(offset, offset + concurrency);
@@ -2070,7 +1932,6 @@ export class TypecheckRepository {
             );
           const parsed = TypecheckRepository.parseTypecheckOutput(
             execResult.data.output,
-            useTsgo,
             filterTarget,
             effectiveData.disableFilter,
             tempConfigOwners,
@@ -2102,7 +1963,7 @@ export class TypecheckRepository {
         // neither — fail the run explicitly, and name the files that actually
         // hold the errors so the next check can be aimed at them.
         //
-        // Keyed on the DIAGNOSTICS, not on the exit code: tsgo has been observed
+        // Keyed on the DIAGNOSTICS, not on the exit code: tsgo was observed
         // emitting hundreds of errors and still exiting 0. Gating this on a
         // non-zero exit meant a compile full of errors, every one of them
         // outside the target, was filtered down to "0 issues" and printed as a
@@ -2110,7 +1971,6 @@ export class TypecheckRepository {
         // silent.
         const unfiltered = TypecheckRepository.parseTypecheckOutput(
           output,
-          useTsgo,
           undefined,
           true,
           tempConfigOwners,
@@ -2420,11 +2280,10 @@ export class TypecheckRepository {
     },
     strict: boolean,
     extraIgnorePatterns?: string[],
-    useTsgo = false,
     /**
      * Populated as commands are built: ephemeral temp config path → the real
      * tsconfig.json it extends. A config-level diagnostic (bad option, removed
-     * setting) is reported by tsc/tsgo against whatever file was passed via
+     * setting) is reported by tsc/tsrs against whatever file was passed via
      * `--project` — which is always OUR generated cache file, never the real
      * project config, so on its own it tells the user nothing about which
      * project to actually go fix. This map lets the parser rewrite it back.
@@ -2461,7 +2320,6 @@ export class TypecheckRepository {
           extraIgnorePatterns,
           enforcedOptions,
           undefined,
-          useTsgo,
         );
         if (!createResult.success) {
           return createResult;
@@ -2474,7 +2332,7 @@ export class TypecheckRepository {
         );
         return success(
           TypecheckRepository.buildTypecheckCommand(
-            TypecheckRepository.selectEngineCommand(rootOwner, useTsgo),
+            TypecheckRepository.selectEngineCommand(rootOwner),
             tempConfigFile,
           ),
         );
@@ -2484,7 +2342,7 @@ export class TypecheckRepository {
       const rootTsconfig = resolve(findProjectRoot(), "tsconfig.json");
       return success(
         TypecheckRepository.buildTypecheckCommand(
-          TypecheckRepository.selectEngineCommand(rootTsconfig, useTsgo),
+          TypecheckRepository.selectEngineCommand(rootTsconfig),
           rootTsconfig,
         ),
       );
@@ -2548,7 +2406,6 @@ export class TypecheckRepository {
           strict,
         ),
         undefined,
-        useTsgo,
       );
       if (!createResult.success) {
         return createResult;
@@ -2560,7 +2417,7 @@ export class TypecheckRepository {
       );
       commands.push(
         TypecheckRepository.buildTypecheckCommand(
-          TypecheckRepository.selectEngineCommand(owner, useTsgo),
+          TypecheckRepository.selectEngineCommand(owner),
           tempConfigFile,
         ),
       );
@@ -2581,7 +2438,6 @@ export class TypecheckRepository {
     checkConfig: CheckConfig,
     strict: boolean,
     extraIgnorePatterns?: string[],
-    useTsgo = false,
     tempConfigOwners: Map<string, string> = new Map(),
   ): ApiResponseType<string[] | null> {
     if (config.pathType !== PathType.NO_PATH) {
@@ -2622,7 +2478,6 @@ export class TypecheckRepository {
         [...allProjectDirectories, ...(extraIgnorePatterns ?? [])],
         undefined,
         undefined,
-        useTsgo,
       );
       if (!createRootResult.success) {
         return createRootResult;
@@ -2635,7 +2490,7 @@ export class TypecheckRepository {
       );
       return success([
         TypecheckRepository.buildTypecheckCommand(
-          TypecheckRepository.selectEngineCommand(rootTsconfig, useTsgo),
+          TypecheckRepository.selectEngineCommand(rootTsconfig),
           rootTempConfig,
         ),
       ]);
@@ -2649,7 +2504,6 @@ export class TypecheckRepository {
       [...allProjectDirectories, ...(extraIgnorePatterns ?? [])],
       undefined,
       undefined,
-      useTsgo,
     );
     if (!createRootResult.success) {
       return createRootResult;
@@ -2666,7 +2520,7 @@ export class TypecheckRepository {
     );
     const commands = [
       TypecheckRepository.buildTypecheckCommand(
-        TypecheckRepository.selectEngineCommand(rootTsconfig, useTsgo),
+        TypecheckRepository.selectEngineCommand(rootTsconfig),
         rootTempConfig,
       ),
     ];
@@ -2697,7 +2551,6 @@ export class TypecheckRepository {
           strict,
         ),
         project,
-        useTsgo,
       );
       if (!createResult.success) {
         return createResult;
@@ -2709,7 +2562,7 @@ export class TypecheckRepository {
       );
       commands.push(
         TypecheckRepository.buildTypecheckCommand(
-          TypecheckRepository.selectEngineCommand(project, useTsgo),
+          TypecheckRepository.selectEngineCommand(project),
           projectTempConfig,
         ),
       );
@@ -2734,12 +2587,10 @@ export class TypecheckRepository {
         });
       }
 
-      // Stream output instead of buffering it (see runStreaming): tsc/tsgo can
+      // Stream output instead of buffering it (see runStreaming): tsc/tsrs can
       // emit far more than any fixed maxBuffer on a large error cascade.
       //
-      // NODE_OPTIONS only matters to tsc (a Node process); tsgo is a native Go
-      // binary that ignores it. Setting it unconditionally is harmless either
-      // way, and simpler than threading "which engine is this" down here.
+      // Keep the larger Node heap for legacy TypeScript installations.
       const result = await TypecheckRepository.runStreaming(command, {
         cwd: findProjectRoot(),
         timeoutMs: (timeout ?? 900) * 1000,
@@ -2840,7 +2691,6 @@ export class TypecheckRepository {
       // Parse TypeScript errors from stdout
       const { errors } = TypecheckRepository.parseTypecheckOutput(
         error.stdout,
-        false, // Try both patterns
         targetPath,
         data.disableFilter ?? false,
       );
