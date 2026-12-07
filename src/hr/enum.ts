@@ -1,0 +1,57 @@
+/**
+ * HR enums
+ * Employees, departments and time off.
+ */
+
+import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
+
+import { scopedTranslation } from "./i18n";
+
+export const {
+  enum: EmploymentType,
+  options: EmploymentTypeOptions,
+  Value: EmploymentTypeValue,
+} = createEnumOptions(scopedTranslation, {
+  FULL_TIME: "enums.employmentType.fullTime",
+  PART_TIME: "enums.employmentType.partTime",
+  CONTRACTOR: "enums.employmentType.contractor",
+  INTERN: "enums.employmentType.intern",
+});
+
+/** Whether a time off type is counted in days or hours. */
+export const {
+  enum: TimeOffUnit,
+  options: TimeOffUnitOptions,
+  Value: TimeOffUnitValue,
+} = createEnumOptions(scopedTranslation, {
+  DAYS: "enums.timeOffUnit.days",
+  HOURS: "enums.timeOffUnit.hours",
+});
+
+export const {
+  enum: TimeOffRequestStatus,
+  options: TimeOffRequestStatusOptions,
+  Value: TimeOffRequestStatusValue,
+} = createEnumOptions(scopedTranslation, {
+  DRAFT: "enums.timeOffStatus.draft",
+  SUBMITTED: "enums.timeOffStatus.submitted",
+  APPROVED: "enums.timeOffStatus.approved",
+  REFUSED: "enums.timeOffStatus.refused",
+  CANCELLED: "enums.timeOffStatus.cancelled",
+});
+
+// DB enum arrays for Drizzle (stored values are the enum translation keys)
+export const EmploymentTypeDB = [
+  EmploymentType.FULL_TIME,
+  EmploymentType.PART_TIME,
+  EmploymentType.CONTRACTOR,
+  EmploymentType.INTERN,
+] as const;
+export const TimeOffUnitDB = [TimeOffUnit.DAYS, TimeOffUnit.HOURS] as const;
+export const TimeOffRequestStatusDB = [
+  TimeOffRequestStatus.DRAFT,
+  TimeOffRequestStatus.SUBMITTED,
+  TimeOffRequestStatus.APPROVED,
+  TimeOffRequestStatus.REFUSED,
+  TimeOffRequestStatus.CANCELLED,
+] as const;

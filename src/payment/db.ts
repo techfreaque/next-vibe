@@ -331,6 +331,10 @@ export const paymentInvoiceLines = pgTable("payment_invoice_lines", {
     .references(() => paymentInvoices.id, { onDelete: "cascade" }),
   description: text("description").notNull(),
   productId: uuid("product_id"),
+  /** Revenue account credited for this line; null = the company default. Soft ref to account_nodes. */
+  revenueAccountId: uuid("revenue_account_id"),
+  /** Analytic dimension (project, department, cost centre) copied to the posted line. */
+  dimensionId: uuid("dimension_id"),
   quantity: numericNumber("quantity").notNull().default(1),
   unitPrice: numericNumber("unit_price").notNull().default(0),
   taxRate: numericNumber("tax_rate").notNull().default(0),
@@ -388,6 +392,8 @@ export const paymentBillLines = pgTable("payment_bill_lines", {
   /** Soft ref to purchase_order_lines for 3-way matching. */
   purchaseOrderLineId: uuid("purchase_order_line_id"),
   expenseAccountId: uuid("expense_account_id"),
+  /** Analytic dimension (project, department, cost centre) copied to the posted line. */
+  dimensionId: uuid("dimension_id"),
   quantity: numericNumber("quantity").notNull().default(1),
   unitPrice: numericNumber("unit_price").notNull().default(0),
   taxRate: numericNumber("tax_rate").notNull().default(0),

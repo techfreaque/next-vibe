@@ -60,7 +60,8 @@ beforeAll(async () => {
       unit_price numeric(12,4), tax_rate numeric(12,4), tax_amount numeric(12,4),
       line_total numeric(12,4), sort_order int DEFAULT 0, created_at timestamp,
       updated_at timestamp,
-      purchase_order_line_id uuid
+      purchase_order_line_id uuid,
+      dimension_id uuid
     );
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text,

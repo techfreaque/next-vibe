@@ -55,10 +55,10 @@ beforeAll(async () => {
       journal_entry_id uuid, currency text, status text,
       partner_id uuid
     );
-    CREATE TABLE payment_invoice_lines (invoice_id uuid, tax_rate numeric(12,4), tax_amount numeric(12,4), line_total numeric(12,4));
+    CREATE TABLE payment_invoice_lines (invoice_id uuid, tax_rate numeric(12,4), tax_amount numeric(12,4), line_total numeric(12,4), revenue_account_id uuid, dimension_id uuid);
     CREATE TABLE company_tax_regimes (company_id uuid, effective_from date, regime text);
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, bill_date timestamp, currency text, status text, metadata jsonb, journal_entry_id uuid, vendor_id uuid, purchase_order_id uuid);
-    CREATE TABLE payment_bill_lines (bill_id uuid, tax_rate numeric(12,4), tax_amount numeric(12,4), line_total numeric(12,4), purchase_order_line_id uuid);
+    CREATE TABLE payment_bill_lines (bill_id uuid, tax_rate numeric(12,4), tax_amount numeric(12,4), line_total numeric(12,4), purchase_order_line_id uuid, dimension_id uuid);
     CREATE TABLE pos_terminals (id uuid PRIMARY KEY, company_id uuid);
     CREATE TABLE pos_sessions (id uuid PRIMARY KEY, terminal_id uuid);
     CREATE TABLE pos_orders (

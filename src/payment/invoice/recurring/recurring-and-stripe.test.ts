@@ -28,14 +28,9 @@ const pg = new PGlite();
 const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 
-const { advanceRecurringDate, runDueRecurringInvoices } =
-  await import("./engine");
-const {
-  ERP_INVOICE_CHECKOUT_TYPE,
-  isErpInvoiceWebhook,
-  prepareInvoiceStripeCheckout,
-  settleErpInvoiceFromStripeWebhook,
-} = await import("../stripe-checkout");
+// Loaded in beforeAll, after the database mock is registered.
+let engine: typeof import("./engine");
+let checkout: typeof import("../stripe-checkout");
 
 const logger = createEndpointLogger(false, defaultLocale);
 const userId = crypto.randomUUID();
@@ -45,6 +40,8 @@ const bankAccountId = crypto.randomUUID();
 const arAccountId = crypto.randomUUID();
 
 beforeAll(async () => {
+  engine = await import("./engine");
+  checkout = await import("../stripe-checkout");
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE companies (
@@ -109,7 +106,9 @@ beforeAll(async () => {
       quantity numeric(12,4) NOT NULL, unit_price numeric(12,4) NOT NULL,
       tax_rate numeric(6,4), tax_amount numeric(12,4) NOT NULL DEFAULT 0,
       line_total numeric(12,4) NOT NULL, sort_order int DEFAULT 0,
-      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
+      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
+      revenue_account_id uuid,
+      dimension_id uuid
     );
     CREATE TABLE payment_invoice_receipts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -166,10 +165,10 @@ afterAll(async () => {
 
 describe("advanceRecurringDate", () => {
   it("clamps month-end dates properly across monthly, quarterly, yearly", () => {
-    expect(advanceRecurringDate("2026-01-31", "MONTHLY")).toBe("2026-02-28");
-    expect(advanceRecurringDate("2028-01-31", "MONTHLY")).toBe("2028-02-29");
-    expect(advanceRecurringDate("2026-11-30", "QUARTERLY")).toBe("2027-02-28");
-    expect(advanceRecurringDate("2024-02-29", "YEARLY")).toBe("2025-02-28");
+    expect(engine.advanceRecurringDate("2026-01-31", "MONTHLY")).toBe("2026-02-28");
+    expect(engine.advanceRecurringDate("2028-01-31", "MONTHLY")).toBe("2028-02-29");
+    expect(engine.advanceRecurringDate("2026-11-30", "QUARTERLY")).toBe("2027-02-28");
+    expect(engine.advanceRecurringDate("2024-02-29", "YEARLY")).toBe("2025-02-28");
   });
 });
 
@@ -195,7 +194,7 @@ describe("Recurring invoices runner opt-in gate", () => {
       ],
     });
 
-    const summary = await runDueRecurringInvoices({
+    const summary = await engine.runDueRecurringInvoices({
       companyId: disabledCompanyId,
       asOfDate: "2026-01-15",
       dryRun: false,
@@ -232,7 +231,7 @@ describe("Recurring invoices runner opt-in gate", () => {
       })
       .returning();
 
-    const preview = await runDueRecurringInvoices({
+    const preview = await engine.runDueRecurringInvoices({
       companyId,
       asOfDate: "2026-02-01",
       dryRun: true,
@@ -243,7 +242,7 @@ describe("Recurring invoices runner opt-in gate", () => {
     expect(preview.items[0]?.status).toBe("preview");
     expect(preview.items[0]?.nextRunDate).toBe("2026-02-28");
 
-    const run = await runDueRecurringInvoices({
+    const run = await engine.runDueRecurringInvoices({
       companyId,
       asOfDate: "2026-02-01",
       dryRun: false,
@@ -301,7 +300,7 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
     };
 
     // First prepare creates a new checkout session
-    const first = await prepareInvoiceStripeCheckout(
+    const first = await checkout.prepareInvoiceStripeCheckout(
       invoiceId,
       logger,
       defaultLocale,
@@ -317,7 +316,7 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
     expect(stripeCalls).toBe(1);
 
     // Second prepare reuses the exact same session when open balance matches
-    const second = await prepareInvoiceStripeCheckout(
+    const second = await checkout.prepareInvoiceStripeCheckout(
       invoiceId,
       logger,
       defaultLocale,
@@ -337,16 +336,16 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
       amount_total: 11900,
       currency: "eur",
       metadata: {
-        type: ERP_INVOICE_CHECKOUT_TYPE,
+        type: checkout.ERP_INVOICE_CHECKOUT_TYPE,
         invoiceId,
         companyId,
       },
     };
-    expect(isErpInvoiceWebhook(webhookEvent)).toBe(true);
-    expect(isErpInvoiceWebhook({ id: "cs_other", metadata: {} })).toBe(false);
+    expect(checkout.isErpInvoiceWebhook(webhookEvent)).toBe(true);
+    expect(checkout.isErpInvoiceWebhook({ id: "cs_other", metadata: {} })).toBe(false);
 
     // Settle via webhook -> marks PAID and posts balanced journal entry
-    const settled = await settleErpInvoiceFromStripeWebhook(
+    const settled = await checkout.settleErpInvoiceFromStripeWebhook(
       webhookEvent,
       logger,
     );
@@ -366,7 +365,7 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
     expect(paidRow?.status).toBe(InvoiceStatus.PAID);
 
     // Replay of the exact same session is idempotent (no duplicate receipts or conflict)
-    const replay = await settleErpInvoiceFromStripeWebhook(
+    const replay = await checkout.settleErpInvoiceFromStripeWebhook(
       webhookEvent,
       logger,
     );
@@ -384,7 +383,7 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
     expect(receipts.length).toBe(1);
 
     // A DIFFERENT checkout session hitting the already-paid invoice flags a conflict
-    const duplicatePay = await settleErpInvoiceFromStripeWebhook(
+    const duplicatePay = await checkout.settleErpInvoiceFromStripeWebhook(
       { ...webhookEvent, id: "cs_test_duplicate_2" },
       logger,
     );

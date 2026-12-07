@@ -59,7 +59,8 @@ beforeAll(async () => {
       description text, product_id uuid, expense_account_id uuid, quantity numeric(12,4),
       unit_price numeric(12,4), tax_rate numeric(12,4), tax_amount numeric(12,4), line_total numeric(12,4),
       sort_order int, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
-      purchase_order_line_id uuid
+      purchase_order_line_id uuid,
+      dimension_id uuid
     );
     INSERT INTO users VALUES ('${userId}'), ('${viewerId}');
     INSERT INTO companies (id, name, registration_number, country, currency, is_active) VALUES

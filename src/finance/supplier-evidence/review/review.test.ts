@@ -204,7 +204,8 @@ beforeAll(async () => {
       sort_order integer NOT NULL DEFAULT 0,
       created_at timestamp DEFAULT now() NOT NULL,
       updated_at timestamp DEFAULT now() NOT NULL,
-      purchase_order_line_id uuid
+      purchase_order_line_id uuid,
+      dimension_id uuid
     );
     CREATE TABLE IF NOT EXISTS journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

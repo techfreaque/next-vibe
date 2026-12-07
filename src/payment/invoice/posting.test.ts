@@ -71,7 +71,9 @@ beforeAll(async () => {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, description text,
       product_id uuid, quantity numeric(12,4), unit_price numeric(12,4), tax_rate numeric(12,4),
       tax_amount numeric(12,4), line_total numeric(12,4), sort_order int, created_at timestamp DEFAULT now(),
-      updated_at timestamp DEFAULT now()
+      updated_at timestamp DEFAULT now(),
+      revenue_account_id uuid,
+      dimension_id uuid
     );
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text, private_name text);
     CREATE TABLE contact_partners (id uuid PRIMARY KEY, company_id uuid, name text);

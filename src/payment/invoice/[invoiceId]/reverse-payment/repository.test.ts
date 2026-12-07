@@ -80,7 +80,9 @@ beforeAll(async () => {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, description text,
       product_id uuid, quantity numeric(12,4), unit_price numeric(12,4), tax_rate numeric(12,4),
       tax_amount numeric(12,4), line_total numeric(12,4), sort_order int, created_at timestamp,
-      updated_at timestamp
+      updated_at timestamp,
+      revenue_account_id uuid,
+      dimension_id uuid
     );
     CREATE TABLE payment_invoice_receipts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, scope_id uuid,

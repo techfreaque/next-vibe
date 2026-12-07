@@ -52,7 +52,8 @@ beforeAll(async () => {
       expense_account_id uuid, quantity numeric(12,4), unit_price numeric(12,4),
       tax_rate numeric(12,4), tax_amount numeric(12,4), line_total numeric(12,4),
       sort_order int, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
-      purchase_order_line_id uuid
+      purchase_order_line_id uuid,
+      dimension_id uuid
     );
     INSERT INTO companies (id, currency, name, is_active) VALUES ('${companyId}', 'EUR', 'Manual company', true);
     INSERT INTO company_members (company_id, user_id, role, is_active)
