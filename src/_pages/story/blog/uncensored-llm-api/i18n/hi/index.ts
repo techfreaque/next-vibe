@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
     access:
       "सबसे पहले: API के लिए खरीदारी ज़रूरी है। {{subPrice}} प्रति माह से कोई भी प्लान इसे अनलॉक करता है। फ़्री और बोनस क्रेडिट नहीं।",
     accessLink: "API अनलॉक करें",
+    ranking: "अपने ऐप के लिए मॉडल चुनने की गाइड देखें:",
+    rankingLink: "सबसे अच्छे बिना सेंसर वाले LLM",
   },
   plans: {
     title: "प्लान और API एक्सेस टियर",

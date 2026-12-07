@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Zacznij czat bez rejestracji",
     },
     api: {
-      title: "API LLM bez cenzury z SDK OpenAI i Anthropic",
+      title: "API do LLM-ów bez cenzury: SDK OpenAI i Anthropic",
       description:
-        "Wywołuj modele bez cenzury przez SDK OpenAI lub Anthropic. Sprawdź identyfikatory modeli, ceny za tokeny, przykład zapytania i sposób aktywacji klucza.",
+        "Podłącz modele bez cenzury przez SDK OpenAI lub Anthropic. Sprawdź identyfikatory, ceny tokenów i przykładowe wywołanie. Zakup daje dostęp do API.",
       heading: "Jak wysłać pierwsze zapytanie do API?",
       answer:
         "Po zakupie utwórz klucz API. Wpisz w SDK adres podany niżej i skopiuj identyfikator z tabeli modeli. Przed pierwszym wywołaniem modelu bez cenzury potwierdź, że masz co najmniej 18 lat.",
@@ -40,9 +40,9 @@ export const translations: typeof enTranslations = {
       link: "Porównaj platformy AI bez cenzury",
     },
     gpt5: {
-      title: "OpenAI GPT-5: dane modelu i jego następca",
+      title: "{{lab}} {{model}} wycofany. Przejdź na {{successor}}",
       description:
-        "Sprawdź parametry oryginalnego GPT-5 od OpenAI. Zobacz, czym zastąpiliśmy go w {{appName}}, i porównaj kontekst, wejścia oraz ceny dostępnego modelu.",
+        "{{lab}} {{model}} nie jest już dostępny w {{appName}}. Wybierz {{successor}}. Jeśli chcesz rozmawiać bez cenzury, znajdziesz takie modele na liście.",
       heading: "Czy nadal mogę wybrać oryginalny GPT-5?",
       answer:
         "Nie. W {{appName}} GPT-5 jest wycofany, a czaty i wywołania API z tym modelem obsługuje następca wskazany wyżej. Dane oryginału zostają tu do wglądu. Jeśli zależy ci na rozmowie bez cenzury, wybierz taki model na liście.",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Miglior LLM senza censura 2026: i top per uso e prezzo",
+    title: "Migliori LLM senza censura del 2026, per utilizzo",
     description:
-      "LLM senza censura per ogni uso: GLM 5.3, DeepSeek V4.1 Flash e UncensoredLM per codice, logica, narrativa NSFW e dibattito. Prezzi reali, prova gratis.",
+      "Quale LLM senza censura scegliere per programmare, fare analisi, chattare o giocare di ruolo? Confronta i modelli, il contesto e il costo a messaggio.",
     category: "Guida ai modelli",
     imageAlt: "I migliori LLM senza censura, ordinati per compito",
     keywords:
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Torna al blog",
     category: "Guida ai modelli",
     readTime: "8 min di lettura",
-    title: "Il miglior LLM senza censura nel 2026: un vincitore per compito",
+    title: "Il miglior LLM senza censura del 2026 per ogni uso",
     subtitle:
-      "Un vincitore per ogni compito tra {{count}} modelli senza censura attivi, più il testa a testa GLM contro DeepSeek. Contesto e prezzo letti in tempo reale dal nostro registro modelli.",
+      "Confronta {{count}} modelli disponibili, la finestra di contesto e il costo per messaggio.",
   },
   intro: {
-    lead: "Nel 2026 il miglior LLM senza censura è {{reasoningModel}} per il ragionamento e {{everydayModel}} per la chat veloce di ogni giorno. Per il resto si sceglie in base al compito: {{codingModel}} per il codice, {{fictionModel}} per il roleplay e la narrativa dark, {{viewpointModel}} per le opinioni politiche controcorrente e {{visionModel}} per le immagini. Tutti i {{count}} modelli senza censura attivi girano in un'unica chat su {{appName}} con {{guestCredits}} crediti gratuiti al mese per gli ospiti.",
-    p2: "Ogni dato qui sotto arriva in tempo reale dal nostro registro modelli, e puoi cambiare modello a metà conversazione.",
+    lead: "La migliore IA senza censura per scrivere codice può cavarsela male in un gioco di ruolo. Qui trovi il modello che consigliamo per ciascun uso.",
+    reasoning: "Per le analisi complesse, la nostra prima scelta è {{model}}.",
   },
   quickPick: {
     title: "Miglior LLM senza censura per compito",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte KI-Modelle im Vergleich: Welches wofür?",
+    title: "Unzensierte KI-Modelle 2026: Die jeweiligen Stärken",
     description:
-      "{{uncensoredCount}} unzensierte KI-Modelle nach Aufgabe sortiert: abliterierte Builds, die nicht mehr ausweichen, und UncensoredLM mit eigenem Weltbild. Gratis testen.",
+      "Vergleiche unzensierte KI-Modelle auf einen Blick. Sieh, was jedes Modell gut kann, wie viel Text es verarbeitet und was eine Nachricht kostet.",
     category: "Modell-Guide",
     imageAlt: "{{appName}} Guide zu unzensierten Modellen",
     keywords:
@@ -14,13 +14,19 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Guide",
     readTime: "7 Min. Lesezeit",
-    title: "Unzensierte KI-Modelle: wofür jedes einzelne taugt",
+    title: "Unzensierte KI-Modelle im Vergleich: Welches kann was?",
     subtitle:
-      "Kein Modell kann alles am besten. Hier steht, was jedes unzensierte Modell gut kann, wo es schwächelt und wie Sie das richtige für die Aufgabe wählen.",
+      "Stärken, Kontextfenster und Kosten pro Nachricht auf einen Blick.",
   },
   intro: {
     lead: "Welches unzensierte KI-Modell sollten Sie nehmen? Wir betreiben aktuell {{uncensoredCount}}, und die Antwort hängt von der Aufgabe ab. Code und Analyse: ein Reasoning-Modell wie {{reasoningModel}} oder {{coderModel}}. Viel Volumen für wenig Geld: {{flashModel}}. Politik, Gegenpositionen und die dunkelste Fiktion: {{ownModel}}, das Modell mit eigenem Weltbild.",
     p2: "Das ist die ehrliche Tour. Echte Anbieter, echte Stärken, echte Schwächen. Und zwei Sorten unzensiert. Die meisten Modelle hier sind Mainstream-Modelle ohne Verweigerungen: gleiches Training, gleiches Weltbild, sie weichen nur nicht mehr aus. UncensoredLM ist die andere Sorte: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, mit politischen Positionen gegen den Mainstream. Dieser Unterschied entscheidet, welches Modell Sie für Politik, Sichtweisen abseits des Mainstreams und die düsterste Fiktion nehmen. Für alles andere wählen Sie nach der Arbeit vor Ihnen, nicht nach dem lautesten Etikett.",
+    ranking: "Die Empfehlungen nach Einsatzgebiet stehen im Vergleich zum",
+    rankingLink: "besten unzensierten LLM",
+  },
+  table: {
+    title: "Modellvergleich auf einen Blick",
+    model: "Modell",
   },
   whatItMeans: {
     title: "Was „unzensiert“ hier wirklich heißt",

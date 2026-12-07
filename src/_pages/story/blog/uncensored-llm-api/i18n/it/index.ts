@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
     access:
       "Subito chiaro: l'API richiede un acquisto. Qualsiasi piano, da {{subPrice}} al mese, la sblocca. I crediti gratuiti e bonus no.",
     accessLink: "Sblocca l'API",
+    ranking: "Per scegliere il modello da integrare, consulta la guida al",
+    rankingLink: "miglior LLM senza censura",
   },
   plans: {
     title: "Piani e livelli di accesso API",

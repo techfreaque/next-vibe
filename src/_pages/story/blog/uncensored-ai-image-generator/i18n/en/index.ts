@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI Image Generator: No Blur, Free to Try",
+    title: "Uncensored AI Image Generator for Creation and Editing",
     description:
-      "{{uncensoredCount}} uncensored image models plus uncensored photo editing. No blur, the price per image shown up front, free credits to start. All {{modelCount}} compared.",
+      "Generate images from text or edit your own photos with uncensored AI. Compare what each model does well and see the price per image before you pick.",
     category: "Model Comparison",
     imageAlt: "{{appName}}: uncensored AI image generators compared",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Comparison",
     readTime: "8 min read",
-    title: "Uncensored AI image generator: no blur, live prices",
+    title: "Uncensored AI image generator for creating and editing",
     subtitle:
       "{{modelCount}} image models from {{labCount}} labs on one balance, {{uncensoredCount}} of them uncensored. What each one does, what it costs per image, and where it falls short.",
   },

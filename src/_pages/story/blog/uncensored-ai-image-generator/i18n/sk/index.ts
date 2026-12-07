@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generátor obrázkov AI bez cenzúry: vyskúšaj zadarmo",
+    title: "AI generátor obrázkov bez cenzúry: tvorba aj úpravy",
     description:
-      "Obrazové modely bez cenzúry ({{uncensoredCount}}) aj úprava fotiek bez cenzúry. Nič rozmazané, cena za obrázok vopred, kredity zadarmo na začiatok.",
+      "Vytvorte obrázok z opisu alebo upravte vlastnú fotku pomocou AI bez cenzúry. Porovnajte možnosti jednotlivých modelov aj cenu za obrázok.",
     category: "Porovnanie modelov",
     imageAlt:
       "{{appName}}: porovnanie necenzurovaných generátorov obrázkov s AI",
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Porovnanie modelov",
     readTime: "8 min čítania",
-    title: "Generátor obrázkov AI bez cenzúry: nič rozmazané, ceny naživo",
+    title: "AI generátor obrázkov bez cenzúry na tvorbu aj úpravy",
     subtitle:
       "Modely na obrázky ({{modelCount}}) od vývojárov ({{labCount}}). Z toho bez cenzúry ({{uncensoredCount}}). Jeden zostatok, prehľad možností, cien aj slabých stránok každého modelu.",
   },

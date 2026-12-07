@@ -107,4 +107,6 @@ export const translations: typeof enTranslations = {
   comparisonsIntro:
     "Zwei Modelle pro Seite, direkt nebeneinander. Sieh die Unterschiede, bevor du dich entscheidest.",
   versus: "{{a}} vs. {{b}}",
+  ranking: "Empfehlungen für jede Aufgabe findest du im Vergleich zum",
+  rankingLink: "besten unzensierten LLM",
 };

@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
     access:
       "Sejak awal: API butuh pembelian. Paket apa pun, mulai {{subPrice}} per bulan, membukanya. Kredit gratis dan bonus tidak.",
     accessLink: "Buka akses API",
+    ranking: "Sebelum memilih model buat aplikasimu, lihat panduan",
+    rankingLink: "LLM tanpa sensor terbaik",
   },
   plans: {
     title: "Paket dan tingkat akses API",

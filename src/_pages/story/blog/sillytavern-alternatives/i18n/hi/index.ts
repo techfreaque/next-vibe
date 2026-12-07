@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "SillyTavern के विकल्प: ऑनलाइन, बिना इंस्टॉल, अनसेंसर्ड",
+    title: "बिना सेंसर वाला AI रोलप्ले: SillyTavern के विकल्प",
     description:
-      "SillyTavern के ऐसे विकल्प जो बिना इंस्टॉल ऑनलाइन चलते हैं, और आसान लोकल फ़्रंटएंड भी: {{appName}}, RisuAI, Agnaistic, KoboldCpp और Janitor AI की तुलना।",
+      "बिना सेंसर वाले AI रोलप्ले के लिए SillyTavern के विकल्प देखें। जानें कि कौन-सा टूल ब्राउज़र में चलता है और किसे अपने डिवाइस पर चला सकते हैं।",
     category: "तुलना",
     imageAlt: "SillyTavern के विकल्प, होस्टेड और लोकल, तुलना",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "तुलना",
     readTime: "9 मिनट का पढ़ना",
-    title: "SillyTavern के विकल्प: ऑनलाइन और बिना इंस्टॉल",
+    title: "बिना सेंसर वाले AI रोलप्ले के लिए SillyTavern के विकल्प",
     subtitle:
       "{{count}} विकल्प और {{appName}}, दूसरे ओपन-सोर्स फ्रंटएंड से लेकर होस्टेड चैट तक। हर एक उनके अपने पेज पर {{date}} को जाँचा गया।",
   },

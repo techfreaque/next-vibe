@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
     access:
       "Lo primero: la API requiere una compra. Cualquier plan, desde {{subPrice}} al mes, la desbloquea. Los créditos gratis y de bonificación, no.",
     accessLink: "Desbloquear la API",
+    ranking: "Para elegir qué modelo integrar, consulta nuestra guía del",
+    rankingLink: "mejor LLM sin censura",
   },
   plans: {
     title: "Planes y niveles de acceso a la API",

@@ -107,4 +107,6 @@ export const translations: typeof enTranslations = {
   comparisonsIntro:
     "Dua model per halaman, berdampingan. Lihat perbedaannya sebelum Anda memilih.",
   versus: "{{a}} vs {{b}}",
+  ranking: "Sudah tahu mau dipakai buat apa? Lihat rekomendasi kami untuk",
+  rankingLink: "LLM tanpa sensor terbaik",
 };

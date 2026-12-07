@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Einfache Alternativen zu SillyTavern: online, unzensiert",
+    title: "Unzensierte KI-Rollenspiele: Alternativen zu SillyTavern",
     description:
-      "Einfache Alternativen zu SillyTavern: online ohne Installation oder lokal mit weniger Aufwand. {{appName}}, RisuAI, KoboldCpp und Janitor AI im Vergleich.",
+      "Vergleiche SillyTavern-Alternativen für unzensierte KI-Rollenspiele. Was läuft direkt im Browser? Welche Apps kannst du lokal betreiben?",
     category: "Vergleich",
     imageAlt: "SillyTavern Alternativen, gehostet und lokal, im Vergleich",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "9 Min. Lesezeit",
-    title: "SillyTavern-Alternativen: online und ohne Installation",
+    title: "Unzensierte KI-Rollenspiele mit Alternativen zu SillyTavern",
     subtitle:
       "{{count}} Alternativen und {{appName}}, von anderen Open-Source-Frontends bis zum gehosteten Chat. Geprüft an ihren eigenen Seiten am {{date}}.",
   },

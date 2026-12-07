@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Bestes unzensiertes LLM 2026: Sieger je Aufgabe, Live-Preise",
+    title: "Bestes unzensiertes LLM 2026: Die Sieger je Aufgabe",
     description:
-      "Unzensierte LLMs im Praxistest: GLM 5.3, DeepSeek V4.1 Flash und UncensoredLM für Code, Logik, NSFW-Texte und offene Debatten. Echte Preise, gratis testen.",
+      "Welches unzensierte LLM taugt für Analyse, Programmierung oder Rollenspiel? Vergleiche die Empfehlungen für jede Aufgabe, samt Kontextfenster und Kosten.",
     category: "Modell-Guide",
     imageAlt: "Die besten unzensierten LLMs, sortiert nach Aufgabe",
     keywords:
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Guide",
     readTime: "8 Min. Lesezeit",
-    title: "Das beste unzensierte LLM 2026: ein Sieger pro Aufgabe",
+    title: "Die besten unzensierten LLMs 2026 nach Einsatzgebiet",
     subtitle:
-      "Ein Sieger pro Aufgabe aus {{count}} unzensierten Live-Modellen, dazu das direkte Duell GLM gegen DeepSeek. Kontext und Preis live aus unserem Modellregister.",
+      "Vergleiche {{count}} verfügbare Modelle nach Kontextfenster und Kosten pro Nachricht.",
   },
   intro: {
-    lead: "Das beste unzensierte LLM 2026 heißt {{reasoningModel}} für logisches Denken und {{everydayModel}} für den schnellen Alltagschat. Für alles andere wählen Sie nach Aufgabe: {{codingModel}} zum Programmieren, {{fictionModel}} für Rollenspiel und düstere Fiktion, {{viewpointModel}} für politische Gegenpositionen und {{visionModel}} für Bilder. Alle {{count}} unzensierten Live-Modelle laufen in einem Browser-Chat auf {{appName}} mit {{guestCredits}} Gratis-Credits im Monat für Gäste.",
-    p2: "Jede Zahl unten kommt live aus unserem Modellregister, und Sie wechseln mitten im Chat zwischen den Modellen.",
+    lead: "Zum Programmieren, für Rollenspiele oder für schnelle Antworten brauchst du unterschiedliche Modelle. Hier findest du für jede Aufgabe unsere erste Wahl.",
+    reasoning: "Für anspruchsvolle Analysen empfehlen wir {{model}}.",
   },
   quickPick: {
     title: "Bestes unzensiertes LLM nach Aufgabe",

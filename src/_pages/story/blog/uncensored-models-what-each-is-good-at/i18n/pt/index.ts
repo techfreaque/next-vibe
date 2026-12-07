@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelos de IA sem censura: para que serve cada um",
+    title: "Modelos de IA sem censura: qual escolher em 2026?",
     description:
-      "{{uncensoredCount}} modelos de IA sem censura comparados por tarefa: versões abliteradas que não fogem mais da pergunta e UncensoredLM, com visão própria. Teste grátis.",
+      "Compare modelos de IA sem censura lado a lado. Veja em que cada um se destaca, quanto texto consegue processar e quanto custa uma mensagem.",
     category: "Guia de modelos",
     imageAlt: "Guia de modelos sem censura do {{appName}}",
     keywords:
@@ -14,13 +14,19 @@ export const translations: typeof enTranslations = {
     backToBlog: "Voltar ao blog",
     category: "Guia de modelos",
     readTime: "7 min de leitura",
-    title: "Modelos de IA sem censura: no que cada um é bom",
+    title: "Modelos de IA sem censura: os pontos fortes de cada um",
     subtitle:
-      "Nenhum modelo é o melhor em tudo. Veja o que cada modelo sem censura faz bem, onde ele falha e como escolher o certo para cada tarefa.",
+      "Pontos fortes, janela de contexto e custo por mensagem numa só tabela.",
   },
   intro: {
     lead: "Qual modelo de IA sem censura usar? Hoje rodamos {{uncensoredCount}}, e a resposta depende da tarefa. Código e análise: um modelo de raciocínio como {{reasoningModel}} ou {{coderModel}}. Muito volume por pouco dinheiro: {{flashModel}}. Política, opiniões contra a corrente e a ficção mais sombria: {{ownModel}}, o modelo com visão de mundo própria.",
     p2: "Este é o tour honesto. Provedores reais, pontos fortes reais, fraquezas reais. E dois tipos de sem censura. A maioria dos modelos aqui são modelos mainstream com as recusas cortadas: mesmo treino, mesma visão de mundo, eles só param de fugir da pergunta. O UncensoredLM é o outro tipo: treinado com livros e documentos banidos da internet mainstream, com posições políticas que vão contra o mainstream. Essa diferença decide qual você leva para política, visões fora do mainstream e a ficção mais sombria. Para todo o resto, escolha pelo trabalho que você tem na frente, não pelo rótulo mais chamativo.",
+    ranking: "Se quiser uma indicação por tarefa, confira nosso guia sobre o",
+    rankingLink: "melhor LLM sem censura",
+  },
+  table: {
+    title: "Comparação dos modelos",
+    model: "Modelo",
   },
   whatItMeans: {
     title: 'O que "sem censura" significa de verdade aqui',

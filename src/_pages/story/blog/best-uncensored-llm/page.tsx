@@ -233,10 +233,9 @@ export function TanstackPage({
   // Both head-to-head models live ⇔ their pair survived loadComparePairs as pairs[0].
   const headToHeadPair = headToHead.length === 2 ? pairs[0] : undefined;
   const otherPairs = headToHead.length === 2 ? pairs.slice(1) : pairs;
-  const topPick =
-    picks.find((pick) => pick.key === "reasoning")?.row ?? picks[0]?.row;
-  const pickName = (key: JobKey): string =>
-    picks.find((pick) => pick.key === key)?.row.name ?? topPick?.name ?? "";
+  const reasoningPick = picks.find((pick) => pick.key === "reasoning")?.row;
+  const topPick = reasoningPick ?? picks[0]?.row;
+  const fictionPick = picks.find((pick) => pick.key === "fiction")?.row;
   const stats = {
     ...us,
     count: rows.length,
@@ -244,12 +243,7 @@ export function TanstackPage({
     cheapestModel: cheapest?.name ?? "",
     cheapestPrice: cheapest?.messagePrice ?? "",
     topModel: topPick?.name ?? "",
-    reasoningModel: pickName("reasoning"),
-    everydayModel: pickName("everyday"),
-    codingModel: pickName("coding"),
-    fictionModel: pickName("fiction"),
-    viewpointModel: pickName("viewpoint"),
-    visionModel: pickName("vision"),
+    fictionModel: fictionPick?.name ?? topPick?.name ?? "",
     abliteratedCount: abliterated.length,
     abliteratedCheapest: abliterated[0]?.name ?? "",
     abliteratedCheapestPrice: abliterated[0]?.messagePrice ?? "",
@@ -276,13 +270,17 @@ export function TanstackPage({
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
         title={t("hero.title")}
-        subtitle={t("hero.subtitle", stats)}
+        subtitle={rows.length > 0 ? t("hero.subtitle", stats) : undefined}
       />
 
       <ArticleBody>
         <Div className="flex flex-col gap-5">
-          <ArticleLead>{t("intro.lead", stats)}</ArticleLead>
-          <ArticleP>{t("intro.p2", stats)}</ArticleP>
+          <ArticleLead>{t("intro.lead")}</ArticleLead>
+          {reasoningPick !== undefined && (
+            <ArticleP>
+              {t("intro.reasoning", { model: reasoningPick.name })}
+            </ArticleP>
+          )}
         </Div>
 
         {picks.length > 0 && (

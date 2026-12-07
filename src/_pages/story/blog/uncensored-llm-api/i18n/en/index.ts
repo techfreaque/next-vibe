@@ -23,6 +23,8 @@ export const translations = {
     access:
       "Up front: the API needs a purchase. Any plan, from {{subPrice}} a month, unlocks it. Free and bonus credits don't.",
     accessLink: "Unlock the API",
+    ranking: "For help picking a model for your app, see our guide to the",
+    rankingLink: "best uncensored LLM",
   },
   plans: {
     title: "Plans and API access tiers",

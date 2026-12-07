@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     api: {
       title: "API LLM Tanpa Sensor untuk SDK OpenAI dan Anthropic",
       description:
-        "Pakai model tanpa sensor lewat SDK OpenAI atau Anthropic. Lihat ID model, tarif per token, contoh permintaan, dan cara mengaktifkan kunci API.",
+        "Jalankan LLM tanpa sensor dengan SDK OpenAI atau Anthropic. Lihat ID model, tarif per token, dan contoh permintaan. Satu pembelian membuka akses API.",
       heading: "Bagaimana cara mengirim permintaan API pertama?",
       answer:
         "Akses API terbuka setelah pembelian. Buat kunci, masukkan alamat di bawah ini ke pengaturan SDK, lalu pakai ID dari tabel. Konfirmasikan sekali bahwa Anda berusia minimal 18 tahun sebelum memanggil model tanpa sensor.",
@@ -40,9 +40,9 @@ export const translations: typeof enTranslations = {
       link: "Bandingkan layanan AI tanpa sensor",
     },
     gpt5: {
-      title: "OpenAI GPT-5: Spesifikasi dan Model Pengganti",
+      title: "{{lab}} {{model}} dihentikan. Pakai {{successor}}",
       description:
-        "Lihat spesifikasi GPT-5 asli dari OpenAI dan model penggantinya di {{appName}}. Bandingkan konteks, jenis masukan, dan biaya pemakaian.",
+        "{{lab}} {{model}} sudah tidak tersedia di {{appName}}. Pakai {{successor}}. Untuk chat tanpa sensor, pilih model lain dari daftar.",
       heading: "Apakah GPT-5 asli masih bisa dipilih?",
       answer:
         "Tidak. GPT-5 sudah dipensiunkan di {{appName}}, jadi chat dan panggilan API yang memakainya dialihkan ke model pengganti di atas. Spesifikasi aslinya tetap ada di halaman ini sebagai rujukan. Untuk chat tanpa sensor, pilih model tanpa sensor di daftar model.",

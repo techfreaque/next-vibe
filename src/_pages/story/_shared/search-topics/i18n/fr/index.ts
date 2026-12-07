@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Discuter sans s’inscrire",
     },
     api: {
-      title: "API LLM sans censure pour les SDK OpenAI et Anthropic",
+      title: "API de LLM sans censure : SDK OpenAI et Anthropic",
       description:
-        "Appelez des modèles sans censure avec les SDK d’OpenAI ou d’Anthropic. Retrouvez leurs identifiants, les tarifs par jeton et un exemple de requête.",
+        "Intégrez des LLM sans censure avec le SDK OpenAI ou Anthropic. Retrouvez les identifiants, les tarifs par jeton et un exemple. Un achat ouvre l’accès à l’API.",
       heading: "Comment envoyer ma première requête à l’API ?",
       answer:
         "Un achat active l’accès à l’API. Créez une clé, indiquez l’adresse ci-dessous dans votre SDK et reprenez un identifiant du tableau. Confirmez une fois que vous avez 18 ans ou plus avant d’appeler un modèle sans censure.",
@@ -40,9 +40,9 @@ export const translations: typeof enTranslations = {
       link: "Comparer les plateformes d’IA sans censure",
     },
     gpt5: {
-      title: "OpenAI GPT-5 : fiche du modèle et son successeur",
+      title: "{{lab}} {{model}} retiré : passez à {{successor}}",
       description:
-        "Retrouvez les caractéristiques du GPT-5 d’origine, son successeur sur {{appName}} et les différences de contexte, d’entrées et de prix.",
+        "{{lab}} {{model}} a été retiré sur {{appName}}. Passez à {{successor}}. Pour discuter sans censure, choisissez un autre modèle dans la liste.",
       heading: "Puis-je encore choisir le GPT-5 d’origine ?",
       answer:
         "Non. GPT-5 est retiré sur {{appName}} : les conversations et appels API qui le demandent passent par le successeur indiqué plus haut. Cette fiche garde ses caractéristiques d’origine. Pour discuter sans censure, choisissez un modèle sans censure dans le sélecteur.",

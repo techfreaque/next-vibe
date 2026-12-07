@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Ohne Anmeldung chatten",
     },
     api: {
-      title: "Unzensierte LLM-API für die SDKs von OpenAI und Anthropic",
+      title: "API für unzensierte LLMs mit OpenAI- und Anthropic-SDKs",
       description:
-        "Rufe unzensierte Modelle über die SDKs von OpenAI und Anthropic auf. Mit Modell-IDs, Tokenpreisen, Beispielaufruf und dem Weg zum API-Schlüssel.",
+        "Binde unzensierte LLMs mit deinem OpenAI- oder Anthropic-SDK ein. Mit Modell-IDs, Tokenpreisen, Beispielaufruf und Infos zur API-Freischaltung.",
       heading: "Wie sende ich die erste API-Anfrage?",
       answer:
         "Ein Kauf schaltet den API-Zugang frei. Erstelle dann einen Schlüssel, trage die unten genannte Adresse in dein SDK ein und verwende eine ID aus der Tabelle. Für unzensierte Modelle bestätigst du einmalig, dass du mindestens 18 bist.",
@@ -40,9 +40,9 @@ export const translations: typeof enTranslations = {
       link: "Unzensierte KI-Plattformen vergleichen",
     },
     gpt5: {
-      title: "OpenAI GPT-5: Modellinfos und Nachfolger",
+      title: "{{lab}} {{model}} eingestellt. Jetzt {{successor}} nutzen",
       description:
-        "Die technischen Daten des ursprünglichen GPT-5 und sein Nachfolger bei {{appName}}: Kontext, Eingaben und Preise im direkten Vergleich.",
+        "{{lab}} {{model}} ist bei {{appName}} nicht mehr verfügbar. Wechsle zu {{successor}}. Unzensierte Chatmodelle findest du separat in der Modellauswahl.",
       heading: "Kann ich das ursprüngliche GPT-5 noch auswählen?",
       answer:
         "Nein. GPT-5 ist bei {{appName}} ausgemustert: Chats und API-Aufrufe mit GPT-5 laufen über den oben genannten Nachfolger. Die Originaldaten bleiben hier zum Nachschlagen. Unzensierte Modelle findest du in der Modellauswahl.",

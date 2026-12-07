@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
     access:
       "D'emblée : l'API exige un achat. N'importe quel forfait, dès {{subPrice}} par mois, la débloque. Les crédits gratuits et bonus, non.",
     accessLink: "Débloquer l'API",
+    ranking: "Pour choisir un modèle à intégrer, consultez notre guide du",
+    rankingLink: "meilleur LLM sans censure",
   },
   plans: {
     title: "Forfaits et niveaux d'accès API",

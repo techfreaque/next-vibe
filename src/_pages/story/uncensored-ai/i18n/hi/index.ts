@@ -105,4 +105,6 @@ export const translations: typeof enTranslations = {
   comparisons: "आमने-सामने तुलना",
   comparisonsIntro: "हर पेज पर दो मॉडल, साथ-साथ। चुनने से पहले देखें कि वे कहाँ अलग हैं।",
   versus: "{{a}} vs {{b}}",
+  ranking: "काम के हिसाब से मॉडल चुनने की गाइड देखें:",
+  rankingLink: "सबसे अच्छे बिना सेंसर वाले LLM",
 };

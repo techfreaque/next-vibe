@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generator Gambar AI Tanpa Sensor: Tanpa Blur, Coba Gratis",
+    title: "Generator Gambar AI Tanpa Sensor: Buat dan Edit",
     description:
-      "{{uncensoredCount}} model gambar tanpa sensor plus edit foto tanpa sensor. Tanpa blur, harga per gambar terlihat di awal, kredit gratis untuk mulai. Bandingkan semua {{modelCount}}.",
+      "Buat gambar dari teks atau edit foto sendiri dengan AI tanpa sensor. Bandingkan keunggulan tiap model dan cek biaya per gambar sebelum memilih.",
     category: "Perbandingan Model",
     imageAlt: "{{appName}}: perbandingan generator gambar AI tanpa sensor",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke Blog",
     category: "Perbandingan Model",
     readTime: "8 menit baca",
-    title: "Generator gambar AI tanpa sensor: tanpa blur, harga live",
+    title: "Generator gambar AI tanpa sensor untuk membuat dan mengedit gambar",
     subtitle:
       "{{modelCount}} model gambar dari {{labCount}} lab dalam satu saldo, {{uncensoredCount}} di antaranya tanpa sensor. Apa yang dilakukan tiap model, berapa biayanya per gambar, dan di mana kelemahannya.",
   },

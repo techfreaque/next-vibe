@@ -4,7 +4,7 @@ export const translations = {
   description:
     "Uncensored AI chat in your browser with free guest credits and no sign-up. Pick abliterated models or UncensoredLM, compare per-message costs and start now.",
   keywords:
-    "uncensored AI, uncensored AI chat, unfiltered AI chat, AI without filters, ChatGPT without filters, uncensored chatbot, abliterated AI, AI without restrictions",
+    "uncensored AI, uncensored AI chat, AI without filters, ChatGPT without filters, uncensored chatbot, abliterated AI, AI without restrictions",
   intro:
     "Uncensored AI chat means models that answer instead of refusing. Chat with them in your browser as a guest: free credits, no sign-up, one 18+ confirmation. Pick a model below or start with the cheapest.",
   tryModel: "Try {{model}}",
@@ -105,4 +105,6 @@ export const translations = {
   comparisonsIntro:
     "Two models per page, side by side. See where they differ before you pick one.",
   versus: "{{a}} vs {{b}}",
+  ranking: "For picks by task, see our guide to the",
+  rankingLink: "best uncensored LLM",
 };

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Najlepszy LLM bez cenzury 2026: zwycięzcy i ceny na żywo",
+    title: "Najlepsze LLM-y bez cenzury w 2026 roku. Do czego który?",
     description:
-      "Modele LLM bez cenzury wybrane pod konkretne zadania: GLM 5.3, DeepSeek V4.1 Flash i UncensoredLM do kodu, analizy i fikcji NSFW. Realne ceny, test gratis.",
+      "Wybierz LLM bez cenzury do pisania kodu, analiz, rozmów lub odgrywania ról. Porównaj polecane modele, długość kontekstu i koszt wiadomości.",
     category: "Przewodnik po modelach",
     imageAlt: "Najlepsze nieocenzurowane LLM-y według zadania",
     keywords:
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Przewodnik po modelach",
     readTime: "8 min czytania",
-    title: "Najlepszy LLM bez cenzury 2026: jeden zwycięzca na każde zadanie",
+    title: "Najlepszy LLM bez cenzury do każdego zadania w 2026 roku",
     subtitle:
-      "Jeden zwycięzca na każde zadanie spośród {{count}} działających nieocenzurowanych modeli, plus pojedynek GLM kontra DeepSeek. Kontekst i ceny prosto z naszego rejestru modeli.",
+      "Porównaj {{count}} dostępnych modeli. Sprawdź długość kontekstu i koszt wiadomości.",
   },
   intro: {
-    lead: "Najlepszy LLM bez cenzury w 2026 roku to {{reasoningModel}} do rozumowania i {{everydayModel}} do szybkiego codziennego czatu. Resztę wybierasz pod zadanie: {{codingModel}} do kodu, {{fictionModel}} do roleplayu i mrocznej fikcji, {{viewpointModel}} do przeciwnych poglądów politycznych, a {{visionModel}} do obrazów. Wszystkie {{count}} działających modeli bez cenzury uruchomisz w jednym czacie w przeglądarce na {{appName}} z pulą {{guestCredits}} darmowych kredytów miesięcznie dla gości.",
-    p2: "Każda liczba poniżej pochodzi prosto z naszego rejestru modeli, a między modelami przełączasz się w trakcie rozmowy.",
+    lead: "Szukasz najlepszej AI bez cenzury? Zacznij od tego, co chcesz zrobić. Podpowiadamy, który model wybrać do kodu, analizy, rozmów i odgrywania ról.",
+    reasoning: "Do trudniejszych analiz polecamy {{model}}.",
   },
   quickPick: {
     title: "Najlepszy LLM bez cenzury według zadania",

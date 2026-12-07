@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Četovať bez registrácie",
     },
     api: {
-      title: "API pre LLM bez cenzúry so SDK od OpenAI a Anthropic",
+      title: "API pre LLM bez cenzúry: SDK OpenAI a Anthropic",
       description:
-        "Použite modely bez cenzúry cez SDK od OpenAI alebo Anthropic. Nájdete tu ID modelov, ceny za tokeny, ukážku požiadavky aj postup aktivácie kľúča.",
+        "Používajte LLM bez cenzúry cez SDK od OpenAI alebo Anthropic. Pozrite si ID modelov, ceny za token aj ukážku volania. API sprístupní každý nákup.",
       heading: "Ako odošlem prvú požiadavku cez API?",
       answer:
         "Prístup k API získate po akomkoľvek nákupe. Vytvorte kľúč, nastavte v SDK adresu uvedenú nižšie a použite ID z tabuľky. Pred volaním modelu bez cenzúry raz potvrďte, že máte aspoň 18 rokov.",
@@ -40,9 +40,9 @@ export const translations: typeof enTranslations = {
       link: "Porovnať platformy AI bez cenzúry",
     },
     gpt5: {
-      title: "OpenAI GPT-5: parametre a nástupca modelu",
+      title: "{{lab}} {{model}} skončil. Prejdite na {{successor}}",
       description:
-        "Pozrite si parametre pôvodného GPT-5 od OpenAI a jeho nástupcu na {{appName}}. Porovnajte dĺžku kontextu, podporované vstupy a ceny.",
+        "{{lab}} {{model}} už na {{appName}} nie je k dispozícii. Prejdite na {{successor}}. Ak chcete chatovať bez cenzúry, v ponuke vyberte iný model.",
       heading: "Môžem si ešte vybrať pôvodný GPT-5?",
       answer:
         "Nie. Na {{appName}} je GPT-5 vyradený a čety aj volania API s ním spracúva nástupca uvedený vyššie. Pôvodné parametre tu zostávajú pre porovnanie. Na čet bez cenzúry vyberte v zozname model bez cenzúry.",

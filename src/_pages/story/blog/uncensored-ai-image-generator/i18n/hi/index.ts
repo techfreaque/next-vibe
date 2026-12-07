@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड AI इमेज जनरेटर: कोई ब्लर नहीं, फ़्री ट्रायल",
+    title: "बिना सेंसर वाला AI इमेज जनरेटर: तस्वीरें बनाएँ और बदलें",
     description:
-      "{{uncensoredCount}} अनसेंसर्ड इमेज मॉडल और अनसेंसर्ड फ़ोटो एडिटिंग। कोई ब्लर नहीं, प्रति इमेज कीमत पहले से दिखती है, शुरुआत के लिए फ़्री क्रेडिट। कुल {{modelCount}} मॉडल की तुलना।",
+      "लिखकर नई तस्वीर बनाएँ या बिना सेंसर वाली AI से अपनी फ़ोटो में बदलाव करें। मॉडल चुनने से पहले उनकी खूबियाँ और हर तस्वीर की कीमत देखें।",
     category: "मॉडल तुलना",
     imageAlt: "{{appName}}: अनसेंसर्ड AI इमेज जनरेटर की तुलना",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "मॉडल तुलना",
     readTime: "8 मिनट पढ़ें",
-    title: "अनसेंसर्ड AI इमेज जनरेटर: कोई ब्लर नहीं, लाइव कीमतें",
+    title: "तस्वीरें बनाने और बदलने के लिए बिना सेंसर वाला AI इमेज जनरेटर",
     subtitle:
       "{{labCount}} लैब के {{modelCount}} इमेज मॉडल, एक ही बैलेंस पर, जिनमें {{uncensoredCount}} अनसेंसर्ड हैं। हर मॉडल क्या करता है, हर इमेज पर कितना लगता है, और कहाँ कमज़ोर पड़ता है।",
   },

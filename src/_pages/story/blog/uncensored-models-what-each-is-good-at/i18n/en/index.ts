@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI Models Compared: What Each Is Good At",
+    title: "Uncensored AI Models: Where Each One Wins (2026)",
     description:
-      "{{uncensoredCount}} uncensored AI models compared by task: abliterated builds that stop dodging and UncensoredLM with its own worldview. Strengths, limits, free test.",
+      "Compare uncensored AI models side by side. See what each one does well, how much text it can handle and what a message costs.",
     category: "Model Guide",
     imageAlt: "{{appName}} uncensored model guide",
     keywords:
@@ -12,13 +12,18 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Guide",
     readTime: "7 min read",
-    title: "Uncensored AI models: what each one is good at",
-    subtitle:
-      "No single model is best at everything. Here is what each uncensored model does well, where it falls short, and how to pick the right one for the job.",
+    title: "Uncensored AI models compared: where each one excels",
+    subtitle: "Strengths, context windows and costs per message at a glance.",
   },
   intro: {
     lead: "Which uncensored AI model should you use? We run {{uncensoredCount}} right now, and the answer depends on the job. Code and analysis: a reasoning model like {{reasoningModel}} or {{coderModel}}. Cheap volume: {{flashModel}}. Politics, contrary views and the darkest fiction: {{ownModel}}, the one with its own worldview.",
     p2: "This is the honest tour. Real providers, real strengths, real weaknesses. And two kinds of uncensored. Most models here are mainstream models with the refusals cut out: same training, same worldview, they just stop dodging. UncensoredLM is the other kind: trained on books and documents banned from the mainstream internet, with political takes that run against the mainstream. That difference decides which one you take into politics, views outside the mainstream and the darkest fiction. For everything else, pick by the work in front of you, not by the loudest label.",
+    ranking: "For a shortlist by task, see our guide to the",
+    rankingLink: "best uncensored LLM",
+  },
+  table: {
+    title: "Model comparison at a glance",
+    model: "Model",
   },
   whatItMeans: {
     title: 'What "uncensored" actually means here',

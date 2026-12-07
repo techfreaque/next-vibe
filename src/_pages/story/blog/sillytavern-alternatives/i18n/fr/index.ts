@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives à SillyTavern : en ligne et sans censure",
+    title: "Jeu de rôle IA sans censure : alternatives à SillyTavern",
     description:
-      "Alternatives à SillyTavern en ligne, sans rien installer, ou en local avec moins de réglages : {{appName}}, RisuAI, KoboldCpp et Janitor AI comparés.",
+      "Quel outil choisir pour le jeu de rôle avec une IA sans censure ? Comparez les alternatives à SillyTavern, à utiliser en ligne ou à installer chez vous.",
     category: "Comparatif",
     imageAlt: "Les alternatives à SillyTavern, hébergées et locales, comparées",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Comparatif",
     readTime: "9 min de lecture",
-    title: "Alternatives à SillyTavern : en ligne, sans installation",
+    title: "Les alternatives à SillyTavern pour le jeu de rôle IA sans censure",
     subtitle:
       "{{count}} alternatives et {{appName}}, des autres interfaces open source aux chats hébergés. Vérifiées sur leurs propres pages le {{date}}.",
   },

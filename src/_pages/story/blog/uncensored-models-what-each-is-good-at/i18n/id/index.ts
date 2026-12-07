@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Model AI Tanpa Sensor: Keunggulan Masing-masing",
+    title: "Model AI Tanpa Sensor: Mana yang Cocok? (2026)",
     description:
-      "{{uncensoredCount}} model AI tanpa sensor dibandingkan per tugas: varian abliterated yang tak lagi mengelak dan UncensoredLM dengan cara pandang sendiri. Coba gratis.",
+      "Bandingkan model AI tanpa sensor dalam satu tabel. Lihat keunggulan tiap model, seberapa banyak teks yang bisa ditangani, dan biaya per pesan.",
     category: "Panduan model",
     imageAlt: "Panduan model tanpa sensor {{appName}}",
     keywords:
@@ -14,13 +14,19 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Panduan model",
     readTime: "7 menit baca",
-    title: "Model AI tanpa sensor: keunggulan masing-masing",
+    title: "Perbandingan model AI tanpa sensor dan keunggulannya",
     subtitle:
-      "Tidak ada satu model yang terbaik untuk semuanya. Ini kelebihan tiap model tanpa sensor, kekurangannya, dan cara memilih yang tepat untuk pekerjaan Anda.",
+      "Lihat keunggulan, panjang konteks, dan biaya per pesan untuk setiap model.",
   },
   intro: {
     lead: "Model AI tanpa sensor mana yang sebaiknya Anda pakai? Saat ini kami menjalankan {{uncensoredCount}}, dan jawabannya tergantung tugas. Kode dan analisis: model penalaran seperti {{reasoningModel}} atau {{coderModel}}. Volume besar dengan biaya kecil: {{flashModel}}. Politik, pandangan yang melawan arus, dan fiksi paling gelap: {{ownModel}}, model dengan cara pandang sendiri.",
     p2: "Ini tur yang jujur. Penyedia nyata, kekuatan nyata, kelemahan nyata. Dan ada dua jenis tanpa sensor. Kebanyakan model di sini adalah model mainstream yang penolakannya dipotong: pelatihan sama, pandangan dunia sama, hanya berhenti mengelak. UncensoredLM adalah jenis lainnya: dilatih dengan buku dan dokumen yang dilarang di internet mainstream, dengan sikap politik yang berlawanan dengan arus utama. Perbedaan itu menentukan model mana yang Anda bawa untuk politik, pandangan di luar arus utama, dan fiksi paling kelam. Untuk sisanya, pilih berdasarkan pekerjaan di depan Anda, bukan label yang paling nyaring.",
+    ranking: "Untuk rekomendasi sesuai kebutuhanmu, lihat panduan",
+    rankingLink: "LLM tanpa sensor terbaik",
+  },
+  table: {
+    title: "Tabel perbandingan model",
+    model: "Model",
   },
   whatItMeans: {
     title: 'Apa arti "tanpa sensor" di sini',

@@ -25,6 +25,9 @@ export const translations: typeof enTranslations = {
     access:
       "Vorab: Die API braucht einen Kauf. Jeder Plan ab {{subPrice}} im Monat schaltet sie frei. Gratis- und Bonus-Credits nicht.",
     accessLink: "API freischalten",
+    ranking:
+      "Für deine App findest du Empfehlungen zur Modellwahl im Vergleich zum",
+    rankingLink: "besten unzensierten LLM",
   },
   plans: {
     title: "Pläne und API-Zugang im Überblick",

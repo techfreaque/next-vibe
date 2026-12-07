@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Meilleur LLM sans censure 2026 : top par tâche, prix à jour",
+    title: "Meilleurs LLM sans censure en 2026, par usage",
     description:
-      "LLM sans censure testés par usage : GLM 5.3, DeepSeek V4.1 Flash et UncensoredLM pour code, raisonnement, fiction NSFW et débat. Prix réels, essai gratuit.",
+      "Quel LLM sans censure choisir pour coder, analyser, discuter ou faire du jeu de rôle ? Comparez les modèles conseillés, leur contexte et le prix par message.",
     category: "Guide des modèles",
     imageAlt: "Les meilleurs LLM non censurés, classés par tâche",
     keywords:
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Guide des modèles",
     readTime: "8 min de lecture",
-    title: "Le meilleur LLM sans censure en 2026 : un gagnant par tâche",
+    title: "Quel LLM sans censure choisir en 2026 ?",
     subtitle:
-      "Un gagnant par tâche parmi {{count}} modèles non censurés en ligne, plus le duel GLM contre DeepSeek. Contexte et prix lus en direct dans notre registre de modèles.",
+      "Comparez {{count}} modèles disponibles, leur fenêtre de contexte et le prix par message.",
   },
   intro: {
-    lead: "Le meilleur LLM sans censure en 2026, c'est {{reasoningModel}} pour le raisonnement et {{everydayModel}} pour le chat quotidien rapide. Pour le reste, choisissez selon la tâche : {{codingModel}} pour le code, {{fictionModel}} pour le jeu de rôle et la fiction sombre, {{viewpointModel}} pour les points de vue politiques à contre-courant et {{visionModel}} pour l'analyse d'images. Les {{count}} modèles non censurés en ligne tournent dans un même chat sur {{appName}} avec {{guestCredits}} crédits invités offerts chaque mois.",
-    p2: "Chaque chiffre ci-dessous est lu en direct depuis notre registre de modèles, et vous passez d'un modèle à l'autre en pleine conversation.",
+    lead: "La meilleure IA sans censure pour coder peut décevoir en jeu de rôle. Retrouvez nos choix pour chaque usage, de la discussion rapide à l’analyse.",
+    reasoning: "Pour les analyses complexes, nous recommandons {{model}}.",
   },
   quickPick: {
     title: "Meilleur LLM non censuré par tâche",

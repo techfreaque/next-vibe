@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "LLM Tanpa Sensor Terbaik 2026: Juara per Tugas, Harga Live",
+    title: "LLM Tanpa Sensor Terbaik 2026 untuk Tiap Kebutuhan",
     description:
-      "LLM tanpa sensor diuji per tugas: GLM 5.3, DeepSeek V4.1 Flash, dan UncensoredLM untuk coding, penalaran, fiksi NSFW, dan debat. Harga nyata, coba gratis.",
+      "Cari LLM tanpa sensor untuk coding, analisis, roleplay, atau chat sehari-hari. Bandingkan rekomendasi, batas konteks, dan biaya per pesan.",
     category: "Panduan model",
     imageAlt: "LLM tanpa sensor terbaik, diurutkan per tugas",
     keywords:
@@ -14,13 +14,14 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke Blog",
     category: "Panduan model",
     readTime: "8 menit baca",
-    title: "LLM tanpa sensor terbaik 2026: satu juara per tugas",
+    title: "LLM tanpa sensor terbaik 2026 untuk masing-masing tugas",
     subtitle:
-      "Satu pemenang per tugas dari {{count}} model tanpa sensor yang aktif, plus adu GLM vs DeepSeek. Konteks dan harga dibaca langsung dari registri model kami.",
+      "Bandingkan {{count}} model yang tersedia, panjang konteksnya, dan biaya per pesan.",
   },
   intro: {
-    lead: "LLM tanpa sensor terbaik 2026 adalah {{reasoningModel}} untuk penalaran dan {{everydayModel}} untuk chat harian yang cepat. Untuk sisanya, pilih sesuai tugas: {{codingModel}} untuk koding, {{fictionModel}} untuk roleplay dan fiksi kelam, {{viewpointModel}} untuk pandangan politik berseberangan, dan {{visionModel}} untuk gambar. Semua {{count}} model tanpa sensor yang aktif berjalan di satu chat browser di {{appName}} dengan {{guestCredits}} kredit tamu gratis per bulan.",
-    p2: "Setiap angka di bawah dibaca langsung dari registri model kami, dan Anda bisa berganti model di tengah percakapan.",
+    lead: "AI tanpa sensor yang paling cocok buat coding belum tentu pas buat roleplay. Lihat model pilihan kami untuk analisis, percakapan sehari-hari, dan tugas lain.",
+    reasoning:
+      "Untuk analisis yang rumit, pilihan pertama kami adalah {{model}}.",
   },
   quickPick: {
     title: "LLM tanpa sensor terbaik per tugas",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatívy k SillyTavern: online a bez cenzúry",
+    title: "Hranie rolí s AI bez cenzúry: náhrady za SillyTavern",
     description:
-      "Alternatívy k SillyTavern, ktoré bežia online bez inštalácie, aj jednoduchšie lokálne rozhrania: {{appName}}, RisuAI, KoboldCpp a Janitor AI v porovnaní.",
+      "Porovnajte náhrady za SillyTavern na hranie rolí s AI bez cenzúry. Zistite, ktoré fungujú v prehliadači a ktoré si môžete nainštalovať k sebe.",
     category: "Porovnanie",
     imageAlt: "Porovnanie online a lokálnych alternatív k SillyTavern",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Porovnanie",
     readTime: "9 min čítania",
-    title: "Alternatívy k SillyTavern: online a bez inštalácie",
+    title: "Náhrady za SillyTavern na hranie rolí s AI bez cenzúry",
     subtitle:
       "{{appName}} a ďalšie alternatívy ({{count}}), od otvorených rozhraní po webové čety. Údaje sme overili na ich stránkach {{date}}.",
   },

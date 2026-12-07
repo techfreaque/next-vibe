@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Best Uncensored LLM 2026: Top Picks by Task, Live Prices",
+    title: "Best Uncensored LLM (2026): Ranked by Use Case",
     description:
-      "Uncensored LLMs ranked by job, not hype: GLM 5.3, DeepSeek V4.1 Flash and UncensoredLM for coding, logic, NSFW fiction and debate. Real prices, try free.",
+      "Find the best uncensored LLM for coding, reasoning, roleplay or everyday chat. Compare our picks, what they handle and what a message costs.",
     category: "Model Guide",
     imageAlt: "The best uncensored LLMs, ranked by job",
     keywords:
@@ -12,13 +12,13 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Guide",
     readTime: "8 min read",
-    title: "The best uncensored LLM in 2026: one winner per job",
+    title: "The best uncensored LLMs for each job in 2026",
     subtitle:
-      "One winner per job across {{count}} live uncensored models, plus the GLM vs DeepSeek head-to-head. Context and price read live from our model registry.",
+      "Compare {{count}} live models by context window and price per message.",
   },
   intro: {
-    lead: "The best uncensored LLM in 2026 is {{reasoningModel}} for reasoning and {{everydayModel}} for fast everyday chat. For the rest, pick by job: {{codingModel}} for coding, {{fictionModel}} for roleplay and dark fiction, {{viewpointModel}} for contrary political views, and {{visionModel}} for images. All {{count}} live uncensored models run in one browser chat on {{appName}} with {{guestCredits}} free guest credits a month.",
-    p2: "Every number below is read live from our model registry, and you can switch between models mid-conversation.",
+    lead: "The best uncensored AI for your work depends on the job. See which LLM we’d pick for coding, reasoning, roleplay or quick everyday chat, with context limits and prices side by side.",
+    reasoning: "For hard reasoning tasks, our first pick is {{model}}.",
   },
   quickPick: {
     title: "Best uncensored LLM by job",

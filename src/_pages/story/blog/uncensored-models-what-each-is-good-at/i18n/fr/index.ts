@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modèles IA sans censure : à quoi sert chacun ?",
+    title: "Modèles d’IA sans censure : lequel choisir en 2026 ?",
     description:
-      "{{uncensoredCount}} modèles d'IA sans censure comparés par usage : variantes ablitérées qui ne se dérobent plus et UncensoredLM, avec sa vision du monde. Essai gratuit.",
+      "Comparez les modèles d’IA sans censure : les points forts de chacun, la quantité de texte qu’il peut traiter et le prix par message.",
     category: "Guide des modèles",
     imageAlt: "Guide des modèles non censurés de {{appName}}",
     keywords:
@@ -14,13 +14,19 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Guide des modèles",
     readTime: "7 min de lecture",
-    title: "Modèles d'IA sans censure : ce que chacun fait le mieux",
+    title: "Modèles d’IA sans censure : les points forts de chacun",
     subtitle:
-      "Aucun modèle n'est le meilleur en tout. Voici ce que chaque modèle non censuré fait bien, où il pèche, et comment choisir le bon pour la tâche.",
+      "Points forts, fenêtre de contexte et coût par message, en un coup d’œil.",
   },
   intro: {
     lead: "Quel modèle d'IA sans censure choisir ? Nous en proposons {{uncensoredCount}} en ce moment, et tout dépend de la tâche. Code et analyse : un modèle de raisonnement comme {{reasoningModel}} ou {{coderModel}}. Gros volume à petit prix : {{flashModel}}. Politique, opinions à contre-courant et fiction la plus sombre : {{ownModel}}, le modèle qui a sa propre vision du monde.",
     p2: "Voici la visite honnête. De vrais fournisseurs, de vraies forces, de vraies faiblesses. Et deux sortes de non-censure. La plupart des modèles ici sont des modèles grand public dont on a retiré les refus : même entraînement, même vision du monde, ils arrêtent simplement d'esquiver. UncensoredLM est l'autre sorte : entraîné sur des livres et des documents bannis de l'internet grand public, avec des positions politiques à contre-courant. Cette différence décide lequel emmener sur la politique, les opinions hors du courant dominant et la fiction la plus sombre. Pour tout le reste, choisissez selon le travail à faire, pas selon l'étiquette la plus tapageuse.",
+    ranking: "Pour une recommandation par usage, consultez notre guide du",
+    rankingLink: "meilleur LLM sans censure",
+  },
+  table: {
+    title: "Les modèles côte à côte",
+    model: "Modèle",
   },
   whatItMeans: {
     title: "Ce que « non censuré » veut vraiment dire ici",

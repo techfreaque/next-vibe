@@ -20,9 +20,9 @@ export const translations = {
       link: "Chat without signing up",
     },
     api: {
-      title: "Uncensored LLM API for OpenAI and Anthropic SDKs",
+      title: "Uncensored LLM API: Build with OpenAI or Anthropic SDKs",
       description:
-        "Call uncensored LLMs with OpenAI or Anthropic SDKs. Get model IDs, token prices, an example request and how a purchase opens your API key.",
+        "Run uncensored LLMs with the OpenAI or Anthropic SDK. Get model IDs, token prices and a sample request. Any purchase unlocks API access.",
       heading: "How do I make the first API call?",
       answer:
         "Any purchase opens API access. Create a key, then point your SDK to the endpoint in the example. Use an ID from the model table. Confirm you are 18 or older once before calling uncensored models.",
@@ -38,9 +38,9 @@ export const translations = {
       link: "Compare uncensored AI platforms",
     },
     gpt5: {
-      title: "OpenAI GPT-5: Specs and Current Replacement",
+      title: "{{lab}} {{model}} retired. Switch to {{successor}}",
       description:
-        "Look up the original OpenAI GPT-5 and the model that replaced it on {{appName}}. Compare context, inputs and pricing with what you can run today.",
+        "{{lab}} {{model}} is retired on {{appName}}. Use {{successor}} for chat or API calls. For uncensored chat, pick an uncensored model from the list.",
       heading: "Can I still choose the original GPT-5?",
       answer:
         "No. GPT-5 is retired on {{appName}}: chats and API calls that name it now run on the successor shown above. This page keeps the original specs for reference. For an uncensored chat, pick an uncensored model in the picker.",

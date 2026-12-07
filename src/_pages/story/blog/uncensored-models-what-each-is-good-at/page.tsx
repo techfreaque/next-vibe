@@ -32,9 +32,12 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { UNCENSORED_USE_CASE_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { toModelSlug } from "@/_pages/models/_shared/model-facts";
-import { isAvailableComparison } from "@/_pages/models/_shared/model-facts";
+import {
+  isAvailableComparison,
+  toModelSlug,
+} from "@/_pages/models/_shared/model-facts";
 import { compareHref } from "@/_pages/models/_shared/model-format";
+import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -47,8 +50,11 @@ import {
   ArticleSection,
 } from "../../_shared/article";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
+import { LINK_CLASS } from "../../compare/_shared/compare-data";
 import { CompareInlineLinks } from "../../compare/_shared/compare-ui";
 import type { UsParams } from "../../compare/_shared/us-facts";
+import { UncensoredModelTable, type UncensoredRow } from "../uncensored-rows";
+import { loadUncensoredRows } from "../uncensored-rows-data";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -189,6 +195,7 @@ export interface UncensoredGuidePageData {
   locale: CountryLanguage;
   counts: ModelCountsByContentLevel;
   comparisons: typeof UNCENSORED_USE_CASE_PAIRS;
+  rows: UncensoredRow[];
   us: UsParams;
 }
 
@@ -198,12 +205,14 @@ export async function tanstackLoader({
   const { locale } = await params;
   const { loadUsFacts, usParams } =
     await import("../../compare/_shared/us-facts");
-  const [availability, facts] = await Promise.all([
+  const [availability, facts, rows] = await Promise.all([
     getEnvAvailability(),
     loadUsFacts(locale),
+    loadUncensoredRows(locale),
   ]);
   return {
     locale,
+    rows,
     us: usParams(facts),
     counts: getCurrentChatModelCountsByContentLevel(false, availability),
     comparisons: UNCENSORED_USE_CASE_PAIRS.filter((pair) =>
@@ -320,9 +329,11 @@ export function TanstackPage({
   locale,
   counts,
   comparisons,
+  rows,
   us,
 }: UncensoredGuidePageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const stats = {
     ...us,
@@ -349,9 +360,34 @@ export function TanstackPage({
         subtitle={t("hero.subtitle")}
       />
 
-      <ArticleBody>
+      <ArticleBody className="pt-4 md:pt-6">
+        {rows.length > 0 && (
+          <ArticleSection id="model-comparison" title={t("table.title")}>
+            <UncensoredModelTable
+              rows={rows}
+              columns={["strengths", "context", "price"]}
+              labels={{
+                model: t("table.model"),
+                strengths: modelsT("facts.strengths"),
+                context: modelsT("facts.context"),
+                price: modelsT("facts.price"),
+              }}
+              locale={locale}
+            />
+          </ArticleSection>
+        )}
         <Div className="flex flex-col gap-5">
           <ArticleLead>{t("intro.lead", stats)}</ArticleLead>
+          <ArticleP>
+            {t("intro.ranking")}{" "}
+            <Link
+              href={`/${locale}/story/blog/best-uncensored-llm`}
+              className={LINK_CLASS}
+            >
+              {t("intro.rankingLink")}
+            </Link>
+            .
+          </ArticleP>
           <ArticleP>{t("intro.p2")}</ArticleP>
         </Div>
 

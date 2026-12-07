@@ -50,6 +50,7 @@ import {
   TOPIC_HUB_PATHS,
   UNCENSORED_AI_FAQ_PATH,
 } from "../blog/topics";
+import { LINK_CLASS } from "../compare/_shared/compare-data";
 import { CompareInlineLinks } from "../compare/_shared/compare-ui";
 import { COMPARE_HUB_PATH, VERSUS_KEYS } from "../compare/_shared/platforms";
 import { loadUsFacts } from "../compare/_shared/us-facts";
@@ -423,6 +424,16 @@ export function TanstackPage({
         title={t("guidesTitle")}
         intro={t("guidesIntro")}
       >
+        <P className="mb-6 text-muted-foreground">
+          {t("ranking")}{" "}
+          <Link
+            href={`/${locale}/story/blog/best-uncensored-llm`}
+            className={LINK_CLASS}
+          >
+            {t("rankingLink")}
+          </Link>
+          .
+        </P>
         <GuideCardGrid locale={locale} slugs={HUB_GUIDES.uncensored} />
       </PageSection>
       {comparisons.length > 0 && (

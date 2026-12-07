@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
     access:
       "Hneď na začiatok: API vyžaduje nákup. Odomkne ho každý plán od {{subPrice}} mesačne. Bezplatné a bonusové kredity nie.",
     accessLink: "Odomknúť API",
+    ranking: "Pred zapojením modelu do aplikácie zistite, ako vybrať",
+    rankingLink: "najlepší LLM bez cenzúry",
   },
   plans: {
     title: "Plány a úrovne prístupu k API",

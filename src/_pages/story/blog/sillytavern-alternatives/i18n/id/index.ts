@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatif SillyTavern: Online, Tanpa Instal, Tanpa Sensor",
+    title: "Roleplay AI Tanpa Sensor: Alternatif SillyTavern",
     description:
-      "Alternatif SillyTavern yang jalan online tanpa instalasi, plus frontend lokal lebih simpel: {{appName}}, RisuAI, KoboldCpp, dan Janitor AI dibandingkan.",
+      "Bandingkan alternatif SillyTavern untuk roleplay AI tanpa sensor. Cek mana yang bisa langsung dipakai di browser dan mana yang bisa dipasang sendiri.",
     category: "Perbandingan",
     imageAlt: "Perbandingan alternatif SillyTavern, hosted dan lokal",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Perbandingan",
     readTime: "9 menit baca",
-    title: "Alternatif SillyTavern: online dan tanpa instalasi",
+    title: "Alternatif SillyTavern buat roleplay AI tanpa sensor",
     subtitle:
       "{{count}} alternatif plus {{appName}}, dari frontend open source lain hingga chat yang di-hosting. Dicek di halaman masing-masing pada {{date}}.",
   },

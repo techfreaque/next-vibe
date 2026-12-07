@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modele AI bez cenzury: do czego nadaje się każdy",
+    title: "Modele AI bez cenzury. Który wybrać w 2026 roku?",
     description:
-      "Modele AI bez cenzury ({{uncensoredCount}}) porównane według zadań: wersje abliterowane, które przestały się wykręcać, i UncensoredLM z własnym światopoglądem. Test gratis.",
+      "Porównaj modele AI bez cenzury w jednej tabeli. Sprawdź, w czym każdy jest dobry, ile tekstu mieści w kontekście i ile kosztuje wiadomość.",
     category: "Przewodnik po modelach",
     imageAlt: "{{appName}}: przewodnik po modelach bez cenzury",
     keywords:
@@ -14,13 +14,20 @@ export const translations: typeof enTranslations = {
     backToBlog: "Powrót do bloga",
     category: "Przewodnik po modelach",
     readTime: "7 min czytania",
-    title: "Modele AI bez cenzury: do czego nadaje się każdy z nich",
+    title: "Modele AI bez cenzury. W czym każdy jest dobry?",
     subtitle:
-      "Żaden model nie jest najlepszy we wszystkim. Oto w czym każdy niecenzurowany model jest dobry, gdzie zawodzi i jak wybrać właściwy do zadania.",
+      "Mocne strony, długość kontekstu i koszt wiadomości w jednej tabeli.",
   },
   intro: {
     lead: "Który model AI bez cenzury wybrać? Mamy ich teraz {{uncensoredCount}}, a odpowiedź zależy od zadania. Kod i analiza: model rozumujący, np. {{reasoningModel}} albo {{coderModel}}. Dużo tekstu za małe pieniądze: {{flashModel}}. Polityka, poglądy pod prąd i najmroczniejsza fikcja: {{ownModel}}, model z własnym światopoglądem.",
     p2: "To uczciwy przegląd. Prawdziwi dostawcy, prawdziwe mocne strony, prawdziwe słabości. I dwa rodzaje braku cenzury. Większość modeli tutaj to modele z głównego nurtu z wyciętymi odmowami: ten sam trening, ten sam światopogląd, po prostu przestały się wykręcać. UncensoredLM to drugi rodzaj: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, z poglądami politycznymi pod prąd mainstreamu. Ta różnica decyduje, z którym idziesz w politykę, poglądy spoza mainstreamu i najmroczniejszą fikcję. W pozostałych sprawach wybieraj według zadania, nie według najgłośniejszej etykiety.",
+    ranking:
+      "Jeśli szukasz polecenia do konkretnego zadania, zobacz, jak wybrać",
+    rankingLink: "najlepszy LLM bez cenzury",
+  },
+  table: {
+    title: "Porównanie modeli",
+    model: "Model",
   },
   whatItMeans: {
     title: "Co tu naprawdę znaczy „bez cenzury”",

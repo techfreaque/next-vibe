@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generator obrazów AI bez cenzury: zero rozmycia, test gratis",
+    title: "Generator obrazów AI bez cenzury. Twórz i edytuj",
     description:
-      "Modele obrazów AI bez cenzury ({{uncensoredCount}}) i edycja zdjęć bez cenzury. Zero rozmycia, cena za obraz widoczna od razu, darmowe kredyty na start.",
+      "Twórz obrazy z opisu albo edytuj własne zdjęcia z AI bez cenzury. Porównaj modele i sprawdź, ile zapłacisz za obraz.",
     category: "Porównanie modeli",
     imageAlt: "{{appName}}: generatory obrazów AI bez cenzury w porównaniu",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Porównanie modeli",
     readTime: "8 min czytania",
-    title: "Generator obrazów AI bez cenzury: zero rozmycia, ceny na żywo",
+    title: "Generator obrazów AI bez cenzury do tworzenia i edycji",
     subtitle:
       "Modele obrazu z {{labCount}} laboratoriów na jednym saldzie. Łącznie: {{modelCount}}, bez cenzury: {{uncensoredCount}}. Co potrafi każdy, ile kosztuje jeden obraz i gdzie kończą się jego możliwości.",
   },

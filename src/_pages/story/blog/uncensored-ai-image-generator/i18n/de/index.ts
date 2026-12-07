@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierter KI-Bildgenerator: gratis testen, Preis je Bild",
+    title: "Unzensierter KI-Bildgenerator mit Fotobearbeitung",
     description:
-      "{{uncensoredCount}} unzensierte Bildmodelle, auch für Fotobearbeitung. Nichts verpixelt, Preis pro Bild vorab sichtbar, Gratis-Credits zum Start. Alle {{modelCount}} im Vergleich.",
+      "Erstelle Bilder aus Text oder bearbeite eigene Fotos mit unzensierter KI. Vergleiche die Modelle, ihre Stärken und die Kosten pro Bild.",
     category: "Modellvergleich",
     imageAlt: "{{appName}}: unzensierte KI-Bildgeneratoren im Vergleich",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modellvergleich",
     readTime: "8 Min. Lesezeit",
-    title: "Unzensierter KI-Bildgenerator: nichts verpixelt, Live-Preise",
+    title: "Unzensierter KI-Bildgenerator zum Erstellen und Bearbeiten",
     subtitle:
       "{{modelCount}} Bildmodelle von {{labCount}} Anbietern auf einem Guthaben, {{uncensoredCount}} davon unzensiert. Was jedes kann, was ein Bild kostet und wo die Grenzen liegen.",
   },

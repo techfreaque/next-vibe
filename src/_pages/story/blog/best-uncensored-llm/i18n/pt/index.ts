@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Melhor LLM sem censura 2026: o top por tarefa e preço",
+    title: "Melhores LLMs sem censura em 2026, por tipo de uso",
     description:
-      "LLMs sem censura por tarefa: GLM 5.3, DeepSeek V4.1 Flash e UncensoredLM para código, raciocínio, ficção NSFW e debate. Preços reais, teste grátis.",
+      "Qual LLM sem censura escolher para programar, analisar, conversar ou jogar RPG? Compare nossas indicações, o limite de contexto e o custo por mensagem.",
     category: "Guia de modelos",
     imageAlt: "Os melhores LLMs sem censura, ranqueados por tarefa",
     keywords:
@@ -14,13 +14,14 @@ export const translations: typeof enTranslations = {
     backToBlog: "Voltar ao blog",
     category: "Guia de modelos",
     readTime: "8 min de leitura",
-    title: "O melhor LLM sem censura em 2026: um vencedor por tarefa",
+    title: "O melhor LLM sem censura para cada tarefa em 2026",
     subtitle:
-      "Um vencedor por tarefa entre {{count}} modelos sem censura ativos, mais o duelo GLM vs DeepSeek. Contexto e preço lidos ao vivo do nosso registro de modelos.",
+      "Compare {{count}} modelos disponíveis, a janela de contexto e o custo por mensagem.",
   },
   intro: {
-    lead: "Em 2026, o melhor LLM sem censura é o {{reasoningModel}} para raciocínio e o {{everydayModel}} para o chat rápido do dia a dia. Para o resto, escolha pela tarefa: {{codingModel}} para código, {{fictionModel}} para roleplay e ficção sombria, {{viewpointModel}} para visões políticas contrárias e {{visionModel}} para imagens. Todos os {{count}} modelos sem censura ativos rodam em um único chat no {{appName}}, com {{guestCredits}} créditos grátis por mês para visitantes.",
-    p2: "Cada número abaixo vem ao vivo do nosso registro de modelos, e você pode trocar de modelo no meio da conversa.",
+    lead: "A melhor IA sem censura para programar pode não ser a mesma para jogar RPG. Veja quais modelos recomendamos para análise, conversas rápidas e outros usos.",
+    reasoning:
+      "Para análises mais difíceis, nossa primeira escolha é o {{model}}.",
   },
   quickPick: {
     title: "Melhor LLM sem censura por tarefa",

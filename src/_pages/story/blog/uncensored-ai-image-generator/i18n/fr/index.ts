@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Générateur d'images IA sans censure : essai gratuit",
+    title: "Générateur d’images IA sans censure : création et retouche",
     description:
-      "{{uncensoredCount}} modèles d'images sans censure, retouche photo comprise. Aucun flou, prix par image affiché d'avance, crédits offerts au départ. {{modelCount}} modèles comparés.",
+      "Créez une image à partir d’un texte ou retouchez une photo avec une IA sans censure. Comparez les modèles et vérifiez le prix par image.",
     category: "Comparatif de modèles",
     imageAlt: "{{appName}} : générateurs d'images IA non censurés comparés",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Comparatif de modèles",
     readTime: "8 min de lecture",
-    title: "Générateur d'images IA sans censure : aucun flou, prix en direct",
+    title: "Générateur d’images IA sans censure pour créer et retoucher",
     subtitle:
       "{{modelCount}} modèles d'image de {{labCount}} labos sur un seul solde, dont {{uncensoredCount}} non censurés. Ce que fait chacun, son vrai prix par image et ses limites.",
   },

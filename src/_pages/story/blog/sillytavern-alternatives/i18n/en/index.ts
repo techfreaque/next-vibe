@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "SillyTavern Alternatives: Online, No Install, Uncensored",
+    title: "Uncensored AI Roleplay: SillyTavern Alternatives",
     description:
-      "SillyTavern alternatives that run online with no install, plus simpler local frontends: {{appName}}, RisuAI, Agnaistic, KoboldCpp and Janitor AI compared.",
+      "Compare SillyTavern alternatives for uncensored AI roleplay. See which tools run in the browser, which you can host locally and how they handle characters.",
     category: "Comparison",
     imageAlt: "SillyTavern alternatives, hosted and local, compared",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Comparison",
     readTime: "9 min read",
-    title: "SillyTavern alternatives: online, no install",
+    title: "Uncensored AI roleplay with SillyTavern alternatives",
     subtitle:
       "{{count}} alternatives and {{appName}}, from other open-source frontends to hosted chat. Checked on their own pages on {{date}}.",
   },

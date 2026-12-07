@@ -25,6 +25,9 @@ export const translations: typeof enTranslations = {
     access:
       "Já avisando: a API exige uma compra. Qualquer plano, a partir de {{subPrice}} por mês, libera o acesso. Créditos grátis e bônus não liberam.",
     accessLink: "Liberar a API",
+    ranking:
+      "Para escolher o modelo certo para seu aplicativo, veja o guia sobre o",
+    rankingLink: "melhor LLM sem censura",
   },
   plans: {
     title: "Planos e níveis de acesso à API",

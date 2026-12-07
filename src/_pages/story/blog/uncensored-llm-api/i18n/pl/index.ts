@@ -24,6 +24,8 @@ export const translations: typeof enTranslations = {
     access:
       "Na wstępie: API wymaga zakupu. Odblokowuje je każdy plan, od {{subPrice}} miesięcznie. Darmowe i bonusowe kredyty nie.",
     accessLink: "Odblokuj API",
+    ranking: "Zanim podłączysz model, sprawdź, jak wybrać",
+    rankingLink: "najlepszy LLM bez cenzury",
   },
   plans: {
     title: "Plany i poziomy dostępu do API",

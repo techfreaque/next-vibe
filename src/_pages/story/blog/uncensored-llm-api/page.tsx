@@ -57,6 +57,8 @@ import {
 } from "../../_shared/article";
 import { ArticleCode } from "../../_shared/article-code";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
+import { SearchTopicAnswer } from "../../_shared/search-topics/content";
+import { searchTopicCopy } from "../../_shared/search-topics/copy";
 import {
   formatCompareDate,
   LINK_CLASS,
@@ -80,8 +82,6 @@ import {
   type UncensoredRow,
 } from "../uncensored-rows";
 import { loadUncensoredRows } from "../uncensored-rows-data";
-import { SearchTopicAnswer } from "../../_shared/search-topics/content";
-import { searchTopicCopy } from "../../_shared/search-topics/copy";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -261,6 +261,16 @@ export function TanstackPage({
         <Div className="flex flex-col gap-5">
           <ArticleLead>{t("intro.lead", stats)}</ArticleLead>
           <ArticleP>{t("intro.p2", stats)}</ArticleP>
+          <ArticleP>
+            {t("intro.ranking")}{" "}
+            <Link
+              href={`/${locale}/story/blog/best-uncensored-llm`}
+              className={LINK_CLASS}
+            >
+              {t("intro.rankingLink")}
+            </Link>
+            .
+          </ArticleP>
           <Callout icon={Key} tone="warning">
             {t("intro.access", stats)}{" "}
             <Link href={`/${locale}/${API_UNLOCK_PATH}`} className={LINK_CLASS}>

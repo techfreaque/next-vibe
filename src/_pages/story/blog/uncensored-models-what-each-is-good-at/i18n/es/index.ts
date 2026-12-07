@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelos de IA sin censura: para qué sirve cada uno",
+    title: "Modelos de IA sin censura: cuál elegir en 2026",
     description:
-      "{{uncensoredCount}} modelos de IA sin censura comparados por tarea: versiones abliteradas que ya no esquivan y UncensoredLM, con visión propia del mundo. Pruébalos gratis.",
+      "Compara modelos de IA sin censura de un vistazo. Descubre en qué destaca cada uno, cuánto texto puede manejar y cuánto cuesta cada mensaje.",
     category: "Guía de modelos",
     imageAlt: "{{appName}}: guía de modelos sin censura",
     keywords:
@@ -16,11 +16,18 @@ export const translations: typeof enTranslations = {
     readTime: "7 min de lectura",
     title: "Modelos de IA sin censura: para qué sirve cada uno",
     subtitle:
-      "Cada modelo tiene un punto fuerte. Descubre qué hace bien, dónde tiene límites y cómo elegir el adecuado.",
+      "De un vistazo: en qué destaca cada modelo, cuánto texto admite y cuánto cuesta.",
   },
   intro: {
     lead: "¿Qué modelo de IA sin censura conviene usar? Hoy ofrecemos {{uncensoredCount}} y la respuesta depende de la tarea. Código y análisis: un modelo de razonamiento como {{reasoningModel}} o {{coderModel}}. Mucho volumen por poco dinero: {{flashModel}}. Política, opiniones a contracorriente y la ficción más oscura: {{ownModel}}, el modelo con visión propia del mundo.",
     p2: "Estos son sus proveedores, sus puntos fuertes y sus límites. Hay dos tipos de modelos sin censura. En la mayoría, se quitaron los rechazos de un modelo convencional. Mismo entrenamiento, misma visión del mundo. Ahora responde. UncensoredLM es del otro tipo. Se entrenó con libros y documentos prohibidos en el internet convencional y ofrece posturas políticas contrarias a la corriente dominante. Esa diferencia importa al explorar política, perspectivas minoritarias y ficción oscura. Para lo demás, elige según la tarea.",
+    ranking:
+      "Si prefieres ver las recomendaciones por tarea, consulta la guía del",
+    rankingLink: "mejor LLM sin censura",
+  },
+  table: {
+    title: "Comparativa de modelos",
+    model: "Modelo",
   },
   whatItMeans: {
     title: "Qué significa «sin censura» aquí",

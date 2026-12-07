@@ -107,4 +107,6 @@ export const translations: typeof enTranslations = {
   comparisonsIntro:
     "Deux modèles par page, côte à côte. Voyez ce qui les distingue avant de choisir.",
   versus: "{{a}} vs {{b}}",
+  ranking: "Pour choisir selon votre usage, consultez notre guide du",
+  rankingLink: "meilleur LLM sans censure",
 };

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Najlepší LLM bez cenzúry 2026: víťazi podľa úloh a ceny",
+    title: "Najlepšie LLM bez cenzúry v roku 2026 podľa využitia",
     description:
-      "LLM bez cenzúry zoradené podľa úloh: GLM 5.3, DeepSeek V4.1 Flash a UncensoredLM na kód, uvažovanie, NSFW príbehy a debatu. Reálne ceny, test zadarmo.",
+      "Vyberte si LLM bez cenzúry na programovanie, analýzu, rozhovor alebo hranie rolí. Porovnajte odporúčané modely, dĺžku kontextu aj cenu za správu.",
     category: "Sprievodca modelmi",
     imageAlt: "Najlepšie jazykové modely bez cenzúry podľa úlohy",
     keywords:
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca modelmi",
     readTime: "8 min čítania",
-    title: "Najlepší LLM bez cenzúry 2026: jeden víťaz na každú úlohu",
+    title: "Najlepší LLM bez cenzúry pre každú úlohu v roku 2026",
     subtitle:
-      "Na každú úlohu vyberáme jeden model z aktuálnej ponuky ({{count}}). Porovnávame aj GLM s DeepSeek. Kontext a ceny čítame priamo z registra modelov.",
+      "Porovnajte {{count}} dostupných modelov, ich kontextové okná a ceny za správu.",
   },
   intro: {
-    lead: "Najlepší LLM bez cenzúry v roku 2026 je {{reasoningModel}} na uvažovanie a {{everydayModel}} na rýchly každodenný čet. Na ostatné vyber podľa úlohy: {{codingModel}} na kód, {{fictionModel}} na roleplay a temnú fikciu, {{viewpointModel}} na opačné politické názory a {{visionModel}} na obrázky. Všetkých {{count}} živých modelov bez cenzúry beží v jednom čete na {{appName}} s {{guestCredits}} bezplatnými kreditmi mesačne pre hostí.",
-    p2: "Každé číslo nižšie čítame priamo z nášho registra modelov a medzi modelmi môžeš prepínať uprostred rozhovoru.",
+    lead: "AI bez cenzúry, ktorá najlepšie píše kód, nemusí najlepšie zahrať vašu postavu. Pozrite si naše odporúčania na analýzu, rozhovor, programovanie aj hranie rolí.",
+    reasoning: "Na náročnejšie analýzy odporúčame {{model}}.",
   },
   quickPick: {
     title: "Najlepší LLM bez cenzúry podľa úlohy",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modely AI bez cenzúry: na čo sa hodí ktorý",
+    title: "AI modely bez cenzúry: ktorý si vybrať v roku 2026?",
     description:
-      "Modely AI bez cenzúry ({{uncensoredCount}}) porovnané podľa úloh: abliterované verzie, ktoré sa už nevyhýbajú, a UncensoredLM s vlastným pohľadom na svet. Test zadarmo.",
+      "Porovnajte AI modely bez cenzúry v jednej tabuľke. Zistite, v čom je každý dobrý, koľko textu zvládne a koľko stojí jedna správa.",
     category: "Sprievodca modelmi",
     imageAlt: "Sprievodca modelmi bez cenzúry na {{appName}}",
     keywords:
@@ -14,13 +14,19 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca modelmi",
     readTime: "7 min čítania",
-    title: "Modely AI bez cenzúry: v čom je ktorý najlepší",
+    title: "AI modely bez cenzúry: v čom je ktorý dobrý?",
     subtitle:
-      "Každý model vyniká v niečom inom. Zisti, čo zvládne, kde má slabiny a na ktorú úlohu sa hodí.",
+      "Silné stránky, kontextové okná a ceny za správu na jednom mieste.",
   },
   intro: {
     lead: "Ktorý model AI bez cenzúry si vybrať? Teraz ich máme {{uncensoredCount}} a odpoveď závisí od úlohy. Kód a analýza: uvažujúci model ako {{reasoningModel}} alebo {{coderModel}}. Veľa práce za málo peňazí: {{flashModel}}. Politika, názory proti prúdu a najtemnejšia fikcia: {{ownModel}}, model s vlastným pohľadom na svet.",
     p2: "Pozrieme sa na konkrétnych poskytovateľov aj na silné stránky a limity ich modelov. Väčšina z nich vychádza z bežných modelov s úpravou, ktorá potláča odmietanie otázok. Pôvodný tréning aj pohľad na svet zostávajú. UncensoredLM trénovali na knihách a dokumentoch zakázaných v hlavnom prúde internetu, preto ponúka aj politické názory mimo neho. Na tomto rozdiele záleží najmä pri politike, názoroch mimo hlavného prúdu a najtemnejšej próze. Pri ostatných úlohách sa riaď tým, čo potrebuješ urobiť.",
+    ranking: "Ak chcete odporúčanie na konkrétnu úlohu, zistite, ako vybrať",
+    rankingLink: "najlepší LLM bez cenzúry",
+  },
+  table: {
+    title: "Porovnanie modelov",
+    model: "Model",
   },
   whatItMeans: {
     title: "Čo u nás znamená „bez cenzúry“",

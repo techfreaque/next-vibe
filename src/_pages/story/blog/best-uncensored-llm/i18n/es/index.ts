@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Mejor LLM sin censura 2026: top por tarea y precios al día",
+    title: "Mejores LLM sin censura de 2026, según el uso",
     description:
-      "LLM sin censura probados por tarea: GLM 5.3, DeepSeek V4.1 Flash y UncensoredLM para código, lógica, ficción NSFW y debate. Precios reales, prueba gratis.",
+      "Encuentra el mejor LLM sin censura para programar, analizar, chatear o jugar a rol. Compara los modelos recomendados, su contexto y el coste por mensaje.",
     category: "Guía de modelos",
     imageAlt: "Los mejores LLM sin censura, ordenados por tarea",
     keywords:
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Volver al blog",
     category: "Guía de modelos",
     readTime: "8 min de lectura",
-    title: "El mejor LLM sin censura en 2026: un ganador por tarea",
+    title: "El mejor LLM sin censura de 2026 para cada tarea",
     subtitle:
-      "Un ganador por tarea entre {{count}} modelos sin censura activos, más el cara a cara GLM contra DeepSeek. Contexto y precio leídos en directo de nuestro registro de modelos.",
+      "Compara {{count}} modelos disponibles, su ventana de contexto y el coste por mensaje.",
   },
   intro: {
-    lead: "El mejor LLM sin censura en 2026 es {{reasoningModel}} para razonar y {{everydayModel}} para el chat diario rápido. Para lo demás, elige por tarea: {{codingModel}} para programar, {{fictionModel}} para juego de rol y ficción oscura, {{viewpointModel}} para posturas políticas contrarias y {{visionModel}} para imágenes. Los {{count}} modelos sin censura activos corren en un mismo chat en {{appName}} con {{guestCredits}} créditos gratis al mes para invitados.",
-    p2: "Cada cifra de abajo sale en directo de nuestro registro de modelos, y puedes cambiar de modelo a mitad de conversación.",
+    lead: "Si buscas la mejor IA sin censura para tu trabajo, empieza por la tarea. Comparamos qué modelo conviene para programar, analizar, chatear o jugar a rol.",
+    reasoning: "Para análisis complejos, nuestra primera opción es {{model}}.",
   },
   quickPick: {
     title: "Mejor LLM sin censura por tarea",
