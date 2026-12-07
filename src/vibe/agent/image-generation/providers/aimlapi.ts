@@ -8,6 +8,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../../env";
@@ -95,6 +96,7 @@ export async function generateWithAimlapi(params: {
     upstreamCostUsd?: number;
     providerJobId?: string;
     submittedSize?: string;
+    refusal?: { kind: "contentPolicy"; message: string };
   }>
 > {
   const {
@@ -157,7 +159,29 @@ export async function generateWithAimlapi(params: {
       onProviderJobId?.(providerJobId);
     }
     if (!response.ok || !data) {
-      const detail = `${errorTextOf(data, text)} (HTTP ${String(response.status)})`;
+      const errorMessage = errorTextOf(data, text);
+      if (
+        response.status === 400 &&
+        data &&
+        /^this request cannot be processed due to provider['’]s usage policy violation\.?$/i.test(
+          errorMessage.trim(),
+        )
+      ) {
+        logger.info(OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED, {
+          status: response.status,
+          model: providerModel,
+          size: submittedSize,
+          providerJobId,
+        });
+        return success({
+          imageUrl: "",
+          refusal: {
+            kind: "contentPolicy",
+            message: t("post.errors.providerPromptRejected"),
+          },
+        });
+      }
+      const detail = `${errorMessage} (HTTP ${String(response.status)})`;
       logger.error("[AIMLAPI Images] API error", {
         status: response.status,
         error: detail.slice(0, 300),

@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import type { WidgetData } from "next-vibe/core/utils/json";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../../env";
@@ -7,8 +8,8 @@ import { calculateCreditCost } from "../../models/models";
 import { ContentLevel } from "../../skills/enum";
 import {
   getImageGenModelById,
-  ImageGenModelId,
   imageGenModelDefinitions,
+  ImageGenModelId,
 } from "../models";
 import { aimlapiImageSize, generateWithAimlapi } from "./aimlapi";
 
@@ -42,7 +43,7 @@ function scriptedFetch(responses: Response[]): {
   };
 }
 
-const json = (body: object, status = 200): Response =>
+const json = (body: WidgetData, status = 200): Response =>
   new Response(JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json" },
@@ -125,6 +126,51 @@ describe("generateWithAimlapi", () => {
     expect(!result.success && result.message).toContain(
       "Content policy violation (HTTP 400)",
     );
+  });
+
+  test("returns the typed refusal and counts AI/ML API's confirmed policy rejection", async () => {
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const message =
+      "This request cannot be processed due to provider's usage policy violation.";
+    try {
+      const { fetchImpl } = scriptedFetch([
+        json({ error: { message } }, 400),
+        json({ error: { message } }, 500),
+      ]);
+      const params = {
+        providerModel: "aimlapi/seedream-5.5-uncensored",
+        prompt: "x",
+        logger,
+        locale: "en-GLOBAL",
+        fetchImpl,
+      } satisfies Parameters<typeof generateWithAimlapi>[0];
+      const refusal = await generateWithAimlapi(params);
+      expect(refusal).toMatchObject({
+        success: true,
+        data: {
+          imageUrl: "",
+          refusal: { kind: "contentPolicy", message: expect.any(String) },
+        },
+      });
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
+        expect.objectContaining({ status: 400 }),
+      );
+      expect(error).not.toHaveBeenCalled();
+
+      expect(await generateWithAimlapi(params)).toMatchObject({
+        success: false,
+      });
+      expect(info).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "[AIMLAPI Images] API error",
+        expect.objectContaining({ status: 500 }),
+      );
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+    }
   });
 
   test("names the env key when AIMLAPI_API_KEY is missing", async () => {

@@ -224,4 +224,79 @@ describe("AI/ML API Seedream 5.5 Uncensored (recorded)", () => {
       `"apiProvider":"${ApiProvider.AIMLAPI}"`,
     );
   }, 300_000);
+
+  it("returns a localized policy refusal without downloading or billing an image", async () => {
+    if (!buyer) {
+      expect.unreachable("buyer not created");
+    }
+    const agreed = await UncensoredConsentRepository.agree(
+      buyer.user,
+      logger,
+      consentScopedTranslation.scopedT(defaultLocale).t,
+    );
+    expect(agreed.success).toBe(true);
+
+    const replayOnly = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
+    delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
+    const refusedImage = "https://fixture.invalid/refused.png";
+    const policyRefusal: typeof fetch = Object.assign(
+      async () =>
+        Response.json(
+          {
+            data: [{ url: refusedImage }],
+            error: {
+              message:
+                "This request cannot be processed due to provider's usage policy violation.",
+            },
+          },
+          { status: 400 },
+        ),
+      { preconnect: fetch.preconnect },
+    );
+    const providerFetch = spyOn(globalThis, "fetch").mockImplementation(
+      policyRefusal,
+    );
+    const since = new Date();
+    try {
+      const result = await ImageGenerationRepository.generateImage(
+        definition.POST.requestSchema.parse({
+          model: ImageGenModelId.SEEDREAM_5_5_UNCENSORED,
+          prompt: "A red apple",
+        }),
+        buyer.user,
+        defaultLocale,
+        logger,
+        t,
+        makeHeadlessContext(undefined, undefined, "UTC"),
+        Platform.CLI,
+      );
+      expect(result).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: {
+          imageUrl: "",
+          creditCost: 0,
+          refusal: {
+            kind: "contentPolicy",
+            message: t("post.errors.providerPromptRejected"),
+          },
+        },
+      });
+      const calledUrls = providerFetch.mock.calls.map(([url]) =>
+        url instanceof Request ? url.url : String(url),
+      );
+      expect(
+        calledUrls.filter(
+          (url) => url === "https://api.aimlapi.com/v1/images/generations",
+        ),
+      ).toHaveLength(1);
+      expect(calledUrls).not.toContain(refusedImage);
+      expect(await usageSince(buyer.user.id, since)).toHaveLength(0);
+    } finally {
+      providerFetch.mockRestore();
+      if (replayOnly !== undefined) {
+        process.env["VIBE_FIXTURE_REPLAY_ONLY"] = replayOnly;
+      }
+    }
+  });
 });

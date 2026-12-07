@@ -110,6 +110,8 @@ export const OperationalOutcome = {
     "[Proxy] Client disconnected while sending request body",
   MODELSLAB_VIDEO_POLICY_REFUSED:
     "[ModelsLab Video] Provider refused generation under its content policy",
+  AIMLAPI_IMAGE_POLICY_REFUSED:
+    "[AIMLAPI Images] Provider refused generation under its content policy",
   V1_CONTENT_FILTER_REFUSED:
     "[v1] Provider refused streaming prompt under its content policy",
   COMPACTING_INPUT_UNAFFORDABLE:
