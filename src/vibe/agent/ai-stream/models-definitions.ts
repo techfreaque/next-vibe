@@ -6626,9 +6626,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         // vision bridge and answered from the prompt alone (image never seen).
         inputs: ["text"],
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.12, // updated: 2026-11-27 from openuncensored-api
-        outputTokenCost: 0.45, // updated: 2026-11-27 from openuncensored-api
-        cacheReadTokenCost: 0.025, // updated: 2026-11-27 from openuncensored-api
+        inputTokenCost: 0.27, // updated: 2026-12-07 from openuncensored-api
+        outputTokenCost: 0.95, // updated: 2026-12-07 from openuncensored-api
+        cacheReadTokenCost: 0.06, // updated: 2026-12-07 from openuncensored-api
       },
       {
         id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
