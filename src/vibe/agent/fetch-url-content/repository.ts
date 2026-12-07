@@ -607,6 +607,17 @@ class FetchUrlService {
     );
   }
 
+  private isBrowserMissingTargetStatusFailure(
+    attempt: ScrapeAttempt | undefined,
+  ): boolean {
+    return (
+      attempt?.mode === "browser" &&
+      attempt.failureStage === "proxy-body" &&
+      attempt.invalidTargetStatusShape === "missing" &&
+      attempt.solutionVerified === true
+    );
+  }
+
   private rememberRequestMode(urlKey: string): void {
     this.requestModeUntil.delete(urlKey);
     this.requestModeUntil.set(
@@ -715,6 +726,7 @@ class FetchUrlService {
             requestStatus === 403 ||
             requestStatus === 404) &&
             (this.isBrowserProxyAuthenticationFailure(firstAttempt) ||
+              this.isBrowserMissingTargetStatusFailure(firstAttempt) ||
               (this.isBrowserCode0021Failure(firstAttempt) &&
                 firstAttempt?.targetStatusCode === undefined))))
       ) {
@@ -759,9 +771,7 @@ class FetchUrlService {
     if (
       browserAttempt?.mode === "browser" &&
       (this.isBrowserTransportDeadline(browserAttempt) ||
-        (browserAttempt.failureStage === "proxy-body" &&
-          browserAttempt.invalidTargetStatusShape === "missing" &&
-          browserAttempt.solutionVerified === true) ||
+        this.isBrowserMissingTargetStatusFailure(browserAttempt) ||
         this.isBrowserProxyAuthenticationFailure(browserAttempt) ||
         (browserAttempt.failureStage === "proxy-result" &&
           browserAttempt.upstreamStatus === 200 &&

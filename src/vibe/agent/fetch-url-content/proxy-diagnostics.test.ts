@@ -2436,4 +2436,95 @@ describe("Quiet browser hedge", () => {
       restore();
     }
   });
+
+  it("reuses request mode after browser omits solution.statusCode and request verifies 403 (prod KJUjRJn0fJp_kCl5)", async () => {
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "test-scrappey-key";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const seen: ScrapeAttempt["mode"][] = [];
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    const url = `https://missing-status-${crypto.randomUUID()}.test/v1`;
+    const missingStatusBrowser = (): Promise<Response> =>
+      Promise.resolve(
+        Response.json(
+          {
+            solution: {
+              verified: true,
+              currentUrl: url,
+              response: "<html><body></body></html>",
+            },
+            timeElapsed: 1200,
+            data: "success",
+          },
+          { status: 200 },
+        ),
+      );
+    const verifiedForbiddenRequest = (): Promise<Response> =>
+      Promise.resolve(
+        Response.json(
+          {
+            solution: {
+              verified: true,
+              statusCode: 403,
+              currentUrl: url,
+              response: "<html><body>Forbidden</body></html>",
+            },
+            timeElapsed: 400,
+            data: "success",
+          },
+          { status: 200 },
+        ),
+      );
+    const fixture = laneFetch(
+      verifiedForbiddenRequest,
+      missingStatusBrowser,
+      seen,
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+      fetchUrl(target, fixture),
+    );
+    try {
+      const first = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(first).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: { fetchedUrl: url, statusCode: 403, content: "" },
+      });
+      expect(seen).toEqual(["browser", "request"]);
+      expect(error).toHaveBeenCalledTimes(1);
+
+      seen.length = 0;
+      error.mockClear();
+
+      const second = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(second).toMatchObject({
+        success: true,
+        isErrorResponse: true,
+        data: { fetchedUrl: url, statusCode: 403, content: "" },
+      });
+      expect(seen).toEqual(["request"]);
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      scrape.mockRestore();
+      error.mockRestore();
+      info.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
 });
