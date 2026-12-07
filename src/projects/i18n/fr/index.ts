@@ -2,6 +2,13 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Projets",
+  tags: {
+    projects: "Projets",
+    project: "Projet",
+    task: "Tâches",
+    timesheet: "Feuilles de temps",
+    invoicing: "Facturation",
+  },
   enums: {
     projectStatus: {
       active: "En cours",
@@ -21,5 +28,612 @@ export const translations: typeof enTranslations = {
       done: "Terminée",
       cancelled: "Annulée",
     },
+    taskPriority: {
+      normal: "Normale",
+      high: "Haute",
+      urgent: "Urgente",
+    },
+    scope: {
+      all: "Toute l'équipe",
+      mine: "Les miens",
+    },
+    period: {
+      all: "Depuis le début",
+      thisWeek: "Cette semaine",
+      lastWeek: "Semaine dernière",
+      thisMonth: "Ce mois-ci",
+    },
+    billingState: {
+      toInvoice: "À facturer",
+      invoiced: "Facturé",
+      nonBillable: "Non facturable",
+    },
+    invoiceGrouping: {
+      perTask: "Une ligne par tâche",
+      perEmployee: "Une ligne par collaborateur",
+    },
+    invoiceMode: {
+      hours: "Heures saisies",
+      milestone: "Échéance du forfait",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "Société",
+      description: "La société concernée.",
+    },
+    search: {
+      label: "Rechercher",
+      description: "Recherche par nom, code, client ou description.",
+      placeholder: "Rechercher",
+    },
+    scope: {
+      label: "Périmètre",
+      description: "Les saisies de toute l'équipe, ou seulement les vôtres.",
+    },
+    page: { label: "Page", description: "Numéro de page." },
+    pageSize: { label: "Par page", description: "Lignes par page." },
+    projectId: {
+      label: "Projet",
+      description: "Le projet.",
+    },
+    projectFilter: {
+      description: "Afficher uniquement ce projet.",
+    },
+    employeeId: {
+      label: "Collaborateur",
+    },
+    employeeFilter: {
+      description: "Afficher uniquement ce collaborateur.",
+    },
+    partnerFilter: {
+      description: "Afficher uniquement les projets de ce client.",
+    },
+    managerFilter: {
+      description:
+        "Afficher uniquement les projets pilotés par cette personne.",
+    },
+    name: {
+      label: "Nom",
+      description: "Intitulé du projet.",
+      placeholder: "Refonte du site web",
+    },
+    code: {
+      label: "Code",
+      description: "Référence courte, unique dans la société.",
+      placeholder: "WEB-26",
+    },
+    partnerId: {
+      label: "Client",
+      description: "Le client à qui les heures sont facturées.",
+    },
+    managerEmployeeId: {
+      label: "Chef de projet",
+      description: "Le collaborateur responsable du projet.",
+    },
+    billingMode: {
+      label: "Facturation",
+      description:
+        "En régie, le temps saisi est facturé au taux horaire. Au forfait, vous facturez par échéances. Non facturable, le temps reste interne.",
+    },
+    hourlyRate: {
+      label: "Taux horaire",
+      description: "Prix de vente de l'heure, hors taxes.",
+      placeholder: "90",
+    },
+    currency: {
+      label: "Devise",
+      description: "Devise du taux horaire et des factures.",
+      placeholder: "EUR",
+    },
+    fixedPrice: {
+      label: "Montant du forfait",
+      description: "Prix convenu pour l'ensemble du projet, hors taxes.",
+      placeholder: "12000",
+    },
+    budgetHours: {
+      label: "Budget (heures)",
+      description: "Nombre d'heures prévues pour le projet.",
+      placeholder: "120",
+    },
+    startDate: {
+      label: "Début",
+      description: "Premier jour du projet.",
+    },
+    endDate: {
+      label: "Fin",
+      description: "Dernier jour prévu.",
+    },
+    description: {
+      label: "Description",
+      description: "Périmètre et consignes pour l'équipe.",
+      placeholder: "Ce qui est inclus, ce qui ne l'est pas",
+    },
+    createDimension: {
+      label: "Suivre en comptabilité analytique",
+      description:
+        "Crée un axe analytique projet correspondant en comptabilité, pour suivre le chiffre d'affaires et les coûts par projet.",
+    },
+    status: {
+      label: "Statut",
+      description: "Où en est le projet.",
+    },
+    statusFilter: {
+      description: "Afficher uniquement les projets ayant ce statut.",
+    },
+    closeStatus: {
+      description: "Terminé si le travail est livré, annulé s'il a été arrêté.",
+    },
+    title: {
+      label: "Tâche",
+      description: "Ce qu'il y a à faire.",
+      placeholder: "Concevoir la page d'accueil",
+    },
+    taskId: {
+      label: "Tâche",
+      description: "La tâche.",
+    },
+    taskDescription: {
+      label: "Détails",
+      description: "Tout ce que la personne assignée doit savoir.",
+      placeholder: "Critères de recette, liens, remarques",
+    },
+    parentId: {
+      label: "Tâche parente",
+      description: "Rattacher cette tâche à une autre tâche du projet.",
+    },
+    assigneeEmployeeId: {
+      label: "Assignée à",
+      description: "Qui réalise le travail.",
+    },
+    priority: {
+      label: "Priorité",
+      description: "Degré d'urgence de la tâche.",
+    },
+    deadline: {
+      label: "Échéance",
+      description: "Date à laquelle la tâche doit être terminée.",
+    },
+    plannedHours: {
+      label: "Heures prévues",
+      description: "Temps estimé pour cette tâche.",
+      placeholder: "8",
+    },
+    taskStatus: {
+      label: "Étape",
+      description: "Colonne du tableau kanban où se trouve la tâche.",
+    },
+    taskStatusFilter: {
+      description: "Afficher uniquement les tâches à cette étape.",
+    },
+    moveStatus: {
+      description:
+        "Colonne de destination. Terminée enregistre l'heure de fin.",
+    },
+    sortOrder: {
+      label: "Position",
+      description:
+        "Position dans la colonne, 0 correspond au sommet. Vide la place en dernier.",
+    },
+    entryId: {
+      label: "Saisie de temps",
+      description: "Les heures saisies.",
+    },
+    entryProject: {
+      description: "Projet sur lequel les heures ont été passées.",
+    },
+    entryTask: {
+      description:
+        "Tâche sur laquelle les heures ont été passées, le cas échéant.",
+    },
+    entryEmployee: {
+      description:
+        "Qui a travaillé. Vide signifie vous. Les propriétaires et administrateurs peuvent saisir pour n'importe qui.",
+    },
+    entryDate: {
+      label: "Date",
+      description: "Jour où le travail a été fait. Vide signifie aujourd'hui.",
+    },
+    hours: {
+      label: "Heures",
+      description:
+        "Temps passé, par exemple 1.5 pour 90 minutes. 24 heures maximum par jour.",
+      placeholder: "1.5",
+    },
+    entryDescription: {
+      label: "Travail réalisé",
+      description: "Ce qui a été fait. Le client le voit sur la facture.",
+      placeholder: "Maquettes de la page d'accueil",
+    },
+    billable: {
+      label: "Facturable",
+      description: "Facturer ces heures au client.",
+    },
+    entryRate: {
+      label: "Taux spécifique",
+      description:
+        "Taux horaire pour ces heures uniquement. Vide applique le taux du projet.",
+      placeholder: "110",
+    },
+    period: {
+      label: "Période",
+      description: "Afficher les heures de cette période.",
+    },
+    billingState: {
+      label: "Facturation",
+      description: "À facturer, déjà facturé ou non facturable.",
+    },
+    invoiceMode: {
+      label: "À facturer",
+      description:
+        "Les heures saisies pour les projets en régie, une échéance pour les projets au forfait.",
+    },
+    upToDate: {
+      label: "Heures jusqu'au",
+      description:
+        "Facturer les heures saisies jusqu'à ce jour inclus. Vide signifie toutes.",
+    },
+    entryIds: {
+      label: "Heures sélectionnées",
+      description: "Facturer uniquement ces saisies de temps.",
+    },
+    grouping: {
+      label: "Lignes de facture",
+      description: "Une ligne par tâche ou une ligne par collaborateur.",
+    },
+    taxRate: {
+      label: "Taux de TVA",
+      description:
+        "En décimal, 0.19 pour 19 %. Vide applique le taux normal de votre pays, ou 0 en franchise en base de TVA.",
+      placeholder: "0.19",
+    },
+    milestoneAmount: {
+      label: "Montant",
+      description: "Montant de cette échéance, hors taxes.",
+    },
+    milestoneDescription: {
+      label: "Échéance",
+      description: "Ce que le client règle avec cette facture.",
+      placeholder: "Validation des maquettes",
+    },
+  },
+  response: {
+    id: "ID",
+    total: "Total",
+    currentPage: "Page",
+    pageSizeApplied: "Par page",
+    pageCount: "Pages",
+    selectedCompanyId: "Société",
+    canWrite: "Modification autorisée",
+    canInvoice: "Facturation autorisée",
+    canChange: "Changement autorisé",
+    project: "Projet",
+    task: "Tâche",
+    entry: "Saisie de temps",
+    invoice: "Facture",
+    dimensionId: "Axe analytique",
+    hoursLogged: "Heures saisies",
+    billableHours: "Heures facturables",
+    toInvoiceHours: "Heures à facturer",
+    toInvoiceAmount: "Reste à facturer",
+    invoicedHours: "Heures facturées",
+    invoicedAmount: "Facturé",
+    tasksOpen: "Tâches ouvertes",
+    tasksTotal: "Tâches",
+    loggedHours: "Saisi",
+    completedAt: "Terminée le",
+    profitability: "Rentabilité",
+    revenue: "Facturé (HT)",
+    cost: "Coût du personnel",
+    margin: "Marge",
+    costUnknownHours: "Heures sans coût",
+    invoiceId: "Facture",
+    invoiceNumber: "N° de facture",
+    invoiceStatus: "Statut de la facture",
+    invoiceTotal: "Total",
+    createdAt: "Créée le",
+    entryCount: "Saisies de temps",
+    lineCount: "Lignes de facture",
+    netAmount: "HT",
+    taxAmount: "TVA",
+    totalHours: "Total des heures",
+    periodStart: "Début de période",
+    deletedId: "Supprimé",
+  },
+  errors: {
+    validation: {
+      title: "Vérifiez la saisie",
+      description: "Certains champs sont manquants ou invalides.",
+    },
+    network: {
+      title: "Pas de connexion",
+      description: "Le serveur est injoignable. Réessayez.",
+    },
+    unauthorized: {
+      title: "Connectez-vous",
+      description: "Connectez-vous pour travailler sur les projets.",
+    },
+    forbidden: {
+      title: "Action non autorisée",
+      description: "Votre rôle dans cette société ne le permet pas.",
+    },
+    notFound: {
+      title: "Introuvable",
+      description:
+        "Cet enregistrement n'existe pas ou appartient à une autre société.",
+    },
+    server: {
+      title: "Erreur serveur",
+      description: "Un problème est survenu de notre côté. Réessayez.",
+    },
+    unknown: {
+      title: "Erreur inattendue",
+      description: "Un problème est survenu. Réessayez.",
+    },
+    unsavedChanges: {
+      title: "Modifications non enregistrées",
+      description: "Enregistrez ou annulez d'abord vos modifications.",
+    },
+    conflict: {
+      title: "Impossible pour le moment",
+      description:
+        "L'enregistrement a été modifié ou entre en conflit avec un autre.",
+    },
+    nameRequired: "Saisissez un nom.",
+    titleRequired: "Saisissez un intitulé.",
+    invalidDates: "La date de fin précède la date de début.",
+    unknownPartner: "Choisissez un contact de cette société.",
+    unknownEmployee: "Choisissez un collaborateur de cette société.",
+    unknownProject: "Choisissez un projet de cette société.",
+    unknownTask: "Choisissez une tâche de ce projet.",
+    unknownParentTask: "La tâche parente doit appartenir au même projet.",
+    taskCycle:
+      "Une tâche ne peut pas dépendre d'elle-même ni de l'une de ses sous-tâches.",
+    duplicateCode: "Le code {{code}} est déjà utilisé par {{name}}.",
+    hoursToInvoice:
+      "{{hours}} heures facturables ne sont pas encore facturées. Facturez-les ou passez-les en non facturable d'abord.",
+    noLinkedEmployee:
+      "Votre compte n'est relié à aucun collaborateur. Demandez à un administrateur de le relier dans Collaborateurs, ou choisissez le collaborateur.",
+    employeeInactive: "{{name}} est archivé.",
+    projectClosed: "{{name}} est clôturé. Rouvrez-le pour saisir des heures.",
+    dayFull:
+      "Le {{date}} compte déjà {{logged}} heures. Il reste au plus {{left}} heures sur la journée.",
+    entryInvoiced:
+      "Ces heures figurent sur la facture {{invoice}}. Annulez cette facture pour les modifier.",
+    noPartner: "Renseignez d'abord un client sur le projet.",
+    notBillable: "Ce projet n'est pas facturable.",
+    fixedPriceUseMilestone:
+      "Ce projet est au forfait. Facturez une échéance plutôt que des heures.",
+    milestoneNeedsFixedPrice:
+      "Les échéances concernent les projets au forfait. Facturez plutôt les heures saisies.",
+    milestoneRequired: "Indiquez l'échéance et son montant.",
+    nothingToInvoice: "Il ne reste aucune heure facturable à facturer.",
+    selectionNotBillable:
+      "Certaines heures sélectionnées sont déjà facturées, non facturables ou rattachées à un autre projet.",
+    noRate:
+      "Renseignez d'abord un taux horaire sur le projet ou sur les heures.",
+    alreadyInvoiced:
+      "Quelqu'un a facturé une partie de ces heures au même moment. Votre brouillon a été annulé. Rechargez la page et réessayez.",
+  },
+  projectCreate: {
+    title: "Nouveau projet",
+    titleShort: "Nouveau projet",
+    description:
+      "Ouvrez un projet pour un client et choisissez son mode de facturation.",
+    success: {
+      title: "Projet créé",
+      description: "Ajoutez des tâches et commencez à saisir des heures.",
+    },
+  },
+  projectList: {
+    title: "Projets",
+    titleShort: "Projets",
+    description:
+      "Tous les projets avec client, chef de projet, heures consommées sur le budget et reste à facturer.",
+    success: {
+      title: "Projets chargés",
+      description: "La liste des projets est à jour.",
+    },
+  },
+  projectGet: {
+    title: "Projet",
+    titleShort: "Projet",
+    description:
+      "Un projet en détail : tâches ouvertes, heures consommées sur le budget, reste à facturer et, pour les propriétaires, administrateurs et comptables, la marge.",
+    success: {
+      title: "Projet chargé",
+      description: "Le projet est à jour.",
+    },
+  },
+  projectUpdate: {
+    title: "Modifier le projet",
+    titleShort: "Modifier le projet",
+    description:
+      "Changez le client, le chef de projet, la facturation, le budget ou les dates.",
+    success: {
+      title: "Projet enregistré",
+      description: "Les modifications sont enregistrées.",
+    },
+  },
+  projectArchive: {
+    title: "Clôturer le projet",
+    titleShort: "Clôturer le projet",
+    description:
+      "Passez un projet en terminé ou annulé. Les heures restant à facturer doivent l'être avant.",
+    success: {
+      title: "Projet clôturé",
+      description: "Plus aucune heure ne peut y être saisie.",
+    },
+    widget: {
+      consequence:
+        "Personne ne peut saisir d'heures sur un projet clôturé. Vous pouvez le rouvrir en modifiant son statut.",
+    },
+  },
+  projectInvoice: {
+    title: "Facturer le projet",
+    titleShort: "Facturer",
+    description:
+      "Regroupez les heures facturables dans un brouillon de facture pour le client, ou facturez une échéance du forfait.",
+    success: {
+      title: "Brouillon de facture créé",
+      description:
+        "Vérifiez le brouillon, puis envoyez-le. En l'annulant, les heures redeviennent facturables.",
+    },
+    widget: {
+      hoursHint:
+        "Toutes les heures facturables pas encore facturées passent sur un seul brouillon, au taux des heures ou à celui du projet. Elles sont ensuite marquées comme facturées.",
+      milestoneHint:
+        "Crée un brouillon de facture avec une seule ligne pour l'échéance. Les heures saisies restent inchangées.",
+    },
+  },
+  taskCreate: {
+    title: "Nouvelle tâche",
+    titleShort: "Nouvelle tâche",
+    description: "Ajoutez une tâche à un projet.",
+    success: {
+      title: "Tâche créée",
+      description: "Elle apparaît sur le tableau du projet.",
+    },
+  },
+  taskList: {
+    title: "Tâches",
+    titleShort: "Tâches",
+    description:
+      "Les tâches par étape sur un tableau, sur un calendrier par échéance, ou seulement les vôtres.",
+    success: {
+      title: "Tâches chargées",
+      description: "La liste des tâches est à jour.",
+    },
+  },
+  taskGet: {
+    title: "Tâche",
+    titleShort: "Tâche",
+    description:
+      "Une tâche avec la personne assignée, l'échéance, les heures et les sous-tâches.",
+    success: {
+      title: "Tâche chargée",
+      description: "La tâche est à jour.",
+    },
+  },
+  taskUpdate: {
+    title: "Modifier la tâche",
+    titleShort: "Modifier la tâche",
+    description:
+      "Changez l'intitulé, la personne assignée, l'échéance ou les heures prévues.",
+    success: {
+      title: "Tâche enregistrée",
+      description: "Les modifications sont enregistrées.",
+    },
+  },
+  taskMove: {
+    title: "Déplacer la tâche",
+    titleShort: "Déplacer",
+    description:
+      "Déplacez une tâche vers une autre étape du tableau. Terminée enregistre la date de fin.",
+    success: {
+      title: "Tâche déplacée",
+      description: "Le tableau est à jour.",
+    },
+  },
+  timesheetCreate: {
+    title: "Saisir du temps",
+    titleShort: "Saisir du temps",
+    description: "Enregistrez les heures passées sur un projet.",
+    success: {
+      title: "Heures saisies",
+      description:
+        "Elles sont prises en compte dans le budget et la facturation du projet.",
+    },
+  },
+  timesheetList: {
+    title: "Feuilles de temps",
+    titleShort: "Feuilles de temps",
+    description:
+      "Heures saisies par projet et par collaborateur : cette semaine, les vôtres, ou le reste à facturer.",
+    success: {
+      title: "Heures chargées",
+      description: "La feuille de temps est à jour.",
+    },
+  },
+  timesheetUpdate: {
+    title: "Corriger des heures",
+    titleShort: "Corriger",
+    description:
+      "Corrigez la date, les heures ou la description. Les heures facturées sont verrouillées.",
+    success: {
+      title: "Heures corrigées",
+      description: "La modification est enregistrée.",
+    },
+  },
+  timesheetDelete: {
+    title: "Supprimer des heures",
+    titleShort: "Supprimer",
+    description:
+      "Supprimez des heures saisies par erreur. Les heures facturées sont verrouillées.",
+    success: {
+      title: "Heures supprimées",
+      description: "Elles ne comptent plus pour le projet.",
+    },
+    widget: {
+      consequence: "Les heures sont supprimées définitivement.",
+    },
+  },
+  widget: {
+    back: "Retour",
+    save: "Enregistrer",
+    edit: "Modifier",
+    delete: "Supprimer",
+    move: "Déplacer",
+    retry: "Réessayer",
+    loading: "Chargement",
+    count: "{{shown}} sur {{total}}",
+    hours: "{{hours}} h",
+    hoursOfBudget: "{{logged}} sur {{budget}}",
+    amountForHours: "{{amount}} pour {{hours}}",
+    openOfTotal: "{{open}} sur {{total}}",
+    hoursInEntries: "{{hours}} en {{entries}} saisies",
+    totalHoursIn: "{{hours}} en {{entries}} saisies",
+    loggedOn: "{{hours}} le {{date}}",
+    billedOn: "Facturé sur {{invoice}}",
+    costUnknown: "{{hours}} sans coût horaire renseigné pour le collaborateur",
+    movedTo: "La tâche est maintenant à l'étape {{status}}.",
+    moveTo: "Passer à {{status}}",
+    newProject: "Nouveau projet",
+    newTask: "Nouvelle tâche",
+    logTime: "Saisir du temps",
+    createInvoice: "Créer la facture",
+    closeProject: "Clôturer le projet",
+    cancelTask: "Annuler la tâche",
+    reopen: "Rouvrir",
+    openProject: "Ouvrir le projet",
+    openTask: "Ouvrir la tâche",
+    openTasks: "Voir les tâches",
+    openTimesheets: "Voir les feuilles de temps",
+    openInvoice: "Ouvrir la facture",
+    tasks: "Tâches",
+    timesheets: "Feuilles de temps",
+    subtasks: "Sous-tâches",
+    noTask: "Travail général",
+    noInvoices: "Aucune facture pour l'instant.",
+    myProjects: "Mes projets",
+    myTasks: "Mes tâches",
+    myTime: "Mon temps",
+    weekGrid: "Grille hebdomadaire",
+    employeeAndProject: "Collaborateur et projet",
+    sectionProject: "Projet",
+    sectionBilling: "Facturation",
+    sectionPlanning: "Planification",
+    sectionInvoices: "Factures",
+    sectionInvoice: "Facture",
+    sectionTask: "Tâche",
+    sectionTime: "Temps",
+    emptyProjects: "Aucun projet pour l'instant",
+    emptyProjectsHint:
+      "Créez un projet pour un client afin de planifier les tâches et saisir les heures.",
+    emptyTasks: "Aucune tâche ici",
+    emptyTasksHint: "Ajoutez la première tâche, ou modifiez les filtres.",
+    emptyTimesheets: "Aucune heure saisie",
+    emptyTimesheetsHint:
+      "Saisissez du temps sur un projet, ou changez de période.",
   },
 };

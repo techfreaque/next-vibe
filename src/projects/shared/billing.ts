@@ -1,0 +1,170 @@
+/**
+ * Billing state of timesheet hours.
+ * An entry is invoiced while its invoice exists and is not VOID. A voided or
+ * deleted invoice releases its entries so the hours can be billed again;
+ * every read and write of hours calls releaseVoidedEntries first.
+ */
+
+import "server-only";
+
+import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import type { db } from "next-vibe/database";
+
+import { hrEmployees } from "@/hr/db";
+import { paymentInvoiceLines, paymentInvoices } from "@/payment/db";
+import { InvoiceStatus } from "@/payment/enum";
+
+import { projects, timesheetEntries } from "../db";
+import { ProjectBillingMode } from "../enum";
+
+type Writer = Pick<typeof db, "select" | "update">;
+type Reader = Pick<typeof db, "select" | "selectDistinct">;
+
+/** Clear the invoice link of entries whose invoice is VOID or gone. */
+export async function releaseVoidedEntries(
+  writer: Writer,
+  companyId: string,
+): Promise<number> {
+  const released = await writer
+    .update(timesheetEntries)
+    .set({
+      invoiceId: null,
+      invoiceLineId: null,
+      invoicedAt: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(timesheetEntries.companyId, companyId),
+        isNotNull(timesheetEntries.invoiceId),
+        sql`not exists (select 1 from ${paymentInvoices} where ${paymentInvoices.id} = ${timesheetEntries.invoiceId} and ${paymentInvoices.status} <> ${InvoiceStatus.VOID})`,
+      ),
+    )
+    .returning({ id: timesheetEntries.id });
+  return released.length;
+}
+
+/** Round to cents. */
+export function money(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** Round to hundredths of an hour (the stored precision). */
+export function hoursOf(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export interface ProjectFigures {
+  hoursLogged: number;
+  billableHours: number;
+  toInvoiceHours: number;
+  toInvoiceAmount: number;
+  invoicedHours: number;
+  invoicedAmount: number;
+  costAmount: number;
+  costUnknownHours: number;
+}
+
+const ZERO: ProjectFigures = {
+  hoursLogged: 0,
+  billableHours: 0,
+  toInvoiceHours: 0,
+  toInvoiceAmount: 0,
+  invoicedHours: 0,
+  invoicedAmount: 0,
+  costAmount: 0,
+  costUnknownHours: 0,
+};
+
+/**
+ * Hours, money to invoice, invoiced net amount and employee cost per project.
+ * To invoice = billable, not invoiced hours at the entry rate or the project
+ * rate (time and materials only). Invoiced = net of the linked invoice lines.
+ */
+export async function projectFigures(
+  reader: Reader,
+  companyId: string,
+  projectIds: readonly string[],
+): Promise<Map<string, ProjectFigures>> {
+  const figures = new Map<string, ProjectFigures>();
+  if (projectIds.length === 0) {
+    return figures;
+  }
+  const hourRows = await reader
+    .select({
+      projectId: timesheetEntries.projectId,
+      hoursLogged: sql<string>`coalesce(sum(${timesheetEntries.hours}), 0)`,
+      billableHours: sql<string>`coalesce(sum(${timesheetEntries.hours}) filter (where ${timesheetEntries.billable}), 0)`,
+      toInvoiceHours: sql<string>`coalesce(sum(${timesheetEntries.hours}) filter (where ${timesheetEntries.billable} and ${timesheetEntries.invoiceId} is null and ${projects.billingMode} = ${ProjectBillingMode.TIME_AND_MATERIALS}), 0)`,
+      toInvoiceAmount: sql<string>`coalesce(sum(${timesheetEntries.hours} * coalesce(${timesheetEntries.hourlyRate}, ${projects.hourlyRate}, 0)) filter (where ${timesheetEntries.billable} and ${timesheetEntries.invoiceId} is null and ${projects.billingMode} = ${ProjectBillingMode.TIME_AND_MATERIALS}), 0)`,
+      invoicedHours: sql<string>`coalesce(sum(${timesheetEntries.hours}) filter (where ${timesheetEntries.invoiceId} is not null), 0)`,
+      costAmount: sql<string>`coalesce(sum(${timesheetEntries.hours} * ${hrEmployees.hourlyCost}) filter (where ${hrEmployees.hourlyCost} is not null), 0)`,
+      costUnknownHours: sql<string>`coalesce(sum(${timesheetEntries.hours}) filter (where ${hrEmployees.hourlyCost} is null), 0)`,
+    })
+    .from(timesheetEntries)
+    .innerJoin(projects, eq(projects.id, timesheetEntries.projectId))
+    .innerJoin(hrEmployees, eq(hrEmployees.id, timesheetEntries.employeeId))
+    .where(
+      and(
+        eq(timesheetEntries.companyId, companyId),
+        inArray(timesheetEntries.projectId, [...projectIds]),
+      ),
+    )
+    .groupBy(timesheetEntries.projectId);
+  for (const row of hourRows) {
+    figures.set(row.projectId, {
+      ...ZERO,
+      hoursLogged: hoursOf(Number(row.hoursLogged)),
+      billableHours: hoursOf(Number(row.billableHours)),
+      toInvoiceHours: hoursOf(Number(row.toInvoiceHours)),
+      toInvoiceAmount: money(Number(row.toInvoiceAmount)),
+      invoicedHours: hoursOf(Number(row.invoicedHours)),
+      costAmount: money(Number(row.costAmount)),
+      costUnknownHours: hoursOf(Number(row.costUnknownHours)),
+    });
+  }
+  // One invoice line can carry several entries: sum each line once.
+  const billedLines = reader
+    .selectDistinct({
+      projectId: timesheetEntries.projectId,
+      lineId: timesheetEntries.invoiceLineId,
+    })
+    .from(timesheetEntries)
+    .where(
+      and(
+        eq(timesheetEntries.companyId, companyId),
+        inArray(timesheetEntries.projectId, [...projectIds]),
+        isNotNull(timesheetEntries.invoiceLineId),
+      ),
+    )
+    .as("billed_lines");
+  const invoicedRows = await reader
+    .select({
+      projectId: billedLines.projectId,
+      net: sql<string>`coalesce(sum(${paymentInvoiceLines.lineTotal} - ${paymentInvoiceLines.taxAmount}), 0)`,
+    })
+    .from(billedLines)
+    .innerJoin(
+      paymentInvoiceLines,
+      eq(paymentInvoiceLines.id, billedLines.lineId),
+    )
+    .innerJoin(
+      paymentInvoices,
+      eq(paymentInvoices.id, paymentInvoiceLines.invoiceId),
+    )
+    .where(ne(paymentInvoices.status, InvoiceStatus.VOID))
+    .groupBy(billedLines.projectId);
+  for (const row of invoicedRows) {
+    const current = figures.get(row.projectId) ?? { ...ZERO };
+    current.invoicedAmount = money(Number(row.net));
+    figures.set(row.projectId, current);
+  }
+  return figures;
+}
+
+export function figuresFor(
+  figures: Map<string, ProjectFigures>,
+  projectId: string,
+): ProjectFigures {
+  return figures.get(projectId) ?? { ...ZERO };
+}

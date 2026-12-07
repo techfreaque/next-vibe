@@ -2,6 +2,13 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Projekty",
+  tags: {
+    projects: "Projekty",
+    project: "Projekt",
+    task: "Úlohy",
+    timesheet: "Výkazy práce",
+    invoicing: "Fakturácia",
+  },
   enums: {
     projectStatus: {
       active: "Aktívny",
@@ -21,5 +28,604 @@ export const translations: typeof enTranslations = {
       done: "Hotové",
       cancelled: "Zrušené",
     },
+    taskPriority: {
+      normal: "Bežná",
+      high: "Vysoká",
+      urgent: "Naliehavá",
+    },
+    scope: {
+      all: "Všetci",
+      mine: "Moje",
+    },
+    period: {
+      all: "Celé obdobie",
+      thisWeek: "Tento týždeň",
+      lastWeek: "Minulý týždeň",
+      thisMonth: "Tento mesiac",
+    },
+    billingState: {
+      toInvoice: "Na fakturáciu",
+      invoiced: "Vyfakturované",
+      nonBillable: "Nefakturuje sa",
+    },
+    invoiceGrouping: {
+      perTask: "Jedna položka za úlohu",
+      perEmployee: "Jedna položka za zamestnanca",
+    },
+    invoiceMode: {
+      hours: "Vykázané hodiny",
+      milestone: "Míľnik za pevnú cenu",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "Firma",
+      description: "Firma, ku ktorej záznam patrí.",
+    },
+    search: {
+      label: "Hľadať",
+      description: "Hľadať podľa názvu, kódu, zákazníka alebo popisu.",
+      placeholder: "Hľadať",
+    },
+    scope: {
+      label: "Koho",
+      description: "Záznamy všetkých zamestnancov alebo len vaše.",
+    },
+    page: { label: "Strana", description: "Číslo strany." },
+    pageSize: { label: "Na stranu", description: "Riadkov na stranu." },
+    projectId: {
+      label: "Projekt",
+      description: "Projekt.",
+    },
+    projectFilter: {
+      description: "Zobraziť len tento projekt.",
+    },
+    employeeId: {
+      label: "Zamestnanec",
+    },
+    employeeFilter: {
+      description: "Zobraziť len tohto zamestnanca.",
+    },
+    partnerFilter: {
+      description: "Zobraziť len projekty tohto zákazníka.",
+    },
+    managerFilter: {
+      description: "Zobraziť len projekty, ktoré vedie táto osoba.",
+    },
+    name: {
+      label: "Názov",
+      description: "Ako sa projekt volá.",
+      placeholder: "Nová verzia webu",
+    },
+    code: {
+      label: "Kód",
+      description: "Krátke označenie, jedinečné v rámci firmy.",
+      placeholder: "WEB-26",
+    },
+    partnerId: {
+      label: "Zákazník",
+      description: "Komu sa hodiny fakturujú.",
+    },
+    managerEmployeeId: {
+      label: "Projektový manažér",
+      description: "Zamestnanec zodpovedný za projekt.",
+    },
+    billingMode: {
+      label: "Fakturácia",
+      description:
+        "Podľa odpracovaných hodín sa fakturuje vykázaný čas podľa sadzby. Pri pevnej cene sa fakturujú míľniky. Pri možnosti Nefakturuje sa zostáva čas len na interné účely.",
+    },
+    hourlyRate: {
+      label: "Hodinová sadzba",
+      description: "Predajná cena za hodinu bez DPH.",
+      placeholder: "90",
+    },
+    currency: {
+      label: "Mena",
+      description: "Mena sadzby a faktúr.",
+      placeholder: "EUR",
+    },
+    fixedPrice: {
+      label: "Pevná cena",
+      description: "Dohodnutá cena za celý projekt bez DPH.",
+      placeholder: "12000",
+    },
+    budgetHours: {
+      label: "Rozpočet (hodiny)",
+      description: "Počet hodín naplánovaných na projekt.",
+      placeholder: "120",
+    },
+    startDate: {
+      label: "Začiatok",
+      description: "Prvý deň projektu.",
+    },
+    endDate: {
+      label: "Koniec",
+      description: "Plánovaný posledný deň.",
+    },
+    description: {
+      label: "Popis",
+      description: "Rozsah prác a poznámky pre tím.",
+      placeholder: "Čo je v rozsahu a čo nie",
+    },
+    createDimension: {
+      label: "Sledovať ako nákladové stredisko",
+      description:
+        "Založí v účtovníctve zodpovedajúcu analytickú dimenziu projektu, aby sa výnosy a náklady dali vyhodnocovať za každý projekt.",
+    },
+    status: {
+      label: "Stav",
+      description: "V akom stave je projekt.",
+    },
+    statusFilter: {
+      description: "Zobraziť len projekty v tomto stave.",
+    },
+    closeStatus: {
+      description:
+        "Ukončený, keď je práca odovzdaná, zrušený, keď sa práca zastavila.",
+    },
+    title: {
+      label: "Úloha",
+      description: "Čo treba urobiť.",
+      placeholder: "Navrhnúť úvodnú stránku",
+    },
+    taskId: {
+      label: "Úloha",
+      description: "Úloha.",
+    },
+    taskDescription: {
+      label: "Podrobnosti",
+      description: "Všetko, čo riešiteľ potrebuje vedieť.",
+      placeholder: "Akceptačné kritériá, odkazy, poznámky",
+    },
+    parentId: {
+      label: "Nadradená úloha",
+      description: "Zaradí túto úlohu ako podúlohu inej úlohy v projekte.",
+    },
+    assigneeEmployeeId: {
+      label: "Riešiteľ",
+      description: "Kto prácu vykoná.",
+    },
+    priority: {
+      label: "Priorita",
+      description: "Ako naliehavá je úloha.",
+    },
+    deadline: {
+      label: "Termín",
+      description: "Deň, do ktorého musí byť úloha hotová.",
+    },
+    plannedHours: {
+      label: "Plánované hodiny",
+      description: "Koľko hodín má úloha trvať.",
+      placeholder: "8",
+    },
+    taskStatus: {
+      label: "Fáza",
+      description: "Stĺpec úlohy na kanban tabuli.",
+    },
+    taskStatusFilter: {
+      description: "Zobraziť len úlohy v tejto fáze.",
+    },
+    moveStatus: {
+      description:
+        "Stĺpec, do ktorého sa úloha presunie. Pri stave Hotové sa uloží čas dokončenia.",
+    },
+    sortOrder: {
+      label: "Poradie",
+      description:
+        "Poradie v stĺpci, 0 je úplne hore. Prázdne pole ju zaradí na koniec.",
+    },
+    entryId: {
+      label: "Záznam výkazu",
+      description: "Vykázané hodiny.",
+    },
+    entryProject: {
+      description: "Projekt, na ktorom sa hodiny odpracovali.",
+    },
+    entryTask: {
+      description: "Úloha, na ktorej sa hodiny odpracovali, ak nejaká je.",
+    },
+    entryEmployee: {
+      description:
+        "Kto pracoval. Prázdne pole znamená vy. Vlastníci a administrátori môžu vykazovať za kohokoľvek.",
+    },
+    entryDate: {
+      label: "Dátum",
+      description: "Deň, keď sa práca vykonala. Prázdne pole znamená dnes.",
+    },
+    hours: {
+      label: "Hodiny",
+      description: "Odpracovaný čas, napr. 1.5 za 90 minút. Najviac 24 za deň.",
+      placeholder: "1.5",
+    },
+    entryDescription: {
+      label: "Vykonaná práca",
+      description: "Čo sa urobilo. Zákazník tento text uvidí na faktúre.",
+      placeholder: "Drôtené modely úvodnej stránky",
+    },
+    billable: {
+      label: "Fakturovateľné",
+      description: "Tieto hodiny vyfakturovať zákazníkovi.",
+    },
+    entryRate: {
+      label: "Iná sadzba",
+      description:
+        "Hodinová sadzba len pre tieto hodiny. Prázdne pole použije sadzbu projektu.",
+      placeholder: "110",
+    },
+    period: {
+      label: "Obdobie",
+      description: "Zobraziť hodiny z tohto obdobia.",
+    },
+    billingState: {
+      label: "Fakturácia",
+      description: "Na fakturáciu, už vyfakturované alebo nefakturovateľné.",
+    },
+    invoiceMode: {
+      label: "Čo fakturovať",
+      description:
+        "Vykázané hodiny pri projektoch fakturovaných podľa hodín, míľnik pri projektoch za pevnú cenu.",
+    },
+    upToDate: {
+      label: "Hodiny do",
+      description:
+        "Vyfakturovať hodiny vykázané do tohto dňa vrátane. Prázdne pole znamená všetky.",
+    },
+    entryIds: {
+      label: "Vybrané hodiny",
+      description: "Vyfakturovať len tieto záznamy výkazu.",
+    },
+    grouping: {
+      label: "Položky faktúry",
+      description: "Jedna položka za úlohu alebo jedna za zamestnanca.",
+    },
+    taxRate: {
+      label: "Sadzba DPH",
+      description:
+        "Ako desatinné číslo, 0.23 pre 23 %. Prázdne pole použije základnú sadzbu vašej krajiny alebo 0, ak nie ste platiteľ DPH.",
+      placeholder: "0.23",
+    },
+    milestoneAmount: {
+      label: "Suma",
+      description: "Suma tohto míľnika bez DPH.",
+    },
+    milestoneDescription: {
+      label: "Míľnik",
+      description: "Za čo zákazník touto faktúrou platí.",
+      placeholder: "Schválený dizajn",
+    },
+  },
+  response: {
+    id: "ID",
+    total: "Spolu",
+    currentPage: "Strana",
+    pageSizeApplied: "Na stranu",
+    pageCount: "Strany",
+    selectedCompanyId: "Firma",
+    canWrite: "Môže upravovať",
+    canInvoice: "Môže fakturovať",
+    canChange: "Môže meniť",
+    project: "Projekt",
+    task: "Úloha",
+    entry: "Záznam výkazu",
+    invoice: "Faktúra",
+    dimensionId: "Nákladové stredisko",
+    hoursLogged: "Vykázané hodiny",
+    billableHours: "Fakturovateľné hodiny",
+    toInvoiceHours: "Hodiny na fakturáciu",
+    toInvoiceAmount: "Na fakturáciu",
+    invoicedHours: "Vyfakturované hodiny",
+    invoicedAmount: "Vyfakturované",
+    tasksOpen: "Otvorené úlohy",
+    tasksTotal: "Úlohy",
+    loggedHours: "Vykázané",
+    completedAt: "Dokončené",
+    profitability: "Ziskovosť",
+    revenue: "Vyfakturované (bez DPH)",
+    cost: "Mzdové náklady",
+    margin: "Marža",
+    costUnknownHours: "Hodiny bez nákladovej sadzby",
+    invoiceId: "Faktúra",
+    invoiceNumber: "Číslo faktúry",
+    invoiceStatus: "Stav faktúry",
+    invoiceTotal: "Spolu",
+    createdAt: "Vytvorené",
+    entryCount: "Záznamy výkazu",
+    lineCount: "Položky faktúry",
+    netAmount: "Bez DPH",
+    taxAmount: "DPH",
+    totalHours: "Hodiny spolu",
+    periodStart: "Začiatok obdobia",
+    deletedId: "Vymazané",
+  },
+  errors: {
+    validation: {
+      title: "Skontrolujte údaje",
+      description: "Niektoré polia chýbajú alebo sú neplatné.",
+    },
+    network: {
+      title: "Bez pripojenia",
+      description: "Server je nedostupný. Skúste to znova.",
+    },
+    unauthorized: {
+      title: "Najprv sa prihláste",
+      description: "Na prácu s projektmi sa prihláste.",
+    },
+    forbidden: {
+      title: "Nepovolené",
+      description: "Vaša rola v tejto firme to nepovoľuje.",
+    },
+    notFound: {
+      title: "Nenájdené",
+      description: "Tento záznam neexistuje alebo patrí inej firme.",
+    },
+    server: {
+      title: "Chyba servera",
+      description: "Na našej strane sa niečo pokazilo. Skúste to znova.",
+    },
+    unknown: {
+      title: "Neočakávaná chyba",
+      description: "Niečo sa pokazilo. Skúste to znova.",
+    },
+    unsavedChanges: {
+      title: "Neuložené zmeny",
+      description: "Najprv zmeny uložte alebo zahoďte.",
+    },
+    conflict: {
+      title: "Momentálne to nejde",
+      description: "Záznam sa zmenil alebo je v konflikte s iným.",
+    },
+    nameRequired: "Zadajte názov.",
+    titleRequired: "Zadajte názov úlohy.",
+    invalidDates: "Dátum konca je pred dátumom začiatku.",
+    unknownPartner: "Vyberte kontakt tejto firmy.",
+    unknownEmployee: "Vyberte zamestnanca tejto firmy.",
+    unknownProject: "Vyberte projekt tejto firmy.",
+    unknownTask: "Vyberte úlohu z tohto projektu.",
+    unknownParentTask: "Nadradená úloha musí patriť do toho istého projektu.",
+    taskCycle:
+      "Úloha nemôže byť zaradená pod seba ani pod žiadnu zo svojich podúloh.",
+    duplicateCode: "Kód {{code}} už používa {{name}}.",
+    hoursToInvoice:
+      "Fakturovateľné hodiny ({{hours}}) ešte nie sú vyfakturované. Najprv ich vyfakturujte alebo označte ako nefakturovateľné.",
+    noLinkedEmployee:
+      "Vaše prihlasovacie konto nie je prepojené so zamestnancom. Požiadajte administrátora, aby ho prepojil v časti Zamestnanci, alebo vyberte zamestnanca.",
+    employeeInactive: "{{name}} je archivovaný.",
+    projectClosed:
+      "Projekt {{name}} je uzavretý. Ak chcete vykazovať hodiny, znova ho otvorte.",
+    dayFull:
+      "Na deň {{date}} je už vykázaných {{logged}} h. Zmestí sa ešte najviac {{left}} h.",
+    entryInvoiced:
+      "Tieto hodiny sú na faktúre {{invoice}}. Ak ich chcete zmeniť, stornujte túto faktúru.",
+    noPartner: "Najprv priraďte k projektu zákazníka.",
+    notBillable: "Tento projekt sa nefakturuje.",
+    fixedPriceUseMilestone:
+      "Toto je projekt za pevnú cenu. Namiesto hodín vyfakturujte míľnik.",
+    milestoneNeedsFixedPrice:
+      "Míľniky sú pre projekty za pevnú cenu. Vyfakturujte radšej vykázané hodiny.",
+    milestoneRequired: "Zadajte míľnik a jeho sumu.",
+    nothingToInvoice: "Nezostali žiadne hodiny na fakturáciu.",
+    selectionNotBillable:
+      "Niektoré vybrané hodiny sú už vyfakturované, nefakturovateľné alebo patria k inému projektu.",
+    noRate: "Najprv nastavte hodinovú sadzbu na projekte alebo pri hodinách.",
+    alreadyInvoiced:
+      "Niekto v rovnakom čase vyfakturoval časť týchto hodín. Váš koncept faktúry bol stornovaný. Obnovte stránku a skúste to znova.",
+  },
+  projectCreate: {
+    title: "Nový projekt",
+    titleShort: "Nový projekt",
+    description:
+      "Založte projekt pre zákazníka a určte, ako sa bude fakturovať.",
+    success: {
+      title: "Projekt založený",
+      description: "Pridajte úlohy a začnite vykazovať hodiny.",
+    },
+  },
+  projectList: {
+    title: "Projekty",
+    titleShort: "Projekty",
+    description:
+      "Všetky projekty so zákazníkom, manažérom, hodinami oproti rozpočtu a sumou, ktorá ešte čaká na fakturáciu.",
+    success: {
+      title: "Projekty načítané",
+      description: "Zoznam projektov je aktuálny.",
+    },
+  },
+  projectGet: {
+    title: "Projekt",
+    titleShort: "Projekt",
+    description:
+      "Jeden projekt: otvorené úlohy, hodiny oproti rozpočtu, čo zostáva vyfakturovať a pre vlastníkov, administrátorov a účtovníkov aj marža.",
+    success: {
+      title: "Projekt načítaný",
+      description: "Projekt je aktuálny.",
+    },
+  },
+  projectUpdate: {
+    title: "Upraviť projekt",
+    titleShort: "Upraviť projekt",
+    description:
+      "Zmeniť zákazníka, manažéra, fakturáciu, rozpočet alebo termíny.",
+    success: {
+      title: "Projekt uložený",
+      description: "Zmeny sú uložené.",
+    },
+  },
+  projectArchive: {
+    title: "Uzavrieť projekt",
+    titleShort: "Uzavrieť projekt",
+    description:
+      "Označiť projekt ako ukončený alebo zrušený. Hodiny na fakturáciu treba najprv vyfakturovať.",
+    success: {
+      title: "Projekt uzavretý",
+      description: "Na projekt sa už nedajú vykazovať hodiny.",
+    },
+    widget: {
+      consequence:
+        "Na uzavretý projekt nikto nevykáže hodiny. Znova ho otvoríte zmenou jeho stavu.",
+    },
+  },
+  projectInvoice: {
+    title: "Vyfakturovať projekt",
+    titleShort: "Fakturovať",
+    description:
+      "Zlúčiť fakturovateľné hodiny do jedného konceptu faktúry pre zákazníka alebo vyfakturovať míľnik za pevnú cenu.",
+    success: {
+      title: "Koncept faktúry vytvorený",
+      description:
+        "Skontrolujte koncept a potom ho odošlite. Po jeho stornovaní budú hodiny znova na fakturáciu.",
+    },
+    widget: {
+      hoursHint:
+        "Všetky ešte nevyfakturované fakturovateľné hodiny prejdú do jedného konceptu, so sadzbou hodín alebo projektu. Potom sa označia ako vyfakturované.",
+      milestoneHint:
+        "Vytvorí koncept faktúry s jednou položkou za míľnik. Vykázané hodiny zostanú bez zmeny.",
+    },
+  },
+  taskCreate: {
+    title: "Nová úloha",
+    titleShort: "Nová úloha",
+    description: "Pridať úlohu do projektu.",
+    success: {
+      title: "Úloha vytvorená",
+      description: "Zobrazí sa na tabuli projektu.",
+    },
+  },
+  taskList: {
+    title: "Úlohy",
+    titleShort: "Úlohy",
+    description:
+      "Úlohy podľa fázy na tabuli, podľa termínu v kalendári alebo len vaše.",
+    success: {
+      title: "Úlohy načítané",
+      description: "Zoznam úloh je aktuálny.",
+    },
+  },
+  taskGet: {
+    title: "Úloha",
+    titleShort: "Úloha",
+    description: "Jedna úloha s riešiteľom, termínom, hodinami a podúlohami.",
+    success: {
+      title: "Úloha načítaná",
+      description: "Úloha je aktuálna.",
+    },
+  },
+  taskUpdate: {
+    title: "Upraviť úlohu",
+    titleShort: "Upraviť úlohu",
+    description: "Zmeniť názov, riešiteľa, termín alebo plánované hodiny.",
+    success: {
+      title: "Úloha uložená",
+      description: "Zmeny sú uložené.",
+    },
+  },
+  taskMove: {
+    title: "Presunúť úlohu",
+    titleShort: "Presunúť",
+    description:
+      "Presunúť úlohu do inej fázy na tabuli. Pri stave Hotové sa uloží čas dokončenia.",
+    success: {
+      title: "Úloha presunutá",
+      description: "Tabuľa je aktualizovaná.",
+    },
+  },
+  timesheetCreate: {
+    title: "Vykázať čas",
+    titleShort: "Vykázať čas",
+    description: "Zapísať hodiny odpracované na projekte.",
+    success: {
+      title: "Hodiny vykázané",
+      description: "Započítajú sa do rozpočtu a fakturácie projektu.",
+    },
+  },
+  timesheetList: {
+    title: "Výkazy práce",
+    titleShort: "Výkazy práce",
+    description:
+      "Vykázané hodiny podľa projektu a zamestnanca: tento týždeň, vaše vlastné alebo to, čo ešte treba vyfakturovať.",
+    success: {
+      title: "Hodiny načítané",
+      description: "Výkaz práce je aktuálny.",
+    },
+  },
+  timesheetUpdate: {
+    title: "Opraviť hodiny",
+    titleShort: "Opraviť hodiny",
+    description:
+      "Opraviť dátum, hodiny alebo popis. Vyfakturované hodiny sú uzamknuté.",
+    success: {
+      title: "Hodiny opravené",
+      description: "Zmena je uložená.",
+    },
+  },
+  timesheetDelete: {
+    title: "Vymazať hodiny",
+    titleShort: "Vymazať hodiny",
+    description:
+      "Odstrániť omylom vykázané hodiny. Vyfakturované hodiny sú uzamknuté.",
+    success: {
+      title: "Hodiny vymazané",
+      description: "Do projektu sa už nezapočítavajú.",
+    },
+    widget: {
+      consequence: "Hodiny sa natrvalo odstránia.",
+    },
+  },
+  widget: {
+    back: "Späť",
+    save: "Uložiť",
+    edit: "Upraviť",
+    delete: "Vymazať",
+    move: "Presunúť",
+    retry: "Skúsiť znova",
+    loading: "Načítava sa",
+    count: "{{shown}} z {{total}}",
+    hours: "{{hours}} h",
+    hoursOfBudget: "{{logged}} z {{budget}}",
+    amountForHours: "{{amount}} za {{hours}}",
+    openOfTotal: "{{open}} z {{total}}",
+    hoursInEntries: "{{hours}} v {{entries}} záznamoch",
+    totalHoursIn: "{{hours}} v {{entries}} záznamoch",
+    loggedOn: "{{hours}} dňa {{date}}",
+    billedOn: "Vyfakturované na {{invoice}}",
+    costUnknown: "{{hours}} bez hodinových nákladov zamestnanca",
+    movedTo: "Úloha je teraz v stĺpci {{status}}.",
+    moveTo: "Presunúť do: {{status}}",
+    newProject: "Nový projekt",
+    newTask: "Nová úloha",
+    logTime: "Vykázať čas",
+    createInvoice: "Vystaviť faktúru",
+    closeProject: "Uzavrieť projekt",
+    cancelTask: "Zrušiť úlohu",
+    reopen: "Znova otvoriť",
+    openProject: "Otvoriť projekt",
+    openTask: "Otvoriť úlohu",
+    openTasks: "Otvoriť úlohy",
+    openTimesheets: "Otvoriť výkazy práce",
+    openInvoice: "Otvoriť faktúru",
+    tasks: "Úlohy",
+    timesheets: "Výkazy práce",
+    subtasks: "Podúlohy",
+    noTask: "Všeobecná práca",
+    noInvoices: "Zatiaľ žiadne faktúry.",
+    myProjects: "Moje projekty",
+    myTasks: "Moje úlohy",
+    myTime: "Môj čas",
+    weekGrid: "Týždenný prehľad",
+    employeeAndProject: "Zamestnanec a projekt",
+    sectionProject: "Projekt",
+    sectionBilling: "Fakturácia",
+    sectionPlanning: "Plánovanie",
+    sectionInvoices: "Faktúry",
+    sectionInvoice: "Faktúra",
+    sectionTask: "Úloha",
+    sectionTime: "Čas",
+    emptyProjects: "Zatiaľ žiadne projekty",
+    emptyProjectsHint:
+      "Založte projekt pre zákazníka, aby ste mohli plánovať úlohy a vykazovať hodiny.",
+    emptyTasks: "Žiadne úlohy",
+    emptyTasksHint: "Pridajte prvú úlohu alebo zmeňte filtre.",
+    emptyTimesheets: "Žiadne vykázané hodiny",
+    emptyTimesheetsHint: "Vykážte čas na projekt alebo zmeňte obdobie.",
   },
 };

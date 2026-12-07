@@ -1,0 +1,141 @@
+/**
+ * Timesheet Entry Create
+ * POST: log hours on a project (and task). Members log their own hours,
+ * OWNER and ADMIN log for anyone. At most 24 hours per employee and day.
+ */
+
+import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import {
+  FieldDataType,
+  Methods,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import { requestField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
+
+import { scopedTranslation } from "../../i18n";
+import {
+  PROJECTS_EXAMPLE_IDS,
+  projectsAllowedRoles,
+  projectsDateSchema,
+  projectsErrorTypes,
+} from "../../shared/definition-shared";
+import {
+  timesheetBillableField,
+  timesheetEntryDescriptionField,
+  timesheetEntryResponse,
+  timesheetRateField,
+  timesheetTaskField,
+} from "../fields";
+
+const TimesheetCreateWidgetLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.TimesheetCreateWidget })),
+);
+
+const { POST } = createEndpoint({
+  scopedTranslation,
+  method: Methods.POST,
+  path: ["projects", "timesheet", "create"],
+  aliases: ["projects-timesheet-create", "log-time"],
+  title: "timesheetCreate.title" as const,
+  titleShort: "timesheetCreate.titleShort" as const,
+  description: "timesheetCreate.description" as const,
+  category: "projects",
+  subCategory: "Projects: Timesheets",
+  icon: "clock" as const,
+  tags: ["tags.projects" as const, "tags.timesheet" as const],
+  allowedRoles: projectsAllowedRoles,
+  ui: { kind: "action", recordOf: "timesheet-entry", scope: "company" },
+
+  fields: customWidgetObject({
+    render: TimesheetCreateWidgetLazy,
+    usage: { request: "data", response: true },
+    children: {
+      projectId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "fields.projectId.label" as const,
+        description: "fields.entryProject.description" as const,
+        columns: 6,
+        schema: z.uuid(),
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+          (await import("../../project/list/definition")).default.GET,
+        labelField: "name",
+      }),
+      taskId: timesheetTaskField,
+      employeeId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "fields.employeeId.label" as const,
+        description: "fields.entryEmployee.description" as const,
+        columns: 6,
+        schema: z.uuid().optional(),
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+          (await import("@/hr/employee/list/definition")).default.GET,
+        labelField: "name",
+      }),
+      entryDate: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "fields.entryDate.label" as const,
+        description: "fields.entryDate.description" as const,
+        columns: 3,
+        schema: projectsDateSchema.optional(),
+      }),
+      hours: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "fields.hours.label" as const,
+        description: "fields.hours.description" as const,
+        placeholder: "fields.hours.placeholder" as const,
+        columns: 3,
+        schema: z.coerce.number().positive().max(24),
+      }),
+      description: timesheetEntryDescriptionField,
+      billable: timesheetBillableField,
+      hourlyRate: timesheetRateField,
+
+      entry: timesheetEntryResponse,
+    },
+  }),
+
+  errorTypes: projectsErrorTypes,
+
+  successTypes: {
+    title: "timesheetCreate.success.title" as const,
+    description: "timesheetCreate.success.description" as const,
+  },
+
+  examples: {
+    requests: {
+      default: {
+        projectId: PROJECTS_EXAMPLE_IDS.project,
+        taskId: PROJECTS_EXAMPLE_IDS.task,
+        entryDate: "2026-12-07",
+        hours: 3,
+        description: "Wireframes for the start page",
+      },
+    },
+    responses: {
+      default: {
+        entry: {
+          id: PROJECTS_EXAMPLE_IDS.entry,
+          employeeId: PROJECTS_EXAMPLE_IDS.employee,
+          projectId: PROJECTS_EXAMPLE_IDS.project,
+          entryDate: "2026-12-07",
+          hours: 3,
+          billable: true,
+        },
+      },
+    },
+  },
+});
+
+export type TimesheetCreateRequestOutput = typeof POST.types.RequestOutput;
+export type TimesheetCreateResponseOutput = typeof POST.types.ResponseOutput;
+
+const definitions = { POST } as const;
+export default definitions;

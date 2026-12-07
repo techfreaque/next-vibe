@@ -1,0 +1,97 @@
+/**
+ * Task Move Repository
+ * Without a position the task goes to the end of the target column.
+ */
+
+import "server-only";
+
+import { and, eq, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { projectTasks } from "../../../db";
+import {
+  canWriteProjects,
+  loadTask,
+  projectsForbidden,
+  projectsServerError,
+} from "../../../shared/access";
+import { completedAtFor, taskSummary, taskSummaryColumns } from "../../write";
+import type {
+  TaskMoveRequestOutput,
+  TaskMoveResponseOutput,
+} from "./definition";
+
+export class TaskMoveRepository {
+  static async moveTask(
+    taskId: string,
+    data: TaskMoveRequestOutput,
+    userId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<TaskMoveResponseOutput>> {
+    try {
+      return await db.transaction(async (tx) => {
+        const access = await loadTask(taskId, userId, logger, locale, tx);
+        if (!access.success) {
+          return access;
+        }
+        const { row: task, member } = access.data;
+        if (!canWriteProjects(member.role)) {
+          return projectsForbidden(locale);
+        }
+        let sortOrder = data.sortOrder;
+        if (sortOrder === undefined) {
+          if (data.status === task.status) {
+            sortOrder = task.sortOrder;
+          } else {
+            const [last] = await tx
+              .select({
+                value:
+                  sql<number>`coalesce(max(${projectTasks.sortOrder}), -1)`.mapWith(
+                    Number,
+                  ),
+              })
+              .from(projectTasks)
+              .where(
+                and(
+                  eq(projectTasks.projectId, task.projectId),
+                  eq(projectTasks.status, data.status),
+                ),
+              );
+            sortOrder = (last?.value ?? -1) + 1;
+          }
+        }
+        const completedAt = completedAtFor(
+          data.status,
+          task.status,
+          task.completedAt,
+        );
+        const [updated] = await tx
+          .update(projectTasks)
+          .set({
+            status: data.status,
+            sortOrder,
+            ...(completedAt === undefined ? {} : { completedAt }),
+            updatedAt: new Date(),
+          })
+          .where(eq(projectTasks.id, task.id))
+          .returning(taskSummaryColumns);
+        if (!updated) {
+          return projectsServerError(locale);
+        }
+        logger.info("Task moved", { taskId, status: data.status });
+        return success({ task: taskSummary(updated) });
+      });
+    } catch (error) {
+      logger.error("Failed to move task", parseError(error));
+      return projectsServerError(locale);
+    }
+  }
+}

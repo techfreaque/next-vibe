@@ -1,0 +1,104 @@
+/**
+ * Task Record Repository
+ * Every member of the task's company reads it.
+ */
+
+import "server-only";
+
+import { asc, eq, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { hrEmployees } from "@/hr/db";
+
+import { projects, projectTasks, timesheetEntries } from "../../../db";
+import { priorityFromNumber } from "../../../enum";
+import {
+  canWriteProjects,
+  loadTask,
+  numberOrNull,
+  projectsServerError,
+} from "../../../shared/access";
+import { hoursOf } from "../../../shared/billing";
+import type { TaskGetResponseOutput } from "./definition";
+
+export class TaskGetRepository {
+  static async getTask(
+    taskId: string,
+    userId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<TaskGetResponseOutput>> {
+    try {
+      const access = await loadTask(taskId, userId, logger, locale);
+      if (!access.success) {
+        return access;
+      }
+      const { row: task, member } = access.data;
+      const [project] = await db
+        .select({ name: projects.name })
+        .from(projects)
+        .where(eq(projects.id, task.projectId))
+        .limit(1);
+      const [parent] = task.parentId
+        ? await db
+            .select({ title: projectTasks.title })
+            .from(projectTasks)
+            .where(eq(projectTasks.id, task.parentId))
+            .limit(1)
+        : [];
+      const [assignee] = task.assigneeEmployeeId
+        ? await db
+            .select({ name: hrEmployees.name })
+            .from(hrEmployees)
+            .where(eq(hrEmployees.id, task.assigneeEmployeeId))
+            .limit(1)
+        : [];
+      const [logged] = await db
+        .select({
+          hours: sql<string>`coalesce(sum(${timesheetEntries.hours}), 0)`,
+        })
+        .from(timesheetEntries)
+        .where(eq(timesheetEntries.taskId, task.id));
+      const subtasks = await db
+        .select({
+          id: projectTasks.id,
+          title: projectTasks.title,
+          status: projectTasks.status,
+        })
+        .from(projectTasks)
+        .where(eq(projectTasks.parentId, task.id))
+        .orderBy(asc(projectTasks.sortOrder), asc(projectTasks.createdAt));
+
+      return success({
+        id: task.id,
+        companyId: task.companyId,
+        title: task.title,
+        description: task.description,
+        projectId: task.projectId,
+        projectName: project?.name ?? "",
+        parentId: task.parentId,
+        parentTitle: parent?.title ?? null,
+        status: task.status,
+        priority: priorityFromNumber(task.priority),
+        assigneeEmployeeId: task.assigneeEmployeeId,
+        assigneeName: assignee?.name ?? null,
+        deadline: task.deadline,
+        plannedHours: numberOrNull(task.plannedHours),
+        loggedHours: hoursOf(Number(logged?.hours ?? 0)),
+        completedAt: task.completedAt?.toISOString() ?? null,
+        canWrite: canWriteProjects(member.role),
+        subtasks,
+      });
+    } catch (error) {
+      logger.error("Failed to read task", parseError(error));
+      return projectsServerError(locale);
+    }
+  }
+}

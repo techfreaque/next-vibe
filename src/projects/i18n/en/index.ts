@@ -1,5 +1,12 @@
 export const translations = {
   category: "Projects",
+  tags: {
+    projects: "Projects",
+    project: "Project",
+    task: "Tasks",
+    timesheet: "Timesheets",
+    invoicing: "Invoicing",
+  },
   enums: {
     projectStatus: {
       active: "Active",
@@ -19,5 +26,597 @@ export const translations = {
       done: "Done",
       cancelled: "Cancelled",
     },
+    taskPriority: {
+      normal: "Normal",
+      high: "High",
+      urgent: "Urgent",
+    },
+    scope: {
+      all: "Everyone",
+      mine: "Mine",
+    },
+    period: {
+      all: "All time",
+      thisWeek: "This week",
+      lastWeek: "Last week",
+      thisMonth: "This month",
+    },
+    billingState: {
+      toInvoice: "To invoice",
+      invoiced: "Invoiced",
+      nonBillable: "Not billable",
+    },
+    invoiceGrouping: {
+      perTask: "One line per task",
+      perEmployee: "One line per employee",
+    },
+    invoiceMode: {
+      hours: "Logged hours",
+      milestone: "Fixed price milestone",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "Company",
+      description: "The company this belongs to.",
+    },
+    search: {
+      label: "Search",
+      description: "Search by name, code, customer or description.",
+      placeholder: "Search",
+    },
+    scope: {
+      label: "Whose",
+      description: "Everyone's records, or only yours.",
+    },
+    page: { label: "Page", description: "Page number." },
+    pageSize: { label: "Per page", description: "Rows per page." },
+    projectId: {
+      label: "Project",
+      description: "The project.",
+    },
+    projectFilter: {
+      description: "Show only this project.",
+    },
+    employeeId: {
+      label: "Employee",
+    },
+    employeeFilter: {
+      description: "Show only this employee.",
+    },
+    partnerFilter: {
+      description: "Show only this customer's projects.",
+    },
+    managerFilter: {
+      description: "Show only projects this person manages.",
+    },
+    name: {
+      label: "Name",
+      description: "What the project is called.",
+      placeholder: "Website relaunch",
+    },
+    code: {
+      label: "Code",
+      description: "Short reference, unique in the company.",
+      placeholder: "WEB-26",
+    },
+    partnerId: {
+      label: "Customer",
+      description: "Who the hours are billed to.",
+    },
+    managerEmployeeId: {
+      label: "Project manager",
+      description: "The employee responsible for the project.",
+    },
+    billingMode: {
+      label: "Billing",
+      description:
+        "By the hour bills logged time at the rate. Fixed price bills milestones. Not billed keeps the time internal.",
+    },
+    hourlyRate: {
+      label: "Hourly rate",
+      description: "Sale price per hour, before tax.",
+      placeholder: "90",
+    },
+    currency: {
+      label: "Currency",
+      description: "Currency of the rate and the invoices.",
+      placeholder: "EUR",
+    },
+    fixedPrice: {
+      label: "Fixed price",
+      description: "Agreed price for the whole project, before tax.",
+      placeholder: "12000",
+    },
+    budgetHours: {
+      label: "Budget (hours)",
+      description: "Hours planned for the project.",
+      placeholder: "120",
+    },
+    startDate: {
+      label: "Start",
+      description: "First day of the project.",
+    },
+    endDate: {
+      label: "End",
+      description: "Planned last day.",
+    },
+    description: {
+      label: "Description",
+      description: "Scope and notes for the team.",
+      placeholder: "What is in scope, what is not",
+    },
+    createDimension: {
+      label: "Report as cost dimension",
+      description:
+        "Opens a matching project dimension in accounting, so revenue and costs can be reported per project.",
+    },
+    status: {
+      label: "Status",
+      description: "Where the project stands.",
+    },
+    statusFilter: {
+      description: "Show only projects with this status.",
+    },
+    closeStatus: {
+      description:
+        "Done when the work is delivered, cancelled when it stopped.",
+    },
+    title: {
+      label: "Task",
+      description: "What has to be done.",
+      placeholder: "Design the start page",
+    },
+    taskId: {
+      label: "Task",
+      description: "The task.",
+    },
+    taskDescription: {
+      label: "Details",
+      description: "Everything the assignee needs to know.",
+      placeholder: "Acceptance criteria, links, notes",
+    },
+    parentId: {
+      label: "Parent task",
+      description: "Make this a sub-task of another task in the project.",
+    },
+    assigneeEmployeeId: {
+      label: "Assignee",
+      description: "Who does the work.",
+    },
+    priority: {
+      label: "Priority",
+      description: "How urgent the task is.",
+    },
+    deadline: {
+      label: "Deadline",
+      description: "Day the task must be done.",
+    },
+    plannedHours: {
+      label: "Planned hours",
+      description: "Hours this task should take.",
+      placeholder: "8",
+    },
+    taskStatus: {
+      label: "Stage",
+      description: "Kanban column of the task.",
+    },
+    taskStatusFilter: {
+      description: "Show only tasks in this stage.",
+    },
+    moveStatus: {
+      description: "Column the task moves to. Done records the finish time.",
+    },
+    sortOrder: {
+      label: "Position",
+      description: "Position in the column, 0 is the top. Empty puts it last.",
+    },
+    entryId: {
+      label: "Time entry",
+      description: "The logged hours.",
+    },
+    entryProject: {
+      description: "Project the hours were spent on.",
+    },
+    entryTask: {
+      description: "Task the hours were spent on, if any.",
+    },
+    entryEmployee: {
+      description:
+        "Who worked. Empty means you. Owners and admins can log for anyone.",
+    },
+    entryDate: {
+      label: "Date",
+      description: "Day the work was done. Empty means today.",
+    },
+    hours: {
+      label: "Hours",
+      description: "Time spent, e.g. 1.5 for 90 minutes. At most 24 per day.",
+      placeholder: "1.5",
+    },
+    entryDescription: {
+      label: "Work done",
+      description: "What was done. The customer can see this on the invoice.",
+      placeholder: "Wireframes for the start page",
+    },
+    billable: {
+      label: "Billable",
+      description: "Bill these hours to the customer.",
+    },
+    entryRate: {
+      label: "Rate override",
+      description:
+        "Hourly rate for these hours only. Empty uses the project rate.",
+      placeholder: "110",
+    },
+    period: {
+      label: "Period",
+      description: "Show hours from this period.",
+    },
+    billingState: {
+      label: "Billing",
+      description: "To invoice, already invoiced, or not billable.",
+    },
+    invoiceMode: {
+      label: "What to bill",
+      description:
+        "Logged hours for projects billed by the hour, a milestone for fixed price projects.",
+    },
+    upToDate: {
+      label: "Hours up to",
+      description:
+        "Bill hours logged up to and including this day. Empty means all.",
+    },
+    entryIds: {
+      label: "Selected hours",
+      description: "Bill only these time entries.",
+    },
+    grouping: {
+      label: "Invoice lines",
+      description: "One line per task or one line per employee.",
+    },
+    taxRate: {
+      label: "VAT rate",
+      description:
+        "As a fraction, 0.19 for 19 %. Empty uses your country's standard rate, or 0 for small businesses exempt from VAT.",
+      placeholder: "0.19",
+    },
+    milestoneAmount: {
+      label: "Amount",
+      description: "Amount of this milestone, before tax.",
+    },
+    milestoneDescription: {
+      label: "Milestone",
+      description: "What the customer pays for with this invoice.",
+      placeholder: "Design approved",
+    },
+  },
+  response: {
+    id: "ID",
+    total: "Total",
+    currentPage: "Page",
+    pageSizeApplied: "Per page",
+    pageCount: "Pages",
+    selectedCompanyId: "Company",
+    canWrite: "Can edit",
+    canInvoice: "Can invoice",
+    canChange: "Can change",
+    project: "Project",
+    task: "Task",
+    entry: "Time entry",
+    invoice: "Invoice",
+    dimensionId: "Cost dimension",
+    hoursLogged: "Hours logged",
+    billableHours: "Billable hours",
+    toInvoiceHours: "Hours to invoice",
+    toInvoiceAmount: "To invoice",
+    invoicedHours: "Hours invoiced",
+    invoicedAmount: "Invoiced",
+    tasksOpen: "Open tasks",
+    tasksTotal: "Tasks",
+    loggedHours: "Logged",
+    completedAt: "Finished",
+    profitability: "Profitability",
+    revenue: "Invoiced (net)",
+    cost: "Employee cost",
+    margin: "Margin",
+    costUnknownHours: "Hours without cost",
+    invoiceId: "Invoice",
+    invoiceNumber: "Invoice no.",
+    invoiceStatus: "Invoice status",
+    invoiceTotal: "Total",
+    createdAt: "Created",
+    entryCount: "Time entries",
+    lineCount: "Invoice lines",
+    netAmount: "Net",
+    taxAmount: "VAT",
+    totalHours: "Total hours",
+    periodStart: "Period start",
+    deletedId: "Deleted",
+  },
+  errors: {
+    validation: {
+      title: "Check the input",
+      description: "Some fields are missing or invalid.",
+    },
+    network: {
+      title: "No connection",
+      description: "The server could not be reached. Try again.",
+    },
+    unauthorized: {
+      title: "Sign in first",
+      description: "Sign in to work with projects.",
+    },
+    forbidden: {
+      title: "Not allowed",
+      description: "Your role in this company does not allow this.",
+    },
+    notFound: {
+      title: "Not found",
+      description: "This record does not exist or belongs to another company.",
+    },
+    server: {
+      title: "Server error",
+      description: "Something failed on our side. Try again.",
+    },
+    unknown: {
+      title: "Unexpected error",
+      description: "Something went wrong. Try again.",
+    },
+    unsavedChanges: {
+      title: "Unsaved changes",
+      description: "Save or discard your changes first.",
+    },
+    conflict: {
+      title: "Not possible right now",
+      description: "The record changed or conflicts with another one.",
+    },
+    nameRequired: "Enter a name.",
+    titleRequired: "Enter a title.",
+    invalidDates: "The end date is before the start date.",
+    unknownPartner: "Pick a contact of this company.",
+    unknownEmployee: "Pick an employee of this company.",
+    unknownProject: "Pick a project of this company.",
+    unknownTask: "Pick a task of this project.",
+    unknownParentTask: "The parent task must belong to the same project.",
+    taskCycle: "A task can't sit under itself or one of its sub-tasks.",
+    duplicateCode: "Code {{code}} is already used by {{name}}.",
+    hoursToInvoice:
+      "{{hours}} billable hours are not invoiced yet. Invoice them or mark them not billable first.",
+    noLinkedEmployee:
+      "Your login is not linked to an employee. Ask an admin to link it in Employees, or pick the employee.",
+    employeeInactive: "{{name}} is archived.",
+    projectClosed: "{{name}} is closed. Reopen it to log hours.",
+    dayFull:
+      "{{date}} already has {{logged}} hours. At most {{left}} more fit into the day.",
+    entryInvoiced:
+      "These hours are billed on invoice {{invoice}}. Void that invoice to change them.",
+    noPartner: "Set a customer on the project first.",
+    notBillable: "This project is not billed.",
+    fixedPriceUseMilestone:
+      "This is a fixed price project. Bill a milestone instead of hours.",
+    milestoneNeedsFixedPrice:
+      "Milestones are for fixed price projects. Bill the logged hours instead.",
+    milestoneRequired: "Enter the milestone and its amount.",
+    nothingToInvoice: "No billable hours left to invoice.",
+    selectionNotBillable:
+      "Some selected hours are already invoiced, not billable or from another project.",
+    noRate: "Set an hourly rate on the project or on the hours first.",
+    alreadyInvoiced:
+      "Someone invoiced some of these hours at the same time. Your draft was voided. Reload and try again.",
+  },
+  projectCreate: {
+    title: "New project",
+    titleShort: "New project",
+    description: "Open a project for a customer and decide how it is billed.",
+    success: {
+      title: "Project created",
+      description: "Add tasks and start logging hours.",
+    },
+  },
+  projectList: {
+    title: "Projects",
+    titleShort: "Projects",
+    description:
+      "All projects with customer, manager, hours against budget and money still to invoice.",
+    success: {
+      title: "Projects loaded",
+      description: "The project list is up to date.",
+    },
+  },
+  projectGet: {
+    title: "Project",
+    titleShort: "Project",
+    description:
+      "One project: open tasks, hours against budget, what is left to invoice and, for owners, admins and accountants, the margin.",
+    success: {
+      title: "Project loaded",
+      description: "The project is up to date.",
+    },
+  },
+  projectUpdate: {
+    title: "Edit project",
+    titleShort: "Edit project",
+    description: "Change customer, manager, billing, budget or dates.",
+    success: {
+      title: "Project saved",
+      description: "The changes are saved.",
+    },
+  },
+  projectArchive: {
+    title: "Close project",
+    titleShort: "Close project",
+    description:
+      "Mark a project done or cancelled. Hours still to invoice must be billed first.",
+    success: {
+      title: "Project closed",
+      description: "No more hours can be logged on it.",
+    },
+    widget: {
+      consequence:
+        "Nobody can log hours on a closed project. You can reopen it by editing its status.",
+    },
+  },
+  projectInvoice: {
+    title: "Invoice project",
+    titleShort: "Invoice",
+    description:
+      "Turn billable hours into one draft invoice for the customer, or bill a fixed price milestone.",
+    success: {
+      title: "Draft invoice created",
+      description:
+        "Check the draft, then send it. Voiding it makes the hours billable again.",
+    },
+    widget: {
+      hoursHint:
+        "All billable hours not yet invoiced go on one draft, at the hours' rate or the project rate. They are then marked as invoiced.",
+      milestoneHint:
+        "Creates a draft invoice with one line for the milestone. Logged hours stay as they are.",
+    },
+  },
+  taskCreate: {
+    title: "New task",
+    titleShort: "New task",
+    description: "Add a task to a project.",
+    success: {
+      title: "Task created",
+      description: "It shows on the project's board.",
+    },
+  },
+  taskList: {
+    title: "Tasks",
+    titleShort: "Tasks",
+    description:
+      "Tasks by stage on a board, on a calendar by deadline, or only yours.",
+    success: {
+      title: "Tasks loaded",
+      description: "The task list is up to date.",
+    },
+  },
+  taskGet: {
+    title: "Task",
+    titleShort: "Task",
+    description: "One task with its assignee, deadline, hours and sub-tasks.",
+    success: {
+      title: "Task loaded",
+      description: "The task is up to date.",
+    },
+  },
+  taskUpdate: {
+    title: "Edit task",
+    titleShort: "Edit task",
+    description: "Change title, assignee, deadline or planned hours.",
+    success: {
+      title: "Task saved",
+      description: "The changes are saved.",
+    },
+  },
+  taskMove: {
+    title: "Move task",
+    titleShort: "Move",
+    description:
+      "Move a task to another stage on the board. Done records when it was finished.",
+    success: {
+      title: "Task moved",
+      description: "The board is updated.",
+    },
+  },
+  timesheetCreate: {
+    title: "Log time",
+    titleShort: "Log time",
+    description: "Record hours worked on a project.",
+    success: {
+      title: "Hours logged",
+      description: "They count toward the project's budget and billing.",
+    },
+  },
+  timesheetList: {
+    title: "Timesheets",
+    titleShort: "Timesheets",
+    description:
+      "Logged hours by project and employee: this week, your own, or what is left to invoice.",
+    success: {
+      title: "Hours loaded",
+      description: "The timesheet is up to date.",
+    },
+  },
+  timesheetUpdate: {
+    title: "Correct hours",
+    titleShort: "Correct hours",
+    description:
+      "Fix the date, hours or description. Invoiced hours are locked.",
+    success: {
+      title: "Hours corrected",
+      description: "The change is saved.",
+    },
+  },
+  timesheetDelete: {
+    title: "Delete hours",
+    titleShort: "Delete hours",
+    description: "Remove hours logged by mistake. Invoiced hours are locked.",
+    success: {
+      title: "Hours deleted",
+      description: "They no longer count toward the project.",
+    },
+    widget: {
+      consequence: "The hours are removed for good.",
+    },
+  },
+  widget: {
+    back: "Back",
+    save: "Save",
+    edit: "Edit",
+    delete: "Delete",
+    move: "Move",
+    retry: "Try again",
+    loading: "Loading",
+    count: "{{shown}} of {{total}}",
+    hours: "{{hours}} h",
+    hoursOfBudget: "{{logged}} of {{budget}}",
+    amountForHours: "{{amount}} for {{hours}}",
+    openOfTotal: "{{open}} of {{total}}",
+    hoursInEntries: "{{hours}} in {{entries}} entries",
+    totalHoursIn: "{{hours}} in {{entries}} entries",
+    loggedOn: "{{hours}} on {{date}}",
+    billedOn: "Invoiced on {{invoice}}",
+    costUnknown: "{{hours}} without an hourly cost on the employee",
+    movedTo: "The task is now in {{status}}.",
+    moveTo: "Move to {{status}}",
+    newProject: "New project",
+    newTask: "New task",
+    logTime: "Log time",
+    createInvoice: "Create invoice",
+    closeProject: "Close project",
+    cancelTask: "Cancel task",
+    reopen: "Reopen",
+    openProject: "Open project",
+    openTask: "Open task",
+    openTasks: "Open tasks",
+    openTimesheets: "Open timesheets",
+    openInvoice: "Open invoice",
+    tasks: "Tasks",
+    timesheets: "Timesheets",
+    subtasks: "Sub-tasks",
+    noTask: "General work",
+    noInvoices: "No invoices yet.",
+    myProjects: "My projects",
+    myTasks: "My tasks",
+    myTime: "My time",
+    weekGrid: "Week grid",
+    employeeAndProject: "Employee and project",
+    sectionProject: "Project",
+    sectionBilling: "Billing",
+    sectionPlanning: "Planning",
+    sectionInvoices: "Invoices",
+    sectionInvoice: "Invoice",
+    sectionTask: "Task",
+    sectionTime: "Time",
+    emptyProjects: "No projects yet",
+    emptyProjectsHint:
+      "Create a project for a customer to plan tasks and log hours.",
+    emptyTasks: "No tasks here",
+    emptyTasksHint: "Add the first task, or change the filters.",
+    emptyTimesheets: "No hours logged",
+    emptyTimesheetsHint: "Log time on a project, or change the period.",
   },
 };

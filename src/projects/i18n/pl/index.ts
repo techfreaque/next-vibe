@@ -2,6 +2,13 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Projekty",
+  tags: {
+    projects: "Projekty",
+    project: "Projekt",
+    task: "Zadania",
+    timesheet: "Ewidencja czasu pracy",
+    invoicing: "Fakturowanie",
+  },
   enums: {
     projectStatus: {
       active: "Aktywny",
@@ -21,5 +28,606 @@ export const translations: typeof enTranslations = {
       done: "Gotowe",
       cancelled: "Anulowane",
     },
+    taskPriority: {
+      normal: "Normalny",
+      high: "Wysoki",
+      urgent: "Pilny",
+    },
+    scope: {
+      all: "Wszyscy",
+      mine: "Moje",
+    },
+    period: {
+      all: "Cały okres",
+      thisWeek: "Ten tydzień",
+      lastWeek: "Poprzedni tydzień",
+      thisMonth: "Ten miesiąc",
+    },
+    billingState: {
+      toInvoice: "Do zafakturowania",
+      invoiced: "Zafakturowane",
+      nonBillable: "Bez fakturowania",
+    },
+    invoiceGrouping: {
+      perTask: "Jedna pozycja na zadanie",
+      perEmployee: "Jedna pozycja na pracownika",
+    },
+    invoiceMode: {
+      hours: "Zarejestrowane godziny",
+      milestone: "Etap w cenie ryczałtowej",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "Firma",
+      description: "Firma, do której należy ten rekord.",
+    },
+    search: {
+      label: "Szukaj",
+      description: "Szukaj po nazwie, kodzie, kliencie lub opisie.",
+      placeholder: "Szukaj",
+    },
+    scope: {
+      label: "Czyje",
+      description: "Wpisy wszystkich pracowników albo tylko własne.",
+    },
+    page: { label: "Strona", description: "Numer strony." },
+    pageSize: { label: "Na stronę", description: "Wierszy na stronę." },
+    projectId: {
+      label: "Projekt",
+      description: "Projekt.",
+    },
+    projectFilter: {
+      description: "Pokaż tylko ten projekt.",
+    },
+    employeeId: {
+      label: "Pracownik",
+    },
+    employeeFilter: {
+      description: "Pokaż tylko tego pracownika.",
+    },
+    partnerFilter: {
+      description: "Pokaż tylko projekty tego klienta.",
+    },
+    managerFilter: {
+      description: "Pokaż tylko projekty prowadzone przez tę osobę.",
+    },
+    name: {
+      label: "Nazwa",
+      description: "Nazwa projektu.",
+      placeholder: "Nowa wersja strony internetowej",
+    },
+    code: {
+      label: "Kod",
+      description: "Krótkie oznaczenie, unikalne w obrębie firmy.",
+      placeholder: "WEB-26",
+    },
+    partnerId: {
+      label: "Klient",
+      description: "Komu wystawiana jest faktura za godziny.",
+    },
+    managerEmployeeId: {
+      label: "Kierownik projektu",
+      description: "Pracownik odpowiedzialny za projekt.",
+    },
+    billingMode: {
+      label: "Rozliczenie",
+      description:
+        "Za godziny pracy: faktura obejmuje zarejestrowany czas według stawki. Cena ryczałtowa: faktury za kolejne etapy. Bez fakturowania: czas zostaje do celów wewnętrznych.",
+    },
+    hourlyRate: {
+      label: "Stawka godzinowa",
+      description: "Cena sprzedaży za godzinę, netto.",
+      placeholder: "90",
+    },
+    currency: {
+      label: "Waluta",
+      description: "Waluta stawki i faktur.",
+      placeholder: "EUR",
+    },
+    fixedPrice: {
+      label: "Cena ryczałtowa",
+      description: "Uzgodniona cena za cały projekt, netto.",
+      placeholder: "12000",
+    },
+    budgetHours: {
+      label: "Budżet (godziny)",
+      description: "Liczba godzin zaplanowana na projekt.",
+      placeholder: "120",
+    },
+    startDate: {
+      label: "Początek",
+      description: "Pierwszy dzień projektu.",
+    },
+    endDate: {
+      label: "Koniec",
+      description: "Planowany ostatni dzień.",
+    },
+    description: {
+      label: "Opis",
+      description: "Zakres prac i uwagi dla zespołu.",
+      placeholder: "Co wchodzi w zakres, a co nie",
+    },
+    createDimension: {
+      label: "Wyodrębnij jako miejsce powstawania kosztów",
+      description:
+        "Tworzy w księgowości odpowiedni wymiar projektu, aby przychody i koszty można było raportować dla każdego projektu osobno.",
+    },
+    status: {
+      label: "Status",
+      description: "Na jakim etapie jest projekt.",
+    },
+    statusFilter: {
+      description: "Pokaż tylko projekty o tym statusie.",
+    },
+    closeStatus: {
+      description:
+        "Zakończony, gdy praca została oddana, anulowany, gdy ją przerwano.",
+    },
+    title: {
+      label: "Zadanie",
+      description: "Co trzeba zrobić.",
+      placeholder: "Zaprojektować stronę główną",
+    },
+    taskId: {
+      label: "Zadanie",
+      description: "Zadanie.",
+    },
+    taskDescription: {
+      label: "Szczegóły",
+      description: "Wszystko, co osoba przypisana musi wiedzieć.",
+      placeholder: "Kryteria odbioru, linki, notatki",
+    },
+    parentId: {
+      label: "Zadanie nadrzędne",
+      description:
+        "Ustaw to zadanie jako podzadanie innego zadania w projekcie.",
+    },
+    assigneeEmployeeId: {
+      label: "Wykonawca",
+      description: "Kto wykonuje pracę.",
+    },
+    priority: {
+      label: "Priorytet",
+      description: "Jak pilne jest zadanie.",
+    },
+    deadline: {
+      label: "Termin",
+      description: "Dzień, do którego zadanie musi być gotowe.",
+    },
+    plannedHours: {
+      label: "Planowane godziny",
+      description: "Ile godzin powinno zająć to zadanie.",
+      placeholder: "8",
+    },
+    taskStatus: {
+      label: "Etap",
+      description: "Kolumna zadania na tablicy kanban.",
+    },
+    taskStatusFilter: {
+      description: "Pokaż tylko zadania na tym etapie.",
+    },
+    moveStatus: {
+      description:
+        "Kolumna, do której trafia zadanie. Przy Gotowe zapisywany jest czas ukończenia.",
+    },
+    sortOrder: {
+      label: "Pozycja",
+      description:
+        "Pozycja w kolumnie, 0 oznacza samą górę. Puste pole ustawia zadanie na końcu.",
+    },
+    entryId: {
+      label: "Wpis czasu pracy",
+      description: "Zarejestrowane godziny.",
+    },
+    entryProject: {
+      description: "Projekt, nad którym przepracowano godziny.",
+    },
+    entryTask: {
+      description: "Zadanie, nad którym przepracowano godziny, jeśli dotyczy.",
+    },
+    entryEmployee: {
+      description:
+        "Kto pracował. Puste pole oznacza Ciebie. Właściciele i administratorzy mogą rejestrować czas za każdego.",
+    },
+    entryDate: {
+      label: "Data",
+      description: "Dzień, w którym wykonano pracę. Puste pole oznacza dziś.",
+    },
+    hours: {
+      label: "Godziny",
+      description:
+        "Przepracowany czas, np. 1.5 dla 90 minut. Maksymalnie 24 na dzień.",
+      placeholder: "1.5",
+    },
+    entryDescription: {
+      label: "Wykonana praca",
+      description: "Co zostało zrobione. Klient zobaczy ten opis na fakturze.",
+      placeholder: "Makiety strony głównej",
+    },
+    billable: {
+      label: "Do fakturowania",
+      description: "Obciąż klienta za te godziny.",
+    },
+    entryRate: {
+      label: "Inna stawka",
+      description:
+        "Stawka godzinowa tylko dla tych godzin. Puste pole oznacza stawkę projektu.",
+      placeholder: "110",
+    },
+    period: {
+      label: "Okres",
+      description: "Pokaż godziny z tego okresu.",
+    },
+    billingState: {
+      label: "Rozliczenie",
+      description: "Do zafakturowania, już zafakturowane lub bez fakturowania.",
+    },
+    invoiceMode: {
+      label: "Co fakturujemy",
+      description:
+        "Zarejestrowane godziny przy projektach rozliczanych za godziny, etap przy projektach z ceną ryczałtową.",
+    },
+    upToDate: {
+      label: "Godziny do dnia",
+      description:
+        "Zafakturuj godziny zarejestrowane do tego dnia włącznie. Puste pole oznacza wszystkie.",
+    },
+    entryIds: {
+      label: "Wybrane godziny",
+      description: "Zafakturuj tylko te wpisy czasu pracy.",
+    },
+    grouping: {
+      label: "Pozycje faktury",
+      description: "Jedna pozycja na zadanie albo jedna na pracownika.",
+    },
+    taxRate: {
+      label: "Stawka VAT",
+      description:
+        "Jako ułamek dziesiętny, 0.23 dla 23 %. Puste pole oznacza stawkę podstawową w Twoim kraju albo 0 przy zwolnieniu z VAT.",
+      placeholder: "0.23",
+    },
+    milestoneAmount: {
+      label: "Kwota",
+      description: "Kwota tego etapu, netto.",
+    },
+    milestoneDescription: {
+      label: "Etap",
+      description: "Za co klient płaci tą fakturą.",
+      placeholder: "Akceptacja projektu graficznego",
+    },
+  },
+  response: {
+    id: "ID",
+    total: "Razem",
+    currentPage: "Strona",
+    pageSizeApplied: "Na stronę",
+    pageCount: "Strony",
+    selectedCompanyId: "Firma",
+    canWrite: "Może edytować",
+    canInvoice: "Może fakturować",
+    canChange: "Może zmieniać",
+    project: "Projekt",
+    task: "Zadanie",
+    entry: "Wpis czasu pracy",
+    invoice: "Faktura",
+    dimensionId: "Miejsce powstawania kosztów",
+    hoursLogged: "Zarejestrowane godziny",
+    billableHours: "Godziny do fakturowania",
+    toInvoiceHours: "Godziny do zafakturowania",
+    toInvoiceAmount: "Do zafakturowania",
+    invoicedHours: "Zafakturowane godziny",
+    invoicedAmount: "Zafakturowano",
+    tasksOpen: "Otwarte zadania",
+    tasksTotal: "Zadania",
+    loggedHours: "Zarejestrowano",
+    completedAt: "Ukończono",
+    profitability: "Rentowność",
+    revenue: "Zafakturowano (netto)",
+    cost: "Koszt pracowników",
+    margin: "Marża",
+    costUnknownHours: "Godziny bez kosztu",
+    invoiceId: "Faktura",
+    invoiceNumber: "Nr faktury",
+    invoiceStatus: "Status faktury",
+    invoiceTotal: "Razem",
+    createdAt: "Utworzono",
+    entryCount: "Wpisy czasu pracy",
+    lineCount: "Pozycje faktury",
+    netAmount: "Netto",
+    taxAmount: "VAT",
+    totalHours: "Godziny razem",
+    periodStart: "Początek okresu",
+    deletedId: "Usunięto",
+  },
+  errors: {
+    validation: {
+      title: "Sprawdź dane",
+      description: "Brakuje niektórych pól lub są nieprawidłowe.",
+    },
+    network: {
+      title: "Brak połączenia",
+      description: "Nie udało się połączyć z serwerem. Spróbuj ponownie.",
+    },
+    unauthorized: {
+      title: "Najpierw się zaloguj",
+      description: "Zaloguj się, aby pracować z projektami.",
+    },
+    forbidden: {
+      title: "Brak uprawnień",
+      description: "Twoja rola w tej firmie na to nie pozwala.",
+    },
+    notFound: {
+      title: "Nie znaleziono",
+      description: "Ten rekord nie istnieje lub należy do innej firmy.",
+    },
+    server: {
+      title: "Błąd serwera",
+      description: "Coś poszło nie tak po naszej stronie. Spróbuj ponownie.",
+    },
+    unknown: {
+      title: "Nieoczekiwany błąd",
+      description: "Coś poszło nie tak. Spróbuj ponownie.",
+    },
+    unsavedChanges: {
+      title: "Niezapisane zmiany",
+      description: "Najpierw zapisz lub odrzuć zmiany.",
+    },
+    conflict: {
+      title: "Teraz to niemożliwe",
+      description: "Rekord się zmienił lub koliduje z innym.",
+    },
+    nameRequired: "Wpisz nazwę.",
+    titleRequired: "Wpisz tytuł.",
+    invalidDates: "Data końcowa jest wcześniejsza niż data początkowa.",
+    unknownPartner: "Wybierz kontakt z tej firmy.",
+    unknownEmployee: "Wybierz pracownika tej firmy.",
+    unknownProject: "Wybierz projekt tej firmy.",
+    unknownTask: "Wybierz zadanie z tego projektu.",
+    unknownParentTask:
+      "Zadanie nadrzędne musi należeć do tego samego projektu.",
+    taskCycle:
+      "Zadanie nie może być podrzędne wobec siebie ani żadnego ze swoich podzadań.",
+    duplicateCode: "Kod {{code}} jest już używany przez {{name}}.",
+    hoursToInvoice:
+      "Jeszcze {{hours}} godz. do fakturowania czeka na fakturę. Najpierw je zafakturuj lub oznacz jako bez fakturowania.",
+    noLinkedEmployee:
+      "Twoje konto nie jest powiązane z pracownikiem. Poproś administratora o powiązanie go w sekcji Pracownicy albo wybierz pracownika.",
+    employeeInactive: "{{name}} jest w archiwum.",
+    projectClosed:
+      "Projekt {{name}} jest zamknięty. Otwórz go ponownie, aby rejestrować godziny.",
+    dayFull:
+      "Na {{date}} zarejestrowano już {{logged}} godz. Zmieści się jeszcze najwyżej {{left}}.",
+    entryInvoiced:
+      "Te godziny są na fakturze {{invoice}}. Aby je zmienić, anuluj tę fakturę.",
+    noPartner: "Najpierw przypisz klienta do projektu.",
+    notBillable: "Ten projekt nie jest fakturowany.",
+    fixedPriceUseMilestone:
+      "To projekt z ceną ryczałtową. Zafakturuj etap zamiast godzin.",
+    milestoneNeedsFixedPrice:
+      "Etapy dotyczą projektów z ceną ryczałtową. Zafakturuj zarejestrowane godziny.",
+    milestoneRequired: "Wpisz etap i jego kwotę.",
+    nothingToInvoice: "Nie ma już godzin do zafakturowania.",
+    selectionNotBillable:
+      "Część wybranych godzin jest już zafakturowana, nie podlega fakturowaniu lub pochodzi z innego projektu.",
+    noRate: "Najpierw ustaw stawkę godzinową w projekcie lub przy godzinach.",
+    alreadyInvoiced:
+      "Ktoś w tym samym czasie zafakturował część tych godzin. Twój szkic faktury został anulowany. Odśwież stronę i spróbuj ponownie.",
+  },
+  projectCreate: {
+    title: "Nowy projekt",
+    titleShort: "Nowy projekt",
+    description: "Załóż projekt dla klienta i wybierz sposób rozliczenia.",
+    success: {
+      title: "Projekt utworzony",
+      description: "Dodaj zadania i zacznij rejestrować godziny.",
+    },
+  },
+  projectList: {
+    title: "Projekty",
+    titleShort: "Projekty",
+    description:
+      "Wszystkie projekty z klientem, kierownikiem, godzinami na tle budżetu i kwotą pozostałą do zafakturowania.",
+    success: {
+      title: "Projekty wczytane",
+      description: "Lista projektów jest aktualna.",
+    },
+  },
+  projectGet: {
+    title: "Projekt",
+    titleShort: "Projekt",
+    description:
+      "Jeden projekt: otwarte zadania, godziny na tle budżetu, kwota do zafakturowania, a dla właścicieli, administratorów i księgowych także marża.",
+    success: {
+      title: "Projekt wczytany",
+      description: "Projekt jest aktualny.",
+    },
+  },
+  projectUpdate: {
+    title: "Edytuj projekt",
+    titleShort: "Edytuj projekt",
+    description: "Zmień klienta, kierownika, rozliczenie, budżet lub terminy.",
+    success: {
+      title: "Projekt zapisany",
+      description: "Zmiany zostały zapisane.",
+    },
+  },
+  projectArchive: {
+    title: "Zamknij projekt",
+    titleShort: "Zamknij projekt",
+    description:
+      "Oznacz projekt jako zakończony lub anulowany. Godziny do zafakturowania trzeba najpierw rozliczyć.",
+    success: {
+      title: "Projekt zamknięty",
+      description: "Nie można już rejestrować na nim godzin.",
+    },
+    widget: {
+      consequence:
+        "Na zamkniętym projekcie nikt nie zarejestruje godzin. Można go otworzyć ponownie, zmieniając jego status.",
+    },
+  },
+  projectInvoice: {
+    title: "Zafakturuj projekt",
+    titleShort: "Zafakturuj",
+    description:
+      "Zamień godziny do fakturowania w jeden szkic faktury dla klienta albo zafakturuj etap w cenie ryczałtowej.",
+    success: {
+      title: "Szkic faktury utworzony",
+      description:
+        "Sprawdź szkic, a potem go wyślij. Anulowanie szkicu sprawia, że godziny znów są do zafakturowania.",
+    },
+    widget: {
+      hoursHint:
+        "Wszystkie niezafakturowane godziny do fakturowania trafiają na jeden szkic, według stawki godzin lub stawki projektu. Potem są oznaczane jako zafakturowane.",
+      milestoneHint:
+        "Tworzy szkic faktury z jedną pozycją za etap. Zarejestrowane godziny pozostają bez zmian.",
+    },
+  },
+  taskCreate: {
+    title: "Nowe zadanie",
+    titleShort: "Nowe zadanie",
+    description: "Dodaj zadanie do projektu.",
+    success: {
+      title: "Zadanie utworzone",
+      description: "Pojawi się na tablicy projektu.",
+    },
+  },
+  taskList: {
+    title: "Zadania",
+    titleShort: "Zadania",
+    description:
+      "Zadania według etapu na tablicy, według terminu w kalendarzu albo tylko Twoje.",
+    success: {
+      title: "Zadania wczytane",
+      description: "Lista zadań jest aktualna.",
+    },
+  },
+  taskGet: {
+    title: "Zadanie",
+    titleShort: "Zadanie",
+    description:
+      "Jedno zadanie z wykonawcą, terminem, godzinami i podzadaniami.",
+    success: {
+      title: "Zadanie wczytane",
+      description: "Zadanie jest aktualne.",
+    },
+  },
+  taskUpdate: {
+    title: "Edytuj zadanie",
+    titleShort: "Edytuj zadanie",
+    description: "Zmień tytuł, wykonawcę, termin lub planowane godziny.",
+    success: {
+      title: "Zadanie zapisane",
+      description: "Zmiany zostały zapisane.",
+    },
+  },
+  taskMove: {
+    title: "Przenieś zadanie",
+    titleShort: "Przenieś",
+    description:
+      "Przenieś zadanie na inny etap na tablicy. Przy Gotowe zapisywany jest czas ukończenia.",
+    success: {
+      title: "Zadanie przeniesione",
+      description: "Tablica jest zaktualizowana.",
+    },
+  },
+  timesheetCreate: {
+    title: "Zarejestruj czas",
+    titleShort: "Zarejestruj czas",
+    description: "Zapisz godziny przepracowane nad projektem.",
+    success: {
+      title: "Godziny zarejestrowane",
+      description: "Wliczają się do budżetu i rozliczenia projektu.",
+    },
+  },
+  timesheetList: {
+    title: "Ewidencja czasu pracy",
+    titleShort: "Ewidencja czasu",
+    description:
+      "Zarejestrowane godziny według projektu i pracownika: ten tydzień, Twoje własne lub to, co zostało do zafakturowania.",
+    success: {
+      title: "Godziny wczytane",
+      description: "Ewidencja czasu pracy jest aktualna.",
+    },
+  },
+  timesheetUpdate: {
+    title: "Popraw godziny",
+    titleShort: "Popraw godziny",
+    description:
+      "Popraw datę, godziny lub opis. Zafakturowanych godzin nie można zmieniać.",
+    success: {
+      title: "Godziny poprawione",
+      description: "Zmiana została zapisana.",
+    },
+  },
+  timesheetDelete: {
+    title: "Usuń godziny",
+    titleShort: "Usuń godziny",
+    description:
+      "Usuń godziny wpisane przez pomyłkę. Zafakturowanych godzin nie można zmieniać.",
+    success: {
+      title: "Godziny usunięte",
+      description: "Nie wliczają się już do projektu.",
+    },
+    widget: {
+      consequence: "Godziny zostaną usunięte na stałe.",
+    },
+  },
+  widget: {
+    back: "Wstecz",
+    save: "Zapisz",
+    edit: "Edytuj",
+    delete: "Usuń",
+    move: "Przenieś",
+    retry: "Spróbuj ponownie",
+    loading: "Wczytywanie",
+    count: "{{shown}} z {{total}}",
+    hours: "{{hours}} godz.",
+    hoursOfBudget: "{{logged}} z {{budget}}",
+    amountForHours: "{{amount}} za {{hours}}",
+    openOfTotal: "{{open}} z {{total}}",
+    hoursInEntries: "{{hours}} w {{entries}} wpisach",
+    totalHoursIn: "{{hours}} w {{entries}} wpisach",
+    loggedOn: "{{hours}} dnia {{date}}",
+    billedOn: "Zafakturowano na {{invoice}}",
+    costUnknown: "{{hours}} bez kosztu godzinowego pracownika",
+    movedTo: "Zadanie jest teraz w kolumnie {{status}}.",
+    moveTo: "Przenieś do: {{status}}",
+    newProject: "Nowy projekt",
+    newTask: "Nowe zadanie",
+    logTime: "Zarejestruj czas",
+    createInvoice: "Wystaw fakturę",
+    closeProject: "Zamknij projekt",
+    cancelTask: "Anuluj zadanie",
+    reopen: "Otwórz ponownie",
+    openProject: "Otwórz projekt",
+    openTask: "Otwórz zadanie",
+    openTasks: "Otwórz zadania",
+    openTimesheets: "Otwórz ewidencję czasu",
+    openInvoice: "Otwórz fakturę",
+    tasks: "Zadania",
+    timesheets: "Ewidencja czasu",
+    subtasks: "Podzadania",
+    noTask: "Prace ogólne",
+    noInvoices: "Brak faktur.",
+    myProjects: "Moje projekty",
+    myTasks: "Moje zadania",
+    myTime: "Mój czas",
+    weekGrid: "Widok tygodnia",
+    employeeAndProject: "Pracownik i projekt",
+    sectionProject: "Projekt",
+    sectionBilling: "Rozliczenie",
+    sectionPlanning: "Planowanie",
+    sectionInvoices: "Faktury",
+    sectionInvoice: "Faktura",
+    sectionTask: "Zadanie",
+    sectionTime: "Czas",
+    emptyProjects: "Brak projektów",
+    emptyProjectsHint:
+      "Załóż projekt dla klienta, aby planować zadania i rejestrować godziny.",
+    emptyTasks: "Brak zadań",
+    emptyTasksHint: "Dodaj pierwsze zadanie albo zmień filtry.",
+    emptyTimesheets: "Brak zarejestrowanych godzin",
+    emptyTimesheetsHint: "Zarejestruj czas w projekcie albo zmień okres.",
   },
 };

@@ -1,0 +1,237 @@
+"use client";
+
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { RecordTable } from "next-vibe/ui/components/record-table";
+import { Span } from "next-vibe/ui/components/span";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  useWidgetForm,
+  useWidgetLocale,
+  useWidgetNavigation,
+  useWidgetTranslation,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { type JSX, useState } from "react";
+
+import { TimesheetPeriod, TimesheetPeriodDB } from "../../enum";
+import {
+  ProjectsFilterChips,
+  ProjectsListShell,
+} from "../../shared/list-shell";
+import { pickerDay, useHoursLabel } from "../../shared/widget-parts";
+import type definition from "./definition";
+import type { TimesheetListResponseOutput } from "./definition";
+
+type Entry = TimesheetListResponseOutput["entries"][number];
+
+const DAY_MS = 86_400_000;
+const WEEK_PERIODS: readonly string[] = [
+  TimesheetPeriod.THIS_WEEK,
+  TimesheetPeriod.LAST_WEEK,
+];
+
+/** Hours per employee and project for the 7 days from `start`. */
+function WeekGrid({
+  start,
+  entries,
+}: {
+  start: string;
+  entries: readonly Entry[];
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const hours = useHoursLabel();
+  const first = new Date(`${start}T00:00:00.000Z`).getTime();
+  const days = [0, 1, 2, 3, 4, 5, 6].map((index) =>
+    new Date(first + index * DAY_MS).toISOString().slice(0, 10),
+  );
+  const rows = new Map<
+    string,
+    { label: string; byDay: Map<string, number>; total: number }
+  >();
+  for (const entry of entries) {
+    const key = `${entry.employeeId}|${entry.projectId}`;
+    const row = rows.get(key) ?? {
+      label: `${entry.employeeName} · ${entry.projectName}`,
+      byDay: new Map<string, number>(),
+      total: 0,
+    };
+    row.byDay.set(
+      entry.entryDate,
+      (row.byDay.get(entry.entryDate) ?? 0) + entry.hours,
+    );
+    row.total += entry.hours;
+    rows.set(key, row);
+  }
+  const dayLabel = (day: string): string =>
+    new Intl.DateTimeFormat(locale, {
+      weekday: "short",
+      day: "2-digit",
+      timeZone: "UTC",
+    }).format(new Date(`${day}T00:00:00.000Z`));
+
+  return (
+    <RecordTable
+      label={t("widget.weekGrid")}
+      columns={[
+        { id: "who", label: t("widget.employeeAndProject") },
+        ...days.map((day) => ({
+          id: day,
+          label: dayLabel(day),
+          numeric: true,
+        })),
+        { id: "total", label: t("response.totalHours"), numeric: true },
+      ]}
+      rows={[...rows.entries()].map(([key, row]) => ({
+        id: key,
+        cells: {
+          who: row.label,
+          ...Object.fromEntries(
+            days.map((day) => {
+              const value = row.byDay.get(day);
+              return [day, value ? hours(value) : ""];
+            }),
+          ),
+          total: hours(row.total),
+        },
+      }))}
+      compact={
+        <Div className="divide-y rounded-sm border">
+          {[...rows.entries()].map(([key, row]) => (
+            <Div
+              key={key}
+              className="flex justify-between gap-3 px-3 py-2 text-sm"
+            >
+              <Span>{row.label}</Span>
+              <Span className="tabular-nums">{hours(row.total)}</Span>
+            </Div>
+          ))}
+        </Div>
+      }
+    />
+  );
+}
+
+export function TimesheetListWidget(): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const hours = useHoursLabel();
+  const [grid, setGrid] = useState(false);
+  const period = form?.watch("period") ?? TimesheetPeriod.ALL;
+  const projectId = form?.watch("projectId");
+  const weekStart =
+    data?.periodStart && WEEK_PERIODS.includes(period)
+      ? data.periodStart
+      : null;
+
+  const edit = (entry: Entry): void => {
+    void import("../[entryId]/update/definition").then((def) =>
+      navigation.push(def.default.PATCH, {
+        urlPathParams: { entryId: entry.id },
+        data: {
+          entryDate: pickerDay(entry.entryDate),
+          hours: entry.hours,
+          description: entry.description,
+          taskId: entry.taskId,
+          billable: entry.billable,
+          hourlyRate: entry.hourlyRate ?? undefined,
+        },
+      }),
+    );
+  };
+  const create = (): void => {
+    void import("../create/definition").then((def) =>
+      navigation.push(def.default.POST, {
+        data: projectId ? { projectId } : undefined,
+      }),
+    );
+  };
+
+  const rows = (data?.entries ?? []).map((entry) => ({
+    id: entry.id,
+    title: `${hours(entry.hours)} · ${entry.description}`,
+    subtitle: [
+      formatDocDate(entry.entryDate, locale),
+      entry.employeeName,
+      entry.projectName,
+    ].join(" · "),
+    muted: !entry.billable,
+    onOpen: entry.canChange ? (): void => edit(entry) : undefined,
+    cells: {
+      date: formatDocDate(entry.entryDate, locale),
+      employee: entry.employeeName,
+      project: entry.taskTitle
+        ? `${entry.projectName} · ${entry.taskTitle}`
+        : entry.projectName,
+      description: entry.description,
+      hours: hours(entry.hours),
+      state: entry.invoiceNumber
+        ? t("widget.billedOn", { invoice: entry.invoiceNumber })
+        : t(entry.billingState),
+    },
+  }));
+
+  return (
+    <ProjectsListShell
+      title={t("timesheetList.title")}
+      subtitle={
+        data
+          ? t("widget.totalHoursIn", {
+              hours: hours(data.totalHours),
+              entries: String(data.total),
+            })
+          : undefined
+      }
+      createLabel={data?.canWrite ? t("widget.logTime") : undefined}
+      onCreate={data?.canWrite ? create : undefined}
+      search={form?.watch("search") ?? ""}
+      onSearch={(value) =>
+        form?.setValue("search", value, { shouldDirty: true })
+      }
+      filters={
+        <>
+          <ProjectsFilterChips
+            values={TimesheetPeriodDB}
+            current={period}
+            label={(value) => t(value)}
+            onSelect={(value) =>
+              form?.setValue("period", value, { shouldDirty: true })
+            }
+          />
+          {weekStart ? (
+            <Button
+              type="button"
+              size="sm"
+              variant={grid ? "secondary" : "ghost"}
+              aria-pressed={grid}
+              onClick={() => setGrid(!grid)}
+            >
+              {t("widget.weekGrid")}
+            </Button>
+          ) : null}
+        </>
+      }
+      loaded={data !== undefined}
+      columns={[
+        { id: "date", label: t("fields.entryDate.label") },
+        { id: "employee", label: t("fields.employeeId.label") },
+        { id: "project", label: t("fields.projectId.label") },
+        { id: "description", label: t("fields.entryDescription.label") },
+        { id: "hours", label: t("fields.hours.label"), numeric: true },
+        { id: "state", label: t("fields.billingState.label") },
+      ]}
+      rows={rows}
+      emptyTitle={t("widget.emptyTimesheets")}
+      emptyHint={t("widget.emptyTimesheetsHint")}
+      body={
+        grid && weekStart && data && data.entries.length > 0 ? (
+          <WeekGrid start={weekStart} entries={data.entries} />
+        ) : undefined
+      }
+    />
+  );
+}

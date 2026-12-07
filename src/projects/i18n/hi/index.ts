@@ -2,6 +2,13 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "प्रोजेक्ट",
+  tags: {
+    projects: "प्रोजेक्ट",
+    project: "प्रोजेक्ट",
+    task: "टास्क",
+    timesheet: "टाइमशीट",
+    invoicing: "इनवॉइसिंग",
+  },
   enums: {
     projectStatus: {
       active: "चालू",
@@ -21,5 +28,596 @@ export const translations: typeof enTranslations = {
       done: "पूरा",
       cancelled: "रद्द",
     },
+    taskPriority: {
+      normal: "सामान्य",
+      high: "ज़्यादा",
+      urgent: "अर्जेंट",
+    },
+    scope: {
+      all: "सभी के",
+      mine: "मेरे",
+    },
+    period: {
+      all: "अब तक के सभी",
+      thisWeek: "इस हफ़्ते",
+      lastWeek: "पिछले हफ़्ते",
+      thisMonth: "इस महीने",
+    },
+    billingState: {
+      toInvoice: "इनवॉइस बनना बाकी",
+      invoiced: "इनवॉइस हो चुका",
+      nonBillable: "बिल नहीं होगा",
+    },
+    invoiceGrouping: {
+      perTask: "हर टास्क की एक लाइन",
+      perEmployee: "हर कर्मचारी की एक लाइन",
+    },
+    invoiceMode: {
+      hours: "दर्ज किए गए घंटे",
+      milestone: "तय कीमत का माइलस्टोन",
+    },
+  },
+  fields: {
+    companyId: {
+      label: "कंपनी",
+      description: "यह किस कंपनी का है।",
+    },
+    search: {
+      label: "खोजें",
+      description: "नाम, कोड, ग्राहक या विवरण से खोजें।",
+      placeholder: "खोजें",
+    },
+    scope: {
+      label: "किसके",
+      description: "सभी के रिकॉर्ड, या सिर्फ़ आपके।",
+    },
+    page: { label: "पेज", description: "पेज नंबर।" },
+    pageSize: { label: "हर पेज पर", description: "एक पेज पर कितनी लाइनें।" },
+    projectId: {
+      label: "प्रोजेक्ट",
+      description: "प्रोजेक्ट।",
+    },
+    projectFilter: {
+      description: "सिर्फ़ यह प्रोजेक्ट दिखाएं।",
+    },
+    employeeId: {
+      label: "कर्मचारी",
+    },
+    employeeFilter: {
+      description: "सिर्फ़ यह कर्मचारी दिखाएं।",
+    },
+    partnerFilter: {
+      description: "सिर्फ़ इस ग्राहक के प्रोजेक्ट दिखाएं।",
+    },
+    managerFilter: {
+      description: "सिर्फ़ वे प्रोजेक्ट दिखाएं जिन्हें यह व्यक्ति संभालता है।",
+    },
+    name: {
+      label: "नाम",
+      description: "प्रोजेक्ट का नाम।",
+      placeholder: "वेबसाइट रीलॉन्च",
+    },
+    code: {
+      label: "कोड",
+      description: "छोटा रेफ़रेंस, कंपनी में यूनिक।",
+      placeholder: "WEB-26",
+    },
+    partnerId: {
+      label: "ग्राहक",
+      description: "घंटों का बिल किसे जाएगा।",
+    },
+    managerEmployeeId: {
+      label: "प्रोजेक्ट मैनेजर",
+      description: "प्रोजेक्ट की ज़िम्मेदारी जिस कर्मचारी पर है।",
+    },
+    billingMode: {
+      label: "बिलिंग",
+      description:
+        "घंटे के हिसाब से: दर्ज समय रेट पर बिल होता है। तय कीमत: माइलस्टोन बिल होते हैं। बिल नहीं होगा: समय सिर्फ़ अंदरूनी रिकॉर्ड में रहता है।",
+    },
+    hourlyRate: {
+      label: "प्रति घंटा रेट",
+      description: "एक घंटे की बिक्री कीमत, टैक्स से पहले।",
+      placeholder: "90",
+    },
+    currency: {
+      label: "करेंसी",
+      description: "रेट और इनवॉइस की करेंसी।",
+      placeholder: "EUR",
+    },
+    fixedPrice: {
+      label: "तय कीमत",
+      description: "पूरे प्रोजेक्ट की तय की गई कीमत, टैक्स से पहले।",
+      placeholder: "12000",
+    },
+    budgetHours: {
+      label: "बजट (घंटे)",
+      description: "प्रोजेक्ट के लिए प्लान किए गए घंटे।",
+      placeholder: "120",
+    },
+    startDate: {
+      label: "शुरुआत",
+      description: "प्रोजेक्ट का पहला दिन।",
+    },
+    endDate: {
+      label: "खत्म",
+      description: "प्लान किया गया आखिरी दिन।",
+    },
+    description: {
+      label: "विवरण",
+      description: "टीम के लिए काम का दायरा और नोट्स।",
+      placeholder: "क्या काम में शामिल है, क्या नहीं",
+    },
+    createDimension: {
+      label: "कॉस्ट डाइमेंशन के रूप में रिपोर्ट करें",
+      description:
+        "अकाउंटिंग में इसी नाम का प्रोजेक्ट डाइमेंशन खोलता है, ताकि हर प्रोजेक्ट की कमाई और खर्च अलग से देखे जा सकें।",
+    },
+    status: {
+      label: "स्टेटस",
+      description: "प्रोजेक्ट अभी किस हालत में है।",
+    },
+    statusFilter: {
+      description: "सिर्फ़ इस स्टेटस वाले प्रोजेक्ट दिखाएं।",
+    },
+    closeStatus: {
+      description: "काम डिलीवर हो गया तो पूरा, बीच में रुक गया तो रद्द।",
+    },
+    title: {
+      label: "टास्क",
+      description: "क्या करना है।",
+      placeholder: "होम पेज डिज़ाइन करें",
+    },
+    taskId: {
+      label: "टास्क",
+      description: "टास्क।",
+    },
+    taskDescription: {
+      label: "डिटेल",
+      description: "काम करने वाले को जो कुछ भी जानना ज़रूरी है।",
+      placeholder: "स्वीकृति की शर्तें, लिंक, नोट्स",
+    },
+    parentId: {
+      label: "मुख्य टास्क",
+      description: "इसे प्रोजेक्ट के किसी दूसरे टास्क का सब-टास्क बनाएं।",
+    },
+    assigneeEmployeeId: {
+      label: "किसे सौंपा",
+      description: "काम कौन करेगा।",
+    },
+    priority: {
+      label: "प्राथमिकता",
+      description: "टास्क कितना ज़रूरी है।",
+    },
+    deadline: {
+      label: "डेडलाइन",
+      description: "किस दिन तक टास्क पूरा होना है।",
+    },
+    plannedHours: {
+      label: "प्लान किए गए घंटे",
+      description: "इस टास्क में कितने घंटे लगने चाहिए।",
+      placeholder: "8",
+    },
+    taskStatus: {
+      label: "स्टेज",
+      description: "टास्क किस कानबन कॉलम में है।",
+    },
+    taskStatusFilter: {
+      description: "सिर्फ़ इस स्टेज के टास्क दिखाएं।",
+    },
+    moveStatus: {
+      description:
+        "टास्क किस कॉलम में जाएगा। पूरा करने पर खत्म होने का समय दर्ज हो जाता है।",
+    },
+    sortOrder: {
+      label: "जगह",
+      description: "कॉलम में जगह, 0 सबसे ऊपर है। खाली छोड़ने पर सबसे नीचे।",
+    },
+    entryId: {
+      label: "टाइम एंट्री",
+      description: "दर्ज किए गए घंटे।",
+    },
+    entryProject: {
+      description: "घंटे किस प्रोजेक्ट पर लगे।",
+    },
+    entryTask: {
+      description: "घंटे किस टास्क पर लगे, अगर कोई है।",
+    },
+    entryEmployee: {
+      description:
+        "काम किसने किया। खाली छोड़ने पर आप। ओनर और एडमिन किसी के भी घंटे दर्ज कर सकते हैं।",
+    },
+    entryDate: {
+      label: "तारीख",
+      description: "काम किस दिन हुआ। खाली छोड़ने पर आज।",
+    },
+    hours: {
+      label: "घंटे",
+      description: "लगा समय, जैसे 90 मिनट के लिए 1.5। एक दिन में ज़्यादा से ज़्यादा 24।",
+      placeholder: "1.5",
+    },
+    entryDescription: {
+      label: "किया गया काम",
+      description: "क्या काम हुआ। ग्राहक इसे इनवॉइस पर देख सकता है।",
+      placeholder: "होम पेज के वायरफ़्रेम",
+    },
+    billable: {
+      label: "बिल होगा",
+      description: "इन घंटों का बिल ग्राहक को भेजें।",
+    },
+    entryRate: {
+      label: "अलग रेट",
+      description:
+        "सिर्फ़ इन घंटों का प्रति घंटा रेट। खाली छोड़ने पर प्रोजेक्ट का रेट लगेगा।",
+      placeholder: "110",
+    },
+    period: {
+      label: "अवधि",
+      description: "इस अवधि के घंटे दिखाएं।",
+    },
+    billingState: {
+      label: "बिलिंग",
+      description: "इनवॉइस बनना बाकी, इनवॉइस हो चुका, या बिल नहीं होगा।",
+    },
+    invoiceMode: {
+      label: "किसका बिल बनाएं",
+      description:
+        "घंटे के हिसाब वाले प्रोजेक्ट के लिए दर्ज घंटे, तय कीमत वाले प्रोजेक्ट के लिए माइलस्टोन।",
+    },
+    upToDate: {
+      label: "इस तारीख तक के घंटे",
+      description:
+        "इस दिन तक (इसे मिलाकर) दर्ज घंटों का बिल बनाएं। खाली छोड़ने पर सभी।",
+    },
+    entryIds: {
+      label: "चुने गए घंटे",
+      description: "सिर्फ़ इन टाइम एंट्री का बिल बनाएं।",
+    },
+    grouping: {
+      label: "इनवॉइस लाइनें",
+      description: "हर टास्क की एक लाइन या हर कर्मचारी की एक लाइन।",
+    },
+    taxRate: {
+      label: "टैक्स रेट",
+      description:
+        "दशमलव में, 19 % के लिए 0.19। खाली छोड़ने पर आपके देश का सामान्य रेट लगेगा, या टैक्स से छूट वाले छोटे कारोबार के लिए 0।",
+      placeholder: "0.19",
+    },
+    milestoneAmount: {
+      label: "रकम",
+      description: "इस माइलस्टोन की रकम, टैक्स से पहले।",
+    },
+    milestoneDescription: {
+      label: "माइलस्टोन",
+      description: "इस इनवॉइस से ग्राहक किस चीज़ का भुगतान करता है।",
+      placeholder: "डिज़ाइन मंज़ूर",
+    },
+  },
+  response: {
+    id: "ID",
+    total: "कुल",
+    currentPage: "पेज",
+    pageSizeApplied: "हर पेज पर",
+    pageCount: "पेज",
+    selectedCompanyId: "कंपनी",
+    canWrite: "बदल सकते हैं",
+    canInvoice: "इनवॉइस बना सकते हैं",
+    canChange: "बदल सकते हैं",
+    project: "प्रोजेक्ट",
+    task: "टास्क",
+    entry: "टाइम एंट्री",
+    invoice: "इनवॉइस",
+    dimensionId: "कॉस्ट डाइमेंशन",
+    hoursLogged: "दर्ज घंटे",
+    billableHours: "बिल होने वाले घंटे",
+    toInvoiceHours: "इनवॉइस बाकी घंटे",
+    toInvoiceAmount: "इनवॉइस बाकी",
+    invoicedHours: "इनवॉइस हुए घंटे",
+    invoicedAmount: "इनवॉइस हुआ",
+    tasksOpen: "बाकी टास्क",
+    tasksTotal: "टास्क",
+    loggedHours: "दर्ज",
+    completedAt: "पूरा हुआ",
+    profitability: "मुनाफ़ा",
+    revenue: "इनवॉइस हुआ (नेट)",
+    cost: "कर्मचारी खर्च",
+    margin: "मार्जिन",
+    costUnknownHours: "बिना खर्च वाले घंटे",
+    invoiceId: "इनवॉइस",
+    invoiceNumber: "इनवॉइस नं.",
+    invoiceStatus: "इनवॉइस स्टेटस",
+    invoiceTotal: "कुल",
+    createdAt: "बनाया गया",
+    entryCount: "टाइम एंट्री",
+    lineCount: "इनवॉइस लाइनें",
+    netAmount: "नेट",
+    taxAmount: "टैक्स",
+    totalHours: "कुल घंटे",
+    periodStart: "अवधि की शुरुआत",
+    deletedId: "हटाया गया",
+  },
+  errors: {
+    validation: {
+      title: "जानकारी जांचें",
+      description: "कुछ फ़ील्ड खाली हैं या गलत हैं।",
+    },
+    network: {
+      title: "कनेक्शन नहीं है",
+      description: "सर्वर तक नहीं पहुंच पाए। फिर से कोशिश करें।",
+    },
+    unauthorized: {
+      title: "पहले लॉग इन करें",
+      description: "प्रोजेक्ट पर काम करने के लिए लॉग इन करें।",
+    },
+    forbidden: {
+      title: "इजाज़त नहीं है",
+      description: "इस कंपनी में आपकी भूमिका में यह करने की इजाज़त नहीं है।",
+    },
+    notFound: {
+      title: "नहीं मिला",
+      description: "यह रिकॉर्ड मौजूद नहीं है या किसी दूसरी कंपनी का है।",
+    },
+    server: {
+      title: "सर्वर में गड़बड़ी",
+      description: "हमारी तरफ़ कुछ गड़बड़ हुई। फिर से कोशिश करें।",
+    },
+    unknown: {
+      title: "अनचाही गड़बड़ी",
+      description: "कुछ गलत हो गया। फिर से कोशिश करें।",
+    },
+    unsavedChanges: {
+      title: "बदलाव सेव नहीं हुए",
+      description: "पहले अपने बदलाव सेव करें या हटाएं।",
+    },
+    conflict: {
+      title: "अभी यह नहीं हो सकता",
+      description: "रिकॉर्ड बदल गया है या किसी दूसरे रिकॉर्ड से टकरा रहा है।",
+    },
+    nameRequired: "नाम डालें।",
+    titleRequired: "टाइटल डालें।",
+    invalidDates: "खत्म होने की तारीख शुरुआत से पहले है।",
+    unknownPartner: "इस कंपनी का कोई कॉन्टैक्ट चुनें।",
+    unknownEmployee: "इस कंपनी का कोई कर्मचारी चुनें।",
+    unknownProject: "इस कंपनी का कोई प्रोजेक्ट चुनें।",
+    unknownTask: "इस प्रोजेक्ट का कोई टास्क चुनें।",
+    unknownParentTask: "मुख्य टास्क इसी प्रोजेक्ट का होना चाहिए।",
+    taskCycle: "कोई टास्क खुद के या अपने सब-टास्क के नीचे नहीं आ सकता।",
+    duplicateCode: "कोड {{code}} पहले से {{name}} में इस्तेमाल हो रहा है।",
+    hoursToInvoice:
+      "{{hours}} बिल होने वाले घंटों का इनवॉइस अभी नहीं बना है। पहले उनका इनवॉइस बनाएं या उन्हें बिल नहीं होगा पर सेट करें।",
+    noLinkedEmployee:
+      "आपका लॉगिन किसी कर्मचारी से जुड़ा नहीं है। एडमिन से कर्मचारी सेक्शन में इसे जोड़ने को कहें, या कर्मचारी चुनें।",
+    employeeInactive: "{{name}} आर्काइव हो चुका है।",
+    projectClosed: "{{name}} बंद है। घंटे दर्ज करने के लिए इसे फिर से खोलें।",
+    dayFull:
+      "{{date}} पर पहले से {{logged}} घंटे दर्ज हैं। उस दिन ज़्यादा से ज़्यादा {{left}} घंटे और जुड़ सकते हैं।",
+    entryInvoiced:
+      "ये घंटे इनवॉइस {{invoice}} में बिल हो चुके हैं। इन्हें बदलने के लिए वह इनवॉइस रद्द करें।",
+    noPartner: "पहले प्रोजेक्ट पर ग्राहक सेट करें।",
+    notBillable: "इस प्रोजेक्ट का बिल नहीं बनता।",
+    fixedPriceUseMilestone:
+      "यह तय कीमत वाला प्रोजेक्ट है। घंटों की जगह माइलस्टोन का बिल बनाएं।",
+    milestoneNeedsFixedPrice:
+      "माइलस्टोन सिर्फ़ तय कीमत वाले प्रोजेक्ट के लिए हैं। इसकी जगह दर्ज घंटों का बिल बनाएं।",
+    milestoneRequired: "माइलस्टोन और उसकी रकम डालें।",
+    nothingToInvoice: "इनवॉइस के लिए कोई बिल होने वाले घंटे बाकी नहीं हैं।",
+    selectionNotBillable:
+      "चुने गए कुछ घंटों का इनवॉइस पहले ही बन चुका है, वे बिल नहीं होंगे, या किसी दूसरे प्रोजेक्ट के हैं।",
+    noRate: "पहले प्रोजेक्ट पर या घंटों पर प्रति घंटा रेट सेट करें।",
+    alreadyInvoiced:
+      "किसी और ने इसी समय इनमें से कुछ घंटों का इनवॉइस बना दिया। आपका ड्राफ़्ट रद्द कर दिया गया। पेज रीलोड करके फिर से कोशिश करें।",
+  },
+  projectCreate: {
+    title: "नया प्रोजेक्ट",
+    titleShort: "नया प्रोजेक्ट",
+    description: "किसी ग्राहक के लिए प्रोजेक्ट खोलें और तय करें कि बिल कैसे बनेगा।",
+    success: {
+      title: "प्रोजेक्ट बन गया",
+      description: "टास्क जोड़ें और घंटे दर्ज करना शुरू करें।",
+    },
+  },
+  projectList: {
+    title: "प्रोजेक्ट",
+    titleShort: "प्रोजेक्ट",
+    description:
+      "सभी प्रोजेक्ट: ग्राहक, मैनेजर, बजट के मुकाबले घंटे और इनवॉइस बाकी रकम के साथ।",
+    success: {
+      title: "प्रोजेक्ट लोड हो गए",
+      description: "प्रोजेक्ट लिस्ट अपडेट है।",
+    },
+  },
+  projectGet: {
+    title: "प्रोजेक्ट",
+    titleShort: "प्रोजेक्ट",
+    description:
+      "एक प्रोजेक्ट: बाकी टास्क, बजट के मुकाबले घंटे, इनवॉइस बाकी रकम और ओनर, एडमिन व अकाउंटेंट के लिए मार्जिन।",
+    success: {
+      title: "प्रोजेक्ट लोड हो गया",
+      description: "प्रोजेक्ट अपडेट है।",
+    },
+  },
+  projectUpdate: {
+    title: "प्रोजेक्ट बदलें",
+    titleShort: "प्रोजेक्ट बदलें",
+    description: "ग्राहक, मैनेजर, बिलिंग, बजट या तारीखें बदलें।",
+    success: {
+      title: "प्रोजेक्ट सेव हो गया",
+      description: "बदलाव सेव हो गए।",
+    },
+  },
+  projectArchive: {
+    title: "प्रोजेक्ट बंद करें",
+    titleShort: "प्रोजेक्ट बंद करें",
+    description:
+      "प्रोजेक्ट को पूरा या रद्द मार्क करें। जिन घंटों का इनवॉइस बाकी है, उनका बिल पहले बनाना होगा।",
+    success: {
+      title: "प्रोजेक्ट बंद हो गया",
+      description: "अब इस पर कोई घंटे दर्ज नहीं हो सकते।",
+    },
+    widget: {
+      consequence:
+        "बंद प्रोजेक्ट पर कोई घंटे दर्ज नहीं कर सकता। स्टेटस बदलकर आप इसे फिर से खोल सकते हैं।",
+    },
+  },
+  projectInvoice: {
+    title: "प्रोजेक्ट का इनवॉइस बनाएं",
+    titleShort: "इनवॉइस",
+    description:
+      "बिल होने वाले घंटों से ग्राहक के लिए एक ड्राफ़्ट इनवॉइस बनाएं, या तय कीमत के माइलस्टोन का बिल बनाएं।",
+    success: {
+      title: "ड्राफ़्ट इनवॉइस बन गया",
+      description:
+        "ड्राफ़्ट जांचें, फिर भेजें। इसे रद्द करने पर घंटे फिर से बिल होने लायक हो जाते हैं।",
+    },
+    widget: {
+      hoursHint:
+        "जिन बिल होने वाले घंटों का इनवॉइस नहीं बना है, वे सब एक ड्राफ़्ट में जाते हैं, घंटों के अपने रेट पर या प्रोजेक्ट रेट पर। फिर वे इनवॉइस हो चुके मार्क हो जाते हैं।",
+      milestoneHint:
+        "माइलस्टोन की एक लाइन वाला ड्राफ़्ट इनवॉइस बनाता है। दर्ज घंटे जैसे हैं वैसे ही रहते हैं।",
+    },
+  },
+  taskCreate: {
+    title: "नया टास्क",
+    titleShort: "नया टास्क",
+    description: "प्रोजेक्ट में टास्क जोड़ें।",
+    success: {
+      title: "टास्क बन गया",
+      description: "यह प्रोजेक्ट के बोर्ड पर दिख रहा है।",
+    },
+  },
+  taskList: {
+    title: "टास्क",
+    titleShort: "टास्क",
+    description:
+      "टास्क बोर्ड पर स्टेज के हिसाब से, कैलेंडर पर डेडलाइन के हिसाब से, या सिर्फ़ आपके।",
+    success: {
+      title: "टास्क लोड हो गए",
+      description: "टास्क लिस्ट अपडेट है।",
+    },
+  },
+  taskGet: {
+    title: "टास्क",
+    titleShort: "टास्क",
+    description: "एक टास्क: किसे सौंपा, डेडलाइन, घंटे और सब-टास्क।",
+    success: {
+      title: "टास्क लोड हो गया",
+      description: "टास्क अपडेट है।",
+    },
+  },
+  taskUpdate: {
+    title: "टास्क बदलें",
+    titleShort: "टास्क बदलें",
+    description: "टाइटल, किसे सौंपा, डेडलाइन या प्लान किए गए घंटे बदलें।",
+    success: {
+      title: "टास्क सेव हो गया",
+      description: "बदलाव सेव हो गए।",
+    },
+  },
+  taskMove: {
+    title: "टास्क खिसकाएं",
+    titleShort: "खिसकाएं",
+    description:
+      "टास्क को बोर्ड पर दूसरे स्टेज में ले जाएं। पूरा करने पर दर्ज होता है कि यह कब खत्म हुआ।",
+    success: {
+      title: "टास्क खिसक गया",
+      description: "बोर्ड अपडेट हो गया।",
+    },
+  },
+  timesheetCreate: {
+    title: "समय दर्ज करें",
+    titleShort: "समय दर्ज करें",
+    description: "प्रोजेक्ट पर किए गए काम के घंटे दर्ज करें।",
+    success: {
+      title: "घंटे दर्ज हो गए",
+      description: "ये प्रोजेक्ट के बजट और बिलिंग में गिने जाते हैं।",
+    },
+  },
+  timesheetList: {
+    title: "टाइमशीट",
+    titleShort: "टाइमशीट",
+    description:
+      "प्रोजेक्ट और कर्मचारी के हिसाब से दर्ज घंटे: इस हफ़्ते के, आपके अपने, या जिनका इनवॉइस बाकी है।",
+    success: {
+      title: "घंटे लोड हो गए",
+      description: "टाइमशीट अपडेट है।",
+    },
+  },
+  timesheetUpdate: {
+    title: "घंटे ठीक करें",
+    titleShort: "घंटे ठीक करें",
+    description: "तारीख, घंटे या विवरण ठीक करें। इनवॉइस हो चुके घंटे लॉक रहते हैं।",
+    success: {
+      title: "घंटे ठीक हो गए",
+      description: "बदलाव सेव हो गया।",
+    },
+  },
+  timesheetDelete: {
+    title: "घंटे हटाएं",
+    titleShort: "घंटे हटाएं",
+    description: "गलती से दर्ज हुए घंटे हटाएं। इनवॉइस हो चुके घंटे लॉक रहते हैं।",
+    success: {
+      title: "घंटे हट गए",
+      description: "अब ये प्रोजेक्ट में नहीं गिने जाएंगे।",
+    },
+    widget: {
+      consequence: "घंटे हमेशा के लिए हट जाएंगे।",
+    },
+  },
+  widget: {
+    back: "वापस",
+    save: "सेव करें",
+    edit: "बदलें",
+    delete: "हटाएं",
+    move: "खिसकाएं",
+    retry: "फिर से कोशिश करें",
+    loading: "लोड हो रहा है",
+    count: "{{total}} में से {{shown}}",
+    hours: "{{hours}} घंटे",
+    hoursOfBudget: "{{budget}} में से {{logged}}",
+    amountForHours: "{{hours}} के लिए {{amount}}",
+    openOfTotal: "{{total}} में से {{open}}",
+    hoursInEntries: "{{entries}} एंट्री में {{hours}}",
+    totalHoursIn: "{{entries}} एंट्री में {{hours}}",
+    loggedOn: "{{date}} को {{hours}}",
+    billedOn: "इनवॉइस {{invoice}} में बिल हुआ",
+    costUnknown: "{{hours}} जिनके कर्मचारी का प्रति घंटा खर्च सेट नहीं है",
+    movedTo: "टास्क अब {{status}} में है।",
+    moveTo: "{{status}} में ले जाएं",
+    newProject: "नया प्रोजेक्ट",
+    newTask: "नया टास्क",
+    logTime: "समय दर्ज करें",
+    createInvoice: "इनवॉइस बनाएं",
+    closeProject: "प्रोजेक्ट बंद करें",
+    cancelTask: "टास्क रद्द करें",
+    reopen: "फिर से खोलें",
+    openProject: "प्रोजेक्ट खोलें",
+    openTask: "टास्क खोलें",
+    openTasks: "टास्क खोलें",
+    openTimesheets: "टाइमशीट खोलें",
+    openInvoice: "इनवॉइस खोलें",
+    tasks: "टास्क",
+    timesheets: "टाइमशीट",
+    subtasks: "सब-टास्क",
+    noTask: "सामान्य काम",
+    noInvoices: "अभी कोई इनवॉइस नहीं।",
+    myProjects: "मेरे प्रोजेक्ट",
+    myTasks: "मेरे टास्क",
+    myTime: "मेरा समय",
+    weekGrid: "हफ़्ते का ग्रिड",
+    employeeAndProject: "कर्मचारी और प्रोजेक्ट",
+    sectionProject: "प्रोजेक्ट",
+    sectionBilling: "बिलिंग",
+    sectionPlanning: "प्लानिंग",
+    sectionInvoices: "इनवॉइस",
+    sectionInvoice: "इनवॉइस",
+    sectionTask: "टास्क",
+    sectionTime: "समय",
+    emptyProjects: "अभी कोई प्रोजेक्ट नहीं",
+    emptyProjectsHint:
+      "टास्क प्लान करने और घंटे दर्ज करने के लिए किसी ग्राहक का प्रोजेक्ट बनाएं।",
+    emptyTasks: "यहां कोई टास्क नहीं",
+    emptyTasksHint: "पहला टास्क जोड़ें, या फ़िल्टर बदलें।",
+    emptyTimesheets: "कोई घंटे दर्ज नहीं",
+    emptyTimesheetsHint: "किसी प्रोजेक्ट पर समय दर्ज करें, या अवधि बदलें।",
   },
 };
