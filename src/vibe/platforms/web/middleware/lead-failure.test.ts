@@ -1,5 +1,6 @@
 import { afterEach, expect, it, type Mock, mock, spyOn } from "bun:test";
 import { DrizzleQueryError } from "drizzle-orm";
+import { SignJWT } from "jose/jwt/sign";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import {
@@ -1545,6 +1546,89 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
       "API identity rejected in middleware",
       expect.objectContaining({
         httpCaller: expect.objectContaining({ ip: "198.51.100.232" }),
+      }),
+    ],
+  ]);
+});
+
+it("counts a browser-posing script replaying a session cookie that does not verify", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  // Any key: the token state is read from the unverified payload.
+  const expired = await new SignJWT({ id: crypto.randomUUID() })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt(Math.floor(Date.now() / 1000) - 7200)
+    .setExpirationTime(Math.floor(Date.now() / 1000) - 3600)
+    .sign(new TextEncoder().encode("not-the-session-secret-0123456789"));
+  const chrome =
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
+  const withSessionCookie = (token: string, ip: string): NextRequest => {
+    const incoming = request(
+      `/api/${defaultLocale}/api-keys`,
+      "GET",
+      `${AUTH_TOKEN_COOKIE_NAME}=${token}`,
+    );
+    incoming.headers.set("x-forwarded-for", ip);
+    incoming.headers.set(HTTP_CALLER_ADDRESS_HEADER, `ha-edge:${ip}`);
+    return incoming;
+  };
+  // Prod _tYrq77lkma1gUnS 2026-12-07 22:39: Chrome user agent, a session
+  // cookie and no lead cookie, no fetch metadata, accept-language or hints.
+  const replay = withSessionCookie(expired, "198.51.100.234");
+  replay.headers.set("user-agent", chrome);
+  const replayResponse = await middleware(replay, options);
+  expect(replayResponse.status).toBe(401);
+  expect(errorResponseSchema.safeParse(await replayResponse.json()).success).toBe(
+    true,
+  );
+
+  // The same cookie from curl.
+  const curl = withSessionCookie("not-a-token", "198.51.100.235");
+  curl.headers.set("user-agent", "curl/8.11.1");
+  expect((await middleware(curl, options)).status).toBe(401);
+
+  // A browser sends fetch metadata: its refusal stays a warning.
+  const browser = withSessionCookie(expired, "198.51.100.236");
+  browser.headers.set("user-agent", chrome);
+  browser.headers.set("sec-fetch-site", "same-origin");
+  browser.headers.set("sec-fetch-mode", "cors");
+  expect((await middleware(browser, options)).status).toBe(401);
+
+  expect(
+    info.mock.calls.filter(
+      ([message]) =>
+        message === OperationalOutcome.UNVERIFIED_SESSION_SCRIPT_READ,
+    ),
+  ).toEqual([
+    [
+      OperationalOutcome.UNVERIFIED_SESSION_SCRIPT_READ,
+      expect.objectContaining({
+        route: "api-keys",
+        sessionTokenState: "expired",
+        httpCaller: expect.objectContaining({ ip: "198.51.100.234" }),
+      }),
+    ],
+    [
+      OperationalOutcome.UNVERIFIED_SESSION_SCRIPT_READ,
+      expect.objectContaining({
+        sessionTokenState: "malformed",
+        httpCaller: expect.objectContaining({ ip: "198.51.100.235" }),
+      }),
+    ],
+  ]);
+  expect(warn.mock.calls).toEqual([
+    [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        sessionTokenState: "expired",
+        httpCaller: expect.objectContaining({ ip: "198.51.100.236" }),
       }),
     ],
   ]);

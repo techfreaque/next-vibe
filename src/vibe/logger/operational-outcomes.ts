@@ -37,6 +37,8 @@ export const OperationalOutcome = {
     "[WS] Reaped an abandoned browser handshake before first frame",
   WS_UPGRADE_CLIENT_ABORTED:
     "[WS] Browser closed the handshake before the upgrade completed",
+  WS_MALFORMED_HANDSHAKE_KEY:
+    "[WS] Handshake without a valid 24-character key refused",
   WS_STALE_GUEST_PAGE_REFRESHED:
     "[WS] Stale guest page denied its old lead channel and told to reload identity",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
@@ -51,6 +53,8 @@ export const OperationalOutcome = {
     "API credits read refused before identity bootstrap",
   CREDENTIALLESS_SCRIPT_READ:
     "API read from an HTTP library without credentials refused",
+  UNVERIFIED_SESSION_SCRIPT_READ:
+    "API read from a script replaying a session cookie that does not verify refused",
   API_SESSION_COOKIES_CLEARED:
     "API read from the app after the browser cleared its cookies refused",
   VERIFIED_CRAWLER_API_READ: "API read from a verified search crawler refused",
@@ -149,6 +153,8 @@ export const OperationalOutcome = {
     "[AIMLAPI Images] Provider refused generation under its content policy",
   V1_CONTENT_FILTER_REFUSED:
     "[v1] Provider blocked the request and returned no answer",
+  V1_IMAGE_INPUT_UNSUPPORTED:
+    "[v1] Image input sent to a model whose listed inputs exclude images refused",
   COMPACTING_INPUT_UNAFFORDABLE:
     "[Compacting] Input exceeded available credits before inference",
   COMPACTING_USER_CANCELLED: "[Compacting] Summarization stopped by user",

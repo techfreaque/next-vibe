@@ -78,6 +78,7 @@ import {
   describeHttpCaller,
   httpRefusalMetadata,
   isBrowserImpersonatingScript,
+  readSessionTokenState,
   verifyHttpCallerSession,
 } from "../../../logger/http-refusal";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
@@ -844,20 +845,55 @@ export async function middleware(
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
       const credentiallessScriptShape =
         credentiallessShapeAnyOrigin && origin === null;
+      // The same read carrying a session cookie that did not verify and no
+      // lead cookie. A valid session was forwarded above (its signed token
+      // names the user's lead), so the cookie is expired, forged or not a
+      // token. A browser keeps the 10-year lead cookie beside the session and
+      // drops the session cookie when its token expires, and it always sends
+      // fetch metadata; a script's cookie jar replays whatever it captured
+      // (prod 2026-12-07 22:39 _tYrq77lkma1gUnS: a Chrome user agent from
+      // a datacenter address read api-keys with only a session cookie, after a
+      // throwaway-inbox signup and a CSRF-less api-keys POST).
+      const sessionTokenState =
+        verifiedSession === undefined
+          ? readSessionTokenState(request)
+          : "absent";
+      const unverifiedSessionShapeAnyOrigin =
+        (request.method === "GET" || request.method === "HEAD") &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        sessionTokenState !== "absent" &&
+        !request.cookies.has(LEAD_ID_COOKIE_NAME) &&
+        referer === null &&
+        fetchSite === null &&
+        fetchMode === null &&
+        fetchDestination === null &&
+        !request.headers.has("sec-ch-ua") &&
+        !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+        !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
+      const unverifiedSessionScriptShape =
+        unverifiedSessionShapeAnyOrigin && origin === null;
       // Same 401 body as every identity refusal, and the edge refusal guard
       // still admits it.
       const refuseCredentiallessScript = (
         scriptCaller: ReturnType<typeof describeHttpCaller>,
+        unverifiedSession = false,
       ): NextResponse => {
         const guardEvidence = refusalGuardEvidence(guardIp, route);
         void recordHttpRefusal(guardIp, route, scriptCaller, logger, requestId);
-        logger.info(OperationalOutcome.CREDENTIALLESS_SCRIPT_READ, {
-          requestId,
-          route,
-          method: request.method,
-          httpCaller: scriptCaller,
-          refusalGuardEvidence: guardEvidence,
-        });
+        logger.info(
+          unverifiedSession
+            ? OperationalOutcome.UNVERIFIED_SESSION_SCRIPT_READ
+            : OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+          {
+            requestId,
+            route,
+            method: request.method,
+            httpCaller: scriptCaller,
+            refusalGuardEvidence: guardEvidence,
+            ...(unverifiedSession && { sessionTokenState }),
+          },
+        );
         const { t } = sharedTranslation.scopedT(locale);
         const headers = {
           "Cache-Control": "private, no-store",
@@ -881,7 +917,7 @@ export async function middleware(
       };
       const callerFamily = userAgentFamily(userAgent);
       if (
-        credentiallessShapeAnyOrigin &&
+        (credentiallessShapeAnyOrigin || unverifiedSessionShapeAnyOrigin) &&
         (callerFamily === "script" || callerFamily === "other")
       ) {
         // An HTTP library (curl, python, node, ...) or a tool whose user
@@ -895,6 +931,7 @@ export async function middleware(
         // Origin).
         return refuseCredentiallessScript(
           describeHttpCaller(request, verifiedSession),
+          !credentiallessShapeAnyOrigin,
         );
       }
       const cookielessTelemetry = getVisitorTelemetryEndpoint(
@@ -1223,7 +1260,7 @@ export async function middleware(
         );
       }
       if (
-        credentiallessScriptShape &&
+        (credentiallessScriptShape || unverifiedSessionScriptShape) &&
         verifiedCrawler === null &&
         !botLikeCaller &&
         isBrowserImpersonatingScript(caller)
@@ -1232,7 +1269,7 @@ export async function middleware(
         // metadata to every HTTPS request. Attested Google fetchers and
         // crawlers were answered above (prod j2vjoA_KH5zLqFn9: a scanner
         // reading public-feed with a Chrome user agent).
-        return refuseCredentiallessScript(caller);
+        return refuseCredentiallessScript(caller, !credentiallessScriptShape);
       }
       logger.warn("API identity rejected in middleware", {
         ...httpRefusalMetadata(
@@ -1251,6 +1288,7 @@ export async function middleware(
         reason,
         cookieHeaderPresent: request.headers.has("cookie"),
         sessionCookiePresent: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),
+        sessionTokenState,
         csrfCookiePresent: request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
         csrfHeaderPresent: request.headers.has(CSRF_TOKEN_HEADER_NAME),
         fetchSite:

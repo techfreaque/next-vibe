@@ -1,3 +1,4 @@
+import { decodeJwt } from "jose/jwt/decode";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import {
@@ -280,6 +281,40 @@ export function describeHttpCaller(
       apiCredentialPresent: hasApiCredential(headers),
     },
   };
+}
+
+/**
+ * Why a presented session token did not verify, read from the token alone
+ * without trusting it: `expired` (its `exp` lies in the past: a browser drops
+ * the cookie at the same moment, a script's cookie jar replays it), `malformed`
+ * (not a JWT) or `unverified` (well formed and unexpired, yet the signature or
+ * payload failed: forged or signed by another instance).
+ */
+export type SessionTokenState =
+  | "absent"
+  | "malformed"
+  | "expired"
+  | "unverified";
+
+export function readSessionTokenState(
+  request: NextRequest,
+  nowMs: number = Date.now(),
+): SessionTokenState {
+  const token = request.cookies.get(AUTH_TOKEN_COOKIE_NAME)?.value;
+  if (!token) {
+    return "absent";
+  }
+  if (token.length > 4096 || !SESSION_JWT.test(token)) {
+    return "malformed";
+  }
+  try {
+    const { exp } = decodeJwt(token);
+    return typeof exp === "number" && exp * 1000 <= nowMs
+      ? "expired"
+      : "unverified";
+  } catch {
+    return "malformed";
+  }
 }
 
 /** Early refusals happen before route auth. Verify a session without any DB or cookie writes. */
