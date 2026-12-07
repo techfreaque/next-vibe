@@ -23,6 +23,9 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
+import { AttachmentRecordType } from "@/documents/enum";
+
 import { isPurchaseDeliveryOverdue, purchaseOrderStatus } from "../../status";
 import type definition from "./definition";
 
@@ -434,6 +437,13 @@ export function OrderGetWidget({
         <Div className="text-sm text-muted-foreground border-t pt-2">
           {t("orderGet.get.widget.billCreated")}
         </Div>
+      ) : null}
+      {interactive && !responseOnly ? (
+        <RecordAttachmentsPanel
+          companyId={result.companyId}
+          recordType={AttachmentRecordType.PURCHASE_ORDER}
+          recordId={result.id}
+        />
       ) : null}
     </WidgetShell>
   );

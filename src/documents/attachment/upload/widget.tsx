@@ -1,0 +1,191 @@
+"use client";
+
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { Input } from "next-vibe/ui/components/input";
+import { Label } from "next-vibe/ui/components/label";
+import { Span } from "next-vibe/ui/components/span";
+import { P } from "next-vibe/ui/components/typography";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { supportsTextFileDownload } from "next-vibe/ui/lib/download";
+import {
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetResponseOnly,
+  useWidgetTranslation,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
+import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
+import { UuidFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/uuid-field/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import { type JSX, useId, useRef, useState } from "react";
+
+import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES } from "../limits";
+import { formatFileSize } from "../list/widget";
+import type definition from "./definition";
+
+export function AttachmentUploadWidget({
+  field,
+}: {
+  field: (typeof definition.POST)["fields"];
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const result = useWidgetValue<typeof definition.POST>();
+  const locale = useWidgetLocale();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
+  const inputId = useId();
+  const reader = useRef<FileReader | null>(null);
+  const [pending, setPending] = useState(false);
+  const [fileError, setFileError] = useState<"tooLarge" | "unreadable" | null>(
+    null,
+  );
+  const [companyId, recordType, recordId, filename] = form
+    ? form.watch(["companyId", "recordType", "recordId", "filename"])
+    : [undefined, undefined, undefined, undefined];
+
+  const pick = (file: File | undefined): void => {
+    reader.current?.abort();
+    reader.current = null;
+    form?.setValue("contentBase64", "", { shouldDirty: true });
+    form?.setValue("filename", "", { shouldDirty: true });
+    form?.setValue("mimeType", "", { shouldDirty: true });
+    setPending(false);
+    setFileError(null);
+    if (!file) {
+      return;
+    }
+    if (!file.size || file.size > MAX_ATTACHMENT_BYTES) {
+      setFileError("tooLarge");
+      return;
+    }
+    const next = new FileReader();
+    reader.current = next;
+    setPending(true);
+    next.addEventListener("loadend", () => {
+      if (reader.current !== next) {
+        return;
+      }
+      const contents =
+        typeof next.result === "string" ? next.result.split(",")[1] : undefined;
+      setPending(false);
+      if (!contents) {
+        setFileError("unreadable");
+        return;
+      }
+      form?.setValue("contentBase64", contents, { shouldDirty: true });
+      form?.setValue("filename", file.name, { shouldDirty: true });
+      form?.setValue("mimeType", file.type || "application/octet-stream", {
+        shouldDirty: true,
+      });
+    });
+    next.readAsDataURL(file);
+  };
+
+  if (responseOnly || (!interactive && result?.id)) {
+    return (
+      <WidgetShell layout="compact">
+        {result?.id ? (
+          <Span>
+            {`${t("upload.widget.attached", { filename: result.savedFilename })} | ${t(result.savedRecordType)} | ${formatFileSize(result.length, locale)} | ${result.id}`}
+          </Span>
+        ) : (
+          <Span>{t("upload.description")}</Span>
+        )}
+      </WidgetShell>
+    );
+  }
+
+  return (
+    <WidgetShell layout="compact">
+      <WidgetHeader
+        size="section"
+        title={t("upload.title")}
+        subtitle={t("upload.widget.hint")}
+      />
+      <FormAlertWidget field={{}} />
+      {result?.id ? (
+        <P>{t("upload.widget.attached", { filename: result.savedFilename })}</P>
+      ) : null}
+      {interactive && !supportsTextFileDownload ? (
+        <P className="text-muted-foreground">{t("download.widget.webOnly")}</P>
+      ) : null}
+      {interactive && supportsTextFileDownload && (
+        <Div className="flex flex-col gap-3">
+          {!companyId && (
+            <EntityPickerFieldWidget
+              fieldName="companyId"
+              field={field.children.companyId}
+            />
+          )}
+          {!recordType && (
+            <SelectFieldWidget
+              fieldName="recordType"
+              field={field.children.recordType}
+            />
+          )}
+          {!recordId && (
+            <UuidFieldWidget
+              fieldName="recordId"
+              field={field.children.recordId}
+            />
+          )}
+          <Div className="flex flex-col gap-1.5">
+            <Label htmlFor={inputId}>{t("upload.widget.pick")}</Label>
+            <Input
+              id={inputId}
+              type="file"
+              accept={ATTACHMENT_ACCEPT}
+              onChange={(event) => pick(event.target.files?.[0])}
+            />
+            {pending && (
+              <Span className="text-sm text-muted-foreground">
+                {t("upload.widget.reading")}
+              </Span>
+            )}
+            {filename && !pending && (
+              <Span className="text-sm [overflow-wrap:anywhere]">
+                {filename}
+              </Span>
+            )}
+            {fileError && (
+              <Span className="text-sm text-destructive">
+                {fileError === "tooLarge"
+                  ? t("upload.widget.fileTooLarge")
+                  : t("errors.invalidContent")}
+              </Span>
+            )}
+          </Div>
+          <TextareaFieldWidget fieldName="note" field={field.children.note} />
+          <TagsFieldWidget fieldName="tags" field={field.children.tags} />
+          <Div className="flex justify-end gap-2">
+            {result?.id && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  pick(undefined);
+                  form?.setValue("note", undefined, { shouldDirty: true });
+                }}
+              >
+                {t("upload.widget.another")}
+              </Button>
+            )}
+            {!pending && filename && (
+              <SubmitButtonWidget<typeof definition.POST>
+                field={{ text: "upload.widget.submit" }}
+              />
+            )}
+          </Div>
+        </Div>
+      )}
+    </WidgetShell>
+  );
+}

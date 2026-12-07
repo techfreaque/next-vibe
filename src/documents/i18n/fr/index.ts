@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Documents",
+  tags: {
+    documents: "Documents",
+    attachments: "Pièces jointes",
+  },
   enums: {
     recordType: {
       invoice: "Facture",
@@ -13,6 +17,232 @@ export const translations: typeof enTranslations = {
       product: "Article",
       contact: "Contact",
       bankStatementLine: "Ligne de relevé bancaire",
+    },
+  },
+  errors: {
+    validation: {
+      title: "Vérifiez les informations du fichier",
+      description: "Des champs manquent ou ne sont pas au bon format.",
+    },
+    unauthorized: {
+      title: "Connectez-vous",
+      description: "Connectez-vous pour accéder aux fichiers de l'entreprise.",
+    },
+    forbidden: {
+      title: "Accès refusé",
+      description: "Votre rôle dans cette entreprise ne le permet pas.",
+    },
+    notFound: {
+      title: "Introuvable",
+      description:
+        "Ce fichier ou cet enregistrement n'existe pas dans l'entreprise.",
+    },
+    conflict: {
+      title: "Déjà joint",
+      description: "Ce fichier est déjà joint à cet enregistrement.",
+    },
+    server: {
+      title: "Enregistrement impossible",
+      description: "Erreur du serveur. Réessayez dans un instant.",
+    },
+    network: {
+      title: "Pas de connexion",
+      description: "Vérifiez votre connexion et réessayez.",
+    },
+    unknown: {
+      title: "Échec",
+      description: "Une erreur inattendue s'est produite. Réessayez.",
+    },
+    unsavedChanges: {
+      title: "Modifications non enregistrées",
+      description: "Envoyez ou retirez d'abord le fichier sélectionné.",
+    },
+    tooLarge: "Le fichier dépasse 10 Mo.",
+    badType:
+      "Formats acceptés : PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT et ODS. Le contenu doit correspondre à l'extension du fichier.",
+    invalidContent: "Impossible de lire le contenu du fichier.",
+    duplicate:
+      "Ce fichier est déjà joint sous le nom {{filename}} (identifiant {{id}}).",
+    evidence:
+      "Ce fichier est conservé comme pièce justificative et ne peut pas être supprimé. Joignez plutôt une version plus récente.",
+    deleteRole:
+      "Seuls la personne qui l'a envoyé, un propriétaire ou un administrateur peuvent supprimer ce fichier.",
+    includeDeleted:
+      "Seuls les propriétaires et les administrateurs voient les fichiers supprimés.",
+  },
+  fields: {
+    companyId: {
+      label: "Entreprise",
+      description: "L'entreprise à laquelle appartient le fichier.",
+    },
+    recordType: {
+      label: "Type d'enregistrement",
+      description: "Le type de pièce auquel le fichier est rattaché.",
+    },
+    recordId: {
+      label: "Enregistrement",
+      description:
+        "Identifiant de la facture, de la commande, de l'écriture, de l'article ou du contact.",
+    },
+    filename: {
+      label: "Nom du fichier",
+      description: "Nom avec extension, par exemple commande-signee.pdf.",
+    },
+    mimeType: {
+      label: "Type de fichier",
+      description: "Type MIME du fichier, par exemple application/pdf.",
+    },
+    contentBase64: {
+      label: "Fichier",
+      description: "Contenu du fichier encodé en base64. 10 Mo maximum.",
+    },
+    note: {
+      label: "Note",
+      description:
+        "Facultatif : nature du fichier, par exemple signé par le client.",
+    },
+    tags: {
+      label: "Étiquettes",
+      description:
+        "Facultatif : étiquettes pour retrouver le fichier plus tard.",
+    },
+    tag: {
+      label: "Étiquette",
+      description: "Afficher uniquement les fichiers portant cette étiquette.",
+    },
+    search: {
+      label: "Recherche",
+      description: "Nom du fichier ou note.",
+      placeholder: "Rechercher un fichier",
+    },
+    includeDeleted: {
+      label: "Afficher les supprimés",
+      description:
+        "Inclure les fichiers supprimés (propriétaires et administrateurs).",
+    },
+    page: { label: "Page", description: "Numéro de page." },
+    pageSize: { label: "Par page", description: "Fichiers par page." },
+    attachmentId: {
+      label: "Fichier",
+      description: "Identifiant du fichier joint.",
+    },
+    reason: {
+      label: "Motif",
+      description:
+        "Pourquoi le fichier est retiré. Conservé dans la piste d'audit.",
+    },
+  },
+  response: {
+    id: "Identifiant du fichier",
+    filename: "Nom du fichier",
+    mimeType: "Type",
+    length: "Taille",
+    recordType: "Type d'enregistrement",
+    recordId: "Identifiant de l'enregistrement",
+    recordLabel: "Enregistrement",
+    note: "Note",
+    tags: "Étiquettes",
+    uploadedBy: "Ajouté par",
+    createdAt: "Ajouté le",
+    deletedAt: "Supprimé le",
+    sha256: "SHA-256",
+    total: "Fichiers",
+    canWrite: "Peut ajouter",
+    contentBase64: "Contenu",
+    bytesNote: "Téléchargement",
+    isEvidence: "Pièce justificative",
+  },
+  upload: {
+    title: "Joindre un fichier",
+    description:
+      "Joignez un fichier à une facture, un devis, une facture fournisseur, une commande, une écriture comptable, un article, un contact ou une ligne bancaire.",
+    success: {
+      title: "Fichier joint",
+      description: "Le fichier est rattaché à l'enregistrement.",
+    },
+    widget: {
+      pick: "Choisir un fichier",
+      reading: "Lecture du fichier...",
+      submit: "Joindre",
+      attached: "{{filename}} joint",
+      another: "Joindre un autre fichier",
+      hint: "PDF, images, fichiers bureautiques, XML, TXT ou CSV. 10 Mo maximum.",
+      fileTooLarge: "Ce fichier dépasse 10 Mo.",
+    },
+  },
+  list: {
+    title: "Documents",
+    titleShort: "Documents",
+    description:
+      "Tous les fichiers joints aux factures, devis, factures fournisseurs, commandes, écritures comptables, articles et contacts de l'entreprise.",
+    success: {
+      title: "Fichiers chargés",
+      description: "La liste des fichiers est à jour.",
+    },
+    widget: {
+      empty: "Aucun fichier pour l'instant.",
+      emptyRecord: "Aucun fichier joint à cet enregistrement.",
+      count: "{{count}} fichiers",
+      countOne: "1 fichier",
+      presetRecent: "Ajouts récents",
+      presetInvoices: "Factures",
+      presetBills: "Factures fournisseurs",
+      presetOrders: "Commandes clients",
+      presetEntries: "Écritures comptables",
+      download: "Télécharger",
+      openRecord: "Ouvrir l'enregistrement",
+      delete: "Supprimer",
+      deleted: "Supprimé",
+      evidence: "Justificatif",
+      by: "par {{name}}",
+      noCompany: "Rejoignez ou créez une entreprise pour stocker des fichiers.",
+      panelTitle: "Fichiers",
+      attach: "Joindre un fichier",
+      allTypes: "Tous les types",
+      back: "Retour",
+      retry: "Réessayer",
+      loading: "Chargement des fichiers...",
+      emptyFiltered: "Aucun fichier ne correspond à ces filtres.",
+      clearFilters: "Effacer les filtres",
+      colFile: "Fichier",
+      colRecord: "Enregistrement",
+      colSize: "Taille",
+      colUploaded: "Ajouté le",
+    },
+  },
+  download: {
+    title: "Télécharger le fichier",
+    description: "Récupérez un fichier joint avec son nom et son type.",
+    success: {
+      title: "Fichier prêt",
+      description: "Le fichier est prêt à être téléchargé.",
+    },
+    agentNote:
+      "Le contenu du fichier n'est pas transmis aux appels IA ou MCP. Ouvrez l'enregistrement dans l'application web pour le télécharger ou l'afficher.",
+    widget: {
+      download: "Télécharger",
+      noPreview:
+        "Aperçu indisponible pour ce type de fichier. Téléchargez-le pour l'ouvrir.",
+      webOnly: "Ouvrez l'application web pour télécharger ce fichier.",
+      back: "Retour",
+      openPdf: "Ouvrir le PDF",
+      previewAlt: "Aperçu de {{filename}}",
+    },
+  },
+  delete: {
+    title: "Supprimer le fichier",
+    description:
+      "Retirez un fichier d'un enregistrement. Les fichiers des pièces comptables validées restent conservés comme justificatifs.",
+    success: {
+      title: "Fichier supprimé",
+      description:
+        "Le fichier n'apparaît plus sur l'enregistrement et reste dans la piste d'audit.",
+    },
+    widget: {
+      confirm: "Supprimer le fichier",
+      done: "{{filename}} supprimé",
+      warning:
+        "Le fichier disparaît de l'enregistrement. Les propriétaires et les administrateurs le retrouvent dans les fichiers supprimés.",
     },
   },
 };

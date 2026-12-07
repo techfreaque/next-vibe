@@ -34,6 +34,7 @@ describe("pglite-server", () => {
     await pg.exec(
       "CREATE TABLE t (id serial PRIMARY KEY, b jsonb, s jsonb, a jsonb, o jsonb, n jsonb, flag boolean)",
     );
+    await pg.exec("CREATE TABLE files (id serial PRIMARY KEY, contents bytea NOT NULL)");
     server = startPgliteServer(pg, { port: 0 });
     await new Promise<void>((resolve) => {
       server.once("listening", () => resolve());
@@ -129,6 +130,20 @@ describe("pglite-server", () => {
       n: null,
       flag: true,
     });
+  });
+
+  it("stores bytea parameters through INSERT RETURNING", async () => {
+    const bytes = Buffer.from("%PDF-1.7\n\u0000\u00ff binary", "latin1");
+    const res = await client.query<{ id: number; contents: Buffer }>(
+      "INSERT INTO files (contents) VALUES ($1) RETURNING id, contents",
+      [bytes],
+    );
+    expect(Buffer.compare(res.rows[0]?.contents ?? Buffer.alloc(0), bytes)).toBe(0);
+    const stored = await pg.query<{ contents: Uint8Array }>(
+      "SELECT contents FROM files WHERE id = $1",
+      [res.rows[0]?.id],
+    );
+    expect(Buffer.compare(Buffer.from(stored.rows[0]?.contents ?? []), bytes)).toBe(0);
   });
 
   it("preserves PostgreSQL errors from simple and extended INSERT RETURNING", async () => {

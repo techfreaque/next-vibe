@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Documentos",
+  tags: {
+    documents: "Documentos",
+    attachments: "Anexos",
+  },
   enums: {
     recordType: {
       invoice: "Fatura",
@@ -13,6 +17,230 @@ export const translations: typeof enTranslations = {
       product: "Produto",
       contact: "Contato",
       bankStatementLine: "Linha do extrato bancário",
+    },
+  },
+  errors: {
+    validation: {
+      title: "Confira os dados do arquivo",
+      description: "Alguns campos estão faltando ou com formato errado.",
+    },
+    unauthorized: {
+      title: "Entre primeiro",
+      description:
+        "Entre na sua conta para trabalhar com os arquivos da empresa.",
+    },
+    forbidden: {
+      title: "Sem acesso",
+      description: "Seu papel nesta empresa não permite isso.",
+    },
+    notFound: {
+      title: "Não encontrado",
+      description: "Este arquivo ou registro não existe na empresa.",
+    },
+    conflict: {
+      title: "Já anexado",
+      description: "Este mesmo arquivo já está anexado ao registro.",
+    },
+    server: {
+      title: "Não foi possível salvar",
+      description: "Erro no servidor. Tente de novo em instantes.",
+    },
+    network: {
+      title: "Sem conexão",
+      description: "Verifique sua conexão e tente de novo.",
+    },
+    unknown: {
+      title: "Algo deu errado",
+      description: "Ocorreu um erro inesperado. Tente de novo.",
+    },
+    unsavedChanges: {
+      title: "Alterações não salvas",
+      description: "Envie ou descarte o arquivo selecionado primeiro.",
+    },
+    tooLarge: "O arquivo tem mais de 10 MB.",
+    badType:
+      "Formatos aceitos: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT e ODS. O conteúdo precisa corresponder à extensão do arquivo.",
+    invalidContent: "Não foi possível ler o conteúdo do arquivo.",
+    duplicate:
+      "Este mesmo arquivo já está anexado como {{filename}} (ID do arquivo {{id}}).",
+    evidence:
+      "Este arquivo fica guardado como comprovante contábil e não pode ser excluído. Envie uma versão mais nova.",
+    deleteRole:
+      "Só quem enviou o arquivo, um proprietário ou um administrador pode excluí-lo.",
+    includeDeleted:
+      "Só proprietários e administradores veem os arquivos excluídos.",
+  },
+  fields: {
+    companyId: {
+      label: "Empresa",
+      description: "A empresa dona do arquivo.",
+    },
+    recordType: {
+      label: "Tipo de registro",
+      description: "A que tipo de registro o arquivo pertence.",
+    },
+    recordId: {
+      label: "Registro",
+      description: "ID da fatura, pedido, lançamento, produto ou contato.",
+    },
+    filename: {
+      label: "Nome do arquivo",
+      description: "Nome com extensão, por exemplo pedido-assinado.pdf.",
+    },
+    mimeType: {
+      label: "Tipo de arquivo",
+      description: "Tipo MIME do arquivo, por exemplo application/pdf.",
+    },
+    contentBase64: {
+      label: "Arquivo",
+      description: "Conteúdo do arquivo em base64. No máximo 10 MB.",
+    },
+    note: {
+      label: "Observação",
+      description:
+        "Opcional: o que é o arquivo, por exemplo assinado pelo cliente.",
+    },
+    tags: {
+      label: "Etiquetas",
+      description: "Opcional: etiquetas para encontrar o arquivo depois.",
+    },
+    tag: {
+      label: "Etiqueta",
+      description: "Mostrar só arquivos com esta etiqueta.",
+    },
+    search: {
+      label: "Buscar",
+      description: "Nome do arquivo ou observação.",
+      placeholder: "Buscar arquivos",
+    },
+    includeDeleted: {
+      label: "Mostrar excluídos",
+      description:
+        "Incluir arquivos excluídos (proprietários e administradores).",
+    },
+    page: { label: "Página", description: "Número da página." },
+    pageSize: { label: "Por página", description: "Arquivos por página." },
+    attachmentId: {
+      label: "Arquivo",
+      description: "ID do arquivo anexado.",
+    },
+    reason: {
+      label: "Motivo",
+      description:
+        "Por que o arquivo está sendo removido. Fica na trilha de auditoria.",
+    },
+  },
+  response: {
+    id: "ID do arquivo",
+    filename: "Nome do arquivo",
+    mimeType: "Tipo",
+    length: "Tamanho",
+    recordType: "Tipo de registro",
+    recordId: "ID do registro",
+    recordLabel: "Registro",
+    note: "Observação",
+    tags: "Etiquetas",
+    uploadedBy: "Enviado por",
+    createdAt: "Enviado em",
+    deletedAt: "Excluído em",
+    sha256: "SHA-256",
+    total: "Arquivos",
+    canWrite: "Pode enviar",
+    contentBase64: "Conteúdo",
+    bytesNote: "Download",
+    isEvidence: "Comprovante contábil",
+  },
+  upload: {
+    title: "Anexar arquivo",
+    description:
+      "Anexe um arquivo a uma fatura, orçamento, fatura de fornecedor, pedido, lançamento contábil, produto, contato ou linha do extrato.",
+    success: {
+      title: "Arquivo anexado",
+      description: "O arquivo foi salvo no registro.",
+    },
+    widget: {
+      pick: "Escolher arquivo",
+      reading: "Lendo arquivo...",
+      submit: "Anexar",
+      attached: "{{filename}} anexado",
+      another: "Anexar outro",
+      hint: "PDF, imagens, arquivos do Office, XML, TXT ou CSV. No máximo 10 MB.",
+      fileTooLarge: "Este arquivo tem mais de 10 MB.",
+    },
+  },
+  list: {
+    title: "Documentos",
+    titleShort: "Documentos",
+    description:
+      "Todos os arquivos anexados às faturas, orçamentos, faturas de fornecedor, pedidos, lançamentos contábeis, produtos e contatos da empresa.",
+    success: {
+      title: "Arquivos carregados",
+      description: "A lista de arquivos está atualizada.",
+    },
+    widget: {
+      empty: "Nenhum arquivo ainda.",
+      emptyRecord: "Este registro ainda não tem arquivos.",
+      count: "{{count}} arquivos",
+      countOne: "1 arquivo",
+      presetRecent: "Envios recentes",
+      presetInvoices: "Faturas",
+      presetBills: "Faturas de fornecedor",
+      presetOrders: "Pedidos de venda",
+      presetEntries: "Lançamentos contábeis",
+      download: "Baixar",
+      openRecord: "Abrir registro",
+      delete: "Excluir",
+      deleted: "Excluído",
+      evidence: "Comprovante",
+      by: "por {{name}}",
+      noCompany: "Entre em uma empresa ou crie uma para guardar arquivos.",
+      panelTitle: "Arquivos",
+      attach: "Anexar arquivo",
+      allTypes: "Todos os tipos",
+      back: "Voltar",
+      retry: "Tentar de novo",
+      loading: "Carregando arquivos...",
+      emptyFiltered: "Nenhum arquivo corresponde a esses filtros.",
+      clearFilters: "Limpar filtros",
+      colFile: "Arquivo",
+      colRecord: "Registro",
+      colSize: "Tamanho",
+      colUploaded: "Enviado em",
+    },
+  },
+  download: {
+    title: "Baixar arquivo",
+    description: "Obtenha um arquivo anexado com nome e tipo.",
+    success: {
+      title: "Arquivo pronto",
+      description: "O arquivo está pronto para baixar.",
+    },
+    agentNote:
+      "O conteúdo do arquivo não é enviado para chamadas de IA ou MCP. Abra o registro no app web para baixar ou visualizar.",
+    widget: {
+      download: "Baixar",
+      noPreview:
+        "Sem pré-visualização para este tipo de arquivo. Baixe para abrir.",
+      webOnly: "Abra o app web para baixar este arquivo.",
+      back: "Voltar",
+      openPdf: "Abrir PDF",
+      previewAlt: "Pré-visualização de {{filename}}",
+    },
+  },
+  delete: {
+    title: "Excluir arquivo",
+    description:
+      "Remova um arquivo de um registro. Arquivos de registros contábeis já lançados ficam guardados como comprovantes.",
+    success: {
+      title: "Arquivo excluído",
+      description:
+        "O arquivo sai do registro e continua na trilha de auditoria.",
+    },
+    widget: {
+      confirm: "Excluir arquivo",
+      done: "{{filename}} excluído",
+      warning:
+        "O arquivo some do registro. Proprietários e administradores ainda podem vê-lo nos arquivos excluídos.",
     },
   },
 };

@@ -250,8 +250,10 @@ function parseParamsFromBindMessage(msg: Buffer): (string | null)[] | null {
     } else {
       const fmt = fmtCount === 0 ? 0 : (fmts[i] ?? fmts[0] ?? 0);
       if (fmt === 1) {
-        // binary — convert to string best-effort
-        params.push(msg.slice(off, off + len).toString("hex"));
+        // Binary format: node-postgres sends only Buffer (bytea) params this
+        // way. Re-encode as the bytea text form, never bare hex (that stored
+        // the hex digits as the file content).
+        params.push(`\\x${msg.slice(off, off + len).toString("hex")}`);
       } else {
         params.push(msg.slice(off, off + len).toString("utf8"));
       }
@@ -286,6 +288,19 @@ const OID_TIMESTAMP = 1114;
 const OID_TIMESTAMPTZ = 1184;
 const OID_JSON = 114;
 const OID_JSONB = 3802;
+const OID_BYTEA = 17;
+
+/**
+ * Bind parameters reach pg.query() as strings, so a bytea value is already in
+ * its text form (backslash, x, hex). PGlite's default bytea serializer only
+ * accepts Uint8Array and threw "Invalid input for bytea type" on every
+ * INSERT…RETURNING with a file.
+ */
+function byteaParam(value: string | Uint8Array): string {
+  return typeof value === "string"
+    ? value
+    : `\\x${Buffer.from(value).toString("hex")}`;
+}
 
 /**
  * Re-encode a parsed PGlite value in Postgres TEXT format, exactly what a real
@@ -348,6 +363,7 @@ async function execInsertReturning(
   // (e.g. cortex-write's created flag was always false on a CET host).
   const result = await pg.query<PgliteValue[]>(sql, params, {
     rowMode: "array",
+    serializers: { [OID_BYTEA]: byteaParam },
     parsers: {
       [OID_DATE]: keepText,
       [OID_TIMESTAMP]: keepText,

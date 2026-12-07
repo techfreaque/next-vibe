@@ -36,6 +36,9 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, type ReactNode, useState } from "react";
 
+import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
+import { AttachmentRecordType } from "@/documents/enum";
+
 import {
   SalesInvoiceStatus,
   SalesOrderInvoiceKind,
@@ -559,6 +562,14 @@ export function SalesOrderGetWidget({
     </RecordSheet>
   );
 
+  const attachments = interactive ? (
+    <RecordAttachmentsPanel
+      companyId={order.companyId}
+      recordType={AttachmentRecordType.SALES_ORDER}
+      recordId={order.id}
+    />
+  ) : null;
+
   if (recordPage) {
     return (
       <RecordFormView
@@ -566,6 +577,7 @@ export function SalesOrderGetWidget({
         title={order.orderNumber}
         buttons={buttons}
         statusbar={statusbar}
+        chatter={attachments}
       >
         {sheet}
       </RecordFormView>
@@ -590,6 +602,7 @@ export function SalesOrderGetWidget({
         {statusbar}
       </Div>
       {sheet}
+      {attachments}
     </WidgetShell>
   );
 }

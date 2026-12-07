@@ -23,6 +23,9 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
+import { AttachmentRecordType } from "@/documents/enum";
+
 import { JournalEntryStatus, JournalSourceType, LineType } from "../../../enum";
 import { formatJournalCurrency } from "../../../shared/journal-presentation";
 import {
@@ -472,6 +475,13 @@ export function CoaJournalEntryGetWidget({
             </Button>
           )}
       </Div>
+      {isInteractive && !responseOnly ? (
+        <RecordAttachmentsPanel
+          companyId={entry.companyId}
+          recordType={AttachmentRecordType.JOURNAL_ENTRY}
+          recordId={entry.id}
+        />
+      ) : null}
     </WidgetShell>
   );
 }

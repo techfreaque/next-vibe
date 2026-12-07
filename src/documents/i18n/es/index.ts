@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Documentos",
+  tags: {
+    documents: "Documentos",
+    attachments: "Adjuntos",
+  },
   enums: {
     recordType: {
       invoice: "Factura",
@@ -13,6 +17,231 @@ export const translations: typeof enTranslations = {
       product: "Producto",
       contact: "Contacto",
       bankStatementLine: "Movimiento del extracto bancario",
+    },
+  },
+  errors: {
+    validation: {
+      title: "Revise los datos del archivo",
+      description: "Faltan campos o tienen un formato incorrecto.",
+    },
+    unauthorized: {
+      title: "Inicie sesión",
+      description:
+        "Inicie sesión para trabajar con los archivos de la empresa.",
+    },
+    forbidden: {
+      title: "Sin acceso",
+      description: "Su rol en esta empresa no lo permite.",
+    },
+    notFound: {
+      title: "No encontrado",
+      description: "Este archivo o registro no existe en la empresa.",
+    },
+    conflict: {
+      title: "Ya adjuntado",
+      description: "Este mismo archivo ya está adjunto al registro.",
+    },
+    server: {
+      title: "No se pudo guardar",
+      description: "Error del servidor. Vuelva a intentarlo en un momento.",
+    },
+    network: {
+      title: "Sin conexión",
+      description: "Compruebe su conexión y vuelva a intentarlo.",
+    },
+    unknown: {
+      title: "Algo ha fallado",
+      description: "Se produjo un error inesperado. Vuelva a intentarlo.",
+    },
+    unsavedChanges: {
+      title: "Cambios sin guardar",
+      description: "Primero suba o descarte el archivo seleccionado.",
+    },
+    tooLarge: "El archivo supera los 10 MB.",
+    badType:
+      "Formatos admitidos: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT y ODS. El contenido debe coincidir con la extensión del archivo.",
+    invalidContent: "No se pudo leer el contenido del archivo.",
+    duplicate:
+      "Este mismo archivo ya está adjunto como {{filename}} (ID de archivo {{id}}).",
+    evidence:
+      "Este archivo se conserva como justificante contable y no se puede eliminar. Suba una versión más reciente en su lugar.",
+    deleteRole:
+      "Solo quien subió el archivo, un propietario o un administrador puede eliminarlo.",
+    includeDeleted:
+      "Solo los propietarios y administradores ven los archivos eliminados.",
+  },
+  fields: {
+    companyId: {
+      label: "Empresa",
+      description: "La empresa a la que pertenece el archivo.",
+    },
+    recordType: {
+      label: "Tipo de registro",
+      description: "A qué tipo de registro pertenece el archivo.",
+    },
+    recordId: {
+      label: "Registro",
+      description: "ID de la factura, pedido, asiento, producto o contacto.",
+    },
+    filename: {
+      label: "Nombre del archivo",
+      description: "Nombre con extensión, p. ej. pedido-firmado.pdf.",
+    },
+    mimeType: {
+      label: "Tipo de archivo",
+      description: "Tipo MIME del archivo, p. ej. application/pdf.",
+    },
+    contentBase64: {
+      label: "Archivo",
+      description: "Contenido del archivo codificado en base64. Máximo 10 MB.",
+    },
+    note: {
+      label: "Nota",
+      description:
+        "Opcional: qué es el archivo, p. ej. firmado por el cliente.",
+    },
+    tags: {
+      label: "Etiquetas",
+      description:
+        "Opcional: etiquetas para encontrar el archivo más adelante.",
+    },
+    tag: {
+      label: "Etiqueta",
+      description: "Mostrar solo archivos con esta etiqueta.",
+    },
+    search: {
+      label: "Buscar",
+      description: "Nombre del archivo o nota.",
+      placeholder: "Buscar archivos",
+    },
+    includeDeleted: {
+      label: "Mostrar eliminados",
+      description:
+        "Incluir archivos eliminados (propietarios y administradores).",
+    },
+    page: { label: "Página", description: "Número de página." },
+    pageSize: { label: "Por página", description: "Archivos por página." },
+    attachmentId: {
+      label: "Archivo",
+      description: "ID del archivo adjunto.",
+    },
+    reason: {
+      label: "Motivo",
+      description:
+        "Por qué se retira el archivo. Queda en el historial de auditoría.",
+    },
+  },
+  response: {
+    id: "ID de archivo",
+    filename: "Nombre del archivo",
+    mimeType: "Tipo",
+    length: "Tamaño",
+    recordType: "Tipo de registro",
+    recordId: "ID de registro",
+    recordLabel: "Registro",
+    note: "Nota",
+    tags: "Etiquetas",
+    uploadedBy: "Subido por",
+    createdAt: "Subido el",
+    deletedAt: "Eliminado el",
+    sha256: "SHA-256",
+    total: "Archivos",
+    canWrite: "Puede subir",
+    contentBase64: "Contenido",
+    bytesNote: "Descarga",
+    isEvidence: "Justificante contable",
+  },
+  upload: {
+    title: "Adjuntar archivo",
+    description:
+      "Adjunte un archivo a una factura, presupuesto, factura de proveedor, pedido, asiento contable, producto, contacto o movimiento bancario.",
+    success: {
+      title: "Archivo adjuntado",
+      description: "El archivo queda guardado en el registro.",
+    },
+    widget: {
+      pick: "Elegir archivo",
+      reading: "Leyendo archivo...",
+      submit: "Adjuntar",
+      attached: "{{filename}} adjuntado",
+      another: "Adjuntar otro",
+      hint: "PDF, imágenes, archivos de Office, XML, TXT o CSV. Máximo 10 MB.",
+      fileTooLarge: "Este archivo supera los 10 MB.",
+    },
+  },
+  list: {
+    title: "Documentos",
+    titleShort: "Documentos",
+    description:
+      "Todos los archivos adjuntos a las facturas, presupuestos, facturas de proveedor, pedidos, asientos contables, productos y contactos de la empresa.",
+    success: {
+      title: "Archivos cargados",
+      description: "La lista de archivos está al día.",
+    },
+    widget: {
+      empty: "Todavía no hay archivos.",
+      emptyRecord: "Este registro aún no tiene archivos.",
+      count: "{{count}} archivos",
+      countOne: "1 archivo",
+      presetRecent: "Subidos recientemente",
+      presetInvoices: "Facturas",
+      presetBills: "Facturas de proveedor",
+      presetOrders: "Pedidos de venta",
+      presetEntries: "Asientos contables",
+      download: "Descargar",
+      openRecord: "Abrir registro",
+      delete: "Eliminar",
+      deleted: "Eliminado",
+      evidence: "Justificante",
+      by: "por {{name}}",
+      noCompany: "Únase a una empresa o cree una para guardar archivos.",
+      panelTitle: "Archivos",
+      attach: "Adjuntar archivo",
+      allTypes: "Todos los tipos",
+      back: "Volver",
+      retry: "Reintentar",
+      loading: "Cargando archivos...",
+      emptyFiltered: "Ningún archivo coincide con estos filtros.",
+      clearFilters: "Quitar filtros",
+      colFile: "Archivo",
+      colRecord: "Registro",
+      colSize: "Tamaño",
+      colUploaded: "Subido el",
+    },
+  },
+  download: {
+    title: "Descargar archivo",
+    description: "Obtenga un archivo adjunto con su nombre y tipo.",
+    success: {
+      title: "Archivo listo",
+      description: "El archivo está listo para descargar.",
+    },
+    agentNote:
+      "El contenido del archivo no se envía a llamadas de IA o MCP. Abra el registro en la aplicación web para descargarlo o verlo.",
+    widget: {
+      download: "Descargar",
+      noPreview:
+        "No hay vista previa para este tipo de archivo. Descárguelo para abrirlo.",
+      webOnly: "Abra la aplicación web para descargar este archivo.",
+      back: "Volver",
+      openPdf: "Abrir PDF",
+      previewAlt: "Vista previa de {{filename}}",
+    },
+  },
+  delete: {
+    title: "Eliminar archivo",
+    description:
+      "Quite un archivo de un registro. Los archivos de documentos ya contabilizados se conservan como justificantes.",
+    success: {
+      title: "Archivo eliminado",
+      description:
+        "El archivo ya no aparece en el registro y se conserva en el historial de auditoría.",
+    },
+    widget: {
+      confirm: "Eliminar archivo",
+      done: "{{filename}} eliminado",
+      warning:
+        "El archivo desaparece del registro. Los propietarios y administradores aún pueden verlo en los archivos eliminados.",
     },
   },
 };

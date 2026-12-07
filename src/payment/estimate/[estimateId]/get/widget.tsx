@@ -26,6 +26,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX } from "react";
 
+import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
+import { AttachmentRecordType } from "@/documents/enum";
 import { documentLineContext } from "@/finance/document-action-confirm";
 import { DocumentLineItems } from "@/finance/document-line-items";
 import { documentStatusVariant } from "@/finance/document-status";
@@ -399,6 +401,13 @@ export function EstimateGetWidget({
           </Div>
         </Div>
       </Div>
+      {isInteractive && data.companyId ? (
+        <RecordAttachmentsPanel
+          companyId={data.companyId}
+          recordType={AttachmentRecordType.ESTIMATE}
+          recordId={data.id}
+        />
+      ) : null}
     </AdminRecordDetail>
   );
 }

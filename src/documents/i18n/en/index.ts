@@ -1,5 +1,9 @@
 export const translations = {
   category: "Documents",
+  tags: {
+    documents: "Documents",
+    attachments: "Attachments",
+  },
   enums: {
     recordType: {
       invoice: "Invoice",
@@ -11,6 +15,223 @@ export const translations = {
       product: "Product",
       contact: "Contact",
       bankStatementLine: "Bank statement line",
+    },
+  },
+  errors: {
+    validation: {
+      title: "Check the file details",
+      description: "Some fields are missing or have the wrong format.",
+    },
+    unauthorized: {
+      title: "Sign in first",
+      description: "Sign in to work with company files.",
+    },
+    forbidden: {
+      title: "No access",
+      description: "Your role in this company does not allow this.",
+    },
+    notFound: {
+      title: "Not found",
+      description: "This file or record does not exist in the company.",
+    },
+    conflict: {
+      title: "Already attached",
+      description: "This exact file is already attached to the record.",
+    },
+    server: {
+      title: "Could not save",
+      description: "The server failed. Try again in a moment.",
+    },
+    network: {
+      title: "No connection",
+      description: "Check your connection and try again.",
+    },
+    unknown: {
+      title: "Something failed",
+      description: "An unexpected error happened. Try again.",
+    },
+    unsavedChanges: {
+      title: "Unsaved changes",
+      description: "Upload or discard the selected file first.",
+    },
+    tooLarge: "The file is larger than 10 MB.",
+    badType:
+      "Allowed: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT and ODS. The content must match the file extension.",
+    invalidContent: "The file content could not be read.",
+    duplicate:
+      "This exact file is already attached as {{filename}} (file id {{id}}).",
+    evidence:
+      "This file is retained as accounting evidence and cannot be deleted. Upload a newer version instead.",
+    deleteRole: "Only the uploader, an owner or an admin can delete this file.",
+    includeDeleted: "Only owners and admins can see deleted files.",
+  },
+  fields: {
+    companyId: {
+      label: "Company",
+      description: "The company that owns the file.",
+    },
+    recordType: {
+      label: "Record type",
+      description: "What kind of record the file belongs to.",
+    },
+    recordId: {
+      label: "Record",
+      description: "Id of the invoice, order, entry, product or contact.",
+    },
+    filename: {
+      label: "File name",
+      description: "Name with extension, e.g. signed-order.pdf.",
+    },
+    mimeType: {
+      label: "File type",
+      description: "Mime type of the file, e.g. application/pdf.",
+    },
+    contentBase64: {
+      label: "File",
+      description: "The file content, base64 encoded. Max 10 MB.",
+    },
+    note: {
+      label: "Note",
+      description: "Optional: what the file is, e.g. signed by the customer.",
+    },
+    tags: {
+      label: "Tags",
+      description: "Optional labels to find the file later.",
+    },
+    tag: {
+      label: "Tag",
+      description: "Show only files with this tag.",
+    },
+    search: {
+      label: "Search",
+      description: "File name or note.",
+      placeholder: "Search files",
+    },
+    includeDeleted: {
+      label: "Show deleted",
+      description: "Include deleted files (owners and admins).",
+    },
+    page: { label: "Page", description: "Page number." },
+    pageSize: { label: "Per page", description: "Files per page." },
+    attachmentId: {
+      label: "File",
+      description: "Id of the attached file.",
+    },
+    reason: {
+      label: "Reason",
+      description: "Why the file is removed. Kept in the audit trail.",
+    },
+  },
+  response: {
+    id: "File id",
+    filename: "File name",
+    mimeType: "Type",
+    length: "Size",
+    recordType: "Record type",
+    recordId: "Record id",
+    recordLabel: "Record",
+    note: "Note",
+    tags: "Tags",
+    uploadedBy: "Uploaded by",
+    createdAt: "Uploaded",
+    deletedAt: "Deleted",
+    sha256: "SHA-256",
+    total: "Files",
+    canWrite: "Can upload",
+    contentBase64: "Content",
+    bytesNote: "Download",
+    isEvidence: "Accounting evidence",
+  },
+  upload: {
+    title: "Attach file",
+    description:
+      "Attach a file to an invoice, quote, bill, order, journal entry, product, contact or bank line.",
+    success: {
+      title: "File attached",
+      description: "The file is stored on the record.",
+    },
+    widget: {
+      pick: "Choose file",
+      reading: "Reading file...",
+      submit: "Attach",
+      attached: "Attached {{filename}}",
+      another: "Attach another",
+      hint: "PDF, images, office files, XML, TXT or CSV. Max 10 MB.",
+      fileTooLarge: "This file is larger than 10 MB.",
+    },
+  },
+  list: {
+    title: "Documents",
+    titleShort: "Documents",
+    description:
+      "Every file attached to the company's invoices, quotes, bills, orders, journal entries, products and contacts.",
+    success: {
+      title: "Files loaded",
+      description: "The file list is up to date.",
+    },
+    widget: {
+      empty: "No files yet.",
+      emptyRecord: "No files on this record yet.",
+      count: "{{count}} files",
+      countOne: "1 file",
+      presetRecent: "Recent uploads",
+      presetInvoices: "Invoices",
+      presetBills: "Vendor bills",
+      presetOrders: "Sales orders",
+      presetEntries: "Journal entries",
+      download: "Download",
+      openRecord: "Open record",
+      delete: "Delete",
+      deleted: "Deleted",
+      evidence: "Evidence",
+      by: "by {{name}}",
+      noCompany: "Join or create a company to store files.",
+      panelTitle: "Files",
+      attach: "Attach file",
+      allTypes: "All types",
+      back: "Back",
+      retry: "Try again",
+      loading: "Loading files...",
+      emptyFiltered: "No files match these filters.",
+      clearFilters: "Clear filters",
+      colFile: "File",
+      colRecord: "Record",
+      colSize: "Size",
+      colUploaded: "Uploaded",
+    },
+  },
+  download: {
+    title: "Download file",
+    description: "Get one attached file with its name and type.",
+    success: {
+      title: "File ready",
+      description: "The file is ready to download.",
+    },
+    agentNote:
+      "The file bytes are not sent to AI or MCP callers. Open the record in the web app to download or preview it.",
+    widget: {
+      download: "Download",
+      noPreview: "No preview for this file type. Download it to open it.",
+      webOnly: "Open the web app to download this file.",
+      back: "Back",
+      openPdf: "Open PDF",
+      previewAlt: "Preview of {{filename}}",
+    },
+  },
+  delete: {
+    title: "Delete file",
+    description:
+      "Remove a file from a record. Files on posted accounting records stay as evidence.",
+    success: {
+      title: "File deleted",
+      description:
+        "The file is hidden from the record and kept in the audit trail.",
+    },
+    widget: {
+      confirm: "Delete file",
+      done: "Deleted {{filename}}",
+      warning:
+        "The file disappears from the record. Owners and admins can still see it in the deleted files.",
     },
   },
 };

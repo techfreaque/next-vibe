@@ -35,6 +35,9 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useMemo } from "react";
 import { z } from "zod";
 
+import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
+import { AttachmentRecordType } from "@/documents/enum";
+
 import archiveDefinition from "../archive/definition";
 import type definition from "./definition";
 
@@ -490,6 +493,13 @@ export function PartnerGetWidget({
             </SectionGroup>
           )}
         </Div>
+      ) : null}
+      {interactive && result ? (
+        <RecordAttachmentsPanel
+          companyId={result.companyId}
+          recordType={AttachmentRecordType.CONTACT}
+          recordId={result.id}
+        />
       ) : null}
     </AdminRecordDetail>
   );

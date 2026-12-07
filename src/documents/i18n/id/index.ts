@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Dokumen",
+  tags: {
+    documents: "Dokumen",
+    attachments: "Lampiran",
+  },
   enums: {
     recordType: {
       invoice: "Faktur",
@@ -13,6 +17,228 @@ export const translations: typeof enTranslations = {
       product: "Produk",
       contact: "Kontak",
       bankStatementLine: "Baris rekening koran",
+    },
+  },
+  errors: {
+    validation: {
+      title: "Periksa data file",
+      description: "Ada kolom yang kosong atau formatnya salah.",
+    },
+    unauthorized: {
+      title: "Masuk dulu",
+      description: "Masuk untuk mengelola file perusahaan.",
+    },
+    forbidden: {
+      title: "Tidak ada akses",
+      description: "Peran Anda di perusahaan ini tidak mengizinkannya.",
+    },
+    notFound: {
+      title: "Tidak ditemukan",
+      description: "File atau data ini tidak ada di perusahaan.",
+    },
+    conflict: {
+      title: "Sudah dilampirkan",
+      description: "File yang sama persis sudah terlampir di data ini.",
+    },
+    server: {
+      title: "Gagal menyimpan",
+      description: "Terjadi gangguan server. Coba lagi sebentar lagi.",
+    },
+    network: {
+      title: "Tidak ada koneksi",
+      description: "Periksa koneksi Anda, lalu coba lagi.",
+    },
+    unknown: {
+      title: "Terjadi kesalahan",
+      description: "Ada kesalahan yang tidak terduga. Coba lagi.",
+    },
+    unsavedChanges: {
+      title: "Perubahan belum disimpan",
+      description: "Unggah atau batalkan file yang dipilih terlebih dahulu.",
+    },
+    tooLarge: "Ukuran file lebih dari 10 MB.",
+    badType:
+      "Format yang diizinkan: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT, dan ODS. Isi file harus sesuai dengan ekstensinya.",
+    invalidContent: "Isi file tidak dapat dibaca.",
+    duplicate:
+      "File yang sama persis sudah dilampirkan sebagai {{filename}} (ID file {{id}}).",
+    evidence:
+      "File ini disimpan sebagai bukti transaksi dan tidak dapat dihapus. Unggah versi yang lebih baru sebagai gantinya.",
+    deleteRole:
+      "Hanya pengunggah, pemilik, atau admin yang dapat menghapus file ini.",
+    includeDeleted:
+      "Hanya pemilik dan admin yang dapat melihat file yang dihapus.",
+  },
+  fields: {
+    companyId: {
+      label: "Perusahaan",
+      description: "Perusahaan pemilik file.",
+    },
+    recordType: {
+      label: "Jenis data",
+      description: "Jenis data tempat file ini dilampirkan.",
+    },
+    recordId: {
+      label: "Data",
+      description: "ID faktur, pesanan, entri jurnal, produk, atau kontak.",
+    },
+    filename: {
+      label: "Nama file",
+      description:
+        "Nama beserta ekstensi, misalnya pesanan-ditandatangani.pdf.",
+    },
+    mimeType: {
+      label: "Jenis file",
+      description: "Tipe MIME file, misalnya application/pdf.",
+    },
+    contentBase64: {
+      label: "File",
+      description: "Isi file dalam encoding Base64. Maksimal 10 MB.",
+    },
+    note: {
+      label: "Catatan",
+      description:
+        "Opsional: keterangan file, misalnya sudah ditandatangani pelanggan.",
+    },
+    tags: {
+      label: "Tag",
+      description: "Label opsional agar file mudah dicari nanti.",
+    },
+    tag: {
+      label: "Tag",
+      description: "Tampilkan hanya file dengan tag ini.",
+    },
+    search: {
+      label: "Cari",
+      description: "Nama file atau catatan.",
+      placeholder: "Cari file",
+    },
+    includeDeleted: {
+      label: "Tampilkan yang dihapus",
+      description: "Sertakan file yang dihapus (pemilik dan admin).",
+    },
+    page: { label: "Halaman", description: "Nomor halaman." },
+    pageSize: { label: "Per halaman", description: "Jumlah file per halaman." },
+    attachmentId: {
+      label: "File",
+      description: "ID file yang dilampirkan.",
+    },
+    reason: {
+      label: "Alasan",
+      description: "Alasan file dihapus. Tetap tercatat di jejak audit.",
+    },
+  },
+  response: {
+    id: "ID file",
+    filename: "Nama file",
+    mimeType: "Jenis",
+    length: "Ukuran",
+    recordType: "Jenis data",
+    recordId: "ID data",
+    recordLabel: "Data",
+    note: "Catatan",
+    tags: "Tag",
+    uploadedBy: "Diunggah oleh",
+    createdAt: "Diunggah",
+    deletedAt: "Dihapus",
+    sha256: "SHA-256",
+    total: "File",
+    canWrite: "Boleh mengunggah",
+    contentBase64: "Isi",
+    bytesNote: "Unduhan",
+    isEvidence: "Bukti transaksi",
+  },
+  upload: {
+    title: "Lampirkan file",
+    description:
+      "Lampirkan file ke faktur, penawaran, tagihan pemasok, pesanan, entri jurnal, produk, kontak, atau baris rekening koran.",
+    success: {
+      title: "File terlampir",
+      description: "File sudah tersimpan di data ini.",
+    },
+    widget: {
+      pick: "Pilih file",
+      reading: "Membaca file...",
+      submit: "Lampirkan",
+      attached: "{{filename}} terlampir",
+      another: "Lampirkan file lain",
+      hint: "PDF, gambar, file Office, XML, TXT, atau CSV. Maksimal 10 MB.",
+      fileTooLarge: "Ukuran file ini lebih dari 10 MB.",
+    },
+  },
+  list: {
+    title: "Dokumen",
+    titleShort: "Dokumen",
+    description:
+      "Semua file yang terlampir di faktur, penawaran, tagihan pemasok, pesanan, entri jurnal, produk, dan kontak perusahaan.",
+    success: {
+      title: "File dimuat",
+      description: "Daftar file sudah terbaru.",
+    },
+    widget: {
+      empty: "Belum ada file.",
+      emptyRecord: "Belum ada file di data ini.",
+      count: "{{count}} file",
+      countOne: "1 file",
+      presetRecent: "Unggahan terbaru",
+      presetInvoices: "Faktur",
+      presetBills: "Tagihan pemasok",
+      presetOrders: "Pesanan penjualan",
+      presetEntries: "Entri jurnal",
+      download: "Unduh",
+      openRecord: "Buka data",
+      delete: "Hapus",
+      deleted: "Dihapus",
+      evidence: "Bukti",
+      by: "oleh {{name}}",
+      noCompany: "Bergabung atau buat perusahaan untuk menyimpan file.",
+      panelTitle: "File",
+      attach: "Lampirkan file",
+      allTypes: "Semua jenis",
+      back: "Kembali",
+      retry: "Coba lagi",
+      loading: "Memuat file...",
+      emptyFiltered: "Tidak ada file yang cocok dengan filter ini.",
+      clearFilters: "Hapus filter",
+      colFile: "File",
+      colRecord: "Data",
+      colSize: "Ukuran",
+      colUploaded: "Diunggah",
+    },
+  },
+  download: {
+    title: "Unduh file",
+    description: "Ambil satu file lampiran beserta nama dan jenisnya.",
+    success: {
+      title: "File siap",
+      description: "File siap diunduh.",
+    },
+    agentNote:
+      "Isi file tidak dikirim ke AI atau pemanggil MCP. Buka data di aplikasi web untuk mengunduh atau melihat pratinjaunya.",
+    widget: {
+      download: "Unduh",
+      noPreview:
+        "Tidak ada pratinjau untuk jenis file ini. Unduh untuk membukanya.",
+      webOnly: "Buka aplikasi web untuk mengunduh file ini.",
+      back: "Kembali",
+      openPdf: "Buka PDF",
+      previewAlt: "Pratinjau {{filename}}",
+    },
+  },
+  delete: {
+    title: "Hapus file",
+    description:
+      "Hapus file dari data. File pada catatan akuntansi yang sudah diposting tetap disimpan sebagai bukti transaksi.",
+    success: {
+      title: "File dihapus",
+      description:
+        "File disembunyikan dari data dan tetap tercatat di jejak audit.",
+    },
+    widget: {
+      confirm: "Hapus file",
+      done: "{{filename}} dihapus",
+      warning:
+        "File akan hilang dari data. Pemilik dan admin masih dapat melihatnya di daftar file yang dihapus.",
     },
   },
 };

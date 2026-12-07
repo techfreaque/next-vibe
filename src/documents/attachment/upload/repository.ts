@@ -1,0 +1,134 @@
+/**
+ * Attachment Upload Repository
+ * Checks role, file and record, refuses an identical file on the same record
+ * and stores the bytes in the row.
+ */
+
+import "server-only";
+
+import { and, eq, isNull } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { recordAttachments } from "../../db";
+import { scopedTranslation } from "../../i18n";
+import {
+  ATTACHMENT_WRITE_ROLES,
+  companyRole,
+  forbidden,
+  notFound,
+  serverError,
+} from "../access";
+import { readAttachment } from "../bytes";
+import { recordResolvers } from "../record-resolver";
+import type {
+  AttachmentUploadRequestOutput,
+  AttachmentUploadResponseOutput,
+} from "./definition";
+
+function normalizeTags(tags: string[] | undefined): string[] {
+  return [...new Set((tags ?? []).map((tag) => tag.trim()).filter(Boolean))];
+}
+
+export class AttachmentUploadRepository {
+  static async upload(
+    userId: string,
+    data: AttachmentUploadRequestOutput,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<AttachmentUploadResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    try {
+      const role = await companyRole(userId, data.companyId, logger, locale);
+      if (!role || !ATTACHMENT_WRITE_ROLES.includes(role)) {
+        return forbidden(locale);
+      }
+      const upload = readAttachment(
+        data.contentBase64,
+        data.filename,
+        data.mimeType,
+      );
+      if (typeof upload === "string") {
+        return fail({
+          message: t(
+            upload === "tooLarge"
+              ? "errors.tooLarge"
+              : upload === "badType"
+                ? "errors.badType"
+                : "errors.invalidContent",
+          ),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      const resolver = recordResolvers[data.recordType];
+      if (!(await resolver.exists(db, data.companyId, data.recordId))) {
+        return notFound(locale);
+      }
+      const [existing] = await db
+        .select({
+          id: recordAttachments.id,
+          filename: recordAttachments.filename,
+        })
+        .from(recordAttachments)
+        .where(
+          and(
+            eq(recordAttachments.companyId, data.companyId),
+            eq(recordAttachments.recordType, data.recordType),
+            eq(recordAttachments.recordId, data.recordId),
+            eq(recordAttachments.sha256, upload.sha256),
+            isNull(recordAttachments.deletedAt),
+          ),
+        )
+        .limit(1);
+      if (existing) {
+        return fail({
+          message: t("errors.duplicate", {
+            filename: existing.filename,
+            id: existing.id,
+          }),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      // Id and time are set here, so the insert needs no RETURNING.
+      const id = crypto.randomUUID();
+      const createdAt = new Date();
+      await db.insert(recordAttachments).values({
+        id,
+        companyId: data.companyId,
+        recordType: data.recordType,
+        recordId: data.recordId,
+        filename: data.filename,
+        mimeType: upload.mimeType,
+        length: upload.bytes.length,
+        sha256: upload.sha256,
+        contents: upload.bytes,
+        note: data.note?.trim() || null,
+        tags: normalizeTags(data.tags),
+        uploadedByUserId: userId,
+        createdAt,
+      });
+      return success({
+        id,
+        savedFilename: data.filename,
+        savedMimeType: upload.mimeType,
+        length: upload.bytes.length,
+        sha256: upload.sha256,
+        savedRecordType: data.recordType,
+        savedRecordId: data.recordId,
+        createdAt,
+      });
+    } catch (error) {
+      // File names and contents are confidential: log the failure only.
+      logger.error("Attachment upload failed", parseError(error));
+      return serverError(locale);
+    }
+  }
+}

@@ -2,6 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "Dokumenty",
+  tags: {
+    documents: "Dokumenty",
+    attachments: "Prílohy",
+  },
   enums: {
     recordType: {
       invoice: "Faktúra",
@@ -13,6 +17,225 @@ export const translations: typeof enTranslations = {
       product: "Produkt",
       contact: "Kontakt",
       bankStatementLine: "Položka bankového výpisu",
+    },
+  },
+  errors: {
+    validation: {
+      title: "Skontrolujte údaje o súbore",
+      description: "Niektoré polia chýbajú alebo majú nesprávny formát.",
+    },
+    unauthorized: {
+      title: "Najprv sa prihláste",
+      description: "Po prihlásení môžete pracovať so súbormi firmy.",
+    },
+    forbidden: {
+      title: "Bez prístupu",
+      description: "Vaša rola v tejto firme to nepovoľuje.",
+    },
+    notFound: {
+      title: "Nenašlo sa",
+      description: "Tento súbor alebo záznam vo firme neexistuje.",
+    },
+    conflict: {
+      title: "Už je priložený",
+      description: "Presne tento súbor je k záznamu už priložený.",
+    },
+    server: {
+      title: "Uloženie zlyhalo",
+      description: "Chyba servera. Skúste to znova o chvíľu.",
+    },
+    network: {
+      title: "Bez pripojenia",
+      description: "Skontrolujte pripojenie a skúste to znova.",
+    },
+    unknown: {
+      title: "Niečo zlyhalo",
+      description: "Nastala neočakávaná chyba. Skúste to znova.",
+    },
+    unsavedChanges: {
+      title: "Neuložené zmeny",
+      description: "Vybraný súbor najprv nahrajte alebo zahoďte.",
+    },
+    tooLarge: "Súbor je väčší ako 10 MB.",
+    badType:
+      "Povolené formáty: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT a ODS. Obsah musí zodpovedať prípone súboru.",
+    invalidContent: "Obsah súboru sa nedá prečítať.",
+    duplicate:
+      "Presne tento súbor je už priložený ako {{filename}} (ID súboru {{id}}).",
+    evidence:
+      "Tento súbor sa uchováva ako účtovný doklad a nedá sa vymazať. Nahrajte radšej novšiu verziu.",
+    deleteRole:
+      "Tento súbor môže vymazať len ten, kto ho nahral, vlastník alebo administrátor.",
+    includeDeleted: "Vymazané súbory vidia len vlastníci a administrátori.",
+  },
+  fields: {
+    companyId: {
+      label: "Firma",
+      description: "Firma, ktorej súbor patrí.",
+    },
+    recordType: {
+      label: "Typ záznamu",
+      description: "K akému druhu záznamu súbor patrí.",
+    },
+    recordId: {
+      label: "Záznam",
+      description: "ID faktúry, objednávky, zápisu, produktu alebo kontaktu.",
+    },
+    filename: {
+      label: "Názov súboru",
+      description: "Názov s príponou, napr. podpisana-objednavka.pdf.",
+    },
+    mimeType: {
+      label: "Typ súboru",
+      description: "MIME typ súboru, napr. application/pdf.",
+    },
+    contentBase64: {
+      label: "Súbor",
+      description: "Obsah súboru v kódovaní Base64. Najviac 10 MB.",
+    },
+    note: {
+      label: "Poznámka",
+      description: "Nepovinné: čo je to za súbor, napr. podpísané zákazníkom.",
+    },
+    tags: {
+      label: "Štítky",
+      description: "Nepovinné štítky, podľa ktorých súbor neskôr nájdete.",
+    },
+    tag: {
+      label: "Štítok",
+      description: "Zobraziť len súbory s týmto štítkom.",
+    },
+    search: {
+      label: "Hľadať",
+      description: "Názov súboru alebo poznámka.",
+      placeholder: "Hľadať súbory",
+    },
+    includeDeleted: {
+      label: "Zobraziť vymazané",
+      description: "Zahrnúť vymazané súbory (vlastníci a administrátori).",
+    },
+    page: { label: "Strana", description: "Číslo strany." },
+    pageSize: { label: "Na stranu", description: "Počet súborov na stranu." },
+    attachmentId: {
+      label: "Súbor",
+      description: "ID priloženého súboru.",
+    },
+    reason: {
+      label: "Dôvod",
+      description: "Prečo sa súbor odstraňuje. Zostane v histórii zmien.",
+    },
+  },
+  response: {
+    id: "ID súboru",
+    filename: "Názov súboru",
+    mimeType: "Typ",
+    length: "Veľkosť",
+    recordType: "Typ záznamu",
+    recordId: "ID záznamu",
+    recordLabel: "Záznam",
+    note: "Poznámka",
+    tags: "Štítky",
+    uploadedBy: "Nahral(a)",
+    createdAt: "Nahrané",
+    deletedAt: "Vymazané",
+    sha256: "SHA-256",
+    total: "Súbory",
+    canWrite: "Môže nahrávať",
+    contentBase64: "Obsah",
+    bytesNote: "Stiahnutie",
+    isEvidence: "Účtovný doklad",
+  },
+  upload: {
+    title: "Priložiť súbor",
+    description:
+      "Priložte súbor k faktúre, cenovej ponuke, došlej faktúre, objednávke, účtovnému zápisu, produktu, kontaktu alebo položke výpisu.",
+    success: {
+      title: "Súbor priložený",
+      description: "Súbor je uložený pri zázname.",
+    },
+    widget: {
+      pick: "Vybrať súbor",
+      reading: "Načítava sa súbor...",
+      submit: "Priložiť",
+      attached: "Priložené: {{filename}}",
+      another: "Priložiť ďalší",
+      hint: "PDF, obrázky, kancelárske súbory, XML, TXT alebo CSV. Najviac 10 MB.",
+      fileTooLarge: "Tento súbor je väčší ako 10 MB.",
+    },
+  },
+  list: {
+    title: "Dokumenty",
+    titleShort: "Dokumenty",
+    description:
+      "Všetky súbory priložené k faktúram, cenovým ponukám, došlým faktúram, objednávkam, účtovným zápisom, produktom a kontaktom firmy.",
+    success: {
+      title: "Súbory načítané",
+      description: "Zoznam súborov je aktuálny.",
+    },
+    widget: {
+      empty: "Zatiaľ žiadne súbory.",
+      emptyRecord: "Tento záznam zatiaľ nemá žiadne súbory.",
+      count: "Súbory: {{count}}",
+      countOne: "1 súbor",
+      presetRecent: "Naposledy nahrané",
+      presetInvoices: "Faktúry",
+      presetBills: "Došlé faktúry",
+      presetOrders: "Objednávky od zákazníkov",
+      presetEntries: "Účtovné zápisy",
+      download: "Stiahnuť",
+      openRecord: "Otvoriť záznam",
+      delete: "Vymazať",
+      deleted: "Vymazané",
+      evidence: "Doklad",
+      by: "Autor: {{name}}",
+      noCompany:
+        "Pridajte sa k firme alebo ju založte, aby ste mohli ukladať súbory.",
+      panelTitle: "Súbory",
+      attach: "Priložiť súbor",
+      allTypes: "Všetky typy",
+      back: "Späť",
+      retry: "Skúsiť znova",
+      loading: "Načítavajú sa súbory...",
+      emptyFiltered: "Týmto filtrom nezodpovedá žiadny súbor.",
+      clearFilters: "Zrušiť filtre",
+      colFile: "Súbor",
+      colRecord: "Záznam",
+      colSize: "Veľkosť",
+      colUploaded: "Nahrané",
+    },
+  },
+  download: {
+    title: "Stiahnuť súbor",
+    description: "Získajte jeden priložený súbor s názvom a typom.",
+    success: {
+      title: "Súbor je pripravený",
+      description: "Súbor môžete stiahnuť.",
+    },
+    agentNote:
+      "Obsah súboru sa neposiela AI ani klientom MCP. Na stiahnutie alebo náhľad otvorte záznam vo webovej aplikácii.",
+    widget: {
+      download: "Stiahnuť",
+      noPreview:
+        "Pre tento typ súboru nie je náhľad. Stiahnite si ho a otvorte.",
+      webOnly: "Tento súbor stiahnete vo webovej aplikácii.",
+      back: "Späť",
+      openPdf: "Otvoriť PDF",
+      previewAlt: "Náhľad súboru {{filename}}",
+    },
+  },
+  delete: {
+    title: "Vymazať súbor",
+    description:
+      "Odstráni súbor zo záznamu. Súbory pri zaúčtovaných záznamoch zostávajú ako účtovný doklad.",
+    success: {
+      title: "Súbor vymazaný",
+      description: "Súbor je zo záznamu skrytý a zostáva v histórii zmien.",
+    },
+    widget: {
+      confirm: "Vymazať súbor",
+      done: "Vymazané: {{filename}}",
+      warning:
+        "Súbor zmizne zo záznamu. Vlastníci a administrátori ho stále nájdu medzi vymazanými súbormi.",
     },
   },
 };

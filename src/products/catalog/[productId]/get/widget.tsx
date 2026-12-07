@@ -28,6 +28,8 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
+import { AttachmentRecordType } from "@/documents/enum";
 import { scopedTranslation as accountingTranslation } from "@/payment/accounting/i18n";
 import { PaymentProvider } from "@/payment/enum";
 
@@ -374,6 +376,13 @@ export function CatalogProductGetWidget({
           )}
         </Div>
       )}
+      {interactive && product.companyId ? (
+        <RecordAttachmentsPanel
+          companyId={product.companyId}
+          recordType={AttachmentRecordType.PRODUCT}
+          recordId={product.id}
+        />
+      ) : null}
     </WidgetShell>
   );
 }
