@@ -21,6 +21,7 @@ import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boo
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { useMemo, useState } from "react";
 import { type JSX } from "react";
@@ -43,6 +44,7 @@ export function BillApproveWidget({
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const billId = form.watch("billId");
+  const expectedStatus = form.watch("expectedStatus");
   const interactive = useWidgetIsInteractive();
   const complete = Boolean(data?.status);
   const detailOptions = useMemo(
@@ -91,11 +93,11 @@ export function BillApproveWidget({
       }
       backButton={backButton}
       primaryAction={
-        data?.status !== undefined ? null : (
+        data?.status !== undefined || !expectedStatus ? null : (
           <SubmitButtonWidget<typeof definition.POST>
             field={{
               text:
-                bill?.status === BillStatus.DRAFT
+                expectedStatus === BillStatus.DRAFT
                   ? "receiveBill"
                   : "post.widget.submit",
             }}
@@ -128,100 +130,108 @@ export function BillApproveWidget({
               field={{ ...field.children.billId, hidden: false }}
             />
           )}
+          {(!navigation.current?.renderInModal || !expectedStatus) && (
+            <SelectFieldWidget
+              fieldName="expectedStatus"
+              field={{ ...field.children.expectedStatus, hidden: false }}
+            />
+          )}
           <Div className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3">
             <P className="text-sm text-warning">
               {t("post.widget.confirmDescription")}
             </P>
           </Div>
 
-          {bill?.status === BillStatus.RECEIVED && (
-            <Div className="space-y-3">
-              {bill.bankSupplierDocument === "missing" && (
-                <>
-                  <P className="text-sm text-muted-foreground">
-                    {t("supplierDocument.missingHelp")}
-                  </P>
+          {expectedStatus === BillStatus.RECEIVED &&
+            bill?.status === BillStatus.RECEIVED && (
+              <Div className="space-y-3">
+                {bill.bankSupplierDocument === "missing" && (
+                  <>
+                    <P className="text-sm text-muted-foreground">
+                      {t("supplierDocument.missingHelp")}
+                    </P>
+                    <BooleanFieldWidget
+                      fieldName="confirmNoSupplierDocument"
+                      field={field.children.confirmNoSupplierDocument}
+                    />
+                  </>
+                )}
+                {bill.possibleBankDuplicate && (
                   <BooleanFieldWidget
-                    fieldName="confirmNoSupplierDocument"
-                    field={field.children.confirmNoSupplierDocument}
+                    fieldName="confirmSeparateBankBill"
+                    field={field.children.confirmSeparateBankBill}
                   />
-                </>
-              )}
-              {bill.possibleBankDuplicate && (
-                <BooleanFieldWidget
-                  fieldName="confirmSeparateBankBill"
-                  field={field.children.confirmSeparateBankBill}
-                />
-              )}
-            </Div>
-          )}
+                )}
+              </Div>
+            )}
 
-          {bill?.canRecordReverseCharge && (
-            <Div className="space-y-2">
-              {!requiresEurBase && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-expanded={expanded}
-                  onClick={toggleCharge}
-                >
-                  {t("reverseCharge.title")}
-                </Button>
-              )}
-              {bill.automaticReverseCharge && (
-                <P className="text-sm text-muted-foreground">
-                  {t("reverseCharge.automatic")}
-                </P>
-              )}
-              {(expanded || requiresEurBase) && (
-                <Div className="space-y-3 rounded-lg border p-3">
+          {expectedStatus === BillStatus.RECEIVED &&
+            bill?.canRecordReverseCharge && (
+              <Div className="space-y-2">
+                {!requiresEurBase && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={expanded}
+                    onClick={toggleCharge}
+                  >
+                    {t("reverseCharge.title")}
+                  </Button>
+                )}
+                {bill.automaticReverseCharge && (
                   <P className="text-sm text-muted-foreground">
-                    {t("reverseCharge.help")}
+                    {t("reverseCharge.automatic")}
                   </P>
-                  <NumberFieldWidget
-                    fieldName="reverseChargeBase"
-                    presentation="money"
-                    currency={bill.currency}
-                    field={withValue(
-                      field.children.reverseChargeBase,
-                      undefined,
-                      null,
-                    )}
-                  />
-                  {bill.currency !== "EUR" && (
+                )}
+                {(expanded || requiresEurBase) && (
+                  <Div className="space-y-3 rounded-lg border p-3">
+                    <P className="text-sm text-muted-foreground">
+                      {t("reverseCharge.help")}
+                    </P>
                     <NumberFieldWidget
-                      fieldName="reverseChargeEurBase"
+                      fieldName="reverseChargeBase"
                       presentation="money"
-                      currency="EUR"
+                      currency={bill.currency}
                       field={withValue(
-                        field.children.reverseChargeEurBase,
+                        field.children.reverseChargeBase,
                         undefined,
                         null,
                       )}
                     />
-                  )}
-                  <DateFieldWidget
-                    fieldName="reverseChargeTaxDate"
-                    utcCalendarDay
-                    field={{
-                      ...field.children.reverseChargeTaxDate,
-                      description: undefined,
-                    }}
-                  />
-                  <NumberFieldWidget
-                    fieldName="reverseChargeRatePercent"
-                    presentation="quantity"
-                    field={withValue(
-                      field.children.reverseChargeRatePercent,
-                      undefined,
-                      null,
+                    {bill.currency !== "EUR" && (
+                      <NumberFieldWidget
+                        fieldName="reverseChargeEurBase"
+                        presentation="money"
+                        currency="EUR"
+                        field={withValue(
+                          field.children.reverseChargeEurBase,
+                          undefined,
+                          null,
+                        )}
+                      />
                     )}
-                  />
-                </Div>
-              )}
-            </Div>
-          )}
+                    <DateFieldWidget
+                      fieldName="reverseChargeTaxDate"
+                      utcCalendarDay
+                      field={{
+                        ...field.children.reverseChargeTaxDate,
+                        description: undefined,
+                      }}
+                    />
+                    <NumberFieldWidget
+                      fieldName="reverseChargeRatePercent"
+                      presentation="quantity"
+                      field={withValue(
+                        field.children.reverseChargeRatePercent,
+                        undefined,
+                        null,
+                      )}
+                    />
+                  </Div>
+                )}
+              </Div>
+            )}
         </Div>
       )}
     </AdminForm>

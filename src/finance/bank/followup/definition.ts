@@ -32,7 +32,7 @@ const { POST } = createEndpoint({
   subCategory: "Bank reconciliation",
   icon: "receipt",
   tags: ["tags.bank", "tags.reconciliation"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER],
   fields: customWidgetObject({
     render: FollowupWidget,
     usage: { request: "data", response: true },

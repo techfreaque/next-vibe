@@ -30,7 +30,12 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["chart-of-accounts", "journal", "[entryId]", "post"],
   aliases: ["coa-journal-post"],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   title: "journalPost.title" as const,
   titleShort: "journalPost.titleShort" as const,

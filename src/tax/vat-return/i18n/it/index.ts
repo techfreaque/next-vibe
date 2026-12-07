@@ -78,6 +78,59 @@ export const translations: typeof enTranslations = {
         "Il file XML è conforme allo schema XSD. Controlla gli importi prima dell’invio.",
     },
   },
+  reconciliation: {
+    title: "Riconciliazione IVA",
+    summary: "{{affected}} registrazioni da verificare su {{checked}}.",
+    empty:
+      "Non risultano fatture di vendita o acquisto contabilizzate nel periodo.",
+    scope:
+      "Confrontiamo le fatture con il libro giornale. Gli scostamenti sono espressi in valore assoluto nella valuta di origine. Verifica i documenti prima di presentare la dichiarazione.",
+    profileUnavailable:
+      "Per il Paese dell’azienda manca un profilo IVA specifico.",
+    sourceDelta: "Scostamenti sui documenti {{amount}}",
+    inputDelta: "Scostamenti IVA sugli acquisti {{amount}}",
+    outputDelta: "Scostamenti IVA sulle vendite {{amount}}",
+    reversal: "Storno",
+    taxDate: "Data fiscale {{date}}",
+    line: "Riga {{number}}",
+    openJournal: "Apri registrazione",
+    document: {
+      invoice: "Fattura di vendita",
+      creditNote: "Nota di credito",
+      bill: "Fattura fornitore",
+    },
+    reason: {
+      sourceAmount:
+        "L’IVA calcolata per la riga differisce dall’importo registrato.",
+      postedAmount:
+        "L’IVA contabilizzata non coincide con quella che risulta dai documenti.",
+      unresolvedRate: "Verifica l’aliquota IVA per il Paese e la data fiscale.",
+      missingHistory:
+        "Il trattamento fiscale dell’epoca o i dati di calcolo vanno confermati.",
+      missingLines: "Mancano le righe del documento da verificare.",
+      sourceTotals:
+        "Le righe non coincidono con l’imponibile o i totali del documento.",
+      missingPosting: "Manca una scrittura contabile collegata.",
+      postingLink:
+        "Verifica il collegamento tra il documento e la scrittura contabile.",
+      postingPeriod:
+        "La data di registrazione è fuori dal periodo contabile associato.",
+      postingCurrency:
+        "La valuta dell’IVA contabilizzata differisce da quella del documento.",
+      reversalLink:
+        "Verifica il collegamento con la scrittura contabile originale.",
+      reverseCharge:
+        "Conferma imponibile, aliquota, data o detraibilità per l’inversione contabile.",
+      reversalAmount:
+        "I movimenti IVA di storno differiscono da quelli originali.",
+    },
+    amount: {
+      source: "Calcolato {{expected}} · Registrato {{actual}}",
+      input: "IVA acquisti attesa {{expected}} · Contabilizzata {{actual}}",
+      output: "IVA vendite attesa {{expected}} · Contabilizzata {{actual}}",
+      review: "Atteso {{expected}} · Registrato {{actual}}",
+    },
+  },
   xmlValidation: {
     title: "File XML per la presentazione",
     schema: "Schema",

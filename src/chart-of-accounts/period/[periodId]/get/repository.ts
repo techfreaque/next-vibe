@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -15,6 +15,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
@@ -22,7 +23,10 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { accountingPeriods } from "../../../db";
+import { PeriodStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
+import { readCloseChecks } from "../close/checks";
+import { accountingPeriodCloseReceipts } from "../close/db";
 import { accountingPeriodReopenings } from "../reopen/db";
 import { getReopenableLock } from "../reopen/policy";
 import type { CoaPeriodGetResponseOutput } from "./definition";
@@ -33,6 +37,7 @@ export class CoaPeriodGetRepository {
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    closeVatPage = 1,
   ): Promise<ResponseType<CoaPeriodGetResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
@@ -64,12 +69,50 @@ export class CoaPeriodGetRepository {
       }
 
       const [company] = await db
-        .select({ name: companies.name })
+        .select({ name: companies.name, country: companies.country })
         .from(companies)
         .where(eq(companies.id, period.companyId));
       const isCompanyAdmin =
         authResult.data.role === CompanyMemberRole.ADMIN ||
         authResult.data.role === CompanyMemberRole.OWNER;
+      const canReview =
+        isCompanyAdmin || authResult.data.role === CompanyMemberRole.ACCOUNTANT;
+      const closeReview =
+        canReview && company && period.status === PeriodStatus.OPEN
+          ? {
+              revision: period.updatedAt.toISOString(),
+              canLock: isCompanyAdmin,
+              checks: await readCloseChecks(
+                db,
+                period,
+                company.country,
+                closeVatPage,
+              ),
+            }
+          : null;
+      const [receipt] =
+        canReview && period.closedAt
+          ? await db
+              .select({
+                closedAt: accountingPeriodCloseReceipts.closedAt,
+                closedByUserId: accountingPeriodCloseReceipts.closedByUserId,
+                actorName: users.publicName,
+                accrualEvidence: accountingPeriodCloseReceipts.accrualEvidence,
+                checks: accountingPeriodCloseReceipts.checks,
+              })
+              .from(accountingPeriodCloseReceipts)
+              .leftJoin(
+                users,
+                eq(users.id, accountingPeriodCloseReceipts.closedByUserId),
+              )
+              .where(
+                and(
+                  eq(accountingPeriodCloseReceipts.companyId, period.companyId),
+                  eq(accountingPeriodCloseReceipts.periodId, period.id),
+                  eq(accountingPeriodCloseReceipts.closedAt, period.closedAt),
+                ),
+              )
+          : [];
       const [reopenableLock, reopeningHistory] = isCompanyAdmin
         ? await Promise.all([
             getReopenableLock(db, period),
@@ -102,6 +145,11 @@ export class CoaPeriodGetRepository {
           closedAt: period.closedAt ?? null,
           reopenableClosedAt: reopenableLock?.closedAt.toISOString() ?? null,
           reopeningHistory,
+          canLock: isCompanyAdmin,
+          closeReview,
+          closeReceipt: receipt
+            ? { ...receipt, closedAt: receipt.closedAt.toISOString() }
+            : null,
         },
       });
     } catch (error) {

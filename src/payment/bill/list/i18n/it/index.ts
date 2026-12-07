@@ -1,7 +1,48 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  collection: { dueWeek: "In scadenza nei prossimi 7 giorni" },
+  duplicates: {
+    scheduled: "Controllo programmato",
+    current: "Risultati attuali",
+    lastScheduled: "Ultimo controllo programmato il {{when}}",
+    moreScheduled: "Apri i risultati attuali per vedere l’elenco completo.",
+    scheduleDescription:
+      "Cerca indizi di duplicati nelle fatture dei fornitori.",
+    companiesReviewed: "Aziende controllate",
+
+    report: "Controllo duplicati",
+    backToBills: "Torna alle fatture",
+    chooseCompany: "Scegli un’azienda per controllarne le fatture.",
+    matches: "Fatture corrispondenti",
+    empty: "Nessun indizio di duplicati.",
+    exact: "Corrispondenza esatta",
+    possible: "Possibile duplicato",
+    sameOriginal: "Originale identico in archivio",
+    sameReference: "Stesso fornitore e stesso numero di fattura",
+    similarReference: "Numero di fattura simile",
+    sameAmountAndDate: "Stesso importo e date vicine",
+    noReference: "Senza numero di fattura",
+    reversed: "Registrazione stornata",
+    archived: "Originale archiviato",
+    source: {
+      manual: "Inserimento manuale",
+      mailbox: "Posta in arrivo",
+      imported: "Importazione contabile",
+      bank: "Estratto conto",
+      purchaseOrder: "Ordine di acquisto",
+      supplierEvidence: "Documento del fornitore",
+    },
+    postedConflict:
+      "Una fattura identica è già contabilizzata. Apri il controllo duplicati per confrontare i documenti.",
+    previous: "Pagina precedente",
+    next: "Pagina successiva",
+  },
+  collection: {
+    dateFrom: "Data fattura dal",
+    dateTo: "Data fattura al",
+    needsReview: "Da controllare",
+    dueWeek: "In scadenza nei prossimi 7 giorni",
+  },
   tags: {
     payment: "pagamento",
     bill: "fatturazione",

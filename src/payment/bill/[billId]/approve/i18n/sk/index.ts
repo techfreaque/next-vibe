@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  approvalIntent: "Úkon s faktúrou",
+  statusChanged:
+    "Stav faktúry sa zmenil. Znova ju otvorte a skontrolujte jej aktuálny stav.",
   receiveBill: "Označiť faktúru ako prijatú",
   supplierDocument: {
     confirmMissing: "Potvrdzujem, že dodávateľský doklad nie je k dispozícii",

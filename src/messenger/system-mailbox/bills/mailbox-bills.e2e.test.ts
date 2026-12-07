@@ -873,7 +873,7 @@ describe("E2E: email supplier bill review", () => {
       const receive = await postAtlas(
         fixtures,
         `payment/bill/${parkedBillId}/approve`,
-        {},
+        { expectedStatus: BillStatus.DRAFT },
       );
       expect(receive.status).toBe(409);
       const editLines = await postAtlas(fixtures, "payment/bill/line/add", {

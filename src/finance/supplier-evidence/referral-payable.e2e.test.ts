@@ -314,8 +314,20 @@ describe("Documented referral payable", () => {
         ).status,
       ).toBe(409);
       const approvePath = "payment/bill/" + bill.id + "/approve";
-      expect((await postAtlas(fixtures, approvePath, {})).ok).toBe(true);
-      expect((await postAtlas(fixtures, approvePath, {})).ok).toBe(true);
+      expect(
+        (
+          await postAtlas(fixtures, approvePath, {
+            expectedStatus: BillStatus.DRAFT,
+          })
+        ).ok,
+      ).toBe(true);
+      expect(
+        (
+          await postAtlas(fixtures, approvePath, {
+            expectedStatus: BillStatus.RECEIVED,
+          })
+        ).ok,
+      ).toBe(true);
       const [entry] = await db
         .select({ id: journalEntries.id })
         .from(journalEntries)

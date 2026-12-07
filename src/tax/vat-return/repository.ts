@@ -33,6 +33,7 @@ import {
   resolveLedgerReportScope,
 } from "@/chart-of-accounts/shared/report-currency";
 import { companies } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import {
   paymentBillLines,
@@ -68,6 +69,7 @@ import type {
 import { buildGenericVatReturn } from "./generic-vat";
 import { scopedTranslation } from "./i18n";
 import { parseVatPeriod } from "./period";
+import { reconcileVat } from "./reconciliation";
 import {
   buildSkDphReturn,
   SK_DPH_WORKSHEET_VALID_FROM,
@@ -149,7 +151,13 @@ async function loadEurAccounts(
       journalEntries,
       eq(journalEntryLines.journalEntryId, journalEntries.id),
     )
-    .innerJoin(accountNodes, eq(journalEntryLines.accountId, accountNodes.id))
+    .innerJoin(
+      accountNodes,
+      and(
+        eq(journalEntryLines.accountId, accountNodes.id),
+        eq(accountNodes.companyId, companyId),
+      ),
+    )
     .where(and(...conditions))
     .groupBy(accountNodes.code, accountNodes.name, accountNodes.type)
     .orderBy(accountNodes.code);
@@ -176,7 +184,7 @@ export class VatReturnRepository {
       const auth = await CompanyAuthRepository.requireMember(
         userId,
         data.companyId,
-        null,
+        CompanyMemberRole.ACCOUNTANT,
         logger,
         locale,
       );
@@ -223,6 +231,12 @@ export class VatReturnRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
+      const reconciliation = await reconcileVat(
+        company.id,
+        profile,
+        start,
+        end,
+      );
       const deCharges = isGerman
         ? await loadGermanReverseCharge(company.id, start, end)
         : { rows: [], bookedExpense: 0 };
@@ -289,6 +303,7 @@ export class VatReturnRepository {
         );
         const common = {
           returnCompanyId: company.id,
+          reconciliation,
           returnCompanyName: company.name,
           germanSmallBusiness: germanSmall,
           country,
@@ -417,6 +432,8 @@ export class VatReturnRepository {
           journalEntries,
           and(
             eq(paymentInvoices.journalEntryId, journalEntries.id),
+            eq(journalEntries.companyId, company.id),
+            eq(journalEntries.sourceId, paymentInvoices.id),
             eq(journalEntries.sourceType, JournalSourceType.AR_INVOICE),
             inArray(journalEntries.status, ledgerEntryStatuses),
           ),
@@ -503,6 +520,7 @@ export class VatReturnRepository {
         }
         return success({
           returnCompanyId: company.id,
+          reconciliation,
           returnCompanyName: company.name,
           country,
           currency,
@@ -548,6 +566,7 @@ export class VatReturnRepository {
         }
         return success({
           returnCompanyId: company.id,
+          reconciliation,
           returnCompanyName: company.name,
           country,
           currency,
@@ -579,6 +598,7 @@ export class VatReturnRepository {
         );
         return success({
           returnCompanyId: company.id,
+          reconciliation,
           returnCompanyName: company.name,
           country,
           currency,
@@ -845,6 +865,7 @@ export class VatReturnRepository {
 
       return success({
         returnCompanyId: company.id,
+        reconciliation,
         returnCompanyName: company.name,
         country: "SK",
         currency: "EUR",

@@ -4,17 +4,14 @@ import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
-import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ListItem } from "next-vibe/ui/components/list-item";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import {
-  formatDocDate,
-  formatMoney,
-} from "next-vibe/unified-ui/_shared/format-money";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -29,6 +26,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import type { JSX } from "react";
 
 import { BankPageHeader } from "../page-header";
+import { formatStatementMoney } from "../statement-display";
 import type definition from "./definition";
 
 export function BankCandidatesWidget(): JSX.Element {
@@ -121,7 +119,7 @@ export function BankCandidatesWidget(): JSX.Element {
       ({ default: routes }) => push(routes.GET, { urlPathParams: { billId } }),
     );
   };
-  const amount = formatMoney(
+  const amount = formatStatementMoney(
     statementLine.amount,
     statementLine.currency,
     locale,
@@ -133,10 +131,10 @@ export function BankCandidatesWidget(): JSX.Element {
     const sameDay = exact && date === statementDate;
     const adjustment = [
       row.fee
-        ? `${t("statement.columns.feeAmount")} ${formatMoney(row.fee, statementLine.currency, locale)}`
+        ? `${t("statement.columns.feeAmount")} ${formatStatementMoney(row.fee, statementLine.currency, locale)}`
         : "",
       row.fx
-        ? `${t("adjustment.fxDifference")} ${formatMoney(row.fx, statementLine.currency, locale)}`
+        ? `${t("adjustment.fxDifference")} ${formatStatementMoney(row.fx, statementLine.currency, locale)}`
         : "",
     ]
       .filter(Boolean)
@@ -196,7 +194,7 @@ export function BankCandidatesWidget(): JSX.Element {
           {statementLine.nativeAmount && statementLine.nativeCurrency && (
             <DetailField
               label={t("statement.columns.nativeAmount")}
-              value={formatMoney(
+              value={formatStatementMoney(
                 statementLine.nativeAmount,
                 statementLine.nativeCurrency,
                 locale,
@@ -206,7 +204,7 @@ export function BankCandidatesWidget(): JSX.Element {
           {statementLine.feeAmount && statementLine.feeCurrency && (
             <DetailField
               label={t("statement.columns.feeAmount")}
-              value={formatMoney(
+              value={formatStatementMoney(
                 statementLine.feeAmount,
                 statementLine.feeCurrency,
                 locale,
@@ -281,7 +279,7 @@ export function BankCandidatesWidget(): JSX.Element {
                   cells: {
                     targetType: t(`split.types.${s.targetType}`),
                     description: s.description ?? s.targetId,
-                    amount: formatMoney(
+                    amount: formatStatementMoney(
                       s.amount,
                       statementLine.currency,
                       locale,
@@ -295,7 +293,7 @@ export function BankCandidatesWidget(): JSX.Element {
                         key={s.id}
                         title={t(`split.types.${s.targetType}`)}
                         subtitle={s.description ?? s.targetId}
-                        meta={formatMoney(
+                        meta={formatStatementMoney(
                           s.amount,
                           statementLine.currency,
                           locale,
@@ -388,7 +386,7 @@ export function BankCandidatesWidget(): JSX.Element {
                     type: t(`split.types.${doc.documentType}`),
                     number: doc.documentNumber,
                     counterparty: doc.counterpartyName,
-                    openAmount: formatMoney(
+                    openAmount: formatStatementMoney(
                       doc.openAmount,
                       doc.currency,
                       locale,
@@ -413,7 +411,11 @@ export function BankCandidatesWidget(): JSX.Element {
                         key={`${doc.documentType}-${doc.id}`}
                         title={doc.documentNumber}
                         subtitle={`${t(`split.types.${doc.documentType}`)} · ${doc.counterpartyName}`}
-                        meta={formatMoney(doc.openAmount, doc.currency, locale)}
+                        meta={formatStatementMoney(
+                          doc.openAmount,
+                          doc.currency,
+                          locale,
+                        )}
                         onClick={
                           interactive && data.canMatch ? openSplit : undefined
                         }

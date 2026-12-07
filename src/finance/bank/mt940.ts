@@ -1,11 +1,30 @@
 import { BANK_STATEMENT_CSV_LIMIT, BANK_STATEMENT_ROW_LIMIT } from "./csv";
+import { nextStatementDay, statementBalanceCheck } from "./statement-balances";
 import {
   statementAmount,
+  type StatementBalances,
   statementCurrency,
   statementDate,
   type StatementRows,
   type StatementSourceRow,
 } from "./statement-format";
+
+function balanceField(
+  line: string,
+): { date: string; currency: string; amount: string } | undefined {
+  const [, sign, inputDate, code, inputAmount] =
+    /^:6[02][FM]:([CD])(\d{6})([A-Z]{3})(\d{1,10},\d{0,4})$/u.exec(line) ?? [];
+  const date = inputDate && dated(inputDate);
+  const currency = statementCurrency(code);
+  const amount =
+    inputAmount &&
+    statementAmount(
+      `${sign === "D" ? "-" : ""}${inputAmount.replace(/,$/u, "")}`,
+      ",",
+      true,
+    );
+  return date && currency && amount ? { date, currency, amount } : undefined;
+}
 
 function dated(value: string): string | undefined {
   const year = Number(value.slice(0, 2));
@@ -38,16 +57,81 @@ export function parseMt940(raw: string): StatementRows {
     return { success: false, error: "size" };
   }
   const rows: StatementSourceRow[] = [];
+  const periods: StatementBalances[] = [];
+  let opening: ReturnType<typeof balanceField>;
+  let interim: ReturnType<typeof balanceField>;
+  let first = 0;
+  let incomplete = false;
+  let bankAccount: string | undefined;
   let currency: string | undefined;
   let open: StatementSourceRow | undefined;
   for (const [index, line] of raw
     .replace(/^\uFEFF/u, "")
     .split(/\r?\n/u)
     .entries()) {
-    if (/^:60[FM]:/u.test(line)) {
-      currency = statementCurrency(
-        /^:60[FM]:[CD]\d{6}([A-Z]{3})/u.exec(line)?.[1],
-      );
+    if (line.startsWith(":25:")) {
+      const current = line.slice(4).trim();
+      if (bankAccount && current !== bankAccount) {
+        return { success: false, error: "header" };
+      }
+      bankAccount = current;
+    } else if (line.startsWith(":60F:")) {
+      incomplete ||= Boolean(opening);
+      opening = balanceField(line);
+      if (!opening) {
+        return { success: false, error: "balanceDetails" };
+      }
+      first = rows.length;
+      interim = undefined;
+      currency = opening.currency;
+      open = undefined;
+    } else if (line.startsWith(":60M:")) {
+      const page = balanceField(line);
+      if (
+        !page ||
+        (interim &&
+          (page.date !== interim.date ||
+            page.currency !== interim.currency ||
+            page.amount !== interim.amount))
+      ) {
+        return { success: false, error: "balanceDetails" };
+      }
+      if (!interim) {
+        incomplete = true;
+      }
+      interim = undefined;
+      currency = page.currency;
+      open = undefined;
+    } else if (line.startsWith(":62M:")) {
+      interim = balanceField(line);
+      if (!interim || currency !== interim.currency) {
+        return { success: false, error: "balanceDetails" };
+      }
+      open = undefined;
+    } else if (line.startsWith(":62F:")) {
+      const closing = balanceField(line);
+      if (!closing || closing.currency !== currency) {
+        return { success: false, error: "balanceDetails" };
+      }
+      if (opening && !interim) {
+        const period = {
+          startDate: nextStatementDay(opening.date),
+          endDate: closing.date,
+          openingBalance: opening.amount,
+          closingBalance: closing.amount,
+          currency: opening.currency,
+        };
+        const error = statementBalanceCheck(period, rows.slice(first));
+        if (error) {
+          return { success: false, error };
+        }
+        periods.push(period);
+      } else {
+        incomplete = true;
+      }
+      opening = undefined;
+      interim = undefined;
+      currency = undefined;
       open = undefined;
     } else if (line.startsWith(":61:")) {
       const match =
@@ -89,7 +173,9 @@ export function parseMt940(raw: string): StatementRows {
       open.description += ` ${line.trim()}`;
     }
   }
-  return rows.length
-    ? { success: true, rows }
+  const statements =
+    !opening && !incomplete && periods.length ? periods : undefined;
+  return rows.length || statements
+    ? { success: true, rows, statements }
     : { success: false, error: "empty" };
 }

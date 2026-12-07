@@ -81,6 +81,59 @@ export const translations: typeof enTranslations = {
         "Le fichier XML respecte le schéma XSD. Vérifiez les montants avant le dépôt.",
     },
   },
+  reconciliation: {
+    title: "Rapprochement de la TVA",
+    summary: "{{affected}} enregistrements à vérifier sur {{checked}}.",
+    empty:
+      "Aucune facture de vente ou d’achat comptabilisée pour cette période.",
+    scope:
+      "Les factures sont rapprochées du journal. Les écarts sont affichés en valeur absolue dans leur devise d’origine. Vérifiez les pièces avant de déposer la déclaration.",
+    profileUnavailable:
+      "Aucun profil de TVA ne couvre le pays de cette entreprise.",
+    sourceDelta: "Écarts sur les pièces {{amount}}",
+    inputDelta: "Écarts de TVA déductible {{amount}}",
+    outputDelta: "Écarts de TVA collectée {{amount}}",
+    reversal: "Contrepassation",
+    taxDate: "Date fiscale {{date}}",
+    line: "Ligne {{number}}",
+    openJournal: "Ouvrir l’écriture",
+    document: {
+      invoice: "Facture de vente",
+      creditNote: "Avoir",
+      bill: "Facture fournisseur",
+    },
+    reason: {
+      sourceAmount:
+        "La TVA calculée diffère du montant enregistré sur cette ligne.",
+      postedAmount:
+        "La TVA comptabilisée diffère du montant qui ressort des pièces.",
+      unresolvedRate:
+        "Vérifiez le taux de TVA applicable au pays et à la date fiscale.",
+      missingHistory:
+        "Le traitement fiscal de l’époque ou les données de calcul restent à confirmer.",
+      missingLines: "La pièce ne comporte aucune ligne à vérifier.",
+      sourceTotals:
+        "Les lignes ne concordent pas avec la base imposable ou les totaux de la pièce.",
+      missingPosting:
+        "Aucune écriture comptabilisée n’est rattachée à cette pièce.",
+      postingLink: "Vérifiez le lien entre la pièce et l’écriture.",
+      postingPeriod:
+        "La date de l’écriture est hors de la période comptable associée.",
+      postingCurrency:
+        "La TVA comptabilisée est libellée dans une autre devise que celle de la pièce.",
+      reversalLink: "Vérifiez le lien vers l’écriture d’origine.",
+      reverseCharge:
+        "Confirmez la base, le taux, la date ou le droit à déduction pour l’autoliquidation.",
+      reversalAmount:
+        "La contrepassation de TVA diffère des mouvements d’origine.",
+    },
+    amount: {
+      source: "Calculé {{expected}} · Enregistré {{actual}}",
+      input: "TVA déductible attendue {{expected}} · Comptabilisée {{actual}}",
+      output: "TVA collectée attendue {{expected}} · Comptabilisée {{actual}}",
+      review: "Attendu {{expected}} · Enregistré {{actual}}",
+    },
+  },
   xmlValidation: {
     title: "Fichier XML de déclaration",
     schema: "Schéma",

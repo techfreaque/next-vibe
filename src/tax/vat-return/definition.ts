@@ -29,6 +29,7 @@ import { z } from "zod";
 import { VatXmlValidation } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { defaultVatPeriod, VAT_PERIOD_PATTERN } from "./period";
+import { reconciliationSchema } from "./reconciliation-schema";
 
 const VatReturnWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VatReturnWidget })),
@@ -78,8 +79,11 @@ const { GET } = createEndpoint({
   subCategory: "Tax Reports" as const,
   tags: ["tags.tax", "tags.vatReturn"],
   icon: "file-text",
+  admin: { role: "destination" },
+  ui: { kind: "report", scope: "company", job: "close-month" },
   allowedRoles: [
     UserRole.ADMIN,
+    UserRole.CUSTOMER,
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
   ],
@@ -238,6 +242,11 @@ const { GET } = createEndpoint({
           },
         }),
       }),
+      reconciliation: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "reconciliation.title",
+        schema: reconciliationSchema,
+      }),
       kvXml: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "sections.title",
@@ -353,6 +362,13 @@ const { GET } = createEndpoint({
         ],
         sections: [],
         warnings: [],
+        reconciliation: {
+          profileAvailable: true,
+          checked: 1,
+          affected: 0,
+          findings: [],
+          totals: [],
+        },
         kvXml: "<Elster/>",
         kvFileName: "ELSTER_UStVA_DE_2026-10.draft.xml",
         xmlValidation: VatXmlValidation.DRAFT_ONLY,

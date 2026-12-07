@@ -17,6 +17,7 @@ import {
   JournalSourceType,
   PeriodStatus,
 } from "../../../enum";
+import { migrateCloseReceiptFixture } from "../close/test-fixture";
 import { accountingPeriodReopenings } from "./db";
 import definitions from "./definition";
 
@@ -54,6 +55,7 @@ const adminUser: JwtPrivatePayloadType = {
 
 beforeAll(async () => {
   await pg.exec(`
+    CREATE TABLE users (id uuid PRIMARY KEY, public_name text);
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text NOT NULL DEFAULT 'Example company',
       currency text NOT NULL DEFAULT 'EUR', country text, fiscal_year_start integer,
@@ -72,11 +74,15 @@ beforeAll(async () => {
       closed_at timestamp, closed_by_user_id uuid,
       created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
+    CREATE TABLE bank_statement_lines (id uuid, company_id uuid, matched_journal_line_id uuid,
+      matched_at timestamp, booked_date date, transaction_id text);
+    CREATE TABLE payment_bills (id uuid, company_id uuid, status text, bill_date timestamp, bill_number text);
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
-      period_id uuid NOT NULL, date timestamp NOT NULL, status text NOT NULL, source_type text NOT NULL
+      period_id uuid NOT NULL, date timestamp NOT NULL, status text NOT NULL, source_type text NOT NULL, entry_number text
     );
   `);
+  await migrateCloseReceiptFixture(pg);
   const migration = new URL(
     "../../../../../drizzle/20261206221106_accounting_period_reopenings.sql",
     import.meta.url,
@@ -282,6 +288,7 @@ test("reopens a generic company's ordinary lock once and preserves both cycles",
   expect(
     await CoaPeriodCloseRepository.closePeriod(
       lockedPeriod,
+      { revision: period.updatedAt.toISOString(), accrualEvidence: "Reviewed the updated accrual schedule" },
       adminUser,
       logger,
       defaultLocale,

@@ -208,7 +208,37 @@ export const translations: typeof enTranslations = {
       description: "Atualize o extrato e revise o lançamento selecionado.",
     },
   },
+  balances: {
+    title: "Saldos do extrato",
+    period: "Período do extrato",
+    allImports: "Todos os lançamentos importados",
+    verified: "Saldos do extrato conferidos",
+    unverified: "Saldo não verificado",
+    unverifiedHint:
+      "Esta importação não tem saldos de abertura e fechamento verificados. Você ainda pode conciliar os lançamentos.",
+    bankOpening: "Saldo inicial no banco",
+    ledgerOpening: "Saldo inicial no razão",
+    openingDifference: "Diferença na abertura",
+    bankClosing: "Saldo final no banco",
+    ledgerClosing: "Saldo final no razão",
+    closingDifference: "Diferença no fechamento",
+    openingLedger: "Conferir lançamentos anteriores",
+    periodLedger: "Conferir lançamentos do período",
+    reviewUnmatched: "Conferir lançamentos não conciliados",
+    differenceHint:
+      "A diferença é o saldo bancário menos o saldo contábil. Se os saldos iniciais divergirem, confira os lançamentos anteriores.",
+  },
   check: {
+    balanceDetails:
+      "Confira as datas e moedas do extrato. Para verificar os saldos, é preciso ter dias contábeis completos.",
+    balanceMismatch:
+      "O saldo de abertura mais as movimentações contabilizadas não corresponde ao saldo de fechamento. Procure lançamentos ausentes ou duplicados no extrato original.",
+    balanceOverlap:
+      "O período se sobrepõe ao de um extrato conferido. Compare datas, saldos e lançamentos antes de importar novamente.",
+    balanceContinuity:
+      "O saldo final diverge do saldo inicial do extrato seguinte. Confira os dois extratos.",
+    duplicateStatementLines:
+      "Há um identificador de transação repetido no extrato. Confira o arquivo original antes de importar.",
     encoding: "Salve o arquivo como CSV em UTF-8.",
     mappingHeader:
       "Escolha o separador e dê nome a pelo menos quatro colunas no cabeçalho.",

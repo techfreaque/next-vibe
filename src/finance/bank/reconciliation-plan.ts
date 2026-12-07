@@ -20,6 +20,14 @@ export function bankUnits(value: string): bigint | null {
   return sign === "-" ? -result : result;
 }
 
+export function formatUnits(units: bigint): string {
+  const negative = units < BigInt(0);
+  const abs = negative ? -units : units;
+  const whole = abs / BigInt(10_000);
+  const frac = (abs % BigInt(10_000)).toString().padStart(4, "0");
+  return `${negative ? "-" : ""}${whole.toString()}.${frac}`;
+}
+
 function magnitude(value: bigint): bigint {
   return value < BigInt(0) ? -value : value;
 }

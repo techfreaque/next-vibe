@@ -208,7 +208,37 @@ export const translations: typeof enTranslations = {
       description: "Muat ulang rekening koran dan tinjau entri yang dipilih.",
     },
   },
+  balances: {
+    title: "Saldo rekening koran",
+    period: "Periode rekening koran",
+    allImports: "Semua transaksi yang diimpor",
+    verified: "Saldo rekening koran telah diperiksa",
+    unverified: "Saldo belum terverifikasi",
+    unverifiedHint:
+      "Impor ini tidak memiliki saldo awal dan akhir yang terverifikasi. Transaksinya tetap bisa dicocokkan.",
+    bankOpening: "Saldo awal di bank",
+    ledgerOpening: "Saldo awal di buku besar",
+    openingDifference: "Selisih awal",
+    bankClosing: "Saldo akhir di bank",
+    ledgerClosing: "Saldo akhir di buku besar",
+    closingDifference: "Selisih akhir",
+    openingLedger: "Periksa jurnal sebelumnya",
+    periodLedger: "Periksa jurnal periode ini",
+    reviewUnmatched: "Periksa transaksi yang belum cocok",
+    differenceHint:
+      "Selisih dihitung dari saldo bank dikurangi saldo buku besar. Jika saldo awal berbeda, periksa jurnal sebelumnya.",
+  },
   check: {
+    balanceDetails:
+      "Periksa tanggal dan mata uang pada rekening koran. Pemeriksaan saldo memerlukan hari pembukuan yang utuh.",
+    balanceMismatch:
+      "Saldo awal ditambah transaksi yang dibukukan tidak sama dengan saldo akhir. Periksa transaksi yang terlewat atau ganda pada rekening koran asli.",
+    balanceOverlap:
+      "Periode ini bertumpang tindih dengan rekening koran yang sudah diperiksa. Bandingkan tanggal, saldo, dan transaksi sebelum mengimpor ulang.",
+    balanceContinuity:
+      "Saldo akhir berbeda dari saldo awal rekening koran berikutnya. Periksa kedua rekening koran.",
+    duplicateStatementLines:
+      "Ada ID transaksi yang berulang. Periksa berkas sumber sebelum mengimpor.",
     encoding: "Simpan file sebagai CSV berformat UTF-8.",
     mappingHeader:
       "Pilih pemisah dan beri nama setidaknya empat kolom pada baris tajuk.",

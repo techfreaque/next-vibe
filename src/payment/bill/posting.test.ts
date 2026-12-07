@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -10,6 +11,7 @@ import {
   AccountType,
   JournalEntryStatus,
   JournalSourceType,
+  LineType,
   PeriodStatus,
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
@@ -34,7 +36,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE company_tax_regimes (company_id uuid NOT NULL, effective_from date NOT NULL, regime text NOT NULL, recorded_by uuid, recorded_at timestamp DEFAULT now(), PRIMARY KEY (company_id, effective_from));
-    CREATE TABLE companies (id uuid PRIMARY KEY, currency text, country text, is_active boolean NOT NULL DEFAULT true);
+    CREATE TABLE companies (id uuid PRIMARY KEY, currency text, country text, name text, fiscal_year_start int NOT NULL DEFAULT 1, is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid,
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
@@ -47,6 +49,8 @@ beforeAll(async () => {
       tax_amount numeric(12,4), total numeric(12,4), notes text, journal_entry_id uuid,
       paid_at timestamp, metadata jsonb, created_at timestamp, updated_at timestamp
     );
+    CREATE TABLE accounting_import_applications (company_id uuid, bill_id uuid);
+    CREATE TABLE bill_mailbox_review (company_id uuid, bill_id uuid);
     CREATE TABLE payment_bill_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bill_id uuid, description text,
       product_id uuid, expense_account_id uuid, quantity numeric(12,4),
@@ -92,6 +96,16 @@ beforeAll(async () => {
       ('${priorPeriod}', '${companyId}', '2026-10-01', '2026-10-31', '${PeriodStatus.OPEN}'),
       ('${validPeriod}', '${companyId}', '2026-11-01', '2026-11-30', '${PeriodStatus.OPEN}');
   `);
+  const archiveMigration = new URL(
+    "../../../drizzle/20261207002501_accounting_originals.sql",
+    import.meta.url,
+  );
+  await pg.exec(await Bun.file(archiveMigration).text());
+  const reviewMigration = new URL(
+    "../../../drizzle/20261207112640_bill_duplicate_review_queue.sql",
+    import.meta.url,
+  );
+  await pg.exec(await Bun.file(reviewMigration).text());
 });
 afterAll(() => pg.close());
 
@@ -117,7 +131,9 @@ type BillPosting = {
   lineCount: number;
 };
 
-async function getBillPosting(billId: string): Promise<BillPosting | undefined> {
+async function getBillPosting(
+  billId: string,
+): Promise<BillPosting | undefined> {
   const { rows } = await pg.query<BillPosting>(
     `SELECT status,
       (SELECT COUNT(*)::int FROM journal_entries WHERE source_id = $1) AS "entryCount",
@@ -249,6 +265,521 @@ it("does not repost a received bill that already has a legacy approval entry", a
   expect(await getBillPosting(billId)).toEqual({
     status: BillStatus.RECEIVED,
     entryCount: 1,
+    lineCount: 0,
+  });
+});
+
+async function labelReceivedBill(
+  billId: string,
+  reference: string,
+  vendorId: string,
+  fromEvidence = false,
+): Promise<void> {
+  const metadata = fromEvidence
+    ? { vendorId, supplierEvidenceId: crypto.randomUUID() }
+    : { vendorId };
+  await pg.query(
+    `UPDATE payment_bills SET bill_number = $2, metadata = $3::jsonb WHERE id = $1`,
+    [billId, reference, JSON.stringify(metadata)],
+  );
+}
+
+it("posts only one of two concurrent bills sharing an archived original and keeps a balanced journal", async () => {
+  const { BillApproveRepository } =
+    await import("./[billId]/approve/repository");
+  const { readBillDuplicates } = await import("./duplicates");
+  const { ArchiveRepository } =
+    await import("@/finance/document-archive/repository");
+  const { db: dbForMatcher } = await import("next-vibe/database");
+  const first = await insertReceivedBill();
+  const second = await insertReceivedBill();
+  const vendor = crypto.randomUUID();
+  await labelReceivedBill(first, "RACE-MANUAL-A", vendor);
+  await labelReceivedBill(second, "RACE-EVIDENCE-Z", vendor, true);
+  const file = Buffer.from("%PDF-1.4\n% Synthetic supplier bill\n").toString(
+    "base64",
+  );
+  const actor = {
+    actor: userId,
+    platform: Platform.NEXT_API,
+    locale: defaultLocale,
+    logger,
+  };
+  expect(
+    (
+      await ArchiveRepository.register(
+        {
+          companyId,
+          billId: first,
+          filename: "manual-original.pdf",
+          file,
+          accountingDocument: false,
+        },
+        actor,
+      )
+    ).success,
+  ).toBe(true);
+  expect(
+    (
+      await ArchiveRepository.register(
+        {
+          companyId,
+          billId: second,
+          filename: "other-intake.pdf",
+          file,
+          accountingDocument: false,
+        },
+        actor,
+      )
+    ).success,
+  ).toBe(true);
+
+  const approvals = await Promise.all([
+    BillApproveRepository.approveBill(userId, { billId: first }, logger),
+    BillApproveRepository.approveBill(userId, { billId: second }, logger),
+  ]);
+  expect(approvals.filter(({ success }) => success)).toHaveLength(1);
+  expect(approvals.find(({ success }) => !success)).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+  const posts = await pg.query<{
+    account_id: string;
+    type: string;
+    amount: string;
+  }>(
+    `SELECT account_id, type, amount::text FROM journal_entry_lines lines
+      JOIN journal_entries entry ON entry.id = lines.journal_entry_id
+      WHERE entry.source_id IN ($1, $2) AND entry.source_type = $3
+      ORDER BY account_id`,
+    [first, second, JournalSourceType.AP_BILL],
+  );
+  expect(posts.rows).toEqual(
+    [
+      { account_id: expenseId, type: LineType.DEBIT, amount: "100.0050" },
+      { account_id: vatId, type: LineType.DEBIT, amount: "23.0012" },
+      { account_id: payableId, type: LineType.CREDIT, amount: "123.0062" },
+    ].toSorted((left, right) =>
+      left.account_id.localeCompare(right.account_id),
+    ),
+  );
+  const { pairs } = await readBillDuplicates(dbForMatcher, {
+    companyId,
+    billId: first,
+    limit: 5,
+  });
+  expect(pairs).toContainEqual(
+    expect.objectContaining({
+      first: expect.objectContaining({ id: first, source: "manual" }),
+      second: expect.objectContaining({
+        id: second,
+        source: "supplierEvidence",
+      }),
+      evidence: expect.objectContaining({ original: true }),
+      exact: true,
+    }),
+  );
+});
+
+it("warns for close references but books both and excludes identical foreign and unrelated bills", async () => {
+  const { BillApproveRepository } =
+    await import("./[billId]/approve/repository");
+  const { hasPostedBillDuplicate, readBillDuplicates } =
+    await import("./duplicates");
+  const { db: dbForMatcher } = await import("next-vibe/database");
+  const vendor = crypto.randomUUID();
+  const first = await insertReceivedBill();
+  const second = await insertReceivedBill();
+  const foreign = await insertReceivedBill();
+  const unrelated = await insertReceivedBill();
+  const otherCurrency = await insertReceivedBill("USD");
+  await labelReceivedBill(first, "SEP-43821", vendor);
+  await labelReceivedBill(second, "SEP-43812", vendor, true);
+  await labelReceivedBill(foreign, "SEP-43821", vendor, true);
+  await labelReceivedBill(unrelated, "OTHER-7890", vendor);
+  await labelReceivedBill(otherCurrency, "SEP-43811", vendor);
+  await pg.query(
+    `UPDATE payment_bills SET company_id = $1, status = $3 WHERE id = $2`,
+    [foreignCompanyId, foreign, BillStatus.APPROVED],
+  );
+  expect(await hasPostedBillDuplicate(dbForMatcher, companyId, first)).toBe(
+    false,
+  );
+  const { pairs } = await readBillDuplicates(dbForMatcher, {
+    companyId,
+    billId: first,
+    limit: 25,
+  });
+  expect(
+    pairs.some(({ second: bill }) =>
+      [foreign, unrelated, otherCurrency].includes(bill.id),
+    ),
+  ).toBe(false);
+  expect(pairs).toContainEqual(
+    expect.objectContaining({
+      second: expect.objectContaining({ id: second }),
+      evidence: expect.objectContaining({ referenceVariant: true }),
+      exact: false,
+    }),
+  );
+  expect(
+    (await BillApproveRepository.approveBill(userId, { billId: first }, logger))
+      .success,
+  ).toBe(true);
+  expect(
+    (
+      await BillApproveRepository.approveBill(
+        userId,
+        { billId: second },
+        logger,
+      )
+    ).success,
+  ).toBe(true);
+  expect(await getBillPosting(first)).toMatchObject({
+    status: BillStatus.APPROVED,
+    entryCount: 1,
+  });
+  expect(await getBillPosting(second)).toMatchObject({
+    status: BillStatus.APPROVED,
+    entryCount: 1,
+  });
+});
+
+it("restricts duplicate evidence and posting to active company accountants", async () => {
+  const { BillApproveRepository } =
+    await import("./[billId]/approve/repository");
+  const { BillGetRepository } = await import("./[billId]/get/repository");
+  const { BillListRepository } = await import("./list/repository");
+  const viewerId = crypto.randomUUID();
+  const inactiveId = crypto.randomUUID();
+  const billId = await insertReceivedBill();
+  const foreignBillId = await insertReceivedBill();
+  await pg.query(
+    `INSERT INTO company_members (company_id, user_id, role, is_active)
+      VALUES ($1, $2, $3, true), ($1, $4, $5, false)`,
+    [
+      companyId,
+      viewerId,
+      CompanyMemberRole.VIEWER,
+      inactiveId,
+      CompanyMemberRole.ACCOUNTANT,
+    ],
+  );
+  await pg.query("UPDATE payment_bills SET company_id = $1 WHERE id = $2", [
+    foreignCompanyId,
+    foreignBillId,
+  ]);
+  const forbidden = { success: false, errorType: ErrorResponseTypes.FORBIDDEN };
+  const draft = await BillGetRepository.getBill(viewerId, { billId }, logger);
+  expect(draft).toMatchObject({
+    success: true,
+    data: { canManage: false, duplicateCandidates: undefined },
+  });
+  const review = (actor: string, scope: string) =>
+    BillListRepository.listBills(
+      actor,
+      { companyId: scope, duplicateReview: true, page: 1, pageSize: 20 },
+      logger,
+    );
+  expect((await review(userId, companyId)).success).toBe(true);
+  expect(await review(viewerId, companyId)).toMatchObject(forbidden);
+  expect(await review(inactiveId, companyId)).toMatchObject(forbidden);
+  expect(await review(userId, foreignCompanyId)).toMatchObject(forbidden);
+  expect(
+    await BillGetRepository.getBill(userId, { billId: foreignBillId }, logger),
+  ).toMatchObject(forbidden);
+  expect(
+    await BillApproveRepository.approveBill(
+      userId,
+      { billId: foreignBillId },
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+  expect(
+    await BillApproveRepository.approveBill(viewerId, { billId }, logger),
+  ).toMatchObject(forbidden);
+  expect(
+    await BillApproveRepository.approveBill(inactiveId, { billId }, logger),
+  ).toMatchObject(forbidden);
+});
+
+it("requires a fresh approval intent after a sequential receive retry", async () => {
+  const { BillApproveRepository } =
+    await import("./[billId]/approve/repository");
+  const { default: approval } = await import("./[billId]/approve/definition");
+  const id = await insertReceivedBill();
+  await pg.query("UPDATE payment_bills SET status = $1 WHERE id = $2", [
+    BillStatus.DRAFT,
+    id,
+  ]);
+  const advance = (
+    expectedStatus: typeof BillStatus.DRAFT | typeof BillStatus.RECEIVED,
+  ) =>
+    BillApproveRepository.approveBill(
+      userId,
+      { billId: id },
+      logger,
+      defaultLocale,
+      { expectedStatus },
+    );
+  const conflict = { success: false, errorType: ErrorResponseTypes.CONFLICT };
+  expect(approval.POST.requestSchema.safeParse({}).success).toBe(false);
+  expect(
+    approval.POST.requestSchema.safeParse({
+      expectedStatus: BillStatus.APPROVED,
+    }).success,
+  ).toBe(false);
+  expect(
+    approval.POST.requestSchema.safeParse({ expectedStatus: BillStatus.DRAFT })
+      .success,
+  ).toBe(true);
+  expect(await advance(BillStatus.RECEIVED)).toMatchObject(conflict);
+  expect(await advance(BillStatus.DRAFT)).toMatchObject({
+    success: true,
+    data: { status: BillStatus.RECEIVED, journalEntryId: null },
+  });
+  expect(await advance(BillStatus.DRAFT)).toMatchObject(conflict);
+  expect(await getBillPosting(id)).toEqual({
+    status: BillStatus.RECEIVED,
+    entryCount: 0,
+    lineCount: 0,
+  });
+  expect((await advance(BillStatus.RECEIVED)).success).toBe(true);
+  expect(await advance(BillStatus.RECEIVED)).toMatchObject(conflict);
+  expect(await getBillPosting(id)).toEqual({
+    status: BillStatus.APPROVED,
+    entryCount: 1,
+    lineCount: 3,
+  });
+});
+
+it("filters the month-close bill drill by inclusive bill days, both review statuses and company", async () => {
+  const { BillListRepository } = await import("./list/repository");
+  const { default: list } = await import("./list/definition");
+  const [first, last, before, after, approved, foreign, otherSupplier] =
+    Array.from({ length: 7 }, () => crypto.randomUUID());
+  await pg.query(
+    `INSERT INTO payment_bills
+      (id, company_id, supplier_name, bill_date, bill_number, due_date, currency, status, total, created_at)
+      VALUES
+        ($1, $8, 'Close fixture', '2026-12-01 00:00:00', 'CLOSE-FIRST', null, 'EUR', $10, 1, now()),
+        ($2, $8, 'Close fixture', '2026-12-31 23:59:59.999999', 'CLOSE-LAST', now(), 'EUR', $11, 2, now()),
+        ($3, $8, 'Close fixture', '2026-11-30 23:59:59.999999', 'CLOSE-BEFORE', null, 'EUR', $10, 3, now()),
+        ($4, $8, 'Close fixture', '2027-01-01 00:00:00', 'CLOSE-AFTER', null, 'EUR', $11, 4, now()),
+        ($5, $8, 'Close fixture', '2026-12-15 12:00:00', 'CLOSE-APPROVED', null, 'EUR', $12, 5, now()),
+        ($6, $9, 'Close fixture', '2026-12-15 12:00:00', 'CLOSE-FOREIGN', null, 'EUR', $10, 6, now()),
+        ($7, $8, 'Another supplier', '2026-12-16 12:00:00', 'OTHER', null, 'EUR', $10, 7, now())`,
+    [
+      first,
+      last,
+      before,
+      after,
+      approved,
+      foreign,
+      otherSupplier,
+      companyId,
+      foreignCompanyId,
+      BillStatus.DRAFT,
+      BillStatus.RECEIVED,
+      BillStatus.APPROVED,
+    ],
+  );
+
+  const request = list.GET.requestSchema.parse({
+    companyId,
+    dateFrom: "2026-12-01",
+    dateTo: "2026-12-31",
+    needsReview: true,
+    search: "CLOSE-",
+    pageSize: 1,
+  });
+  const one = await BillListRepository.listBills(userId, request, logger);
+  const two = await BillListRepository.listBills(
+    userId,
+    { ...request, page: 2 },
+    logger,
+  );
+  expect(one).toMatchObject({
+    success: true,
+    data: {
+      totalCount: 2,
+      pageCount: 2,
+      bills: [{ id: last, status: BillStatus.RECEIVED }],
+    },
+  });
+  expect(two).toMatchObject({
+    success: true,
+    data: {
+      totalCount: 2,
+      pageCount: 2,
+      bills: [{ id: first, status: BillStatus.DRAFT }],
+    },
+  });
+  expect(
+    await BillListRepository.listBills(
+      userId,
+      {
+        ...request,
+        companyId: undefined,
+        pageSize: 20,
+        status: BillStatus.DRAFT,
+      },
+      logger,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: { totalCount: 1, bills: [{ id: first }] },
+  });
+  expect(
+    await BillListRepository.listBills(
+      userId,
+      {
+        ...request,
+        needsReview: undefined,
+        dateFrom: undefined,
+        dateTo: undefined,
+        pageSize: 20,
+      },
+      logger,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: {
+      totalCount: 5,
+      bills: expect.arrayContaining([
+        expect.objectContaining({ id: approved }),
+        expect.objectContaining({ id: before }),
+        expect.objectContaining({ id: after }),
+      ]),
+    },
+  });
+});
+
+it("schedules a company-scoped duplicate snapshot once a day and exposes it only to accountants", async () => {
+  const { BillDuplicateReviewRepository } =
+    await import("./duplicate-review/repository");
+  const { BillListRepository } = await import("./list/repository");
+  const { default: recurring } = await import("./duplicate-review/definition");
+  const { permissionsRegistry } =
+    await import("next-vibe/core/permissions/registry");
+  const first = await insertReceivedBill();
+  const second = await insertReceivedBill();
+  const foreign = await insertReceivedBill();
+  const inactiveCompany = crypto.randomUUID();
+  const inactiveBill = await insertReceivedBill();
+  const viewerId = crypto.randomUUID();
+  const vendor = crypto.randomUUID();
+  const reference = "RECURRING / FIXTURE";
+  await labelReceivedBill(first, reference, vendor);
+  await labelReceivedBill(second, "RECURRING/FIXTURE", vendor, true);
+  await labelReceivedBill(foreign, reference, vendor, true);
+  await pg.query("UPDATE payment_bills SET company_id = $1 WHERE id = $2", [
+    foreignCompanyId,
+    foreign,
+  ]);
+  await pg.query(
+    "INSERT INTO companies (id, currency, is_active) VALUES ($1,'EUR',false)",
+    [inactiveCompany],
+  );
+  await pg.query("UPDATE payment_bills SET company_id = $1 WHERE id = $2", [
+    inactiveCompany,
+    inactiveBill,
+  ]);
+  await pg.query(
+    `INSERT INTO company_members (company_id, user_id, role, is_active) VALUES ($1,$2,$3,true)`,
+    [companyId, viewerId, CompanyMemberRole.VIEWER],
+  );
+  expect(
+    permissionsRegistry.checkPlatformAccess(
+      recurring.POST.allowedRoles,
+      Platform.NEXT_API,
+    ).allowed,
+  ).toBe(false);
+  expect(
+    permissionsRegistry.checkPlatformAccess(
+      recurring.POST.allowedRoles,
+      Platform.CRON,
+    ).allowed,
+  ).toBe(true);
+
+  expect(
+    await BillDuplicateReviewRepository.runFromCron(
+      Platform.NEXT_API,
+      logger,
+      defaultLocale,
+    ),
+  ).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+
+  const firstRun = new Date("2026-12-04T06:00:00.000Z");
+  const [one, two] = await Promise.all([
+    BillDuplicateReviewRepository.runDue(logger, defaultLocale, firstRun),
+    BillDuplicateReviewRepository.runDue(logger, defaultLocale, firstRun),
+  ]);
+  expect(
+    one.success && two.success ? one.data.reviewed + two.data.reviewed : null,
+  ).toBe(2);
+  expect(
+    await BillDuplicateReviewRepository.runDue(logger, defaultLocale, firstRun),
+  ).toEqual({
+    success: true,
+    data: { reviewed: 0 },
+  });
+  expect(
+    await BillDuplicateReviewRepository.read(inactiveCompany),
+  ).toBeUndefined();
+  const review = { companyId, duplicateReview: true, page: 1, pageSize: 10 };
+  const authorized = await BillListRepository.listBills(userId, review, logger);
+  const snapshot = authorized.success
+    ? authorized.data.scheduledDuplicateReport
+    : undefined;
+  expect(snapshot?.reviewedAt).toBe(firstRun.toISOString());
+  const expectedPair = snapshot?.pairs.find(
+    ({ first: a, second: b }) =>
+      (a.id === first && b.id === second) ||
+      (a.id === second && b.id === first),
+  );
+  expect(expectedPair).toMatchObject({
+    exact: true,
+    evidence: { reference: true },
+  });
+  expect(
+    [expectedPair?.first.source, expectedPair?.second.source].toSorted(),
+  ).toEqual(["manual", "supplierEvidence"]);
+  expect(
+    snapshot?.pairs.some(
+      ({ first: a, second: b }) => a.id === foreign || b.id === foreign,
+    ),
+  ).toBe(false);
+  const forbidden = { success: false, errorType: ErrorResponseTypes.FORBIDDEN };
+  expect(
+    await BillListRepository.listBills(viewerId, review, logger),
+  ).toMatchObject(forbidden);
+  expect(
+    await BillListRepository.listBills(
+      userId,
+      { ...review, companyId: foreignCompanyId },
+      logger,
+    ),
+  ).toMatchObject(forbidden);
+
+  const secondRun = new Date("2026-12-05T06:00:00.000Z");
+  expect(
+    await BillDuplicateReviewRepository.runDue(
+      logger,
+      defaultLocale,
+      secondRun,
+    ),
+  ).toEqual({
+    success: true,
+    data: { reviewed: 2 },
+  });
+  const refreshed = await BillDuplicateReviewRepository.read(companyId);
+  expect(refreshed?.reviewedAt).toBe(secondRun.toISOString());
+  expect(refreshed?.pairs).toEqual(snapshot?.pairs);
+  expect(refreshed?.hasMore).toBe(snapshot?.hasMore);
+  expect(await getBillPosting(second)).toEqual({
+    status: BillStatus.RECEIVED,
+    entryCount: 0,
     lineCount: 0,
   });
 });

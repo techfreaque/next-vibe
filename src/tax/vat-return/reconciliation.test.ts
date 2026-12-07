@@ -1,0 +1,770 @@
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { and, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { users } from "next-vibe/identity/user/db";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import {
+  accountingPeriods,
+  journalEntries,
+  journalEntryLines,
+} from "@/chart-of-accounts/db";
+import {
+  AccountSubtype,
+  JournalEntryStatus,
+  JournalSourceType,
+  LineType,
+} from "@/chart-of-accounts/enum";
+import { companies, companyMembers } from "@/companies/db";
+import { CompanyMemberRole, CompanyType } from "@/companies/enum";
+import {
+  paymentBills,
+  paymentInvoiceLines,
+  paymentInvoices,
+} from "@/payment/db";
+import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import { VatTreatment } from "@/tax/compliance/enum";
+import type {
+  LegalSnapshot,
+  PartySnapshot,
+} from "@/tax/compliance/legal-snapshot";
+import { companyTaxRegimes } from "@/tax/regime/db";
+import { CompanyTaxRegime } from "@/tax/regime/enum";
+
+const pg = new PGlite();
+const database = drizzle(pg);
+mock.module("next-vibe/database", () => ({ db: database }));
+mock.module("next-vibe/database/client", () => ({
+  isPglite: true,
+  pgliteReady: Promise.resolve(),
+  pool: {
+    query: async (statement: string, params?: (string | number)[]) =>
+      params ? pg.query(statement, params) : (await pg.exec(statement)).at(-1),
+  },
+}));
+
+const logger = createEndpointLogger(false, defaultLocale);
+const accountant = crypto.randomUUID();
+const viewer = crypto.randomUUID();
+const outsider = crypto.randomUUID();
+const at = (date: string): Date => new Date(`${date}T00:00:00Z`);
+
+beforeAll(async () => {
+  const { DatabaseMigrationRepository } =
+    await import("next-vibe/database/migrate/repository");
+  const { scopedTranslation } = await import("next-vibe/database/migrate/i18n");
+  const migrated = await DatabaseMigrationRepository.runMigrations(
+    scopedTranslation.scopedT(defaultLocale).t,
+    logger,
+  );
+  expect(migrated.success, migrated.success ? "" : migrated.message).toBe(true);
+  if (migrated.success) {
+    expect(migrated.data.migrationsRun).toBeGreaterThan(0);
+  }
+  await database.insert(users).values(
+    [accountant, viewer, outsider].map((id) => ({
+      id,
+      email: `${id}@example.invalid`,
+      password: "fixture",
+      privateName: "Fixture",
+      publicName: "Fixture",
+      locale: defaultLocale,
+    })),
+  );
+}, 40_000);
+
+afterAll(async () => {
+  await pg.close();
+});
+
+async function company(country: string, owner = accountant): Promise<string> {
+  const companyId = crypto.randomUUID();
+  await database.insert(companies).values({
+    id: companyId,
+    name: "VAT fixture",
+    type: CompanyType.B2B,
+    currency: "EUR",
+    country,
+    ownerUserId: owner,
+  });
+  await database.insert(companyMembers).values([
+    { companyId, userId: owner, role: CompanyMemberRole.ACCOUNTANT },
+    { companyId, userId: viewer, role: CompanyMemberRole.VIEWER },
+  ]);
+  return companyId;
+}
+
+async function prepare(companyId: string, period: string, user = accountant) {
+  const { VatReturnRepository } = await import("./repository");
+  return VatReturnRepository.prepare(
+    { companyId, period },
+    user,
+    logger,
+    defaultLocale,
+  );
+}
+
+it("reconciles an approved balanced bill, flags a synthetic three-way VAT difference and scopes it by company and period", async () => {
+  const { makeVatAccounts, seedVatBill, readBillLedger } =
+    await import("./reconciliation-fixture");
+  const { BillApproveRepository } =
+    await import("@/payment/bill/[billId]/approve/repository");
+  const companyId = await company("SK");
+  const otherCompany = await company("SK", outsider);
+  const nov = await makeVatAccounts(
+    companyId,
+    at("2026-11-01"),
+    at("2026-11-30"),
+  );
+  const foreign = await makeVatAccounts(
+    otherCompany,
+    at("2026-11-01"),
+    at("2026-11-30"),
+  );
+  const [outsidePeriod] = await database
+    .insert(accountingPeriods)
+    .values({
+      companyId,
+      name: "December",
+      startDate: at("2026-12-01"),
+      endDate: at("2026-12-31"),
+    })
+    .returning({ id: accountingPeriods.id });
+  expect(outsidePeriod).toBeDefined();
+  if (!outsidePeriod) {
+    return;
+  }
+  const good = await seedVatBill({
+    companyId,
+    date: at("2026-11-01"),
+    number: "MATCH",
+  });
+  const bad = await seedVatBill({
+    companyId,
+    date: new Date("2026-11-30T23:59:59Z"),
+    number: "REVIEW",
+    recorded: 20,
+    posted: 21,
+    accounts: nov,
+  });
+  await seedVatBill({
+    companyId,
+    date: at("2026-12-01"),
+    number: "OTHER-MONTH",
+    recorded: 16,
+    posted: 17,
+    accounts: { ...nov, period: outsidePeriod.id },
+  });
+  await seedVatBill({
+    companyId: otherCompany,
+    date: at("2026-11-02"),
+    number: "OTHER-TENANT",
+    recorded: 11,
+    posted: 12,
+    accounts: foreign,
+  });
+  const approve = (userId: string) =>
+    BillApproveRepository.approveBill(
+      userId,
+      { billId: good.id },
+      logger,
+      defaultLocale,
+      { expectedStatus: BillStatus.RECEIVED },
+    );
+  expect(await approve(viewer)).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+  expect(await approve(outsider)).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+  const approvals = await Promise.all([
+    approve(accountant),
+    approve(accountant),
+  ]);
+  expect(approvals.filter(({ success }) => success)).toHaveLength(1);
+  expect(approvals.find(({ success }) => !success)).toMatchObject({
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+  expect(await readBillLedger(companyId, good.id)).toMatchObject([
+    {
+      periodId: nov.period,
+      subtype: AccountSubtype.ACCOUNTS_PAYABLE,
+      type: LineType.CREDIT,
+      amount: 123,
+    },
+    {
+      periodId: nov.period,
+      subtype: AccountSubtype.VAT_RECEIVABLE,
+      type: LineType.DEBIT,
+      amount: 23,
+    },
+    {
+      periodId: nov.period,
+      subtype: AccountSubtype.OPEX,
+      type: LineType.DEBIT,
+      amount: 100,
+    },
+  ]);
+  expect(await readBillLedger(companyId, bad.id)).toMatchObject([
+    {
+      periodId: nov.period,
+      subtype: AccountSubtype.ACCOUNTS_PAYABLE,
+      type: LineType.CREDIT,
+      amount: 120,
+    },
+    {
+      periodId: nov.period,
+      subtype: AccountSubtype.VAT_RECEIVABLE,
+      type: LineType.DEBIT,
+      amount: 21,
+    },
+    {
+      periodId: nov.period,
+      subtype: AccountSubtype.OPEX,
+      type: LineType.DEBIT,
+      amount: 99,
+    },
+  ]);
+  const report = await prepare(companyId, "2026-11");
+  expect(report.success, report.success ? "" : report.message).toBe(true);
+  if (!report.success) {
+    return;
+  }
+  expect(report.data).toMatchObject({
+    filingFormat: "SK_DPH",
+    reconciliation: {
+      profileAvailable: true,
+      checked: 2,
+      affected: 1,
+      totals: [{ currency: "EUR", source: 3, input: 2, output: 0 }],
+      findings: [
+        {
+          sourceId: bad.id,
+          reference: "REVIEW",
+          lineId: bad.lineId,
+          journalEntryId: bad.entryId,
+          kind: "source",
+          expected: 23,
+          actual: 20,
+        },
+        {
+          sourceId: bad.id,
+          reference: "REVIEW",
+          lineId: null,
+          journalEntryId: bad.entryId,
+          kind: "input",
+          expected: 23,
+          actual: 21,
+        },
+      ],
+    },
+  });
+  expect(await prepare(companyId, "2026-12")).toMatchObject({
+    success: true,
+    data: {
+      reconciliation: {
+        checked: 1,
+        findings: [{ reference: "OTHER-MONTH" }, { reference: "OTHER-MONTH" }],
+      },
+    },
+  });
+  expect(await prepare(otherCompany, "2026-11")).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+  expect(await prepare(companyId, "2026-11", viewer)).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+});
+
+it("uses the historical rate for credit notes and shows a wrong-side output leg as one difference", async () => {
+  const { makeVatAccounts } = await import("./reconciliation-fixture");
+  const companyId = await company("SK");
+  const accounts = await makeVatAccounts(
+    companyId,
+    at("2024-12-01"),
+    at("2025-01-31"),
+  );
+  const issuer: PartySnapshot = {
+    name: "Example Issuer",
+    country: "SK",
+    addressLine1: null,
+    addressLine2: null,
+    city: null,
+    postalCode: null,
+    registrationNumber: null,
+    taxId: null,
+    vatNumber: null,
+    email: null,
+  };
+  const legal: LegalSnapshot = {
+    version: 1,
+    country: "SK",
+    regime: CompanyTaxRegime.STANDARD,
+    treatment: VatTreatment.DOMESTIC,
+    issueDate: "2024-12-31",
+    supplyDate: "2024-12-31",
+    issuer,
+    customer: null,
+    notes: [],
+  };
+  const original = crypto.randomUUID();
+  const credit = crypto.randomUUID();
+  const originalEntry = crypto.randomUUID();
+  const creditEntry = crypto.randomUUID();
+  const reversalEntry = crypto.randomUUID();
+  await database.insert(paymentInvoices).values([
+    {
+      id: original,
+      companyId,
+      providerInvoiceId: "INV-FIXTURE",
+      invoiceNumber: "INV-FIXTURE",
+      amount: "120.01",
+      status: InvoiceStatus.VOID,
+      currency: "EUR",
+      journalEntryId: originalEntry,
+      metadata: { legal, lineSettlement: "line-cent-v1" },
+    },
+    {
+      id: credit,
+      companyId,
+      providerInvoiceId: "CN-FIXTURE",
+      invoiceNumber: "CN-FIXTURE",
+      amount: "-120.01",
+      status: InvoiceStatus.OPEN,
+      currency: "EUR",
+      journalEntryId: creditEntry,
+      metadata: { originalInvoiceId: original },
+    },
+  ]);
+  await database.insert(paymentInvoiceLines).values([
+    {
+      invoiceId: original,
+      description: "Original line",
+      quantity: 1,
+      unitPrice: 100.005,
+      taxRate: 0.2,
+      taxAmount: 20,
+      lineTotal: 120.01,
+    },
+    {
+      invoiceId: credit,
+      description: "Credited line",
+      quantity: 1,
+      unitPrice: -100.005,
+      taxRate: 20,
+      taxAmount: -20,
+      lineTotal: -120.01,
+    },
+  ]);
+  await database.insert(journalEntries).values([
+    {
+      id: originalEntry,
+      companyId,
+      periodId: accounts.period,
+      entryNumber: "J-INV",
+      description: "Original",
+      date: at("2024-12-31"),
+      sourceType: JournalSourceType.AR_INVOICE,
+      sourceId: original,
+      status: JournalEntryStatus.REVERSED,
+      reversedById: reversalEntry,
+    },
+    {
+      id: creditEntry,
+      companyId,
+      periodId: accounts.period,
+      entryNumber: "J-CN",
+      description: "Credit",
+      date: at("2025-01-01"),
+      sourceType: JournalSourceType.AR_INVOICE,
+      sourceId: credit,
+      status: JournalEntryStatus.POSTED,
+    },
+    {
+      id: reversalEntry,
+      companyId,
+      periodId: accounts.period,
+      entryNumber: "J-REV",
+      description: "Reversal",
+      date: at("2025-01-02"),
+      sourceType: JournalSourceType.AR_INVOICE,
+      status: JournalEntryStatus.POSTED,
+      reversalOfId: originalEntry,
+    },
+  ]);
+  await database.insert(journalEntryLines).values([
+    {
+      journalEntryId: originalEntry,
+      accountId: accounts.output,
+      type: LineType.CREDIT,
+      amount: 20,
+      currency: "EUR",
+    },
+    {
+      journalEntryId: creditEntry,
+      accountId: accounts.output,
+      type: LineType.DEBIT,
+      amount: 20,
+      currency: "EUR",
+    },
+    {
+      journalEntryId: creditEntry,
+      accountId: accounts.revenue,
+      type: LineType.DEBIT,
+      amount: 100.01,
+      currency: "EUR",
+    },
+    {
+      journalEntryId: creditEntry,
+      accountId: accounts.receivable,
+      type: LineType.CREDIT,
+      amount: 120.01,
+      currency: "EUR",
+    },
+    {
+      journalEntryId: reversalEntry,
+      accountId: accounts.output,
+      type: LineType.DEBIT,
+      amount: 19,
+      currency: "EUR",
+    },
+  ]);
+  expect(await prepare(companyId, "2024-12")).toMatchObject({
+    success: true,
+    data: { reconciliation: { checked: 1, affected: 0 } },
+  });
+  expect(await prepare(companyId, "2025-01")).toMatchObject({
+    success: true,
+    data: {
+      reconciliation: {
+        checked: 2,
+        affected: 1,
+        totals: [{ currency: "EUR", source: 0, input: 0, output: 1 }],
+        findings: [
+          {
+            reason: "reversalAmount",
+            sourceId: original,
+            journalEntryId: reversalEntry,
+            reversal: true,
+            expected: -20,
+            actual: -19,
+          },
+        ],
+      },
+    },
+  });
+
+  await database
+    .update(journalEntryLines)
+    .set({ type: LineType.CREDIT })
+    .where(
+      and(
+        eq(journalEntryLines.journalEntryId, creditEntry),
+        eq(journalEntryLines.accountId, accounts.output),
+      ),
+    );
+  await database
+    .update(journalEntryLines)
+    .set({ amount: 80.01 })
+    .where(
+      and(
+        eq(journalEntryLines.journalEntryId, creditEntry),
+        eq(journalEntryLines.accountId, accounts.receivable),
+      ),
+    );
+  expect(await prepare(companyId, "2025-01")).toMatchObject({
+    success: true,
+    data: {
+      reconciliation: {
+        checked: 2,
+        affected: 2,
+        totals: [{ currency: "EUR", source: 0, input: 0, output: 41 }],
+        findings: [
+          {
+            reason: "postedAmount",
+            source: "creditNote",
+            sourceId: credit,
+            journalEntryId: creditEntry,
+            kind: "output",
+            expected: -20,
+            actual: 20,
+          },
+          {
+            reason: "reversalAmount",
+            sourceId: original,
+            journalEntryId: reversalEntry,
+            reversal: true,
+            expected: -20,
+            actual: -19,
+          },
+        ],
+      },
+    },
+  });
+});
+
+it("nets offsetting bill VAT legs and reports an inverted input leg as one difference", async () => {
+  const { makeVatAccounts, readBillLedger, seedVatBill } =
+    await import("./reconciliation-fixture");
+  const companyId = await company("SK");
+  const accounts = await makeVatAccounts(
+    companyId,
+    at("2026-11-01"),
+    at("2026-11-30"),
+  );
+  const bill = await seedVatBill({
+    companyId,
+    date: at("2026-11-10"),
+    number: "BILL-VAT-POLARITY",
+    posted: 23,
+    accounts,
+  });
+  const journalEntryId = bill.entryId;
+  expect(journalEntryId).not.toBeNull();
+  if (!journalEntryId) {
+    return;
+  }
+  const taxLeg = and(
+    eq(journalEntryLines.journalEntryId, journalEntryId),
+    eq(journalEntryLines.accountId, accounts.input),
+  );
+  await database.update(journalEntryLines).set({ amount: 25 }).where(taxLeg);
+  const [offset] = await database
+    .insert(journalEntryLines)
+    .values({
+      journalEntryId,
+      accountId: accounts.input,
+      type: LineType.CREDIT,
+      amount: 2,
+      currency: "EUR",
+    })
+    .returning({ id: journalEntryLines.id });
+  expect(offset).toBeDefined();
+  if (!offset) {
+    return;
+  }
+  expect(await prepare(companyId, "2026-11")).toMatchObject({
+    success: true,
+    data: {
+      reconciliation: { checked: 1, affected: 0, totals: [], findings: [] },
+    },
+  });
+
+  await database
+    .delete(journalEntryLines)
+    .where(eq(journalEntryLines.id, offset.id));
+  await database
+    .update(journalEntryLines)
+    .set({ type: LineType.CREDIT, amount: 23 })
+    .where(taxLeg);
+  await database
+    .update(journalEntryLines)
+    .set({ amount: 146 })
+    .where(
+      and(
+        eq(journalEntryLines.journalEntryId, journalEntryId),
+        eq(journalEntryLines.accountId, accounts.expense),
+      ),
+    );
+  expect(await readBillLedger(companyId, bill.id)).toMatchObject([
+    {
+      subtype: AccountSubtype.ACCOUNTS_PAYABLE,
+      type: LineType.CREDIT,
+      amount: 123,
+    },
+    {
+      subtype: AccountSubtype.VAT_RECEIVABLE,
+      type: LineType.CREDIT,
+      amount: 23,
+    },
+    { subtype: AccountSubtype.OPEX, type: LineType.DEBIT, amount: 146 },
+  ]);
+  expect(await prepare(companyId, "2026-11")).toMatchObject({
+    success: true,
+    data: {
+      reconciliation: {
+        checked: 1,
+        affected: 1,
+        totals: [{ currency: "EUR", source: 0, input: 46, output: 0 }],
+        findings: [
+          {
+            reason: "postedAmount",
+            sourceId: bill.id,
+            journalEntryId,
+            kind: "input",
+            expected: 23,
+            actual: -23,
+          },
+        ],
+      },
+    },
+  });
+});
+
+it("keeps gross non-deductible VAT and self-assessed output VAT separate on German small-business drafts", async () => {
+  const { makeVatAccounts, seedVatBill } =
+    await import("./reconciliation-fixture");
+  const companyId = await company("DE");
+  const accounts = await makeVatAccounts(
+    companyId,
+    at("2026-10-01"),
+    at("2026-12-31"),
+  );
+  await database.insert(companyTaxRegimes).values({
+    companyId,
+    regime: CompanyTaxRegime.DE_SMALL_BUSINESS,
+    effectiveFrom: "2026-01-01",
+  });
+  const charge = await seedVatBill({
+    companyId,
+    date: at("2026-11-30"),
+    country: "DE",
+    number: "SELF-ASSESS",
+    rate: 0,
+    recorded: 0,
+  });
+  const id = crypto.randomUUID();
+  await database.insert(journalEntries).values({
+    id,
+    companyId,
+    periodId: accounts.period,
+    entryNumber: "SELF-ASSESS",
+    description: "Reverse charge",
+    date: at("2026-11-30"),
+    sourceType: JournalSourceType.AP_BILL,
+    sourceId: charge.id,
+    status: JournalEntryStatus.POSTED,
+  });
+  await database
+    .update(paymentBills)
+    .set({
+      journalEntryId: id,
+      status: BillStatus.APPROVED,
+      metadata: {
+        inputVatDeductible: false,
+        reverseCharge: {
+          base: 100,
+          amount: 19,
+          eurBase: 100,
+          eurAmount: 19,
+          ratePercent: 19,
+          scope: "eu",
+          taxDate: "2026-12-01",
+        },
+      },
+    })
+    .where(eq(paymentBills.id, charge.id));
+  await database.insert(journalEntryLines).values([
+    {
+      journalEntryId: id,
+      accountId: accounts.expense,
+      type: LineType.DEBIT,
+      amount: 118,
+      currency: "EUR",
+    },
+    {
+      journalEntryId: id,
+      accountId: accounts.payable,
+      type: LineType.CREDIT,
+      amount: 100,
+      currency: "EUR",
+    },
+    {
+      journalEntryId: id,
+      accountId: accounts.output,
+      type: LineType.CREDIT,
+      amount: 18,
+      currency: "EUR",
+    },
+  ]);
+  expect(await prepare(companyId, "2026-11")).toMatchObject({
+    success: true,
+    data: {
+      filingFormat: "DE_EUR_SMALL_BUSINESS",
+      reconciliation: { checked: 0, findings: [] },
+    },
+  });
+  expect(await prepare(companyId, "2026-12")).toMatchObject({
+    success: true,
+    data: {
+      filingFormat: "DE_USTVA",
+      reconciliation: {
+        checked: 1,
+        affected: 1,
+        totals: [{ currency: "EUR", source: 0, input: 0, output: 1 }],
+        findings: [
+          {
+            sourceId: charge.id,
+            kind: "output",
+            expected: 19,
+            actual: 18,
+            taxDate: "2026-12-01",
+          },
+        ],
+      },
+    },
+  });
+});
+
+it("reports invalid dated rates and unavailable evidence without inventing a tax amount", async () => {
+  const { makeVatAccounts, seedVatBill } =
+    await import("./reconciliation-fixture");
+  const companyId = await company("AT");
+  const accounts = await makeVatAccounts(
+    companyId,
+    at("2026-11-01"),
+    at("2026-11-30"),
+  );
+  await seedVatBill({
+    companyId,
+    date: at("2026-11-02"),
+    country: "AT",
+    number: "INVALID-RATE",
+    rate: 0.23,
+    posted: 23,
+    accounts,
+  });
+  const missing = await seedVatBill({
+    companyId,
+    date: at("2026-11-03"),
+    country: "AT",
+    number: "MISSING-POST",
+    rate: 0.2,
+    recorded: 20,
+  });
+  await database
+    .update(paymentBills)
+    .set({ status: BillStatus.APPROVED })
+    .where(eq(paymentBills.id, missing.id));
+  expect(await prepare(companyId, "2026-11")).toMatchObject({
+    success: true,
+    data: {
+      filingFormat: "AT_UVA",
+      reconciliation: {
+        checked: 2,
+        affected: 2,
+        totals: [],
+        findings: [
+          { reason: "unresolvedRate", reference: "INVALID-RATE" },
+          { reason: "missingPosting", reference: "MISSING-POST" },
+          { reason: "missingHistory", reference: "MISSING-POST" },
+        ],
+      },
+    },
+  });
+  const generic = await company("NZ");
+  expect(await prepare(generic, "2026-11")).toMatchObject({
+    success: true,
+    data: {
+      filingFormat: "GENERIC_VAT",
+      reconciliation: { profileAvailable: false, checked: 0, findings: [] },
+    },
+  });
+});

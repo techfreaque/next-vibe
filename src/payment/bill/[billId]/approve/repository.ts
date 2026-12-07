@@ -38,6 +38,7 @@ import {
   hasSupplierBillCandidate,
   readBankBillOrigin,
 } from "@/finance/bank/followup/bill-provenance";
+import { getDocumentAccess } from "@/finance/document-company-scope";
 import { isConfirmedPrepaidSupplierBill } from "@/finance/supplier-evidence/prepaid-bill";
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { scopedTranslation as billDetailTranslation } from "@/payment/bill/[billId]/get/i18n";
@@ -48,6 +49,8 @@ import { reverseChargeDecision } from "@/tax/regime/reverse-charge";
 
 import { paymentBillLines, paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
+import { hasPostedBillDuplicate } from "../../duplicates";
+import { scopedTranslation as duplicateCopy } from "../../list/i18n";
 import { getBillReverseChargeSupplier } from "../../reverse-charge";
 import type {
   BillApprovalTaxInputs,
@@ -70,7 +73,6 @@ export class BillApproveRepository {
       const [observedBill] = await db
         .select({
           companyId: paymentBills.companyId,
-          status: paymentBills.status,
         })
         .from(paymentBills)
         .where(eq(paymentBills.id, urlPathParams.billId))
@@ -115,6 +117,13 @@ export class BillApproveRepository {
           });
         }
 
+        if (!(await getDocumentAccess(userId, bill, tx))?.canManage) {
+          return fail({
+            message: t("post.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+
         if (mailboxTaxPending(bill.metadata)) {
           return fail({
             message: billDetailTranslation
@@ -123,14 +132,10 @@ export class BillApproveRepository {
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }
-        if (
-          bill.status !== observedBill.status ||
-          bill.journalEntryId ||
-          (bill.status !== BillStatus.DRAFT &&
-            bill.status !== BillStatus.RECEIVED)
-        ) {
+        const expectedStatus = taxInputs.expectedStatus ?? BillStatus.RECEIVED;
+        if (bill.status !== expectedStatus || bill.journalEntryId) {
           return fail({
-            message: t("post.errors.conflict.title"),
+            message: t("statusChanged"),
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }
@@ -146,6 +151,17 @@ export class BillApproveRepository {
           bill.status === BillStatus.DRAFT
             ? BillStatus.RECEIVED
             : BillStatus.APPROVED;
+        if (
+          status === BillStatus.APPROVED &&
+          (await hasPostedBillDuplicate(tx, bill.companyId, bill.id))
+        ) {
+          return fail({
+            message: duplicateCopy
+              .scopedT(locale)
+              .t("duplicates.postedConflict"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
         let reverseCharge = reverseChargeDecision(
           taxInputs.reverseChargeBase,
           taxInputs.reverseChargeRatePercent,
@@ -337,9 +353,8 @@ export class BillApproveRepository {
               errorType: ErrorResponseTypes.CONFLICT,
             });
           }
-          const explicitAccountIds = billLines.flatMap(
-            ({ expenseAccountId }) =>
-              expenseAccountId ? [expenseAccountId] : [],
+          const explicitAccountIds = billLines.flatMap(({ expenseAccountId }) =>
+            expenseAccountId ? [expenseAccountId] : [],
           );
           const expenseAccounts = explicitAccountIds.length
             ? await tx

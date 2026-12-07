@@ -21,6 +21,40 @@ import { paymentBills, paymentInvoices } from "@/payment/db";
 
 import { bankStatementFormats } from "./statement-format";
 
+export const bankStatements = pgTable(
+  "bank_statements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "restrict" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accountNodes.id, { onDelete: "restrict" }),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    currency: text("currency").notNull(),
+    openingBalance: numeric("opening_balance", {
+      precision: 14,
+      scale: 4,
+    }).notNull(),
+    closingBalance: numeric("closing_balance", {
+      precision: 14,
+      scale: 4,
+    }).notNull(),
+    sourceFormat: text("source_format", {
+      enum: ["camt053", "mt940"],
+    }).notNull(),
+  },
+  (table) => [
+    unique("uq_bank_statement_period_start").on(
+      table.companyId,
+      table.accountId,
+      table.startDate,
+    ),
+  ],
+);
+
 export const bankStatementLines = pgTable(
   "bank_statement_lines",
   {
@@ -31,6 +65,9 @@ export const bankStatementLines = pgTable(
     accountId: uuid("account_id")
       .notNull()
       .references(() => accountNodes.id, { onDelete: "restrict" }),
+    statementId: uuid("statement_id").references(() => bankStatements.id, {
+      onDelete: "restrict",
+    }),
     transactionId: text("transaction_id").notNull(),
     bookedDate: date("booked_date").notNull(),
     amount: numeric("amount", { precision: 14, scale: 4 }).notNull(),
@@ -80,6 +117,7 @@ export const bankStatementLines = pgTable(
       table.transactionId,
     ),
     unique("uq_bank_statement_line_journal_leg").on(table.matchedJournalLineId),
+    index("idx_bank_statement_lines_statement").on(table.statementId),
     index("idx_bank_statement_lines_open").on(
       table.companyId,
       table.accountId,

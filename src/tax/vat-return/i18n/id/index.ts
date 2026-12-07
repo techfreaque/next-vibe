@@ -80,6 +80,57 @@ export const translations: typeof enTranslations = {
         "Berkas XML lolos pemeriksaan XSD. Periksa angkanya sebelum mengirim laporan.",
     },
   },
+  reconciliation: {
+    title: "Rekonsiliasi PPN",
+    summary: "{{affected}} dari {{checked}} catatan perlu diperiksa.",
+    empty:
+      "Tidak ada faktur penjualan atau pembelian yang dibukukan pada masa pajak ini.",
+    scope:
+      "Faktur dicocokkan dengan jurnal. Selisih ditampilkan sebagai nilai absolut dalam mata uang asal. Periksa bukti sebelum melaporkan pajak.",
+    profileUnavailable:
+      "Profil PPN untuk negara perusahaan ini belum tersedia.",
+    sourceDelta: "Selisih pada dokumen {{amount}}",
+    inputDelta: "Selisih pajak masukan {{amount}}",
+    outputDelta: "Selisih pajak keluaran {{amount}}",
+    reversal: "Pembalikan",
+    taxDate: "Tanggal pajak {{date}}",
+    line: "Baris {{number}}",
+    openJournal: "Buka jurnal",
+    document: {
+      invoice: "Faktur penjualan",
+      creditNote: "Nota kredit",
+      bill: "Faktur pemasok",
+    },
+    reason: {
+      sourceAmount:
+        "Hasil perhitungan PPN berbeda dari jumlah yang dicatat pada baris ini.",
+      postedAmount:
+        "PPN yang dibukukan berbeda dari jumlah yang didukung oleh bukti.",
+      unresolvedRate: "Periksa tarif PPN sesuai negara dan tanggal pajak.",
+      missingHistory:
+        "Perlakuan pajak atau data perhitungan pada saat itu perlu dipastikan.",
+      missingLines: "Rincian baris dokumen tidak tersedia.",
+      sourceTotals:
+        "Rincian tidak cocok dengan dasar pengenaan pajak atau total dokumen.",
+      missingPosting: "Tidak ada entri jurnal terkait yang sudah dibukukan.",
+      postingLink: "Periksa tautan antara dokumen dan entri jurnal.",
+      postingPeriod: "Tanggal entri berada di luar periode akuntansi terkait.",
+      postingCurrency:
+        "Mata uang PPN yang dibukukan berbeda dari mata uang pada bukti.",
+      reversalLink: "Periksa tautan ke entri jurnal asli.",
+      reverseCharge:
+        "Pastikan dasar pengenaan, tarif, tanggal, atau hak pengkreditan PPN atas mekanisme pemungutan oleh pembeli.",
+      reversalAmount: "Pembalikan PPN berbeda dari pembukuan awal.",
+    },
+    amount: {
+      source: "Hasil hitung {{expected}} · Dicatat {{actual}}",
+      input:
+        "Pajak masukan yang semestinya {{expected}} · Dibukukan {{actual}}",
+      output:
+        "Pajak keluaran yang semestinya {{expected}} · Dibukukan {{actual}}",
+      review: "Semestinya {{expected}} · Dicatat {{actual}}",
+    },
+  },
   xmlValidation: {
     title: "Berkas XML untuk pelaporan",
     schema: "Skema",

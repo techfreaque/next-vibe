@@ -1,196 +1,107 @@
 "use client";
 
-import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
-import { P } from "next-vibe/ui/components/typography";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
-  useWidgetNavigation,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
-import { type JSX, useEffect, useRef, useState } from "react";
-import { z } from "zod";
+import { type JSX, useEffect, useRef } from "react";
+import type { z } from "zod";
 
-import accountListDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 
 import { resolveAutoBankAccountId } from "./account-picker-logic";
 import { scopedTranslation } from "./i18n";
-
-const accountSelection = z.object({
-  id: z.uuid(),
-  companyId: z.uuid(),
-  name: z.string(),
-  subtype: z.string(),
-  code: z.string(),
-  isActive: z.boolean(),
-});
+import listDefinition from "./list/definition";
+import type { bankAccountStatusSchema } from "./schemas";
 
 export function BankAccountPicker({
   companyId,
   accountId,
   accountName,
+  accountStatuses,
   onSelect,
 }: {
   companyId?: string;
   accountId?: string;
   accountName?: string | null;
+  accountStatuses?: z.infer<typeof bankAccountStatusSchema>[];
   onSelect(id: string): void;
 }): JSX.Element {
-  const { push } = useWidgetNavigation();
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const interactive = useWidgetIsInteractive();
   const { t } = scopedTranslation.scopedT(locale);
-  const [picked, setPicked] = useState<{
-    companyId: string;
-    id: string;
-    name: string;
-  }>();
-  const [selectionRejected, setSelectionRejected] = useState(false);
+  const autoSelected = useRef<string | null>(null);
 
-  // Track which company has already had an explicit pick or initial auto-select,
-  // so refetches never overwrite an operator's explicit bank account choice.
-  const userPickedForCompany = useRef<{ companyId: string; id: string } | null>(
-    null,
-  );
-  const autoSelectedForCompany = useRef<string | null>(null);
-  const onSelectRef = useRef(onSelect);
-  useEffect(() => {
-    onSelectRef.current = onSelect;
-  }, [onSelect]);
-
-  const bankAccountsQuery = useApiQuery({
-    endpoint: accountListDefinition.GET,
-    requestData: {
-      companyId,
-      postableOnly: true,
-      subtypes: [AccountSubtype.BANK],
-      page: 1,
-      pageSize: 50,
-    },
-    options: {
-      enabled: interactive && Boolean(companyId),
-      queryKey: `bank-account-picker:${companyId ?? ""}`,
-    },
+  const query = useApiQuery({
+    endpoint: listDefinition.GET,
+    requestData: { companyId, page: 1, statementId: "all" },
+    options: { enabled: interactive && Boolean(companyId) && !accountStatuses },
     logger,
     user,
   });
-  const bankAccounts = bankAccountsQuery.data?.accounts;
+  const accounts =
+    accountStatuses ??
+    (query.data?.selectedCompanyId === companyId
+      ? query.data?.accountStatuses
+      : undefined);
 
   useEffect(() => {
-    if (
-      !companyId ||
-      bankAccountsQuery.isFetching ||
-      !bankAccounts ||
-      bankAccounts.length === 0
-    ) {
-      return;
-    }
-    const companyOwned = bankAccounts.filter(
-      (acct) => acct.companyId === companyId,
-    );
-    if (companyOwned.length === 0) {
-      return;
-    }
-    if (accountId) {
-      if (companyOwned.some((acct) => acct.id === accountId)) {
-        autoSelectedForCompany.current = companyId;
-      }
-      return;
-    }
-    const nextId = resolveAutoBankAccountId({
-      companyId,
-      accountId,
-      bankAccounts: companyOwned,
-      userPickedCompanyId: userPickedForCompany.current?.companyId,
-      autoSelectedCompanyId: autoSelectedForCompany.current,
-    });
-    if (nextId) {
-      autoSelectedForCompany.current = companyId;
-      onSelectRef.current(nextId);
-    }
-  }, [accountId, bankAccounts, bankAccountsQuery.isFetching, companyId]);
-
-  const resolvedFromQuery =
-    accountId && companyId && bankAccounts
-      ? bankAccounts.find(
-          (acct) => acct.id === accountId && acct.companyId === companyId,
-        )
-      : undefined;
-  const label =
-    (picked && picked.id === accountId && picked.companyId === companyId
-      ? picked.name
-      : accountName) ??
-    (resolvedFromQuery
-      ? `${resolvedFromQuery.code} · ${resolvedFromQuery.name}`
-      : undefined) ??
-    t("fields.account");
-
-  const open = (): void => {
     if (!companyId) {
       return;
     }
-    void (async (): Promise<void> => {
-      const { default: definition } =
-        await import("@/chart-of-accounts/account/list/definition");
-      push(definition.GET, {
-        data: {
-          companyId,
-          postableOnly: true,
-          subtypes: [AccountSubtype.BANK],
-        },
-        renderInModal: true,
-        pickerLabelField: "name",
-        pickerCallback: (candidate) => {
-          const parsed = accountSelection.safeParse(candidate);
-          if (
-            !parsed.success ||
-            parsed.data.companyId !== companyId ||
-            parsed.data.subtype !== AccountSubtype.BANK ||
-            !parsed.data.isActive
-          ) {
-            setSelectionRejected(true);
-            return;
-          }
-          setSelectionRejected(false);
-          userPickedForCompany.current = {
-            companyId,
-            id: parsed.data.id,
-          };
-          autoSelectedForCompany.current = companyId;
-          setPicked({
-            companyId,
-            id: parsed.data.id,
-            name: `${parsed.data.code} · ${parsed.data.name}`,
-          });
-          onSelect(parsed.data.id);
-        },
-      });
-    })();
-  };
+    const next = resolveAutoBankAccountId({
+      companyId,
+      accountId,
+      bankAccounts: accounts?.map(({ accountId: id }) => ({
+        id,
+        companyId,
+        isActive: true,
+        subtype: AccountSubtype.BANK,
+      })),
+      autoSelectedCompanyId: autoSelected.current,
+    });
+    if (next) {
+      autoSelected.current = companyId;
+      onSelect(next);
+    }
+  }, [accountId, accounts, companyId, onSelect]);
+
+  const selected = accounts?.find(({ accountId: id }) => id === accountId);
+  const label = selected
+    ? `${selected.accountCode} · ${selected.accountName}`
+    : (accountName ?? t("fields.account"));
 
   return (
-    <Div className="flex min-w-0 flex-col gap-1.5">
-      <Button
-        type="button"
-        variant="outline"
-        disabled={!companyId}
+    <Select
+      value={accountId}
+      onValueChange={onSelect}
+      disabled={!accounts?.length}
+    >
+      <SelectTrigger
         aria-label={t("fields.account")}
-        onClick={open}
-        className="w-fit max-w-full whitespace-normal"
+        className="w-fit max-w-full"
       >
-        {label}
-      </Button>
-      {selectionRejected && (
-        <P className="text-sm text-destructive">
-          {t("errors.validation.description")}
-        </P>
-      )}
-    </Div>
+        <SelectValue placeholder={label}>{label}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {accounts?.map((account) => (
+          <SelectItem key={account.accountId} value={account.accountId}>
+            {`${account.accountCode} · ${account.accountName}`}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

@@ -28,6 +28,10 @@ import {
 import { z } from "zod";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../enum";
+import {
+  billDuplicateReportSchema,
+  scheduledBillDuplicateReportSchema,
+} from "../duplicate-types";
 import { scopedTranslation } from "./i18n";
 
 const BillListWidgetLazy = lazyWidget(() =>
@@ -46,7 +50,7 @@ const { GET } = createEndpoint({
   subCategory: "Transactions",
   icon: "list" as const,
   tags: ["tags.payment" as const, "tags.bill" as const, "tags.ap" as const],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER],
   defaultWebPinned: [UserRole.ADMIN],
   ui: {
     kind: "collection",
@@ -60,6 +64,11 @@ const { GET } = createEndpoint({
         title: "collection.dueWeek",
         filters: [{ column: "due-week", operator: "equals", value: true }],
         sort: { column: "due", direction: "asc" },
+      },
+      {
+        id: "needs-review",
+        title: "collection.needsReview",
+        filters: [{ column: "needs-review", operator: "equals", value: true }],
       },
       {
         id: "approved",
@@ -113,6 +122,28 @@ const { GET } = createEndpoint({
         schema: z.enum(BillStatusDB).optional(),
       }),
 
+      dateFrom: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "collection.dateFrom",
+        schema: z.iso.date().optional(),
+        includeInCacheKey: true,
+      }),
+      dateTo: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "collection.dateTo",
+        schema: z.iso.date().optional(),
+        includeInCacheKey: true,
+      }),
+      needsReview: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "collection.needsReview",
+        schema: z.boolean().optional(),
+        includeInCacheKey: true,
+      }),
+
       page: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
@@ -144,7 +175,34 @@ const { GET } = createEndpoint({
         schema: z.boolean().optional(),
       }),
 
+      duplicateReview: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "duplicates.report",
+        schema: z.boolean().optional(),
+        includeInCacheKey: true,
+        hidden: true,
+      }),
+
       // RESPONSE FIELDS
+      canReviewDuplicates: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "duplicates.report",
+        schema: z.boolean().optional(),
+        hidden: true,
+      }),
+      duplicateReport: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "duplicates.report",
+        schema: billDuplicateReportSchema.optional(),
+        hidden: true,
+      }),
+      scheduledDuplicateReport: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "duplicates.scheduled",
+        schema: scheduledBillDuplicateReportSchema.optional(),
+        hidden: true,
+      }),
       collectionExport: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.titleShort",

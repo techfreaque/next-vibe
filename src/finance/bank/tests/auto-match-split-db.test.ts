@@ -3,19 +3,24 @@ import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
   AccountSubtype,
   AccountType,
+  JournalEntryStatus,
+  LineType,
   PeriodStatus,
 } from "@/chart-of-accounts/enum";
+import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
-import { bankStatementLines, bankStatementLineSplits } from "../db";
+import { bankStatementLines, bankStatementLineSplits, bankStatements } from "../db";
 import { BANK_STATEMENT_HEADER } from "../csv";
+import type { BankSplitRequest } from "../split/definition";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -23,6 +28,7 @@ mock.module("next-vibe/database", () => ({ db: testDb }));
 
 const companyId = crypto.randomUUID();
 const bankAccountId = crypto.randomUUID();
+const statementAccountId = crypto.randomUUID();
 const arAccountId = crypto.randomUUID();
 const apAccountId = crypto.randomUUID();
 const feeAccountId = crypto.randomUUID();
@@ -30,6 +36,8 @@ const gainAccountId = crypto.randomUUID();
 const lossAccountId = crypto.randomUUID();
 const periodId = crypto.randomUUID();
 const userId = crypto.randomUUID();
+const viewerId = crypto.randomUUID();
+const inactiveAccountantId = crypto.randomUUID();
 const invoice1Id = crypto.randomUUID();
 const invoice2Id = crypto.randomUUID();
 const bill1Id = crypto.randomUUID();
@@ -42,6 +50,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY,
       is_active boolean DEFAULT true,
       currency text DEFAULT 'EUR',
+      country text,
       name text NOT NULL
     );
     CREATE TABLE company_members (
@@ -234,15 +243,18 @@ beforeAll(async () => {
       account_id uuid
     );
 
-    INSERT INTO users VALUES ('${userId}');
+    INSERT INTO users VALUES ('${userId}'), ('${viewerId}'), ('${inactiveAccountantId}');
     INSERT INTO companies (id, is_active, currency, name)
       VALUES ('${companyId}', true, 'EUR', 'AutoMatch GmbH');
     INSERT INTO company_members (company_id, user_id, role, is_active)
-      VALUES ('${companyId}', '${userId}', '${CompanyMemberRole.ACCOUNTANT}', true);
+      VALUES ('${companyId}', '${userId}', '${CompanyMemberRole.ACCOUNTANT}', true),
+        ('${companyId}', '${viewerId}', '${CompanyMemberRole.VIEWER}', true),
+        ('${companyId}', '${inactiveAccountantId}', '${CompanyMemberRole.ACCOUNTANT}', false);
     INSERT INTO accounting_periods (id, company_id, name, start_date, end_date, status)
       VALUES ('${periodId}', '${companyId}', '2026-11', '2026-11-01T00:00:00Z', '2026-11-30T23:59:59Z', '${PeriodStatus.OPEN}');
     INSERT INTO account_nodes (id, company_id, code, name, type, subtype, is_active, is_postable) VALUES
       ('${bankAccountId}', '${companyId}', '1200', 'Business Bank', '${AccountType.ASSET}', '${AccountSubtype.BANK}', true, true),
+      ('${statementAccountId}', '${companyId}', '1210', 'Statement Bank', '${AccountType.ASSET}', '${AccountSubtype.BANK}', true, true),
       ('${arAccountId}', '${companyId}', '1400', 'Accounts Receivable', '${AccountType.ASSET}', '${AccountSubtype.ACCOUNTS_RECEIVABLE}', true, true),
       ('${apAccountId}', '${companyId}', '1600', 'Accounts Payable', '${AccountType.LIABILITY}', '${AccountSubtype.ACCOUNTS_PAYABLE}', true, true),
       ('${feeAccountId}', '${companyId}', '4970', 'Bank Fees', '${AccountType.EXPENSE}', '${AccountSubtype.FINANCIAL_EXPENSE}', true, true),
@@ -256,6 +268,11 @@ beforeAll(async () => {
     INSERT INTO payment_bills (id, company_id, supplier_name, bill_number, bill_date, due_date, currency, subtotal, tax_amount, total, status, metadata) VALUES
       ('${bill1Id}', '${companyId}', 'Cloud Host GmbH', 'BILL-2026-009', '2026-11-18T00:00:00Z', '2026-11-25T00:00:00Z', 'EUR', 80.0000, 0.0000, 80.0000, '${BillStatus.APPROVED}', '{"supplierIban":"DE89370400440532013000"}'::jsonb);
   `);
+  const migration = new URL(
+    "../../../../drizzle/20261207105600_bank_statements.sql",
+    import.meta.url,
+  );
+  await pg.exec(await Bun.file(migration).text());
 });
 
 afterAll(() => pg.close());
@@ -338,10 +355,7 @@ describe("bank auto-match, split and reconciliation status", () => {
       .where(eq(paymentInvoices.id, invoice1Id));
     expect(inv1?.status).toBe(InvoiceStatus.PAID);
 
-    const [bill1] = await testDb
-      .select()
-      .from(paymentBills)
-      .where(eq(paymentBills.id, bill1Id));
+    const [bill1] = await testDb.select().from(paymentBills).where(eq(paymentBills.id, bill1Id));
     expect(bill1?.status).toBe(BillStatus.PAID);
 
     // 3. Split remaining line (+95 EUR = +100 EUR invoice2 - 5 EUR bank fee)
@@ -412,10 +426,273 @@ describe("bank auto-match, split and reconciliation status", () => {
     expect(listed.data.reconciliationStatus?.totalLines).toBe(3);
     expect(listed.data.reconciliationStatus?.matchedLines).toBe(3);
     expect(listed.data.reconciliationStatus?.unmatchedLines).toBe(0);
-    expect(listed.data.reconciliationStatus?.statementNetAmount).toBe(
-      "265.0000",
+    expect(listed.data.reconciliationStatus?.statementNetAmount).toBe("265.0000");
+    expect(listed.data.statementComparison).toBeUndefined();
+    expect(listed.data.lines.every(({ statementId }) => statementId === null)).toBe(true);
+  });
+
+  it("reconciles at the boundaries and rejects contradictory or unauthorized files atomically", async () => {
+    const { BankReconciliationRepository } = await import("../repository");
+    const movements = [
+      {
+        date: "2026-11-24T23:59:59.999Z",
+        amount: 125.34,
+        type: LineType.DEBIT,
+        status: JournalEntryStatus.REVERSED,
+        currency: "EUR",
+      },
+      {
+        date: "2026-11-26T23:59:59.999Z",
+        amount: 0.0101,
+        type: LineType.DEBIT,
+        status: JournalEntryStatus.POSTED,
+        currency: "EUR",
+      },
+      {
+        date: "2026-11-27T00:00:00.000Z",
+        amount: 125.34,
+        type: LineType.CREDIT,
+        status: JournalEntryStatus.POSTED,
+        currency: "EUR",
+      },
+      {
+        date: "2026-11-25T00:00:00.000Z",
+        amount: 100,
+        type: LineType.DEBIT,
+        status: JournalEntryStatus.POSTED,
+        currency: "USD",
+      },
+      {
+        date: "2026-11-25T00:00:00.000Z",
+        amount: 100,
+        type: LineType.DEBIT,
+        status: JournalEntryStatus.DRAFT,
+        currency: "EUR",
+      },
+    ];
+    const entryIds = movements.map(() => crypto.randomUUID());
+    await testDb.insert(journalEntries).values(
+      movements.map((item, index) => ({
+        companyId,
+        periodId,
+        id: entryIds[index],
+        date: new Date(item.date),
+        entryNumber: `FIXTURE-${index}`,
+        description: "Statement boundary fixture",
+        status: item.status,
+        reversedById: index === 0 ? entryIds[2] : null,
+        reversalOfId: index === 2 ? entryIds[0] : null,
+      })),
     );
-    expect(listed.data.reconciliationStatus?.ledgerBalance).toBe("265.0000");
-    expect(listed.data.reconciliationStatus?.difference).toBe("0.0000");
+    await testDb.insert(journalEntryLines).values(
+      movements.flatMap((item, index) => [
+        {
+          journalEntryId: entryIds[index],
+          accountId: statementAccountId,
+          type: item.type,
+          amount: item.amount,
+          currency: item.currency,
+        },
+        {
+          journalEntryId: entryIds[index],
+          accountId: feeAccountId,
+          type: item.type === LineType.DEBIT ? LineType.CREDIT : LineType.DEBIT,
+          amount: item.amount,
+          currency: item.currency,
+        },
+      ]),
+    );
+    const csv = [
+      ":20:FIXTURE",
+      ":60F:C261124EUR125,34",
+      ":61:261125D15,34NTRFNONREF//FIXTURE-SPEND",
+      ":61:261126C0,0101NTRFNONREF//FIXTURE-CREDIT",
+      ":62F:C261126EUR110,0101",
+    ].join("\n");
+    const load = (value: string, dryRun = false, actor = userId) =>
+      BankReconciliationRepository.importStatement(
+        actor,
+        {
+          companyId,
+          accountId: statementAccountId,
+          format: "mt940",
+          csv: value,
+          dryRun,
+        },
+        logger,
+        defaultLocale,
+      );
+    const list = (statementId?: string, actor = userId) =>
+      BankReconciliationRepository.listOpen(
+        actor,
+        {
+          companyId,
+          accountId: statementAccountId,
+          status: "all",
+          page: 1,
+          statementId,
+        },
+        logger,
+        defaultLocale,
+      );
+    const currentStatements = () =>
+      testDb.select().from(bankStatements).where(eq(bankStatements.accountId, statementAccountId));
+
+    expect(await load(csv.replace("110,0101", "110,0100"))).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(await load(csv, false, crypto.randomUUID())).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    for (const actor of [viewerId, inactiveAccountantId]) {
+      expect(await load(csv, false, actor)).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    expect(await load(csv, true)).toMatchObject({
+      success: true,
+      data: { preview: true, imported: 2, statementBalances: [{ id: undefined, isNew: true }] },
+    });
+    expect(await currentStatements()).toEqual([]);
+    expect(await load(csv)).toMatchObject({ success: true, data: { imported: 2 } });
+    expect(await load(csv)).toMatchObject({ success: true, data: { imported: 0, skipped: 2 } });
+    expect(await load(csv.replace("FIXTURE-SPEND", "OTHER-SPEND"))).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+    expect(await load(":60F:C261126EUR110,0102\n:62F:C261127EUR110,0102")).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+    const [openingPeriod] = await currentStatements();
+    expect(openingPeriod).toBeDefined();
+    expect(await list(openingPeriod.id, viewerId)).toMatchObject({
+      success: true,
+      data: { canManage: false, statementComparison: { id: openingPeriod.id } },
+    });
+    expect(await list(openingPeriod.id, inactiveAccountantId)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    expect(await list(openingPeriod.id)).toMatchObject({
+      success: true,
+      data: {
+        total: 2,
+        statementCounts: { total: 2, matched: 0 },
+        statementComparison: {
+          ledgerOpening: "125.3400",
+          openingDifference: "0.0000",
+          ledgerClosing: "125.3501",
+          closingDifference: "-15.3400",
+          movement: "-15.3299",
+        },
+      },
+    });
+    const [bankSpend] = await testDb
+      .select()
+      .from(bankStatementLines)
+      .where(eq(bankStatementLines.transactionId, "FIXTURE-SPEND"));
+    const allocation: BankSplitRequest = {
+      companyId,
+      lineId: bankSpend.id,
+      confirm: true,
+      allocations: [{ targetType: "account", targetId: feeAccountId, amount: "-15.34" }],
+    };
+    for (const actor of [viewerId, inactiveAccountantId, crypto.randomUUID()]) {
+      expect(
+        await BankReconciliationRepository.applySplit(actor, allocation, logger, defaultLocale),
+      ).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    expect(
+      await testDb
+        .select()
+        .from(bankStatementLineSplits)
+        .where(eq(bankStatementLineSplits.bankStatementLineId, bankSpend.id)),
+    ).toEqual([]);
+    const applied = await BankReconciliationRepository.applySplit(
+      userId,
+      allocation,
+      logger,
+      defaultLocale,
+    );
+    expect(applied).toMatchObject({ success: true, data: { splitCount: 1 } });
+    expect(
+      await BankReconciliationRepository.applySplit(userId, allocation, logger, defaultLocale),
+    ).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+    const [storedAllocation] = await testDb
+      .select()
+      .from(bankStatementLineSplits)
+      .where(eq(bankStatementLineSplits.bankStatementLineId, bankSpend.id));
+    expect(storedAllocation).toMatchObject({
+      companyId,
+      accountId: feeAccountId,
+      amount: "-15.3400",
+    });
+    expect(storedAllocation.createdJournalEntryId).not.toBeNull();
+    if (!storedAllocation.createdJournalEntryId) {
+      expect.unreachable("Expected a posted allocation");
+    }
+    expect(
+      await testDb
+        .select()
+        .from(journalEntries)
+        .where(eq(journalEntries.id, storedAllocation.createdJournalEntryId)),
+    ).toMatchObject([
+      { status: JournalEntryStatus.POSTED, date: new Date("2026-11-25T00:00:00.000Z") },
+    ]);
+    expect(
+      await testDb
+        .select()
+        .from(journalEntryLines)
+        .where(eq(journalEntryLines.journalEntryId, storedAllocation.createdJournalEntryId)),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          accountId: statementAccountId,
+          type: LineType.CREDIT,
+          amount: 15.34,
+          currency: "EUR",
+        }),
+        expect.objectContaining({
+          accountId: feeAccountId,
+          type: LineType.DEBIT,
+          amount: 15.34,
+          currency: "EUR",
+        }),
+      ]),
+    );
+    expect(await list(openingPeriod.id)).toMatchObject({
+      success: true,
+      data: {
+        statementCounts: { total: 2, matched: 1 },
+        statementComparison: { closingDifference: "0.0000" },
+      },
+    });
+    expect(await load(":60F:C261126EUR110,0101\n:62F:C261127EUR110,0101")).toMatchObject({
+      success: true,
+      data: { imported: 0, statementBalances: [{ isNew: true }] },
+    });
+    expect(await list()).toMatchObject({
+      success: true,
+      data: {
+        total: 0,
+        statementComparison: {
+          startDate: "2026-11-27",
+          ledgerOpening: "110.0101",
+          ledgerClosing: "-15.3299",
+          openingDifference: "0.0000",
+          closingDifference: "125.3400",
+        },
+      },
+    });
   });
 });

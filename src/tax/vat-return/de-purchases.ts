@@ -124,7 +124,13 @@ export async function loadGermanVatPayments(
       journalEntryLines,
       eq(journalEntryLines.journalEntryId, journalEntries.id),
     )
-    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
+    .innerJoin(
+      accountNodes,
+      and(
+        eq(accountNodes.id, journalEntryLines.accountId),
+        eq(accountNodes.companyId, companyId),
+      ),
+    )
     .where(
       and(
         eq(journalEntries.companyId, companyId),

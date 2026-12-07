@@ -1,9 +1,8 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -27,26 +26,32 @@ import {
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useMemo } from "react";
+import { type JSX, useEffect, useMemo, useRef, useState } from "react";
+
+import { scopedTranslation as filingTranslation } from "@/tax/filings/i18n";
+import { parseVatPeriod } from "@/tax/vat-return/period";
 
 import { JournalEntryStatus, PeriodStatus } from "../../../enum";
 import { scopedTranslation as accountingTranslation } from "../../../i18n";
-import journalDefinition from "../../../journal/list/definition";
-import postingReviewDefinition from "../../../reports/posting-review/definition";
-import { scopedTranslation as postingReviewTranslation } from "../../../reports/posting-review/i18n";
-import trialBalanceDefinition from "../../../reports/trial-balance/definition";
 import periodDefinition from "../get/definition";
-import periodListDefinition from "../../list/definition";
 import type definition from "./definition";
+import {
+  accrualEvidenceSchema,
+  type CloseChecks,
+  closeEvidencePageSize,
+  hasCloseBlockers,
+} from "./model";
+import { CloseReceipt } from "./receipt";
 
 export function CoaPeriodCloseWidget({
   field: { children },
 }: {
   field: typeof definition.POST.fields;
 }): JSX.Element {
-  const data = useWidgetValue<typeof definition.POST>();
+  const result = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const locale = useWidgetLocale();
@@ -57,416 +62,483 @@ export function CoaPeriodCloseWidget({
   const responseOnly = useWidgetResponseOnly();
   const showActions = interactive && !responseOnly;
   const { t: accountingT } = accountingTranslation.scopedT(locale);
-  const { t: postingReviewT } = postingReviewTranslation.scopedT(locale);
+  const { t: filingT } = filingTranslation.scopedT(locale);
+  const number = new Intl.NumberFormat(toIntlLocale(locale));
 
   const periodId = form.watch("periodId");
-  const periodOptions = useMemo(
+  const revision = form.watch("revision");
+  const evidence = form.watch("accrualEvidence");
+  const options = useMemo(
     () => ({
       read: {
         urlPathParams: { periodId },
-        queryOptions: { enabled: showActions && !!periodId },
+        queryOptions: { enabled: showActions && Boolean(periodId) },
       },
     }),
     [periodId, showActions],
   );
-  const periodRead = useEndpoint(
-    periodDefinition,
-    periodOptions,
-    logger,
-    user,
-  ).read;
-  const matchedPeriod =
-    periodRead?.response?.success === true &&
-    periodRead.response.data.result?.id === periodId
-      ? periodRead.response.data.result
+  const read = useEndpoint(periodDefinition, options, logger, user).read;
+  const period =
+    read?.response?.success && read.response.data.result.id === periodId
+      ? read.response.data.result
       : undefined;
-  const periodFailed = Boolean(
-    showActions &&
-      periodId &&
-      !matchedPeriod &&
-      periodRead?.response?.success === false &&
-      !periodRead.isFetching &&
-      !periodRead.isLoading,
-  );
-  const periodLoading = Boolean(
-    showActions && periodId && !matchedPeriod && !periodFailed,
-  );
-
-  const companyId = matchedPeriod?.companyId;
-  const periodEnd = matchedPeriod?.endDate;
-  const isOpenPeriod = matchedPeriod?.status === PeriodStatus.OPEN;
-  const isAlreadyClosed = matchedPeriod?.status === PeriodStatus.CLOSED;
-  const openPreview = Boolean(
-    showActions && matchedPeriod && isOpenPeriod && !data?.closed,
-  );
-
-  const draftQuery = useApiQuery({
-    endpoint: journalDefinition.GET,
-    requestData: {
-      companyId,
-      periodId,
-      status: JournalEntryStatus.DRAFT,
-      page: 1,
-      pageSize: 1,
-    },
+  const review = period?.closeReview;
+  const lastPeriodId = useRef(periodId);
+  const reviewRevision = review?.revision;
+  const checks = review?.checks;
+  const [vatPage, setVatPage] = useState<number | null>(null);
+  const vatRead = useApiQuery({
+    endpoint: periodDefinition.GET,
+    urlPathParams: { periodId },
+    requestData: { closeVatPage: vatPage ?? undefined },
     options: {
-      enabled: openPreview,
+      enabled: showActions && Boolean(review) && vatPage !== null,
       queryKey: JSON.stringify([
-        "period-close-drafts",
+        "period-close-vat",
         user.isPublic ? null : user.id,
-        companyId ?? null,
-        periodId ?? null,
-      ]),
-    },
-    logger,
-    user,
-  });
-
-  const trialQuery = useApiQuery({
-    endpoint: trialBalanceDefinition.GET,
-    requestData: {
-      companyId,
-      periodId,
-      asOfDate: periodEnd,
-    },
-    options: {
-      enabled: openPreview,
-      queryKey: JSON.stringify([
-        "period-close-trial",
-        user.isPublic ? null : user.id,
-        companyId ?? null,
-        periodId ?? null,
-        periodEnd ?? null,
-      ]),
-    },
-    logger,
-    user,
-  });
-
-  const drafts =
-    openPreview && draftQuery.response?.success === true
-      ? draftQuery.response.data.totalCount
-      : undefined;
-  const draftFailed = Boolean(
-    openPreview &&
-      draftQuery.response?.success === false &&
-      !draftQuery.isFetching &&
-      !draftQuery.isLoading,
-  );
-  const draftLoading = Boolean(
-    openPreview && drafts === undefined && !draftFailed,
-  );
-  const balanced =
-    openPreview && trialQuery.response?.success === true
-      ? trialQuery.response.data.isBalanced
-      : undefined;
-  const canConfirmClose = Boolean(
-    matchedPeriod && isOpenPeriod && drafts === 0,
-  );
-
-  const viewTrial = (): void => {
-    navigation.push(trialBalanceDefinition.GET, {
-      data: { companyId, periodId, asOfDate: periodEnd },
-    });
-  };
-
-  const viewPostingReview = (): void => {
-    navigation.push(postingReviewDefinition.GET, {
-      data: { companyId },
-    });
-  };
-
-  const viewDrafts = (): void => {
-    navigation.push(journalDefinition.GET, {
-      data: {
-        companyId,
         periodId,
-        status: JournalEntryStatus.DRAFT,
-      },
-    });
-  };
+        vatPage,
+      ]),
+    },
+    logger,
+    user,
+  });
+  const vat =
+    vatRead.data && vatRead.data.result.id === periodId
+      ? (vatRead.data.result.closeReview?.checks.vat ?? null)
+      : undefined;
 
-  const viewPeriods = (): void => {
-    navigation.push(periodListDefinition.GET, {
-      data: companyId ? { companyId } : undefined,
+  useEffect(() => {
+    const changedPeriod = lastPeriodId.current !== periodId;
+    lastPeriodId.current = periodId;
+    if (changedPeriod) {
+      setVatPage(null);
+    }
+    if (
+      changedPeriod ||
+      (reviewRevision && form.getValues("revision") !== reviewRevision)
+    ) {
+      form.resetField("accrualEvidence");
+    }
+    if (reviewRevision && form.getValues("revision") !== reviewRevision) {
+      form.setValue("revision", reviewRevision, { shouldValidate: true });
+    }
+  }, [form, reviewRevision, periodId]);
+
+  const refresh = (): void => {
+    void read?.refetch();
+  };
+  const openEvidence = async (
+    type: keyof CloseChecks,
+    id: string,
+  ): Promise<void> => {
+    if (!period) {
+      return;
+    }
+    if (type === "bank") {
+      const { default: def } =
+        await import("@/finance/bank/candidates/definition");
+      navigation.push(def.GET, {
+        data: { companyId: period.companyId, lineId: id },
+      });
+    } else if (type === "bills") {
+      const { default: def } =
+        await import("@/payment/bill/[billId]/get/definition");
+      navigation.push(def.GET, { urlPathParams: { billId: id } });
+    } else {
+      const { default: def } =
+        await import("../../../journal/[entryId]/get/definition");
+      navigation.push(def.GET, { urlPathParams: { entryId: id } });
+    }
+  };
+  const viewBank = async (): Promise<void> => {
+    if (period) {
+      const { default: def } = await import("@/finance/bank/list/definition");
+      navigation.push(def.GET, {
+        data: {
+          companyId: period.companyId,
+          bookedFrom: period.startDate.toISOString().slice(0, 10),
+          bookedThrough: period.endDate.toISOString().slice(0, 10),
+          status: "open",
+          page: 1,
+        },
+      });
+    }
+  };
+  const viewBills = async (): Promise<void> => {
+    if (period) {
+      const { default: def } = await import("@/payment/bill/list/definition");
+      navigation.push(def.GET, {
+        data: {
+          companyId: period.companyId,
+          dateFrom: period.startDate.toISOString().slice(0, 10),
+          dateTo: period.endDate.toISOString().slice(0, 10),
+          needsReview: true,
+        },
+      });
+    }
+  };
+  const viewDrafts = async (): Promise<void> => {
+    if (period) {
+      const { default: def } = await import("../../../journal/list/definition");
+      navigation.push(def.GET, {
+        data: {
+          companyId: period.companyId,
+          periodId: period.id,
+          status: JournalEntryStatus.DRAFT,
+        },
+      });
+    }
+  };
+  const viewTrial = async (): Promise<void> => {
+    if (period) {
+      const { default: def } =
+        await import("../../../reports/trial-balance/definition");
+      navigation.push(def.GET, {
+        data: {
+          companyId: period.companyId,
+          periodId: period.id,
+          asOfDate: period.endDate,
+        },
+      });
+    }
+  };
+  const viewFilings = async (): Promise<void> => {
+    if (!period) {
+      return;
+    }
+    const from = period.startDate.toISOString().slice(0, 10);
+    const through = period.endDate.toISOString().slice(0, 10);
+    const year = from.slice(0, 4);
+    const quarter = Math.floor(period.startDate.getUTCMonth() / 3) + 1;
+    const filingPeriod = [from.slice(0, 7), `${year}-Q${quarter}`, year].find(
+      (candidate) => {
+        const dates = parseVatPeriod(candidate);
+        return (
+          dates?.start.toISOString().slice(0, 10) === from &&
+          new Date(dates.end.getTime() - 1).toISOString().slice(0, 10) ===
+            through
+        );
+      },
+    );
+    const { default: def } = await import("@/tax/filings/definition");
+    navigation.push(def.GET, {
+      data: { companyId: period.companyId, period: filingPeriod },
     });
   };
+  const reviewRows = checks
+    ? ([
+        {
+          key: "bank",
+          title: t("checklist.bank"),
+          evidence: checks.bank,
+          open: (): void => void viewBank(),
+        },
+        {
+          key: "bills",
+          title: t("checklist.bills"),
+          evidence: checks.bills,
+          open: (): void => void viewBills(),
+        },
+        {
+          key: "drafts",
+          title: t("checklist.drafts"),
+          evidence: checks.drafts,
+          open: (): void => void viewDrafts(),
+        },
+        {
+          key: "vat",
+          title: t("checklist.vat"),
+          evidence: checks.vat,
+          open: (): void => setVatPage(1),
+        },
+      ] as const)
+    : [];
+  const isClosed = result?.closed || period?.status === PeriodStatus.CLOSED;
+  const blocked = checks ? hasCloseBlockers(checks) : true;
+  const vatPages = Math.max(
+    1,
+    Math.ceil((vat?.count ?? 0) / closeEvidencePageSize),
+  );
+  const evidenceButtons = (
+    key: keyof CloseChecks,
+    rows: CloseChecks["bank"]["rows"],
+  ): JSX.Element => (
+    <Div className="flex flex-wrap gap-2">
+      {rows.map((row) => (
+        <Button
+          key={row.id}
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void openEvidence(key, row.id)}
+        >
+          {t("checklist.openRecord", {
+            reference: row.reference ?? formatDocDate(row.date, locale),
+          })}
+        </Button>
+      ))}
+    </Div>
+  );
 
   return (
     <WidgetShell layout="page">
       <WidgetHeader
         size="page"
         title={
-          matchedPeriod
-            ? data?.closed
-              ? matchedPeriod.name
-              : t("post.widget.closeNamed", { name: matchedPeriod.name })
+          period
+            ? isClosed
+              ? period.name
+              : t("post.widget.closeNamed", { name: period.name })
             : t("post.title")
         }
-        subtitle={matchedPeriod?.companyName}
+        subtitle={
+          period
+            ? `${period.companyName ?? ""} · ${formatDocDate(period.startDate, locale)} – ${formatDocDate(period.endDate, locale)}`
+            : undefined
+        }
         backButton={
           showActions &&
-          navigation.canGoBack && (
+          (vatPage !== null || navigation.canGoBack) && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => navigation.pop()}
+              onClick={() =>
+                vatPage === null ? navigation.pop() : setVatPage(null)
+              }
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" />{" "}
               {accountingT("periodGet.widget.back")}
             </Button>
           )
         }
       />
       <FormAlertWidget field={{}} />
-      {matchedPeriod && (
-        <SectionGroup title={matchedPeriod.name}>
-          <DetailGrid columns={2}>
-            <DetailField
-              label={accountingT("periodGet.response.startDate")}
-              value={formatDocDate(matchedPeriod.startDate, locale)}
-            />
-            <DetailField
-              label={accountingT("periodGet.response.endDate")}
-              value={formatDocDate(matchedPeriod.endDate, locale)}
-            />
-            <DetailField
-              label={accountingT("periodGet.response.status")}
-              value={
-                <StatusPill
-                  status={accountingT(
-                    matchedPeriod.status === PeriodStatus.OPEN
-                      ? PeriodStatus.OPEN
-                      : matchedPeriod.status === PeriodStatus.LOCKED
-                        ? PeriodStatus.LOCKED
-                        : PeriodStatus.CLOSED,
-                  )}
-                  variant={
-                    matchedPeriod.status === PeriodStatus.OPEN
-                      ? "success"
-                      : matchedPeriod.status === PeriodStatus.LOCKED
-                        ? "danger"
-                        : "muted"
-                  }
-                />
-              }
-            />
-            {!data?.closed && drafts !== undefined && (
-              <DetailField
-                label={t("post.widget.draftCount")}
-                value={
-                  <StatusPill
-                    status={String(drafts)}
-                    variant={drafts > 0 ? "warning" : "success"}
-                  />
-                }
-              />
-            )}
-            {!data?.closed && balanced !== undefined && (
-              <DetailField
-                label={accountingT("reports.nav.trialBalance")}
-                value={
-                  <StatusPill
-                    status={
-                      balanced
-                        ? accountingT("trialBalance.widget.balanced")
-                        : accountingT("trialBalance.widget.unbalanced")
-                    }
-                    variant={balanced ? "success" : "danger"}
-                  />
-                }
-              />
-            )}
-          </DetailGrid>
-        </SectionGroup>
-      )}
-      {data?.closed ? (
+      {isClosed && (
         <ResultBanner
           variant="success"
           title={t("post.success.title")}
           message={t("post.success.description")}
-        >
-          {showActions && companyId && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={viewTrial}
-            >
-              {accountingT("reports.nav.trialBalance")}
-            </Button>
-          )}
-        </ResultBanner>
-      ) : data && !showActions ? (
-        <ResultBanner
-          variant="warning"
-          title={t("post.widget.failedLabel")}
-          message={t("post.errors.conflict.description")}
         />
-      ) : (
-        showActions && (
-          <>
-            {!periodId ? (
-              <EntityPickerFieldWidget
-                fieldName="periodId"
-                field={children.periodId}
-              />
-            ) : periodLoading ? (
-              <LoadingBlock message={t("post.widget.checkingPeriod")} />
-            ) : periodFailed ? (
-              <EmptyBlock
-                size="compact"
-                className="rounded-md border bg-card"
-                title={t("post.widget.previewFailed")}
-                message={
-                  periodRead?.response?.success === false
-                    ? periodRead.response.message
-                    : undefined
-                }
-                action={
-                  periodRead
-                    ? {
-                        label: accountingT("reports.widget.retry"),
-                        onClick: () => void periodRead.refetch(),
-                      }
-                    : undefined
-                }
-                secondaryAction={{
-                  label: accountingT("journalList.widget.periodsButton"),
-                  onClick: viewPeriods,
-                  variant: "outline",
-                }}
-              />
-            ) : matchedPeriod && !isOpenPeriod ? (
-              <ResultBanner
-                variant={isAlreadyClosed ? "info" : "warning"}
-                title={
-                  isAlreadyClosed
-                    ? t("post.widget.alreadyClosedTitle")
-                    : t("post.widget.notOpenTitle")
-                }
-                message={
-                  isAlreadyClosed
-                    ? t("post.widget.alreadyClosedMessage")
-                    : t("post.widget.notOpenMessage")
-                }
+      )}
+      {period?.closeReceipt && (
+        <CloseReceipt receipt={period.closeReceipt} locale={locale} />
+      )}
+      {showActions && !isClosed && (
+        <>
+          {!periodId && (
+            <EntityPickerFieldWidget
+              fieldName="periodId"
+              field={children.periodId}
+            />
+          )}
+          {periodId && !period && read?.response?.success !== false && (
+            <LoadingBlock message={t("post.widget.checkingPeriod")} />
+          )}
+          {periodId && !period && read?.response?.success === false && (
+            <ResultBanner
+              variant="warning"
+              title={t("post.widget.previewFailed")}
+              message={read.response.message}
+            >
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={refresh}
               >
-                <Div className="flex flex-wrap gap-2">
-                  {companyId && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={viewTrial}
-                    >
-                      {accountingT("reports.nav.trialBalance")}
-                    </Button>
-                  )}
+                {t("checklist.refresh")}
+              </Button>
+            </ResultBanner>
+          )}
+          {period && period.status !== PeriodStatus.OPEN && (
+            <ResultBanner
+              variant="warning"
+              title={t("post.widget.notOpenTitle")}
+              message={t("post.widget.notOpenMessage")}
+            />
+          )}
+          {period?.status === PeriodStatus.OPEN && !review && (
+            <ResultBanner variant="info" title={t("checklist.reviewAccess")} />
+          )}
+          {review && vatPage !== null && (
+            <SectionGroup title={t("checklist.vat")}>
+              <P className="text-sm text-muted-foreground">
+                {t("checklist.vatScope")}
+              </P>
+              {vatRead.response?.success === false ? (
+                <ResultBanner
+                  variant="warning"
+                  title={t("post.widget.previewFailed")}
+                  message={vatRead.response.message}
+                >
                   <Button
                     type="button"
-                    size="sm"
                     variant="outline"
-                    onClick={viewPeriods}
+                    size="sm"
+                    onClick={() => void vatRead.refetch()}
                   >
-                    {accountingT("journalList.widget.periodsButton")}
+                    {t("checklist.refresh")}
                   </Button>
-                </Div>
-              </ResultBanner>
-            ) : draftLoading ? (
-              <LoadingBlock message={t("post.widget.checkingDrafts")} />
-            ) : draftFailed ? (
-              <EmptyBlock
-                size="compact"
-                className="rounded-md border bg-card"
-                title={t("post.widget.draftCheckFailed")}
-                message={
-                  draftQuery.response?.success === false
-                    ? draftQuery.response.message
-                    : undefined
-                }
-                action={{
-                  label: accountingT("reports.widget.retry"),
-                  onClick: () => void draftQuery.refetch(),
-                }}
-                secondaryAction={{
-                  label: t("post.widget.reviewDrafts"),
-                  onClick: viewDrafts,
-                  variant: "outline",
-                }}
-              />
-            ) : (
-              <>
-                {balanced === false && (
-                  <ResultBanner
-                    variant="warning"
-                    title={accountingT("trialBalance.widget.unbalanced")}
-                    message={t("post.widget.unbalancedWarning")}
-                  >
-                    <Div className="flex flex-wrap gap-2">
+                </ResultBanner>
+              ) : vatRead.isFetching || vat === undefined ? (
+                <LoadingBlock message={t("post.widget.checkingPeriod")} />
+              ) : vat ? (
+                <>
+                  <StatusPill
+                    status={number.format(vat.count)}
+                    variant={vat.count > 0 ? "warning" : "success"}
+                  />
+                  {evidenceButtons("vat", vat.rows)}
+                  {(vatPages > 1 || vatPage > 1) && (
+                    <Div className="flex flex-wrap items-center gap-2">
                       <Button
                         type="button"
-                        size="sm"
                         variant="outline"
-                        onClick={viewTrial}
+                        size="sm"
+                        disabled={vatPage === 1}
+                        onClick={() => setVatPage(vatPage - 1)}
                       >
-                        {accountingT("reports.nav.trialBalance")}
+                        {accountingT("journalList.widget.previous")}
                       </Button>
+                      <P className="text-sm text-muted-foreground">
+                        {accountingT("journalList.widget.pageOf", {
+                          page: vatPage,
+                          pages: vatPages,
+                        })}
+                      </P>
                       <Button
                         type="button"
-                        size="sm"
                         variant="outline"
-                        onClick={viewPostingReview}
+                        size="sm"
+                        disabled={vatPage >= vatPages}
+                        onClick={() => setVatPage(vatPage + 1)}
                       >
-                        {postingReviewT("title")}
+                        {accountingT("journalList.widget.next")}
                       </Button>
                     </Div>
-                  </ResultBanner>
-                )}
-                <SectionGroup title={t("post.widget.confirmTitle")}>
-                  <P className="text-sm text-muted-foreground">
-                    {canConfirmClose
-                      ? t("post.widget.confirmDescription")
-                      : t("post.widget.draftsBlocking", {
-                          count: drafts ?? 0,
-                        })}
-                  </P>
-                  <Div className="flex flex-wrap items-center justify-end gap-2">
-                    {navigation.canGoBack && (
+                  )}
+                </>
+              ) : (
+                <P className="text-sm text-muted-foreground">
+                  {t("checklist.vatUnavailable")}
+                </P>
+              )}
+            </SectionGroup>
+          )}
+          {review && checks && vatPage === null && (
+            <>
+              <SectionGroup title={t("checklist.title")}>
+                <Div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={read?.isFetching}
+                    onClick={refresh}
+                  >
+                    {t("checklist.refresh")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void viewTrial()}
+                  >
+                    {accountingT("reports.nav.trialBalance")}
+                  </Button>
+                </Div>
+                {reviewRows.map(({ key, title, evidence: finding, open }) => (
+                  <Div
+                    key={key}
+                    className="flex flex-col gap-2 border-b py-3 last:border-0"
+                  >
+                    <Div className="flex flex-wrap items-center justify-between gap-2">
                       <Button
                         type="button"
+                        variant="link"
                         size="sm"
-                        variant="ghost"
-                        onClick={() => navigation.pop()}
+                        className="h-auto whitespace-normal p-0 text-left"
+                        onClick={open}
                       >
-                        {t("post.widget.cancelButton")}
+                        {title}
                       </Button>
-                    )}
-                    {canConfirmClose && (
-                      <SubmitButtonWidget<typeof definition.POST>
-                        field={{
-                          text: "post.widget.confirmButton",
-                          variant: "destructive",
-                          size: "sm",
-                        }}
+                      <StatusPill
+                        status={
+                          finding
+                            ? number.format(finding.count)
+                            : t("checklist.vatUnavailable")
+                        }
+                        variant={
+                          !finding
+                            ? "muted"
+                            : finding.count > 0
+                              ? "warning"
+                              : "success"
+                        }
                       />
-                    )}
-                    {drafts !== undefined && drafts > 0 && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={viewDrafts}
-                      >
-                        {t("post.widget.reviewDrafts")}
-                      </Button>
-                    )}
+                    </Div>
+                    <P className="text-sm text-muted-foreground">
+                      {key === "vat"
+                        ? t("checklist.vatScope")
+                        : t("checklist.accountant")}
+                    </P>
+                    {finding &&
+                      finding.rows.length > 0 &&
+                      evidenceButtons(key, finding.rows)}
                   </Div>
-                </SectionGroup>
-              </>
-            )}
-          </>
-        )
+                ))}
+              </SectionGroup>
+              <SectionGroup title={t("checklist.accruals")}>
+                <P className="text-sm text-muted-foreground">
+                  {t("checklist.accrualHelp")}
+                </P>
+                {review.canLock && (
+                  <TextareaFieldWidget
+                    fieldName="accrualEvidence"
+                    field={children.accrualEvidence}
+                  />
+                )}
+              </SectionGroup>
+              <SectionGroup title={t("checklist.statutory")}>
+                <P className="text-sm text-muted-foreground">
+                  {t("checklist.statutoryHelp")}
+                </P>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="self-start"
+                  onClick={() => void viewFilings()}
+                >
+                  {filingT("list.title")}
+                </Button>
+              </SectionGroup>
+              <SectionGroup title={t("post.widget.confirmTitle")}>
+                <P className="text-sm text-muted-foreground">
+                  {review.canLock
+                    ? blocked
+                      ? t("checklist.blocked")
+                      : t("checklist.lockHelp")
+                    : t("checklist.adminOnly")}
+                </P>
+                {review.canLock &&
+                  !blocked &&
+                  revision === reviewRevision &&
+                  accrualEvidenceSchema.safeParse(evidence).success &&
+                  !read?.isFetching && (
+                    <SubmitButtonWidget<typeof definition.POST>
+                      field={{
+                        text: "checklist.lockButton",
+                        variant: "destructive",
+                      }}
+                    />
+                  )}
+              </SectionGroup>
+            </>
+          )}
+        </>
       )}
     </WidgetShell>
   );

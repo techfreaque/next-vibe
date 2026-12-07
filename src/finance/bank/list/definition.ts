@@ -15,7 +15,12 @@ import { z } from "zod";
 
 import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
-import { bankAccountStatusSchema, bankLineSchema } from "../schemas";
+import {
+  bankAccountStatusSchema,
+  bankLineSchema,
+  statementComparisonSchema,
+  statementPeriodSchema,
+} from "../schemas";
 
 const BankListWidgetLazy = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.BankListWidget })),
@@ -33,7 +38,7 @@ const { GET } = createEndpoint({
   subCategory: "Bank reconciliation",
   icon: "list",
   tags: ["tags.bank", "tags.reconciliation"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER],
   fields: customWidgetObject({
     render: BankListWidgetLazy,
     usage: { request: "data", response: true },
@@ -65,16 +70,40 @@ const { GET } = createEndpoint({
         label: "fields.page",
         schema: z.coerce.number().int().min(1).default(1),
       }),
+      bookedFrom: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "fields.bookedDate",
+        includeInCacheKey: true,
+        hidden: true,
+        schema: z.iso.date().optional(),
+      }),
+      bookedThrough: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.DATE,
+        label: "fields.bookedDate",
+        includeInCacheKey: true,
+        hidden: true,
+        schema: z.iso.date().optional(),
+      }),
       status: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
         label: "fields.status",
+        includeInCacheKey: true,
         options: [
           { value: "open", label: "ui.unmatched" as const },
           { value: "matched", label: "ui.matched" as const },
           { value: "all", label: "ui.allLines" as const },
         ],
         schema: z.enum(["open", "matched", "all"]).optional(),
+      }),
+      statementId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "balances.period",
+        includeInCacheKey: true,
+        schema: z.union([z.uuid(), z.literal("all")]).optional(),
       }),
       lines: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -90,6 +119,16 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "fields.page",
         schema: z.number().int(),
+      }),
+      bookingRange: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.bookedDate",
+        schema: z
+          .object({
+            from: z.iso.date().optional(),
+            through: z.iso.date().optional(),
+          })
+          .optional(),
       }),
       pageCount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -153,6 +192,23 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "reconciliation.accountsTitle",
         schema: z.array(bankAccountStatusSchema).optional(),
+      }),
+      statementPeriods: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "balances.period",
+        schema: z.array(statementPeriodSchema).optional(),
+      }),
+      statementComparison: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "balances.title",
+        schema: statementComparisonSchema.optional(),
+      }),
+      statementCounts: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "reconciliation.matchedLines",
+        schema: z
+          .object({ total: z.number().int(), matched: z.number().int() })
+          .optional(),
       }),
     },
   }),

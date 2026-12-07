@@ -1,7 +1,48 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  collection: { dueWeek: "Vencem nos próximos 7 dias" },
+  duplicates: {
+    scheduled: "Verificação agendada",
+    current: "Correspondências atuais",
+    lastScheduled: "Última verificação agendada em {{when}}",
+    moreScheduled: "Abra as correspondências atuais para ver a lista completa.",
+    scheduleDescription:
+      "Procura indícios de duplicação nas faturas de fornecedores.",
+    companiesReviewed: "Empresas verificadas",
+
+    report: "Verificar duplicados",
+    backToBills: "Voltar às faturas",
+    chooseCompany: "Escolha a empresa cujas faturas quer verificar.",
+    matches: "Faturas correspondentes",
+    empty: "Não foram encontrados indícios de duplicados.",
+    exact: "Correspondência exata",
+    possible: "Possível duplicado",
+    sameOriginal: "Original idêntico em arquivo",
+    sameReference: "Mesmo fornecedor e número de fatura",
+    similarReference: "Número de fatura semelhante",
+    sameAmountAndDate: "Mesmo valor e datas próximas",
+    noReference: "Sem número de fatura",
+    reversed: "Lançamento estornado",
+    archived: "Original em arquivo",
+    source: {
+      manual: "Registo manual",
+      mailbox: "Caixa de entrada",
+      imported: "Importação contabilística",
+      bank: "Extrato bancário",
+      purchaseOrder: "Ordem de compra",
+      supplierEvidence: "Comprovativo do fornecedor",
+    },
+    postedConflict:
+      "Uma fatura idêntica já foi contabilizada. Abra a lista de duplicados para comparar os documentos.",
+    previous: "Página anterior",
+    next: "Página seguinte",
+  },
+  collection: {
+    dateFrom: "Data da fatura a partir de",
+    dateTo: "Data da fatura até",
+    needsReview: "A rever",
+    dueWeek: "Vencem nos próximos 7 dias",
+  },
   tags: {
     payment: "pagamento",
     bill: "conta de fornecedor",

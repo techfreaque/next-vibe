@@ -72,6 +72,56 @@ export const translations = {
       valid: "The XML passed the XSD check. Review the figures before filing.",
     },
   },
+  reconciliation: {
+    title: "VAT reconciliation",
+    summary: "{{affected}} of {{checked}} records need review.",
+    empty: "No posted invoice or supplier bill evidence in this period.",
+    scope:
+      "Checks invoice and bill records against the ledger. Differences are absolute and shown in the original currency. Review the evidence before filing.",
+    profileUnavailable:
+      "No country-specific VAT profile is available for this company.",
+    sourceDelta: "Source differences {{amount}}",
+    inputDelta: "Input VAT differences {{amount}}",
+    outputDelta: "Output VAT differences {{amount}}",
+    reversal: "Reversal",
+    taxDate: "Tax date {{date}}",
+    line: "Line {{number}}",
+    openJournal: "Open journal entry",
+    document: {
+      invoice: "Invoice",
+      creditNote: "Credit note",
+      bill: "Supplier bill",
+    },
+    reason: {
+      sourceAmount: "The line calculation differs from the recorded VAT.",
+      postedAmount: "The posted VAT differs from the evidence.",
+      unresolvedRate:
+        "Check the recorded VAT rate against the relevant country and tax date.",
+      missingHistory:
+        "The historical tax treatment or calculation inputs need confirmation.",
+      missingLines: "The source has no line details to check.",
+      sourceTotals:
+        "The line amounts do not reconcile with the recorded base or document totals.",
+      missingPosting: "There is no linked posted journal entry.",
+      postingLink:
+        "Verify the link between the source and the posted journal entry.",
+      postingPeriod:
+        "The journal entry date falls outside its linked accounting period.",
+      postingCurrency:
+        "The VAT account uses a different currency from the source evidence.",
+      reversalLink: "Verify the link to the original posted journal entry.",
+      reverseCharge:
+        "The reverse-charge basis, rate, date or deduction evidence needs confirmation.",
+      reversalAmount:
+        "The VAT reversal differs from the original posted movements.",
+    },
+    amount: {
+      source: "Calculated {{expected}} · Recorded {{actual}}",
+      input: "Expected input VAT {{expected}} · Posted {{actual}}",
+      output: "Expected output VAT {{expected}} · Posted {{actual}}",
+      review: "Expected {{expected}} · Recorded {{actual}}",
+    },
+  },
   xmlValidation: {
     title: "Filing XML",
     schema: "Schema",

@@ -15,10 +15,7 @@ import {
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import {
-  formatDocDate,
-  formatMoney,
-} from "next-vibe/unified-ui/_shared/format-money";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -40,10 +37,9 @@ import { type JSX, useMemo, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
-import accountListDefinition from "@/chart-of-accounts/account/list/definition";
-
 import candidatesDefinition from "../candidates/definition";
 import { BankPageHeader } from "../page-header";
+import { formatStatementMoney } from "../statement-display";
 import type definition from "./definition";
 
 type SplitTargetType = "journal_line" | "invoice" | "bill" | "account";
@@ -92,7 +88,7 @@ export function BankSplitWidget({
   const candidateOpts = useMemo(
     () => ({
       read: {
-        initialState: { companyId, lineId },
+        initialState: { companyId, lineId, includeAccounts: true },
         queryOptions: { enabled: validScope },
       },
     }),
@@ -106,24 +102,7 @@ export function BankSplitWidget({
   ).read;
   const review = candidateRead?.data;
 
-  const accountOpts = useMemo(
-    () => ({
-      read: {
-        initialState: { companyId, activeOnly: true },
-        queryOptions: { enabled: validScope },
-      },
-    }),
-    [companyId, validScope],
-  );
-  const accountsRead = useEndpoint(
-    accountListDefinition,
-    accountOpts,
-    logger,
-    user,
-  ).read;
-  const accounts = (accountsRead?.data?.accounts ?? []).filter(
-    (a) => a.isPostable && a.isActive,
-  );
+  const accounts = review?.accounts ?? [];
 
   const [rows, setRows] = useState<DraftAllocation[]>([
     {
@@ -154,7 +133,7 @@ export function BankSplitWidget({
     );
 
   const addRow = (): void => {
-    const nextAmount = remaining !== 0 ? remaining.toFixed(2) : "";
+    const nextAmount = remaining !== 0 ? remaining.toFixed(4) : "";
     setRows((prev) => [
       ...prev,
       {
@@ -260,7 +239,7 @@ export function BankSplitWidget({
                 />
                 <DetailField
                   label={t("fields.amount")}
-                  value={formatMoney(
+                  value={formatStatementMoney(
                     review.statementLine.amount,
                     lineCurrency,
                     locale,
@@ -276,7 +255,7 @@ export function BankSplitWidget({
                           : "font-semibold text-warning tabular-nums"
                       }
                     >
-                      {formatMoney(remaining, lineCurrency, locale)}
+                      {formatStatementMoney(remaining, lineCurrency, locale)}
                     </Span>
                   }
                 />
@@ -284,7 +263,7 @@ export function BankSplitWidget({
             </SectionGroup>
           )}
 
-          {review && interactive && (
+          {review?.canMatch && interactive && (
             <SectionGroup title={t("split.allocations")}>
               <Div className="flex flex-col gap-3">
                 {rows.map((row) => (
@@ -356,13 +335,13 @@ export function BankSplitWidget({
                         {row.targetType === "invoice" &&
                           invoiceOptions.map((inv) => (
                             <SelectItem key={inv.id} value={inv.id}>
-                              {`${inv.documentNumber} · ${inv.counterpartyName} (${formatMoney(inv.openAmount, inv.currency, locale)})`}
+                              {`${inv.documentNumber} · ${inv.counterpartyName} (${formatStatementMoney(inv.openAmount, inv.currency, locale)})`}
                             </SelectItem>
                           ))}
                         {row.targetType === "bill" &&
                           billOptions.map((bl) => (
                             <SelectItem key={bl.id} value={bl.id}>
-                              {`${bl.documentNumber} · ${bl.counterpartyName} (${formatMoney(bl.openAmount, bl.currency, locale)})`}
+                              {`${bl.documentNumber} · ${bl.counterpartyName} (${formatStatementMoney(bl.openAmount, bl.currency, locale)})`}
                             </SelectItem>
                           ))}
                         {row.targetType === "account" &&

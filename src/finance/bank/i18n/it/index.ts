@@ -148,8 +148,7 @@ export const translations: typeof enTranslations = {
       "Ogni movimento importato su questo conto è già abbinato. Passa a Tutti per rivedere le riconciliazioni.",
     showAllLines: "Mostra tutti i movimenti",
     pickLineTitle: "Scegli un movimento bancario da abbinare",
-    pickLineHint:
-      "Apri i movimenti bancari e scegli una riga da riconciliare.",
+    pickLineHint: "Apri i movimenti bancari e scegli una riga da riconciliare.",
     empty: "Nessuna riga da riconciliare",
     emptyHint: "Importa un estratto conto per iniziare.",
     review: "Controlla le corrispondenze",
@@ -208,7 +207,37 @@ export const translations: typeof enTranslations = {
         "Aggiorna l’estratto conto e controlla la scrittura selezionata.",
     },
   },
+  balances: {
+    title: "Saldi dell’estratto conto",
+    period: "Periodo dell’estratto conto",
+    allImports: "Tutti i movimenti importati",
+    verified: "Saldi dell’estratto verificati",
+    unverified: "Saldo non verificato",
+    unverifiedHint:
+      "Questo import ha saldi iniziale e finale non verificati. Puoi comunque abbinare i movimenti.",
+    bankOpening: "Saldo bancario iniziale",
+    ledgerOpening: "Saldo contabile iniziale",
+    openingDifference: "Differenza iniziale",
+    bankClosing: "Saldo bancario finale",
+    ledgerClosing: "Saldo contabile finale",
+    closingDifference: "Differenza finale",
+    openingLedger: "Controlla le registrazioni precedenti",
+    periodLedger: "Controlla le registrazioni del periodo",
+    reviewUnmatched: "Controlla i movimenti da abbinare",
+    differenceHint:
+      "La differenza è il saldo bancario meno quello contabile. Se i saldi iniziali non coincidono, controlla le registrazioni precedenti.",
+  },
   check: {
+    balanceDetails:
+      "Controlla le date e le valute dell’estratto. Per verificare i saldi servono giornate contabili intere.",
+    balanceMismatch:
+      "Il saldo iniziale e i movimenti contabilizzati non danno il saldo finale. Cerca movimenti mancanti o duplicati nell’estratto originale.",
+    balanceOverlap:
+      "Questo periodo si sovrappone a un estratto verificato. Confronta date, saldi e movimenti prima di importare di nuovo.",
+    balanceContinuity:
+      "Il saldo finale non coincide con quello iniziale dell’estratto successivo. Controlla entrambi gli estratti.",
+    duplicateStatementLines:
+      "Nell’estratto si ripete un identificativo di movimento. Controlla il file originale prima di importarlo.",
     encoding: "Salva il file come CSV in UTF-8.",
     mappingHeader:
       "Scegli il separatore e usa almeno quattro colonne con nome nell’intestazione.",

@@ -155,7 +155,13 @@ describe("Supplier evidence", () => {
 
       const send = async (
         url: string,
-        data: SupplierEvidenceInput | Record<string, never>,
+        data:
+          | SupplierEvidenceInput
+          | {
+              expectedStatus:
+                | typeof BillStatus.DRAFT
+                | typeof BillStatus.RECEIVED;
+            },
       ) => {
         return await postAtlasFixture(url, {
           data,
@@ -330,8 +336,12 @@ describe("Supplier evidence", () => {
         ).ok,
       ).toBe(false);
       const approveUrl = `${baseUrl}/api/${E2E_LOCALE}/payment/bill/${draft.billId}/approve`;
-      expect((await send(approveUrl, {})).ok).toBe(true);
-      expect((await send(approveUrl, {})).ok).toBe(true);
+      expect(
+        (await send(approveUrl, { expectedStatus: BillStatus.DRAFT })).ok,
+      ).toBe(true);
+      expect(
+        (await send(approveUrl, { expectedStatus: BillStatus.RECEIVED })).ok,
+      ).toBe(true);
       const [approval] = await db
         .select()
         .from(journalEntries)

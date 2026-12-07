@@ -1,7 +1,47 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  collection: { dueWeek: "Termin w ciągu 7 dni" },
+  duplicates: {
+    scheduled: "Kontrola cykliczna",
+    current: "Bieżące wyniki",
+    lastScheduled: "Ostatnia kontrola cykliczna {{when}}",
+    moreScheduled: "Pełną listę znajdziesz w bieżących wynikach.",
+    scheduleDescription: "Sprawdza faktury dostawców pod kątem duplikatów.",
+    companiesReviewed: "Sprawdzone firmy",
+
+    report: "Sprawdź duplikaty",
+    backToBills: "Wróć do faktur",
+    chooseCompany: "Wybierz firmę, której faktury chcesz sprawdzić.",
+    matches: "Znalezione faktury",
+    empty: "Brak faktur z cechami duplikatu.",
+    exact: "Dokładne dopasowanie",
+    possible: "Możliwy duplikat",
+    sameOriginal: "Identyczny oryginał w archiwum",
+    sameReference: "Ten sam dostawca i numer faktury",
+    similarReference: "Podobny numer faktury",
+    sameAmountAndDate: "Ta sama kwota i zbliżone daty",
+    noReference: "Brak numeru faktury",
+    reversed: "Zapis wystornowany",
+    archived: "Oryginał w archiwum",
+    source: {
+      manual: "Wprowadzono ręcznie",
+      mailbox: "Skrzynka odbiorcza",
+      imported: "Import księgowy",
+      bank: "Wyciąg bankowy",
+      purchaseOrder: "Zamówienie",
+      supplierEvidence: "Dokument dostawcy",
+    },
+    postedConflict:
+      "Taka faktura jest już zaksięgowana. Otwórz listę duplikatów, aby porównać dokumenty.",
+    previous: "Poprzednia strona",
+    next: "Następna strona",
+  },
+  collection: {
+    dateFrom: "Data faktury od",
+    dateTo: "Data faktury do",
+    needsReview: "Do sprawdzenia",
+    dueWeek: "Termin w ciągu 7 dni",
+  },
   tags: {
     payment: "płatność",
     bill: "faktura",

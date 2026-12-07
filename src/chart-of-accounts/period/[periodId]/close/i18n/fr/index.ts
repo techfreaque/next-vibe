@@ -1,11 +1,46 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Liste de clôture",
+    bank: "Mouvements bancaires à rapprocher",
+    bills: "Factures fournisseurs à vérifier",
+    drafts: "Écritures en brouillon",
+    vat: "Taux de TVA à corriger",
+    vatUnavailable: "Aucune donnée de taux à vérifier",
+    vatScope:
+      "Comptabilité · Taux des factures de vente comptabilisées dont la date de livraison ou de prestation est renseignée.",
+    accountant: "Responsable · Comptabilité",
+    openRecord: "Ouvrir {{reference}}",
+    more: "Encore {{count}} pièces. Traitez les pièces affichées, puis actualisez la liste.",
+    refresh: "Actualiser les contrôles",
+    accruals: "Vérifier le rattachement des charges et produits",
+    accrualEvidence: "Justificatif du contrôle de rattachement",
+    accrualHelp:
+      "Indiquez la référence de la feuille de travail ou de l’écriture. Si aucune régularisation n’est nécessaire, indiquez pourquoi.",
+    statutory: "Validations réglementaires",
+    statutoryHelp:
+      "La comptabilité vérifie et valide les déclarations séparément. Le verrouillage consigne la revue des comptes.",
+    receipt: "Trace du verrouillage",
+    actor: "Verrouillé par",
+    time: "Verrouillé le (UTC)",
+    lockButton: "Verrouiller la période",
+    lockHelp:
+      "Le verrouillage empêche d’ajouter ou de modifier des écritures sur ces dates. Un administrateur ou le propriétaire de la société peut rouvrir une période verrouillée en cours d’exercice.",
+    adminOnly:
+      "Un administrateur ou le propriétaire de la société doit valider la revue et verrouiller la période.",
+    reviewAccess:
+      "La comptabilité, les administrateurs et le propriétaire de la société peuvent consulter cette liste.",
+    conflict: "Impossible de verrouiller la période",
+    blocked:
+      "Traitez les points en suspens et actualisez la liste avant de verrouiller.",
+    stale: "La période a changé. Actualisez la liste et reprenez le contrôle.",
+  },
   post: {
     title: "Clôturer la période",
     titleShort: "Clôturer",
     description:
-      "Clôture une période comptable une fois toutes les écritures en brouillon validées ou supprimées.",
+      "Vérifiez la liste de clôture et verrouillez la période comptable.",
     periodId: {
       label: "Période comptable",
       description: "Choisissez la période ouverte à clôturer",
@@ -23,7 +58,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Accès refusé",
         description:
-          "Le rôle comptable est requis pour clôturer une période",
+          "Un administrateur ou le propriétaire de la société doit verrouiller la période.",
       },
       server: {
         title: "Erreur serveur",

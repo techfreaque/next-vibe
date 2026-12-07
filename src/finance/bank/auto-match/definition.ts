@@ -50,7 +50,7 @@ const { POST } = createEndpoint({
   subCategory: "Bank reconciliation",
   icon: "sparkles",
   tags: ["tags.bank", "tags.reconciliation"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER],
   options: {
     mutationOptions: {
       onSuccess: async (context) => {
@@ -61,12 +61,10 @@ const { POST } = createEndpoint({
           import("next-vibe/unified-ui/hooks/store"),
           import("../list/definition"),
         ]);
-        await apiClient.refetchEndpoint(list.default.GET, context.logger, {
-          requestData: {
-            companyId: context.requestData.companyId,
-            accountId: context.requestData.accountId,
-          },
-        });
+        await apiClient.refetchEndpointVariants(
+          list.default.GET,
+          context.logger,
+        );
       },
     },
   },

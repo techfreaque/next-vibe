@@ -1,11 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Lista de fechamento",
+    bank: "Movimentações bancárias sem conciliação",
+    bills: "Faturas de fornecedores para revisar",
+    drafts: "Lançamentos em rascunho",
+    vat: "Alíquotas de IVA divergentes",
+    vatUnavailable: "Sem dados para conferir alíquotas",
+    vatScope:
+      "Contabilidade · Alíquotas nas faturas de venda contabilizadas com data de fornecimento registrada.",
+    accountant: "Responsável · Contabilidade",
+    openRecord: "Abrir {{reference}}",
+    more: "Ainda há {{count}} registros. Resolva os que aparecem na lista e atualize.",
+    refresh: "Atualizar verificações",
+    accruals: "Revisar apropriações por competência",
+    accrualEvidence: "Comprovante da revisão por competência",
+    accrualHelp:
+      "Informe a referência do papel de trabalho ou lançamento. Se não houver apropriações a fazer, registre o motivo.",
+    statutory: "Aprovações legais",
+    statutoryHelp:
+      "A contabilidade revisa e aprova as declarações em um processo separado. O bloqueio registra a revisão contábil.",
+    receipt: "Registro de bloqueio do período",
+    actor: "Bloqueado por",
+    time: "Bloqueado em (UTC)",
+    lockButton: "Bloquear período",
+    lockHelp:
+      "O bloqueio impede novos lançamentos e alterações nessas datas. Um administrador ou o titular da empresa pode reabrir um período com bloqueio ordinário.",
+    adminOnly:
+      "Um administrador ou o titular da empresa precisa aprovar a revisão e bloquear o período.",
+    reviewAccess:
+      "A contabilidade, os administradores e o titular da empresa podem consultar esta lista.",
+    conflict: "Não é possível bloquear o período",
+    blocked: "Resolva as pendências e atualize a lista antes de bloquear.",
+    stale: "O período mudou. Atualize a lista e revise novamente.",
+  },
   post: {
     title: "Encerrar período",
     titleShort: "Encerrar período",
-    description:
-      "Encerre um período contábil depois de efetivar ou excluir todos os rascunhos de lançamentos.",
+    description: "Confira a lista de fechamento e bloqueie o período contábil.",
     periodId: {
       label: "Período contábil",
       description: "Escolha qual período em aberto você quer encerrar",
@@ -23,7 +56,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Acesso negado",
         description:
-          "Apenas usuários com a função de contador podem encerrar períodos",
+          "Um administrador ou o titular da empresa precisa bloquear o período.",
       },
       server: {
         title: "Erro no servidor",

@@ -16,6 +16,7 @@ import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   objectField,
+  requestField,
   requestUrlPathParamsField,
   responseArrayField,
   responseField,
@@ -23,6 +24,7 @@ import {
 import { z } from "zod";
 
 import { scopedTranslation } from "../../../i18n";
+import { closeReceiptSchema, closeReviewSchema } from "../close/model";
 
 const CoaPeriodGetWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CoaPeriodGetWidget })),
@@ -51,7 +53,7 @@ const { GET } = createEndpoint({
 
   fields: customWidgetObject({
     render: CoaPeriodGetWidgetLazy,
-    usage: { request: "urlPathParams", response: true } as const,
+    usage: { request: "data&urlPathParams", response: true } as const,
     children: {
       periodId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -62,6 +64,14 @@ const { GET } = createEndpoint({
         listEndpoint: async () =>
           (await import("../../list/definition")).default.GET,
         labelField: "name",
+      }),
+
+      closeVatPage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "periodGet.title",
+        hidden: true,
+        schema: z.coerce.number<number | string>().int().min(1).optional(),
       }),
 
       result: objectField(scopedTranslation, {
@@ -106,6 +116,21 @@ const { GET } = createEndpoint({
             type: WidgetType.TEXT,
             label: "periodGet.response.status",
             schema: z.string(),
+          }),
+          canLock: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.boolean(),
+          }),
+          closeReview: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: closeReviewSchema.nullable(),
+          }),
+          closeReceipt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: closeReceiptSchema.nullable(),
           }),
           reopenableClosedAt: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -204,7 +229,7 @@ const { GET } = createEndpoint({
     urlPathParams: {
       default: { periodId: "00000000-0000-0000-0000-000000000002" },
     },
-    requests: undefined,
+    requests: { default: {} },
     responses: {
       default: {
         result: {
@@ -215,6 +240,9 @@ const { GET } = createEndpoint({
           endDate: new Date("2024-01-31"),
           status: "OPEN",
           closedAt: null,
+          canLock: false,
+          closeReview: null,
+          closeReceipt: null,
           reopenableClosedAt: null,
           reopeningHistory: [],
         },

@@ -1,11 +1,45 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Lista kontrolna zamknięcia",
+    bank: "Nierozliczone operacje bankowe",
+    bills: "Faktury zakupu do sprawdzenia",
+    drafts: "Robocze zapisy księgowe",
+    vat: "Nieprawidłowe stawki VAT",
+    vatUnavailable: "Brak danych o stawkach VAT",
+    vatScope:
+      "Księgowość · Stawki z zaksięgowanych faktur sprzedaży z zapisaną datą wykonania dostawy lub usługi.",
+    accountant: "Odpowiada · Księgowość",
+    openRecord: "Otwórz {{reference}}",
+    more: "Pozostało jeszcze {{count}} pozycji. Zajmij się widocznymi pozycjami i odśwież wyniki.",
+    refresh: "Odśwież listę",
+    accruals: "Sprawdź rozliczenia międzyokresowe",
+    accrualEvidence: "Dokumentacja rozliczeń międzyokresowych",
+    accrualHelp:
+      "Wpisz numer dokumentu roboczego lub zapisu księgowego. Jeśli rozliczenia nie są potrzebne, podaj uzasadnienie.",
+    statutory: "Zatwierdzenia ustawowe",
+    statutoryHelp:
+      "Księgowość sprawdza i zatwierdza deklaracje osobno. Blokada potwierdza przegląd ksiąg.",
+    receipt: "Protokół blokady okresu",
+    actor: "Zablokował(a)",
+    time: "Data blokady (UTC)",
+    lockButton: "Zablokuj okres",
+    lockHelp:
+      "Po zablokowaniu nie można księgować ani zmieniać zapisów z tego okresu. Administrator lub właściciel firmy może cofnąć zwykłą blokadę.",
+    adminOnly:
+      "Administrator lub właściciel firmy musi potwierdzić przegląd i zablokować okres.",
+    reviewAccess:
+      "Listę może sprawdzić księgowość, administrator lub właściciel firmy.",
+    conflict: "Nie można zablokować okresu",
+    blocked:
+      "Zajmij się otwartymi pozycjami i odśwież listę przed zablokowaniem okresu.",
+    stale: "Okres się zmienił. Odśwież listę i jeszcze raz sprawdź dane.",
+  },
   post: {
     title: "Zamknij okres",
     titleShort: "Zamknij okres",
-    description:
-      "Zamyka okres rozliczeniowy po zaksięgowaniu lub usunięciu wszystkich szkiców zapisów.",
+    description: "Sprawdź listę zamknięcia i zablokuj okres księgowy.",
     periodId: {
       label: "Okres rozliczeniowy",
       description: "Wybierz otwarty okres do zamknięcia",
@@ -22,7 +56,8 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Brak uprawnień",
-        description: "Zamknięcie okresu wymaga roli księgowego",
+        description:
+          "Okres może zablokować administrator lub właściciel firmy.",
       },
       server: {
         title: "Błąd serwera",

@@ -21,6 +21,8 @@ import type { JSX } from "react";
 
 import { JournalEntryStatus, PeriodStatus } from "../../../enum";
 import { scopedTranslation as postingReviewTranslation } from "../../../reports/posting-review/i18n";
+import { scopedTranslation as closeTranslation } from "../close/i18n";
+import { CloseReceipt } from "../close/receipt";
 import { scopedTranslation as reopenTranslation } from "../reopen/i18n";
 import type definition from "./definition";
 
@@ -35,6 +37,7 @@ export function CoaPeriodGetWidget({
 
   const locale = useWidgetLocale();
   const { t: postingReviewT } = postingReviewTranslation.scopedT(locale);
+  const { t: closeT } = closeTranslation.scopedT(locale);
   const { t: reopenT } = reopenTranslation.scopedT(locale);
   const period = data?.result;
 
@@ -252,14 +255,14 @@ export function CoaPeriodGetWidget({
             {t("dashboard.widget.draftEntries")}
           </Button>
         )}
-        {period.status === PeriodStatus.OPEN && (
+        {period.closeReview && (
           <Button
             type="button"
-            variant="destructive"
+            variant="outline"
             size="sm"
             onClick={handleClose}
           >
-            {t("periodGet.widget.closePeriodButton")}
+            {closeT("checklist.title")}
           </Button>
         )}
         {period.reopenableClosedAt && (
@@ -273,6 +276,9 @@ export function CoaPeriodGetWidget({
           </Button>
         )}
       </Div>
+      {period.closeReceipt && (
+        <CloseReceipt receipt={period.closeReceipt} locale={locale} />
+      )}
       <RecordTimeline
         title={reopenT("history.title")}
         events={period.reopeningHistory.map((event) => ({

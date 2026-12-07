@@ -1,6 +1,7 @@
 "use client";
 
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -16,9 +17,11 @@ import {
 import {
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -27,10 +30,13 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { BillArchiveLink } from "@/finance/document-archive/widget";
+import { refreshBillDocuments } from "@/finance/document-cache";
 import { DocumentLineItems } from "@/finance/document-line-items";
 import { evidenceCurrencies } from "@/finance/supplier-evidence/rules";
 import { BillStatus } from "@/payment/enum";
 
+import { BillDuplicateEvidence } from "../../duplicate-evidence";
+import { scopedTranslation as duplicateCopy } from "../../list/i18n";
 import type definition from "./definition";
 
 /** Wall-clock comparison kept outside render so components stay pure. */
@@ -64,6 +70,10 @@ export function BillGetWidget({
   const { push: navigate, pop, canGoBack } = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const platformAdmin =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
 
@@ -125,12 +135,23 @@ export function BillGetWidget({
 
   const handleApproveBill = (e: ButtonMouseEvent): void => {
     e.stopPropagation();
+    const expectedStatus = data.status;
+    if (
+      expectedStatus !== BillStatus.DRAFT &&
+      expectedStatus !== BillStatus.RECEIVED
+    ) {
+      return;
+    }
     void (async (): Promise<void> => {
       const def = await import("@/payment/bill/[billId]/approve/definition");
       navigate(def.default.POST, {
         urlPathParams: { billId: data.id },
+        data: { expectedStatus },
         renderInModal: true,
         popNavigationOnSuccess: 1,
+        onSuccessCallback: () => {
+          void refreshBillDocuments(logger, data.id);
+        },
       });
     })();
   };
@@ -281,6 +302,32 @@ export function BillGetWidget({
           <BillArchiveLink companyId={data.companyId} billId={data.id} />
         </Div>
       )}
+      {Boolean(data.duplicateCandidates?.length) &&
+        data.duplicateCandidates && (
+          <Div className="flex flex-col gap-2">
+            <BillDuplicateEvidence pairs={data.duplicateCandidates} detail />
+            {isInteractive && data.hasMoreDuplicates && (
+              <Button
+                type="button"
+                variant="outline"
+                className="self-start"
+                onClick={() => {
+                  void import("../../list/definition").then(
+                    ({ default: list }) =>
+                      navigate(list.GET, {
+                        data: {
+                          companyId: data.companyId,
+                          duplicateReview: true,
+                        },
+                      }),
+                  );
+                }}
+              >
+                {duplicateCopy.scopedT(locale).t("duplicates.report")}
+              </Button>
+            )}
+          </Div>
+        )}
       {(data.approvalJournal || data.settlementJournal) && (
         <Div className="flex min-w-0 flex-col gap-2 rounded-lg border px-3 py-2.5">
           <P className="text-sm font-semibold">
@@ -381,8 +428,9 @@ export function BillGetWidget({
         ((!data.taxPending &&
           (data.status === BillStatus.DRAFT ||
             data.status === BillStatus.RECEIVED)) ||
-          data.status === BillStatus.APPROVED ||
-          data.bankSupplierDocument === "missing") && (
+          (platformAdmin &&
+            (data.status === BillStatus.APPROVED ||
+              data.bankSupplierDocument === "missing"))) && (
           <Div className="flex flex-wrap gap-2">
             {!data.taxPending &&
               (data.status === BillStatus.DRAFT ||
@@ -407,13 +455,13 @@ export function BillGetWidget({
                 </>
               )}
 
-            {data.status === BillStatus.APPROVED && (
+            {platformAdmin && data.status === BillStatus.APPROVED && (
               <Button type="button" onClick={handlePayBill}>
                 {t("widget.payBill")}
               </Button>
             )}
 
-            {data.bankSupplierDocument === "missing" && (
+            {platformAdmin && data.bankSupplierDocument === "missing" && (
               <Button
                 type="button"
                 variant="outline"

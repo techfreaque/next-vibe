@@ -5,8 +5,11 @@ export const bankLineSchema = z.object({
   id: z.uuid(),
   transactionId: z.string(),
   bookedDate: z.iso.date(),
+  accountName: z.string().optional(),
+  isMatched: z.boolean().optional(),
   amount: z.string(),
   currency: z.string(),
+  statementId: z.uuid().nullable().optional(),
   valueDate: z.iso.date().nullable().optional(),
   nativeAmount: z.string().nullable().optional(),
   nativeCurrency: z.string().nullable().optional(),
@@ -63,7 +66,25 @@ export const bankAccountStatusSchema = z.object({
   matchedAmount: z.string(),
   unmatchedAmount: z.string(),
   statementNetAmount: z.string(),
-  ledgerBalance: z.string(),
-  difference: z.string(),
   lastBookedDate: z.string().nullable(),
+});
+
+export const statementBalancesSchema = z.object({
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+  openingBalance: z.string(),
+  closingBalance: z.string(),
+  currency: z.string(),
+});
+
+export const statementPeriodSchema = statementBalancesSchema.extend({
+  id: z.uuid(),
+});
+
+export const statementComparisonSchema = statementPeriodSchema.extend({
+  movement: z.string(),
+  ledgerOpening: z.string(),
+  ledgerClosing: z.string(),
+  openingDifference: z.string(),
+  closingDifference: z.string(),
 });

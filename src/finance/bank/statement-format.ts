@@ -27,11 +27,30 @@ export interface StatementSourceRow {
   counterpartyIban?: string;
 }
 
+export interface StatementBalances {
+  startDate: string;
+  endDate: string;
+  openingBalance: string;
+  closingBalance: string;
+  currency: string;
+}
+
 export type StatementRows =
-  | { success: true; rows: StatementSourceRow[]; skippedDuplicateRows?: number }
+  | {
+      success: true;
+      rows: StatementSourceRow[];
+      skippedDuplicateRows?: number;
+      statements?: StatementBalances[];
+    }
   | {
       success: false;
-      error: "size" | "header" | "empty" | "row";
+      error:
+        | "size"
+        | "header"
+        | "empty"
+        | "row"
+        | "balanceDetails"
+        | "balanceMismatch";
       row?: number;
     };
 
@@ -53,6 +72,7 @@ export function statementDate(input: string | undefined): string | undefined {
 export function statementAmount(
   input: string,
   decimal: "," | ".",
+  allowZero = false,
 ): string | undefined {
   const value = input.trim().replaceAll("\u2212", "-");
   const decimalPart = decimal === "," ? "," : "\\.";
@@ -69,8 +89,9 @@ export function statementAmount(
     .replace(new RegExp(groupPart, "gu"), "")
     .replace(/^0+(?=\d)/u, "");
   const decimals = fraction.padEnd(4, "0");
-  return whole.length <= 10 && (whole !== "0" || decimals !== "0000")
-    ? `${sign === "-" ? "-" : ""}${whole}.${decimals}`
+  const isZero = whole === "0" && decimals === "0000";
+  return whole.length <= 10 && (allowZero || !isZero)
+    ? `${sign === "-" && !isZero ? "-" : ""}${whole}.${decimals}`
     : undefined;
 }
 
@@ -148,6 +169,7 @@ export interface PreparedBankImport {
   format: (typeof bankStatementFormats)[number] | "api";
   feedIdentifier: string | null;
   rows: readonly StatementSourceRow[];
+  statements?: StatementBalances[];
   skipped: number;
   screenedOut?: number;
   dryRun: boolean;

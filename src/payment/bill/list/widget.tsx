@@ -1,12 +1,16 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
+import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
 import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { P } from "next-vibe/ui/components/typography";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   formatDocDate,
   formatMoney,
@@ -34,7 +38,12 @@ import {
   CollectionWorkspace,
   formatCollectionAmount,
 } from "next-vibe/unified-ui/templates/collection/workspace";
-import type { JSX } from "react";
+import {
+  pickerDateFromUtcDay,
+  utcDayFromPickerDate,
+} from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import { type JSX, useState } from "react";
 import { useController } from "react-hook-form";
 
 import {
@@ -51,6 +60,7 @@ import {
 import { documentStatusVariant } from "@/finance/document-status";
 
 import { BillStatusDB } from "../../enum";
+import { BillDuplicateEvidence } from "../duplicate-evidence";
 import {
   billCollectionDestination,
   billCollectionRow,
@@ -82,6 +92,11 @@ export function BillListWidget(): JSX.Element {
   const companyId = form.watch("companyId");
   const collection = form.watch("collection");
   const dueInSevenDays = form.watch("dueInSevenDays");
+  const needsReview = form.watch("needsReview");
+  const dateFrom = form.watch("dateFrom");
+  const dateTo = form.watch("dateTo");
+  const duplicateReview = form.watch("duplicateReview");
+  const [showScheduled, setShowScheduled] = useState(false);
   const preserveCollection = useDirectoryHistory("payment-bill-list", () => {
     const values = form.getValues();
     return {
@@ -109,6 +124,9 @@ export function BillListWidget(): JSX.Element {
       search: values.search,
       status: values.status,
       companyId: values.companyId,
+      dateFrom: values.dateFrom,
+      dateTo: values.dateTo,
+      needsReview: values.needsReview ? "true" : undefined,
       page,
       pageSize: values.pageSize,
     });
@@ -130,6 +148,56 @@ export function BillListWidget(): JSX.Element {
     form.reset({ page: 1, pageSize: data?.pageSizeApplied ?? 20 });
     setPage(1);
   };
+
+  const setBillDate = (
+    field: "dateFrom" | "dateTo",
+    day: Date | undefined,
+  ): void => {
+    form.setValue(
+      field,
+      utcDayFromPickerDate(day)?.toISOString().slice(0, 10),
+      {
+        shouldDirty: true,
+      },
+    );
+    setPage(1);
+  };
+
+  const reviewFilters = (
+    <Div className="flex flex-wrap items-end gap-2">
+      <Div className="flex flex-col gap-1">
+        <Span className="text-sm">{t("collection.dateFrom")}</Span>
+        <DatePicker
+          aria-label={t("collection.dateFrom")}
+          locale={locale}
+          value={pickerDateFromUtcDay(dateFrom)}
+          onChange={(date) => setBillDate("dateFrom", date)}
+        />
+      </Div>
+      <Div className="flex flex-col gap-1">
+        <Span className="text-sm">{t("collection.dateTo")}</Span>
+        <DatePicker
+          aria-label={t("collection.dateTo")}
+          locale={locale}
+          value={pickerDateFromUtcDay(dateTo)}
+          onChange={(date) => setBillDate("dateTo", date)}
+        />
+      </Div>
+      <Button
+        type="button"
+        variant={needsReview ? "default" : "outline"}
+        aria-pressed={Boolean(needsReview)}
+        onClick={() => {
+          form.setValue("needsReview", needsReview ? undefined : true, {
+            shouldDirty: true,
+          });
+          setPage(1);
+        }}
+      >
+        {t("collection.needsReview")}
+      </Button>
+    </Div>
+  );
 
   const createDocument = (): void => {
     rememberFilters(data?.currentPage ?? 1);
@@ -206,9 +274,108 @@ export function BillListWidget(): JSX.Element {
       />
     </Div>
   );
+  const toggleDuplicates = (): void => {
+    form.setValue("duplicateReview", duplicateReview ? undefined : true, {
+      shouldDirty: true,
+    });
+    setPage(1);
+  };
+
+  if (duplicateReview || data?.duplicateReport) {
+    const report = data?.duplicateReport;
+    const scheduled = data?.scheduledDuplicateReport;
+    const displayed = showScheduled && scheduled ? scheduled : report;
+    const page = data?.currentPage ?? 1;
+    return (
+      <WidgetShell layout="page">
+        <P className="text-lg font-semibold">{t("duplicates.report")}</P>
+        {isInteractive && (
+          <Div className="flex flex-wrap items-center gap-2">
+            {companyPicker}
+            {scheduled && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowScheduled(!showScheduled)}
+              >
+                {t(
+                  showScheduled ? "duplicates.current" : "duplicates.scheduled",
+                )}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={toggleDuplicates}
+            >
+              {t("duplicates.backToBills")}
+            </Button>
+          </Div>
+        )}
+        <FormAlertWidget field={{}} />
+        {scheduled && (
+          <P className="text-sm text-muted-foreground">
+            {t("duplicates.lastScheduled", {
+              when: formatDate(new Date(scheduled.reviewedAt), locale, "PPp"),
+            })}
+          </P>
+        )}
+        {isFetching ? (
+          <P>{t("widget.loading")}</P>
+        ) : displayed ? (
+          <BillDuplicateEvidence pairs={displayed.pairs} />
+        ) : !data?.selectedCompanyId && response?.success !== false ? (
+          <P>{t("duplicates.chooseCompany")}</P>
+        ) : null}
+        {showScheduled && scheduled?.hasMore && (
+          <P className="text-sm text-muted-foreground">
+            {t("duplicates.moreScheduled")}
+          </P>
+        )}
+        {isInteractive &&
+          (!showScheduled || !scheduled) &&
+          report &&
+          (page > 1 || report.hasMore) && (
+            <Div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isFetching || page === 1}
+                onClick={() => setPage(page - 1)}
+              >
+                {t("duplicates.previous")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isFetching || !report.hasMore}
+                onClick={() => setPage(page + 1)}
+              >
+                {t("duplicates.next")}
+              </Button>
+            </Div>
+          )}
+      </WidgetShell>
+    );
+  }
+
   const createButtons =
     isInteractive && !onPick ? (
       <Div className="flex flex-wrap gap-2">
+        {data?.canReviewDuplicates && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={toggleDuplicates}
+          >
+            {t("duplicates.report")}
+          </Button>
+        )}
         {canOpenMailBills && (
           <Button
             type="button"
@@ -244,6 +411,18 @@ export function BillListWidget(): JSX.Element {
     const numbers = new Intl.NumberFormat(toIntlLocale(locale));
     const input = parsedInput.data;
     const sourceScope = billCollectionScope(input);
+    const dateScope = [
+      ...(dateFrom
+        ? [
+            [t("collection.dateFrom"), formatDocDate(dateFrom, locale)].join(
+              " ",
+            ),
+          ]
+        : []),
+      ...(dateTo
+        ? [[t("collection.dateTo"), formatDocDate(dateTo, locale)].join(" ")]
+        : []),
+    ];
     return (
       <CollectionWorkspace
         viewId="payment-bill-list"
@@ -256,7 +435,9 @@ export function BillListWidget(): JSX.Element {
           data.selectedCompanyName
             ? copy("companyScope", { name: data.selectedCompanyName })
             : copy("authorizedCompanies"),
-          dueInSevenDays ? t("collection.dueWeek") : copy("allDates"),
+          ...(dateScope.length > 0 ? dateScope : [copy("allDates")]),
+          ...(dueInSevenDays ? [t("collection.dueWeek")] : []),
+          ...(needsReview ? [t("collection.needsReview")] : []),
           "UTC",
         ]}
         totals={
@@ -273,9 +454,11 @@ export function BillListWidget(): JSX.Element {
               : undefined;
           const state = BillStatusDB.find((option) => option === value);
           const due = preset.id === "due-week";
-          const active = due
-            ? Boolean(dueInSevenDays)
-            : !dueInSevenDays && statusField.value === state;
+          const review = preset.id === "needs-review";
+          const active =
+            Boolean(dueInSevenDays) === due &&
+            Boolean(needsReview) === review &&
+            statusField.value === state;
           return {
             id: preset.id,
             label: t(preset.title),
@@ -283,6 +466,9 @@ export function BillListWidget(): JSX.Element {
             count: active ? data.totalCount : undefined,
             apply: () => {
               form.setValue("dueInSevenDays", due || undefined, {
+                shouldDirty: true,
+              });
+              form.setValue("needsReview", review || undefined, {
                 shouldDirty: true,
               });
               statusField.onChange(state);
@@ -397,6 +583,7 @@ export function BillListWidget(): JSX.Element {
         filters={
           <Div className="flex min-w-0 flex-col gap-2">
             {companyPicker}
+            {reviewFilters}
             <DocumentStatusTabs
               allLabel={t("status.placeholder")}
               selected={statusField.value}
@@ -445,8 +632,20 @@ export function BillListWidget(): JSX.Element {
       emptyTitle={t("widget.empty.title")}
       emptyHint={onPick ? undefined : t("widget.empty.hint")}
       filterLabel={t("widget.filters")}
-      filtered={Boolean(statusField.value || searchField.value?.trim())}
-      activeFilters={Boolean(companyId || searchField.value?.trim())}
+      filtered={Boolean(
+        statusField.value ||
+        searchField.value?.trim() ||
+        dateFrom ||
+        dateTo ||
+        needsReview,
+      )}
+      activeFilters={Boolean(
+        companyId ||
+        searchField.value?.trim() ||
+        dateFrom ||
+        dateTo ||
+        needsReview,
+      )}
       scopeSummary={data?.selectedCompanyName}
       selecting={Boolean(onPick)}
       statusTabs={
@@ -478,6 +677,7 @@ export function BillListWidget(): JSX.Element {
               }}
             />
             {companyPicker}
+            {reviewFilters}
           </>
         ) : undefined
       }

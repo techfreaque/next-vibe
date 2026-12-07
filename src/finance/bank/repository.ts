@@ -11,6 +11,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  lte,
   ne,
   or,
   type SQL,
@@ -74,6 +75,7 @@ import {
   bankAccountReconciliationSettings,
   bankStatementLines,
   bankStatementLineSplits,
+  bankStatements,
 } from "./db";
 import { scopedTranslation } from "./i18n";
 import type {
@@ -96,6 +98,7 @@ import {
   type PreparedBankImport,
 } from "./statement-format";
 import { keyStatementRows } from "./statement-identity";
+import { BankStatementRepository } from "./statement-repository";
 
 export class BankReconciliationRepository {
   private static readonly pageSize = 25;
@@ -144,9 +147,22 @@ export class BankReconciliationRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
-      if (!normalizedStatementRowsSchema.safeParse(parsed.rows).success) {
+      if (
+        parsed.rows.length > 0 &&
+        !normalizedStatementRowsSchema.safeParse(parsed.rows).success
+      ) {
         return fail({
           message: t("check.row", { row: 0 }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (
+        parsed.statements?.some(
+          ({ currency }) => currency !== (account.currency ?? "EUR"),
+        )
+      ) {
+        return fail({
+          message: t("check.currency"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
@@ -164,7 +180,10 @@ export class BankReconciliationRepository {
       if (!screened.success) {
         return screened;
       }
-      if (screened.data.rows.length === 0) {
+      // Feed privacy can withhold movements or expose a personal running balance.
+      const statements =
+        screened.data.feedIdentifier === null ? parsed.statements : undefined;
+      if (screened.data.rows.length === 0 && !statements?.length) {
         return success({
           imported: 0,
           autoMatched: data.autoMatch ? 0 : undefined,
@@ -183,6 +202,7 @@ export class BankReconciliationRepository {
           format,
           feedIdentifier: screened.data.feedIdentifier,
           rows: screened.data.rows,
+          statements,
           screenedOut: screened.data.rejectedOrUnknownCount,
           skipped: parsed.skippedDuplicateRows ?? 0,
           dryRun: data.dryRun ?? false,
@@ -260,8 +280,12 @@ export class BankReconciliationRepository {
         }
         const { format, feedIdentifier } = data;
         const normalized = normalizedStatementRowsSchema.safeParse(data.rows);
+        const structuredFormat =
+          format === "camt053" || format === "mt940" ? format : undefined;
         if (
-          !normalized.success ||
+          (!normalized.success &&
+            !(data.statements?.length && data.rows.length === 0)) ||
+          (data.statements?.length && !structuredFormat) ||
           (feedIdentifier && !/^[A-Za-z0-9._:-]{1,128}$/u.test(feedIdentifier))
         ) {
           return fail({
@@ -269,7 +293,8 @@ export class BankReconciliationRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
-        const keyed = keyStatementRows(normalized.data);
+        const rows = normalized.success ? normalized.data : [];
+        const keyed = keyStatementRows(rows);
         if (!keyed.success) {
           return fail({
             message: t("check.duplicate", { row: keyed.index + 1 }),
@@ -277,51 +302,79 @@ export class BankReconciliationRepository {
           });
         }
         if (
-          normalized.data.some(
+          data.statements?.some(
             ({ currency }) => currency !== (account.currency ?? "EUR"),
-          )
+          ) ||
+          rows.some(({ currency }) => currency !== (account.currency ?? "EUR"))
         ) {
           return fail({
             message: t("check.currency"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
+        if (data.statements?.length && keyed.skipped > 0) {
+          return fail({
+            message: t("check.duplicateStatementLines"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+        const statementPlan = data.statements?.length
+          ? await BankStatementRepository.prepare(
+              tx,
+              data.companyId,
+              data.accountId,
+              data.statements,
+              keyed.rows,
+            )
+          : undefined;
+        if (statementPlan && "error" in statementPlan) {
+          return fail({
+            message: t(`check.${statementPlan.error}`),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
 
-        const storedRows = await tx
-          .select({
-            transactionId: bankStatementLines.transactionId,
-            bookedDate: bankStatementLines.bookedDate,
-            amount: bankStatementLines.amount,
-            nativeAmount: bankStatementLines.nativeAmount,
-            nativeCurrency: bankStatementLines.nativeCurrency,
-            feeAmount: bankStatementLines.feeAmount,
-            feeCurrency: bankStatementLines.feeCurrency,
-            sourceFeed: bankStatementLines.sourceFeed,
-            sourceFormat: bankStatementLines.sourceFormat,
-            sourceReference: bankStatementLines.sourceReference,
-            currency: bankStatementLines.currency,
-          })
-          .from(bankStatementLines)
-          .where(
-            and(
-              eq(bankStatementLines.companyId, data.companyId),
-              eq(bankStatementLines.accountId, data.accountId),
-              or(
-                inArray(
-                  bankStatementLines.transactionId,
-                  keyed.rows.map(({ transactionId }) => transactionId),
-                ),
-                and(
-                  inArray(bankStatementLines.bookedDate, [
-                    ...new Set(keyed.rows.map(({ bookedDate }) => bookedDate)),
-                  ]),
-                  inArray(bankStatementLines.amount, [
-                    ...new Set(keyed.rows.map(({ amount }) => amount)),
-                  ]),
-                ),
-              ),
-            ),
-          );
+        const storedRows =
+          keyed.rows.length > 0
+            ? await tx
+                .select({
+                  transactionId: bankStatementLines.transactionId,
+                  bookedDate: bankStatementLines.bookedDate,
+                  amount: bankStatementLines.amount,
+                  nativeAmount: bankStatementLines.nativeAmount,
+                  nativeCurrency: bankStatementLines.nativeCurrency,
+                  feeAmount: bankStatementLines.feeAmount,
+                  feeCurrency: bankStatementLines.feeCurrency,
+                  sourceFeed: bankStatementLines.sourceFeed,
+                  sourceFormat: bankStatementLines.sourceFormat,
+                  sourceReference: bankStatementLines.sourceReference,
+                  currency: bankStatementLines.currency,
+                  statementId: bankStatementLines.statementId,
+                })
+                .from(bankStatementLines)
+                .where(
+                  and(
+                    eq(bankStatementLines.companyId, data.companyId),
+                    eq(bankStatementLines.accountId, data.accountId),
+                    or(
+                      inArray(
+                        bankStatementLines.transactionId,
+                        keyed.rows.map(({ transactionId }) => transactionId),
+                      ),
+                      and(
+                        inArray(bankStatementLines.bookedDate, [
+                          ...new Set(
+                            keyed.rows.map(({ bookedDate }) => bookedDate),
+                          ),
+                        ]),
+                        inArray(bankStatementLines.amount, [
+                          ...new Set(keyed.rows.map(({ amount }) => amount)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                )
+            : [];
         const storedByTransaction = new Map(
           storedRows.map((row) => [row.transactionId, row]),
         );
@@ -350,6 +403,10 @@ export class BankReconciliationRepository {
             continue;
           }
           if (
+            (statementPlan &&
+              stored.statementId &&
+              stored.statementId !==
+                statementPlan.lineStatementIds.get(row.transactionId)) ||
             stored.bookedDate !== row.bookedDate ||
             stored.amount !== row.amount ||
             stored.currency !== row.currency ||
@@ -372,6 +429,40 @@ export class BankReconciliationRepository {
             });
           }
         }
+        if (!data.dryRun && statementPlan && structuredFormat) {
+          for (const { id, isNew, ...balance } of statementPlan.periods) {
+            if (!isNew) {
+              continue;
+            }
+            await tx.insert(bankStatements).values({
+              ...balance,
+              id,
+              companyId: data.companyId,
+              accountId: data.accountId,
+              sourceFormat: structuredFormat,
+            });
+            const existing = storedRows.filter(
+              (row) =>
+                row.statementId === null &&
+                statementPlan.lineStatementIds.get(row.transactionId) === id,
+            );
+            if (existing.length > 0) {
+              await tx
+                .update(bankStatementLines)
+                .set({ statementId: id })
+                .where(
+                  and(
+                    eq(bankStatementLines.companyId, data.companyId),
+                    eq(bankStatementLines.accountId, data.accountId),
+                    inArray(
+                      bankStatementLines.transactionId,
+                      existing.map(({ transactionId }) => transactionId),
+                    ),
+                  ),
+                );
+            }
+          }
+        }
         if (!data.dryRun && newRows.length > 0) {
           await tx.insert(bankStatementLines).values(
             newRows.map((row) => ({
@@ -380,13 +471,16 @@ export class BankReconciliationRepository {
               sourceFeed: feedIdentifier,
               companyId: data.companyId,
               accountId: data.accountId,
+              statementId: statementPlan?.lineStatementIds.get(
+                row.transactionId,
+              ),
               importedByUserId: userId,
             })),
           );
         }
 
         const supplierMatched =
-          data.autoMatch && !data.dryRun
+          data.autoMatch && !data.dryRun && keyed.rows.length > 0
             ? await BankReconciliationRepository.matchSupplierPayments(tx, {
                 companyId: data.companyId,
                 accountId: data.accountId,
@@ -397,7 +491,7 @@ export class BankReconciliationRepository {
               })
             : 0;
         const engineSummary =
-          data.autoMatch && !data.dryRun
+          data.autoMatch && !data.dryRun && keyed.rows.length > 0
             ? await runBankAutoMatch(tx, {
                 companyId: data.companyId,
                 accountId: data.accountId,
@@ -424,6 +518,13 @@ export class BankReconciliationRepository {
           screenedOut: data.screenedOut,
           selectedCompanyId: data.companyId,
           selectedAccountId: data.accountId,
+          statementBalances: statementPlan?.periods.map(
+            ({ id, isNew, ...balance }) => ({
+              ...balance,
+              id: data.dryRun ? undefined : id,
+              isNew,
+            }),
+          ),
         });
       });
     } catch {
@@ -514,7 +615,11 @@ export class BankReconciliationRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<BankListResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
-    const companyId = data.companyId;
+    const { companyId, bookedFrom, bookedThrough } = data;
+    const bookingRange =
+      bookedFrom || bookedThrough
+        ? { from: bookedFrom, through: bookedThrough }
+        : undefined;
     const empty = {
       lines: [],
       total: 0,
@@ -526,6 +631,17 @@ export class BankReconciliationRepository {
       selectedCompanyName: null,
       accountStatuses: [],
     };
+    if (
+      bookingRange &&
+      (!companyId ||
+        (bookedFrom && bookedThrough && bookedFrom > bookedThrough) ||
+        (!data.accountId && data.statementId && data.statementId !== "all"))
+    ) {
+      return fail({
+        message: t("errors.validation.description"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
     if (!companyId) {
       return success(empty);
     }
@@ -541,16 +657,61 @@ export class BankReconciliationRepository {
     }
 
     try {
+      const dateCondition = and(
+        bookedFrom ? gte(bankStatementLines.bookedDate, bookedFrom) : undefined,
+        bookedThrough
+          ? lte(bankStatementLines.bookedDate, bookedThrough)
+          : undefined,
+      );
+      const statusFilter = data.status ?? "open";
+      const matched = or(
+        isNotNull(bankStatementLines.matchedJournalLineId),
+        isNotNull(bankStatementLines.matchedAt),
+      );
+      const statusCondition =
+        statusFilter === "matched"
+          ? matched
+          : statusFilter === "all"
+            ? undefined
+            : and(
+                isNull(bankStatementLines.matchedJournalLineId),
+                isNull(bankStatementLines.matchedAt),
+              );
+      const companyScope = eq(bankStatementLines.companyId, companyId);
+      if (bookingRange && !data.accountId) {
+        const [company] = await db
+          .select({ name: companies.name })
+          .from(companies)
+          .where(eq(companies.id, companyId));
+        return success({
+          ...empty,
+          ...(await BankReconciliationRepository.listLines(
+            and(companyScope, dateCondition, statusCondition),
+            data.page,
+          )),
+          bookingRange,
+          selectedCompanyName: company?.name ?? null,
+          canManage: false,
+        });
+      }
+
       const accountStatuses = await getCompanyBankAccountStatuses(
         db,
         companyId,
       );
+      const canManage = canManageCompanyDocuments(auth.data.role);
       let accountId = data.accountId;
       if (!accountId) {
         if (accountStatuses.length !== 1) {
+          const [company] = await db
+            .select({ name: companies.name })
+            .from(companies)
+            .where(eq(companies.id, companyId));
           return success({
             ...empty,
             selectedCompanyId: companyId,
+            selectedCompanyName: company?.name ?? null,
+            canManage,
             accountStatuses,
           });
         }
@@ -568,52 +729,34 @@ export class BankReconciliationRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      const statusFilter = data.status ?? "open";
-      const statusCondition =
-        statusFilter === "matched"
-          ? or(
-              isNotNull(bankStatementLines.matchedJournalLineId),
-              isNotNull(bankStatementLines.matchedAt),
-            )
-          : statusFilter === "all"
-            ? undefined
-            : and(
-                isNull(bankStatementLines.matchedJournalLineId),
-                isNull(bankStatementLines.matchedAt),
-              );
-      const where = and(
-        eq(bankStatementLines.companyId, companyId),
-        eq(bankStatementLines.accountId, accountId),
-        statusCondition,
+      const periods = await BankStatementRepository.list(
+        db,
+        companyId,
+        accountId,
       );
-      const [{ total }] = await db
-        .select({ total: count() })
-        .from(bankStatementLines)
-        .where(where);
-      const pageSize = BankReconciliationRepository.pageSize;
-      const pagination = documentPage(total, data.page, pageSize);
-      const rawLines = await db
-        .select({
-          id: bankStatementLines.id,
-          transactionId: bankStatementLines.transactionId,
-          bookedDate: bankStatementLines.bookedDate,
-          amount: bankStatementLines.amount,
-          currency: bankStatementLines.currency,
-          counterparty: bankStatementLines.counterparty,
-          description: bankStatementLines.description,
-          matchKind: bankStatementLines.matchKind,
-          matchedAt: bankStatementLines.matchedAt,
-        })
-        .from(bankStatementLines)
-        .where(where)
-        .orderBy(asc(bankStatementLines.bookedDate), asc(bankStatementLines.id))
-        .limit(pageSize)
-        .offset((pagination.currentPage - 1) * pageSize);
-      const lines = rawLines.map((row) => ({
-        ...row,
-        matchedAt: row.matchedAt?.toISOString() ?? null,
-      }));
-      const canManage = canManageCompanyDocuments(auth.data.role);
+      const statement =
+        data.statementId && data.statementId !== "all"
+          ? periods.find(({ id }) => id === data.statementId)
+          : data.statementId === "all" || bookingRange
+            ? undefined
+            : periods[0];
+      if (data.statementId && data.statementId !== "all" && !statement) {
+        return fail({
+          message: t("errors.notFound.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      const accountScope = and(
+        companyScope,
+        eq(bankStatementLines.accountId, accountId),
+        statement
+          ? eq(bankStatementLines.statementId, statement.id)
+          : undefined,
+      );
+      const page = await BankReconciliationRepository.listLines(
+        and(accountScope, dateCondition, statusCondition),
+        data.page,
+      );
       const [settings] = canManage
         ? await db
             .select({
@@ -640,11 +783,29 @@ export class BankReconciliationRepository {
       const reconciliationStatus = accountStatuses.find(
         (s) => s.accountId === accountId,
       );
+      const [statementCounts] = statement
+        ? await db
+            .select({
+              total: count(),
+              matched: sql<number>`count(*) filter (where ${bankStatementLines.matchedAt} is not null or ${bankStatementLines.matchedJournalLineId} is not null)::int`,
+            })
+            .from(bankStatementLines)
+            .where(and(accountScope, dateCondition))
+        : [];
+      const statementComparison = statement
+        ? {
+            id: statement.id,
+            startDate: statement.startDate,
+            endDate: statement.endDate,
+            currency: statement.currency,
+            openingBalance: statement.openingBalance,
+            closingBalance: statement.closingBalance,
+            ...(await BankStatementRepository.ledgerComparison(statement)),
+          }
+        : undefined;
       return success({
-        lines,
-        total,
-        currentPage: pagination.currentPage,
-        pageCount: pagination.pageCount,
+        ...page,
+        bookingRange,
         selectedCompanyId: companyId,
         selectedAccountId: accountId,
         selectedAccountName: account.name,
@@ -654,6 +815,25 @@ export class BankReconciliationRepository {
         settings,
         reconciliationStatus,
         accountStatuses,
+        statementPeriods: periods.map(
+          ({
+            id,
+            startDate,
+            endDate,
+            currency,
+            openingBalance,
+            closingBalance,
+          }) => ({
+            id,
+            startDate,
+            endDate,
+            currency,
+            openingBalance,
+            closingBalance,
+          }),
+        ),
+        statementComparison,
+        statementCounts,
       });
     } catch (error) {
       logger.error("Bank line listing failed", parseError(error));
@@ -662,6 +842,56 @@ export class BankReconciliationRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  private static async listLines(
+    where: SQL | undefined,
+    page: number,
+  ): Promise<
+    Pick<BankListResponse, "lines" | "total" | "currentPage" | "pageCount">
+  > {
+    // Bank evidence remains in the close collection after its account is archived.
+    const accountOwnership = and(
+      eq(accountNodes.id, bankStatementLines.accountId),
+      eq(accountNodes.companyId, bankStatementLines.companyId),
+    );
+    const [{ total }] = await db
+      .select({ total: count() })
+      .from(bankStatementLines)
+      .innerJoin(accountNodes, accountOwnership)
+      .where(where);
+    const pageSize = BankReconciliationRepository.pageSize;
+    const { currentPage, pageCount } = documentPage(total, page, pageSize);
+    const rows = await db
+      .select({
+        id: bankStatementLines.id,
+        transactionId: bankStatementLines.transactionId,
+        bookedDate: bankStatementLines.bookedDate,
+        accountName: accountNodes.name,
+        amount: bankStatementLines.amount,
+        currency: bankStatementLines.currency,
+        statementId: bankStatementLines.statementId,
+        counterparty: bankStatementLines.counterparty,
+        description: bankStatementLines.description,
+        matchKind: bankStatementLines.matchKind,
+        matchedAt: bankStatementLines.matchedAt,
+        isMatched: sql<boolean>`(${bankStatementLines.matchedJournalLineId} is not null or ${bankStatementLines.matchedAt} is not null)`,
+      })
+      .from(bankStatementLines)
+      .innerJoin(accountNodes, accountOwnership)
+      .where(where)
+      .orderBy(asc(bankStatementLines.bookedDate), asc(bankStatementLines.id))
+      .limit(pageSize)
+      .offset((currentPage - 1) * pageSize);
+    return {
+      lines: rows.map((row) => ({
+        ...row,
+        matchedAt: row.matchedAt?.toISOString() ?? null,
+      })),
+      total,
+      currentPage,
+      pageCount,
+    };
   }
 
   static async findCandidates(
@@ -923,6 +1153,29 @@ export class BankReconciliationRepository {
         }
       }
 
+      const canMatch = canManageCompanyDocuments(auth.data.role);
+      const accounts =
+        data.includeAccounts &&
+        canMatch &&
+        !line.matchedAt &&
+        !line.matchedJournalLineId
+          ? await db
+              .select({
+                id: accountNodes.id,
+                code: accountNodes.code,
+                name: accountNodes.name,
+              })
+              .from(accountNodes)
+              .where(
+                and(
+                  eq(accountNodes.companyId, line.companyId),
+                  eq(accountNodes.isActive, true),
+                  eq(accountNodes.isPostable, true),
+                  ne(accountNodes.id, line.accountId),
+                ),
+              )
+              .orderBy(asc(accountNodes.code))
+          : undefined;
       return success({
         statementLine: {
           id: line.id,
@@ -930,6 +1183,7 @@ export class BankReconciliationRepository {
           bookedDate: line.bookedDate,
           amount: line.amount,
           currency: line.currency,
+          statementId: line.statementId,
           valueDate: line.valueDate,
           nativeAmount: line.nativeAmount,
           nativeCurrency: line.nativeCurrency,
@@ -944,11 +1198,12 @@ export class BankReconciliationRepository {
         },
         matches,
         documentCandidates,
+        accounts,
         splits,
         selectedCompanyId: line.companyId,
         matchedJournalLineId: line.matchedJournalLineId,
         matchedAt: line.matchedAt?.toISOString() ?? null,
-        canMatch: canManageCompanyDocuments(auth.data.role),
+        canMatch,
       });
     } catch (error) {
       logger.error("Bank match candidates failed", parseError(error));

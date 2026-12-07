@@ -1,7 +1,47 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  collection: { dueWeek: "Splatné do 7 dní" },
+  duplicates: {
+    scheduled: "Pravidelná kontrola",
+    current: "Aktuálne zhody",
+    lastScheduled: "Posledná pravidelná kontrola {{when}}",
+    moreScheduled: "Úplný zoznam nájdete v aktuálnych zhodách.",
+    scheduleDescription: "Hľadá známky duplicity v dodávateľských faktúrach.",
+    companiesReviewed: "Skontrolované firmy",
+
+    report: "Kontrola duplicít",
+    backToBills: "Späť na faktúry",
+    chooseCompany: "Vyberte firmu, ktorej faktúry chcete skontrolovať.",
+    matches: "Nájdené zhody",
+    empty: "Nenašli sa žiadne známky duplicity.",
+    exact: "Presná zhoda",
+    possible: "Možná duplicita",
+    sameOriginal: "Totožný originál v archíve",
+    sameReference: "Rovnaký dodávateľ a číslo faktúry",
+    similarReference: "Podobné číslo faktúry",
+    sameAmountAndDate: "Rovnaká suma a blízke dátumy",
+    noReference: "Bez čísla faktúry",
+    reversed: "Zaúčtovanie stornované",
+    archived: "Originál v archíve",
+    source: {
+      manual: "Ručne zadané",
+      mailbox: "Doručená pošta",
+      imported: "Účtovný import",
+      bank: "Bankový výpis",
+      purchaseOrder: "Objednávka",
+      supplierEvidence: "Doklad od dodávateľa",
+    },
+    postedConflict:
+      "Totožná faktúra už bola zaúčtovaná. Doklady porovnáte v kontrole duplicít.",
+    previous: "Predchádzajúca strana",
+    next: "Ďalšia strana",
+  },
+  collection: {
+    dateFrom: "Dátum faktúry od",
+    dateTo: "Dátum faktúry do",
+    needsReview: "Na kontrolu",
+    dueWeek: "Splatné do 7 dní",
+  },
   tags: {
     payment: "platba",
     bill: "prijatá faktúra",

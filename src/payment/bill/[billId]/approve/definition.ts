@@ -39,7 +39,8 @@ const { POST } = createEndpoint({
   subCategory: "Transactions",
   icon: "check-circle" as const,
   tags: ["tags.payment" as const, "tags.bill" as const, "tags.ap" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER] as const,
+  ui: { kind: "action", job: "pay-bills", scope: "company" },
 
   options: {
     mutationOptions: {
@@ -68,6 +69,17 @@ const { POST } = createEndpoint({
         labelField: "billNumber",
       }),
 
+      expectedStatus: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "approvalIntent",
+        options: [
+          { value: BillStatus.DRAFT, label: "receiveBill" },
+          { value: BillStatus.RECEIVED, label: "post.widget.submit" },
+        ],
+        schema: z.enum([BillStatus.DRAFT, BillStatus.RECEIVED]),
+        hidden: true,
+      }),
       reverseChargeBase: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
@@ -164,7 +176,7 @@ const { POST } = createEndpoint({
   },
 
   examples: {
-    requests: { default: {} },
+    requests: { default: { expectedStatus: BillStatus.RECEIVED } },
     urlPathParams: {
       default: { billId: "456e7890-e89b-12d3-a456-426614174000" },
     },
@@ -177,7 +189,13 @@ const { POST } = createEndpoint({
   },
 });
 
-export type BillApprovalTaxInputs = typeof POST.types.RequestOutput;
+// Direct approval-only callers can omit the expected status. Marking received
+// always requires an explicit DRAFT intent.
+export type BillApprovalTaxInputs = Omit<
+  typeof POST.types.RequestOutput,
+  "expectedStatus"
+> &
+  Partial<Pick<typeof POST.types.RequestOutput, "expectedStatus">>;
 export type BillApproveUrlPathParams = typeof POST.types.UrlVariablesOutput;
 export type BillApproveResponseOutput = typeof POST.types.ResponseOutput;
 

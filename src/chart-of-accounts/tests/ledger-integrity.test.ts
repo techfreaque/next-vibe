@@ -8,6 +8,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { CompanyMemberRole } from "@/companies/enum";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
 import { accountingPeriods, journalEntries, journalEntryLines } from "../db";
@@ -20,6 +21,7 @@ import {
   LineType,
   PeriodStatus,
 } from "../enum";
+import { migrateCloseReceiptFixture } from "../period/[periodId]/close/test-fixture";
 import { formatJournalUnits } from "../shared/journal-validation";
 
 const pg = new PGlite();
@@ -66,15 +68,15 @@ beforeAll(async () => {
     CREATE TABLE bank_statement_lines (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     company_id uuid,
-    matched_journal_line_id uuid
+    matched_journal_line_id uuid, matched_at timestamp, booked_date date, transaction_id text
   );
     CREATE TABLE companies (
       id uuid PRIMARY KEY, currency text, name text,
       country text NOT NULL DEFAULT 'GLOBAL', is_active boolean NOT NULL DEFAULT true
     );
-    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean);
+    CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean, role text);
     CREATE TABLE payment_invoices (id uuid PRIMARY KEY, company_id uuid, amount numeric(10,2), currency text, status text, metadata jsonb);
-    CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, total numeric(10,2), currency text, status text, paid_at timestamp);
+    CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, total numeric(10,2), currency text, status text, paid_at timestamp, bill_date timestamp, bill_number text);
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, code text NOT NULL,
       name text NOT NULL, type text NOT NULL, subtype text NOT NULL,
@@ -116,7 +118,8 @@ beforeAll(async () => {
     INSERT INTO companies (id, currency, name) VALUES
       ('${companyId}', 'EUR', 'Alpha Company'), ('${otherCompanyId}', 'EUR', 'Beta Company');
     INSERT INTO company_members VALUES
-      ('${companyId}', '${user.id}', true), ('${otherCompanyId}', '${user.id}', false);
+      ('${companyId}', '${user.id}', true, '${CompanyMemberRole.ADMIN}'),
+      ('${otherCompanyId}', '${user.id}', false, '${CompanyMemberRole.ADMIN}');
     INSERT INTO accounting_periods (id, company_id, name, start_date, end_date) VALUES
       ('${january}', '${companyId}', 'January', '2026-01-01', '2026-01-31'),
       ('${february}', '${companyId}', 'February', '2026-02-01', '2026-02-28'),
@@ -127,6 +130,9 @@ beforeAll(async () => {
       ('${foreignBank}', '${otherCompanyId}', '1000', 'Foreign bank', '${AccountType.ASSET}', '${AccountSubtype.BANK}', true),
       ('${parentBank}', '${companyId}', '0999', 'All bank accounts', '${AccountType.ASSET}', '${AccountSubtype.BANK}', false);
   `);
+  await migrateCloseReceiptFixture(pg);
+  const annualClose = new URL("../../../drizzle/20261207002500_accounting_year_closings.sql", import.meta.url);
+  await pg.exec(await Bun.file(annualClose).text());
 });
 
 afterAll(async () => {
@@ -161,8 +167,14 @@ test("manual journal writes, period closing, and reversal preserve ledger histor
   };
   const create = (data: CoaJournalCreateRequestOutput) =>
     CoaJournalCreateRepository.createEntry(data, user, logger, defaultLocale);
-  const close = () =>
-    CoaPeriodCloseRepository.closePeriod(january, user, logger, defaultLocale);
+  const [preview] = await db.select({ updatedAt: accountingPeriods.updatedAt }).from(accountingPeriods).where(eq(accountingPeriods.id, january));
+  const close = () => CoaPeriodCloseRepository.closePeriod(
+    january,
+    { revision: preview.updatedAt.toISOString(), accrualEvidence: "January accounting review" },
+    user,
+    logger,
+    defaultLocale,
+  );
   const reverse = (entryId: string, date: string) =>
     CoaJournalReverseRepository.reverseEntry(
       { entryId, reversalDate: new Date(date) },
@@ -324,7 +336,7 @@ test("manual journal writes, period closing, and reversal preserve ledger histor
 
   const secondPage = await CoaLedgerRepository.getLedger(
     bank,
-    { page: 2, pageSize: 1 },
+    { page: 2, pageSize: 1, dateFrom: new Date("2026-01-01"), dateTo: new Date("2026-02-28") },
     user.id,
     logger,
     defaultLocale,

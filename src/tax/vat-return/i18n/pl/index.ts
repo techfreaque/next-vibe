@@ -81,6 +81,55 @@ export const translations: typeof enTranslations = {
         "Plik XML jest zgodny ze schematem XSD. Sprawdź kwoty przed wysłaniem pliku.",
     },
   },
+  reconciliation: {
+    title: "Uzgodnienie VAT",
+    summary: "Do sprawdzenia: {{affected}} z {{checked}} dokumentów i zapisów.",
+    empty:
+      "W tym okresie nie ma danych z zaksięgowanych faktur sprzedaży ani zakupu.",
+    scope:
+      "Porównujemy dokumenty z zapisami w dzienniku. Różnice pokazujemy jako wartości bezwzględne w ich własnej walucie. Sprawdź dokumenty przed złożeniem deklaracji.",
+    profileUnavailable: "Brakuje profilu VAT dla kraju tej firmy.",
+    sourceDelta: "Różnice na dokumentach {{amount}}",
+    inputDelta: "Różnice w VAT naliczonym {{amount}}",
+    outputDelta: "Różnice w VAT należnym {{amount}}",
+    reversal: "Storno",
+    taxDate: "Data podatkowa {{date}}",
+    line: "Pozycja {{number}}",
+    openJournal: "Otwórz zapis w dzienniku",
+    document: {
+      invoice: "Faktura sprzedaży",
+      creditNote: "Faktura korygująca",
+      bill: "Faktura zakupu",
+    },
+    reason: {
+      sourceAmount:
+        "Obliczony VAT różni się od kwoty wprowadzonej dla tej pozycji.",
+      postedAmount:
+        "Zaksięgowany VAT różni się od kwoty wynikającej z dokumentu.",
+      unresolvedRate:
+        "Sprawdź stawkę VAT dla właściwego kraju i daty podatkowej.",
+      missingHistory:
+        "Trzeba potwierdzić zasady lub dane z okresu rozliczenia.",
+      missingLines: "Dokument nie ma pozycji, które można sprawdzić.",
+      sourceTotals:
+        "Kwoty pozycji nie dają zapisanej podstawy opodatkowania lub sum dokumentu.",
+      missingPosting: "Brakuje powiązanego zapisu w dzienniku.",
+      postingLink:
+        "Sprawdź powiązanie między dokumentem a zapisem w dzienniku.",
+      postingPeriod: "Data księgowania wypada poza powiązanym okresem.",
+      postingCurrency: "Zaksięgowany VAT ma inną walutę niż dowód źródłowy.",
+      reversalLink: "Sprawdź powiązanie z pierwotnym zapisem w dzienniku.",
+      reverseCharge:
+        "Potwierdź podstawę, stawkę, datę lub prawo do odliczenia przy odwrotnym obciążeniu.",
+      reversalAmount: "Storno VAT różni się od pierwotnych zapisów.",
+    },
+    amount: {
+      source: "Obliczono {{expected}} · Wprowadzono {{actual}}",
+      input: "Oczekiwany VAT naliczony {{expected}} · Zaksięgowano {{actual}}",
+      output: "Oczekiwany VAT należny {{expected}} · Zaksięgowano {{actual}}",
+      review: "Oczekiwano {{expected}} · Wprowadzono {{actual}}",
+    },
+  },
   xmlValidation: {
     title: "Zgłoszenie w XML",
     schema: "Schemat",

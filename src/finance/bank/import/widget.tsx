@@ -59,12 +59,60 @@ import {
 import listDefinition from "../list/definition";
 import { BankPageHeader } from "../page-header";
 import { statementColumns, type StatementMapping } from "../statement-csv";
+import {
+  formatStatementMoney,
+  formatStatementPeriod,
+} from "../statement-display";
 import { parseStatementFile } from "../statement-file";
 import {
   bankStatementFormats,
   bankStatementFormatSchema,
+  type StatementBalances,
 } from "../statement-format";
 import type definition from "./definition";
+
+function StatementBalancePreview({
+  periods,
+  verified,
+}: {
+  periods: StatementBalances[] | undefined;
+  verified: boolean;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const t = useWidgetTranslation<typeof definition.POST>();
+  return periods?.length ? (
+    <SectionGroup title={t(verified ? "balances.verified" : "balances.title")}>
+      {periods.map((period) => (
+        <DetailGrid key={`${period.startDate}:${period.endDate}`} columns={3}>
+          <DetailField
+            label={t("balances.period")}
+            value={formatStatementPeriod(period, locale)}
+          />
+          <DetailField
+            label={t("balances.bankOpening")}
+            value={formatStatementMoney(
+              period.openingBalance,
+              period.currency,
+              locale,
+            )}
+          />
+          <DetailField
+            label={t("balances.bankClosing")}
+            value={formatStatementMoney(
+              period.closingBalance,
+              period.currency,
+              locale,
+            )}
+          />
+        </DetailGrid>
+      ))}
+    </SectionGroup>
+  ) : (
+    <P className="text-sm text-muted-foreground">
+      {t("balances.unverifiedHint")}
+    </P>
+  );
+}
 
 export function BankImportWidget({
   field: fields,
@@ -214,7 +262,10 @@ export function BankImportWidget({
   const mismatch =
     advanced?.success &&
     selectedCurrency &&
-    advanced.rows.some(({ currency }) => currency !== selectedCurrency);
+    (advanced.rows.some(({ currency }) => currency !== selectedCurrency) ||
+      advanced.statements?.some(
+        ({ currency }) => currency !== selectedCurrency,
+      ));
   const csv =
     !fileError && !mismatch
       ? mapped?.success
@@ -253,7 +304,10 @@ export function BankImportWidget({
         : mismatch
           ? t("check.currency")
           : advanced && !advanced.success
-            ? t("statement.invalid", { row: advanced.row ?? 0 })
+            ? advanced.error === "balanceDetails" ||
+              advanced.error === "balanceMismatch"
+              ? t(`check.${advanced.error}`)
+              : t("statement.invalid", { row: advanced.row ?? 0 })
             : source && !source.success
               ? source.error === "header"
                 ? t("check.mappingHeader")
@@ -284,7 +338,8 @@ export function BankImportWidget({
   if (data) {
     const canApplyPreview =
       data.preview &&
-      data.imported > 0 &&
+      (data.imported > 0 ||
+        data.statementBalances?.some(({ isNew }) => isNew)) &&
       interactive &&
       !!onSubmit &&
       !!csv &&
@@ -297,6 +352,7 @@ export function BankImportWidget({
           data: {
             companyId: data.selectedCompanyId,
             accountId: data.selectedAccountId,
+            statementId: data.statementBalances?.at(-1)?.id ?? "all",
             page: 1,
           },
         });
@@ -327,6 +383,7 @@ export function BankImportWidget({
             />
           )}
         </DetailGrid>
+        <StatementBalancePreview periods={data.statementBalances} verified />
         {typeof data.screenedOut === "number" && data.screenedOut > 0 && (
           <P className="text-sm text-muted-foreground">
             {t("statement.screenedOutCount", { count: data.screenedOut })}
@@ -609,6 +666,12 @@ export function BankImportWidget({
             ))}
           </Div>
         </SectionGroup>
+      )}
+      {(mapped?.success || advanced?.success) && !fileError && !mismatch && (
+        <StatementBalancePreview
+          periods={advanced?.success ? advanced.statements : undefined}
+          verified={false}
+        />
       )}
       {statementRows.length > 0 && !fileError && !mismatch && (
         <SectionGroup title={t("ui.preview")}>

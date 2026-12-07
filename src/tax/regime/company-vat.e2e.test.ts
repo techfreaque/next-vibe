@@ -262,10 +262,16 @@ describe("Company VAT election and first accounting documents", () => {
       const advance = `${api}/payment/bill/${billId}/approve`;
       expect(
         ok(z.object({})).parse(
-          await (await http.post(advance, { data: {} })).json(),
+          await (
+            await http.post(advance, {
+              data: { expectedStatus: BillStatus.DRAFT },
+            })
+          ).json(),
         ).success,
       ).toBe(true);
-      const approved = await http.post(advance, { data: {} });
+      const approved = await http.post(advance, {
+        data: { expectedStatus: BillStatus.RECEIVED },
+      });
       const entryId = ok(z.object({ journalEntryId: z.uuid() })).parse(
         await readSuccess(approved),
       ).data.journalEntryId;
@@ -325,11 +331,15 @@ describe("Company VAT election and first accounting documents", () => {
       const approveForeign = `${api}/payment/bill/${foreignId}/approve`;
       expect(
         ok(z.object({})).parse(
-          await (await http.post(approveForeign, { data: {} })).json(),
+          await (
+            await http.post(approveForeign, {
+              data: { expectedStatus: BillStatus.DRAFT },
+            })
+          ).json(),
         ).success,
       ).toBe(true);
       const confirmed = await http.post(approveForeign, {
-        data: {},
+        data: { expectedStatus: BillStatus.RECEIVED },
       });
       expect(
         ok(z.object({ journalEntryId: z.uuid() })).parse(

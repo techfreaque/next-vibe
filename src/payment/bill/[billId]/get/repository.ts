@@ -46,8 +46,9 @@ import {
   billLinesMatchHeader,
   hasBillSourceEvidence,
 } from "../../create/amounts";
-import type { BillGetResponseOutput, BillGetUrlPathParams } from "./definition";
+import { readBillDuplicates } from "../../duplicates";
 import { getBillReverseChargeSupplier } from "../../reverse-charge";
+import type { BillGetResponseOutput, BillGetUrlPathParams } from "./definition";
 import { scopedTranslation } from "./i18n";
 
 export class BillGetRepository {
@@ -164,6 +165,13 @@ export class BillGetRepository {
         })
         .safeParse(bill.metadata);
       const canManage = canManageCompanyDocuments(authResult.data.role);
+      const duplicates = canManage
+        ? await readBillDuplicates(db, {
+            companyId: bill.companyId,
+            billId: bill.id,
+            limit: 5,
+          })
+        : undefined;
       const bankOrigin = readBankBillOrigin(bill);
       const bankStatement =
         canManage && bankOrigin
@@ -215,6 +223,8 @@ export class BillGetRepository {
         taxReviewId: canManage ? pendingTax?.reviewId : undefined,
         companyName: company.name,
         canManage,
+        duplicateCandidates: duplicates?.pairs,
+        hasMoreDuplicates: duplicates?.hasMore,
         canRecordReverseCharge,
         automaticReverseCharge:
           canRecordReverseCharge &&

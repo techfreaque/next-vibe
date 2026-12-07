@@ -206,7 +206,37 @@ export const translations: typeof enTranslations = {
       description: "Actualisez le relevé et vérifiez l’écriture sélectionnée.",
     },
   },
+  balances: {
+    title: "Soldes du relevé",
+    period: "Période du relevé",
+    allImports: "Toutes les opérations importées",
+    verified: "Soldes du relevé vérifiés",
+    unverified: "Solde non vérifié",
+    unverifiedHint:
+      "Cet import ne contient pas de soldes d’ouverture et de clôture vérifiés. Vous pouvez quand même rapprocher les opérations.",
+    bankOpening: "Solde bancaire d’ouverture",
+    ledgerOpening: "Solde comptable d’ouverture",
+    openingDifference: "Écart à l’ouverture",
+    bankClosing: "Solde bancaire de clôture",
+    ledgerClosing: "Solde comptable de clôture",
+    closingDifference: "Écart à la clôture",
+    openingLedger: "Consulter les écritures antérieures",
+    periodLedger: "Consulter les écritures de la période",
+    reviewUnmatched: "Examiner les opérations à rapprocher",
+    differenceHint:
+      "L’écart correspond au solde bancaire moins le solde comptable. Si les soldes d’ouverture divergent, examinez les écritures antérieures.",
+  },
   check: {
+    balanceDetails:
+      "Vérifiez les dates et les devises du relevé. La vérification des soldes exige des journées comptables complètes.",
+    balanceMismatch:
+      "Le solde d’ouverture et les mouvements comptabilisés ne donnent pas le solde de clôture. Cherchez les opérations manquantes ou en double dans le relevé d’origine.",
+    balanceOverlap:
+      "Cette période chevauche celle d’un relevé vérifié. Comparez les dates, les soldes et les opérations avant de réimporter le fichier.",
+    balanceContinuity:
+      "Le solde de clôture diffère du solde d’ouverture du relevé suivant. Vérifiez les deux relevés.",
+    duplicateStatementLines:
+      "Un identifiant d’opération apparaît plusieurs fois. Vérifiez le fichier source avant de l’importer.",
     encoding: "Enregistrez le fichier en CSV UTF-8.",
     mappingHeader:
       "Choisissez le séparateur et indiquez au moins quatre colonnes nommées dans l’en-tête.",

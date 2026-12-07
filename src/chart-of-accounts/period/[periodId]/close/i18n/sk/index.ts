@@ -1,11 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Kontrolný zoznam uzávierky",
+    bank: "Nespárované bankové pohyby",
+    bills: "Dodávateľské faktúry na kontrolu",
+    drafts: "Rozpracované účtovné zápisy",
+    vat: "Nesprávne sadzby DPH",
+    vatUnavailable: "Chýbajú podklady na kontrolu sadzieb",
+    vatScope:
+      "Účtovníctvo · Sadzby na zaúčtovaných odberateľských faktúrach s evidovaným dátumom dodania.",
+    accountant: "Zodpovedá · Účtovníctvo",
+    openRecord: "Otvoriť {{reference}}",
+    more: "Zostáva {{count}} položiek. Vybavte zobrazené položky a zoznam obnovte.",
+    refresh: "Obnoviť kontroly",
+    accruals: "Skontrolovať časové rozlíšenie",
+    accrualEvidence: "Doklad o kontrole časového rozlíšenia",
+    accrualHelp:
+      "Uveďte odkaz na pracovný podklad alebo účtovný zápis. Ak časové rozlíšenie nie je potrebné, zaznamenajte dôvod.",
+    statutory: "Zákonné schválenia",
+    statutoryHelp:
+      "Účtovník kontroluje a schvaľuje výkazy samostatne. Uzamknutie zaznamená kontrolu účtovného obdobia.",
+    receipt: "Záznam o uzamknutí obdobia",
+    actor: "Uzamkol",
+    time: "Uzamknuté (UTC)",
+    lockButton: "Uzamknúť obdobie",
+    lockHelp:
+      "Uzamknutie znemožní pridávanie a úpravu účtovných zápisov s dátumom v tomto období. Bežné uzamknutie môže zrušiť správca alebo vlastník firmy.",
+    adminOnly:
+      "Kontrolu musí potvrdiť a obdobie uzamknúť správca alebo vlastník firmy.",
+    reviewAccess:
+      "Zoznam môže skontrolovať účtovník, správca alebo vlastník firmy.",
+    conflict: "Obdobie sa nedá uzamknúť",
+    blocked: "Pred uzamknutím vybavte otvorené položky a obnovte zoznam.",
+    stale: "Obdobie sa zmenilo. Obnovte zoznam a vykonajte kontrolu znova.",
+  },
   post: {
     title: "Uzavrieť obdobie",
     titleShort: "Uzavrieť obdobie",
-    description:
-      "Uzavrie účtovné obdobie po zaúčtovaní alebo odstránení všetkých konceptov zápisov.",
+    description: "Skontrolujte zoznam uzávierky a uzamknite účtovné obdobie.",
     periodId: {
       label: "Účtovné obdobie",
       description: "Vyberte otvorené obdobie na uzavretie",
@@ -22,7 +55,7 @@ export const translations: typeof enTranslations = {
       },
       forbidden: {
         title: "Prístup zamietnutý",
-        description: "Na uzatváranie období je potrebná rola účtovníka",
+        description: "Obdobie môže uzamknúť správca alebo vlastník firmy.",
       },
       server: {
         title: "Chyba servera",

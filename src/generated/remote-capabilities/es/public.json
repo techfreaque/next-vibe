@@ -89770,6 +89770,28 @@
           },
           "schemaType": "primitive"
         },
+        "includeAccountPlan": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "hidden": true,
+          "label": "Áreas de trabajo",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "catalogCompanyId": {
           "type": "form_field",
           "fieldType": "text",
@@ -91399,6 +91421,272 @@
           },
           "schemaType": "primitive"
         },
+        "catalogCheckedAt": {
+          "type": "text",
+          "label": "Áreas de trabajo",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "datetime",
+                  "check": "string_format",
+                  "offset": false,
+                  "local": false,
+                  "precision": null,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accountPlan": {
+          "type": "text",
+          "label": "Áreas de trabajo",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "plan": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "SUBSCRIPTION": "enums.plan.subscription",
+                                  "PLUS": "enums.plan.plus",
+                                  "PRO": "enums.plan.pro",
+                                  "ULTRA": "enums.plan.ultra"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "SUBSCRIPTION": "enums.plan.subscription",
+                                "PLUS": "enums.plan.plus",
+                                "PRO": "enums.plan.pro",
+                                "ULTRA": "enums.plan.ultra"
+                              },
+                              "options": [
+                                "enums.plan.subscription",
+                                "enums.plan.plus",
+                                "enums.plan.pro",
+                                "enums.plan.ultra"
+                              ]
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "status": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "INCOMPLETE": "enums.status.incomplete",
+                                  "INCOMPLETE_EXPIRED": "enums.status.incompleteExpired",
+                                  "TRIALING": "enums.status.trialing",
+                                  "ACTIVE": "enums.status.active",
+                                  "PAST_DUE": "enums.status.pastDue",
+                                  "CANCELED": "enums.status.canceled",
+                                  "UNPAID": "enums.status.unpaid",
+                                  "PAUSED": "enums.status.paused"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "INCOMPLETE": "enums.status.incomplete",
+                                "INCOMPLETE_EXPIRED": "enums.status.incompleteExpired",
+                                "TRIALING": "enums.status.trialing",
+                                "ACTIVE": "enums.status.active",
+                                "PAST_DUE": "enums.status.pastDue",
+                                "CANCELED": "enums.status.canceled",
+                                "UNPAID": "enums.status.unpaid",
+                                "PAUSED": "enums.status.paused"
+                              },
+                              "options": [
+                                "enums.status.incomplete",
+                                "enums.status.incompleteExpired",
+                                "enums.status.trialing",
+                                "enums.status.active",
+                                "enums.status.pastDue",
+                                "enums.status.canceled",
+                                "enums.status.unpaid",
+                                "enums.status.paused"
+                              ]
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "currentPeriodEnd": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "pipe",
+                                "in": {
+                                  "def": {
+                                    "type": "union",
+                                    "options": [
+                                      {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "date"
+                                        },
+                                        "type": "date"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "coerce": true,
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    ]
+                                  },
+                                  "type": "union",
+                                  "options": [
+                                    {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "date"
+                                      },
+                                      "type": "date"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "coerce": true,
+                                        "checks": []
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  ]
+                                },
+                                "out": {
+                                  "def": {
+                                    "type": "transform"
+                                  },
+                                  "type": "transform"
+                                }
+                              },
+                              "type": "pipe",
+                              "in": {
+                                "def": {
+                                  "type": "union",
+                                  "options": [
+                                    {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "date"
+                                      },
+                                      "type": "date"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "coerce": true,
+                                        "checks": []
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  ]
+                                },
+                                "type": "union",
+                                "options": [
+                                  {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "date"
+                                    },
+                                    "type": "date"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "number",
+                                      "coerce": true,
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                ]
+                              },
+                              "out": {
+                                "def": {
+                                  "type": "transform"
+                                },
+                                "type": "transform"
+                              }
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "cancelAtPeriodEnd": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "optional"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "adminCatalogDestinations": {
           "type": "text",
           "label": "Áreas de trabajo",
@@ -91992,6 +92280,68 @@
                                 },
                                 "type": "optional"
                               },
+                              "surfaces": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "array",
+                                      "element": {
+                                        "def": {
+                                          "type": "enum",
+                                          "entries": {
+                                            "web": "web",
+                                            "cli": "cli",
+                                            "mcp": "mcp",
+                                            "ai": "ai"
+                                          }
+                                        },
+                                        "type": "enum",
+                                        "enum": {
+                                          "web": "web",
+                                          "cli": "cli",
+                                          "mcp": "mcp",
+                                          "ai": "ai"
+                                        },
+                                        "options": ["web", "cli", "mcp", "ai"]
+                                      }
+                                    },
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "enum",
+                                        "entries": {
+                                          "web": "web",
+                                          "cli": "cli",
+                                          "mcp": "mcp",
+                                          "ai": "ai"
+                                        }
+                                      },
+                                      "type": "enum",
+                                      "enum": {
+                                        "web": "web",
+                                        "cli": "cli",
+                                        "mcp": "mcp",
+                                        "ai": "ai"
+                                      },
+                                      "options": ["web", "cli", "mcp", "ai"]
+                                    }
+                                  }
+                                },
+                                "type": "optional"
+                              },
+                              "cliCommand": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "picker": {
                                 "def": {
                                   "type": "optional",
@@ -92345,6 +92695,68 @@
                               "type": "optional"
                             },
                             "recordOf": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "surfaces": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "enum",
+                                        "entries": {
+                                          "web": "web",
+                                          "cli": "cli",
+                                          "mcp": "mcp",
+                                          "ai": "ai"
+                                        }
+                                      },
+                                      "type": "enum",
+                                      "enum": {
+                                        "web": "web",
+                                        "cli": "cli",
+                                        "mcp": "mcp",
+                                        "ai": "ai"
+                                      },
+                                      "options": ["web", "cli", "mcp", "ai"]
+                                    }
+                                  },
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "web": "web",
+                                        "cli": "cli",
+                                        "mcp": "mcp",
+                                        "ai": "ai"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "web": "web",
+                                      "cli": "cli",
+                                      "mcp": "mcp",
+                                      "ai": "ai"
+                                    },
+                                    "options": ["web", "cli", "mcp", "ai"]
+                                  }
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "cliCommand": {
                               "def": {
                                 "type": "optional",
                                 "innerType": {

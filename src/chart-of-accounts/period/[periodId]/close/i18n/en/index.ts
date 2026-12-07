@@ -1,9 +1,41 @@
 export const translations = {
+  checklist: {
+    title: "Closing checklist",
+    bank: "Unmatched bank lines",
+    bills: "Bills awaiting review",
+    drafts: "Draft journal entries",
+    vat: "VAT rate exceptions",
+    vatUnavailable: "No VAT rate evidence",
+    vatScope:
+      "Accountant · Rates on posted sales invoices with a recorded supply date.",
+    accountant: "Owner · Accountant",
+    openRecord: "Open {{reference}}",
+    more: "{{count}} more records. Resolve the visible records and refresh.",
+    refresh: "Refresh checks",
+    accruals: "Review accruals",
+    accrualEvidence: "Accrual review evidence",
+    accrualHelp:
+      "Enter the accrual working paper or journal reference. If no accruals apply, record the basis for that decision.",
+    statutory: "Statutory approvals",
+    statutoryHelp:
+      "Your accountant reviews and approves statutory returns separately. This lock records the accounting review.",
+    receipt: "Period lock record",
+    actor: "Locked by",
+    time: "Locked at (UTC)",
+    lockButton: "Lock period",
+    lockHelp:
+      "Locking prevents new postings and journal changes in these dates. A company admin or owner can reopen an ordinary lock.",
+    adminOnly: "A company admin or owner must sign off and lock this period.",
+    reviewAccess:
+      "An accountant, company admin or owner can review this checklist.",
+    conflict: "Period cannot be locked",
+    blocked: "Resolve the open checklist items and refresh before locking.",
+    stale: "The period changed. Refresh the checklist and review it again.",
+  },
   post: {
     title: "Close period",
     titleShort: "Close period",
-    description:
-      "Close an accounting period after posting or removing all draft journal entries.",
+    description: "Review the closing checklist and lock an accounting period.",
     periodId: {
       label: "Accounting period",
       description: "Choose the open period to close",
@@ -17,7 +49,7 @@ export const translations = {
       },
       forbidden: {
         title: "Forbidden",
-        description: "Accountant role required to close periods",
+        description: "Company admin or owner role required to lock periods",
       },
       server: { title: "Server error", description: "Could not close period" },
       unknown: {

@@ -1,11 +1,45 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Lista di chiusura",
+    bank: "Movimenti bancari da riconciliare",
+    bills: "Fatture fornitori da verificare",
+    drafts: "Scritture contabili in bozza",
+    vat: "Aliquote IVA anomale",
+    vatUnavailable: "Nessun dato per verificare le aliquote IVA",
+    vatScope:
+      "Contabilità · Aliquote delle fatture di vendita contabilizzate con data di fornitura registrata.",
+    accountant: "Responsabile · Contabilità",
+    openRecord: "Apri {{reference}}",
+    more: "Restano {{count}} registrazioni. Completa quelle visibili e aggiorna la lista.",
+    refresh: "Aggiorna i controlli",
+    accruals: "Verifica le scritture di competenza",
+    accrualEvidence: "Evidenza della verifica di competenza",
+    accrualHelp:
+      "Inserisci il riferimento della carta di lavoro o della scrittura contabile. Se non servono rettifiche di competenza, indica il motivo.",
+    statutory: "Approvazioni di legge",
+    statutoryHelp:
+      "La contabilità verifica e approva le dichiarazioni separatamente. Il blocco documenta il controllo contabile.",
+    receipt: "Registro di blocco del periodo",
+    actor: "Bloccato da",
+    time: "Bloccato il (UTC)",
+    lockButton: "Blocca periodo",
+    lockHelp:
+      "Il blocco impedisce di aggiungere o modificare scritture con queste date. Un amministratore o il titolare dell’azienda può riaprire un periodo con un blocco ordinario.",
+    adminOnly:
+      "Un amministratore o il titolare dell’azienda deve confermare la verifica e bloccare il periodo.",
+    reviewAccess:
+      "La contabilità, gli amministratori e il titolare dell’azienda possono consultare la lista.",
+    conflict: "Impossibile bloccare il periodo",
+    blocked: "Risolvi le voci aperte e aggiorna la lista prima del blocco.",
+    stale: "Il periodo è cambiato. Aggiorna la lista e ripeti la verifica.",
+  },
   post: {
     title: "Chiudi periodo",
     titleShort: "Chiudi periodo",
     description:
-      "Chiude un periodo contabile dopo aver registrato o rimosso tutte le scritture in bozza.",
+      "Controlla la lista di chiusura e blocca il periodo contabile.",
     periodId: {
       label: "Periodo contabile",
       description: "Scegli il periodo aperto da chiudere",
@@ -23,7 +57,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Accesso negato",
         description:
-          "Per chiudere un periodo contabile è necessario il ruolo di contabile",
+          "Per bloccare il periodo serve un amministratore o il titolare dell’azienda.",
       },
       server: {
         title: "Errore del server",

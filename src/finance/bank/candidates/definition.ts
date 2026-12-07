@@ -40,7 +40,7 @@ const { GET } = createEndpoint({
   subCategory: "Bank reconciliation",
   icon: "search",
   tags: ["tags.bank", "tags.reconciliation"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER],
   fields: customWidgetObject({
     render: BankCandidatesWidgetLazy,
     usage: { request: "data", response: true },
@@ -66,6 +66,20 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "fields.line",
         schema: bankLineSchema,
+      }),
+      includeAccounts: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "fields.account",
+        includeInCacheKey: true,
+        schema: z.boolean().optional(),
+      }),
+      accounts: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.account",
+        schema: z
+          .array(z.object({ id: z.uuid(), code: z.string(), name: z.string() }))
+          .optional(),
       }),
       matches: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

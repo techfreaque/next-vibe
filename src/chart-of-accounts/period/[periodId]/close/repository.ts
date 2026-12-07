@@ -1,7 +1,3 @@
-/**
- * Chart of Accounts — Period Close Repository
- */
-
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
@@ -20,115 +16,128 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { accountingPeriods, journalEntries } from "../../../db";
-import { JournalEntryStatus, PeriodStatus } from "../../../enum";
+import { accountingPeriods } from "../../../db";
+import { PeriodStatus } from "../../../enum";
 import { lockLedgerCompany } from "../../../shared/ledger-write";
+import { readCloseChecks } from "./checks";
+import { accountingPeriodCloseReceipts } from "./db";
+import type {
+  CoaPeriodCloseRequestOutput,
+  CoaPeriodCloseResponseOutput,
+} from "./definition";
 import { scopedTranslation } from "./i18n";
+import { accrualEvidenceSchema, hasCloseBlockers } from "./model";
 
 export class CoaPeriodCloseRepository {
   static async closePeriod(
     periodId: string,
+    data: CoaPeriodCloseRequestOutput,
     user: JwtPrivatePayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
-  ): Promise<ResponseType<{ closed: boolean }>> {
+  ): Promise<ResponseType<CoaPeriodCloseResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const missing = fail({
+      message: t("post.errors.notFound.title"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
     try {
-      const { t } = scopedTranslation.scopedT(locale);
-
-      const [period] = await db
-        .select()
+      const [observed] = await db
+        .select({ companyId: accountingPeriods.companyId })
         .from(accountingPeriods)
-        .where(eq(accountingPeriods.id, periodId))
-        .limit(1);
-
-      if (!period) {
-        return fail({
-          message: t("post.errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        .where(eq(accountingPeriods.id, periodId));
+      if (!observed) {
+        return missing;
       }
-
-      // Verify ADMIN+ membership using the period's companyId
-      const authResult = await CompanyAuthRepository.requireMember(
+      const auth = await CompanyAuthRepository.requireMember(
         user.id,
-        period.companyId,
+        observed.companyId,
         CompanyMemberRole.ADMIN,
         logger,
         locale,
       );
-      if (!authResult.success) {
-        return authResult;
+      if (!auth.success) {
+        return auth;
       }
-
-      const result = await db.transaction(async (tx) => {
-        const company = await lockLedgerCompany(tx, period.companyId);
-        const [current] = await tx
-          .select({ status: accountingPeriods.status })
-          .from(accountingPeriods)
-          .where(eq(accountingPeriods.id, period.id))
-          .for("update");
-
-        if (!company || !current) {
-          return fail({
-            message: t("post.errors.notFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+      return await db.transaction(async (tx) => {
+        const company = await lockLedgerCompany(tx, observed.companyId);
+        if (!company) {
+          return missing;
         }
-
-        if (current.status === PeriodStatus.CLOSED) {
+        const currentAuth = await CompanyAuthRepository.requireMember(
+          user.id,
+          observed.companyId,
+          CompanyMemberRole.ADMIN,
+          logger,
+          locale,
+          tx,
+        );
+        if (!currentAuth.success) {
+          return currentAuth;
+        }
+        const scope = and(
+          eq(accountingPeriods.id, periodId),
+          eq(accountingPeriods.companyId, observed.companyId),
+        );
+        const [period] = await tx
+          .select()
+          .from(accountingPeriods)
+          .where(scope)
+          .for("update");
+        if (!period) {
+          return missing;
+        }
+        if (period.status === PeriodStatus.CLOSED) {
           return success({ closed: true });
         }
-
-        if (current.status !== PeriodStatus.OPEN) {
+        if (
+          period.status !== PeriodStatus.OPEN ||
+          period.updatedAt.toISOString() !== data.revision
+        ) {
           return fail({
-            message: t("post.errors.conflict.title"),
+            message: t("checklist.stale"),
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }
-
-        const [draft] = await tx
-          .select({ id: journalEntries.id })
-          .from(journalEntries)
-          .where(
-            and(
-              eq(journalEntries.periodId, period.id),
-              eq(journalEntries.status, JournalEntryStatus.DRAFT),
-            ),
-          )
-          .limit(1);
-
-        if (draft) {
+        const evidence = accrualEvidenceSchema.safeParse(data.accrualEvidence);
+        if (!evidence.success) {
           return fail({
-            message: t("post.errors.conflict.title"),
+            message: t("checklist.accrualHelp"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        const checks = await readCloseChecks(tx, period, company.country);
+        if (hasCloseBlockers(checks)) {
+          return fail({
+            message: t("checklist.blocked"),
             errorType: ErrorResponseTypes.CONFLICT,
           });
         }
-
-        const now = new Date();
+        // Each lock has a distinct timestamp, including rapid reopen/reclose cycles.
+        const closedAt = new Date(
+          Math.max(Date.now(), period.updatedAt.getTime() + 1),
+        );
+        await tx.insert(accountingPeriodCloseReceipts).values({
+          periodId,
+          companyId: period.companyId,
+          closedAt,
+          closedByUserId: user.id,
+          accrualEvidence: evidence.data,
+          checks,
+        });
         await tx
           .update(accountingPeriods)
           .set({
             status: PeriodStatus.CLOSED,
-            closedAt: now,
+            closedAt,
             closedByUserId: user.id,
-            updatedAt: now,
+            updatedAt: closedAt,
           })
-          .where(eq(accountingPeriods.id, period.id));
-
+          .where(scope);
         return success({ closed: true });
       });
-
-      if (result.success) {
-        logger.info("Period closed", {
-          periodId: periodId,
-          userId: user.id,
-        });
-      }
-
-      return result;
     } catch (error) {
       logger.error("Error closing period", parseError(error));
-      const { t } = scopedTranslation.scopedT(locale);
       return fail({
         message: t("post.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,

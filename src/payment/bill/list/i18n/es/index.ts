@@ -1,7 +1,49 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  collection: { dueWeek: "Vencen en los próximos 7 días" },
+  duplicates: {
+    scheduled: "Revisión programada",
+    current: "Coincidencias actuales",
+    lastScheduled: "Última revisión programada el {{when}}",
+    moreScheduled:
+      "Abre las coincidencias actuales para ver la lista completa.",
+    scheduleDescription:
+      "Busca indicios de duplicados en facturas de proveedores.",
+    companiesReviewed: "Empresas revisadas",
+
+    report: "Revisión de duplicados",
+    backToBills: "Volver a facturas",
+    chooseCompany: "Elige la empresa cuyas facturas quieres revisar.",
+    matches: "Facturas coincidentes",
+    empty: "No se han encontrado indicios de duplicados.",
+    exact: "Coincidencia exacta",
+    possible: "Posible duplicado",
+    sameOriginal: "El mismo original en el archivo",
+    sameReference: "Mismo proveedor y número de factura",
+    similarReference: "Número de factura parecido",
+    sameAmountAndDate: "Mismo importe y fechas cercanas",
+    noReference: "Sin número de factura",
+    reversed: "Asiento revertido",
+    archived: "Original archivado",
+    source: {
+      manual: "Registro manual",
+      mailbox: "Bandeja de entrada",
+      imported: "Importación contable",
+      bank: "Extracto bancario",
+      purchaseOrder: "Pedido de compra",
+      supplierEvidence: "Justificante del proveedor",
+    },
+    postedConflict:
+      "Ya se contabilizó una factura idéntica. Abre la revisión de duplicados para comparar los documentos.",
+    previous: "Página anterior",
+    next: "Página siguiente",
+  },
+  collection: {
+    dateFrom: "Fecha de factura desde",
+    dateTo: "Fecha de factura hasta",
+    needsReview: "Por revisar",
+    dueWeek: "Vencen en los próximos 7 días",
+  },
   tags: {
     payment: "pago",
     bill: "factura",

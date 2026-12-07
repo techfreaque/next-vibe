@@ -207,7 +207,37 @@ export const translations: typeof enTranslations = {
         "Aktualisieren Sie den Kontoauszug und prüfen Sie die Buchung.",
     },
   },
+  balances: {
+    title: "Salden laut Kontoauszug",
+    period: "Auszugszeitraum",
+    allImports: "Alle importierten Umsätze",
+    verified: "Auszugssalden geprüft",
+    unverified: "Saldo ungeprüft",
+    unverifiedHint:
+      "Für diesen Import fehlen geprüfte Anfangs- und Endsalden. Die Umsätze lassen sich trotzdem zuordnen.",
+    bankOpening: "Bank zu Beginn",
+    ledgerOpening: "Hauptbuch zu Beginn",
+    openingDifference: "Abweichung zu Beginn",
+    bankClosing: "Bank am Ende",
+    ledgerClosing: "Hauptbuch am Ende",
+    closingDifference: "Abweichung am Ende",
+    openingLedger: "Frühere Buchungen prüfen",
+    periodLedger: "Buchungen im Zeitraum prüfen",
+    reviewUnmatched: "Offene Bankumsätze prüfen",
+    differenceHint:
+      "Die Abweichung ist der Banksaldo abzüglich des Hauptbuchsaldos. Weicht schon der Anfangssaldo ab, prüfen Sie frühere Buchungen.",
+  },
   check: {
+    balanceDetails:
+      "Prüfen Sie Datum und Währung im Auszug. Die Saldenprüfung braucht vollständige Buchungstage.",
+    balanceMismatch:
+      "Anfangssaldo und gebuchte Umsätze ergeben nicht den Endsaldo. Prüfen Sie den Originalauszug auf fehlende oder doppelte Zeilen.",
+    balanceOverlap:
+      "Der Zeitraum überschneidet sich mit einem geprüften Auszug. Vergleichen Sie vor dem Import Daten, Salden und Umsätze.",
+    balanceContinuity:
+      "Endsaldo und folgender Anfangssaldo stimmen nicht überein. Prüfen Sie beide Auszüge am Übergang.",
+    duplicateStatementLines:
+      "Im Auszug kommt dieselbe Transaktions-ID mehrfach vor. Prüfen Sie die Quelldatei vor dem Import.",
     encoding: "Speichern Sie die Datei als UTF-8-CSV.",
     mappingHeader:
       "Wählen Sie das Trennzeichen. Die Kopfzeile braucht mindestens vier benannte Spalten.",

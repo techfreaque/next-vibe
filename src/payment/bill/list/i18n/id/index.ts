@@ -1,7 +1,48 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  collection: { dueWeek: "Jatuh tempo dalam 7 hari" },
+  duplicates: {
+    scheduled: "Pemeriksaan terjadwal",
+    current: "Kecocokan saat ini",
+    lastScheduled: "Pemeriksaan terjadwal terakhir {{when}}",
+    moreScheduled: "Buka kecocokan saat ini untuk melihat daftar lengkap.",
+    scheduleDescription:
+      "Periksa tagihan pemasok untuk mencari tanda tagihan ganda.",
+    companiesReviewed: "Perusahaan yang diperiksa",
+
+    report: "Periksa tagihan ganda",
+    backToBills: "Kembali ke daftar tagihan",
+    chooseCompany: "Pilih perusahaan yang tagihannya ingin Anda periksa.",
+    matches: "Tagihan yang cocok",
+    empty: "Tidak ada tanda tagihan ganda.",
+    exact: "Cocok persis",
+    possible: "Kemungkinan tagihan ganda",
+    sameOriginal: "Dokumen asli yang identik di arsip",
+    sameReference: "Pemasok dan nomor faktur sama",
+    similarReference: "Nomor faktur mirip",
+    sameAmountAndDate: "Jumlah sama dan tanggal berdekatan",
+    noReference: "Tanpa nomor faktur",
+    reversed: "Jurnal sudah dibalik",
+    archived: "Dokumen asli diarsipkan",
+    source: {
+      manual: "Entri manual",
+      mailbox: "Kotak masuk",
+      imported: "Impor akuntansi",
+      bank: "Rekening koran",
+      purchaseOrder: "Pesanan pembelian",
+      supplierEvidence: "Bukti dari pemasok",
+    },
+    postedConflict:
+      "Tagihan yang sama sudah dibukukan. Buka pemeriksaan tagihan ganda untuk membandingkan dokumennya.",
+    previous: "Halaman sebelumnya",
+    next: "Halaman berikutnya",
+  },
+  collection: {
+    dateFrom: "Tanggal tagihan mulai",
+    dateTo: "Tanggal tagihan sampai",
+    needsReview: "Perlu diperiksa",
+    dueWeek: "Jatuh tempo dalam 7 hari",
+  },
   tags: {
     payment: "pembayaran",
     bill: "tagihan",

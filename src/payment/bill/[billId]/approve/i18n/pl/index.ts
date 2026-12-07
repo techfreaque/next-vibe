@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  approvalIntent: "Czynność dla faktury",
+  statusChanged:
+    "Status faktury się zmienił. Otwórz ją ponownie i sprawdź jej aktualny status.",
   receiveBill: "Oznacz fakturę jako otrzymaną",
   supplierDocument: {
     confirmMissing: "Potwierdzam brak dokumentu od dostawcy",

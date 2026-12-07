@@ -1,11 +1,47 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Abschlusscheckliste",
+    bank: "Offene Bankumsätze",
+    bills: "Eingangsrechnungen zur Prüfung",
+    drafts: "Buchungsentwürfe",
+    vat: "Abweichende Umsatzsteuersätze",
+    vatUnavailable: "Keine Steuersatzdaten vorhanden",
+    vatScope:
+      "Buchhaltung · Steuersätze auf gebuchten Ausgangsrechnungen mit dokumentiertem Leistungsdatum.",
+    accountant: "Zuständig · Buchhaltung",
+    openRecord: "{{reference}} öffnen",
+    more: "Noch {{count}} Belege. Bearbeiten Sie die angezeigten Belege und laden Sie die Prüfliste neu.",
+    refresh: "Prüfliste aktualisieren",
+    accruals: "Periodenabgrenzung prüfen",
+    accrualEvidence: "Nachweis zur Periodenabgrenzung",
+    accrualHelp:
+      "Geben Sie die Arbeitsunterlage oder Buchungsnummer an. Falls keine Abgrenzung erforderlich ist, halten Sie den Grund fest.",
+    statutory: "Gesetzliche Freigaben",
+    statutoryHelp:
+      "Gesetzliche Meldungen prüft und genehmigt die Buchhaltung gesondert. Die Sperre dokumentiert die Abschlussprüfung.",
+    receipt: "Protokoll der Periodensperre",
+    actor: "Gesperrt von",
+    time: "Gesperrt am (UTC)",
+    lockButton: "Periode sperren",
+    lockHelp:
+      "Die Sperre verhindert neue Buchungen und Änderungen im Zeitraum. Die Firmenadministration oder der Inhaber kann eine reguläre Sperre aufheben.",
+    adminOnly:
+      "Die Firmenadministration oder der Inhaber muss die Prüfung bestätigen und die Periode sperren.",
+    reviewAccess:
+      "Die Buchhaltung, die Firmenadministration und der Inhaber können die Prüfliste einsehen.",
+    conflict: "Periode kann nicht gesperrt werden",
+    blocked:
+      "Erledigen Sie die offenen Punkte und aktualisieren Sie die Prüfliste vor dem Sperren.",
+    stale:
+      "Die Periode wurde geändert. Laden Sie die Prüfliste neu und prüfen Sie die Angaben erneut.",
+  },
   post: {
     title: "Periode abschließen",
     titleShort: "Periode abschließen",
     description:
-      "Schließt eine Buchungsperiode ab, sobald alle Entwurfsbuchungen gebucht oder entfernt wurden.",
+      "Prüfen Sie die Abschlusscheckliste und sperren Sie die Buchungsperiode.",
     periodId: {
       label: "Buchungsperiode",
       description: "Offene Buchungsperiode auswählen",
@@ -23,7 +59,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Kein Zugriff",
         description:
-          "Zum Abschließen von Buchungsperioden ist die Rolle Buchhalter erforderlich",
+          "Die Firmenadministration oder der Inhaber muss die Periode sperren.",
       },
       server: {
         title: "Serverfehler",

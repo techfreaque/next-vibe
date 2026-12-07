@@ -14,12 +14,14 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  requestField,
   requestUrlPathParamsField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { scopedTranslation } from "./i18n";
+import { accrualEvidenceSchema } from "./model";
 
 const CoaPeriodCloseWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CoaPeriodCloseWidget })),
@@ -31,6 +33,7 @@ const { POST } = createEndpoint({
   path: ["chart-of-accounts", "period", "[periodId]", "close"],
   aliases: ["coa-period-close"],
   ui: { kind: "action", scope: "company" },
+  requiresConfirmation: true,
   allowedRoles: [
     UserRole.ADMIN,
     UserRole.CUSTOMER,
@@ -57,7 +60,7 @@ const { POST } = createEndpoint({
 
   fields: customWidgetObject({
     render: CoaPeriodCloseWidgetLazy,
-    usage: { request: "urlPathParams", response: true },
+    usage: { request: "data&urlPathParams", response: true },
     children: {
       periodId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -71,6 +74,20 @@ const { POST } = createEndpoint({
           (await import("@/chart-of-accounts/period/list/definition")).default
             .GET,
         labelField: "name",
+      }),
+      revision: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "checklist.refresh",
+        hidden: true,
+        schema: z.iso.datetime(),
+      }),
+      accrualEvidence: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXTAREA,
+        label: "checklist.accrualEvidence",
+        description: "checklist.accrualHelp",
+        schema: accrualEvidenceSchema,
       }),
       closed: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
@@ -102,8 +119,8 @@ const { POST } = createEndpoint({
       description: "post.errors.unknown.description" as const,
     },
     [EndpointErrorTypes.CONFLICT]: {
-      title: "post.errors.conflict.title" as const,
-      description: "post.errors.conflict.description" as const,
+      title: "checklist.conflict",
+      description: "checklist.blocked",
     },
     [EndpointErrorTypes.NETWORK_ERROR]: {
       title: "post.errors.network.title" as const,
@@ -128,11 +145,17 @@ const { POST } = createEndpoint({
     urlPathParams: {
       default: { periodId: "00000000-0000-4000-8000-000000000010" },
     },
-    requests: undefined,
+    requests: {
+      default: {
+        revision: "2026-03-01T10:00:00.000Z",
+        accrualEvidence: "ACC-2026-02",
+      },
+    },
     responses: { default: { closed: true } },
   },
 });
 
+export type CoaPeriodCloseRequestOutput = typeof POST.types.RequestOutput;
 export type CoaPeriodCloseResponseInput = typeof POST.types.ResponseInput;
 export type CoaPeriodCloseResponseOutput = typeof POST.types.ResponseOutput;
 

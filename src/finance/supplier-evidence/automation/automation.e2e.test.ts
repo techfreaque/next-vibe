@@ -175,8 +175,11 @@ describe("Supplier cost automation", () => {
       expect(await readJournals()).toHaveLength(0);
 
       expect(
-        (await postAtlas(fixtures, `payment/bill/${billId}/approve`, {}))
-          .status,
+        (
+          await postAtlas(fixtures, `payment/bill/${billId}/approve`, {
+            expectedStatus: BillStatus.DRAFT,
+          })
+        ).status,
       ).toBe(200);
       const history = await run({
         ...request,

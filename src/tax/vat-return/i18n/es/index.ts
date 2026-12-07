@@ -77,6 +77,59 @@ export const translations: typeof enTranslations = {
         "El XML cumple el esquema XSD. Revisa los importes antes de presentarlo.",
     },
   },
+  reconciliation: {
+    title: "Conciliación del IVA",
+    summary: "Hay que revisar {{affected}} de {{checked}} registros.",
+    empty:
+      "No hay justificantes de facturas de venta o compra contabilizadas en este período.",
+    scope:
+      "Comparamos las facturas con el diario. Las diferencias se muestran en valor absoluto y en su moneda original. Revisa los justificantes antes de presentar la declaración.",
+    profileUnavailable:
+      "Esta empresa no dispone de un perfil de IVA específico para su país.",
+    sourceDelta: "Diferencias en facturas {{amount}}",
+    inputDelta: "Diferencias de IVA soportado {{amount}}",
+    outputDelta: "Diferencias de IVA repercutido {{amount}}",
+    reversal: "Reversión",
+    taxDate: "Fecha fiscal {{date}}",
+    line: "Línea {{number}}",
+    openJournal: "Abrir asiento",
+    document: {
+      invoice: "Factura de venta",
+      creditNote: "Factura rectificativa",
+      bill: "Factura de proveedor",
+    },
+    reason: {
+      sourceAmount:
+        "El IVA calculado difiere del importe registrado en esta línea.",
+      postedAmount:
+        "El IVA contabilizado difiere del que se desprende de los justificantes.",
+      unresolvedRate:
+        "Comprueba el tipo de IVA según el país y la fecha fiscal.",
+      missingHistory:
+        "Hay que confirmar el tratamiento fiscal o los datos de cálculo de aquel momento.",
+      missingLines: "Falta el detalle de las líneas de la factura.",
+      sourceTotals:
+        "Las líneas no cuadran con la base imponible o los totales de la factura.",
+      missingPosting: "No hay un asiento contabilizado asociado.",
+      postingLink: "Comprueba la relación entre la factura y el asiento.",
+      postingPeriod:
+        "La fecha del asiento queda fuera del período contable asignado.",
+      postingCurrency:
+        "El IVA se contabilizó en una moneda distinta de la que figura en el justificante.",
+      reversalLink: "Comprueba el vínculo con el asiento original.",
+      reverseCharge:
+        "Confirma la base, el tipo, la fecha o el derecho a deducción por inversión del sujeto pasivo.",
+      reversalAmount:
+        "La reversión del IVA difiere de los movimientos originales.",
+    },
+    amount: {
+      source: "Calculado {{expected}} · Registrado {{actual}}",
+      input: "IVA soportado previsto {{expected}} · Contabilizado {{actual}}",
+      output:
+        "IVA repercutido previsto {{expected}} · Contabilizado {{actual}}",
+      review: "Previsto {{expected}} · Registrado {{actual}}",
+    },
+  },
   xmlValidation: {
     title: "Archivo XML de presentación",
     schema: "Esquema",

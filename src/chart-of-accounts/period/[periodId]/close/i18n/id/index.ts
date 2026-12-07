@@ -1,11 +1,45 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  checklist: {
+    title: "Daftar periksa tutup buku",
+    bank: "Mutasi bank belum direkonsiliasi",
+    bills: "Tagihan pemasok perlu diperiksa",
+    drafts: "Draf jurnal",
+    vat: "Tarif PPN bermasalah",
+    vatUnavailable: "Belum ada data tarif PPN",
+    vatScope:
+      "Akuntan · Tarif pada faktur penjualan yang sudah dibukukan dan memiliki tanggal penyerahan.",
+    accountant: "Penanggung jawab · Akuntan",
+    openRecord: "Buka {{reference}}",
+    more: "Masih ada {{count}} catatan. Selesaikan catatan yang ditampilkan, lalu muat ulang.",
+    refresh: "Perbarui hasil pemeriksaan",
+    accruals: "Periksa akrual",
+    accrualEvidence: "Bukti pemeriksaan akrual",
+    accrualHelp:
+      "Cantumkan rujukan kertas kerja atau jurnal akrual. Jika akrual tidak diperlukan, catat alasannya.",
+    statutory: "Persetujuan wajib",
+    statutoryHelp:
+      "Akuntan memeriksa dan menyetujui pelaporan wajib secara terpisah. Penguncian ini mencatat pemeriksaan pembukuan.",
+    receipt: "Riwayat penguncian periode",
+    actor: "Dikunci oleh",
+    time: "Waktu penguncian (UTC)",
+    lockButton: "Kunci periode",
+    lockHelp:
+      "Periode yang dikunci tidak menerima jurnal baru atau perubahan pada tanggal tersebut. Admin atau pemilik perusahaan dapat membuka kembali periode yang dikunci secara biasa.",
+    adminOnly:
+      "Admin atau pemilik perusahaan harus menyetujui pemeriksaan dan mengunci periode ini.",
+    reviewAccess:
+      "Akuntan, admin, dan pemilik perusahaan dapat memeriksa daftar ini.",
+    conflict: "Periode tidak dapat dikunci",
+    blocked:
+      "Selesaikan semua butir yang masih terbuka dan perbarui daftar sebelum mengunci.",
+    stale: "Periode telah berubah. Perbarui daftar dan periksa kembali.",
+  },
   post: {
     title: "Tutup periode",
     titleShort: "Tutup periode",
-    description:
-      "Tutup periode akuntansi setelah memosting atau menghapus semua draf entri jurnal.",
+    description: "Periksa daftar tutup buku, lalu kunci periode akuntansi.",
     periodId: {
       label: "Periode akuntansi",
       description: "Pilih periode terbuka yang akan ditutup",
@@ -20,7 +54,7 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Akses ditolak",
         description:
-          "Hanya pengguna dengan peran akuntan yang dapat menutup periode",
+          "Admin atau pemilik perusahaan harus mengunci periode ini.",
       },
       server: {
         title: "Kesalahan server",

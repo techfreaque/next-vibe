@@ -81,10 +81,8 @@ describe("Bank import presentation on Atlas", () => {
       const open = async (): Promise<void> => {
         const accountArgument = format === "normalized" ? "" : `&arg.accountId=${accountId}`;
         await page.goto(`${baseUrl}/${locale}/tools/bank-statement-import?arg.companyId=${companyId}${accountArgument}&arg.format=${format}`, { waitUntil: "domcontentloaded" });
-        if (format === "normalized") {
-          await page.getByRole("button", { name: t("fields.account"), exact: true }).click();
-          await page.getByRole("button", { name: "Fixture current account", exact: true }).click();
-        }
+        await page.getByRole("combobox", { name: t("fields.account"), exact: true })
+          .filter({ hasText: "Fixture current account" }).waitFor();
         const chooser = page.waitForEvent("filechooser");
         await page.getByRole("button", { name: t("ui.upload"), exact: true }).click();
         await (await chooser).setFiles({
@@ -122,7 +120,10 @@ describe("Bank import presentation on Atlas", () => {
       const response = page.waitForResponse((reply) =>
         reply.request().method() === "POST" && new URL(reply.url()).pathname.endsWith("/finance/bank/import"),
       );
-      await page.getByRole("button", { name: t("ui.importAction"), exact: true }).click();
+      await page
+        .getByTestId("endpoint-submit")
+        .and(page.getByRole("button", { name: t("ui.importAction"), exact: true }))
+        .click();
       const preview = await response;
       expect(preview.ok()).toBe(true);
       expect(previewSchema.safeParse(await preview.json())).toMatchObject({

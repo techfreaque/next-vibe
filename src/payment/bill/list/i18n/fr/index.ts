@@ -1,7 +1,49 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  collection: { dueWeek: "Échéance dans les 7 jours" },
+  duplicates: {
+    scheduled: "Contrôle planifié",
+    current: "Résultats actuels",
+    lastScheduled: "Dernier contrôle planifié le {{when}}",
+    moreScheduled:
+      "Consultez les résultats actuels pour voir la liste complète.",
+    scheduleDescription:
+      "Recherche des indices de doublons dans les factures fournisseurs.",
+    companiesReviewed: "Sociétés contrôlées",
+
+    report: "Contrôle des doublons",
+    backToBills: "Revenir aux factures",
+    chooseCompany: "Choisissez une société pour contrôler ses factures.",
+    matches: "Factures correspondantes",
+    empty: "Aucun indice de doublon.",
+    exact: "Correspondance exacte",
+    possible: "Doublon possible",
+    sameOriginal: "Original archivé identique",
+    sameReference: "Même fournisseur et même numéro de facture",
+    similarReference: "Numéro de facture proche",
+    sameAmountAndDate: "Même montant et dates proches",
+    noReference: "Sans numéro de facture",
+    reversed: "Écriture contrepassée",
+    archived: "Original archivé",
+    source: {
+      manual: "Saisie manuelle",
+      mailbox: "Boîte de réception",
+      imported: "Import comptable",
+      bank: "Relevé bancaire",
+      purchaseOrder: "Bon de commande",
+      supplierEvidence: "Justificatif fournisseur",
+    },
+    postedConflict:
+      "Une facture identique est déjà comptabilisée. Comparez les pièces dans le contrôle des doublons.",
+    previous: "Page précédente",
+    next: "Page suivante",
+  },
+  collection: {
+    dateFrom: "Date de facture à partir du",
+    dateTo: "Date de facture jusqu’au",
+    needsReview: "À vérifier",
+    dueWeek: "Échéance dans les 7 jours",
+  },
   tags: {
     payment: "paiement",
     bill: "facture-fournisseur",

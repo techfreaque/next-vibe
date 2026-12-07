@@ -77,6 +77,51 @@ export const translations: typeof enTranslations = {
         "Súbor XML prešiel kontrolou schémy XSD. Pred podaním skontrolujte sumy.",
     },
   },
+  reconciliation: {
+    title: "Kontrola DPH",
+    summary: "Skontrolujte {{affected}} z {{checked}} dokladov a zápisov.",
+    empty:
+      "Za toto obdobie nemáme údaje zo zaúčtovaných vydaných ani prijatých faktúr.",
+    scope:
+      "Doklady porovnávame s účtovným denníkom. Rozdiely uvádzame v absolútnych sumách v príslušnej mene. Pred podaním si overte doklady.",
+    profileUnavailable: "Pre krajinu tejto firmy nemáme profil DPH.",
+    sourceDelta: "Rozdiely na dokladoch {{amount}}",
+    inputDelta: "Rozdiely v DPH na vstupe {{amount}}",
+    outputDelta: "Rozdiely v DPH na výstupe {{amount}}",
+    reversal: "Storno",
+    taxDate: "Dátum pre DPH {{date}}",
+    line: "Položka {{number}}",
+    openJournal: "Otvoriť zápis v denníku",
+    document: {
+      invoice: "Vydaná faktúra",
+      creditNote: "Dobropis",
+      bill: "Prijatá faktúra",
+    },
+    reason: {
+      sourceAmount: "Vypočítaná DPH sa líši od sumy evidovanej pri položke.",
+      postedAmount: "Zaúčtovaná DPH sa líši od sumy vyplývajúcej z dokladu.",
+      unresolvedRate: "Overte sadzbu DPH pre príslušnú krajinu a dátum.",
+      missingHistory:
+        "Overte vtedajší režim DPH alebo údaje potrebné na výpočet.",
+      missingLines: "Na doklade chýbajú položky na kontrolu.",
+      sourceTotals:
+        "Položky nesedia so základom dane alebo so súčtami na doklade.",
+      missingPosting: "K dokladu chýba zaúčtovaný zápis.",
+      postingLink: "Overte prepojenie dokladu so zápisom v denníku.",
+      postingPeriod: "Dátum zápisu je mimo priradeného účtovného obdobia.",
+      postingCurrency: "Zaúčtovaná DPH je v inej mene ako podklad.",
+      reversalLink: "Overte prepojenie na pôvodný zápis v denníku.",
+      reverseCharge:
+        "Overte základ dane, sadzbu, dátum alebo nárok na odpočet pri prenesení daňovej povinnosti.",
+      reversalAmount: "Storno DPH sa líši od pôvodných zápisov.",
+    },
+    amount: {
+      source: "Vypočítané {{expected}} · Evidované {{actual}}",
+      input: "Očakávaná DPH na vstupe {{expected}} · Zaúčtované {{actual}}",
+      output: "Očakávaná DPH na výstupe {{expected}} · Zaúčtované {{actual}}",
+      review: "Očakávané {{expected}} · Evidované {{actual}}",
+    },
+  },
   xmlValidation: {
     title: "XML na podanie",
     schema: "Schéma",

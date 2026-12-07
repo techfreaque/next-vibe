@@ -204,7 +204,37 @@ export const translations = {
       description: "Refresh the statement and review the selected entry.",
     },
   },
+  balances: {
+    title: "Statement balances",
+    period: "Statement period",
+    allImports: "All imported lines",
+    verified: "Statement totals verified",
+    unverified: "Unverified balance",
+    unverifiedHint:
+      "This import has no verified opening and closing balances. You can still match its transactions.",
+    bankOpening: "Bank opening",
+    ledgerOpening: "Ledger opening",
+    openingDifference: "Opening difference",
+    bankClosing: "Bank closing",
+    ledgerClosing: "Ledger closing",
+    closingDifference: "Closing difference",
+    openingLedger: "Review opening ledger entries",
+    periodLedger: "Review ledger entries for this period",
+    reviewUnmatched: "Review unmatched bank lines",
+    differenceHint:
+      "Differences show the bank balance minus the ledger balance. Check older entries if the opening balances differ.",
+  },
   check: {
+    balanceDetails:
+      "Check the statement dates and currencies. Balance verification requires a complete range of booking days.",
+    balanceMismatch:
+      "Opening balance plus booked movements does not equal the closing balance. Check the original statement for missing or duplicate lines.",
+    balanceOverlap:
+      "This period overlaps a verified statement. Check the dates, balances and transactions before importing again.",
+    balanceContinuity:
+      "The closing balance and the next opening balance differ. Check the statements on both sides of the boundary.",
+    duplicateStatementLines:
+      "The verified statement repeats a transaction ID. Check the source file before importing.",
     encoding: "Save the file as UTF-8 CSV.",
     mappingHeader:
       "Choose the separator and use at least four named columns in the header.",

@@ -9,6 +9,8 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
+import { accountingPeriodCloseReceipts } from "../../period/[periodId]/close/db";
+
 import { companies } from "@/companies/db";
 import { companyTaxRegimes } from "@/tax/regime/db";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
@@ -221,10 +223,14 @@ describe("Ledger profit and loss posting basis", () => {
       if (!original || !existingCloseTransfer) {
         return;
       }
+      fixtures.cleanup(async () => {
+        await db.delete(accountingPeriodCloseReceipts).where(eq(accountingPeriodCloseReceipts.companyId, companyId));
+      });
+      const [preview] = await db.select({ updatedAt: accountingPeriods.updatedAt }).from(accountingPeriods).where(eq(accountingPeriods.id, october));
       const close = await postAtlas(
         fixtures,
         `chart-of-accounts/period/${october}/close`,
-        {},
+        { revision: preview.updatedAt.toISOString(), accrualEvidence: "October accrual review fixture" },
       );
       expect(close.ok).toBe(true);
       const trialReport = await getAtlasFixture(
@@ -428,7 +434,9 @@ describe("Ledger profit and loss posting basis", () => {
       });
       expect(eurResult.lines).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ line: "EÜR-E", amount: -91.2 }),
+          expect.objectContaining({ line: "4100", amount: -91.2 }),
+          expect.objectContaining({ line: "EÜR 17", amount: 8 }),
+          expect.objectContaining({ line: "EÜR-E", amount: -83.2 }),
         ]),
       );
 

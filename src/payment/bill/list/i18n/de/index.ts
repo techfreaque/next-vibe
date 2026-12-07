@@ -1,7 +1,48 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  collection: { dueWeek: "In den nächsten 7 Tagen fällig" },
+  duplicates: {
+    scheduled: "Automatische Prüfung",
+    current: "Aktuelle Treffer",
+    lastScheduled: "Zuletzt automatisch geprüft am {{when}}",
+    moreScheduled: "Die vollständige Liste steht unter „Aktuelle Treffer“.",
+    scheduleDescription: "Prüft Eingangsrechnungen auf Hinweise auf Dubletten.",
+    companiesReviewed: "Geprüfte Unternehmen",
+
+    report: "Dublettenprüfung",
+    backToBills: "Zurück zu den Eingangsrechnungen",
+    chooseCompany:
+      "Wähle ein Unternehmen, um seine Eingangsrechnungen zu prüfen.",
+    matches: "Rechnungen mit Übereinstimmungen",
+    empty: "Keine Hinweise auf Dubletten gefunden.",
+    exact: "Eindeutige Übereinstimmung",
+    possible: "Mögliche Dublette",
+    sameOriginal: "Identischer Originalbeleg im Archiv",
+    sameReference: "Gleicher Lieferant und gleiche Rechnungsnummer",
+    similarReference: "Ähnliche Rechnungsnummer",
+    sameAmountAndDate: "Gleicher Betrag und zeitnahe Rechnungsdaten",
+    noReference: "Keine Rechnungsnummer",
+    reversed: "Buchung storniert",
+    archived: "Originalbeleg archiviert",
+    source: {
+      manual: "Manuell erfasst",
+      mailbox: "Posteingang",
+      imported: "Buchhaltungsimport",
+      bank: "Kontoauszug",
+      purchaseOrder: "Bestellung",
+      supplierEvidence: "Lieferantenbeleg",
+    },
+    postedConflict:
+      "Eine identische Eingangsrechnung wurde bereits gebucht. Vergleiche die Belege in der Dublettenprüfung.",
+    previous: "Vorherige Seite",
+    next: "Nächste Seite",
+  },
+  collection: {
+    dateFrom: "Rechnungsdatum ab",
+    dateTo: "Rechnungsdatum bis",
+    needsReview: "Zu prüfen",
+    dueWeek: "In den nächsten 7 Tagen fällig",
+  },
   tags: {
     payment: "zahlung",
     bill: "rechnung",

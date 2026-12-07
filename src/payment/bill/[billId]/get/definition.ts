@@ -25,6 +25,7 @@ import { z } from "zod";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../../enum";
+import { billDuplicatePairSchema } from "../../duplicate-types";
 import { scopedTranslation } from "./i18n";
 
 const BillGetWidgetLazy = lazyWidget(() =>
@@ -43,7 +44,8 @@ const { GET } = createEndpoint({
   subCategory: "Transactions",
   icon: "file-text" as const,
   tags: ["tags.payment" as const, "tags.bill" as const, "tags.ap" as const],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER],
+  ui: { kind: "record", job: "pay-bills", recordOf: "bill", scope: "company" },
 
   fields: customWidgetObject({
     render: BillGetWidgetLazy,
@@ -87,6 +89,18 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         hidden: true,
         schema: z.boolean().optional(),
+      }),
+      duplicateCandidates: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.titleShort",
+        schema: billDuplicatePairSchema.array().optional(),
+        hidden: true,
+      }),
+      hasMoreDuplicates: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.titleShort",
+        schema: z.boolean().optional(),
+        hidden: true,
       }),
       possibleBankDuplicate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

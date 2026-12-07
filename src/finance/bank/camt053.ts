@@ -1,6 +1,8 @@
 import { BANK_STATEMENT_CSV_LIMIT, BANK_STATEMENT_ROW_LIMIT } from "./csv";
+import { nextStatementDay, statementBalanceCheck } from "./statement-balances";
 import {
   statementAmount,
+  type StatementBalances,
   statementCurrency,
   statementDate,
   type StatementRows,
@@ -136,17 +138,93 @@ function date(entry: StatementNode, key: string): string | undefined {
 function signed(
   value: string | undefined,
   direction: string | undefined,
+  allowZero = false,
 ): string | undefined {
+  const amount = value?.trim();
   if (
     (direction !== "CRDT" && direction !== "DBIT") ||
-    value?.startsWith("-")
+    !amount ||
+    !/^\d+(?:\.\d{1,4})?$/u.test(amount)
   ) {
     return undefined;
   }
   return statementAmount(
-    `${direction === "DBIT" ? "-" : ""}${value ?? ""}`,
+    `${direction === "DBIT" ? "-" : ""}${amount}`,
     ".",
+    allowZero,
   );
+}
+
+function bookedBalances(
+  statement: StatementNode,
+): StatementBalances | null | undefined {
+  const balances = statement.children.filter(({ name }) => name === "Bal");
+  const openings = balances.filter(
+    (balance) => text(balance, "Tp", "CdOrPrtry", "Cd") === "OPBD",
+  );
+  const closings = balances.filter(
+    (balance) => text(balance, "Tp", "CdOrPrtry", "Cd") === "CLBD",
+  );
+  const [opening] = openings;
+  const [closing] = closings;
+  if (!opening || !closing) {
+    return undefined;
+  }
+  const openingDate = date(opening, "Dt");
+  const endDate = date(closing, "Dt");
+  const openingTime = text(opening, "Dt", "DtTm");
+  const closingTime = text(closing, "Dt", "DtTm");
+  const period = node(statement, "FrToDt");
+  const fromTime = text(period, "FrDtTm");
+  const toTime = text(period, "ToDtTm");
+  const startDate = period
+    ? statementDate(text(period, "FrDt") ?? fromTime)
+    : openingDate;
+  const reportedEnd = statementDate(text(period, "ToDt") ?? toTime);
+  const openingAmount = node(opening, "Amt");
+  const closingAmount = node(closing, "Amt");
+  const currency = statementCurrency(openingAmount?.attributes.get("Ccy"));
+  const openingBalance = signed(
+    openingAmount?.text,
+    text(opening, "CdtDbtInd"),
+    true,
+  );
+  const closingBalance = signed(
+    closingAmount?.text,
+    text(closing, "CdtDbtInd"),
+    true,
+  );
+  const atMidnight = /T00:00:00(?:\.0+)?(?:Z|[+-]\d{2}:\d{2})?$/u;
+  const atDayEnd = /T23:59:59(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$/u;
+  if (
+    openings.length !== 1 ||
+    closings.length !== 1 ||
+    !openingDate ||
+    !startDate ||
+    !endDate ||
+    !openingBalance ||
+    !closingBalance ||
+    !currency ||
+    currency !== statementCurrency(closingAmount?.attributes.get("Ccy")) ||
+    (openingDate !== startDate &&
+      nextStatementDay(openingDate) !== startDate) ||
+    (openingTime &&
+      !(openingDate === startDate
+        ? atMidnight.test(openingTime)
+        : atDayEnd.test(openingTime))) ||
+    (closingTime && !atDayEnd.test(closingTime)) ||
+    (fromTime && !atMidnight.test(fromTime)) ||
+    (period &&
+      (toTime
+        ? !(reportedEnd === endDate && atDayEnd.test(toTime)) &&
+          !(
+            reportedEnd === nextStatementDay(endDate) && atMidnight.test(toTime)
+          )
+        : reportedEnd !== endDate))
+  ) {
+    return null;
+  }
+  return { startDate, endDate, openingBalance, closingBalance, currency };
 }
 
 export function parseCamt053(raw: string): StatementRows {
@@ -159,6 +237,7 @@ export function parseCamt053(raw: string): StatementRows {
     return { success: false, error: "header" };
   }
   const rows: StatementSourceRow[] = [];
+  const periods: StatementBalances[] = [];
   const statements = report.children.filter(({ name }) => name === "Stmt");
   const accountIds = statements.map(
     (statement) =>
@@ -172,6 +251,11 @@ export function parseCamt053(raw: string): StatementRows {
     return { success: false, error: "header" };
   }
   for (const statement of statements) {
+    const balance = bookedBalances(statement);
+    if (balance === null) {
+      return { success: false, error: "balanceDetails" };
+    }
+    const first = rows.length;
     for (const entry of statement.children.filter(
       ({ name }) => name === "Ntry",
     )) {
@@ -250,8 +334,16 @@ export function parseCamt053(raw: string): StatementRows {
         return { success: false, error: "size" };
       }
     }
+    if (balance) {
+      const error = statementBalanceCheck(balance, rows.slice(first));
+      if (error) {
+        return { success: false, error };
+      }
+      periods.push(balance);
+    }
   }
-  return rows.length
-    ? { success: true, rows }
+  const verified = periods.length > 0 && periods.length === statements.length;
+  return rows.length || verified
+    ? { success: true, rows, statements: verified ? periods : undefined }
     : { success: false, error: "empty" };
 }

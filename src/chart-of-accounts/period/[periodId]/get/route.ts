@@ -11,12 +11,13 @@ import { CoaPeriodGetRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ urlPathParams, user, logger, locale }) =>
+    handler: ({ data, urlPathParams, user, logger, locale }) =>
       CoaPeriodGetRepository.getPeriod(
         urlPathParams.periodId,
         user.id,
         logger,
         locale,
+        data.closeVatPage,
       ),
   },
 });

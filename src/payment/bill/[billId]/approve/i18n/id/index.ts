@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  approvalIntent: "Tindakan untuk tagihan",
+  statusChanged:
+    "Status tagihan berubah. Buka kembali tagihan dan periksa status terbarunya.",
   receiveBill: "Tandai tagihan diterima",
   supplierDocument: {
     confirmMissing: "Konfirmasi tidak ada dokumen pemasok",

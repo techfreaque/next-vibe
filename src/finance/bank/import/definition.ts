@@ -16,6 +16,7 @@ import { z } from "zod";
 import { BANK_STATEMENT_CSV_LIMIT } from "../csv";
 import { bankErrorTypes } from "../endpoint-errors";
 import { scopedTranslation } from "../i18n";
+import { statementBalancesSchema } from "../schemas";
 import { statementFileOptionsSchema } from "../statement-file";
 import {
   bankStatementFormats,
@@ -40,6 +41,7 @@ const { POST } = createEndpoint({
   tags: ["tags.bank", "tags.reconciliation"],
   allowedRoles: [
     UserRole.ADMIN,
+    UserRole.CUSTOMER,
     UserRole.AI_TOOL_OFF,
     UserRole.MCP_OFF,
     UserRole.SKILL_OFF,
@@ -48,16 +50,17 @@ const { POST } = createEndpoint({
     formOptions: { persistForm: false },
     mutationOptions: {
       onSuccess: async (context) => {
+        if (context.requestData.dryRun) {
+          return;
+        }
         const [{ apiClient }, list] = await Promise.all([
           import("next-vibe/unified-ui/hooks/store"),
           import("../list/definition"),
         ]);
-        await apiClient.refetchEndpoint(list.default.GET, context.logger, {
-          requestData: {
-            companyId: context.requestData.companyId,
-            accountId: context.requestData.accountId,
-          },
-        });
+        await apiClient.refetchEndpointVariants(
+          list.default.GET,
+          context.logger,
+        );
       },
     },
   },
@@ -152,6 +155,18 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "fields.account",
         schema: z.uuid(),
+      }),
+      statementBalances: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "balances.title",
+        schema: z
+          .array(
+            statementBalancesSchema.extend({
+              id: z.uuid().optional(),
+              isNew: z.boolean(),
+            }),
+          )
+          .optional(),
       }),
     },
   }),

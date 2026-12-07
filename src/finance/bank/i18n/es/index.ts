@@ -207,7 +207,37 @@ export const translations: typeof enTranslations = {
       description: "Actualiza el extracto y revisa el asiento seleccionado.",
     },
   },
+  balances: {
+    title: "Saldos del extracto",
+    period: "Periodo del extracto",
+    allImports: "Todos los movimientos importados",
+    verified: "Saldos del extracto verificados",
+    unverified: "Saldo sin verificar",
+    unverifiedHint:
+      "Esta importación no tiene saldos de apertura y cierre verificados. Aun así, puedes conciliar sus movimientos.",
+    bankOpening: "Saldo bancario de apertura",
+    ledgerOpening: "Saldo contable de apertura",
+    openingDifference: "Diferencia de apertura",
+    bankClosing: "Saldo bancario de cierre",
+    ledgerClosing: "Saldo contable de cierre",
+    closingDifference: "Diferencia de cierre",
+    openingLedger: "Revisar asientos anteriores",
+    periodLedger: "Revisar asientos del periodo",
+    reviewUnmatched: "Revisar movimientos sin conciliar",
+    differenceHint:
+      "La diferencia es el saldo bancario menos el saldo contable. Si los saldos de apertura difieren, revisa los asientos anteriores.",
+  },
   check: {
+    balanceDetails:
+      "Revisa las fechas y las monedas del extracto. Para verificar los saldos hacen falta días contables completos.",
+    balanceMismatch:
+      "El saldo de apertura más los movimientos contabilizados no coincide con el saldo de cierre. Busca movimientos omitidos o duplicados en el extracto original.",
+    balanceOverlap:
+      "El periodo se solapa con un extracto verificado. Compara las fechas, los saldos y los movimientos antes de volver a importar.",
+    balanceContinuity:
+      "El saldo de cierre difiere del saldo de apertura del siguiente extracto. Revisa ambos extractos.",
+    duplicateStatementLines:
+      "Hay un identificador de movimiento repetido. Revisa el archivo original antes de importarlo.",
     encoding: "Guarda el archivo como CSV en UTF-8.",
     mappingHeader:
       "Elige el separador y usa una cabecera con al menos cuatro columnas con nombre.",

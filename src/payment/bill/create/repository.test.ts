@@ -5,6 +5,10 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import {
+  JournalEntryStatus,
+  JournalSourceType,
+} from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
@@ -22,11 +26,15 @@ const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE companies (id uuid PRIMARY KEY, currency text, name text, is_active boolean);
+    CREATE TABLE companies (id uuid PRIMARY KEY, currency text, name text, is_active boolean, country text);
     CREATE TABLE company_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid,
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
       created_at timestamp, updated_at timestamp
+    );
+    CREATE TABLE journal_entries (
+      id uuid PRIMARY KEY, company_id uuid, source_id uuid, source_type text,
+      reversal_of_id uuid, status text
     );
     CREATE TABLE purchasing_vendors (id uuid PRIMARY KEY, company_id uuid, name text, vat_number text, is_active boolean, default_payment_terms_days int);
     CREATE TABLE payment_bills (
@@ -43,7 +51,7 @@ beforeAll(async () => {
       tax_rate numeric(12,4), tax_amount numeric(12,4), line_total numeric(12,4),
       sort_order int, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
-    INSERT INTO companies VALUES ('${companyId}', 'EUR', 'Manual company', true);
+    INSERT INTO companies (id, currency, name, is_active) VALUES ('${companyId}', 'EUR', 'Manual company', true);
     INSERT INTO company_members (company_id, user_id, role, is_active)
       VALUES ('${companyId}', '${userId}', '${CompanyMemberRole.ACCOUNTANT}', true);
     INSERT INTO purchasing_vendors VALUES
@@ -275,4 +283,45 @@ it("rolls back the bill and all lines when an item insert fails", async () => {
       "SELECT id FROM payment_bill_lines WHERE description = 'Allowed line'",
     ),
   ).toMatchObject({ rows: [] });
+});
+
+it("checks normalized manual references against linked vendors and permits a corrected reversal", async () => {
+  const { BillCreateRepository } = await import("./repository");
+  const create = (
+    data: BillCreateRequestOutput,
+  ): ReturnType<typeof BillCreateRepository.createBill> =>
+    BillCreateRepository.createBill(userId, data, logger);
+  const input = {
+    ...base(),
+    billNumber: " ［Fixture］ / 90 ",
+    supplierName: "  synthetic  parts supplier ",
+    supplierVatNumber: "ATU 12345678",
+  };
+  const manual = await create(input);
+  expect(manual.success).toBe(true);
+  if (!manual.success) {
+    return;
+  }
+  const normalized = {
+    ...input,
+    vendorId,
+    supplierName: undefined,
+    billNumber: "[FIXTURE]/90",
+  };
+  expect(await create(normalized)).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+
+  await pg.query(
+    `INSERT INTO journal_entries (id, company_id, source_id, source_type, status)
+      VALUES (gen_random_uuid(), $1, $2, $3, $4)`,
+    [
+      companyId,
+      manual.data.id,
+      JournalSourceType.AP_BILL,
+      JournalEntryStatus.REVERSED,
+    ],
+  );
+  expect((await create(normalized)).success).toBe(true);
 });

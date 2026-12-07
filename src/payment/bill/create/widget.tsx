@@ -2,6 +2,7 @@
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -38,7 +39,14 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type JSX,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -81,7 +89,10 @@ export function BillCreateWidget({
   const appliedVendorId = useRef<string | undefined>(undefined);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const readVendor = isInteractive && !data?.id && Boolean(vendorId);
+  const canPickVendor =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  const readVendor =
+    canPickVendor && isInteractive && !data?.id && Boolean(vendorId);
   const vendorOptions = useMemo(
     () => ({
       read: {
@@ -312,15 +323,17 @@ export function BillCreateWidget({
               field={field.children.companyId}
             />
             <Div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={disabled || !companyId}
-                onClick={pickVendor}
-              >
-                {(vendorId && supplierName) || t("post.widget.chooseVendor")}
-              </Button>
+              {canPickVendor && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={disabled || !companyId}
+                  onClick={pickVendor}
+                >
+                  {(vendorId && supplierName) || t("post.widget.chooseVendor")}
+                </Button>
+              )}
               {vendorId && (
                 <Button
                   type="button"
@@ -332,7 +345,7 @@ export function BillCreateWidget({
                   {t("post.widget.manualVendor")}
                 </Button>
               )}
-              {!companyId && (
+              {canPickVendor && !companyId && (
                 <P className="text-sm text-muted-foreground">
                   {t("post.widget.selectCompanyFirst")}
                 </P>

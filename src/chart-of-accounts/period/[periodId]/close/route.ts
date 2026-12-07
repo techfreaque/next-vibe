@@ -8,9 +8,10 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: async ({ urlPathParams, user, logger, locale }) =>
-      CoaPeriodCloseRepository.closePeriod(
+    handler: async ({ data, urlPathParams, user, logger, locale }) =>
+      await CoaPeriodCloseRepository.closePeriod(
         urlPathParams.periodId,
+        data,
         user,
         logger,
         locale,

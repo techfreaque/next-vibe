@@ -82,6 +82,56 @@ export const translations: typeof enTranslations = {
         "O XML passou na validação XSD. Confira os valores antes de enviar a declaração.",
     },
   },
+  reconciliation: {
+    title: "Conciliação do IVA",
+    summary: "{{affected}} de {{checked}} registros precisam de revisão.",
+    empty:
+      "Não há faturas de venda nem de fornecedor contabilizadas neste período.",
+    scope:
+      "Comparamos as faturas com o diário contábil. As diferenças são mostradas em valor absoluto na moeda original. Confira os comprovantes antes de entregar a declaração.",
+    profileUnavailable:
+      "Não há perfil de IVA específico para o país desta empresa.",
+    sourceDelta: "Diferenças nos documentos {{amount}}",
+    inputDelta: "Diferenças no IVA das compras {{amount}}",
+    outputDelta: "Diferenças no IVA das vendas {{amount}}",
+    reversal: "Estorno",
+    taxDate: "Data fiscal {{date}}",
+    line: "Linha {{number}}",
+    openJournal: "Abrir lançamento",
+    document: {
+      invoice: "Fatura de venda",
+      creditNote: "Nota de crédito",
+      bill: "Fatura de fornecedor",
+    },
+    reason: {
+      sourceAmount: "O IVA calculado para a linha difere do valor registrado.",
+      postedAmount:
+        "O IVA contabilizado difere do valor que consta nos comprovantes.",
+      unresolvedRate: "Confira a alíquota de IVA para o país e a data fiscal.",
+      missingHistory:
+        "Confirme o tratamento fiscal da época ou os dados de cálculo.",
+      missingLines: "O documento está sem o detalhamento dos itens.",
+      sourceTotals:
+        "Os itens não conferem com a base de cálculo ou com os totais do documento.",
+      missingPosting: "Falta um lançamento contábil vinculado.",
+      postingLink:
+        "Confira o vínculo entre o documento e o lançamento contábil.",
+      postingPeriod:
+        "A data do lançamento está fora do período contábil indicado.",
+      postingCurrency:
+        "O IVA foi contabilizado em moeda diferente da que consta no comprovante.",
+      reversalLink: "Confira o vínculo com o lançamento original.",
+      reverseCharge:
+        "Confirme a base, a alíquota, a data ou o direito à dedução na autoliquidação.",
+      reversalAmount: "O estorno de IVA difere dos lançamentos originais.",
+    },
+    amount: {
+      source: "Calculado {{expected}} · Registrado {{actual}}",
+      input: "IVA esperado nas compras {{expected}} · Contabilizado {{actual}}",
+      output: "IVA esperado nas vendas {{expected}} · Contabilizado {{actual}}",
+      review: "Esperado {{expected}} · Registrado {{actual}}",
+    },
+  },
   xmlValidation: {
     title: "Arquivo XML para envio",
     schema: "Esquema",

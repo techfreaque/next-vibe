@@ -200,10 +200,9 @@ describe("Mixed bank statement file privacy", () => {
           mimeType: "text/csv",
           buffer: Buffer.from(csv),
         });
-        const previewButton = fixtures.page.getByRole("button", {
-          name: t("ui.importAction"),
-          exact: true,
-        });
+        const previewButton = fixtures.page.getByTestId("endpoint-submit").and(
+          fixtures.page.getByRole("button", { name: t("ui.importAction"), exact: true }),
+        );
         await fixtures.page.getByText(t("statement.localPreview"), { exact: true }).waitFor();
         expect(await fixtures.page.getByText("Private note", { exact: true }).count()).toBe(0);
         expect(await fixtures.page.getByText("Unknown note", { exact: true }).count()).toBe(0);
@@ -235,10 +234,10 @@ describe("Mixed bank statement file privacy", () => {
       await previewInBrowser(false);
       expect(await readBank()).toEqual([]);
       expect(await readPrivacy()).toEqual([]);
-      const applyButton = fixtures.page.getByRole("button", {
-        name: t("ui.importAction"),
-        exact: true,
-      });
+      const applyButton = fixtures.page
+        .getByRole("button", { name: t("ui.listAction"), exact: true })
+        .locator("..")
+        .getByRole("button", { name: t("ui.importAction"), exact: true });
       const applied = await fixtures.capture(importer.POST, () => applyButton.click());
       expect(applied.response).toMatchObject({
         success: true,

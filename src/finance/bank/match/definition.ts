@@ -32,7 +32,7 @@ const { POST } = createEndpoint({
   subCategory: "Bank reconciliation",
   icon: "check-circle",
   tags: ["tags.bank", "tags.reconciliation"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER],
   options: {
     mutationOptions: {
       onSuccess: async (context) => {
@@ -42,18 +42,11 @@ const { POST } = createEndpoint({
           import("../candidates/definition"),
         ]);
         await Promise.all([
-          apiClient.refetchEndpoint(list.default.GET, context.logger, {
-            requestData: {
-              companyId: context.requestData.companyId,
-              accountId: context.responseData.selectedAccountId,
-            },
-          }),
-          apiClient.refetchEndpoint(candidates.default.GET, context.logger, {
-            requestData: {
-              lineId: context.requestData.lineId,
-              companyId: context.requestData.companyId,
-            },
-          }),
+          apiClient.refetchEndpointVariants(list.default.GET, context.logger),
+          apiClient.refetchEndpointVariants(
+            candidates.default.GET,
+            context.logger,
+          ),
         ]);
       },
     },

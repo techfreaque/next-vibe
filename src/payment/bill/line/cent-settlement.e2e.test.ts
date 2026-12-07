@@ -152,8 +152,16 @@ describe("E2E: manual bill line settlement", () => {
 
       const approve = async (billId: string): Promise<string> => {
         const path = `payment/bill/${billId}/approve`;
-        expect((await postAtlas(fixtures, path, {})).ok).toBe(true);
-        const approval = await postAtlas(fixtures, path, {});
+        expect(
+          (
+            await postAtlas(fixtures, path, {
+              expectedStatus: BillStatus.DRAFT,
+            })
+          ).ok,
+        ).toBe(true);
+        const approval = await postAtlas(fixtures, path, {
+          expectedStatus: BillStatus.RECEIVED,
+        });
         expect(approval.ok).toBe(true);
         return z
           .object({ data: z.object({ journalEntryId: z.uuid() }) })
@@ -224,7 +232,7 @@ describe("E2E: manual bill line settlement", () => {
         const response = await postAtlas(
           fixtures,
           `payment/bill/${conflictId}/approve`,
-          {},
+          { expectedStatus: BillStatus.RECEIVED },
         );
         expect(response.status).toBe(409);
         expect(await readBill(conflictId)).toMatchObject({

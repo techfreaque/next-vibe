@@ -206,7 +206,37 @@ export const translations: typeof enTranslations = {
       description: "Obnovte výpis a skontrolujte vybraný zápis.",
     },
   },
+  balances: {
+    title: "Zostatky z výpisu",
+    period: "Obdobie výpisu",
+    allImports: "Všetky importované položky",
+    verified: "Zostatky výpisu overené",
+    unverified: "Neoverený zostatok",
+    unverifiedHint:
+      "Tento import nemá overený počiatočný a konečný zostatok. Transakcie môžete aj tak priradiť.",
+    bankOpening: "Počiatočný zostatok v banke",
+    ledgerOpening: "Počiatočný zostatok v hlavnej knihe",
+    openingDifference: "Rozdiel na začiatku",
+    bankClosing: "Konečný zostatok v banke",
+    ledgerClosing: "Konečný zostatok v hlavnej knihe",
+    closingDifference: "Rozdiel na konci",
+    openingLedger: "Skontrolovať staršie účtovné zápisy",
+    periodLedger: "Skontrolovať zápisy za toto obdobie",
+    reviewUnmatched: "Skontrolovať nepriradené položky",
+    differenceHint:
+      "Od zostatku v banke odpočítavame zostatok v hlavnej knihe. Ak sa líšia už na začiatku, skontrolujte staršie zápisy.",
+  },
   check: {
+    balanceDetails:
+      "Skontrolujte dátumy a meny vo výpise. Na overenie zostatkov treba celé dni účtovania.",
+    balanceMismatch:
+      "Počiatočný zostatok a zaúčtované pohyby nedávajú konečný zostatok. V pôvodnom výpise skontrolujte chýbajúce alebo duplicitné položky.",
+    balanceOverlap:
+      "Toto obdobie sa prekrýva s overeným výpisom. Pred ďalším importom porovnajte dátumy, zostatky a transakcie.",
+    balanceContinuity:
+      "Konečný zostatok nesedí s počiatočným zostatkom nasledujúceho výpisu. Skontrolujte oba výpisy.",
+    duplicateStatementLines:
+      "Vo výpise sa opakuje identifikátor transakcie. Pred importom skontrolujte zdrojový súbor.",
     encoding: "Uložte súbor ako CSV v kódovaní UTF-8.",
     mappingHeader:
       "Vyberte oddeľovač a uveďte v hlavičke aspoň štyri pomenované stĺpce.",

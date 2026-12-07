@@ -1,4 +1,7 @@
 export const translations = {
+  approvalIntent: "Bill action",
+  statusChanged:
+    "The bill status changed. Reopen the bill and review its current status.",
   receiveBill: "Mark bill received",
   supplierDocument: {
     confirmMissing: "Confirm no supplier document is available",

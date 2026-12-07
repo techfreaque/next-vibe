@@ -385,6 +385,7 @@ describe("Bank-origin bills and supplier evidence", () => {
         billPath,
         logger,
         E2E_LOCALE,
+        { expectedStatus: BillStatus.DRAFT },
       );
       expect(received).toMatchObject({
         success: true,

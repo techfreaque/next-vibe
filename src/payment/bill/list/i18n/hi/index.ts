@@ -1,7 +1,47 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  collection: { dueWeek: "अगले 7 दिनों में देय" },
+  duplicates: {
+    scheduled: "तय समय की जाँच",
+    current: "अभी के मिलान",
+    lastScheduled: "पिछली तय जाँच {{when}}",
+    moreScheduled: "पूरी सूची के लिए अभी के मिलान खोलें।",
+    scheduleDescription: "आपूर्तिकर्ता के बिलों में डुप्लिकेट के संकेत ढूँढें।",
+    companiesReviewed: "जाँची गई कंपनियाँ",
+
+    report: "डुप्लिकेट बिलों की जाँच",
+    backToBills: "बिलों पर लौटें",
+    chooseCompany: "जिस कंपनी के बिल जाँचने हैं, उसे चुनें।",
+    matches: "मिलते-जुलते बिल",
+    empty: "डुप्लिकेट बिल का कोई संकेत नहीं मिला।",
+    exact: "पूरी तरह मेल",
+    possible: "संभावित डुप्लिकेट",
+    sameOriginal: "संग्रह में मौजूद वही मूल दस्तावेज़",
+    sameReference: "वही आपूर्तिकर्ता और चालान नंबर",
+    similarReference: "मिलता-जुलता चालान नंबर",
+    sameAmountAndDate: "एक ही रकम और आस-पास की तारीखें",
+    noReference: "चालान नंबर नहीं है",
+    reversed: "लेखा प्रविष्टि उलटी गई",
+    archived: "मूल दस्तावेज़ संग्रह में है",
+    source: {
+      manual: "हाथ से दर्ज",
+      mailbox: "इनबॉक्स",
+      imported: "लेखा इंपोर्ट",
+      bank: "बैंक स्टेटमेंट",
+      purchaseOrder: "खरीद आदेश",
+      supplierEvidence: "आपूर्तिकर्ता का दस्तावेज़",
+    },
+    postedConflict:
+      "यही बिल पहले ही खातों में दर्ज है। दस्तावेज़ों की तुलना के लिए डुप्लिकेट बिलों की जाँच खोलें।",
+    previous: "पिछला पेज",
+    next: "अगला पेज",
+  },
+  collection: {
+    dateFrom: "इस तारीख से",
+    dateTo: "इस तारीख तक",
+    needsReview: "जाँच बाकी है",
+    dueWeek: "अगले 7 दिनों में देय",
+  },
   tags: {
     payment: "पेमेंट",
     bill: "बिल",
@@ -10,7 +50,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "सप्लायर बिल",
     titleShort: "सप्लायर बिल",
-    description: "बिल नंबर, सप्लायर के नाम या बिल ID से अकाउंट्स पेएबल खोजें, और कंपनी या स्टेटस से फ़िल्टर करें।",
+    description:
+      "बिल नंबर, सप्लायर के नाम या बिल ID से अकाउंट्स पेएबल खोजें, और कंपनी या स्टेटस से फ़िल्टर करें।",
     errors: {
       validation: {
         title: "वैलिडेशन एरर",
@@ -58,7 +99,8 @@ export const translations: typeof enTranslations = {
   },
   search: {
     label: "दस्तावेज़ खोजें",
-    description: "बिल नंबर, सप्लायर के नाम या बिल ID से अकाउंट्स पेएबल खोजें, और कंपनी या स्टेटस से फ़िल्टर करें।",
+    description:
+      "बिल नंबर, सप्लायर के नाम या बिल ID से अकाउंट्स पेएबल खोजें, और कंपनी या स्टेटस से फ़िल्टर करें।",
     placeholder: "बिल नंबर या सप्लायर",
   },
   status: {

@@ -57,9 +57,7 @@ describe("bank statement interchange", () => {
       ],
     });
     if (result.success) {
-      expect(normalizedStatementRowsSchema.safeParse(result.rows).success).toBe(
-        true,
-      );
+      expect(normalizedStatementRowsSchema.safeParse(result.rows).success).toBe(true);
     }
   });
 
@@ -81,10 +79,7 @@ describe("bank statement interchange", () => {
       ],
     });
     expect(
-      parseStatementFile(
-        `<!DOCTYPE Document [<!ENTITY a SYSTEM "ignored">]>${xml}`,
-        "camt053",
-      ),
+      parseStatementFile(`<!DOCTYPE Document [<!ENTITY a SYSTEM "ignored">]>${xml}`, "camt053"),
     ).toEqual({ success: false, error: "header" });
   });
 
@@ -93,6 +88,15 @@ describe("bank statement interchange", () => {
       ":20:STMT1\n:25:1234\n:60F:C261231EUR100,00\n:61:2612310101D25,1234NTRFNONREF//BANK-42\n:86:Stock purchase\n:62F:C270101EUR74,8766";
     expect(parseStatementFile(source, "mt940")).toMatchObject({
       success: true,
+      statements: [
+        {
+          startDate: "2027-01-01",
+          endDate: "2027-01-01",
+          openingBalance: "100.0000",
+          closingBalance: "74.8766",
+          currency: "EUR",
+        },
+      ],
       rows: [
         {
           transactionId: "BANK-42",
@@ -106,6 +110,77 @@ describe("bank statement interchange", () => {
     });
   });
 
+  it("uses only booked CAMT balances and accepts exact signed movements", () => {
+    const balance = (code: string, value: string, date: string) =>
+      `<Bal><Tp><CdOrPrtry><Cd>${code}</Cd></CdOrPrtry></Tp><Amt Ccy="EUR"> ${value} </Amt><CdtDbtInd>DBIT</CdtDbtInd><Dt><Dt>${date}</Dt></Dt></Bal>`;
+    const xml = `<Document><BkToCstmrStmt><Stmt>
+      <FrToDt><FrDtTm>2026-11-25T00:00:00+01:00</FrDtTm><ToDtTm>2026-11-27T00:00:00+01:00</ToDtTm></FrToDt>
+      ${balance("OPBD", "0.1234", "2026-11-24")}
+      ${balance("CLBD", "0", "2026-11-26")}
+      ${balance("CLAV", "999", "2026-11-26")}
+      <Ntry><Amt Ccy="EUR">0.1234</Amt><CdtDbtInd>CRDT</CdtDbtInd><RvslInd>true</RvslInd><Sts>BOOK</Sts><BookgDt><Dt>2026-11-26</Dt></BookgDt><ValDt><Dt>2026-11-27</Dt></ValDt></Ntry>
+      <Ntry><Amt Ccy="EUR">100</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>PDNG</Sts><BookgDt><Dt>2026-11-26</Dt></BookgDt></Ntry>
+      </Stmt></BkToCstmrStmt></Document>`;
+    expect(parseStatementFile(xml, "camt053")).toMatchObject({
+      success: true,
+      statements: [
+        {
+          startDate: "2026-11-25",
+          endDate: "2026-11-26",
+          openingBalance: "-0.1234",
+          closingBalance: "0.0000",
+          currency: "EUR",
+        },
+      ],
+      rows: [{ amount: "0.1234", valueDate: "2026-11-27" }],
+    });
+    expect(
+      parseStatementFile(
+        xml.replace("0.1234</Amt><CdtDbtInd>CRDT", "0.1235</Amt><CdtDbtInd>CRDT"),
+        "camt053",
+      ),
+    ).toEqual({ success: false, error: "balanceMismatch" });
+    expect(parseStatementFile(xml.replace("25T00", "25T10"), "camt053")).toEqual({
+      success: false,
+      error: "balanceDetails",
+    });
+    expect(
+      parseStatementFile(
+        xml.replace(
+          'Ccy="EUR">0.1234</Amt><CdtDbtInd>CRDT',
+          'Ccy="USD">0.1234</Amt><CdtDbtInd>CRDT',
+        ),
+        "camt053",
+      ),
+    ).toEqual({ success: false, error: "balanceDetails" });
+  });
+
+  it("carries MT940 reversals and balances across interim pages", () => {
+    const source = [
+      ":20:FIXTURE-STMT",
+      ":60F:D261124EUR0,10",
+      ":61:261125RD0,30NTRFNONREF//REVERSED-DEBIT",
+      ":62M:C261125EUR0,20",
+      ":60M:C261125EUR0,20",
+      ":61:261126RC0,20NTRFNONREF//REVERSED-CREDIT",
+      ":62F:C261126EUR0,00",
+    ].join("\n");
+    const result = parseStatementFile(source, "mt940");
+    expect(result).toMatchObject({
+      success: true,
+      rows: [{ amount: "0.3000" }, { amount: "-0.2000" }],
+      statements: [{ openingBalance: "-0.1000", closingBalance: "0.0000" }],
+    });
+    expect(
+      parseStatementFile(source.replace(":60M:C261125EUR0,20", ":60M:C261125EUR0,19"), "mt940"),
+    ).toEqual({ success: false, error: "balanceDetails" });
+    const partial = parseStatementFile(source.replace(/\n:62F:.+$/u, ""), "mt940");
+    expect(partial).toMatchObject({ success: true });
+    if (partial.success) {
+      expect(partial.statements).toBeUndefined();
+    }
+  });
+
   it("uses a stable source ID and refuses indistinguishable no-ID rows", () => {
     const row = {
       bookedDate: "2026-11-25",
@@ -114,9 +189,7 @@ describe("bank statement interchange", () => {
       description: "Hosting",
     };
     const first = keyStatementRows([row]);
-    expect(first).toEqual(
-      keyStatementRows([{ ...row, description: "  Hosting  " }]),
-    );
+    expect(first).toEqual(keyStatementRows([{ ...row, description: "  Hosting  " }]));
     expect(keyStatementRows([row, row])).toEqual({ success: false, index: 1 });
     expect(
       keyStatementRows([

@@ -79,6 +79,59 @@ export const translations: typeof enTranslations = {
         "Die XML-Datei entspricht dem XSD-Schema. Prüfen Sie die Beträge vor dem Einreichen.",
     },
   },
+  reconciliation: {
+    title: "Umsatzsteuerabgleich",
+    summary:
+      "{{affected}} von {{checked}} Belegen und Buchungen sind zu prüfen.",
+    empty:
+      "Für diesen Zeitraum liegen keine gebuchten Rechnungen oder Eingangsrechnungen vor.",
+    scope:
+      "Der Abgleich prüft Belege gegen das Journal. Abweichungen stehen als Absolutbeträge in der jeweiligen Währung. Prüfen Sie die Belege vor der Abgabe.",
+    profileUnavailable:
+      "Für dieses Unternehmen fehlt ein länderspezifisches Umsatzsteuerprofil.",
+    sourceDelta: "Abweichungen auf Belegen {{amount}}",
+    inputDelta: "Vorsteuerabweichungen {{amount}}",
+    outputDelta: "Umsatzsteuerabweichungen {{amount}}",
+    reversal: "Storno",
+    taxDate: "Steuerdatum {{date}}",
+    line: "Position {{number}}",
+    openJournal: "Buchung öffnen",
+    document: {
+      invoice: "Rechnung",
+      creditNote: "Korrekturrechnung",
+      bill: "Eingangsrechnung",
+    },
+    reason: {
+      sourceAmount: "Die berechnete Steuer weicht von der erfassten Steuer ab.",
+      postedAmount: "Die gebuchte Steuer weicht vom Beleg ab.",
+      unresolvedRate:
+        "Prüfen Sie den erfassten Steuersatz für das betreffende Land und Steuerdatum.",
+      missingHistory:
+        "Die damalige steuerliche Behandlung oder Berechnungsgrundlage ist zu klären.",
+      missingLines: "Zu diesem Beleg fehlen prüfbare Positionen.",
+      sourceTotals:
+        "Die Positionen stimmen nicht mit der Bemessungsgrundlage oder den Belegsummen überein.",
+      missingPosting: "Es fehlt eine zugeordnete Buchung im Journal.",
+      postingLink:
+        "Prüfen Sie die Zuordnung zwischen Beleg und Journalbuchung.",
+      postingPeriod:
+        "Das Buchungsdatum liegt außerhalb der zugeordneten Buchungsperiode.",
+      postingCurrency:
+        "Die Währung der Steuerbuchung weicht von der Belegwährung ab.",
+      reversalLink:
+        "Prüfen Sie die Zuordnung zur ursprünglichen Journalbuchung.",
+      reverseCharge:
+        "Bemessungsgrundlage, Steuersatz, Datum oder Vorsteuerabzug zum Reverse Charge sind zu klären.",
+      reversalAmount:
+        "Die Stornobuchung weicht von den ursprünglichen Steuerbuchungen ab.",
+    },
+    amount: {
+      source: "Berechnet {{expected}} · Erfasst {{actual}}",
+      input: "Erwartete Vorsteuer {{expected}} · Gebucht {{actual}}",
+      output: "Erwartete Umsatzsteuer {{expected}} · Gebucht {{actual}}",
+      review: "Erwartet {{expected}} · Erfasst {{actual}}",
+    },
+  },
   xmlValidation: {
     title: "Meldung als XML",
     schema: "Schema",

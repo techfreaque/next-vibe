@@ -49,6 +49,7 @@ import { getBankPaymentBasis } from "./payment-basis";
 import {
   type BankMatchPlan,
   bankUnits,
+  formatUnits,
   planBankMatch,
 } from "./reconciliation-plan";
 
@@ -153,14 +154,6 @@ export function dateDistanceDays(dateA: string, dateB: Date): number {
     dateB.getUTCDate(),
   );
   return Math.abs(a - b) / 86_400_000;
-}
-
-function formatUnits(units: bigint): string {
-  const negative = units < BigInt(0);
-  const abs = negative ? -units : units;
-  const whole = abs / BigInt(10_000);
-  const frac = (abs % BigInt(10_000)).toString().padStart(4, "0");
-  return `${negative ? "-" : ""}${whole.toString()}.${frac}`;
 }
 
 export function scoreDocumentMatch(params: {
@@ -1031,8 +1024,6 @@ export async function getCompanyBankAccountStatuses(
     matchedAmount: string;
     unmatchedAmount: string;
     statementNetAmount: string;
-    ledgerBalance: string;
-    difference: string;
     lastBookedDate: string | null;
   }>
 > {
@@ -1068,20 +1059,32 @@ export async function getCompanyBankAccountStatuses(
 
   const accountIds = accounts.map((a) => a.id);
 
+  const bookedCurrency = sql`coalesce(${bankAccountReconciliationSettings.bookedCurrency}, ${companies.currency}, 'EUR')`;
   const lineStats = await reader
     .select({
       accountId: bankStatementLines.accountId,
       totalLines: sql<number>`count(*)::int`,
       matchedLines: sql<number>`count(*) filter (where ${bankStatementLines.matchedAt} is not null or ${bankStatementLines.matchedJournalLineId} is not null)::int`,
       unmatchedLines: sql<number>`count(*) filter (where ${bankStatementLines.matchedAt} is null and ${bankStatementLines.matchedJournalLineId} is null)::int`,
-      matchedAmount: sql<string>`coalesce(sum(${bankStatementLines.amount}) filter (where ${bankStatementLines.matchedAt} is not null or ${bankStatementLines.matchedJournalLineId} is not null), 0)::numeric(14,4)::text`,
-      unmatchedAmount: sql<string>`coalesce(sum(${bankStatementLines.amount}) filter (where ${bankStatementLines.matchedAt} is null and ${bankStatementLines.matchedJournalLineId} is null), 0)::numeric(14,4)::text`,
-      statementNetAmount: sql<string>`coalesce(sum(${bankStatementLines.amount}), 0)::numeric(14,4)::text`,
+      matchedAmount: sql<string>`coalesce(sum(${bankStatementLines.amount}) filter (where ${bankStatementLines.currency} = ${bookedCurrency} and (${bankStatementLines.matchedAt} is not null or ${bankStatementLines.matchedJournalLineId} is not null)), 0)::numeric(24,4)::text`,
+      unmatchedAmount: sql<string>`coalesce(sum(${bankStatementLines.amount}) filter (where ${bankStatementLines.currency} = ${bookedCurrency} and (${bankStatementLines.currency} = ${bookedCurrency} and (${bankStatementLines.matchedAt} is null and ${bankStatementLines.matchedJournalLineId} is null))), 0)::numeric(24,4)::text`,
+      statementNetAmount: sql<string>`coalesce(sum(${bankStatementLines.amount}) filter (where ${bankStatementLines.currency} = ${bookedCurrency}), 0)::numeric(24,4)::text`,
       lastBookedDate: sql<
         string | null
       >`max(${bankStatementLines.bookedDate})::text`,
     })
     .from(bankStatementLines)
+    .innerJoin(companies, eq(companies.id, bankStatementLines.companyId))
+    .leftJoin(
+      bankAccountReconciliationSettings,
+      and(
+        eq(
+          bankAccountReconciliationSettings.accountId,
+          bankStatementLines.accountId,
+        ),
+        eq(bankAccountReconciliationSettings.companyId, companyId),
+      ),
+    )
     .where(
       and(
         eq(bankStatementLines.companyId, companyId),
@@ -1090,37 +1093,10 @@ export async function getCompanyBankAccountStatuses(
     )
     .groupBy(bankStatementLines.accountId);
 
-  const ledgerStats = await reader
-    .select({
-      accountId: journalEntryLines.accountId,
-      balance: sql<string>`coalesce(sum(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end), 0)::numeric(14,4)::text`,
-    })
-    .from(journalEntryLines)
-    .innerJoin(
-      journalEntries,
-      eq(journalEntries.id, journalEntryLines.journalEntryId),
-    )
-    .where(
-      and(
-        eq(journalEntries.companyId, companyId),
-        eq(journalEntries.status, JournalEntryStatus.POSTED),
-        inArray(journalEntryLines.accountId, accountIds),
-      ),
-    )
-    .groupBy(journalEntryLines.accountId);
-
-  const statsByAccount = new Map(lineStats.map((s) => [s.accountId, s]));
-  const ledgerByAccount = new Map(
-    ledgerStats.map((l) => [l.accountId, l.balance]),
-  );
+  const statsByAccount = new Map(lineStats.map((row) => [row.accountId, row]));
 
   return accounts.map((acct) => {
     const s = statsByAccount.get(acct.id);
-    const statementNet = s?.statementNetAmount ?? "0.0000";
-    const ledgerBal = ledgerByAccount.get(acct.id) ?? "0.0000";
-    const diffUnits =
-      (bankUnits(statementNet) ?? BigInt(0)) -
-      (bankUnits(ledgerBal) ?? BigInt(0));
     return {
       accountId: acct.id,
       accountCode: acct.code,
@@ -1131,9 +1107,7 @@ export async function getCompanyBankAccountStatuses(
       unmatchedLines: s?.unmatchedLines ?? 0,
       matchedAmount: s?.matchedAmount ?? "0.0000",
       unmatchedAmount: s?.unmatchedAmount ?? "0.0000",
-      statementNetAmount: statementNet,
-      ledgerBalance: ledgerBal,
-      difference: formatUnits(diffUnits),
+      statementNetAmount: s?.statementNetAmount ?? "0.0000",
       lastBookedDate: s?.lastBookedDate ?? null,
     };
   });

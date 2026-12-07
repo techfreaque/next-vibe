@@ -2,7 +2,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -17,10 +17,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountType } from "@/chart-of-accounts/enum";
-import {
-  accountingDay,
-  nextAccountingDay,
-} from "@/chart-of-accounts/shared/journal-validation";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -32,6 +28,7 @@ import {
 } from "@/tax/line-settlement";
 
 import { paymentBillLines, paymentBills } from "../../db";
+import { hasExactIncomingBill } from "../duplicates";
 import { calculateBillLine, summarizeBillLines } from "./amounts";
 import { billDateToday, billDueDateFromTerms } from "./dates";
 import type {
@@ -133,32 +130,6 @@ export class BillCreateRepository {
           });
         }
         const billNumber = data.billNumber?.trim() || null;
-        if (vendor && billNumber) {
-          const [duplicate] = await tx
-            .select({ id: paymentBills.id })
-            .from(paymentBills)
-            .where(
-              and(
-                eq(paymentBills.companyId, data.companyId),
-                sql`upper(btrim(${paymentBills.billNumber})) = upper(${billNumber})`,
-                sql`(
-                  ${paymentBills.metadata}->>'vendorId' = ${vendor.id}
-                  OR (${paymentBills.metadata}->>'vendorId' IS NULL
-                    AND ${paymentBills.supplierName} = ${vendor.name}
-                    AND ${paymentBills.currency} = ${data.currency}
-                    AND ${paymentBills.billDate} >= ${accountingDay(billDate).toISOString()}::timestamp
-                    AND ${paymentBills.billDate} < ${nextAccountingDay(billDate).toISOString()}::timestamp)
-                )`,
-              ),
-            )
-            .limit(1);
-          if (duplicate) {
-            return fail({
-              message: t("post.errors.conflict.description"),
-              errorType: ErrorResponseTypes.CONFLICT,
-            });
-          }
-        }
         const dueDate =
           suppliedDueDate === undefined
             ? (billDueDateFromTerms(billDate, vendor?.paymentTermsDays) ?? null)
@@ -168,6 +139,26 @@ export class BillCreateRepository {
           return fail({
             message: t("post.errors.supplier"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+
+        const supplierVatNumber =
+          data.supplierVatNumber?.trim() || vendor?.vatNumber || null;
+        if (
+          await hasExactIncomingBill(tx, {
+            companyId: data.companyId,
+            vendorId: vendor?.id,
+            supplierName,
+            supplierVatNumber,
+            billNumber,
+            billDate,
+            currency: data.currency,
+            total: totals.total,
+          })
+        ) {
+          return fail({
+            message: t("post.errors.conflict.description"),
+            errorType: ErrorResponseTypes.CONFLICT,
           });
         }
 
@@ -206,8 +197,7 @@ export class BillCreateRepository {
           .values({
             companyId: data.companyId,
             supplierName,
-            supplierVatNumber:
-              data.supplierVatNumber?.trim() || vendor?.vatNumber || null,
+            supplierVatNumber,
             billNumber,
             billDate,
             dueDate,

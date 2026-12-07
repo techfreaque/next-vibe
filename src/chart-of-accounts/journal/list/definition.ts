@@ -38,7 +38,12 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["chart-of-accounts", "journal", "list"],
   aliases: ["coa-journal-list"],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
   defaultWebPinned: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
 
   title: "journalList.title" as const,

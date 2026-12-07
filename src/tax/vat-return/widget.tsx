@@ -57,6 +57,7 @@ import type definition from "./definition";
 import type { VatReturnResponseOutput } from "./definition";
 import { VatXmlValidation } from "./enum";
 import { recentVatPeriods } from "./period";
+import { VatReconciliationWidget } from "./reconciliation-widget";
 
 const elster = { name: "ELSTER", url: "https://www.elster.de/eportal/start" };
 const finanzOnline = {
@@ -128,7 +129,10 @@ export function VatReturnWidget(): JSX.Element {
     }
     void import("../filings/definition").then(({ default: filings }) =>
       navigation.push(filings.GET, {
-        data: { companyId: prepared.returnCompanyId, period: prepared.returnPeriod },
+        data: {
+          companyId: prepared.returnCompanyId,
+          period: prepared.returnPeriod,
+        },
       }),
     );
   };
@@ -318,6 +322,8 @@ export function VatReturnWidget(): JSX.Element {
               </Div>
             );
           })}
+
+          <VatReconciliationWidget reconciliation={prepared.reconciliation} />
 
           <Div className="rounded-lg border bg-card">
             <Div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">

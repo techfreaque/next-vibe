@@ -201,7 +201,37 @@ export const translations: typeof enTranslations = {
       description: "Odśwież wyciąg i sprawdź wybrany zapis.",
     },
   },
+  balances: {
+    title: "Salda z wyciągu",
+    period: "Okres wyciągu",
+    allImports: "Wszystkie zaimportowane pozycje",
+    verified: "Salda wyciągu sprawdzone",
+    unverified: "Saldo niezweryfikowane",
+    unverifiedHint:
+      "Ten import nie ma zweryfikowanego salda otwarcia i zamknięcia. Nadal możesz dopasować transakcje.",
+    bankOpening: "Saldo otwarcia w banku",
+    ledgerOpening: "Saldo otwarcia w księdze",
+    openingDifference: "Różnica na otwarciu",
+    bankClosing: "Saldo zamknięcia w banku",
+    ledgerClosing: "Saldo zamknięcia w księdze",
+    closingDifference: "Różnica na zamknięciu",
+    openingLedger: "Sprawdź wcześniejsze zapisy",
+    periodLedger: "Sprawdź zapisy z tego okresu",
+    reviewUnmatched: "Sprawdź niedopasowane pozycje",
+    differenceHint:
+      "Odejmujemy saldo księgi od salda bankowego. Jeśli różnica pojawia się już na otwarciu, sprawdź wcześniejsze zapisy.",
+  },
   check: {
+    balanceDetails:
+      "Sprawdź daty i waluty na wyciągu. Weryfikacja sald wymaga pełnych dni księgowych.",
+    balanceMismatch:
+      "Saldo otwarcia po uwzględnieniu zaksięgowanych operacji nie daje salda zamknięcia. Poszukaj w oryginale brakujących lub powtórzonych pozycji.",
+    balanceOverlap:
+      "Ten okres pokrywa się z okresem sprawdzonego wyciągu. Porównaj daty, salda i transakcje przed ponownym importem.",
+    balanceContinuity:
+      "Saldo zamknięcia nie zgadza się z saldem otwarcia kolejnego wyciągu. Sprawdź oba wyciągi.",
+    duplicateStatementLines:
+      "Na wyciągu powtarza się identyfikator transakcji. Sprawdź plik źródłowy przed importem.",
     encoding: "Zapisz plik jako CSV w kodowaniu UTF-8.",
     mappingHeader:
       "Wybierz separator i podaj w nagłówku co najmniej cztery nazwane kolumny.",

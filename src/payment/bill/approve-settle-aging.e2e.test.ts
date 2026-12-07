@@ -140,8 +140,20 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
       const targetId = await createBill(fixtures, companyId, true);
       const companionId = await createBill(fixtures, companyId, false);
       const companionApprove = `payment/bill/${companionId}/approve`;
-      expect((await postAtlas(fixtures, companionApprove, {})).ok).toBe(true);
-      expect((await postAtlas(fixtures, companionApprove, {})).ok).toBe(true);
+      expect(
+        (
+          await postAtlas(fixtures, companionApprove, {
+            expectedStatus: BillStatus.DRAFT,
+          })
+        ).ok,
+      ).toBe(true);
+      expect(
+        (
+          await postAtlas(fixtures, companionApprove, {
+            expectedStatus: BillStatus.RECEIVED,
+          })
+        ).ok,
+      ).toBe(true);
 
       const { page, baseUrl } = fixtures;
       await page.route(`${baseUrl}/**`, async (route) => {
@@ -168,11 +180,27 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
       const journalSourceOnly = process.env["AP_JOURNAL_SOURCE_ONLY"] === "1";
       if (journalSourceOnly) {
         const approvePath = `payment/bill/${targetId}/approve`;
-        expect((await postAtlas(fixtures, approvePath, {})).ok).toBe(true);
-        expect((await postAtlas(fixtures, approvePath, {})).ok).toBe(true);
-        expect((await postAtlas(fixtures, `payment/bill/${targetId}/pay`, {
-          accountNodeId: bankId,
-        })).ok).toBe(true);
+        expect(
+          (
+            await postAtlas(fixtures, approvePath, {
+              expectedStatus: BillStatus.DRAFT,
+            })
+          ).ok,
+        ).toBe(true);
+        expect(
+          (
+            await postAtlas(fixtures, approvePath, {
+              expectedStatus: BillStatus.RECEIVED,
+            })
+          ).ok,
+        ).toBe(true);
+        expect(
+          (
+            await postAtlas(fixtures, `payment/bill/${targetId}/pay`, {
+              accountNodeId: bankId,
+            })
+          ).ok,
+        ).toBe(true);
       } else {
         await fixtures.open(billDefinition.GET, {
           query: { billId: targetId },
@@ -254,7 +282,10 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
             ),
         );
         await page
-          .getByRole("button", { name: tPay("post.widget.submit"), exact: true })
+          .getByRole("button", {
+            name: tPay("post.widget.submit"),
+            exact: true,
+          })
           .click();
         expect((await payResponse).ok()).toBe(true);
         await page
@@ -348,14 +379,17 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
           },
         ]),
       );
-      const readEvidence = async (): Promise<ReturnType<typeof billDefinition.GET.responseSchema.parse>> => {
+      const readEvidence = async (): Promise<
+        ReturnType<typeof billDefinition.GET.responseSchema.parse>
+      > => {
         const reply = await getAtlasFixture(
           `${baseUrl}/api/${E2E_LOCALE}/payment/bill/${targetId}/get`,
           {},
           headers,
         );
         expect(reply.ok).toBe(true);
-        return z.object({ data: billDefinition.GET.responseSchema })
+        return z
+          .object({ data: billDefinition.GET.responseSchema })
           .parse(await reply.json()).data;
       };
       const approvalRef = { id: approval.id, number: approval.entryNumber };
@@ -385,31 +419,48 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
         sourceType: JournalSourceType.AP_PAYMENT,
         sourceId: targetId,
       };
-      const [foreignReference] = await db.insert(journalEntries).values([
-        {
-          ...evidenceRow,
-          companyId: foreignCompany,
-          periodId: foreignPeriod.id,
-          entryNumber: "AP-FOREIGN",
-          sourceType: JournalSourceType.AP_BILL,
-        },
-        { ...evidenceRow, entryNumber: "AP-REVERSAL", reversalOfId: payment.id },
-        { ...evidenceRow, entryNumber: "AP-DRAFT", status: JournalEntryStatus.DRAFT },
-      ]).returning({ id: journalEntries.id });
+      const [foreignReference] = await db
+        .insert(journalEntries)
+        .values([
+          {
+            ...evidenceRow,
+            companyId: foreignCompany,
+            periodId: foreignPeriod.id,
+            entryNumber: "AP-FOREIGN",
+            sourceType: JournalSourceType.AP_BILL,
+          },
+          {
+            ...evidenceRow,
+            entryNumber: "AP-REVERSAL",
+            reversalOfId: payment.id,
+          },
+          {
+            ...evidenceRow,
+            entryNumber: "AP-DRAFT",
+            status: JournalEntryStatus.DRAFT,
+          },
+        ])
+        .returning({ id: journalEntries.id });
       expect(await readEvidence()).toMatchObject({
-        approvalJournal: approvalRef, settlementJournal: paymentRef,
+        approvalJournal: approvalRef,
+        settlementJournal: paymentRef,
       });
 
-      await db.update(paymentBills).set({ journalEntryId: foreignReference.id })
+      await db
+        .update(paymentBills)
+        .set({ journalEntryId: foreignReference.id })
         .where(eq(paymentBills.id, targetId));
       const isolated = await readEvidence();
       expect(isolated.journalEntryId).toBeNull();
       expect(isolated.approvalJournal).toBeUndefined();
       expect(isolated.settlementJournal).toEqual(paymentRef);
-      await db.update(paymentBills).set({ journalEntryId: approval.id })
+      await db
+        .update(paymentBills)
+        .set({ journalEntryId: approval.id })
         .where(eq(paymentBills.id, targetId));
 
-      const ambiguous = await db.insert(journalEntries)
+      const ambiguous = await db
+        .insert(journalEntries)
         .values([
           { ...evidenceRow, entryNumber: "AP-AMBIGUOUS-1" },
           { ...evidenceRow, entryNumber: "AP-AMBIGUOUS-2" },
@@ -418,27 +469,43 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
       const multiple = await readEvidence();
       expect(multiple.approvalJournal).toEqual(approvalRef);
       expect(multiple.settlementJournal).toBeUndefined();
-      await db.delete(journalEntries).where(inArray(journalEntries.id, ambiguous.map(({ id }) => id)));
+      await db.delete(journalEntries).where(
+        inArray(
+          journalEntries.id,
+          ambiguous.map(({ id }) => id),
+        ),
+      );
 
-      const getJournal = async (id: string): Promise<ReturnType<typeof journalDefinition.GET.responseSchema.parse>["result"]> => {
+      const getJournal = async (
+        id: string,
+      ): Promise<
+        ReturnType<typeof journalDefinition.GET.responseSchema.parse>["result"]
+      > => {
         const reply = await getAtlasFixture(
           `${baseUrl}/api/${E2E_LOCALE}/chart-of-accounts/journal/${id}/get`,
           {},
           headers,
         );
         expect(reply.ok).toBe(true);
-        const { data } = z.object({ data: journalDefinition.GET.responseSchema })
+        const { data } = z
+          .object({ data: journalDefinition.GET.responseSchema })
           .parse(await reply.json());
         return data.result;
       };
-      for (const [posting, entry] of [["approval", approval], ["settlement", payment]] as const) {
+      for (const [posting, entry] of [
+        ["approval", approval],
+        ["settlement", payment],
+      ] as const) {
         expect(await getJournal(entry.id)).toMatchObject({
           id: entry.id,
           entryNumber: entry.entryNumber,
           description: entry.description,
           supplierBill: {
-            id: targetId, number: exampleReference, supplierName: supplier,
-            posting, systemDescription: true,
+            id: targetId,
+            number: exampleReference,
+            supplierName: supplier,
+            posting,
+            systemDescription: true,
           },
         });
       }
@@ -458,8 +525,12 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
         const { t: tBill } = billCopy.scopedT(locale);
         const { t: tAging } = agingCopy.scopedT(locale);
         const { t: journalT } = supplierJournalCopy.scopedT(locale);
-        const approvalLink = button(`${tBill("widget.approvalJournal")} ${approval.entryNumber}`);
-        const paymentLink = button(`${tBill("widget.settlementJournal")} ${payment.entryNumber}`);
+        const approvalLink = button(
+          `${tBill("widget.approvalJournal")} ${approval.entryNumber}`,
+        );
+        const paymentLink = button(
+          `${tBill("widget.settlementJournal")} ${payment.entryNumber}`,
+        );
         const paidReady = async (): Promise<void> => {
           await number.waitFor();
           await page
@@ -469,10 +540,19 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
             .waitFor();
           await approvalLink.waitFor();
           await paymentLink.waitFor();
-          expect(await page.getByText(approval.id, { exact: true }).count()).toBe(0);
-          expect(await page.getByText(payment.id, { exact: true }).count()).toBe(0);
+          expect(
+            await page.getByText(approval.id, { exact: true }).count(),
+          ).toBe(0);
+          expect(
+            await page.getByText(payment.id, { exact: true }).count(),
+          ).toBe(0);
           if (locale === "sk-SK" && page.viewportSize()?.width === 390) {
-            await page.getByRole("heading", { name: `Faktúra ${exampleReference}`, exact: true }).waitFor();
+            await page
+              .getByRole("heading", {
+                name: `Faktúra ${exampleReference}`,
+                exact: true,
+              })
+              .waitFor();
           }
         };
         const agingReady = async (): Promise<void> => {
@@ -519,10 +599,14 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
           ["payment", "settlement", payment, bankName, paymentLink],
         ] as const) {
           const entryHeading = page.getByRole("heading", {
-            name: entry.entryNumber, exact: true,
+            name: entry.entryNumber,
+            exact: true,
           });
           for (const timeout of [10_000, 20_000]) {
-            await fixtures.goto(`/tools/${billView}?billId=${targetId}`, locale);
+            await fixtures.goto(
+              `/tools/${billView}?billId=${targetId}`,
+              locale,
+            );
             await paidReady();
             await link.click();
             try {
@@ -535,12 +619,18 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
               }
             }
           }
-          expect(new URL(page.url()).searchParams.get("arg.entryId")).toBe(entry.id);
+          expect(new URL(page.url()).searchParams.get("arg.entryId")).toBe(
+            entry.id,
+          );
           const sourceLink = button(`${exampleReference}, ${supplier}`);
           await page.getByText(journalT(posting), { exact: true }).waitFor();
           await sourceLink.waitFor();
-          expect(await page.getByText(targetId, { exact: false }).count()).toBe(0);
-          expect(await page.getByText(entry.description, { exact: true }).count()).toBe(0);
+          expect(await page.getByText(targetId, { exact: false }).count()).toBe(
+            0,
+          );
+          expect(
+            await page.getByText(entry.description, { exact: true }).count(),
+          ).toBe(0);
           await saveAdminViewMatrix(
             page,
             category,
@@ -561,26 +651,42 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
           );
           await sourceLink.click();
           await paidReady();
-          expect(new URL(page.url()).searchParams.get("arg.billId")).toBe(targetId);
+          expect(new URL(page.url()).searchParams.get("arg.billId")).toBe(
+            targetId,
+          );
         }
       }
 
       const directAlias = endpointToUrlSegment(journalDefinition.GET);
-      await fixtures.goto(`/tools/${directAlias}?arg.entryId=${approval.id}`, "sk-SK");
-      await page.getByText("Zaúčtovanie dodávateľskej faktúry", { exact: true }).waitFor();
+      await fixtures.goto(
+        `/tools/${directAlias}?arg.entryId=${approval.id}`,
+        "sk-SK",
+      );
+      await page
+        .getByText("Zaúčtovanie dodávateľskej faktúry", { exact: true })
+        .waitFor();
       await button(`${exampleReference}, ${supplier}`).waitFor();
 
-      const [custom] = await db.insert(journalEntries).values({
-        ...evidenceRow,
-        entryNumber: "AP-CUSTOM",
-        description: "Custom accounting narrative",
-      }).returning({ id: journalEntries.id });
+      const [custom] = await db
+        .insert(journalEntries)
+        .values({
+          ...evidenceRow,
+          entryNumber: "AP-CUSTOM",
+          description: "Custom accounting narrative",
+        })
+        .returning({ id: journalEntries.id });
       expect(await getJournal(custom.id)).toMatchObject({
         description: "Custom accounting narrative",
-        supplierBill: { id: targetId, posting: "settlement", systemDescription: false },
+        supplierBill: {
+          id: targetId,
+          posting: "settlement",
+          systemDescription: false,
+        },
       });
 
-      const retainedRows = await db.select().from(journalEntries)
+      const retainedRows = await db
+        .select()
+        .from(journalEntries)
         .where(inArray(journalEntries.id, [approval.id, payment.id]));
       expect(retainedRows).toEqual(expect.arrayContaining([approval, payment]));
       expect(await movements(approval.id)).toEqual(approvalLines);
