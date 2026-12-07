@@ -6,7 +6,9 @@ export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-function detectFormat(bytes: Buffer): { mimeType: string; extension: string } | null {
+function detectFormat(
+  bytes: Buffer,
+): { mimeType: string; extension: string } | null {
   if (bytes.subarray(0, 5).toString("latin1") === "%PDF-") {
     return { mimeType: "application/pdf", extension: "pdf" };
   }
@@ -20,7 +22,8 @@ function detectFormat(bytes: Buffer): { mimeType: string; extension: string } | 
   if (
     Buffer.from(xml, "utf8").equals(bytes) &&
     /^\s*<(?:\?xml\s|[a-z_])/iu.test(xml) &&
-    !/<!\s*(?:DOCTYPE|ENTITY)\b|\x00/iu.test(xml) &&
+    !/<!\s*(?:DOCTYPE|ENTITY)\b/iu.test(xml) &&
+    !xml.includes("\u0000") &&
     !/<\s*(?:html|script|svg)\b/iu.test(xml)
   ) {
     return { mimeType: "application/xml", extension: "xml" };
@@ -37,12 +40,19 @@ interface OriginalUpload {
 }
 
 /** Decode the platform file field without modifying the source bytes. */
-export function readOriginal(contents: string, name: string): OriginalUpload | null {
+export function readOriginal(
+  contents: string,
+  name: string,
+): OriginalUpload | null {
   if (!contents || contents.length > MAX_ORIGINAL_BASE64_LENGTH) {
     return null;
   }
   const bytes = Buffer.from(contents, "base64");
-  if (!bytes.length || bytes.length > MAX_ORIGINAL_BYTES || bytes.toString("base64") !== contents) {
+  if (
+    !bytes.length ||
+    bytes.length > MAX_ORIGINAL_BYTES ||
+    bytes.toString("base64") !== contents
+  ) {
     return null;
   }
   const format = detectFormat(bytes);

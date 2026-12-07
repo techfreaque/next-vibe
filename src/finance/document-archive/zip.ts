@@ -1,10 +1,13 @@
-const checksumTable = Uint32Array.from({ length: 256 }, (_, value) => {
-  let remainder = value;
-  for (let bit = 0; bit < 8; bit += 1) {
-    remainder = (remainder >>> 1) ^ (remainder & 1 ? 0xedb88320 : 0);
-  }
-  return remainder;
-});
+const checksumTable = Uint32Array.from(
+  Array.from({ length: 256 }).keys(),
+  (value) => {
+    let remainder = value;
+    for (let bit = 0; bit < 8; bit += 1) {
+      remainder = (remainder >>> 1) ^ (remainder & 1 ? 0xedb88320 : 0);
+    }
+    return remainder;
+  },
+);
 
 function crc32(bytes: Uint8Array): number {
   let remainder = 0xffffffff;
