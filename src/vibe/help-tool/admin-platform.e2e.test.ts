@@ -203,7 +203,9 @@ describe("E2E: whole-platform administration", () => {
         animations: "disabled",
       });
 
-      await launcherTiles(page).first().click();
+      await page
+        .locator('[data-tools-launcher] [data-tools-app="accounting"]')
+        .click();
       await page.waitForURL((url) => /\/tools\/.+/.test(url.pathname));
       await page.locator('[id^="admin-tool-"]').first().waitFor();
       await page.screenshot({
