@@ -43,12 +43,14 @@ interface LeadCheckout {
 }
 
 interface LeadCheckoutQueue {
-  pending: boolean;
+  pending: number;
   waiters: Set<LeadCheckout>;
 }
 
 declare global {
-  var __vibeLeadCheckoutQueues: WeakMap<Pool, LeadCheckoutQueue> | undefined;
+  var __vibeGuestLeadCheckoutQueues:
+    | WeakMap<Pool, LeadCheckoutQueue>
+    | undefined;
 }
 
 function takeLiveCheckout(queue: LeadCheckoutQueue): LeadCheckout | undefined {
@@ -64,28 +66,34 @@ function takeLiveCheckout(queue: LeadCheckoutQueue): LeadCheckout | undefined {
 }
 
 function dispatchLeadCheckout(pool: Pool, queue: LeadCheckoutQueue): void {
-  if (queue.pending || queue.waiters.size === 0) {
-    return;
+  // An in-flight checkout may be opening a new connection. Let idle
+  // connections serve the backlog without putting extra guest waiters in pg.
+  const idleAvailable = pool.idleCount - pool.waitingCount;
+  const checkoutsToStart = Math.min(
+    Math.max(0, queue.waiters.size - queue.pending),
+    Math.max(idleAvailable, queue.pending === 0 ? 1 : 0),
+  );
+  queue.pending += checkoutsToStart;
+  for (let index = 0; index < checkoutsToStart; index++) {
+    void pool
+      .connect()
+      .then(
+        (client) => {
+          const waiter = takeLiveCheckout(queue);
+          if (waiter) {
+            waiter.resolve(client);
+          } else {
+            client.release();
+          }
+          return undefined;
+        },
+        (error: Error) => takeLiveCheckout(queue)?.reject(error),
+      )
+      .finally(() => {
+        queue.pending--;
+        dispatchLeadCheckout(pool, queue);
+      });
   }
-  queue.pending = true;
-  void pool
-    .connect()
-    .then(
-      (client) => {
-        const waiter = takeLiveCheckout(queue);
-        if (waiter) {
-          waiter.resolve(client);
-        } else {
-          client.release();
-        }
-        return undefined;
-      },
-      (error: Error) => takeLiveCheckout(queue)?.reject(error),
-    )
-    .finally(() => {
-      queue.pending = false;
-      dispatchLeadCheckout(pool, queue);
-    });
 }
 
 // pg-pool keeps a queued checkout until it acquires a socket or its own,
@@ -97,12 +105,19 @@ function checkoutLeadClient(
   deadline: number,
   signal: AbortSignal,
 ): Promise<PoolClient | undefined> {
-  const queues = (globalThis.__vibeLeadCheckoutQueues ??= new WeakMap());
-  const queue = queues.get(pool) ?? {
-    pending: false,
-    waiters: new Set<LeadCheckout>(),
-  };
-  queues.set(pool, queue);
+  const queues = (globalThis.__vibeGuestLeadCheckoutQueues ??= new WeakMap());
+  let queue = queues.get(pool);
+  if (!queue) {
+    const newQueue: LeadCheckoutQueue = { pending: 0, waiters: new Set() };
+    queue = newQueue;
+    queues.set(pool, newQueue);
+    pool.on("release", () => {
+      if (newQueue.waiters.size > newQueue.pending) {
+        // pg marks the returned client idle after emitting release.
+        queueMicrotask(() => dispatchLeadCheckout(pool, newQueue));
+      }
+    });
+  }
   const result = Promise.withResolvers<PoolClient | undefined>();
   const waiter: LeadCheckout = {
     deadline,
@@ -140,7 +155,7 @@ export class GuestLeadDatabaseDeadlineError extends Error {
     this.poolIdle = pool?.idleCount;
     this.poolWaiting = pool?.waitingCount;
     this.leadCheckoutWaiting = pool
-      ? globalThis.__vibeLeadCheckoutQueues?.get(pool)?.waiters.size
+      ? globalThis.__vibeGuestLeadCheckoutQueues?.get(pool)?.waiters.size
       : undefined;
     this.oldestPoolCheckouts = pool ? describePgPoolCheckouts(pool) : undefined;
   }

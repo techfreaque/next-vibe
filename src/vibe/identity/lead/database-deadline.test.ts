@@ -3,7 +3,7 @@ import { connect, createServer, type Socket } from "node:net";
 
 import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { sql } from "drizzle-orm";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 
 import {
   GuestLeadDatabaseDeadlineError,
@@ -101,6 +101,42 @@ describe("guest lead database deadline (local Postgres)", () => {
     } finally {
       checkout.mockRestore();
       if (!fixtureReleased) {
+        held.release();
+      }
+      await pool.end();
+    }
+  });
+
+  it("uses a returned connection while the first checkout is still connecting", async () => {
+    const pool = new Pool({ connectionString, max: 2 });
+    const held = await pool.connect();
+    const connecting = Promise.withResolvers<PoolClient>();
+    const checkout = spyOn(pool, "connect").mockImplementationOnce(
+      () => connecting.promise,
+    );
+    let heldReleased = false;
+    try {
+      const deadline = performance.now() + 1500;
+      const first = withLeadLookupDeadline(pool, deadline, async () => "first");
+      const second = withLeadLookupDeadline(pool, deadline, async () => "second");
+      const results = Promise.allSettled([first, second]);
+      expect(checkout).toHaveBeenCalledTimes(1);
+
+      held.release();
+      heldReleased = true;
+      expect(await first).toBe("first");
+      expect(checkout).toHaveBeenCalledTimes(2);
+
+      connecting.resolve(await pool.connect());
+      expect(await results).toEqual([
+        { status: "fulfilled", value: "first" },
+        { status: "fulfilled", value: "second" },
+      ]);
+      expect(pool.waitingCount).toBe(0);
+    } finally {
+      connecting.reject(new Error("Fixture cleanup"));
+      checkout.mockRestore();
+      if (!heldReleased) {
         held.release();
       }
       await pool.end();
