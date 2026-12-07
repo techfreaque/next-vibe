@@ -1,6 +1,7 @@
 import { expect, mock, test } from "bun:test";
 import { z } from "zod";
 
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import type { CountryLanguage } from "../i18n/core/config";
@@ -217,7 +218,7 @@ test("counts a browser-impersonating script's rejected input and keeps first-par
     undefined,
     undefined,
     true,
-    true,
+    OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
   );
   expect(scripted.success).toBe(false);
   expect(error).not.toHaveBeenCalled();
@@ -229,6 +230,26 @@ test("counts a browser-impersonating script's rejected input and keeps first-par
         expect.objectContaining({ path: ["threadId"], format: "uuid" }),
       ],
     }),
+  );
+
+  // Prod HgY2CJSW14aLd8XA: curl posting credits/purchase with quantity 0.
+  const httpTool = validateData(
+    { threadId: "1" },
+    schema,
+    { ...logger, error, info },
+    Platform.NEXT_API,
+    "fixture/GET/url-params",
+    "en-US",
+    undefined,
+    undefined,
+    true,
+    OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED,
+  );
+  expect(httpTool.success).toBe(false);
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    "API request from an HTTP tool like curl rejected",
+    expect.objectContaining({ endpoint: "fixture/GET/url-params" }),
   );
 
   const firstParty = validateData(

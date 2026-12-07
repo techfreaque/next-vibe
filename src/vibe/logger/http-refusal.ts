@@ -15,6 +15,7 @@ import {
   forwardedHttpClientIp,
   readProxyCallerAddress,
 } from "./http-client-address";
+import { OperationalOutcome } from "./operational-outcomes";
 import { PAGE_BUILD_HEADER_NAME, readPageBuildId } from "./page-build-header";
 import { userAgentFamily } from "./request-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "./types";
@@ -50,6 +51,8 @@ export type HttpCaller = CallerIdentity & {
     fetchDestination: string | null;
     edgeClientHint: boolean;
     electronUserAgent: boolean;
+    /** The user agent names a general-purpose HTTP tool ({@link HTTP_TOOL_USER_AGENT}). */
+    httpToolUserAgent?: boolean;
   };
 };
 export type HttpRefusalLog = {
@@ -93,6 +96,54 @@ export function isBrowserImpersonatingScript(caller: HttpCaller): boolean {
     context.referer === null &&
     !context.electronUserAgent
   );
+}
+
+/**
+ * User agents of general-purpose HTTP tools that none of our clients send:
+ * the web app runs in a browser and sends the page build header, the native
+ * app sends okhttp or CFNetwork, the CLI and remote instances send Bun's.
+ */
+const HTTP_TOOL_USER_AGENT =
+  /^(?:curl|wget|python-requests|python-urllib|python-httpx|aiohttp|go-http-client|libwww-perl|httpie|postmanruntime|insomnia|apache-httpclient|java|scrapy|guzzlehttp|ruby)\//i;
+
+/**
+ * A caller whose user agent names curl, wget, python-requests or a similar
+ * HTTP tool, without our page build header. Cookies or Authorization do not
+ * make it ours: such a script keeps the lead cookie we set on its first call
+ * and may hold a token of an account it created (prod 2026-12-07
+ * 185.228.3.0/24: curl walking chat, credits, newsletter and login routes
+ * with a cookie jar and a fresh account). Its rejected request got the
+ * correct 400/403 answer, so it is counted, not logged as our failure.
+ */
+export function isThirdPartyHttpToolCaller(caller: HttpCaller): boolean {
+  const context = caller.requestContext;
+  return (
+    context?.httpToolUserAgent === true &&
+    caller.reportedPageBuildId === null &&
+    !context.electronUserAgent
+  );
+}
+
+/**
+ * The counted outcome for a rejected request from a caller that is provably
+ * not one of our clients, or null when the rejection may concern our own
+ * client and keeps its error or warning.
+ */
+export function foreignScriptRejectionOutcome(
+  caller: HttpCaller | undefined,
+):
+  | typeof OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED
+  | typeof OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED
+  | null {
+  if (caller === undefined) {
+    return null;
+  }
+  if (isBrowserImpersonatingScript(caller)) {
+    return OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED;
+  }
+  return isThirdPartyHttpToolCaller(caller)
+    ? OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED
+    : null;
 }
 
 /** User agents no browser sends: HTTP libraries and unknown tools. */
@@ -203,6 +254,7 @@ export function describeHttpCaller(
         ) ?? null,
       edgeClientHint: /"Microsoft Edge"/.test(headers.get("sec-ch-ua") ?? ""),
       electronUserAgent: /\bElectron\//.test(userAgent ?? ""),
+      httpToolUserAgent: HTTP_TOOL_USER_AGENT.test(userAgent ?? ""),
     },
   };
 }

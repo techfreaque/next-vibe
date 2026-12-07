@@ -58,6 +58,8 @@ export const OperationalOutcome = {
   UNSUPPORTED_METHOD_PROBE: "API probe used a method its route does not serve",
   BROWSER_IMPERSONATING_SCRIPT_REJECTED:
     "API request from a script posing as a browser rejected",
+  HTTP_TOOL_REQUEST_REJECTED:
+    "API request from an HTTP tool like curl rejected",
   SCRIPT_REFUSAL_RATE_LIMITED:
     "API rate limited a script after repeated refusals",
   UNREGISTERED_THREAD_FILES_LIST: "Thread attachment list returned not found",

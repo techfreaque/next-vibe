@@ -311,3 +311,70 @@ it("reports an incognito list received on the server before reading the database
     warn.mockRestore();
   }
 });
+
+it("counts a denied thread read from curl and keeps the warning for our clients", async () => {
+  // Prod cKXCCa1vB09Ruz9t: curl with a cookie jar walking thread-messages,
+  // thread-export and rename-thread for another account's private thread.
+  const { MessagesRepository } = await import("./repository");
+  const user: JwtPrivatePayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [],
+  };
+  const hasRole = spyOn(UserRolesRepository, "hasRole").mockResolvedValue(
+    success(false),
+  );
+  const read = async (
+    headers: Record<string, string>,
+  ): Promise<{
+    warn: ReturnType<typeof spyOn>;
+    info: ReturnType<typeof spyOn>;
+  }> => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const request = new NextRequest(
+      `https://example.test/api/en-US/agent/chat/threads/${thread.id}/messages`,
+      { headers },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const result = await MessagesRepository.listMessages(
+      { threadId: thread.id },
+      user,
+      scopedTranslation.scopedT(defaultLocale).t,
+      logger,
+      defaultLocale,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    return { warn, info };
+  };
+  try {
+    const curl = await read({
+      "user-agent": "curl/8.22.0",
+      cookie: "lead_id=fixture",
+    });
+    expect(curl.warn).not.toHaveBeenCalledWith(
+      "[Chat] Thread message access denied",
+      expect.anything(),
+    );
+    expect(curl.info).toHaveBeenCalledWith(
+      "API request from an HTTP tool like curl rejected",
+      expect.objectContaining({ operation: "list-messages", gate: "owner-only" }),
+    );
+
+    const ourPage = await read({
+      "user-agent": "curl/8.22.0",
+      [PAGE_BUILD_HEADER_NAME]: "1515ede70bf1a672784e5ccf531de25ac3122740",
+    });
+    expect(ourPage.warn).toHaveBeenCalledWith(
+      "[Chat] Thread message access denied",
+      expect.objectContaining({ operation: "list-messages" }),
+    );
+  } finally {
+    hasRole.mockRestore();
+  }
+});

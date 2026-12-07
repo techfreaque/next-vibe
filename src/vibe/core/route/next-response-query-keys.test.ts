@@ -655,6 +655,55 @@ it("counts a CSRF rejection for a script posing as Chrome instead of warning", a
   }
 });
 
+it("counts a CSRF rejection for curl holding a cookie jar instead of warning", async () => {
+  const locale = "en-US";
+  const logger = serverLogger.createEndpointLogger(false, locale);
+  const warn = mock<typeof logger.warn>();
+  const info = mock<typeof logger.info>();
+  const impl = spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const handler = mock(() =>
+    Promise.resolve(success(trackingDefinitions.POST.examples.responses.default)),
+  );
+  const route = createNextHandler<CreateApiEndpointAny>({
+    endpoint: trackingDefinitions.POST,
+    handler,
+  });
+  try {
+    // Prod kKNVXdsyCYhGCBmx: curl posting newsletter/unsubscribe with the
+    // cookies we set on its earlier calls and no CSRF header.
+    const request = new NextRequest(
+      "https://example.test/api/en-US/leads/tracking",
+      {
+        method: "POST",
+        headers: {
+          cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-private-cookie`,
+          "user-agent": "curl/8.22.0",
+          "x-forwarded-for": "192.0.2.92",
+        },
+      },
+    );
+    const response = await route(request, {
+      params: Promise.resolve({ locale }),
+    });
+    expect(response.status).toBe(403);
+    expect(handler).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalledWith(
+      "[CSRF] Mutating request rejected",
+      expect.anything(),
+    );
+    expect(info).toHaveBeenCalledWith(
+      "API request from an HTTP tool like curl rejected",
+      expect.objectContaining({ reason: "csrf_header_missing" }),
+    );
+  } finally {
+    impl.mockRestore();
+  }
+});
+
 it("records a guest visit when standard headers establish its public origin", async () => {
   const locale = "en-US";
   const leadId = "00000000-0000-4000-8000-000000000001";

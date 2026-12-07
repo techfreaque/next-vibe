@@ -8,7 +8,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { isBrowserImpersonatingScript } from "../../logger/http-refusal";
+import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
 import {
   httpCallerForLogger,
   httpRefusalForLogger,
@@ -179,9 +179,8 @@ export function validateHandlerRequestData<
     const httpCaller =
       platform === Platform.NEXT_API ? httpCallerForLogger(logger) : undefined;
     // The 400 answer is the outcome for a script's input; our own clients'
-    // rejected input stays an error (see isBrowserImpersonatingScript).
-    const foreignScriptCaller =
-      httpCaller !== undefined && isBrowserImpersonatingScript(httpCaller);
+    // rejected input stays an error (see foreignScriptRejectionOutcome).
+    const foreignScriptOutcome = foreignScriptRejectionOutcome(httpCaller);
     let refusalReported = false;
     const reportEvidence = (
       scope: string,
@@ -228,7 +227,7 @@ export function validateHandlerRequestData<
           })
         : undefined,
       platform === Platform.NEXT_API,
-      foreignScriptCaller,
+      foreignScriptOutcome,
     );
     if (!urlValidation.success) {
       if (refusalReported) {
@@ -307,7 +306,7 @@ export function validateHandlerRequestData<
           })
         : undefined,
       platform === Platform.NEXT_API,
-      foreignScriptCaller,
+      foreignScriptOutcome,
     );
     if (!requestValidation.success) {
       if (refusalReported) {

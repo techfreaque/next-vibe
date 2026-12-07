@@ -2,13 +2,38 @@ import "server-only";
 
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
-import { httpValidationEvidence } from "next-vibe/logger/security-event";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
+import {
+  httpCallerForLogger,
+  httpValidationEvidence,
+} from "next-vibe/logger/security-event";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { DefaultFolderId } from "../../../core/execution-context";
 import type { Platform } from "../../../platforms/platforms";
 import type { AiStreamT } from "../stream/i18n";
 import { isGuestDirectBackgroundRun } from "./index";
+
+/**
+ * A guest root refusal for a caller that is provably not our client (prod
+ * c1pXGkJ6B9GR4WRe 2026-12-07: curl posting ai-run as a guest) is counted;
+ * our clients' refusals keep the warning.
+ */
+function logRootRefusal(
+  logger: EndpointLogger,
+  message: string,
+  details: Record<string, LoggerMetadata>,
+): void {
+  const scriptedOutcome = foreignScriptRejectionOutcome(
+    httpCallerForLogger(logger),
+  );
+  const metadata = { ...details, ...httpValidationEvidence(logger) };
+  if (scriptedOutcome === null) {
+    logger.warn(message, metadata);
+  } else {
+    logger.info(scriptedOutcome, metadata);
+  }
+}
 
 export function checkStreamRootAccess(
   isPublic: boolean,
@@ -25,10 +50,9 @@ export function checkStreamRootAccess(
   ) {
     return null;
   }
-  logger.warn("[AiStream] Guest stream root refused", {
+  logRootRefusal(logger, "[AiStream] Guest stream root refused", {
     rootFolderId,
     operation,
-    ...httpValidationEvidence(logger),
   });
   return fail({
     message: t("route.errors.threadPostForbidden"),
@@ -59,7 +83,7 @@ export function checkRunRootAccess(
   ) {
     return null;
   }
-  logger.warn("[AiStreamRun] Guest run root refused", {
+  logRootRefusal(logger, "[AiStreamRun] Guest run root refused", {
     rootFolderId,
     platform,
     hasParentToolCall: Boolean(callerToolCallId),
@@ -71,7 +95,6 @@ export function checkRunRootAccess(
           ? "direct-guest-background"
           : "guest-persistent-root",
     },
-    ...httpValidationEvidence(logger),
   });
   return fail({
     message: t("route.errors.authenticationRequired"),

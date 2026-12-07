@@ -34,7 +34,7 @@ import { canUseSetupBootstrap } from "next-vibe/identity/setup-state";
 import { loginAttempts, users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
-import { isBrowserImpersonatingScript } from "next-vibe/logger/http-refusal";
+import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpCallerForLogger,
@@ -354,32 +354,30 @@ export class LoginRepository {
           return response;
         }
         // A script posing as Chrome (no fetch metadata, origin, referer or
-        // page build header) guessing credentials got the same audited
-        // refusal; the edge refusal guard rate limits it (prod
-        // YEteEoiMTgsDB4BY / Jg50Z2CJQYIZoaQU). Real browsers, the native
-        // app and the CLI keep the warning.
+        // page build header) or curl and similar HTTP tools guessing
+        // credentials got the same audited refusal; the edge refusal guard
+        // rate limits it (prod YEteEoiMTgsDB4BY / Jg50Z2CJQYIZoaQU). Real
+        // browsers, the native app and the CLI keep the warning.
         const caller =
           platform === Platform.NEXT_API
             ? httpCallerForLogger(logger)
             : undefined;
+        const scriptedOutcome = foreignScriptRejectionOutcome(caller);
         if (
           auditRecorded &&
           caller !== undefined &&
-          isBrowserImpersonatingScript(caller) &&
+          scriptedOutcome !== null &&
           reason !== "setup_bootstrap_disabled" &&
           !data.resendPending &&
           !data.emailCode &&
           !data.twoFactorCode
         ) {
-          logger.info(
-            OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
-            {
-              endpoint: "user/public/login/POST",
-              reason,
-              loginStage: "password-check",
-              httpCaller: caller,
-            },
-          );
+          logger.info(scriptedOutcome, {
+            endpoint: "user/public/login/POST",
+            reason,
+            loginStage: "password-check",
+            httpCaller: caller,
+          });
           markHttpRefusalReported(response);
           return response;
         }

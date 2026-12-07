@@ -39,6 +39,8 @@ import {
   UserRole,
 } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
+import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
+import { httpCallerForLogger } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getDefaultFolderConfig } from "../config";
@@ -657,7 +659,14 @@ export async function canViewThread(
     if (messageRead) {
       // Both transports return their ordinary denial. Only server logs carry
       // the policy and ownership relationship, without thread or viewer IDs.
-      logger.warn("[Chat] Thread message access denied", {
+      // A script that is provably not our client probing another account's
+      // thread got the same denial (prod cKXCCa1vB09Ruz9t 2026-12-07: curl
+      // walking thread-messages, thread-export and rename-thread for one
+      // private thread); it is counted, our clients' denials keep the warning.
+      const scriptedOutcome = foreignScriptRejectionOutcome(
+        httpCallerForLogger(logger),
+      );
+      const denial = {
         operation: messageRead,
         gate,
         rootFolder: thread.rootFolderId,
@@ -677,7 +686,12 @@ export async function canViewThread(
           moderationStatus: thread.moderationStatus,
           parentFolderFound: folder !== null,
         },
-      });
+      };
+      if (scriptedOutcome === null) {
+        logger.warn("[Chat] Thread message access denied", denial);
+      } else {
+        logger.info(scriptedOutcome, denial);
+      }
     }
     return false;
   };

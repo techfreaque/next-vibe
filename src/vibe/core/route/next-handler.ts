@@ -25,8 +25,7 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 
-import { isBrowserImpersonatingScript } from "../../logger/http-refusal";
-import { OperationalOutcome } from "../../logger/operational-outcomes";
+import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
@@ -351,8 +350,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           csrfRetry,
         };
         const csrfCaller = httpCallerForLogger(logger);
-        const scriptedCaller =
-          csrfCaller !== undefined && isBrowserImpersonatingScript(csrfCaller);
+        const scriptedOutcome = foreignScriptRejectionOutcome(csrfCaller);
         const securityRejection =
           csrfCheck.reason === "csrf_cross_site" &&
           originMatchesPublicApp === false &&
@@ -364,18 +362,17 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
             keys: ["origin", "sec-fetch-site"],
             ip: csrfCaller?.ip ?? null,
           });
-        } else if (scriptedCaller) {
+        } else if (scriptedOutcome !== null) {
           // A script holding copied cookies has no victim to protect; the
           // 403 is its answer (prod GDRkMG-pVx6h_RB6: 21 login POSTs with a
-          // Chrome user agent and no fetch metadata). Our pages always send
-          // the page build header, so their CSRF failures stay warnings.
-          logger.info(
-            OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
-            {
-              ...csrfDetails,
-              ...httpRefusalForLogger(logger, csrfCheck.reason),
-            },
-          );
+          // Chrome user agent and no fetch metadata; kKNVXdsyCYhGCBmx: curl
+          // posting newsletter/unsubscribe with a cookie jar). Our pages
+          // always send the page build header, so their CSRF failures stay
+          // warnings.
+          logger.info(scriptedOutcome, {
+            ...csrfDetails,
+            ...httpRefusalForLogger(logger, csrfCheck.reason),
+          });
         } else {
           logger.warn("[CSRF] Mutating request rejected", {
             ...csrfDetails,
