@@ -26,6 +26,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { BillArchiveLink } from "@/finance/document-archive/widget";
 import { DocumentLineItems } from "@/finance/document-line-items";
 import { evidenceCurrencies } from "@/finance/supplier-evidence/rules";
 import { BillStatus } from "@/payment/enum";
@@ -275,6 +276,11 @@ export function BillGetWidget({
           : []),
       ]}
     >
+      {isInteractive && data.canManage && (
+        <Div className="flex flex-row">
+          <BillArchiveLink companyId={data.companyId} billId={data.id} />
+        </Div>
+      )}
       {(data.approvalJournal || data.settlementJournal) && (
         <Div className="flex min-w-0 flex-col gap-2 rounded-lg border px-3 py-2.5">
           <P className="text-sm font-semibold">

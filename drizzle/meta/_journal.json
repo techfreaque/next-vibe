@@ -1815,6 +1815,13 @@
       "tag": "20261207002500_accounting_year_closings",
       "breakpoints": true,
       "idx": 258
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1796603101000,
+      "tag": "20261207002501_accounting_originals",
+      "breakpoints": true
     }
   ]
 }
