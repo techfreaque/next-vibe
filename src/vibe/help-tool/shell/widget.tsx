@@ -42,6 +42,7 @@ import {
 interface ToolsShellProps {
   locale: CountryLanguage;
   location: "today" | "library" | "you" | "tool";
+  toolPlace?: "library" | "you";
   title?: string;
   contextCaption: string;
   scopeCaption?: Omit<ToolsScopeCaptionProps, "locale">;
@@ -52,6 +53,7 @@ interface ToolsShellProps {
   companyLabel?: string;
   companyFixed?: boolean;
   searchOpen: boolean;
+  searchPlaceholder?: string;
   searchControl?: ReactNode;
   onToday?: () => void;
   onLibrary: () => void;
@@ -85,6 +87,7 @@ function ToolsMenu({
 export function ToolsShell({
   locale,
   location,
+  toolPlace,
   title,
   contextCaption,
   scopeCaption,
@@ -95,6 +98,7 @@ export function ToolsShell({
   companyLabel,
   companyFixed,
   searchOpen,
+  searchPlaceholder,
   searchControl,
   onToday,
   onLibrary,
@@ -129,7 +133,7 @@ export function ToolsShell({
   const activePlace = searchOpen
     ? "search"
     : location === "tool"
-      ? "library"
+      ? (toolPlace ?? "library")
       : location;
   const navButton = (
     { place, Icon, open }: (typeof places)[number],
@@ -137,7 +141,7 @@ export function ToolsShell({
   ): JSX.Element => {
     const current =
       activePlace === place
-        ? location === "tool" && place === "library"
+        ? location === "tool" && place === activePlace
           ? "true"
           : "page"
         : undefined;
@@ -262,7 +266,7 @@ export function ToolsShell({
               >
                 <Search className="size-4 shrink-0" aria-hidden="true" />
                 <Span className="min-w-0 flex-1 truncate">
-                  {t("searchPlaceholder")}
+                  {searchPlaceholder ?? t("searchPlaceholder")}
                 </Span>
                 <Span
                   aria-hidden="true"
@@ -276,7 +280,7 @@ export function ToolsShell({
           <Div className="ms-auto flex min-w-0 shrink-0 items-center gap-2">
             {companyChip &&
               (companyFixed ? (
-                <Span className="inline-flex min-w-0 max-w-24 items-center gap-1.5 rounded-md border px-2 py-1 text-xs sm:max-w-44 lg:max-w-52">
+                <Span className="inline-flex min-w-0 max-w-36 items-center gap-1.5 rounded-md border px-2 py-1 text-xs sm:max-w-48 lg:max-w-56">
                   {companyChip}
                 </Span>
               ) : (
@@ -288,7 +292,7 @@ export function ToolsShell({
                       variant="outline"
                       size="sm"
                       disabled={!hydrated}
-                      className="h-9 min-w-0 max-w-24 gap-1.5 px-2 sm:max-w-44 lg:max-w-52"
+                      className="h-9 min-w-0 max-w-36 gap-1.5 px-2 sm:max-w-48 lg:max-w-56"
                       aria-label={companyLabel ?? t("company")}
                     >
                       {companyChip}
@@ -305,10 +309,16 @@ export function ToolsShell({
               variant="ghost"
               size="sm"
               disabled={!hydrated}
-              aria-current={activePlace === "you" ? "page" : undefined}
+              aria-current={
+                activePlace === "you"
+                  ? location === "tool"
+                    ? "true"
+                    : "page"
+                  : undefined
+              }
               aria-label={t("youDestination")}
               onClick={onYou}
-              className="hidden h-10 min-w-0 items-center gap-2 px-2.5 text-start lg:inline-flex aria-[current=page]:bg-accent"
+              className="hidden h-10 min-w-0 items-center gap-2 px-2.5 text-start lg:inline-flex aria-[current=page]:bg-accent aria-[current=true]:bg-accent"
             >
               <CircleUserRound
                 className="size-7 shrink-0 rounded-full bg-primary/10 p-1.5 text-primary"
@@ -316,7 +326,7 @@ export function ToolsShell({
               />
               <Span className="min-w-0">
                 <Span className="block leading-4">{t("youDestination")}</Span>
-                <Span className="block max-w-40 truncate text-[11px] font-normal leading-4 text-muted-foreground">
+                <Span className="block max-w-64 truncate text-[11px] font-normal leading-4 text-muted-foreground">
                   {contextCaption}
                 </Span>
               </Span>
@@ -352,11 +362,11 @@ export function ToolsShell({
           {places.map((place) => navButton(place, true))}
         </Nav>
       </Div>
-      <Main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <Main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] focus:outline-none focus-visible:outline-none lg:pb-0">
         <Div
           id={contentId}
           tabIndex={-1}
-          className="flex min-h-full min-w-0 flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className="flex min-h-full min-w-0 flex-1 flex-col focus:outline-none focus-visible:outline-none"
         >
           {children}
         </Div>
@@ -380,51 +390,82 @@ export function ToolsBreadcrumbs({
 }: {
   label: string;
   trail: readonly ToolsBreadcrumb[];
-  back?: { label: string; onClick: () => void };
+  back?: { label: string; onClick: () => void; showLabel?: boolean };
   actions?: ReactNode;
 }): JSX.Element {
   return (
-    <Div className="flex min-w-0 flex-wrap items-center gap-x-3 border-b px-3 py-1 sm:px-7">
-      {back && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 gap-1.5"
-          onClick={back.onClick}
-        >
-          <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-          {back.label}
-        </Button>
-      )}
-      <Nav aria-label={label} className="min-w-0">
-        <BreadcrumbList className="m-0 list-none gap-1 p-0 sm:gap-1">
-          {trail.map(({ id, label: step, onClick }, index) => (
-            <Fragment key={id}>
-              {index > 0 && <BreadcrumbSeparator />}
-              <BreadcrumbItem className="min-w-0">
-                {onClick ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={onClick}
-                    className="h-auto min-h-11 min-w-0 whitespace-normal px-2 text-start font-normal"
-                  >
-                    {step}
-                  </Button>
-                ) : (
-                  <BreadcrumbPage className="hyphens-auto break-words px-2 py-1 font-medium">
-                    {step}
-                  </BreadcrumbPage>
+    <Div className="flex min-w-0 items-center gap-1.5 border-b bg-background px-3 py-1 sm:gap-2 sm:px-6">
+      {back &&
+        (back.showLabel ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-8 shrink-0 gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+            onClick={back.onClick}
+          >
+            <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
+            {back.label}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={back.label}
+            className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+            onClick={back.onClick}
+          >
+            <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+          </Button>
+        ))}
+      <Nav aria-label={label} className="min-w-0 flex-1 overflow-hidden">
+        <BreadcrumbList className="m-0 flex-nowrap list-none items-center gap-1 overflow-hidden p-0 text-xs sm:text-sm">
+          {trail.map(({ id, label: step, onClick }, index) => {
+            const hideOnPhone = trail.length >= 3 && index === 0;
+            const hideSeparatorOnPhone = trail.length >= 3 && index === 1;
+            const isCurrent = !onClick;
+            return (
+              <Fragment key={id}>
+                {index > 0 && (
+                  <BreadcrumbSeparator
+                    className={
+                      hideSeparatorOnPhone
+                        ? "hidden shrink-0 sm:inline-flex"
+                        : "shrink-0"
+                    }
+                  />
                 )}
-              </BreadcrumbItem>
-            </Fragment>
-          ))}
+                <BreadcrumbItem
+                  className={cn(
+                    "min-w-0",
+                    hideOnPhone && "hidden sm:inline-flex",
+                    !isCurrent && "shrink-0",
+                  )}
+                >
+                  {onClick ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={onClick}
+                      className="h-8 max-w-36 truncate px-1.5 text-xs font-normal text-muted-foreground hover:text-foreground sm:max-w-none sm:px-2 sm:text-sm"
+                    >
+                      {step}
+                    </Button>
+                  ) : (
+                    <BreadcrumbPage className="truncate px-1.5 py-1 text-xs font-medium sm:px-2 sm:text-sm">
+                      {step}
+                    </BreadcrumbPage>
+                  )}
+                </BreadcrumbItem>
+              </Fragment>
+            );
+          })}
         </BreadcrumbList>
       </Nav>
       {actions && (
-        <Div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
+        <Div className="ml-auto flex shrink-0 items-center gap-1.5">
           {actions}
         </Div>
       )}

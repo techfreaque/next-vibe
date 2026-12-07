@@ -93,16 +93,31 @@ export function groupDirectoryTools(
   );
 }
 
+const hiddenHighlightRoutes = new Set([
+  "whop-catalog-sync",
+  "model-catalog-scan",
+  "cortex-tree",
+]);
+
+export function isTopLevelHighlightEntry(entry: LibraryCatalogEntry): boolean {
+  if (entry.kind === "action" && entry.recordOf !== undefined) {
+    return false;
+  }
+  return !hiddenHighlightRoutes.has(entry.route);
+}
+
 /** Use the authorized landing order for the job preview and shortcuts. */
 export function directoryShortcuts(
   tools: readonly LibraryCatalogEntry[],
   limit: number,
 ): LibraryCatalogEntry[] {
-  const declared = tools.filter(
+  const candidates = tools.filter(isTopLevelHighlightEntry);
+  const pool = candidates.length ? candidates : tools;
+  const declared = pool.filter(
     ({ directoryPriority }) => directoryPriority !== undefined,
   );
   const titles = new Set<string>();
-  return (declared.length ? declared : tools)
+  return (declared.length ? declared : pool)
     .filter(({ title }) => {
       if (titles.has(title)) {
         return false;
@@ -111,6 +126,35 @@ export function directoryShortcuts(
       return true;
     })
     .slice(0, limit);
+}
+
+/** Partition every tool in a job into reconciled sub-groups summing exactly to tools.length. */
+export function jobSubgroups(
+  tools: readonly LibraryCatalogEntry[],
+  maxDisplayed = 4,
+): {
+  groups: { label: string; count: number }[];
+  remainder: number;
+  total: number;
+} {
+  const counts = new Map<string, number>();
+  for (const entry of tools) {
+    const label = entry.categoryLabel;
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  const sorted = [...counts.entries()]
+    .map(([label, count]) => ({ label, count }))
+    .toSorted(
+      (left, right) =>
+        right.count - left.count || left.label.localeCompare(right.label),
+    );
+  const groups = sorted.slice(0, maxDisplayed);
+  const displayed = groups.reduce((sum, group) => sum + group.count, 0);
+  return {
+    groups,
+    remainder: tools.length - displayed,
+    total: tools.length,
+  };
 }
 
 export function isSelfCatalogActor(

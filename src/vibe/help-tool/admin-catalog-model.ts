@@ -7,6 +7,7 @@ import {
 import type { EndpointMeta } from "../core/definition/endpoints-meta";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import type { JwtPayloadType } from "../identity/auth/types";
+import { Platform } from "../platforms/platforms";
 import { getAdminToolRole } from "./admin-classification";
 import type {
   AdminGroup,
@@ -26,6 +27,7 @@ import {
 import { categoryLabel, localizedLabel } from "./localized-label";
 import { getLegacyRecordPicker } from "./palette/record-targets";
 import { indexCatalogSearchMetadata } from "./repository/catalog-search";
+import { getMetaPlatforms } from "./repository/meta-filter";
 
 /** Project the visible, already authorized web tools into their job workspaces. */
 export function buildLibraryCatalog({
@@ -147,6 +149,23 @@ export function buildLibraryCatalog({
         direct.set(id, route);
       }
     }
+    const toolPlatforms = getMetaPlatforms(tool.allowedRoles);
+    const surfaces: ("web" | "cli" | "mcp" | "ai")[] = [];
+    if (toolPlatforms.includes(Platform.NEXT_PAGE)) {
+      surfaces.push("web");
+    }
+    if (toolPlatforms.includes(Platform.CLI)) {
+      surfaces.push("cli");
+    }
+    if (toolPlatforms.includes(Platform.MCP)) {
+      surfaces.push("mcp");
+    }
+    if (toolPlatforms.includes(Platform.AI)) {
+      surfaces.push("ai");
+    }
+    const cliCommand = surfaces.includes("cli")
+      ? (tool.aliases[0] ?? tool.toolName)
+      : undefined;
     placements.set(route, {
       route,
       aliases: tool.aliases.length ? [...tool.aliases] : undefined,
@@ -178,6 +197,8 @@ export function buildLibraryCatalog({
       webPage: meta.webPage,
       space: meta.space,
       recordOf: meta.recordOf,
+      surfaces: surfaces.length ? surfaces : undefined,
+      cliCommand,
     });
   }
 

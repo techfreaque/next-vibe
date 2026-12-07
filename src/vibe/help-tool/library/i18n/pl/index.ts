@@ -15,4 +15,8 @@ export const translations: typeof enTranslations = {
   featured: "Najważniejsze narzędzia",
   showSection: "Pokaż wszystkie ({{count}})",
   fewerInSection: "Pokaż mniej",
+  moreCount: "+{{count}} więcej",
+  groups: "Grupy",
+  aiMemory: "Pamięć AI",
+  clearGroup: "Pokaż wszystkie",
 };

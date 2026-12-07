@@ -13,4 +13,8 @@ export const translations = {
   featured: "Key tools",
   showSection: "Show all {{count}}",
   fewerInSection: "Show fewer",
+  moreCount: "+{{count}} more",
+  groups: "Groups",
+  aiMemory: "AI memory",
+  clearGroup: "Show all",
 };

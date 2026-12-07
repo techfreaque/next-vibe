@@ -18,7 +18,12 @@ import type { UiJobId } from "../../core/definition/endpoints-meta";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { cn } from "../../unified-ui/_shared/cn";
 import { Icon } from "../../unified-ui/widgets/form-fields/icon-field/icon-component";
-import { catalogJobs, directoryShortcuts, groupDirectoryTools } from "../jobs";
+import {
+  catalogJobs,
+  directoryShortcuts,
+  groupDirectoryTools,
+  jobSubgroups,
+} from "../jobs";
 import { textRank } from "../palette/model";
 import { scopedTranslation } from "./i18n";
 import {
@@ -202,6 +207,12 @@ function LibraryFilter({
   );
 }
 
+const GROUP_VIEW_PREFIX = "group:";
+
+function displayGroupLabel(label: string, aiMemoryLabel: string): string {
+  return label === "Cortex" ? aiMemoryLabel : label;
+}
+
 function JobTools({
   title,
   question,
@@ -229,26 +240,33 @@ function JobTools({
   const [query, setQuery] = useState("");
   const value = query.trim();
   const views = libraryViews(tools, locale);
+  const activeGroup = view?.startsWith(GROUP_VIEW_PREFIX)
+    ? view.slice(GROUP_VIEW_PREFIX.length)
+    : undefined;
+  const allGroups = jobSubgroups(tools, Number.MAX_SAFE_INTEGER).groups;
   const selected =
-    view === "all"
+    view === "all" || activeGroup !== undefined
       ? undefined
       : (views.find(
           ({ id, entry }) =>
             id === view || (view && entry.aliases?.includes(view)),
         ) ?? views[0]);
+  const groupScoped =
+    activeGroup !== undefined
+      ? tools.filter(({ categoryLabel }) => categoryLabel === activeGroup)
+      : tools;
   const visible = value
-    ? tools.filter((entry) => matchesTool(entry, value))
-    : tools;
+    ? groupScoped.filter((entry) => matchesTool(entry, value))
+    : groupScoped;
   const featured = directoryShortcuts(visible, 5);
-  const sections = Map.groupBy(
-    visible,
-    ({ sectionLabel, categoryLabel }) => sectionLabel ?? categoryLabel,
+  const sections = Map.groupBy(visible, ({ sectionLabel, categoryLabel }) =>
+    displayGroupLabel(sectionLabel ?? categoryLabel, t("aiMemory")),
   );
   const related = selected
     ? featured.filter((entry) => entry.route !== selected.entry.route)
     : [];
   const preview = !value && selected ? renderView?.(selected) : undefined;
-  const showCatalog = Boolean(value || !selected);
+  const showCatalog = Boolean(value || !selected || activeGroup !== undefined);
 
   return (
     <Div className="grid min-h-full w-full min-w-0 flex-1 lg:grid-cols-[minmax(12rem,15.5rem)_minmax(0,1fr)]">
@@ -301,7 +319,11 @@ function JobTools({
             type="button"
             variant="ghost"
             size="sm"
-            aria-current={!value && !selected ? "page" : undefined}
+            aria-current={
+              !value && !selected && activeGroup === undefined
+                ? "page"
+                : undefined
+            }
             onClick={() => {
               setQuery("");
               onView("all");
@@ -310,13 +332,59 @@ function JobTools({
           >
             {t("allCount", { count: tools.length })}
           </Button>
+          {allGroups.length > 1 && (
+            <>
+              <P className="hidden px-2 pt-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground lg:block">
+                {t("groups")}
+              </P>
+              {allGroups.map(({ label, count }) => (
+                <Button
+                  key={label}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-current={
+                    !value && activeGroup === label ? "page" : undefined
+                  }
+                  onClick={() => {
+                    setQuery("");
+                    onView(`${GROUP_VIEW_PREFIX}${label}`);
+                  }}
+                  className="min-h-9 shrink-0 justify-between gap-2 rounded-lg px-2 text-start text-xs font-normal text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground lg:h-auto lg:min-w-0 lg:whitespace-normal"
+                >
+                  <Span className="min-w-0 truncate">
+                    {displayGroupLabel(label, t("aiMemory"))}
+                  </Span>
+                  <Span className="shrink-0 tabular-nums text-[11px]">
+                    {count}
+                  </Span>
+                </Button>
+              ))}
+            </>
+          )}
         </Nav>
       </Div>
       <Div className="min-w-0 space-y-4 px-4 py-5 sm:px-7 lg:py-6">
         <Div className="space-y-1">
-          <H1 className="break-words text-[22px] font-semibold tracking-tight lg:text-[28px]">
-            {showCatalog ? title : selected?.title}
-          </H1>
+          <Div className="flex flex-wrap items-center justify-between gap-2">
+            <H1 className="break-words text-[22px] font-semibold tracking-tight lg:text-[28px]">
+              {activeGroup !== undefined
+                ? displayGroupLabel(activeGroup, t("aiMemory"))
+                : showCatalog
+                  ? title
+                  : selected?.title}
+            </H1>
+            {activeGroup !== undefined && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onView("all")}
+              >
+                {t("clearGroup")}
+              </Button>
+            )}
+          </Div>
           <P className="max-w-3xl break-words text-sm text-muted-foreground">
             {showCatalog
               ? question
@@ -478,11 +546,7 @@ export function ToolsLibrary({
             const preview = value
               ? matches.slice(0, 5)
               : directoryShortcuts(matches, 5);
-            const spaces = Map.groupBy(
-              tools.filter(({ space }) => space),
-              ({ sectionLabel, categoryLabel }) =>
-                sectionLabel ?? categoryLabel,
-            );
+            const subgroups = jobSubgroups(value ? matches : tools, 4);
             return (
               <Li
                 key={id}
@@ -521,13 +585,37 @@ export function ToolsLibrary({
                     </Li>
                   ))}
                 </Ul>
-                {tools.length > 20 && spaces.size > 1 && (
-                  <P className="border-t px-4 py-2 text-[11px] leading-relaxed text-muted-foreground">
-                    {[...spaces]
-                      .slice(0, 4)
-                      .map(([label, entries]) => `${label} ${entries.length}`)
-                      .join(" · ")}
-                  </P>
+                {subgroups.total > 10 && subgroups.groups.length > 1 && (
+                  <Div className="flex flex-wrap items-center gap-1 border-t px-3 py-2">
+                    {subgroups.groups.map(({ label, count }) => (
+                      <Button
+                        key={label}
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          onSelectJob(id, `${GROUP_VIEW_PREFIX}${label}`)
+                        }
+                        className="h-auto rounded-md bg-muted/50 px-2 py-0.5 text-[11px] font-normal text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                      >
+                        <Span>{displayGroupLabel(label, t("aiMemory"))}</Span>
+                        <Span className="ms-1 tabular-nums font-medium text-foreground">
+                          {count}
+                        </Span>
+                      </Button>
+                    ))}
+                    {subgroups.remainder > 0 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onSelectJob(id, "all")}
+                        className="h-auto rounded-md bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-accent"
+                      >
+                        {t("moreCount", { count: subgroups.remainder })}
+                      </Button>
+                    )}
+                  </Div>
                 )}
                 <Button
                   type="button"

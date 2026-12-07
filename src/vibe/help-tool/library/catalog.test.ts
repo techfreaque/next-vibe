@@ -16,6 +16,7 @@ import { classifyAdminCatalog } from "../admin-classification";
 import {
   directoryShortcuts,
   groupDirectoryTools,
+  jobSubgroups,
   scopeToolsPageCatalog,
 } from "../jobs";
 import { translations } from "../palette/i18n/en";
@@ -205,7 +206,7 @@ test("the authorized directory provides the task destinations in one job each", 
   ).toEqual(["leads-list", "campaign-stats", "vibe-sense-graphs"]);
   expect(
     directoryShortcuts(jobs.get("ai-media") ?? [], 3).map(({ route }) => route),
-  ).toEqual(["models", "coding-agent-list", "cortex-tree"]);
+  ).toEqual(["models", "coding-agent-list", "ai-stream"]);
   expect(
     directoryShortcuts(jobs.get("ai-media") ?? [], 8).map(({ route }) => route),
   ).toContain("ai-stream");
@@ -215,13 +216,30 @@ test("the authorized directory provides the task destinations in one job each", 
     "payment-invoice-list",
     "payment-processor",
     "referral/admin/payouts/GET",
-    "whop-catalog-sync",
+    "subscription-admin-list",
   ]);
   expect(
     directoryShortcuts(jobs.get("help-customer") ?? [], 3).map(
       ({ route }) => route,
     ),
-  ).toEqual(["users-list", "grant-credits", "system-mail-inbox"]);
+  ).toEqual(["users-list", "system-mail-inbox", "pos-order-list"]);
+  expect(
+    directoryShortcuts(jobs.get("help-customer") ?? [], 5).some(
+      ({ route }) => route === "grant-credits",
+    ),
+  ).toBe(false);
+  expect(
+    directoryShortcuts(jobs.get("close-month") ?? [], 5).some(
+      ({ route }) => route === "assets-create",
+    ),
+  ).toBe(false);
+  for (const [, tools] of jobs) {
+    const summary = jobSubgroups(tools, 4);
+    const sum =
+      summary.groups.reduce((acc, group) => acc + group.count, 0) +
+      summary.remainder;
+    expect(sum).toBe(tools.length);
+  }
 
   const landings = getAdminCategoryLandings(CATEGORY_REGISTRY, visibleTools);
   expect(landings.ai?.destinations.map(({ alias }) => alias)).toEqual(

@@ -15,4 +15,8 @@ export const translations: typeof enTranslations = {
   featured: "Alat utama",
   showSection: "Tampilkan semua ({{count}})",
   fewerInSection: "Tampilkan lebih sedikit",
+  moreCount: "+{{count}} lainnya",
+  groups: "Grup",
+  aiMemory: "Memori AI",
+  clearGroup: "Tampilkan semua",
 };

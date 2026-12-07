@@ -113,6 +113,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { scopedTranslation as companyTranslation } from "@/companies/i18n";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 import paymentsDefinition from "@/payment/processor/definition";
+import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 import {
   getDefaultToolIdsForUser,
@@ -2864,6 +2865,9 @@ export function HelpToolsWidget(): JSX.Element {
     const pageAlias = pageEndpoint
       ? endpointToUrlSegment(pageEndpoint)
       : undefined;
+    const isProfileTool =
+      pageAlias !== undefined &&
+      (pageAlias === USER_ME_ALIAS || pageAlias.startsWith("user/private/me"));
     const pageEntry = libraryCatalog?.entries.find(
       ({ route }) => route === pageAlias,
     );
@@ -2946,7 +2950,15 @@ export function HelpToolsWidget(): JSX.Element {
       );
     };
     const browseTools = (): void => {
-      if (returnsToPalette || toolHistory === BROWSE_RETURN_STATE) {
+      if (returnsToPalette) {
+        historyBack();
+        return;
+      }
+      if (isProfileTool) {
+        openYou();
+        return;
+      }
+      if (toolHistory === BROWSE_RETURN_STATE) {
         historyBack();
         return;
       }
@@ -3274,62 +3286,68 @@ export function HelpToolsWidget(): JSX.Element {
     const back =
       pageEndpoint && toolHistory !== TOOL_STACK_STATE
         ? {
-            label: returnsToPalette
-              ? paletteT("backToSearch")
-              : shellT(
-                  toolHistory === BROWSE_RETURN_STATE ? "back" : "backToTools",
-                ),
+            label: returnsToPalette ? paletteT("backToSearch") : shellT("back"),
+            showLabel: returnsToPalette,
             onClick: browseTools,
           }
         : undefined;
     const showBreadcrumbs =
       !isRestoringTool &&
       Boolean(pageEndpoint || (navCategory && scopeMatches));
-    const trail = [
-      {
-        id: "directory",
-        label: shellT("library"),
-        onClick: (): void => openLibrary(),
-      },
-      ...(breadcrumbJob
-        ? [
-            {
-              id: breadcrumbJob.id,
-              label: breadcrumbJob.name,
-              onClick: pageEndpoint
-                ? (): void => openLibrary(breadcrumbJob.id)
-                : undefined,
-            },
-          ]
-        : navCategory && scopeMatches
-          ? [
-              {
-                id: navCategory,
-                label: trailCategoryLabel,
-                onClick:
-                  navSubCategory || pageEndpoint
-                    ? (): void => selectCategory(navCategory)
+    const trail = isProfileTool
+      ? [
+          {
+            id: "you",
+            label: shellT("youDestination"),
+            onClick: openYou,
+          },
+          ...(toolTitle ? [{ id: "tool", label: toolTitle }] : []),
+        ]
+      : [
+          {
+            id: "directory",
+            label: shellT("library"),
+            onClick: (): void => openLibrary(),
+          },
+          ...(breadcrumbJob
+            ? [
+                {
+                  id: breadcrumbJob.id,
+                  label: breadcrumbJob.name,
+                  onClick: pageEndpoint
+                    ? (): void => openLibrary(breadcrumbJob.id)
                     : undefined,
-              },
-            ]
-          : []),
-      ...(!breadcrumbJob &&
-      navCategory &&
-      navSubCategory &&
-      (distinctSubCategory || !pageEndpoint) &&
-      scopeMatches
-        ? [
-            {
-              id: `section:${navSubCategory}`,
-              label: subCategoryLabel,
-              onClick: pageEndpoint
-                ? (): void => selectCategory(navCategory, navSubCategory)
-                : undefined,
-            },
-          ]
-        : []),
-      ...(toolTitle ? [{ id: "tool", label: toolTitle }] : []),
-    ];
+                },
+              ]
+            : navCategory && scopeMatches
+              ? [
+                  {
+                    id: navCategory,
+                    label: trailCategoryLabel,
+                    onClick:
+                      navSubCategory || pageEndpoint
+                        ? (): void => selectCategory(navCategory)
+                        : undefined,
+                  },
+                ]
+              : []),
+          ...(!breadcrumbJob &&
+          navCategory &&
+          navSubCategory &&
+          (distinctSubCategory || !pageEndpoint) &&
+          scopeMatches
+            ? [
+                {
+                  id: `section:${navSubCategory}`,
+                  label: subCategoryLabel,
+                  onClick: pageEndpoint
+                    ? (): void => selectCategory(navCategory, navSubCategory)
+                    : undefined,
+                },
+              ]
+            : []),
+          ...(toolTitle ? [{ id: "tool", label: toolTitle }] : []),
+        ];
     const shellLocation =
       pageEndpoint || isRestoringTool || unavailableSelection
         ? "tool"
@@ -3383,7 +3401,12 @@ export function HelpToolsWidget(): JSX.Element {
               : shellT("scope.company", { name: companyInToolbar.name });
     const scopeCaption: Omit<ToolsScopeCaptionProps, "locale"> = {
       scope: directoryScope,
-      basis: shellLocation === "today" ? "today" : "directory",
+      basis:
+        shellLocation === "you"
+          ? "account"
+          : shellLocation === "today"
+            ? "today"
+            : "directory",
       directoryCheckedAt: catalogCheckedAt,
     };
     const roleOptions = allowedStartViews.map((value) => ({
@@ -3407,7 +3430,13 @@ export function HelpToolsWidget(): JSX.Element {
         selectStartView(parsed.data);
       }
     };
-    const openAccount = (): void => router.push(`/${locale}/user/settings`);
+    const openAccount = (): void => {
+      if (isAdminLayout && !activeInstanceId && !activeViewAsRole) {
+        openShellTool(USER_ME_ALIAS);
+      } else {
+        router.push(`/${locale}/user/settings`);
+      }
+    };
     const explicitPins = settingsState.read?.data?.toolPreferences?.webPins;
     const currentPinIds = mergeWebPins([...webPinnedSet], explicitPins);
     const pagePinId = pageEndpoint
@@ -3416,7 +3445,6 @@ export function HelpToolsWidget(): JSX.Element {
     const pinned = !!pagePinId && currentPinIds.includes(pagePinId);
     const canPinPage =
       canEditPreferences &&
-      settingsLoaded &&
       !disabled &&
       !isRestoringTool &&
       pageEntry &&
@@ -3526,7 +3554,8 @@ export function HelpToolsWidget(): JSX.Element {
                     type="button"
                     size="sm"
                     variant={pinned ? "secondary" : "outline"}
-                    disabled={savingToolPreference}
+                    disabled={savingToolPreference || !settingsLoaded}
+                    aria-label={shellT(pinned ? "unpin" : "pin")}
                     onClick={() => {
                       void saveToolPreference({
                         key: "webPins",
@@ -3534,14 +3563,19 @@ export function HelpToolsWidget(): JSX.Element {
                         value: !pinned,
                       });
                     }}
-                    className="min-h-11 gap-1.5 px-2.5"
+                    className="h-8 gap-1.5 px-2 text-xs sm:px-2.5"
                   >
                     {pinned ? (
-                      <PinOff className="size-4" aria-hidden="true" />
+                      <PinOff
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <Pin className="size-4" aria-hidden="true" />
+                      <Pin className="size-3.5 shrink-0" aria-hidden="true" />
                     )}
-                    {shellT(pinned ? "unpin" : "pin")}
+                    <Span className="hidden sm:inline">
+                      {shellT(pinned ? "unpin" : "pin")}
+                    </Span>
                   </Button>
                 )}
               </>
@@ -3607,6 +3641,8 @@ export function HelpToolsWidget(): JSX.Element {
         ) : isYou ? (
           <ToolsYou
             locale={locale}
+            user={user}
+            logger={logger}
             contextCaption={contextCaption}
             localeLabel={localeLabel.text}
             onAccount={openAccount}
@@ -3964,10 +4000,13 @@ export function HelpToolsWidget(): JSX.Element {
       <ToolsShell
         locale={locale}
         location={shellLocation}
+        toolPlace={isProfileTool ? "you" : "library"}
         title={toolTitle || breadcrumbJob?.name}
         contextCaption={contextCaption}
         scopeCaption={
-          pageEndpoint && !isRestoringTool ? undefined : scopeCaption
+          (pageEndpoint && !isRestoringTool) || shellLocation === "today"
+            ? undefined
+            : scopeCaption
         }
         todayCount={
           isHome && browsingWorkspace && !activeViewAsRole
@@ -3989,6 +4028,11 @@ export function HelpToolsWidget(): JSX.Element {
         }
         companyFixed={companyFixed}
         searchOpen={canUsePalette && shellState.paletteOpen}
+        searchPlaceholder={
+          accountOnly
+            ? shellT("customerSearchPlaceholder")
+            : shellT("searchPlaceholder")
+        }
         searchControl={activeInstanceId ? searchBox : undefined}
         onToday={activeInstanceId ? undefined : goHome}
         onLibrary={() => openLibrary()}

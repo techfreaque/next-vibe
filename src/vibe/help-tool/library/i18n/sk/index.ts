@@ -15,4 +15,8 @@ export const translations: typeof enTranslations = {
   featured: "Hlavné nástroje",
   showSection: "Zobraziť všetko ({{count}})",
   fewerInSection: "Zobraziť menej",
+  moreCount: "+{{count}} ďalších",
+  groups: "Skupiny",
+  aiMemory: "Pamäť AI",
+  clearGroup: "Zobraziť všetko",
 };

@@ -432,11 +432,9 @@ describe("E2E: whole-platform administration", () => {
       });
       await pin.waitFor();
       await page
-        .getByRole("button", { name: shellT("backToTools"), exact: true })
+        .getByRole("button", { name: shellT("back"), exact: true })
         .click();
-      await page.waitForURL(
-        (url) => url.searchParams.get("job") === "my-account",
-      );
+      await page.waitForURL((url) => url.searchParams.get("shell") === "you");
       await goToDirectory();
       const recent = page.getByRole("region", {
         name: shellT("recent"),

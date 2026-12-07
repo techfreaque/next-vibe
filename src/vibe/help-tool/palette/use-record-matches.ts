@@ -1,6 +1,17 @@
 "use client";
 
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { permissionsRegistry } from "next-vibe/core/permissions/registry";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { Platform } from "next-vibe/platforms/platforms";
+import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useMemo } from "react";
+
 import apiKeys from "@/api-keys/definition";
+import credits from "@/credits/definition";
 import bills from "@/payment/bill/list/definition";
 import { BillStatus, PaymentStatus } from "@/payment/enum";
 import invoices from "@/payment/invoice/list/definition";
@@ -12,18 +23,14 @@ import sales from "@/pos/order/list/definition";
 import { formatDay, subscriptionPlanLabel } from "@/users/format";
 import users from "@/users/list/definition";
 import { scopedTranslation as usersTranslation } from "@/users/list/i18n";
-import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { permissionsRegistry } from "next-vibe/core/permissions/registry";
-import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { Platform } from "next-vibe/platforms/platforms";
-import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { useMemo } from "react";
 
 import { customerMatchRank, textRank } from "./model";
-import { paletteRoutes, type RecordKind, type RecordMatch, routeKey } from "./record-targets";
+import {
+  paletteRoutes,
+  type RecordKind,
+  type RecordMatch,
+  routeKey,
+} from "./record-targets";
 
 const limit = 8;
 
@@ -32,18 +39,34 @@ export const refundedPaymentsArgs = {
   status: PaymentStatus.REFUNDED,
 };
 
-function money(amount: number, currency: string, locale: CountryLanguage): string {
+function money(
+  amount: number,
+  currency: string,
+  locale: CountryLanguage,
+): string {
   return /^[A-Z]{3}$/u.test(currency)
-    ? new Intl.NumberFormat(toIntlLocale(locale), { style: "currency", currency }).format(amount)
+    ? new Intl.NumberFormat(toIntlLocale(locale), {
+        style: "currency",
+        currency,
+      }).format(amount)
     : `${amount} ${currency}`;
 }
 
-function canRead(endpoint: CreateApiEndpointAny, user: JwtPrivatePayloadType): boolean {
-  return permissionsRegistry.validateEndpointAccess(endpoint, user, Platform.NEXT_API).allowed;
+function canRead(
+  endpoint: CreateApiEndpointAny,
+  user: JwtPrivatePayloadType,
+): boolean {
+  return permissionsRegistry.validateEndpointAccess(
+    endpoint,
+    user,
+    Platform.NEXT_API,
+  ).allowed;
 }
 
 function hasSettledData(
-  read: { isLoadingFresh: boolean; response?: { success: boolean } } | undefined,
+  read:
+    | { isLoadingFresh: boolean; response?: { success: boolean } }
+    | undefined,
 ): boolean {
   return Boolean(!read?.isLoadingFresh && read?.response?.success);
 }
@@ -55,6 +78,8 @@ export function useRecordMatches({
   user,
   locale,
   showRefunds,
+  showUsersSummary,
+  showCreditsSummary,
   onlyEligible,
 }: {
   kinds: readonly RecordKind[];
@@ -63,12 +88,30 @@ export function useRecordMatches({
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
   showRefunds: boolean;
+  showUsersSummary?: boolean;
+  showCreditsSummary?: boolean;
   onlyEligible?: RecordKind;
-}): { matches: RecordMatch[]; pending: boolean; failed: boolean; refundCount?: number } {
+}): {
+  matches: RecordMatch[];
+  pending: boolean;
+  failed: boolean;
+  refundCount?: number;
+  userCount?: number;
+  creditBalance?: number;
+} {
   const logger = useLogger();
-  const wantCustomers = Boolean(query && kinds.includes("customer") && canRead(users.GET, user));
+  const wantCustomers = Boolean(
+    query && kinds.includes("customer") && canRead(users.GET, user),
+  );
+  const wantUsersSummary = Boolean(
+    showUsersSummary && canRead(users.GET, user),
+  );
+  const wantCreditsSummary = Boolean(
+    showCreditsSummary && canRead(credits.GET, user),
+  );
   const wantPayments =
-    (showRefunds || Boolean(query && kinds.includes("payment"))) && canRead(payments.GET, user);
+    (showRefunds || Boolean(query && kinds.includes("payment"))) &&
+    canRead(payments.GET, user);
   const wantSales = Boolean(
     query && companyId && kinds.includes("sale") && canRead(sales.GET, user),
   );
@@ -76,9 +119,14 @@ export function useRecordMatches({
     query && companyId && kinds.includes("bill") && canRead(bills.GET, user),
   );
   const wantInvoices = Boolean(
-    query && companyId && kinds.includes("invoice") && canRead(invoices.GET, user),
+    query &&
+    companyId &&
+    kinds.includes("invoice") &&
+    canRead(invoices.GET, user),
   );
-  const wantKeys = Boolean(query && kinds.includes("apiKey") && canRead(apiKeys.GET, user));
+  const wantKeys = Boolean(
+    query && kinds.includes("apiKey") && canRead(apiKeys.GET, user),
+  );
   const actor = JSON.stringify([user.id, user.roles, locale]);
   const customerOptions = useMemo(
     () => ({
@@ -149,7 +197,13 @@ export function useRecordMatches({
         },
         queryOptions: {
           enabled: wantSales,
-          queryKey: JSON.stringify(["palette-sales", actor, companyId, query, onlyEligible]),
+          queryKey: JSON.stringify([
+            "palette-sales",
+            actor,
+            companyId,
+            query,
+            onlyEligible,
+          ]),
         },
       },
     }),
@@ -170,7 +224,13 @@ export function useRecordMatches({
         },
         queryOptions: {
           enabled: wantBills,
-          queryKey: JSON.stringify(["palette-bills", actor, companyId, query, onlyEligible]),
+          queryKey: JSON.stringify([
+            "palette-bills",
+            actor,
+            companyId,
+            query,
+            onlyEligible,
+          ]),
         },
       },
     }),
@@ -191,7 +251,12 @@ export function useRecordMatches({
         },
         queryOptions: {
           enabled: wantInvoices,
-          queryKey: JSON.stringify(["palette-invoices", actor, companyId, query]),
+          queryKey: JSON.stringify([
+            "palette-invoices",
+            actor,
+            companyId,
+            query,
+          ]),
         },
       },
     }),
@@ -204,17 +269,71 @@ export function useRecordMatches({
           autoSubmit: false,
           persistenceKey: JSON.stringify(["palette-key-form", actor]),
         },
-        queryOptions: { enabled: wantKeys, queryKey: JSON.stringify(["palette-own-keys", actor]) },
+        queryOptions: {
+          enabled: wantKeys,
+          queryKey: JSON.stringify(["palette-own-keys", actor]),
+        },
       },
     }),
     [actor, wantKeys],
   );
+  const usersSummaryOptions = useMemo(
+    () => ({
+      read: {
+        formOptions: {
+          autoSubmit: false,
+          persistenceKey: JSON.stringify(["palette-users-summary-form", actor]),
+        },
+        initialState: { search: undefined, limit: 1, payer: undefined },
+        queryOptions: {
+          enabled: wantUsersSummary,
+          queryKey: JSON.stringify(["palette-users-summary", actor]),
+        },
+      },
+    }),
+    [actor, wantUsersSummary],
+  );
+  const creditsSummaryOptions = useMemo(
+    () => ({
+      read: {
+        formOptions: {
+          autoSubmit: false,
+          persistenceKey: JSON.stringify([
+            "palette-credits-summary-form",
+            actor,
+          ]),
+        },
+        queryOptions: {
+          enabled: wantCreditsSummary,
+          queryKey: JSON.stringify(["palette-credits-summary", actor]),
+        },
+      },
+    }),
+    [actor, wantCreditsSummary],
+  );
 
   const customers = useEndpoint(users, customerOptions, logger, user).read;
+  const usersSummary = useEndpoint(
+    users,
+    usersSummaryOptions,
+    logger,
+    user,
+  ).read;
+  const creditsSummary = useEndpoint(
+    credits,
+    creditsSummaryOptions,
+    logger,
+    user,
+  ).read;
   const transactions = useEndpoint(payments, paymentOptions, logger, user).read;
   const orders = useEndpoint(sales, saleOptions, logger, user).read;
   const vendorBills = useEndpoint(bills, billOptions, logger, user).read;
-  const customerInvoices = useEndpoint(invoices, invoiceOptions, logger, user).read;
+  const customerInvoices = useEndpoint(
+    invoices,
+    invoiceOptions,
+    logger,
+    user,
+  ).read;
   const ownKeys = useEndpoint(apiKeys, keyOptions, logger, user).read;
 
   const matches: RecordMatch[] = [];
@@ -238,11 +357,17 @@ export function useRecordMatches({
           details: [
             row.plan
               ? subscriptionPlanLabel(row.plan, locale)
-              : directoryT(row.paymentsCount ? "widget.oneOff" : "widget.planFree"),
+              : directoryT(
+                  row.paymentsCount ? "widget.oneOff" : "widget.planFree",
+                ),
             row.lastActiveAt
-              ? directoryT("widget.compact.active", { when: formatDay(row.lastActiveAt, locale) })
+              ? directoryT("widget.compact.active", {
+                  when: formatDay(row.lastActiveAt, locale),
+                })
               : undefined,
-            directoryT("widget.compact.joined", { date: formatDay(row.createdAt, locale) }),
+            directoryT("widget.compact.joined", {
+              date: formatDay(row.createdAt, locale),
+            }),
           ]
             .filter(Boolean)
             .join(" · "),
@@ -260,8 +385,14 @@ export function useRecordMatches({
         id: row.id,
         title: `${row.userEmail} · ${money(row.amount, row.currency, locale)}`,
         description: row.providerInvoiceId || row.id,
-        details: [t(row.status), t(row.provider), formatDay(row.createdAt, locale)].join(" · "),
-        availableActions: row.refundEligible ? [routeKey(paletteRoutes.refund)] : [],
+        details: [
+          t(row.status),
+          t(row.provider),
+          formatDay(row.createdAt, locale),
+        ].join(" · "),
+        availableActions: row.refundEligible
+          ? [routeKey(paletteRoutes.refund)]
+          : [],
       });
     }
   }
@@ -281,7 +412,9 @@ export function useRecordMatches({
           .join(" · "),
         // The refund tool loads current refundable lines and validates on submit.
         availableActions:
-          row.status === PosOrderStatus.COMPLETED ? [routeKey(paletteRoutes.saleRefund)] : [],
+          row.status === PosOrderStatus.COMPLETED
+            ? [routeKey(paletteRoutes.saleRefund)]
+            : [],
       });
     }
   }
@@ -303,11 +436,17 @@ export function useRecordMatches({
           .filter(Boolean)
           .join(" · "),
         availableActions:
-          row.status === BillStatus.RECEIVED ? [routeKey(paletteRoutes.billApproval)] : [],
+          row.status === BillStatus.RECEIVED
+            ? [routeKey(paletteRoutes.billApproval)]
+            : [],
       });
     }
   }
-  if (wantInvoices && hasSettledData(customerInvoices) && customerInvoices.data) {
+  if (
+    wantInvoices &&
+    hasSettledData(customerInvoices) &&
+    customerInvoices.data
+  ) {
     for (const row of customerInvoices.data.invoices) {
       if (row.companyId !== companyId) {
         continue;
@@ -346,6 +485,8 @@ export function useRecordMatches({
 
   const enabledReads = [
     wantCustomers ? customers : undefined,
+    wantUsersSummary ? usersSummary : undefined,
+    wantCreditsSummary ? creditsSummary : undefined,
     wantPayments ? transactions : undefined,
     wantSales ? orders : undefined,
     wantBills ? vendorBills : undefined,
@@ -356,6 +497,17 @@ export function useRecordMatches({
     matches,
     pending: enabledReads.some((read) => read?.isLoadingFresh),
     failed: enabledReads.some((read) => read?.response?.success === false),
-    refundCount: showRefunds && hasSettledData(transactions) ? transactions.data?.total : undefined,
+    refundCount:
+      showRefunds && hasSettledData(transactions)
+        ? transactions.data?.total
+        : undefined,
+    userCount:
+      wantUsersSummary && hasSettledData(usersSummary)
+        ? usersSummary.data?.summary.totalCount
+        : undefined,
+    creditBalance:
+      wantCreditsSummary && hasSettledData(creditsSummary)
+        ? creditsSummary.data?.total
+        : undefined,
   };
 }

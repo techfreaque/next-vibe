@@ -110,15 +110,64 @@ export function paletteToolTitle(
     : title;
 }
 
-const commandSyntax = /--[a-z][\w-]*|\b[\w-]+=(?:true|false)\b|\bCLI\b/iu;
+const technicalSentence =
+  /--[a-z][\w-]*|\b[\w-]+=(?:true|false|\w+)\b|\bCLI\b|\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/|\bb64_json\b|\bmultipart\b|\bimage_url\b|\binputMediaUrl\b|\bimageUrl\b|\baspectRatio\b|\boutputAspectRatio\b|\bsupportedDurations\b|\bnextCursor\b|\bgenerate_image\b|\bfrom an earlier turn\b|\bverify UI state\b|\bOpenAI\b[^.!?]*\bformat\b/iu;
+
+const agentPromptPrefix =
+  /^(?:Use the\b.*\btool\b|Optionally pass\b|Pass\s+(?:a\s+|an\s+|the\s+)?(?:model|aspect|input|cursor|id|url|prompt)\b|Returns\s+(?:an?\s+image|imageUrl|the\s+real)\b|Use this to\s+re-examine\b|Upload it as\b|Accepts the \.json\b|Billed per\b)/iu;
+
+const paramParenthetical =
+  /\s*\([^)]*(?:modelType=|imageUrl|inputMediaUrl|b64_json|valid \d+ days|returned by)[^)]*\)/giu;
 
 export function paletteToolDescription(
   entry: LibraryCatalogEntry,
 ): string | undefined {
-  const sentences = (entry.directoryDescription ?? entry.description)
-    .split(/(?<=[.!?।])\s+/u)
-    .filter((sentence) => !commandSyntax.test(sentence));
-  return sentences.join(" ").trim() || undefined;
+  const raw = (entry.directoryDescription ?? entry.description).trim();
+  if (!raw) {
+    return undefined;
+  }
+  const sentences = raw
+    .split(/(?<!\b(?:e\.g|i\.e|vs|etc)\.)(?<=[.!?।])\s+/iu)
+    .map((sentence) => sentence.replace(paramParenthetical, "").trim())
+    .filter(
+      (sentence) =>
+        sentence.length > 0 &&
+        !technicalSentence.test(sentence) &&
+        !agentPromptPrefix.test(sentence),
+    );
+  if (!sentences.length) {
+    return undefined;
+  }
+  let summary = sentences[0] ?? "";
+  for (const next of sentences.slice(1, 2)) {
+    if (summary.length + next.length + 1 <= 165) {
+      summary = `${summary} ${next}`;
+    }
+  }
+  return summary.trim() || undefined;
+}
+
+const rawDeveloperRoute = /^(?:v1[-/]|browser-|desktop-|agent-view-image)/iu;
+
+function isHiddenDeveloperEntry(
+  entry: LibraryCatalogEntry,
+  needle: string,
+  directAlias: boolean,
+): boolean {
+  if (directAlias) {
+    return false;
+  }
+  const route = entry.route;
+  const aliases = entry.aliases ?? [];
+  const isV1 =
+    /^v1[-/]/iu.test(route) || aliases.some((alias) => /^v1[-/]/iu.test(alias));
+  if (isV1) {
+    return !/\b(?:v1|openai)\b/iu.test(needle);
+  }
+  if (rawDeveloperRoute.test(route)) {
+    return !/\b(?:browser|screenshot|desktop|agent view)\b/iu.test(needle);
+  }
+  return false;
 }
 
 export function matchesTerms(query: string, terms: string): boolean {
@@ -248,6 +297,10 @@ export function rankTools(
       const directAlias =
         aliasQuery !== undefined &&
         aliases.some((alias) => alias.toLowerCase() === aliasQuery);
+      if (isHiddenDeveloperEntry(entry, needle, directAlias)) {
+        return { entry, score: 0 };
+      }
+      const cleanDescription = paletteToolDescription(entry);
       const score = Math.max(
         rank(labels.get(route), 1),
         rank(entry.title, 1),
@@ -255,12 +308,15 @@ export function rankTools(
         ...aliases.map((alias) => rank(alias, 0.95)),
         ...(entry.synonyms ?? []).map((synonym) => rank(synonym, 1.1)),
         ...(entry.keywords ?? []).map((keyword) => rank(keyword, 0.48)),
-        rank(entry.description, 0.43),
+        rank(cleanDescription, 0.43),
         rank(entry.directoryDescription, 0.43),
         rank(entry.categoryLabel, 0.33),
       );
       // Keep exact technical queries discoverable while giving operational
       // tools precedence over data sources on broad searches.
+      if (entry.developerTool && !directAlias && score < 35) {
+        return { entry, score: 0 };
+      }
       const relevance =
         entry.developerTool && score < 95 ? score * 0.65 : score;
       return {
@@ -269,7 +325,13 @@ export function rankTools(
       };
     })
     .filter(({ score }) => score > 0)
-    .toSorted((a, b) => b.score - a.score)
+    .toSorted(
+      (a, b) =>
+        b.score - a.score ||
+        Number(b.entry.scope === "self") - Number(a.entry.scope === "self") ||
+        (a.entry.directoryPriority ?? Number.MAX_SAFE_INTEGER) -
+          (b.entry.directoryPriority ?? Number.MAX_SAFE_INTEGER),
+    )
     .map(({ entry }) => entry);
 }
 

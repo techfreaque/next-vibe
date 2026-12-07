@@ -15,4 +15,8 @@ export const translations: typeof enTranslations = {
   featured: "मुख्य टूल",
   showSection: "सभी {{count}} दिखाएँ",
   fewerInSection: "कम दिखाएँ",
+  moreCount: "+{{count}} और",
+  groups: "समूह",
+  aiMemory: "AI मेमोरी",
+  clearGroup: "सभी दिखाएँ",
 };

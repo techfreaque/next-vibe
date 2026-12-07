@@ -2,27 +2,27 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   "get-paid": {
-    name: "Vendite e pagamenti",
+    name: "Incassa",
     question: "Cosa abbiamo incassato e chi deve ancora pagarci?",
   },
   "pay-bills": {
-    name: "Acquisti e spese",
+    name: "Paga le fatture",
     question: "Quali fatture scadono per prime?",
   },
   "close-month": {
-    name: "Contabilità e imposte",
+    name: "Chiudi il mese",
     question: "Cosa manca per chiudere i conti del mese?",
   },
   "help-customer": {
-    name: "Utenti e crediti",
+    name: "Aiuta un cliente",
     question: "Di cosa ha bisogno questo cliente?",
   },
   grow: {
-    name: "Marketing e statistiche",
+    name: "Cresci",
     question: "Da dove arrivano i nostri nuovi clienti?",
   },
   operations: {
-    name: "Sistema e automazione",
+    name: "Mantieni attivo",
     question: "Cosa richiede attenzione per mantenere attivi i servizi?",
   },
   "ai-media": {

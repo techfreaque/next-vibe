@@ -24,6 +24,7 @@ import { Library } from "next-vibe/ui/components/icons/Library";
 import { Receipt } from "next-vibe/ui/components/icons/Receipt";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
+import { Terminal } from "next-vibe/ui/components/icons/Terminal";
 import { User } from "next-vibe/ui/components/icons/User";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { Input, type InputKeyboardEvent } from "next-vibe/ui/components/input";
@@ -71,6 +72,7 @@ import {
 import {
   bindRecord,
   entriesByRoute,
+  needsRecordPicker,
   paletteRoutes,
   paletteToolTarget,
   recordDestination,
@@ -141,6 +143,7 @@ interface PaletteResult {
   description?: string;
   details?: string;
   category?: string;
+  entry?: LibraryCatalogEntry;
   destination?: RecentDestination;
   pickerRoute?: string;
   record?: RecordMatch;
@@ -151,10 +154,13 @@ type PaletteT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 function useDebouncedRecordQuery(query: string): string {
   const [settled, setSettled] = useState(query);
   useEffect(() => {
-    const timer = setTimeout(() => setSettled(query), 180);
+    if (settled === query) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setSettled(query), 120);
     return (): void => clearTimeout(timer);
-  }, [query]);
-  return settled === query ? settled : "";
+  }, [query, settled]);
+  return settled;
 }
 
 function resultRowId(listId: string, id: string): string {
@@ -283,6 +289,7 @@ function PaletteContents({
   const router = useRouter();
   const listId = useId();
   const keyboardHintsId = useId();
+  const previewActionsId = useId();
   const restoreSelection = useRef(selection);
   const composing = useRef(false);
   useEffect((): (() => void) | undefined => {
@@ -317,6 +324,8 @@ function PaletteContents({
     customer: t("terms.customer"),
     refund: t("terms.refund"),
     bookBill: t("terms.bookBill"),
+    users: t("terms.users"),
+    credits: t("terms.credits"),
   };
   const findPeople = matchesTerms(parsed.text, terms.customer);
   const labels = new Map([
@@ -331,12 +340,28 @@ function PaletteContents({
     catalogJobs(locale).map(({ id, name }) => [id, name]),
   );
   const paymentEntry = entries.get(routeKey(paletteRoutes.payments));
+  const usersListEntry = entries.get(routeKey(paletteRoutes.customerSearch));
+  const creditsEntry =
+    entries.get(routeKey("credits-balance")) ??
+    entries.get(routeKey("credits/GET"));
   const showRefunds =
     !target &&
     (group === "all" || group === "answer" || group === "records") &&
     parsed.mode === "all" &&
     matchesTerms(parsed.text, terms.refund) &&
     paymentEntry?.scope === "platform";
+  const showUsersSummary =
+    !target &&
+    (group === "all" || group === "answer") &&
+    parsed.mode === "all" &&
+    matchesTerms(parsed.text, terms.users) &&
+    usersListEntry?.scope === "platform";
+  const showCreditsSummary =
+    !target &&
+    (group === "all" || group === "answer") &&
+    parsed.mode === "all" &&
+    matchesTerms(parsed.text, terms.credits) &&
+    creditsEntry !== undefined;
   const kinds = [
     ...new Set([...targets.values()].map(({ kind }) => kind)),
   ].filter((kind) => {
@@ -369,6 +394,8 @@ function PaletteContents({
     user,
     locale,
     showRefunds,
+    showUsersSummary,
+    showCreditsSummary,
     onlyEligible: target?.entry.kind === "action" ? target.kind : undefined,
   });
   const toolResult = (entry: LibraryCatalogEntry): PaletteResult[] => {
@@ -381,22 +408,22 @@ function PaletteContents({
             title: labels.get(route) ?? paletteToolTitle(entry, parsed.text),
             description: paletteToolDescription(entry),
             category: jobNames.get(entry.job),
+            entry,
             ...toolTarget,
           },
         ]
       : [];
   };
 
-  const answer: PaletteResult[] =
-    showRefunds && paymentEntry && records.refundCount !== undefined
+  const numberFormatter = new Intl.NumberFormat(toIntlLocale(locale));
+  const answer: PaletteResult[] = [
+    ...(showRefunds && paymentEntry && records.refundCount !== undefined
       ? [
           {
             id: "answer:refunds",
             title: t("refundAnswer"),
             description: t("refundNumber", {
-              count: new Intl.NumberFormat(toIntlLocale(locale)).format(
-                records.refundCount,
-              ),
+              count: numberFormatter.format(records.refundCount),
             }),
             category: t("refundDescription"),
             destination: {
@@ -405,7 +432,40 @@ function PaletteContents({
             },
           },
         ]
-      : [];
+      : []),
+    ...(showUsersSummary && usersListEntry && records.userCount !== undefined
+      ? [
+          {
+            id: "answer:users",
+            title: t("usersAnswer"),
+            description: t("usersNumber", {
+              count: numberFormatter.format(records.userCount),
+            }),
+            category: t("usersDescription"),
+            destination: {
+              route: usersListEntry.route,
+            },
+          },
+        ]
+      : []),
+    ...(showCreditsSummary &&
+    creditsEntry &&
+    records.creditBalance !== undefined
+      ? [
+          {
+            id: "answer:credits",
+            title: t("creditsAnswer"),
+            description: t("creditsNumber", {
+              count: numberFormatter.format(records.creditBalance),
+            }),
+            category: t("creditsDescription"),
+            destination: {
+              route: creditsEntry.route,
+            },
+          },
+        ]
+      : []),
+  ];
   const recordResults = records.matches.flatMap((record): PaletteResult[] => {
     const args = target && bindRecord(target, record);
     const destination = target
@@ -556,6 +616,16 @@ function PaletteContents({
       row?.scrollIntoView({ block: "nearest" });
     }
   };
+  const previewActions =
+    !target && selected?.record
+      ? [...targets.values()].flatMap((action) => {
+          const args =
+            selected.record && action.entry.kind === "action"
+              ? bindRecord(action, selected.record)
+              : undefined;
+          return args ? [{ entry: action.entry, args }] : [];
+        })
+      : [];
   const handleInputKeys = (event: InputKeyboardEvent<"text">): void => {
     if (composing.current || event.altKey || event.ctrlKey || event.metaKey) {
       return;
@@ -569,6 +639,10 @@ function PaletteContents({
       event.preventDefault();
       moveSelection(key, false);
     }
+    if (key === "Tab" && !event.shiftKey && previewActions.length > 0) {
+      event.preventDefault();
+      getElementById(`${previewActionsId}-0`)?.focus();
+    }
   };
   const handleResultKeys = (event: DivKeyboardEvent): void => {
     if (event.altKey || event.ctrlKey || event.metaKey) {
@@ -578,24 +652,20 @@ function PaletteContents({
       event.preventDefault();
       moveSelection(event.key, true);
     }
+    if (event.key === "Tab" && !event.shiftKey && previewActions.length > 0) {
+      event.preventDefault();
+      getElementById(`${previewActionsId}-0`)?.focus();
+    }
   };
-  const previewActions =
-    !target && selected?.record
-      ? [...targets.values()].flatMap((action) => {
-          const args =
-            selected.record && action.entry.kind === "action"
-              ? bindRecord(action, selected.record)
-              : undefined;
-          return args ? [{ entry: action.entry, args }] : [];
-        })
-      : [];
   const placeholder = target
     ? t(recordPlaceholders[target.kind])
     : parsed.mode === "people"
       ? t("peoplePlaceholder")
       : parsed.mode === "records"
         ? t("recordPlaceholder")
-        : t("placeholder");
+        : catalog.selfOnly
+          ? t("customerPlaceholder")
+          : t("placeholder");
   const peoplePicker = parsed.mode === "people" && kinds.includes("customer");
   const targetTitle = target
     ? (labels.get(routeKey(target.entry.route)) ?? target.entry.title)
@@ -603,7 +673,40 @@ function PaletteContents({
       ? t("findCustomer")
       : undefined;
   const waitForLookup =
-    records.pending || Boolean(kinds.length && parsed.text && !lookup);
+    records.pending ||
+    Boolean(kinds.length && parsed.text && lookup !== parsed.text);
+  const selectedEntry = selected?.entry;
+  const previewSteps = selectedEntry
+    ? needsRecordPicker(selectedEntry)
+      ? [t("stepChooseRecord"), t("stepReviewAction"), t("stepConfirmAction")]
+      : selectedEntry.kind === "action"
+        ? [t("stepFillDetails"), t("stepRunAndView")]
+        : selectedEntry.kind === "dashboard" || selectedEntry.kind === "report"
+          ? [t("stepInspectMetrics")]
+          : [t("stepBrowseFilter")]
+    : [];
+  const previewWhoCan = selectedEntry
+    ? selectedEntry.publicPlatformRead
+      ? t("scopePublic")
+      : selectedEntry.scope === "self"
+        ? t("scopeSelf")
+        : selectedEntry.scope === "company"
+          ? t("scopeCompany")
+          : t("scopePlatform")
+    : undefined;
+  const previewSurfaces = selectedEntry?.surfaces?.length
+    ? selectedEntry.surfaces
+        .map((surface) =>
+          surface === "web"
+            ? t("surfaceWeb")
+            : surface === "cli"
+              ? t("surfaceCli")
+              : surface === "mcp"
+                ? t("surfaceMcp")
+                : t("surfaceAi"),
+        )
+        .join(", ")
+    : undefined;
   const emptyLabel = waitForLookup
     ? t("loading")
     : records.failed
@@ -616,7 +719,11 @@ function PaletteContents({
           : t("empty");
 
   return (
-    <Div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+    <Div
+      aria-busy={waitForLookup || undefined}
+      data-palette-ready={waitForLookup ? undefined : "true"}
+      className="flex min-h-0 min-w-0 flex-col overflow-hidden"
+    >
       <Div className="flex shrink-0 items-center gap-2 px-4 py-1 pe-14">
         {targetTitle ? (
           <Button
@@ -696,165 +803,235 @@ function PaletteContents({
           </Div>
         </Div>
       ) : (
-        <Div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b px-3 py-2 sm:px-4">
-          {(["all", ...resultGroups] as const).map((key) => (
-            <Button
-              key={key}
-              type="button"
-              variant={group === key ? "secondary" : "ghost"}
-              size="sm"
-              className="h-auto min-h-8 shrink-0 gap-1.5 px-2 text-xs sm:px-3"
-              aria-pressed={group === key}
-              onClick={() => {
-                setGroup(key);
-                if (parsed.mode !== "all") {
-                  onQueryChange(parsed.text);
-                }
-              }}
-            >
-              {t(key)}
-              <Span className="tabular-nums text-muted-foreground">
-                {key === "all"
-                  ? resultGroups.reduce(
-                      (total, resultGroup) =>
-                        total + grouped[resultGroup].length,
-                      0,
-                    )
-                  : grouped[key].length}
-              </Span>
-            </Button>
-          ))}
+        <Div className="relative shrink-0 border-b">
+          <Div className="flex items-center gap-0.5 overflow-x-auto px-2 py-1.5 pe-6 sm:gap-1 sm:px-4 sm:py-2 sm:pe-4">
+            {(["all", ...resultGroups] as const).map((key) => (
+              <Button
+                key={key}
+                type="button"
+                variant={group === key ? "secondary" : "ghost"}
+                size="sm"
+                className="h-auto min-h-8 shrink-0 gap-1 px-2 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs"
+                aria-pressed={group === key}
+                onClick={() => {
+                  setGroup(key);
+                  if (parsed.mode !== "all") {
+                    onQueryChange(parsed.text);
+                  }
+                }}
+              >
+                {t(key)}
+                <Span className="tabular-nums text-muted-foreground">
+                  {key === "all"
+                    ? resultGroups.reduce(
+                        (total, resultGroup) =>
+                          total + grouped[resultGroup].length,
+                        0,
+                      )
+                    : grouped[key].length}
+                </Span>
+              </Button>
+            ))}
+          </Div>
+          <Div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 end-0 w-6 bg-gradient-to-l from-popover to-transparent sm:hidden"
+          />
         </Div>
       )}
       <Div className="flex min-h-0 min-w-0 flex-1 flex-col lg:grid lg:min-h-56 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Div
-          className="min-w-0 flex-1 overflow-y-auto p-2 lg:max-h-[min(65dvh,32rem)] lg:border-e"
-          onKeyDown={handleResultKeys}
-        >
-          {visibleGroups.map((key) => {
-            const Icon = resultIcons[key];
-            const results = grouped[key];
-            if (!results.length) {
-              return null;
-            }
-            return (
-              <Div
-                key={key}
-                className={
-                  key === "answer"
-                    ? "mb-2 rounded-lg border border-primary/25 bg-primary/5 p-1"
-                    : "mb-2 last:mb-0"
-                }
-              >
-                <H3
-                  id={`${listId}-${key}`}
-                  className={`px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide ${key === "answer" ? "text-primary" : "text-muted-foreground"}`}
-                >
-                  {t(key)}
-                </H3>
-                <Ul
-                  aria-labelledby={`${listId}-${key}`}
-                  className="m-0 list-disc p-0 marker:text-transparent"
-                >
-                  {results.map((result) => {
-                    const ResultIcon = result.record
-                      ? recordIcons[result.record.kind]
-                      : Icon;
-                    return (
-                      <Li key={result.id}>
-                        <Button
-                          id={resultRowId(listId, result.id)}
-                          type="button"
-                          variant="ghost"
-                          tabIndex={result.id === selectedId ? 0 : -1}
-                          aria-current={
-                            result.id === selectedId ? "true" : undefined
-                          }
-                          className={cn(
-                            "h-auto min-h-11 w-full justify-start gap-3 whitespace-normal rounded-md px-2 py-2 text-start hover:bg-accent aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground",
-                            (key === "tools" || key === "do") &&
-                              "[&>span>span:nth-child(2)]:line-clamp-2",
-                          )}
-                          onMouseEnter={() => {
-                            if (result.id !== selectedId) {
-                              rememberSelection(result.id);
-                            }
-                          }}
-                          onClick={() => openResult(result)}
-                        >
-                          <ResultIcon
-                            className="size-4 shrink-0 self-start text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                          <RecordSearchRow
-                            title={result.title}
-                            description={result.description}
-                            details={result.details}
-                          />
-                          <ArrowRight
-                            className="size-4 shrink-0 self-start text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      </Li>
-                    );
-                  })}
-                </Ul>
-              </Div>
-            );
-          })}
+        <Div className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:border-e">
           <Div
-            {...liveStatus}
-            className={
-              visible.length
-                ? "sr-only"
-                : "px-3 py-5 text-sm text-muted-foreground"
-            }
+            className="min-w-0 flex-1 overflow-y-auto scroll-pb-5 p-2 pb-5 lg:max-h-[min(65dvh,32rem)]"
+            onKeyDown={handleResultKeys}
           >
-            {visible.length ? undefined : emptyLabel}
+            {visibleGroups.map((key) => {
+              const Icon = resultIcons[key];
+              const results = grouped[key];
+              if (!results.length) {
+                return null;
+              }
+              return (
+                <Div
+                  key={key}
+                  className={
+                    key === "answer"
+                      ? "mb-2 rounded-lg border border-primary/25 bg-primary/5 p-1"
+                      : "mb-2 last:mb-0"
+                  }
+                >
+                  <H3
+                    id={`${listId}-${key}`}
+                    className={`px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide ${key === "answer" ? "text-primary" : "text-muted-foreground"}`}
+                  >
+                    {t(key)}
+                  </H3>
+                  <Ul
+                    aria-labelledby={`${listId}-${key}`}
+                    className="m-0 list-disc p-0 marker:text-transparent"
+                  >
+                    {results.map((result) => {
+                      const ResultIcon = result.record
+                        ? recordIcons[result.record.kind]
+                        : Icon;
+                      return (
+                        <Li key={result.id}>
+                          <Button
+                            id={resultRowId(listId, result.id)}
+                            type="button"
+                            variant="ghost"
+                            tabIndex={result.id === selectedId ? 0 : -1}
+                            aria-current={
+                              result.id === selectedId ? "true" : undefined
+                            }
+                            className={cn(
+                              "h-auto min-h-11 w-full justify-start gap-3 whitespace-normal rounded-md px-2 py-2 text-start hover:bg-accent aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground",
+                              (key === "tools" || key === "do") &&
+                                "[&>span>span:nth-child(2)]:line-clamp-2",
+                            )}
+                            onMouseEnter={() => {
+                              if (result.id !== selectedId) {
+                                rememberSelection(result.id);
+                              }
+                            }}
+                            onClick={() => openResult(result)}
+                          >
+                            <ResultIcon
+                              className="size-4 shrink-0 self-start text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            <RecordSearchRow
+                              title={result.title}
+                              description={result.description}
+                              details={result.details}
+                            />
+                            <ArrowRight
+                              className="size-4 shrink-0 self-start text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </Li>
+                      );
+                    })}
+                  </Ul>
+                </Div>
+              );
+            })}
+            <Div
+              {...liveStatus}
+              className={
+                visible.length
+                  ? "sr-only"
+                  : "px-3 py-5 text-sm text-muted-foreground"
+              }
+            >
+              {visible.length ? undefined : emptyLabel}
+            </Div>
           </Div>
+          <Div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-popover to-transparent"
+          />
         </Div>
         {selected && (
           <Div
-            className={`min-w-0 shrink-0 overflow-y-auto bg-muted/15 p-4 lg:max-h-[min(65dvh,32rem)] lg:p-5 ${previewActions.length ? "max-h-40 border-t pb-[max(1rem,env(safe-area-inset-bottom))] lg:border-t-0" : "hidden lg:block"}`}
+            className={`min-w-0 shrink-0 overflow-y-auto bg-muted/15 p-4 lg:max-h-[min(65dvh,32rem)] lg:p-5 ${previewActions.length ? "max-h-44 border-t pb-[max(1rem,env(safe-area-inset-bottom))] lg:border-t-0" : "hidden lg:block"}`}
           >
             <Div className="hidden text-[11px] font-semibold uppercase tracking-wide text-muted-foreground lg:block">
               {t("preview")}
             </Div>
-            <Div className="mt-2 hidden lg:block">
+            <Div className="mt-2 hidden space-y-4 lg:block">
               <RecordSearchRow
                 title={selected.title}
                 description={selected.description}
                 details={selected.details}
               />
-              {selected.category && (
-                <Div className="mt-3 inline-flex rounded-md border bg-background px-2 py-1 text-xs text-muted-foreground">
-                  {selected.category}
+              {previewSteps.length > 0 && (
+                <Ul className="m-0 list-none space-y-1.5 p-0">
+                  {previewSteps.map((step, index) => (
+                    <Li
+                      key={step}
+                      className="flex items-start gap-2 text-xs text-foreground"
+                    >
+                      <Span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border bg-background text-[10px] font-semibold tabular-nums text-muted-foreground">
+                        {index + 1}
+                      </Span>
+                      <Span className="min-w-0 flex-1 leading-relaxed">
+                        {step}
+                      </Span>
+                    </Li>
+                  ))}
+                </Ul>
+              )}
+              {(previewWhoCan || selected.category || previewSurfaces) && (
+                <Div className="space-y-1.5 border-t pt-3 text-xs">
+                  {previewWhoCan && (
+                    <Div className="flex items-baseline justify-between gap-3">
+                      <Span className="shrink-0 text-muted-foreground">
+                        {t("whoCan")}
+                      </Span>
+                      <Span className="min-w-0 truncate text-end font-medium text-foreground">
+                        {previewWhoCan}
+                      </Span>
+                    </Div>
+                  )}
+                  {selected.category && (
+                    <Div className="flex items-baseline justify-between gap-3">
+                      <Span className="shrink-0 text-muted-foreground">
+                        {t("job")}
+                      </Span>
+                      <Span className="min-w-0 truncate text-end font-medium text-foreground">
+                        {selected.category}
+                      </Span>
+                    </Div>
+                  )}
+                  {previewSurfaces && (
+                    <Div className="flex items-baseline justify-between gap-3">
+                      <Span className="shrink-0 text-muted-foreground">
+                        {t("alsoAs")}
+                      </Span>
+                      <Span className="min-w-0 truncate text-end font-medium text-foreground">
+                        {previewSurfaces}
+                      </Span>
+                    </Div>
+                  )}
+                </Div>
+              )}
+              {selectedEntry?.cliCommand && (
+                <Div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 font-mono text-[11px] text-muted-foreground">
+                  <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
+                  <Span className="min-w-0 truncate">{`vibe ${selectedEntry.cliCommand}`}</Span>
                 </Div>
               )}
             </Div>
             {previewActions.length > 0 && (
-              <Div className="flex flex-wrap gap-2 lg:mt-4">
-                {previewActions.map(({ entry, args }) => (
-                  <Button
-                    key={entry.route}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-auto whitespace-normal"
-                    onClick={() => {
-                      rememberSelection(selected.id);
-                      openDestination({
-                        route: entry.route,
-                        args,
-                        recordTitle: selected.title,
-                        recordKind: selected.record?.kind,
-                      });
-                    }}
-                  >
-                    {labels.get(routeKey(entry.route)) ?? entry.title}
-                  </Button>
-                ))}
+              <Div className="space-y-2 lg:mt-4 lg:border-t lg:pt-3">
+                <Div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("recordActions")}
+                </Div>
+                <Div className="flex flex-wrap gap-2">
+                  {previewActions.map(({ entry, args }, index) => (
+                    <Button
+                      key={entry.route}
+                      id={`${previewActionsId}-${index}`}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-auto whitespace-normal"
+                      onClick={() => {
+                        rememberSelection(selected.id);
+                        openDestination({
+                          route: entry.route,
+                          args,
+                          recordTitle: selected.title,
+                          recordKind: selected.record?.kind,
+                        });
+                      }}
+                    >
+                      {labels.get(routeKey(entry.route)) ?? entry.title}
+                    </Button>
+                  ))}
+                </Div>
               </Div>
             )}
           </Div>

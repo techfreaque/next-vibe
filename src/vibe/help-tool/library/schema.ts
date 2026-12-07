@@ -25,6 +25,8 @@ export const libraryCatalogEntrySchema = z.object({
   webPage: endpointUiMetaSchema.shape.webPage,
   space: z.string().optional(),
   recordOf: z.string().optional(),
+  surfaces: z.array(z.enum(["web", "cli", "mcp", "ai"])).optional(),
+  cliCommand: z.string().optional(),
   picker: z
     .object({ route: z.string(), field: z.string(), recordParam: z.string() })
     .optional(),

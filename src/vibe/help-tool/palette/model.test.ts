@@ -5,6 +5,7 @@ import { translations } from "./i18n/en";
 import {
   customerMatchRank,
   nextResultId,
+  paletteToolDescription,
   parseSearch,
   rankTools,
   textRank,
@@ -108,5 +109,43 @@ describe("palette search", () => {
     expect(nextResultId(ids, "missing-record", "ArrowUp")).toBe("payments");
     expect(nextResultId(ids, "payments", "Home")).toBe("payment-refund");
     expect(nextResultId([], undefined, "ArrowDown")).toBeUndefined();
+  });
+
+  it("strips raw LLM prompt sentences and hides developer v1/debug routes on human queries", () => {
+    const generateImage: LibraryCatalogEntry = {
+      ...entry("generate_image", "Generate Image", "action"),
+      scope: "self",
+      description:
+        "Generate an image from a text prompt. Use the models tool with modelType=image to see available models and their capabilities. Pass aspectRatio (e.g. 16:9) for landscape or portrait output. Returns imageUrl plus the real width, height and outputAspectRatio of the file.",
+    };
+    const v1Images: LibraryCatalogEntry = {
+      ...entry("v1-images-generations", "v1 images", "action"),
+      developerTool: true,
+      description:
+        "Generate images with any image model from GET /v1/models. OpenAI images format: url (signed, valid 7 days) or b64_json. Billed per image.",
+    };
+    const screenshot: LibraryCatalogEntry = {
+      ...entry("browser-screenshot", "Screenshot", "action"),
+      description:
+        "Capture a visual screenshot of the page or a specific element. Returns an image. Use to verify UI state.",
+    };
+    expect(paletteToolDescription(generateImage)).toBe(
+      "Generate an image from a text prompt.",
+    );
+    const ranked = rankTools(
+      [v1Images, screenshot, generateImage],
+      parseSearch("image"),
+      translations.terms,
+      new Map(),
+    );
+    expect(ranked.map(({ route }) => route)).toEqual(["generate_image"]);
+    expect(
+      rankTools(
+        [v1Images, generateImage],
+        parseSearch("v1 images"),
+        translations.terms,
+        new Map(),
+      ).map(({ route }) => route),
+    ).toContain("v1-images-generations");
   });
 });
