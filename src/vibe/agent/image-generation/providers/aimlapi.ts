@@ -81,6 +81,26 @@ function errorTextOf(body: AimlapiImageResponse | null, raw: string): string {
   return raw.slice(0, 300);
 }
 
+/**
+ * HTTP 400 bodies that are the provider's own content decision, not a fault:
+ * a prompt the provider will not run, or an output its copyright filter
+ * withheld (Seedream, prod 2026-12-07: "The request failed because the output
+ * image may be related to copyright restrictions. Request id: <id>"). Both
+ * are returned to the user as a refusal and never billed.
+ */
+const AIMLAPI_POLICY_REFUSALS = [
+  {
+    kind: "usagePolicy",
+    pattern:
+      /^this request cannot be processed due to provider['’]s usage policy violation\.?$/i,
+  },
+  {
+    kind: "copyrightOutput",
+    pattern:
+      /^the request failed because the output image may be related to copyright restrictions\.(?:\s*request id:\s*[\w-]+\.?)?$/i,
+  },
+] as const;
+
 export async function generateWithAimlapi(params: {
   providerModel: string;
   prompt: string;
@@ -160,18 +180,21 @@ export async function generateWithAimlapi(params: {
     }
     if (!response.ok || !data) {
       const errorMessage = errorTextOf(data, text);
-      if (
-        response.status === 400 &&
-        data &&
-        /^this request cannot be processed due to provider['’]s usage policy violation\.?$/i.test(
-          errorMessage.trim(),
-        )
-      ) {
+      const policyRefusal =
+        response.status === 400 && data
+          ? AIMLAPI_POLICY_REFUSALS.find(({ pattern }) =>
+              pattern.test(errorMessage.trim()),
+            )
+          : undefined;
+      if (policyRefusal) {
         logger.info(OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED, {
           status: response.status,
           model: providerModel,
           size: submittedSize,
           providerJobId,
+          refusalKind: policyRefusal.kind,
+          providerRequestId:
+            /request id:\s*([\w-]+)/i.exec(errorMessage)?.[1] ?? null,
         });
         return success({
           imageUrl: "",

@@ -136,6 +136,15 @@ describe("generateWithAimlapi", () => {
     try {
       const { fetchImpl } = scriptedFetch([
         json({ error: { message } }, 400),
+        json(
+          {
+            error: {
+              message:
+                "The request failed because the output image may be related to copyright restrictions. Request id: q_jmLpClQU9tFPTUaeUxY",
+            },
+          },
+          400,
+        ),
         json({ error: { message } }, 500),
       ]);
       const params = {
@@ -160,9 +169,22 @@ describe("generateWithAimlapi", () => {
       expect(error).not.toHaveBeenCalled();
 
       expect(await generateWithAimlapi(params)).toMatchObject({
+        success: true,
+        data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
+      });
+      expect(info).toHaveBeenLastCalledWith(
+        OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
+        expect.objectContaining({
+          refusalKind: "copyrightOutput",
+          providerRequestId: "q_jmLpClQU9tFPTUaeUxY",
+        }),
+      );
+      expect(error).not.toHaveBeenCalled();
+
+      expect(await generateWithAimlapi(params)).toMatchObject({
         success: false,
       });
-      expect(info).toHaveBeenCalledTimes(1);
+      expect(info).toHaveBeenCalledTimes(2);
       expect(error).toHaveBeenCalledWith(
         "[AIMLAPI Images] API error",
         expect.objectContaining({ status: 500 }),
