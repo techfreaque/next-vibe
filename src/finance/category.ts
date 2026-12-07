@@ -59,8 +59,27 @@ export const category: CategoryDefinition = {
       "mail-bill-reviews",
       "supplier-evidence",
       "document-archive",
+      "opening-balance",
     ],
     destinationDescriptions: {
+      "opening-balance": {
+        "en-US": "Move from another system: trial balance and open items.",
+        "en-GLOBAL": "Move from another system: trial balance and open items.",
+        "de-DE":
+          "Umstieg aus einem anderen System: Saldenliste und offene Posten.",
+        "pl-PL":
+          "Przejście z innego systemu: zestawienie sald i otwarte rozrachunki.",
+        "fr-FR":
+          "Reprise depuis un autre logiciel : balance et pièces non soldées.",
+        "it-IT": "Passaggio da un altro gestionale: saldi e partite aperte.",
+        "es-ES": "Migración desde otro programa: saldos y partidas pendientes.",
+        "sk-SK":
+          "Prechod z iného systému: obratová predvaha a neuhradené doklady.",
+        "hi-IN": "दूसरे सिस्टम से आएं: ट्रायल बैलेंस और बकाया इनवॉइस-बिल।",
+        "pt-BR": "Migração de outro sistema: balancete e títulos em aberto.",
+        "id-ID":
+          "Pindah dari sistem lain: neraca saldo dan faktur belum lunas.",
+      },
       "finance-monthly-profit": {
         "en-US": "Posted revenue, expenses and net result by month.",
         "en-GLOBAL": "Posted revenue, expenses and net result by month.",
