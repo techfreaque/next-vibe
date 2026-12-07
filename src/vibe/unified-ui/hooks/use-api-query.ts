@@ -174,7 +174,11 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
   // Use React Query's useQuery hook
   const query = useQuery({
     queryKey,
-    queryFn: async () => {
+    // Reading `signal` lets TanStack abort the read when its last observer
+    // goes away (e.g. a deleted chat thread's view unmounts). Without it a
+    // read cut while the tab was hidden was sent again on the next visible
+    // return, for data nobody showed anymore (prod K4LG7XX232rUITQz).
+    queryFn: async ({ signal }) => {
       // When staleTime is Infinity the caller explicitly opted out of refetching.
       // A forced refetch (e.g. from useApiQueryForm's queryParam-change effect) can
       // still invoke this queryFn. If the cache already has valid data, return it
@@ -257,6 +261,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
         pathParams: urlPathParams,
         locale,
         user,
+        signal,
         options: {
           onSuccess: async (context) => {
             // Call endpoint-defined onSuccess first (from endpoint.options.queryOptions.onSuccess)

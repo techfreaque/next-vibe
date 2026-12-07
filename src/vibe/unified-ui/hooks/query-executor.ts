@@ -152,6 +152,7 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
   pathParams,
   locale,
   user,
+  signal,
   options = {},
 }: {
   endpoint: TEndpoint;
@@ -164,6 +165,11 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
     : TEndpoint["types"]["UrlVariablesOutput"];
   locale: CountryLanguage;
   user: JwtPayloadType;
+  /**
+   * Aborts the request and every retry callApi would still send, including
+   * the hidden-tab recovery that waits for the next visible return.
+   */
+  signal?: AbortSignal;
   options?: QueryExecutorOptions<
     TEndpoint["types"]["RequestOutput"],
     TEndpoint["types"]["ResponseOutput"],
@@ -265,10 +271,14 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
       locale,
       requestData,
       pathParams,
+      undefined,
+      { signal },
     );
 
     if (!response.success) {
-      if (options.onError) {
+      // An aborted read belongs to a view that is gone: its caller's error
+      // handling (toasts, form errors) must not run for it.
+      if (options.onError && !signal?.aborted) {
         phase = "on-error";
         options.onError({
           error: response,
