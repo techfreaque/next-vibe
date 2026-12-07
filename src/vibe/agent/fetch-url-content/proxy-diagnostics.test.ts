@@ -2241,6 +2241,65 @@ describe("Quiet browser hedge", () => {
     }
   });
 
+  it("starts the request lane at once for other pages of a host whose browser stayed quiet (prod kHcXkg)", async () => {
+    const restore = withShortHedge();
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const host = `quiet-host-${crypto.randomUUID()}.test`;
+    const seen: ScrapeAttempt["mode"][] = [];
+    const fixture = (url: string): typeof fetch =>
+      laneFetch(
+        async () =>
+          Response.json({
+            data: "success",
+            solution: {
+              currentUrl: url,
+              response: "<main>Verified request page</main>",
+              statusCode: 200,
+              verified: true,
+            },
+          }),
+        hanging,
+        seen,
+      );
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    try {
+      const firstUrl = `https://${host}/first`;
+      expect(await service.fetchUrl(firstUrl, fixture(firstUrl))).toMatchObject(
+        { ok: true, requestModePreference: { saved: true } },
+      );
+      // Back to the production quiet mark: only the host memory can make the
+      // next page start its request lane without waiting for it.
+      restore();
+      const secondUrl = `https://${host}/second`;
+      const startedAt = performance.now();
+      const second = await service.fetchUrl(secondUrl, fixture(secondUrl));
+      expect(performance.now() - startedAt).toBeLessThan(2_000);
+      expect(second).toMatchObject({
+        ok: true,
+        requestModePreference: { prior: "absent" },
+        scraperAttempts: [
+          { mode: "browser", ok: false, cancelledByHedge: true },
+          { mode: "request", ok: true },
+        ],
+      });
+      expect(seen).toEqual(["browser", "request", "browser", "request"]);
+
+      // Another host still waits for its own quiet mark.
+      const otherRestore = withShortHedge();
+      const other = await service.fetchRawHtml(
+        `https://fast-other-${crypto.randomUUID()}.test/page`,
+        laneFetch(() => page("request lane"), () => page("browser"), seen),
+      );
+      otherRestore();
+      expect(other.ok && other.data.html).toContain("browser");
+      expect(seen.slice(4)).toEqual(["browser"]);
+    } finally {
+      list.mockRestore();
+      restore();
+    }
+  });
+
   it("returns the request result before a cancelled browser transport settles", async () => {
     const restore = withShortHedge();
     const seen: ScrapeAttempt["mode"][] = [];

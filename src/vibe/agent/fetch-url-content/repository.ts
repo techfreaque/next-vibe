@@ -484,6 +484,14 @@ class FetchUrlService {
    * skip the hedge on the same URL while the browser route still works.
    */
   readonly BROWSER_QUIET_HEDGE_MS = 12_000;
+  /**
+   * Hosts where the request lane just beat a quiet browser. Their other pages
+   * start both lanes at once: prod 2026-12-07 (kHcXkg) one turn fetched four
+   * pages of one site and each waited the full quiet mark again before the
+   * request lane answered (16.9-23 s per page, 4-9 s of real fetching).
+   * The browser lane still runs, so a page that needs rendering still wins.
+   */
+  private readonly quietBrowserHostUntil = new Map<string, number>();
   /** Exact URLs where request mode was refused while the browser answered. */
   private readonly browserOnlyUrlUntil = new Map<string, number>();
   private readonly SCRAPPEY_API_URL = "https://publisher.scrappey.com/api/v1";
@@ -627,6 +635,38 @@ class FetchUrlService {
       attempt.invalidTargetStatusShape === "missing" &&
       attempt.solutionVerified === true
     );
+  }
+
+  private isQuietBrowserHost(url: string): boolean {
+    const host = URL.parse(url)?.hostname;
+    const until =
+      host === undefined ? undefined : this.quietBrowserHostUntil.get(host);
+    if (host === undefined || until === undefined) {
+      return false;
+    }
+    if (until <= Date.now()) {
+      this.quietBrowserHostUntil.delete(host);
+      return false;
+    }
+    return true;
+  }
+
+  private rememberQuietBrowserHost(url: string): void {
+    const host = URL.parse(url)?.hostname;
+    if (host === undefined) {
+      return;
+    }
+    this.quietBrowserHostUntil.delete(host);
+    this.quietBrowserHostUntil.set(
+      host,
+      Date.now() + this.REQUEST_MODE_PREFERENCE_MS,
+    );
+    if (this.quietBrowserHostUntil.size > this.MAX_REQUEST_MODE_PREFERENCES) {
+      const oldest = this.quietBrowserHostUntil.keys().next().value;
+      if (oldest !== undefined) {
+        this.quietBrowserHostUntil.delete(oldest);
+      }
+    }
   }
 
   private rememberRequestMode(urlKey: string): void {
@@ -812,6 +852,9 @@ class FetchUrlService {
     ) {
       this.rememberRequestMode(urlKey);
       requestModePreference.saved = true;
+      if (browserAttempt.cancelledByHedge === true) {
+        this.rememberQuietBrowserHost(url);
+      }
     }
 
     if (scrappeyResponse.solution.statusCode === 200) {
@@ -965,7 +1008,7 @@ class FetchUrlService {
     const quiet = new Promise<"quiet">((resolve) => {
       quietTimer = setTimeout(
         () => resolve("quiet"),
-        this.BROWSER_QUIET_HEDGE_MS,
+        this.isQuietBrowserHost(url) ? 0 : this.BROWSER_QUIET_HEDGE_MS,
       );
     });
     const early = await Promise.race([browserRun, quiet]);
