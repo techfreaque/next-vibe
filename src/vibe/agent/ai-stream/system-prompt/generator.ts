@@ -39,7 +39,7 @@ interface FragmentEntry {
   ownExportName: string;
 }
 
-class PromptFragmentsGenerator {
+export class PromptFragmentsGenerator {
   /** Convert kebab-case fragment ID to camelCase variable name, e.g. "user-name" → "userName" */
   private static toCamel(id: string): string {
     return id.replaceAll(/-([a-z])/g, (m) => m[1].toUpperCase());
@@ -376,11 +376,12 @@ ${allPromptCases.join("\n")}
       return 0;
     });
 
-    // Build fragment call list (all fragments run in parallel via Promise.allSettled)
+    // Build fragment call list (cold start staggers launches across timer turns
+    // so dynamic imports do not block the event loop; warm calls run in parallel)
     const fragmentCalls = fragments.map((f) =>
       f.placement === "trailing"
-        ? `    ${f.ownExportName}.build(enrichedParams),`
-        : `    trailingOnly ? null : ${f.ownExportName}.build(enrichedParams),`,
+        ? `      () => ${f.ownExportName}.build(enrichedParams),`
+        : `      trailingOnly ? null : () => ${f.ownExportName}.build(enrichedParams),`,
     );
     const fragmentCallsStr = fragmentCalls.join("\n");
 
@@ -476,9 +477,61 @@ async function enrichPromptParams(
 
 }
 
+type PromptFragmentBuilder = () => Promise<string | null> | string | null;
+
+let fullPromptFragmentsWarmed = false;
+let trailingPromptFragmentsWarmed = false;
+
+function yieldPromptFragmentTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+async function runPromptFragmentBuilds(
+  builders: Array<PromptFragmentBuilder | null>,
+  warmed: boolean,
+): Promise<Array<string | null>> {
+  const invoke = (
+    build: PromptFragmentBuilder | null,
+  ): Promise<string | null> | string | null => {
+    if (!build) {
+      return null;
+    }
+    try {
+      return build();
+    } catch {
+      return null;
+    }
+  };
+  if (warmed) {
+    const settled = await Promise.allSettled(builders.map(invoke));
+    return settled.map((r) => (r.status === "fulfilled" ? r.value : null));
+  }
+  // Cold start: yield a timer turn between active fragment launches so dynamic
+  // module imports inside individual fragments do not stack into one 100 ms+
+  // event-loop stall while DB queries still overlap across ticks.
+  const tasks: Array<Promise<string | null> | string | null> = [];
+  let startedAny = false;
+  for (const build of builders) {
+    if (!build) {
+      tasks.push(null);
+      continue;
+    }
+    if (startedAny) {
+      await yieldPromptFragmentTurn();
+    }
+    startedAny = true;
+    tasks.push(invoke(build));
+  }
+  const settled = await Promise.allSettled(tasks);
+  return settled.map((r) => (r.status === "fulfilled" ? r.value : null));
+}
+
 /**
  * Combined server loader - pre-fetches shared data, then runs all fragment
- * build() calls in parallel. Returns leading/trailing arrays and byId map.
+ * build() calls in parallel (staggering cold first-run launches across timer
+ * turns). Returns leading/trailing arrays and byId map.
  */
 export async function loadAllPromptFragments(
   params: SystemPromptServerParams,
@@ -490,10 +543,10 @@ export async function loadAllPromptFragments(
 }> {
   const enrichedParams = trailingOnly ? params : await enrichPromptParams(params);
 
-  // Run all fragment builds in parallel
+  // Run all fragment builds (staggered once on cold boot, parallel when warm)
 ${
   fragmentCallsStr
-    ? `  const settled = await Promise.allSettled([\n${fragmentCallsStr}\n  ]);\n  const results = settled.map((r) =>\n    r.status === "fulfilled" ? r.value : null,\n  );`
+    ? `  const warmed = trailingOnly\n    ? trailingPromptFragmentsWarmed\n    : fullPromptFragmentsWarmed;\n  const results = await runPromptFragmentBuilds(\n    [\n${fragmentCallsStr}\n    ],\n    warmed,\n  );\n  if (trailingOnly) {\n    trailingPromptFragmentsWarmed = true;\n  } else {\n    fullPromptFragmentsWarmed = true;\n    trailingPromptFragmentsWarmed = true;\n  }`
     : `  const results: Array<string | null> = [];`
 }
 

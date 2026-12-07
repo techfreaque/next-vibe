@@ -111,9 +111,61 @@ async function enrichPromptParams(
 
 }
 
+type PromptFragmentBuilder = () => Promise<string | null> | string | null;
+
+let fullPromptFragmentsWarmed = false;
+let trailingPromptFragmentsWarmed = false;
+
+function yieldPromptFragmentTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+async function runPromptFragmentBuilds(
+  builders: Array<PromptFragmentBuilder | null>,
+  warmed: boolean,
+): Promise<Array<string | null>> {
+  const invoke = (
+    build: PromptFragmentBuilder | null,
+  ): Promise<string | null> | string | null => {
+    if (!build) {
+      return null;
+    }
+    try {
+      return build();
+    } catch {
+      return null;
+    }
+  };
+  if (warmed) {
+    const settled = await Promise.allSettled(builders.map(invoke));
+    return settled.map((r) => (r.status === "fulfilled" ? r.value : null));
+  }
+  // Cold start: yield a timer turn between active fragment launches so dynamic
+  // module imports inside individual fragments do not stack into one 100 ms+
+  // event-loop stall while DB queries still overlap across ticks.
+  const tasks: Array<Promise<string | null> | string | null> = [];
+  let startedAny = false;
+  for (const build of builders) {
+    if (!build) {
+      tasks.push(null);
+      continue;
+    }
+    if (startedAny) {
+      await yieldPromptFragmentTurn();
+    }
+    startedAny = true;
+    tasks.push(invoke(build));
+  }
+  const settled = await Promise.allSettled(tasks);
+  return settled.map((r) => (r.status === "fulfilled" ? r.value : null));
+}
+
 /**
  * Combined server loader - pre-fetches shared data, then runs all fragment
- * build() calls in parallel. Returns leading/trailing arrays and byId map.
+ * build() calls in parallel (staggering cold first-run launches across timer
+ * turns). Returns leading/trailing arrays and byId map.
  */
 export async function loadAllPromptFragments(
   params: SystemPromptServerParams,
@@ -125,39 +177,48 @@ export async function loadAllPromptFragments(
 }> {
   const enrichedParams = trailingOnly ? params : await enrichPromptParams(params);
 
-  // Run all fragment builds in parallel
-  const settled = await Promise.allSettled([
-    trailingOnly ? null : autonomyStatusFragment.build(enrichedParams),
-    trailingOnly ? null : bootstrapFragment.build(enrichedParams),
-    trailingOnly ? null : codingAgentSettingFragment.build(enrichedParams),
-    trailingOnly ? null : contactFragment.build(enrichedParams),
-    cortexFragment.build(enrichedParams),
-    trailingOnly ? null : desktopFragment.build(enrichedParams),
-    trailingOnly ? null : extraInstructionsFragment.build(enrichedParams),
-    favoritesFragment.build(enrichedParams),
-    trailingOnly ? null : folderContextFragment.build(enrichedParams),
-    trailingOnly ? null : folderProjectFragment.build(enrichedParams),
-    trailingOnly ? null : formattingFragment.build(enrichedParams),
-    trailingOnly ? null : guestContextFragment.build(enrichedParams),
-    trailingOnly ? null : headlessContextFragment.build(enrichedParams),
-    trailingOnly ? null : identityFragment.build(enrichedParams),
-    trailingOnly ? null : languageFragment.build(enrichedParams),
-    trailingOnly ? null : mediaCapabilitiesFragment.build(enrichedParams),
-    trailingOnly ? null : messageMetadataFragment.build(enrichedParams),
-    trailingOnly ? null : platformOverviewFragment.build(enrichedParams),
-    trailingOnly ? null : remoteInstancesFragment.build(enrichedParams),
-    trailingOnly ? null : skillFragment.build(enrichedParams),
-    trailingOnly ? null : sshConnectionsFragment.build(enrichedParams),
-    trailingOnly ? null : subAgentGuardFragment.build(enrichedParams),
-    trailingOnly ? null : systemContextFragment.build(enrichedParams),
-    threadRenameFragment.build(enrichedParams),
-    trailingOnly ? null : toolExecutionControlFragment.build(enrichedParams),
-    trailingOnly ? null : userNameFragment.build(enrichedParams),
-    trailingOnly ? null : webFragment.build(enrichedParams),
-  ]);
-  const results = settled.map((r) =>
-    r.status === "fulfilled" ? r.value : null,
+  // Run all fragment builds (staggered once on cold boot, parallel when warm)
+  const warmed = trailingOnly
+    ? trailingPromptFragmentsWarmed
+    : fullPromptFragmentsWarmed;
+  const results = await runPromptFragmentBuilds(
+    [
+      trailingOnly ? null : () => autonomyStatusFragment.build(enrichedParams),
+      trailingOnly ? null : () => bootstrapFragment.build(enrichedParams),
+      trailingOnly ? null : () => codingAgentSettingFragment.build(enrichedParams),
+      trailingOnly ? null : () => contactFragment.build(enrichedParams),
+      () => cortexFragment.build(enrichedParams),
+      trailingOnly ? null : () => desktopFragment.build(enrichedParams),
+      trailingOnly ? null : () => extraInstructionsFragment.build(enrichedParams),
+      () => favoritesFragment.build(enrichedParams),
+      trailingOnly ? null : () => folderContextFragment.build(enrichedParams),
+      trailingOnly ? null : () => folderProjectFragment.build(enrichedParams),
+      trailingOnly ? null : () => formattingFragment.build(enrichedParams),
+      trailingOnly ? null : () => guestContextFragment.build(enrichedParams),
+      trailingOnly ? null : () => headlessContextFragment.build(enrichedParams),
+      trailingOnly ? null : () => identityFragment.build(enrichedParams),
+      trailingOnly ? null : () => languageFragment.build(enrichedParams),
+      trailingOnly ? null : () => mediaCapabilitiesFragment.build(enrichedParams),
+      trailingOnly ? null : () => messageMetadataFragment.build(enrichedParams),
+      trailingOnly ? null : () => platformOverviewFragment.build(enrichedParams),
+      trailingOnly ? null : () => remoteInstancesFragment.build(enrichedParams),
+      trailingOnly ? null : () => skillFragment.build(enrichedParams),
+      trailingOnly ? null : () => sshConnectionsFragment.build(enrichedParams),
+      trailingOnly ? null : () => subAgentGuardFragment.build(enrichedParams),
+      trailingOnly ? null : () => systemContextFragment.build(enrichedParams),
+      () => threadRenameFragment.build(enrichedParams),
+      trailingOnly ? null : () => toolExecutionControlFragment.build(enrichedParams),
+      trailingOnly ? null : () => userNameFragment.build(enrichedParams),
+      trailingOnly ? null : () => webFragment.build(enrichedParams),
+    ],
+    warmed,
   );
+  if (trailingOnly) {
+    trailingPromptFragmentsWarmed = true;
+  } else {
+    fullPromptFragmentsWarmed = true;
+    trailingPromptFragmentsWarmed = true;
+  }
 
   const byId: Record<string, string | null> = {
     "autonomy-status": results[0] ?? null,

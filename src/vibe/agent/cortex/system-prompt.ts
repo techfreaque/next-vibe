@@ -79,6 +79,34 @@ export interface CortexDirEntry {
 
 export type CortexEntry = CortexFileEntry | CortexDirEntry;
 
+let cortexPromptImportsWarmed = false;
+
+function yieldCortexImportTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+async function warmCortexPromptImports(): Promise<void> {
+  if (cortexPromptImportsWarmed) {
+    return;
+  }
+  await yieldCortexImportTurn();
+  await import("./mounts/resolver");
+  await yieldCortexImportTurn();
+  await import("../skills/db").catch(() => null);
+  await yieldCortexImportTurn();
+  await import("./repository");
+  await yieldCortexImportTurn();
+  await import("next-vibe/tasks/cron/repository");
+  await yieldCortexImportTurn();
+  await import("../skills/favorites/db");
+  await yieldCortexImportTurn();
+  await import("../chat/settings/db");
+  await yieldCortexImportTurn();
+  cortexPromptImportsWarmed = true;
+}
+
 // ─── Fragment ─────────────────────────────────────────────────────────────────
 
 export const cortexFragment: SystemPromptFragment = {
@@ -159,6 +187,7 @@ export const cortexFragment: SystemPromptFragment = {
         });
     };
     try {
+      await warmCortexPromptImports();
       const { getCortexPromptMountCounts } = await import("./mounts/resolver");
       const currentThreadId = params.threadId;
 
