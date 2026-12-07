@@ -757,7 +757,7 @@ export async function middleware(
         path === `/api/${locale}/credits` &&
         request.method === "GET" &&
         guardIp !== null &&
-        originMatchesPublicApp === true &&
+        (origin === null || originMatchesPublicApp === true) &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         referer === null &&
@@ -771,8 +771,9 @@ export async function middleware(
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
         !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER)
       ) {
-        // A direct probe has no wallet identity to look up. Tell the caller
-        // how to establish one and retain the same refusal guard admission.
+        // A direct HTTP read can omit Origin entirely. Without a wallet
+        // identity, give the caller the same bootstrap path as an explicit
+        // app-origin probe and keep the edge refusal guard in force.
         const caller = describeHttpCaller(request, verifiedSession);
         const guardEvidence = refusalGuardEvidence(guardIp, route);
         void recordHttpRefusal(guardIp, route, caller, logger, requestId);
@@ -784,8 +785,11 @@ export async function middleware(
         const { t } = sharedTranslation.scopedT(locale);
         const response = NextResponseClass.json(
           {
+            ...fail({
+              message: t("errorTypes.unauthorized"),
+              errorType: ErrorResponseTypes.AUTH_ERROR,
+            }),
             error: "invalid_identity",
-            message: t("errorTypes.unauthorized"),
             reason: "missing_credentials",
             recoveryPath: `/${locale}/`,
           },

@@ -19,7 +19,10 @@ import {
   geoCountryForIp,
   geoRefreshDiagnostics,
 } from "@/leads/geo/lookup";
-import { matchesChrome131CrawlerHeaders } from "@/leads/growth/chrome-131-crawler";
+import {
+  matchesChrome131CrawlerHeaders,
+  matchesMacChromeModelCrawlerHeaders,
+} from "@/leads/growth/chrome-131-crawler";
 import { recordVerifiedCrawlerVisit } from "@/leads/growth/crawler-visits";
 
 import { coreEnv } from "../../../core/env";
@@ -33,6 +36,7 @@ import { isPglite, pool } from "../../../database/client";
 import { databaseFailureDiagnostics } from "../../../database/error-diagnostics";
 import { describePgPoolCheckouts } from "../../../database/pool";
 import { Environment } from "../../../env/env-util";
+import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import { sanitizeRoutePath } from "../../../logger/request-diagnostics";
 import { createEndpointLogger } from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
@@ -343,6 +347,22 @@ export async function createLeadId(
     request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
   );
   const logger = createEndpointLogger(false, locale);
+
+  // Anonymous catalog documents already support leadless SSR. Serve the
+  // direct model-crawl shape without spending a transaction on each page.
+  // Browser user activation or client hints keep the normal path.
+  if (
+    !request.nextUrl.search &&
+    /^\/[a-z]{2}-[A-Z]+\/models\/[\w.-]+\/?$/.test(request.nextUrl.pathname) &&
+    canRenderWithoutLead(request) &&
+    matchesMacChromeModelCrawlerHeaders(request.headers)
+  ) {
+    logger.info(OperationalOutcome.PUBLIC_MODEL_CRAWL_WITHOUT_LEAD, {
+      requestId,
+      method: request.method,
+    });
+    return leadlessPublicDocument();
+  }
 
   const anonymousRead =
     (request.method === "GET" || request.method === "HEAD") &&

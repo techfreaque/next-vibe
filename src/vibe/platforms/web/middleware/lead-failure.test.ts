@@ -403,34 +403,54 @@ it("gives an attested credentialless credits probe an identity bootstrap path", 
   const direct = apiRequestFromAddress("credits", "198.51.100.232");
   direct.headers.delete("cookie");
   direct.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
-  const handled = await middleware(direct, options);
-  expect(handled.status).toBe(401);
-  expect(handled.headers.get("x-request-id")).toBe(requestId);
-  expect(handled.headers.get("cache-control")).toBe("private, no-store");
-  expect(await handled.json()).toMatchObject({
-    error: "invalid_identity",
-    reason: "missing_credentials",
-    recoveryPath: `/${defaultLocale}/`,
-  });
-  expect(info).toHaveBeenCalledWith(
-    "API credits read refused before identity bootstrap",
-    expect.objectContaining({ requestId }),
-  );
+  const withoutOrigin = new NextRequest(direct);
+  withoutOrigin.headers.delete("origin");
+  withoutOrigin.headers.set("user-agent", CHROME_131_CRAWLER_UA);
+  for (const probe of [direct, withoutOrigin]) {
+    const handled = await middleware(probe, options);
+    expect(handled.status).toBe(401);
+    expect(handled.headers.get("x-request-id")).toBe(requestId);
+    expect(handled.headers.get("cache-control")).toBe("private, no-store");
+    const body = await handled.json();
+    expect(errorResponseSchema.parse(body)).toMatchObject({
+      success: false,
+      errorType: { errorCode: 401 },
+    });
+    expect(body).toMatchObject({
+      error: "invalid_identity",
+      reason: "missing_credentials",
+      recoveryPath: `/${defaultLocale}/`,
+    });
+  }
+  expect(info.mock.calls).toEqual([
+    [
+      OperationalOutcome.CREDENTIALLESS_CREDITS_READ,
+      expect.objectContaining({ requestId }),
+    ],
+    [
+      OperationalOutcome.CREDENTIALLESS_CREDITS_READ,
+      expect.objectContaining({ requestId }),
+    ],
+  ]);
   expect(warn).not.toHaveBeenCalled();
 
   const browser = new NextRequest(direct);
   browser.headers.set("sec-fetch-site", "same-origin");
   const untrusted = new NextRequest(direct);
   untrusted.headers.delete(HTTP_CALLER_ADDRESS_HEADER);
+  const crossOrigin = new NextRequest(direct);
+  crossOrigin.headers.set("origin", "https://other.example.test");
+  const opaqueOrigin = new NextRequest(direct);
+  opaqueOrigin.headers.set("origin", "null");
   const otherRoute = apiRequestFromAddress("credits/history", "198.51.100.232");
   otherRoute.headers.delete("cookie");
   otherRoute.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
-  for (const other of [browser, untrusted, otherRoute]) {
+  for (const other of [browser, untrusted, crossOrigin, opaqueOrigin, otherRoute]) {
     const response = await middleware(other, options);
     expect(response.status).toBe(401);
     expect(await response.json()).not.toHaveProperty("recoveryPath");
   }
-  expect(warn).toHaveBeenCalledTimes(3);
+  expect(warn).toHaveBeenCalledTimes(5);
 });
 
 it("returns a counted not-found response for observed unregistered probe targets", async () => {
@@ -1236,6 +1256,62 @@ it("serves Chrome 131 crawler documents before guest provisioning", async () => 
     expect((await proxy(incoming)).status).toBe(500);
   }
   expect(create).toHaveBeenCalledTimes(11);
+});
+
+it("renders direct model crawl requests without creating guest leads", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const error = mock<EndpointLogger["error"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    error,
+  });
+  const guestId = crypto.randomUUID();
+  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+    guestId,
+  );
+  const path = "/en-US/models/example";
+  const crawlerHeaders = {
+    "user-agent":
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    accept: "text/html",
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-dest": "document",
+  };
+  const response = await createLeadId(
+    new NextRequest(`https://example.test${path}`, { headers: crawlerHeaders }),
+    defaultLocale,
+  );
+  expect(response.status).toBe(200);
+  expect(response.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(forwardDegradedPublicDocument(new Headers(), response)).toBe(true);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.PUBLIC_MODEL_CRAWL_WITHOUT_LEAD,
+    expect.objectContaining({ method: "GET" }),
+  );
+  expect(create).not.toHaveBeenCalled();
+
+  for (const [pathname, extraHeaders] of [
+    [path, { "sec-fetch-user": "?1" }],
+    [path, { "sec-ch-ua": '"Chromium";v="158"' }],
+    [path, { referer: "https://example.test/en-US/models" }],
+    [path, { cookie: "theme=dark" }],
+    [path, { rsc: "1" }],
+    [`${path}?ref=partner`, {}],
+    ["/en-US/threads/private/new", {}],
+  ] as const) {
+    const navigation = await createLeadId(
+      new NextRequest(`https://example.test${pathname}`, {
+        headers: { ...crawlerHeaders, ...extraHeaders },
+      }),
+      defaultLocale,
+    );
+    expect(navigation.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(guestId);
+  }
+  expect(create).toHaveBeenCalledTimes(7);
+  expect(error).not.toHaveBeenCalled();
 });
 
 it("counts a credentialless HTTP-library read and still warns for browser callers", async () => {

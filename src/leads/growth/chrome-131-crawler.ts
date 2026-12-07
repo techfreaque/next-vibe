@@ -27,3 +27,24 @@ export function matchesChrome131CrawlerHeaders(headers: Headers): boolean {
 /** Postgres regex: reduced Mac Chrome UAs of the 2026-11 crawler cohort (majors 133/142/150/158). */
 export const MAC_CHROME_CRAWLER_UA_PATTERN =
   "^Mozilla/5\\.0 \\(Macintosh; Intel Mac OS X [0-9_]+\\) AppleWebKit/537\\.36 \\(KHTML, like Gecko\\) Chrome/(133|142|150|158)\\.0\\.0\\.0 Safari/537\\.36$";
+
+const macChromeCrawlerAgent = new RegExp(MAC_CHROME_CRAWLER_UA_PATTERN);
+
+/** Match only the direct navigation shape without browser activation or hints. */
+export function matchesMacChromeModelCrawlerHeaders(headers: Headers): boolean {
+  const destination = headers.get("sec-fetch-dest");
+  return (
+    macChromeCrawlerAgent.test(headers.get("user-agent") ?? "") &&
+    headers.get("sec-fetch-mode") === "navigate" &&
+    (destination === "document" || destination === null) &&
+    !headers.has("cookie") &&
+    !headers.has("referer") &&
+    !headers.has("sec-fetch-user") &&
+    !headers.has("sec-ch-ua") &&
+    !headers.has("sec-ch-ua-mobile") &&
+    !headers.has("sec-ch-ua-platform") &&
+    !headers.has("rsc") &&
+    !headers.has("purpose") &&
+    !headers.has("sec-purpose")
+  );
+}
