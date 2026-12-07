@@ -99,6 +99,7 @@ export const translations: typeof enTranslations = {
   },
   creditDisplay: {
     badge: {
+      variablePrice: "कीमत बदल सकती है",
       approxPerMsg: "~{{cost}} क्रेडिट/मैसेज",
       exactPerMsg: "{{cost}} क्रेडिट/मैसेज",
       perImg: "{{cost}} क्रेडिट/इमेज",
@@ -140,6 +141,10 @@ export const translations: typeof enTranslations = {
         " हर मैसेज का खर्च बराबर है, छोटा हो या लंबा। टोकन गिनने की ज़रूरत नहीं।",
     },
     media: {
+      sttVariablePrice:
+        "प्रदाता जब शुल्क बताता है, तो उसी के आधार पर क्रेडिट काटे जाते हैं।",
+      sttVariablePriceMeta:
+        "{{model}} से ऑडियो को लिखित टेक्स्ट में बदलें। हर ट्रांसक्रिप्शन की कीमत बदल सकती है। प्रदाता के बताए शुल्क के आधार पर क्रेडिट काटे जाते हैं।",
       perImage: "प्रति इमेज",
       perClip: "प्रति क्लिप",
       perSecond: "प्रति सेकंड",

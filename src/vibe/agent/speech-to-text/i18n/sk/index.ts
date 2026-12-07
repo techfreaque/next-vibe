@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
       deepgramNova2:
         "Deepgram Nova-2. Rýchly, presný prepis aj pri okolitom hluku.",
       whisperLargeV3:
-        "Whisper Large V3. Model OpenAI s otvorenými váhami a podporou 99 jazykov. Stojí výrazne menej než hostovaný whisper-1.",
+        "Whisper Large V3 je model OpenAI na rozpoznávanie reči s otvorenými váhami. Podporuje 99 jazykov.",
       voxtralSmall: "Voxtral Small od Mistralu prepisuje nahranú reč.",
       voxtralMini:
         "Voxtral Mini Transcribe. Model od Mistralu prepíše nahrávky dlhé najviac 10 minút, rozlíši hovoriacich a doplní časové značky jednotlivých úsekov.",

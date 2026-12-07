@@ -174,12 +174,15 @@ export const sttModelDefinitions: Record<SttModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "Whisper-Large-V3",
         creditCostPerSecond: 0.000825, // updated: 2026-11-13 from nano-gpt.com/api/v1/audio-models ($0.000495/min)
+        // The provider-reported cost of short transcriptions can exceed the catalog estimate.
+        variablePrice: true,
       },
       {
         id: SttModelId.WHISPER_LARGE_V3,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "whisper-large-v3",
         creditCostPerSecond: 0.0014, // updated: 2026-12-04 from unbottled.ai
+        variablePrice: true,
       },
     ],
   },
@@ -429,6 +432,7 @@ function buildSttOption(
     voiceMeta: def.voiceMeta,
     commercialUse: def.commercialUse,
     creditCostPerSecond: provider.creditCostPerSecond,
+    variablePrice: provider.variablePrice,
     roundUpAudioSeconds: provider.roundUpAudioSeconds,
   };
 }
@@ -459,6 +463,20 @@ function buildSttModelOptions(): SttModelOption[] {
 }
 
 export const sttModelOptions: SttModelOption[] = buildSttModelOptions();
+
+/** Use the selected route, or the same default route as the model catalog. */
+export function hasVariableSttPrice(
+  modelId: string,
+  apiProvider?: ApiProvider,
+): boolean {
+  return (
+    sttModelOptions.find(
+      (option) =>
+        option.id === modelId &&
+        (apiProvider === undefined || option.apiProvider === apiProvider),
+    )?.variablePrice === true
+  );
+}
 
 /** One transcribed chunk as the provider reported it. */
 export interface SttChunkUsage {

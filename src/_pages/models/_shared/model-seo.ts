@@ -12,6 +12,7 @@
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { ModelUtility } from "next-vibe/agent/models/enum";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";
 import {
   ContentLevel,
   IntelligenceLevel,
@@ -309,15 +310,21 @@ export function mediaModelMeta(
     inputs: modalityList(facts.inputs, t),
   };
   if (facts.price === null) {
+    const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
     return {
       title: fitTitle(
         t("meta.media.titleNoPrice", base),
         t("meta.media.titleNoPriceShort", base),
+        t("meta.model.titleMin", base),
       ),
-      description: fitDescription(
-        t("meta.media.descriptionNoPrice", base),
-        t("meta.media.descriptionNoPriceShort", base),
-      ),
+      description: facts.variablePrice
+        ? modelsT("creditDisplay.media.sttVariablePriceMeta", {
+            model: facts.name,
+          })
+        : fitDescription(
+            t("meta.media.descriptionNoPrice", base),
+            t("meta.media.descriptionNoPriceShort", base),
+          ),
     };
   }
   const uncensored = facts.content === ContentLevel.UNCENSORED;
@@ -1172,9 +1179,11 @@ export function mediaModelFaq(
   locale: CountryLanguage,
 ): FaqItem[] {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const model = facts.name;
-  const priceAnswer =
-    facts.price === null
+  const priceAnswer = facts.variablePrice
+    ? modelsT("creditDisplay.media.sttVariablePrice")
+    : facts.price === null
       ? t("mediaFaq.price.aNone")
       : t("mediaFaq.price.a", {
           credits: formatNumber(facts.price.credits, locale),

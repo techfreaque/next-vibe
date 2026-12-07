@@ -99,6 +99,7 @@ export const translations = {
   },
   creditDisplay: {
     badge: {
+      variablePrice: "Price varies",
       approxPerMsg: "~{{cost}} credits/msg",
       exactPerMsg: "{{cost}} credits/msg",
       perImg: "{{cost}} credits/img",
@@ -140,6 +141,10 @@ export const translations = {
         " Every message costs the same, whether short or long. No token counting needed.",
     },
     media: {
+      sttVariablePrice:
+        "Credits are based on the provider’s reported charge when available.",
+      sttVariablePriceMeta:
+        "Transcribe audio with {{model}}. Credit charges can vary by transcription and reflect the provider’s reported cost when available.",
       perImage: "per image",
       perClip: "per clip",
       perSecond: "per second",

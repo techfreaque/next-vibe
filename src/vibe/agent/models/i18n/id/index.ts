@@ -102,6 +102,7 @@ export const translations: typeof enTranslations = {
   },
   creditDisplay: {
     badge: {
+      variablePrice: "Harga bervariasi",
       approxPerMsg: "~{{cost}} kredit/pesan",
       exactPerMsg: "{{cost}} kredit/pesan",
       perImg: "{{cost}} kredit/gambar",
@@ -143,6 +144,10 @@ export const translations: typeof enTranslations = {
         " Setiap pesan dikenai biaya yang sama, baik singkat maupun panjang. Tidak perlu menghitung token.",
     },
     media: {
+      sttVariablePrice:
+        "Jika penyedia melaporkan tagihan, jumlah kredit dihitung dari tagihan tersebut.",
+      sttVariablePriceMeta:
+        "Ubah audio menjadi teks dengan {{model}}. Jumlah kredit bisa berbeda untuk setiap transkripsi dan mengikuti tagihan yang dilaporkan penyedia.",
       perImage: "per gambar",
       perClip: "per klip",
       perSecond: "per detik",

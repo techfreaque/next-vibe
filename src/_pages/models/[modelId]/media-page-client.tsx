@@ -5,6 +5,7 @@ import {
   CommercialUseBadge,
   commercialUseText,
 } from "next-vibe/agent/models/commercial-use/widget/commercial-use-label";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/labels/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
@@ -64,6 +65,7 @@ export function MediaModelPageClient({
   sections: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const { t: skillsT } = skillsScopedTranslation.scopedT(locale);
   const typeLabel = t(`catalog.types.${facts.type}`);
   const ctaLabel =
@@ -94,15 +96,17 @@ export function MediaModelPageClient({
     {
       key: "price",
       label: t("media.priceLabel"),
-      value:
-        facts.price === null
+      value: facts.variablePrice
+        ? modelsT("creditDisplay.badge.variablePrice")
+        : facts.price === null
           ? t("facts.notListed")
           : t("media.priceValue", {
               credits: formatNumber(facts.price.credits, locale),
               unit: mediaUnitText(facts.price, t),
             }),
-      hint:
-        facts.price === null
+      hint: facts.variablePrice
+        ? modelsT("creditDisplay.media.sttVariablePrice")
+        : facts.price === null
           ? null
           : t("media.priceProvider", {
               price: formatMoney(facts.price.credits, locale),

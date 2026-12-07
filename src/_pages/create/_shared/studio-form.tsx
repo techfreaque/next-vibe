@@ -11,10 +11,12 @@ import {
   CommercialUseNotice,
   commercialUseText,
 } from "next-vibe/agent/models/commercial-use/widget/commercial-use-label";
+import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
 import { ModelPicker } from "next-vibe/agent/models/widget/model-picker";
+import { hasVariableSttPrice } from "next-vibe/agent/speech-to-text/models";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button, buttonVariants } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -286,6 +288,11 @@ export function StudioForm({
   const logger = useWidgetLogger();
   const submitting = useWidgetIsSubmitting();
   const response = useWidgetResponse();
+  const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
+  const variablePrice =
+    model !== undefined &&
+    hasVariableSttPrice(model.id, model.providerApi ?? undefined);
+  const displayedCost = variablePrice ? undefined : cost;
   const isAsync = kind === "video" || kind === "music" || kind === "sound";
   useEffect(() => {
     if (!submitting || !isAsync) {
@@ -346,9 +353,14 @@ export function StudioForm({
             fast: item.fast,
             addedAt: item.addedAt,
             price: item.rate,
-            priceLabel: t(`units.${item.isTokenPriced ? "tokenImage" : kind}`, {
-              amount: formatCreditAmount(item.rate, locale),
-            }),
+            priceLabel: hasVariableSttPrice(
+              item.id,
+              item.providerApi ?? undefined,
+            )
+              ? modelsT("creditDisplay.badge.variablePrice")
+              : t(`units.${item.isTokenPriced ? "tokenImage" : kind}`, {
+                  amount: formatCreditAmount(item.rate, locale),
+                }),
             commercialUse: item.commercialUse,
             note: item.requiresImage ? t("needsImage") : undefined,
             voice: item.voice,
@@ -369,7 +381,7 @@ export function StudioForm({
       user.isPublic &&
       !response.allowance &&
       !creditPolicyReason(response.errorType.errorKey) ? (
-        <GuestCredits kind={kind} cost={cost} />
+        <GuestCredits kind={kind} cost={displayedCost} />
       ) : outOfCredits ? (
         <OutOfCreditsCard
           locale={locale}
@@ -385,18 +397,23 @@ export function StudioForm({
         <Div className="flex items-baseline justify-between gap-2 sm:flex-col sm:items-start sm:gap-1">
           <Span className="text-xs text-muted-foreground">{t("estimate")}</Span>
           <Span className="text-sm font-semibold tabular-nums">
-            {cost !== undefined
-              ? t("credits", { amount: formatCreditAmount(cost, locale) })
-              : kind === "speech" && model
-                ? t("units.speech", {
-                    amount: formatCreditAmount(rate ?? model.rate, locale),
+            {variablePrice
+              ? modelsT("creditDisplay.badge.variablePrice")
+              : displayedCost !== undefined
+                ? t("credits", {
+                    amount: formatCreditAmount(displayedCost, locale),
                   })
-                : t("estimatePending")}
-            {cost !== undefined && formatCreditsAsMoney(cost, locale) && (
-              <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                {formatCreditsAsMoney(cost, locale)}
-              </Span>
-            )}
+                : kind === "speech" && model
+                  ? t("units.speech", {
+                      amount: formatCreditAmount(rate ?? model.rate, locale),
+                    })
+                  : t("estimatePending")}
+            {displayedCost !== undefined &&
+              formatCreditsAsMoney(displayedCost, locale) && (
+                <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                  {formatCreditsAsMoney(displayedCost, locale)}
+                </Span>
+              )}
             {kind === "speech" && model && cost !== undefined && (
               <Span className="ml-1.5 text-xs font-normal text-muted-foreground">
                 {t("units.speech", {
@@ -422,9 +439,9 @@ export function StudioForm({
           ) : (
             <>
               <Icon className="size-4" />
-              {blocked && cost !== undefined
+              {blocked && displayedCost !== undefined
                 ? t("needsCredits", {
-                    amount: formatCreditAmount(cost, locale),
+                    amount: formatCreditAmount(displayedCost, locale),
                   })
                 : (submitLabel ?? t(SUBMIT[kind]))}
             </>

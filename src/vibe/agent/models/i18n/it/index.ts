@@ -103,6 +103,7 @@ export const translations: typeof enTranslations = {
   },
   creditDisplay: {
     badge: {
+      variablePrice: "Prezzo variabile",
       approxPerMsg: "~{{cost}} crediti/messaggio",
       exactPerMsg: "{{cost}} crediti/messaggio",
       perImg: "{{cost}} crediti/immagine",
@@ -144,6 +145,10 @@ export const translations: typeof enTranslations = {
         " Tutti i messaggi costano uguale, brevi o lunghi. Non serve contare i token.",
     },
     media: {
+      sttVariablePrice:
+        "Se il fornitore comunica l’importo addebitato, i crediti si calcolano su quella cifra.",
+      sttVariablePriceMeta:
+        "Trascrivi i tuoi audio con {{model}}. I crediti per ogni trascrizione variano in base all’importo addebitato dal fornitore, se comunicato.",
       perImage: "per immagine",
       perClip: "per clip",
       perSecond: "al secondo",

@@ -2513,7 +2513,7 @@ export const translations = {
         deepgramNova2:
           "Deepgram Nova-2 - Fast and accurate speech-to-text with noise robustness",
         whisperLargeV3:
-          "Whisper Large V3 - Open-weight OpenAI model, 99 languages, far cheaper than hosted whisper-1.",
+          "Whisper Large V3 is an open-weight speech recognition model from OpenAI that supports 99 languages.",
         voxtralSmall:
           "Transcribe recorded speech with Mistral’s Voxtral Small.",
         voxtralMini:

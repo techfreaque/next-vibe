@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
       deepgramNova2:
         "Deepgram Nova-2 - El discurso a texto rápido y preciso con robustez de ruido",
       whisperLargeV3:
-        "Whisper Large V3 - Modelo OpenAI de peso abierto, 99 idiomas, mucho más barato que los susurros anfitriones-1.",
+        "Whisper Large V3 es un modelo de reconocimiento de voz de OpenAI con pesos abiertos. Admite 99 idiomas.",
       voxtralSmall: "Voxtral Small de Mistral transcribe grabaciones de voz.",
       voxtralMini:
         "Transcribe Voxtral Mini - transcripción Mistral con diarización y horarios de segmento, hasta 10 minutos.",

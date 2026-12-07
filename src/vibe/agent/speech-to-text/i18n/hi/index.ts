@@ -265,7 +265,7 @@ export const translations: typeof enTranslations = {
       deepgramNova3: "Eden AI के ज़रिए Deepgram पुर्तगाली के क्षेत्रीय रूप पहचानता है।",
       deepgramNova2: "Deepgram Nova-2: शोर में भी तेज़ और सटीक स्पीच-टू-टेक्स्ट",
       whisperLargeV3:
-        "Whisper Large V3: OpenAI का ओपन-वेट मॉडल, 99 भाषाएँ, होस्टेड whisper-1 से कहीं सस्ता।",
+        "Whisper Large V3, OpenAI का खुले वेट वाला स्पीच रिकग्निशन मॉडल है। यह 99 भाषाएँ पहचानता है।",
       voxtralSmall: "Mistral के Voxtral Small से रिकॉर्ड की गई स्पीच ट्रांसक्राइब करें।",
       voxtralMini:
         "Voxtral Mini Transcribe: Mistral का ट्रांसक्रिप्शन, स्पीकर पहचान और सेगमेंट टाइमस्टैम्प के साथ, 10 मिनट तक।",

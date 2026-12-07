@@ -41,7 +41,10 @@ import {
 } from "../../ai-stream/repository/core/constants";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { musicGenModelOptions } from "../../music-generation/models";
-import { sttModelOptions } from "../../speech-to-text/models";
+import {
+  hasVariableSttPrice,
+  sttModelOptions,
+} from "../../speech-to-text/models";
 import { ttsModelOptions } from "../../text-to-speech/models";
 import { videoGenModelOptions } from "../../video-generation/models";
 import type { AnyModelOptionWithVision } from "../all-models";
@@ -430,6 +433,16 @@ export function ModelCreditDisplay({
             {creditValueLine}
           </Span>
         </Div>
+      </Div>
+    );
+  } else if (hasVariableSttPrice(model.id, model.apiProvider)) {
+    costText = t("creditDisplay.badge.variablePrice");
+    popoverContent = (
+      <Div className="space-y-1.5">
+        <Span className="font-semibold text-sm block">{model.name}</Span>
+        <Span className="text-xs text-muted-foreground block leading-relaxed">
+          {t("creditDisplay.media.sttVariablePrice")}
+        </Span>
       </Div>
     );
   } else if (

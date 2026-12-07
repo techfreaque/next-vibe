@@ -2523,7 +2523,7 @@ export const translations: typeof enTranslations = {
         deepgramNova2:
           "Deepgram Nova-2. Rýchly a presný prepis reči, ktorý zvláda hluk.",
         whisperLargeV3:
-          "Whisper Large V3. Model OpenAI s otvorenými váhami pre 99 jazykov. Je výrazne lacnejší ako hostovaný model whisper-1.",
+          "Whisper Large V3 je model OpenAI na rozpoznávanie reči s otvorenými váhami. Podporuje 99 jazykov.",
         voxtralSmall:
           "Prepíšte nahratú reč pomocou modelu Voxtral Small od Mistralu.",
         voxtralMini:

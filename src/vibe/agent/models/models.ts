@@ -413,6 +413,8 @@ export interface ModelProviderConfigSttBased {
   apiProvider: ApiProvider;
   providerModel: string;
   creditCostPerSecond: number;
+  /** The listed duration rate cannot reliably predict the displayed charge. */
+  variablePrice?: true;
   roundUpAudioSeconds?: boolean;
   adminOnly?: boolean;
   creditCost?: never;
@@ -702,6 +704,7 @@ export interface ModelOptionTtsBased extends ModelOptionBase {
 export interface ModelOptionSttBased extends ModelOptionBase {
   id: SttModelId;
   creditCostPerSecond: number;
+  variablePrice?: true;
   roundUpAudioSeconds?: boolean;
   defaultDurationSeconds?: never;
   creditCost?: never;

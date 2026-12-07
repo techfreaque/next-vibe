@@ -2494,7 +2494,7 @@ export const translations: typeof enTranslations = {
           "Transkrypcja Deepgram przez Eden AI rozpoznaje regionalne odmiany portugalskiego.",
         deepgramNova2: "Deepgram Nova-2",
         whisperLargeV3:
-          "Whisper Large V3 - Otwarty model OpenAI, 99 języków, znacznie tańszy niż whisper-1.",
+          "Whisper Large V3 to model OpenAI do rozpoznawania mowy. Ma otwarte wagi i obsługuje 99 języków.",
         voxtralSmall:
           "Voxtral Small firmy Mistral zamienia nagraną mowę na tekst.",
         voxtralMini:

@@ -13,10 +13,15 @@
 import chalk from "chalk";
 import { Box, Text } from "ink";
 import { Platform } from "next-vibe/platforms/platforms";
-import { useWidgetPlatform } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  useWidgetLocale,
+  useWidgetPlatform,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 import { useMemo } from "react";
 
+import { hasVariableSttPrice } from "../../speech-to-text/models";
+import { scopedTranslation } from "../i18n";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -59,7 +64,11 @@ function contentLabel(v: string, width = 0): string {
   return fn(v.padEnd(width));
 }
 
-function priceLabel(price: number): string {
+function priceLabel(item: ModelListItem, variablePrice: string): string {
+  if (hasVariableSttPrice(item.id)) {
+    return chalk.dim(variablePrice);
+  }
+  const { price } = item;
   if (price === 0) {
     return chalk.green("free");
   }
@@ -87,16 +96,21 @@ function formatContext(ctx: number | null): string {
 
 // ── Detail Mode (≤5 models) ───────────────────────────────────────────────────
 
-function renderDetailCli(items: ModelListItem[]): string {
+function renderDetailCli(
+  items: ModelListItem[],
+  variablePrice: string,
+): string {
   const lines: string[] = [];
 
   for (const item of items) {
     const typeIcon = TYPE_ICONS[item.type] ?? "•";
+    const price = priceLabel(item, variablePrice);
+    const priceDetail = hasVariableSttPrice(item.id)
+      ? price
+      : `${chalk.dim("Price:")} ${price}`;
     lines.push(chalk.bold.cyan(`${typeIcon} ${item.name}`));
     lines.push(
-      `  ${chalk.dim("Provider:")} ${item.provider}  ` +
-        `${chalk.dim("Type:")} ${item.type}  ` +
-        `${chalk.dim("Price:")} ${priceLabel(item.price)}`,
+      `  ${chalk.dim("Provider:")} ${item.provider}  ${chalk.dim("Type:")} ${item.type}  ${priceDetail}`,
     );
     lines.push(
       `  ${chalk.dim("Intel:")} ${intelligenceLabel(item.intelligence)}  ` +
@@ -122,7 +136,10 @@ function renderDetailCli(items: ModelListItem[]): string {
   return lines.join("\n").trimEnd();
 }
 
-function renderDetailMcp(items: ModelListItem[]): string {
+function renderDetailMcp(
+  items: ModelListItem[],
+  variablePrice: string,
+): string {
   const lines: string[] = [];
 
   for (const item of items) {
@@ -131,8 +148,9 @@ function renderDetailMcp(items: ModelListItem[]): string {
     lines.push(
       `  Intelligence: ${item.intelligence} | Content: ${item.content}`,
     );
+    const price = item.price === 0 ? "free" : `${String(item.price)} credits`;
     lines.push(
-      `  Price: ${item.price === 0 ? "free" : `${String(item.price)} credits`}`,
+      `  ${hasVariableSttPrice(item.id) ? variablePrice : `Price: ${price}`}`,
     );
     if (item.contextWindow) {
       lines.push(`  Context: ${formatContext(item.contextWindow)}`);
@@ -152,7 +170,10 @@ function renderDetailMcp(items: ModelListItem[]): string {
 
 // ── List Mode (>5 models) ─────────────────────────────────────────────────────
 
-function renderListCli(data: ModelListGetResponseOutput): string {
+function renderListCli(
+  data: ModelListGetResponseOutput,
+  variablePrice: string,
+): string {
   const lines: string[] = [];
   const { models } = data;
 
@@ -176,7 +197,7 @@ function renderListCli(data: ModelListGetResponseOutput): string {
       // Full words, padded: "smar"/"main" read like typos.
       const intel = intelligenceLabel(m.intelligence, 9);
       const content = contentLabel(m.content, 10);
-      const price = priceLabel(m.price);
+      const price = priceLabel(m, variablePrice);
       const ctx = m.contextWindow
         ? chalk.dim(formatContext(m.contextWindow).padEnd(8))
         : "        ";
@@ -195,11 +216,18 @@ function renderListCli(data: ModelListGetResponseOutput): string {
   return lines.join("\n").trimEnd();
 }
 
-function renderListMcp(data: ModelListGetResponseOutput): string {
+function renderListMcp(
+  data: ModelListGetResponseOutput,
+  variablePrice: string,
+): string {
   const lines: string[] = [];
 
   for (const m of data.models) {
-    const price = m.price === 0 ? "free" : `${String(m.price)}cr`;
+    const price = hasVariableSttPrice(m.id)
+      ? variablePrice
+      : m.price === 0
+        ? "free"
+        : `${String(m.price)}cr`;
     lines.push(
       `${m.name} (${m.provider}) | ${m.intelligence} | ${m.content} | ${price} | id:${m.id}`,
     );
@@ -219,6 +247,9 @@ const DETAIL_THRESHOLD = 5;
 
 export function ModelsListCliWidget({ field }: CliWidgetProps): JSX.Element {
   const platform = useWidgetPlatform();
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const variablePrice = t("creditDisplay.badge.variablePrice");
   const isMcp = platform === Platform.MCP;
 
   const output = useMemo(() => {
@@ -234,12 +265,14 @@ export function ModelsListCliWidget({ field }: CliWidgetProps): JSX.Element {
 
     if (count <= DETAIL_THRESHOLD) {
       return isMcp
-        ? renderDetailMcp(value.models)
-        : renderDetailCli(value.models);
+        ? renderDetailMcp(value.models, variablePrice)
+        : renderDetailCli(value.models, variablePrice);
     }
 
-    return isMcp ? renderListMcp(value) : renderListCli(value);
-  }, [field.value, isMcp]);
+    return isMcp
+      ? renderListMcp(value, variablePrice)
+      : renderListCli(value, variablePrice);
+  }, [field.value, isMcp, variablePrice]);
 
   if (!output) {
     return <Box />;

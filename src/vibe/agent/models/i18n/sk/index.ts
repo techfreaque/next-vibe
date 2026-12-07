@@ -104,6 +104,7 @@ export const translations: typeof enTranslations = {
   },
   creditDisplay: {
     badge: {
+      variablePrice: "Cena sa mení",
       approxPerMsg: "Kredity za správu: ≈ {{cost}}",
       exactPerMsg: "Kredity za správu: {{cost}}",
       perImg: "Kredity za obrázok: {{cost}}",
@@ -144,6 +145,10 @@ export const translations: typeof enTranslations = {
         " Krátke aj dlhé správy stoja rovnako. Tokeny nemusíš počítať.",
     },
     media: {
+      sttVariablePrice:
+        "Ak poskytovateľ uvedie účtovanú sumu, kredity sa vypočítajú z tejto sumy.",
+      sttVariablePriceMeta:
+        "Prepisujte zvuk pomocou modelu {{model}}. Cena v kreditoch sa môže líšiť podľa prepisu a sumy, ktorú poskytovateľ uvedie.",
       perImage: "za obrázok",
       perClip: "za klip",
       perSecond: "za sekundu",

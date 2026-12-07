@@ -242,6 +242,14 @@ describe("model page price per message", () => {
   });
 });
 
+test("Whisper Large V3 has a public model page without a numeric reference price", () => {
+  expect(findMediaFacts("whisper-large-v3", ALL)).toMatchObject({
+    modelId: "whisper-large-v3",
+    variablePrice: true,
+    price: null,
+  });
+});
+
 describe("models without a configured provider key are hidden", () => {
   test("media API access requires the exact model and its provider route", () => {
     const current = {
@@ -272,7 +280,8 @@ describe("models without a configured provider key are hidden", () => {
     );
     expect(
       listMediaFacts(PROD_LIKE).some(
-        (facts) => facts.type === "tts" && facts.modelId === "elevenlabs-rachel",
+        (facts) =>
+          facts.type === "tts" && facts.modelId === "elevenlabs-rachel",
       ),
     ).toBe(false);
     expect(findMediaFacts("elevenlabs-rachel", PROD_LIKE)).toBeNull();

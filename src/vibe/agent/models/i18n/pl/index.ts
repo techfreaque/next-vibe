@@ -102,6 +102,7 @@ export const translations: typeof enTranslations = {
   },
   creditDisplay: {
     badge: {
+      variablePrice: "Cena zmienna",
       approxPerMsg: "~{{cost}} kredytów/wiad.",
       exactPerMsg: "{{cost}} kredytów/wiad.",
       perImg: "{{cost}} kredytów/obraz",
@@ -143,6 +144,10 @@ export const translations: typeof enTranslations = {
         " Każda wiadomość kosztuje tyle samo, niezależnie czy krótka czy długa. Nie trzeba liczyć tokenów.",
     },
     media: {
+      sttVariablePrice:
+        "Gdy dostawca poda naliczoną kwotę, na jej podstawie obliczamy liczbę kredytów.",
+      sttVariablePriceMeta:
+        "Zamień nagrania na tekst za pomocą modelu {{model}}. Koszt w kredytach zależy od transkrypcji i kwoty naliczonej przez dostawcę, jeśli ją poda.",
       perImage: "za obraz",
       perClip: "za klip",
       perSecond: "za sekundę",

@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
       deepgramNova2:
         "Deepgram Nova-2 mentranskripsikan ucapan dengan cepat dan akurat, termasuk saat ada derau.",
       whisperLargeV3:
-        "Whisper Large V3 adalah model berbobot terbuka dari OpenAI yang mendukung 99 bahasa dengan biaya jauh di bawah layanan whisper-1.",
+        "Whisper Large V3 adalah model pengenalan suara berbobot terbuka dari OpenAI yang mendukung 99 bahasa.",
       voxtralSmall:
         "Ubah rekaman ucapan menjadi teks dengan Voxtral Small dari Mistral.",
       voxtralMini:

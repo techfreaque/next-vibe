@@ -108,7 +108,8 @@ export interface MediaModelFacts {
   isLegacy: boolean;
   /** Commercial use of outputs per license + provider terms; null when not researched. */
   commercialUse: CommercialUseInfo | null;
-  /** Price of one reference use; null when the registry has no sellable price. */
+  variablePrice: boolean;
+  /** Price of one reference use, when it can be estimated from a listed rate. */
   price: MediaPrice | null;
 }
 
@@ -131,6 +132,8 @@ function buildAll(availability: AgentEnvAvailability): MediaModelFacts[] {
       if (first === undefined) {
         continue;
       }
+      const variablePrice =
+        "variablePrice" in first && first.variablePrice === true;
       result.push({
         type,
         modelId: entry.modelId,
@@ -152,7 +155,8 @@ function buildAll(availability: AgentEnvAvailability): MediaModelFacts[] {
         ],
         isLegacy: def.utilities.includes(ModelUtility.LEGACY),
         commercialUse: def.commercialUse ?? null,
-        price: mediaPrice(type, first),
+        variablePrice,
+        price: variablePrice ? null : mediaPrice(type, first),
       });
     }
   }

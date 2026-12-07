@@ -89,6 +89,7 @@ import {
 import {
   filterSttModels,
   getBestSttModel,
+  hasVariableSttPrice,
   SttModelId,
   sttModelOptions,
 } from "../../speech-to-text/models";
@@ -589,7 +590,10 @@ function ProviderChips({
         const tooltip = entries
           .map((e) => {
             const setup = getSetupRequiredMessage(e, locale, availability);
-            return `${apiProviderDisplayNames[e.apiProvider]}: ${t("selector.creditsExact", { cost: getModelPrice(e) })}${setup ? ` - ${setup}` : ""}`;
+            const price = hasVariableSttPrice(e.id, e.apiProvider)
+              ? t("creditDisplay.badge.variablePrice")
+              : t("selector.creditsExact", { cost: getModelPrice(e) });
+            return `${apiProviderDisplayNames[e.apiProvider]}: ${price}${setup ? ` - ${setup}` : ""}`;
           })
           .join("\n");
         return (
@@ -1644,8 +1648,9 @@ export function ModelSelector({
           const cost = getModelPrice(model);
           return {
             value: cost,
-            label:
-              cost === 0
+            label: hasVariableSttPrice(model.id, model.apiProvider)
+              ? t("creditDisplay.badge.variablePrice")
+              : cost === 0
                 ? t("selector.free")
                 : cost === 1
                   ? t("selector.creditsSingle")
