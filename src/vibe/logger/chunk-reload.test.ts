@@ -1175,6 +1175,85 @@ describe("handleChunkLoadFailure", () => {
         elapsedSinceFailureMs: 12,
       }),
     ).toBe(false);
+    // Firefox/Gecko H2 unload abort stamps requestStart = responseStart = responseEnd
+    // with zero bytes, zero wait/read, status 0, and no edge receipt.
+    expect(
+      isPagehideAbortedChunkLoad({
+        reloadRequestedAt: null,
+        persisted: false,
+        failKind: "error",
+        edgeRequestId: null,
+        responseStatus: 0,
+        responseSource: null,
+        resourceTimingPhase: "response",
+        transferSize: 0,
+        encodedBodySize: 0,
+        decodedBodySize: 0,
+        responseWaitMs: 0,
+        responseReadMs: 0,
+        nearbyAssetEdgeTransfers: 98,
+        nearbyAssetHttpErrors: 0,
+        elapsedSinceFailureMs: 15,
+      }),
+    ).toBe(true);
+    // Negative guards for Firefox path: real network wait, non-zero bytes, or missing status stay errors
+    expect(
+      isPagehideAbortedChunkLoad({
+        reloadRequestedAt: null,
+        persisted: false,
+        failKind: "error",
+        edgeRequestId: null,
+        responseStatus: 0,
+        responseSource: null,
+        resourceTimingPhase: "response",
+        transferSize: 0,
+        encodedBodySize: 0,
+        decodedBodySize: 0,
+        responseWaitMs: 42,
+        responseReadMs: 0,
+        nearbyAssetEdgeTransfers: 98,
+        nearbyAssetHttpErrors: 0,
+        elapsedSinceFailureMs: 15,
+      }),
+    ).toBe(false);
+    expect(
+      isPagehideAbortedChunkLoad({
+        reloadRequestedAt: null,
+        persisted: false,
+        failKind: "error",
+        edgeRequestId: null,
+        responseStatus: 0,
+        responseSource: null,
+        resourceTimingPhase: "response",
+        transferSize: 300,
+        encodedBodySize: 0,
+        decodedBodySize: 0,
+        responseWaitMs: 0,
+        responseReadMs: 0,
+        nearbyAssetEdgeTransfers: 98,
+        nearbyAssetHttpErrors: 0,
+        elapsedSinceFailureMs: 15,
+      }),
+    ).toBe(false);
+    expect(
+      isPagehideAbortedChunkLoad({
+        reloadRequestedAt: null,
+        persisted: false,
+        failKind: "error",
+        edgeRequestId: null,
+        responseStatus: null,
+        responseSource: null,
+        resourceTimingPhase: "response",
+        transferSize: 0,
+        encodedBodySize: 0,
+        decodedBodySize: 0,
+        responseWaitMs: 0,
+        responseReadMs: 0,
+        nearbyAssetEdgeTransfers: 98,
+        nearbyAssetHttpErrors: 0,
+        elapsedSinceFailureMs: 15,
+      }),
+    ).toBe(false);
 
     // End-to-end pagehide handler test (EYsDgcGufO6J_nR0)
     const calls: LoggedCall[] = [];
@@ -1253,6 +1332,105 @@ describe("handleChunkLoadFailure", () => {
         },
       ]);
       // Guard record is cleared so the destination page is not locked into a reload guard
+      expect(session.getItem("vibe-chunk-reload")).toBeNull();
+    } finally {
+      now.mockRestore();
+      byType.mockRestore();
+      byName.mockRestore();
+      if (original) {
+        Object.defineProperty(
+          globalThis,
+          "PerformanceResourceTiming",
+          original,
+        );
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      }
+    }
+  });
+
+  it("counts Firefox zero-byte H2 unload-aborted chunks on non-persisted pagehide", () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const original = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "PerformanceResourceTiming",
+    );
+    class GeckoScriptTiming extends StubResourceTiming {
+      override readonly entryType = "resource";
+      override readonly initiatorType = "script";
+      override readonly nextHopProtocol = "h2";
+      override readonly duration: number;
+      override readonly requestStart: number;
+      override readonly responseStart: number;
+      override readonly responseEnd: number;
+      override readonly encodedBodySize = 0;
+      override readonly decodedBodySize = 0;
+      override readonly transferSize: number;
+      override readonly serverTiming: PerformanceServerTiming[];
+
+      constructor(
+        override readonly name: string,
+        override readonly startTime: number,
+        override readonly responseStatus: number,
+        edgeNode?: string,
+      ) {
+        super();
+        // Firefox stamps requestStart = responseStart = responseEnd on an H2 abort
+        this.duration = responseStatus === 0 ? 1 : 10;
+        this.requestStart = startTime + 1;
+        this.responseStart = responseStatus === 0 ? startTime + 1 : startTime + 5;
+        this.responseEnd = responseStatus === 0 ? startTime + 1 : startTime + 10;
+        this.transferSize = responseStatus === 0 ? 0 : 1200;
+        this.serverTiming = edgeNode
+          ? [serverTimingEntry("vibe-edge", edgeNode)]
+          : [];
+      }
+    }
+    Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+      configurable: true,
+      value: GeckoScriptTiming,
+    });
+    const origin = window.location.origin;
+    const chunkUrl = `${origin}/_next/static/chunks/993320.abc123.js`;
+    const aborted = new GeckoScriptTiming(chunkUrl, 3300, 0);
+    const healthySibling = new GeckoScriptTiming(
+      `${origin}/_next/static/chunks/main-123.js`,
+      3200,
+      200,
+      "s2",
+    );
+    const byName = spyOn(performance, "getEntriesByName").mockReturnValue([
+      aborted,
+    ]);
+    const byType = spyOn(performance, "getEntriesByType").mockImplementation(
+      (kind: string) => (kind === "resource" ? [healthySibling, aborted] : []),
+    );
+    const now = spyOn(performance, "now").mockReturnValue(3320);
+    try {
+      const error = Object.assign(
+        new Error(`Loading chunk 993320 failed.\n(error: ${chunkUrl})`),
+        { name: "ChunkLoadError" },
+      );
+      expect(
+        handleChunkLoadFailure(logger, {
+          source: "definition-loader:cortex-search",
+          error,
+        }),
+      ).toBe(true);
+      pageEvents.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      expect(calls).toMatchObject([
+        {
+          level: "info",
+          message: OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE,
+          context: {
+            chunkId: "993320",
+            recoveryEvidence: "page-left-aborted",
+          },
+        },
+      ]);
       expect(session.getItem("vibe-chunk-reload")).toBeNull();
     } finally {
       now.mockRestore();

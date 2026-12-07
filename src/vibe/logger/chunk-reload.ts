@@ -394,14 +394,20 @@ function matchesReloadPath(recordPath: string | null): boolean {
 
 /**
  * When a visitor clicks a link or closes a tab on a healthy page while a lazy
- * webpack chunk is still loading, Chromium/WebKit aborts the `<script>` right
- * before non-persisted `pagehide` (`failKind: "error"`, `responseStatus: 0`,
- * `responseSource: "never-sent"`, `resourceTimingPhase: "no-request-start"`,
- * zero edge receipt while nearby edge assets loaded cleanly; prod
- * `EYsDgcGufO6J_nR0`). Count those verified unload teardowns instead of
- * reporting `[chunk] Load failed, page left before the reload`, while keeping
- * HTTP 404/500 errors, timeouts, network-outage failures, and bfcache hides
- * at error level.
+ * webpack chunk is still loading, browsers abort the `<script>` right before
+ * non-persisted `pagehide`:
+ *  - Chromium/WebKit leave `requestStart = 0` (`responseStatus: 0`,
+ *    `responseSource: "never-sent"`, `resourceTimingPhase: "no-request-start"`).
+ *  - Firefox/Gecko on a reused HTTP/2 connection stamps `requestStart =
+ *    responseStart = responseEnd` at the abort time (`responseStatus: 0`,
+ *    `responseSource: null`, `resourceTimingPhase: "response"`,
+ *    `transferSize: 0`, `encodedBodySize: 0`, `decodedBodySize: 0`,
+ *    `responseWaitMs: 0`, `responseReadMs: 0`, zero edge receipt).
+ * Count those verified zero-byte unload teardowns when nearby edge assets on
+ * the same document loaded cleanly instead of reporting
+ * `[chunk] Load failed, page left before the reload`, while keeping HTTP
+ * 404/500 errors, timeouts, non-zero waits/transfers, missing `responseStatus`,
+ * network-outage failures, and bfcache hides at error level.
  */
 export function isPagehideAbortedChunkLoad(params: {
   reloadRequestedAt: number | null;
@@ -411,18 +417,32 @@ export function isPagehideAbortedChunkLoad(params: {
   responseStatus: number | null;
   responseSource: string | null;
   resourceTimingPhase: string | null;
+  transferSize?: number | null;
+  encodedBodySize?: number | null;
+  decodedBodySize?: number | null;
+  responseWaitMs?: number | null;
+  responseReadMs?: number | null;
   nearbyAssetEdgeTransfers: number | null;
   nearbyAssetHttpErrors: number | null;
   elapsedSinceFailureMs: number;
 }): boolean {
+  const zeroByteUnloadAbort =
+    (params.responseSource === "never-sent" &&
+      params.resourceTimingPhase === "no-request-start") ||
+    (params.responseSource === null &&
+      params.resourceTimingPhase === "response" &&
+      params.transferSize === 0 &&
+      params.encodedBodySize === 0 &&
+      params.decodedBodySize === 0 &&
+      params.responseWaitMs === 0 &&
+      params.responseReadMs === 0);
   return (
     params.reloadRequestedAt === null &&
     params.persisted === false &&
     params.failKind === "error" &&
     params.edgeRequestId === null &&
     params.responseStatus === 0 &&
-    params.responseSource === "never-sent" &&
-    params.resourceTimingPhase === "no-request-start" &&
+    zeroByteUnloadAbort &&
     params.nearbyAssetEdgeTransfers !== null &&
     params.nearbyAssetEdgeTransfers > 0 &&
     params.nearbyAssetHttpErrors === 0 &&
@@ -996,6 +1016,26 @@ export function handleChunkLoadFailure(
             typeof storedReport["resourceTimingPhase"] === "string"
               ? storedReport["resourceTimingPhase"]
               : null;
+          const transferSize =
+            typeof storedReport["transferSize"] === "number"
+              ? storedReport["transferSize"]
+              : null;
+          const encodedBodySize =
+            typeof storedReport["encodedBodySize"] === "number"
+              ? storedReport["encodedBodySize"]
+              : null;
+          const decodedBodySize =
+            typeof storedReport["decodedBodySize"] === "number"
+              ? storedReport["decodedBodySize"]
+              : null;
+          const responseWaitMs =
+            typeof storedReport["responseWaitMs"] === "number"
+              ? storedReport["responseWaitMs"]
+              : null;
+          const responseReadMs =
+            typeof storedReport["responseReadMs"] === "number"
+              ? storedReport["responseReadMs"]
+              : null;
           const nearbyAssetEdgeTransfers =
             typeof storedReport["nearbyAssetEdgeTransfers"] === "number"
               ? storedReport["nearbyAssetEdgeTransfers"]
@@ -1013,6 +1053,11 @@ export function handleChunkLoadFailure(
               responseStatus: stored.responseStatus,
               responseSource,
               resourceTimingPhase,
+              transferSize,
+              encodedBodySize,
+              decodedBodySize,
+              responseWaitMs,
+              responseReadMs,
               nearbyAssetEdgeTransfers,
               nearbyAssetHttpErrors,
               elapsedSinceFailureMs: Date.now() - stored.at,
