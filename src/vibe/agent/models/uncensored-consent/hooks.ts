@@ -216,13 +216,11 @@ export function canSendWithModel(
   ) {
     return true;
   }
-  if (getCachedUnderageStatus(logger)) {
-    return false;
-  }
+  const underage = getCachedUnderageStatus(logger);
   useUncensoredConsentGate.getState().request({
     prompt: "send",
     modelName: model.name,
-    resendOnAgree,
+    resendOnAgree: underage ? false : resendOnAgree,
   });
   return false;
 }

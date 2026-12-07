@@ -53,12 +53,11 @@ export function UncensoredConsentGate({
     isUncensoredContent(model.content) &&
     !(uncensoredChatDefault && model.id === ChatModelId.GLM_5_3_UNCENSORED) &&
     consent.consented === false &&
+    !consent.underage &&
     dismissedFor !== model.id &&
     !onboardingOpen;
   const open =
-    (gate.open || selectionNeedsConsent) &&
-    consent.consented !== true &&
-    !consent.underage;
+    (gate.open || selectionNeedsConsent) && consent.consented !== true;
 
   const prompt = gate.open ? gate.prompt : "select";
   const beaconModel = model?.id ?? gate.modelName ?? "";
@@ -67,7 +66,7 @@ export function UncensoredConsentGate({
   // that was never shown from one that was shown and left open.
   const shownRef = useRef(false);
   useEffect(() => {
-    if (!open) {
+    if (!open || consent.underage) {
       shownRef.current = false;
       return;
     }
@@ -83,7 +82,7 @@ export function UncensoredConsentGate({
       logger,
       prompt,
     });
-  }, [open, beaconModel, user, locale, logger, prompt]);
+  }, [open, consent.underage, beaconModel, user, locale, logger, prompt]);
 
   const close = (): void => {
     setError(null);
@@ -92,15 +91,17 @@ export function UncensoredConsentGate({
   };
 
   const dismiss = (): void => {
-    // Closed without agreeing: a consent decline for the admin funnel.
-    sendWallBeacon({
-      wall: "consent",
-      model: beaconModel,
-      user,
-      locale,
-      logger,
-      prompt,
-    });
+    if (!consent.underage) {
+      // Closed without agreeing: a consent decline for the admin funnel.
+      sendWallBeacon({
+        wall: "consent",
+        model: beaconModel,
+        user,
+        locale,
+        logger,
+        prompt,
+      });
+    }
     close();
   };
 
@@ -108,6 +109,7 @@ export function UncensoredConsentGate({
     <UncensoredConsentDialog
       open={open}
       locale={locale}
+      underage={consent.underage}
       modelName={
         gate.open
           ? (gate.modelName ?? model?.name ?? null)
