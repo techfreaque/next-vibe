@@ -82,6 +82,14 @@ function noPhase(): void {
   // nothing open
 }
 
+const PULSE_DISCOVERY_SLICE_MS = 8;
+
+function yieldPulseDiscoveryTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
 /**
  * A per-task bookkeeping phase (prep / post) for the lag probe, sampled by the
  * phase profiler so a stall in or right after it is named by function, not
@@ -336,8 +344,18 @@ export class PulseHealthRepository {
             getPriorityWeight(b.priority) - getPriorityWeight(a.priority),
         );
 
-        // Discover which tasks are due
+        // Discover which tasks are due. Yield a timer turn if synchronous
+        // schedule evaluation stretches past one slice so pulse scans cannot
+        // stall the event loop.
+        let discoverySliceStartedAt = performance.now();
         for (let dbTask of passTasks) {
+          if (
+            performance.now() - discoverySliceStartedAt >=
+            PULSE_DISCOVERY_SLICE_MS
+          ) {
+            await yieldPulseDiscoveryTurn();
+            discoverySliceStartedAt = performance.now();
+          }
           if (seenTaskIds.has(dbTask.id)) {
             continue;
           }
@@ -446,6 +464,7 @@ export class PulseHealthRepository {
 
             return { row, claimedAt };
           });
+          discoverySliceStartedAt = performance.now();
 
           if (!claimed) {
             tasksSkipped.push(dbTask.id);

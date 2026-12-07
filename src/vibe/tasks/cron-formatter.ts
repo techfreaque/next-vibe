@@ -573,6 +573,223 @@ export function validateCronSchedule(
  *   take the never-ran catch-up path: that fired the one-shot newsletter blast
  *   10s after boot instead of at its 08:00 UTC slot.
  */
+interface ParsedUtc5FieldCron {
+  minutes: Uint8Array;
+  hours: Uint8Array;
+  daysOfMonth: Uint8Array;
+  months: Uint8Array;
+  daysOfWeek: Uint8Array;
+  maxMinute: number;
+  maxHour: number;
+}
+
+const MAX_CACHED_UTC_CRON_SCHEDULES = 512;
+const parsedUtc5FieldCache = new Map<string, ParsedUtc5FieldCron | null>();
+const NUMERIC_CRON_FIELD_RE = /^[\d,*/-]+$/;
+const MAX_BACKWARD_DAYS = 1462;
+
+function parseCronField(
+  raw: string,
+  min: number,
+  max: number,
+  normalizeValue?: (value: number) => number,
+): Uint8Array | null {
+  if (!NUMERIC_CRON_FIELD_RE.test(raw)) {
+    return null;
+  }
+  const size = normalizeValue ? 7 : max + 1;
+  const table = new Uint8Array(size);
+  let matched = 0;
+
+  for (const part of raw.split(",")) {
+    if (!part) {
+      return null;
+    }
+    const slashParts = part.split("/");
+    if (slashParts.length > 2) {
+      return null;
+    }
+    const base = slashParts[0];
+    const stepRaw = slashParts[1];
+    let step = 1;
+    if (stepRaw !== undefined) {
+      if (!/^\d+$/.test(stepRaw)) {
+        return null;
+      }
+      step = Number(stepRaw);
+      if (step < 1) {
+        return null;
+      }
+    }
+
+    let rangeStart: number;
+    let rangeEnd: number;
+    if (base === "*") {
+      rangeStart = min;
+      rangeEnd = max;
+    } else if (base.includes("-")) {
+      const dashParts = base.split("-");
+      if (
+        dashParts.length !== 2 ||
+        !/^\d+$/.test(dashParts[0]) ||
+        !/^\d+$/.test(dashParts[1])
+      ) {
+        return null;
+      }
+      rangeStart = Number(dashParts[0]);
+      rangeEnd = Number(dashParts[1]);
+      if (rangeStart < min || rangeEnd > max || rangeStart > rangeEnd) {
+        return null;
+      }
+    } else {
+      if (!/^\d+$/.test(base)) {
+        return null;
+      }
+      rangeStart = Number(base);
+      if (rangeStart < min || rangeStart > max) {
+        return null;
+      }
+      rangeEnd = stepRaw !== undefined ? max : rangeStart;
+    }
+
+    for (let value = rangeStart; value <= rangeEnd; value += step) {
+      const idx = normalizeValue ? normalizeValue(value) : value;
+      if (table[idx] === 0) {
+        table[idx] = 1;
+        matched += 1;
+      }
+    }
+  }
+
+  return matched > 0 ? table : null;
+}
+
+function highestEnabled(table: Uint8Array, start: number, min: number): number {
+  for (let i = start; i >= min; i -= 1) {
+    if (table[i] === 1) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function parseUtc5FieldCron(schedule: string): ParsedUtc5FieldCron | null {
+  const cached = parsedUtc5FieldCache.get(schedule);
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const parts = schedule.trim().split(/\s+/);
+  let parsed: ParsedUtc5FieldCron | null = null;
+  if (parts.length === 5 && (parts[2] === "*" || parts[4] === "*")) {
+    const minutes = parseCronField(parts[0], 0, 59);
+    const hours = parseCronField(parts[1], 0, 23);
+    const daysOfMonth = parseCronField(parts[2], 1, 31);
+    const months = parseCronField(parts[3], 1, 12);
+    const daysOfWeek = parseCronField(parts[4], 0, 7, (value) =>
+      value === 7 ? 0 : value,
+    );
+    if (minutes && hours && daysOfMonth && months && daysOfWeek) {
+      const maxMinute = highestEnabled(minutes, 59, 0);
+      const maxHour = highestEnabled(hours, 23, 0);
+      if (maxMinute >= 0 && maxHour >= 0) {
+        parsed = {
+          minutes,
+          hours,
+          daysOfMonth,
+          months,
+          daysOfWeek,
+          maxMinute,
+          maxHour,
+        };
+      }
+    }
+  }
+
+  if (parsedUtc5FieldCache.size >= MAX_CACHED_UTC_CRON_SCHEDULES) {
+    parsedUtc5FieldCache.clear();
+  }
+  parsedUtc5FieldCache.set(schedule, parsed);
+  return parsed;
+}
+
+function daysInUtcMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/**
+ * Pure-UTC equivalent of `cronParser.parse(schedule, { tz: "UTC", currentDate: now }).prev().toDate()`
+ * for standard 5-field numeric cron expressions. Avoids allocating Luxon
+ * DateTime instances across ~50 tasks on every pulse tick.
+ */
+function findPrevUtc5FieldExecutionMs(
+  parsed: ParsedUtc5FieldCron,
+  now: Date,
+): number | null {
+  const nowMs = now.getTime();
+  if (!Number.isFinite(nowMs)) {
+    return null;
+  }
+  // cron-parser's prev() is strictly earlier than currentDate.
+  const startMinute = Math.floor((nowMs - 1) / 60_000);
+  const cursor = new Date(startMinute * 60_000);
+  let year = cursor.getUTCFullYear();
+  let month = cursor.getUTCMonth() + 1;
+  let day = cursor.getUTCDate();
+  let hour = cursor.getUTCHours();
+  let minute = cursor.getUTCMinutes();
+
+  for (let steps = 0; steps < MAX_BACKWARD_DAYS; steps += 1) {
+    if (parsed.months[month] !== 1) {
+      month -= 1;
+      if (month < 1) {
+        month = 12;
+        year -= 1;
+      }
+      day = daysInUtcMonth(year, month);
+      hour = parsed.maxHour;
+      minute = parsed.maxMinute;
+      continue;
+    }
+
+    const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    if (parsed.daysOfMonth[day] === 1 && parsed.daysOfWeek[dow] === 1) {
+      if (parsed.hours[hour] === 1) {
+        const matchedMinute = highestEnabled(parsed.minutes, minute, 0);
+        if (matchedMinute >= 0) {
+          return Date.UTC(year, month - 1, day, hour, matchedMinute, 0, 0);
+        }
+      }
+      const matchedHour = highestEnabled(parsed.hours, hour - 1, 0);
+      if (matchedHour >= 0) {
+        return Date.UTC(
+          year,
+          month - 1,
+          day,
+          matchedHour,
+          parsed.maxMinute,
+          0,
+          0,
+        );
+      }
+    }
+
+    day -= 1;
+    if (day < 1) {
+      month -= 1;
+      if (month < 1) {
+        month = 12;
+        year -= 1;
+      }
+      day = daysInUtcMonth(year, month);
+    }
+    hour = parsed.maxHour;
+    minute = parsed.maxMinute;
+  }
+
+  return null;
+}
+
 export function isCronTaskDue(
   logger: EndpointLogger,
   schedule: string,
@@ -585,26 +802,36 @@ export function isCronTaskDue(
   }
   try {
     const now = currentDate || new Date();
-    const interval = cronParser.parse(schedule, {
-      tz: "UTC",
-      currentDate: now,
-    });
+    const fastParsed = parseUtc5FieldCron(schedule);
+    const fastPrevMs = fastParsed
+      ? findPrevUtc5FieldExecutionMs(fastParsed, now)
+      : null;
 
-    // Most recent scheduled fire time at or before `now`.
-    const prevExecution = interval.prev().toDate();
+    // Most recent scheduled fire time strictly before `now`.
+    const prevExecutionMs =
+      fastPrevMs !== null
+        ? fastPrevMs
+        : cronParser
+            .parse(schedule, {
+              tz: "UTC",
+              currentDate: now,
+            })
+            .prev()
+            .toDate()
+            .getTime();
 
     // Never executed: recurring tasks catch up on the next pulse. One-shot
     // (anchored) tasks wait for the first occurrence after they were created.
     if (!lastExecutedAt) {
       if (firstRunAnchor) {
-        return prevExecution.getTime() > firstRunAnchor.getTime();
+        return prevExecutionMs > firstRunAnchor.getTime();
       }
       return true;
     }
 
     // Due when a scheduled occurrence has elapsed since the last run. Strict `>`
     // means a task that already ran on this tick is not re-fired.
-    return prevExecution.getTime() > lastExecutedAt.getTime();
+    return prevExecutionMs > lastExecutedAt.getTime();
   } catch (error) {
     logger.error("Failed to check if cron task is due", parseError(error), {
       schedule,

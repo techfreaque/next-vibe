@@ -8,6 +8,7 @@
  * missed tick is picked up on the next pulse and never lost.
  */
 
+import { CronExpressionParser as cronParser } from "cron-parser";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { describe, expect, it } from "vitest";
@@ -198,6 +199,80 @@ describe("isCronTaskDue - catch-up semantics", () => {
       expect(isCronTaskDue(logger, DAILY_8AM, new Date("2026-11-09T22:06:03Z"), null, null)).toBe(
         true,
       );
+    });
+  });
+
+  describe("UTC 5-field fast-path parity with cron-parser", () => {
+    const schedules = [
+      "* * * * *",
+      "0 * * * *",
+      "0 0 * * *",
+      "0 */2 * * *",
+      "20 */6 * * *",
+      "2/5 * * * *",
+      "7/10 * * * *",
+      "12,27,42,57 * * * *",
+      "17 9,17 * * *",
+      "23 3 * * 0",
+      "23 3 * * 7",
+      "42 8 * * 1-5",
+      "0 0 1 1 *",
+      "30 23 29 2 *",
+      "0 12 15 3-6 *",
+    ];
+    const probeDates = [
+      new Date("2026-12-07T08:00:00.000Z"),
+      new Date("2026-12-07T08:00:00.001Z"),
+      new Date("2026-12-07T08:00:30.000Z"),
+      new Date("2026-12-07T08:42:00.000Z"),
+      new Date("2026-12-07T08:42:00.001Z"),
+      new Date("2026-12-06T03:23:00.000Z"),
+      new Date("2026-12-06T03:23:00.001Z"),
+      new Date("2026-03-01T00:00:00.000Z"),
+      new Date("2026-01-01T00:00:00.000Z"),
+      new Date("2028-03-01T00:00:00.000Z"),
+    ];
+
+    it("matches cron-parser prev() exactly across schedules and boundary timestamps", () => {
+      for (const schedule of schedules) {
+        for (const now of probeDates) {
+          const expectedPrevMs = cronParser
+            .parse(schedule, { tz: "UTC", currentDate: now })
+            .prev()
+            .toDate()
+            .getTime();
+          // Strictly before expectedPrevMs => due
+          expect(
+            isCronTaskDue(logger, schedule, now, new Date(expectedPrevMs - 1)),
+          ).toBe(true);
+          // Exactly at expectedPrevMs => not due (strict `>`)
+          expect(
+            isCronTaskDue(logger, schedule, now, new Date(expectedPrevMs)),
+          ).toBe(false);
+          // After expectedPrevMs => not due
+          expect(
+            isCronTaskDue(logger, schedule, now, new Date(expectedPrevMs + 1)),
+          ).toBe(false);
+        }
+      }
+    });
+
+    it("falls back to cron-parser for non-standard and invalid schedules", () => {
+      // Both DOM and DOW restricted -> fallback path matches cron-parser
+      const now = new Date("2026-12-07T10:00:00.000Z");
+      const expectedPrevMs = cronParser
+        .parse("0 9 1 * 1", { tz: "UTC", currentDate: now })
+        .prev()
+        .toDate()
+        .getTime();
+      expect(
+        isCronTaskDue(logger, "0 9 1 * 1", now, new Date(expectedPrevMs - 1)),
+      ).toBe(true);
+      expect(
+        isCronTaskDue(logger, "0 9 1 * 1", now, new Date(expectedPrevMs)),
+      ).toBe(false);
+      // Invalid schedule returns false without throwing
+      expect(isCronTaskDue(logger, "99 * * * *", now, null)).toBe(false);
     });
   });
 });
