@@ -68,10 +68,12 @@ export const {
     fieldType: "number",
   },
   LEADS_IMAP_SECURE: {
+    // Unset must stay undefined so callers fall back to their TLS default:
+    // `v === "true"` alone turned a missing value into plain IMAP on port 993.
     schema: z
       .string()
       .optional()
-      .transform((v) => v === "true"),
+      .transform((v) => (v === undefined ? undefined : v === "true")),
     example: "true",
     commented: true,
     fieldType: "boolean",
