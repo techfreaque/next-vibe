@@ -72,11 +72,11 @@ async function addJournal({
 }): Promise<string> {
   const entryId = crypto.randomUUID();
   await pg.query(
-    "INSERT INTO journal_entries VALUES ($1, $2, $3, $4, $5, $6, $7)",
+    "INSERT INTO journal_entries (id, company_id, period_id, entry_number, date, status, reversal_of_id) VALUES ($1, $2, $3, $4, $5, $6, $7)",
     [entryId, company, period, ref, date, status, reversalOfId],
   );
   await pg.query(
-    `INSERT INTO journal_entry_lines VALUES
+    `INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency, functional_amount, functional_currency) VALUES
       ($1, $2, $3, $4, $5, $6, $7),
       ($1, $2, $8, $9, 'EUR', null, null)`,
     [
@@ -107,11 +107,15 @@ beforeAll(async () => {
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, code text, name text, type text);
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid, period_id uuid, entry_number text,
-      date timestamp, status text, reversal_of_id uuid
+      date timestamp, status text, reversal_of_id uuid, source_type text DEFAULT 'enums.journalSourceType.MANUAL',
+      source_id uuid
     );
     CREATE TABLE journal_entry_lines (
       journal_entry_id uuid, account_id uuid, type text, amount numeric(14,4), currency text,
-      functional_amount numeric(14,4), functional_currency text
+      functional_amount numeric(14,4), functional_currency text, description text
+    );
+    CREATE TABLE accounting_year_closings (
+      id uuid PRIMARY KEY, company_id uuid, year_end date, postings jsonb
     );
   `);
   await pg.query(

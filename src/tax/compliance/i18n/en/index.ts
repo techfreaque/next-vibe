@@ -6,6 +6,7 @@ export const translations = {
       reverseChargeDomestic: "Domestic reverse charge",
       euServices: "Services to an EU business (reverse charge)",
       euGoods: "Goods to an EU business (exempt)",
+      euTriangular: "EU triangular transaction (intermediary)",
       export: "Export outside the EU (exempt)",
       exempt: "VAT exempt supply",
     },

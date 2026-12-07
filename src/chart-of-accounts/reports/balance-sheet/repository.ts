@@ -28,6 +28,11 @@ import {
   findLedgerReportCompany,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
+import {
+  annualOpeningBoundary,
+  excludeAnnualClosingJournals,
+  excludeAnnualOpeningBridgeLines,
+} from "../../year-end/report-ledger";
 import type { BalanceSheetRequestOutput } from "./definition";
 
 interface BalanceLine {
@@ -91,64 +96,79 @@ export class BalanceSheetRepository {
         eq(accountNodes.companyId, company.id),
         inArray(journalEntries.status, ledgerEntryStatuses),
         lt(journalEntries.date, nextAccountingDay(asOfDate)),
+        annualOpeningBoundary(company.id, asOfDate),
+        excludeAnnualClosingJournals(),
+        excludeAnnualOpeningBridgeLines(),
       ];
 
-      const scope = await resolveLedgerReportScope(
-        company.currency,
-        entryConditions,
-        data.currency,
+      const report = await db.transaction(
+        async (tx) => {
+          const scope = await resolveLedgerReportScope(
+            company.currency,
+            entryConditions,
+            data.currency,
+            tx,
+          );
+          if (!scope) {
+            return null;
+          }
+          const reportCurrency = scope.reportCurrency;
+          if (scope.filterCurrency) {
+            entryConditions.push(
+              eq(journalEntryLines.currency, scope.filterCurrency),
+            );
+          }
+          const lineAmountExpr = scope.useFunctionalAmount
+            ? sql`coalesce(${journalEntryLines.functionalAmount}, ${journalEntryLines.amount})`
+            : journalEntryLines.amount;
+
+          const rows = await tx
+            .select({
+              accountId: accountNodes.id,
+              code: accountNodes.code,
+              name: accountNodes.name,
+              type: accountNodes.type,
+              subtype: accountNodes.subtype,
+              balanceUnits: sql<string>`(sum(case
+              when ${journalEntryLines.type} = ${LineType.DEBIT} then ${lineAmountExpr}
+              else -${lineAmountExpr}
+            end) * 10000)::numeric(30, 0)`,
+              foreignSummary: scope.useFunctionalAmount
+                ? sql<
+                    string | null
+                  >`string_agg(distinct case when ${journalEntryLines.currency} <> ${reportCurrency} then ${journalEntryLines.currency} else null end, ', ')`
+                : sql<string | null>`null`,
+            })
+            .from(journalEntryLines)
+            .innerJoin(
+              journalEntries,
+              eq(journalEntryLines.journalEntryId, journalEntries.id),
+            )
+            .innerJoin(
+              accountNodes,
+              eq(journalEntryLines.accountId, accountNodes.id),
+            )
+            .where(and(...entryConditions))
+            .groupBy(
+              accountNodes.id,
+              accountNodes.code,
+              accountNodes.name,
+              accountNodes.type,
+              accountNodes.subtype,
+            )
+            .orderBy(accountNodes.code);
+
+          return { rows, reportCurrency };
+        },
+        { isolationLevel: "repeatable read", accessMode: "read only" },
       );
-      if (!scope) {
+      if (!report) {
         return fail({
           message: t("reports.mixedCurrency"),
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
-      const reportCurrency = scope.reportCurrency;
-      if (scope.filterCurrency) {
-        entryConditions.push(
-          eq(journalEntryLines.currency, scope.filterCurrency),
-        );
-      }
-      const lineAmountExpr = scope.useFunctionalAmount
-        ? sql`coalesce(${journalEntryLines.functionalAmount}, ${journalEntryLines.amount})`
-        : journalEntryLines.amount;
-
-      const rows = await db
-        .select({
-          accountId: accountNodes.id,
-          code: accountNodes.code,
-          name: accountNodes.name,
-          type: accountNodes.type,
-          subtype: accountNodes.subtype,
-          balanceUnits: sql<string>`(sum(case
-            when ${journalEntryLines.type} = ${LineType.DEBIT} then ${lineAmountExpr}
-            else -${lineAmountExpr}
-          end) * 10000)::numeric(30, 0)`,
-          foreignSummary: scope.useFunctionalAmount
-            ? sql<
-                string | null
-              >`string_agg(distinct case when ${journalEntryLines.currency} <> ${reportCurrency} then ${journalEntryLines.currency} else null end, ', ')`
-            : sql<string | null>`null`,
-        })
-        .from(journalEntryLines)
-        .innerJoin(
-          journalEntries,
-          eq(journalEntryLines.journalEntryId, journalEntries.id),
-        )
-        .innerJoin(
-          accountNodes,
-          eq(journalEntryLines.accountId, accountNodes.id),
-        )
-        .where(and(...entryConditions))
-        .groupBy(
-          accountNodes.id,
-          accountNodes.code,
-          accountNodes.name,
-          accountNodes.type,
-          accountNodes.subtype,
-        )
-        .orderBy(accountNodes.code);
+      const { rows, reportCurrency } = report;
 
       const assets: BalanceLine[] = [];
       const liabilities: BalanceLine[] = [];
@@ -186,7 +206,7 @@ export class BalanceSheetRepository {
             break;
           case AccountType.REVENUE:
           case AccountType.EXPENSE:
-            // Closing journal debits/credits cancel these nominal balances.
+            // The dated opening includes any result already carried into equity.
             unclosedUnits -= units;
             break;
         }

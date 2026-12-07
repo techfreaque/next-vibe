@@ -156,7 +156,11 @@ export function checkInvoiceCompliance(
   const { profile, regime, treatment, customer } = input;
   const findings = checkIssuerIdentity(profile, regime, input.issuer);
   const allowed = profile.invoice.treatments[regime] ?? [VatTreatment.DOMESTIC];
-  if (!allowed.includes(treatment)) {
+  if (
+    !allowed.includes(treatment) ||
+    (treatment === VatTreatment.EU_TRIANGULAR &&
+      !isEuCountry(input.issuer.country))
+  ) {
     findings.push(error(ComplianceIssue.TREATMENT_NOT_ALLOWED));
   }
 
@@ -168,7 +172,8 @@ export function checkInvoiceCompliance(
   const needsCustomerVatId =
     treatment === VatTreatment.REVERSE_CHARGE_DOMESTIC ||
     treatment === VatTreatment.EU_SERVICES_REVERSE_CHARGE ||
-    treatment === VatTreatment.EU_GOODS_EXEMPT;
+    treatment === VatTreatment.EU_GOODS_EXEMPT ||
+    treatment === VatTreatment.EU_TRIANGULAR;
   if (needsCustomerVatId) {
     const check = checkEuVatId(customer?.vatNumber);
     const finding = identifierFinding(
@@ -188,9 +193,15 @@ export function checkInvoiceCompliance(
       ) {
         findings.push(error(ComplianceIssue.CUSTOMER_NOT_DOMESTIC));
       }
+      const northernIrelandGoods =
+        customerCountry === "XI" &&
+        (treatment === VatTreatment.EU_GOODS_EXEMPT ||
+          treatment === VatTreatment.EU_TRIANGULAR) &&
+        input.supplyDate.toISOString().slice(0, 10) >= "2021-01-01";
       if (
         treatment !== VatTreatment.REVERSE_CHARGE_DOMESTIC &&
-        (!isEuCountry(customerCountry) || customerCountry === home)
+        ((!isEuCountry(customerCountry) && !northernIrelandGoods) ||
+          customerCountry === home)
       ) {
         findings.push(error(ComplianceIssue.CUSTOMER_NOT_FOREIGN_EU));
       }

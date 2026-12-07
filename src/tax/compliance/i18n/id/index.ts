@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
       reverseChargeDomestic: "Reverse charge domestik",
       euServices: "Jasa ke bisnis UE (reverse charge)",
       euGoods: "Barang ke bisnis UE (bebas PPN)",
+      euTriangular: "Transaksi segitiga intra-UE (perantara)",
       export: "Ekspor ke luar UE (bebas PPN)",
       exempt: "Penyerahan bebas PPN",
     },

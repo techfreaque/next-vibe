@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
       reverseChargeDomestic: "घरेलू रिवर्स चार्ज",
       euServices: "EU के व्यवसाय को सेवाएँ (रिवर्स चार्ज)",
       euGoods: "EU के व्यवसाय को सामान (छूट)",
+      euTriangular: "त्रिकोणीय ईयू लेन-देन (मध्यस्थ खरीदार)",
       export: "EU के बाहर निर्यात (छूट)",
       exempt: "VAT से छूट प्राप्त आपूर्ति",
     },

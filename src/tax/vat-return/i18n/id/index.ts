@@ -152,6 +152,7 @@ export const translations: typeof enTranslations = {
     copyValidatedXml: "Salin XML tervalidasi",
     copyDraftXml: "Salin draf XML",
     downloadEur: "Unduh CSV EÜR",
+    openFilings: "Buka register pelaporan",
     openPortal: "Buka {{portal}}",
     downloadXml: "Unduh XML",
     downloadCsv: "Unduh CSV",

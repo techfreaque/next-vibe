@@ -122,6 +122,17 @@ export function VatReturnWidget(): JSX.Element {
     );
   };
 
+  const openFilings = (): void => {
+    if (!prepared) {
+      return;
+    }
+    void import("../filings/definition").then(({ default: filings }) =>
+      navigation.push(filings.GET, {
+        data: { companyId: prepared.returnCompanyId, period: prepared.returnPeriod },
+      }),
+    );
+  };
+
   const openJournal = (): void => {
     void import("@/chart-of-accounts/journal/list/definition").then(
       ({ default: routes }) =>
@@ -495,6 +506,11 @@ export function VatReturnWidget(): JSX.Element {
 
           <Div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3">
             <P className="text-sm text-muted-foreground">{t("disclaimer")}</P>
+            {interactive && !read?.isFetching && (
+              <Button type="button" variant="outline" onClick={openFilings}>
+                {t("actions.openFilings")}
+              </Button>
+            )}
             {portal && !read?.isFetching && (
               <ExternalLink
                 href={portal.url}

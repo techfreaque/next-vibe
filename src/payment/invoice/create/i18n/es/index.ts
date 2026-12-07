@@ -156,6 +156,7 @@ export const translations: typeof enTranslations = {
       EU_SERVICES_REVERSE_CHARGE:
         "Servicios a una empresa de la UE (inversión)",
       EU_GOODS_EXEMPT: "Bienes a una empresa de la UE (exento)",
+      EU_TRIANGULAR: "Operación triangular intracomunitaria (intermediario)",
       EXPORT_EXEMPT: "Exportación fuera de la UE (exenta)",
       EXEMPT: "Operación exenta de IVA",
     },

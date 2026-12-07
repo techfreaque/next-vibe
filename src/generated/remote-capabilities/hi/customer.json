@@ -6039,6 +6039,942 @@
     "credits": 0
   },
   {
+    "toolName": "coa-year-end",
+    "title": "वर्षांत लेखा समापन",
+    "titleShort": "वर्षांत लेखा समापन",
+    "description": "वित्त वर्ष के खातों का मिलान करें और समापन व अगले वर्ष की शुरुआती प्रविष्टियाँ जाँचें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "includeInCacheKey": true,
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "year": {
+          "type": "form_field",
+          "fieldType": "int",
+          "includeInCacheKey": true,
+          "label": "वित्त वर्ष शुरू होने का साल",
+          "description": "वह कैलेंडर वर्ष दर्ज करें जिसमें कंपनी का वित्त वर्ष शुरू हुआ था।",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "companyScope": {
+          "type": "text",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "yearScope": {
+          "type": "text",
+          "label": "वित्त वर्ष शुरू होने का साल",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "summary": {
+          "type": "container",
+          "layoutType": "grid",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "from": {
+              "type": "text",
+              "label": "वित्त वर्ष",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "through": {
+              "type": "text",
+              "label": "वित्त वर्ष",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "nextFrom": {
+              "type": "text",
+              "label": "अगले वित्त वर्ष की शुरुआत",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "currency": {
+              "type": "text",
+              "label": "कार्यात्मक मुद्रा",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "profile": {
+              "type": "text",
+              "label": "समापन से पहले मिलान",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "debit": {
+              "type": "text",
+              "label": "डेबिट",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "credit": {
+              "type": "text",
+              "label": "क्रेडिट",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "difference": {
+              "type": "text",
+              "label": "तलपट में अंतर",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "beforeTax": {
+              "type": "text",
+              "label": "कर से पहले लाभ या हानि",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "currentTax": {
+              "type": "text",
+              "label": "खाते में दर्ज चालू आयकर",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "result": {
+              "type": "text",
+              "label": "कर के बाद लाभ या हानि",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "retainedProfit": {
+              "type": "text",
+              "label": "अवितरित लाभ और संचित हानि के खाते",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "retainedLoss": {
+              "type": "text",
+              "label": "अवितरित लाभ और संचित हानि के खाते",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        },
+        "accounts": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "code": {
+                "type": "text",
+                "label": "खाता",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "name": {
+                "type": "text",
+                "label": "खाता",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "opening": {
+                "type": "text",
+                "label": "शुरुआती शेष",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "debit": {
+                "type": "text",
+                "label": "डेबिट",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "credit": {
+                "type": "text",
+                "label": "क्रेडिट",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "closing": {
+                "type": "text",
+                "label": "समापन से पहले शेष",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "plan": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "stage": {
+                "type": "text",
+                "label": "जर्नल प्रविष्टि",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "nominal": "nominal",
+                      "balance": "balance",
+                      "result": "result",
+                      "opening": "opening"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "nominal": "nominal",
+                    "balance": "balance",
+                    "result": "result",
+                    "opening": "opening"
+                  },
+                  "options": ["nominal", "balance", "result", "opening"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "debitCode": {
+                "type": "text",
+                "label": "डेबिट",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "creditCode": {
+                "type": "text",
+                "label": "क्रेडिट",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amount": {
+                "type": "text",
+                "label": "राशि",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "blockers": {
+          "type": "container",
+          "child": {
+            "type": "text",
+            "label": "प्रविष्टियाँ दर्ज करने से पहले हल करें",
+            "schema": {
+              "def": {
+                "type": "enum",
+                "entries": {
+                  "profile": "profile",
+                  "currency": "currency",
+                  "periods": "periods",
+                  "priorPeriods": "priorPeriods",
+                  "openingPeriod": "openingPeriod",
+                  "future": "future",
+                  "amended": "amended",
+                  "drafts": "drafts",
+                  "openingActivity": "openingActivity",
+                  "existingClose": "existingClose",
+                  "empty": "empty",
+                  "valuations": "valuations",
+                  "integrity": "integrity",
+                  "unbalanced": "unbalanced",
+                  "mapping": "mapping",
+                  "priorNominal": "priorNominal",
+                  "priorResult": "priorResult",
+                  "foreignOpening": "foreignOpening",
+                  "precision": "precision",
+                  "taxPosting": "taxPosting"
+                }
+              },
+              "type": "enum",
+              "enum": {
+                "profile": "profile",
+                "currency": "currency",
+                "periods": "periods",
+                "priorPeriods": "priorPeriods",
+                "openingPeriod": "openingPeriod",
+                "future": "future",
+                "amended": "amended",
+                "drafts": "drafts",
+                "openingActivity": "openingActivity",
+                "existingClose": "existingClose",
+                "empty": "empty",
+                "valuations": "valuations",
+                "integrity": "integrity",
+                "unbalanced": "unbalanced",
+                "mapping": "mapping",
+                "priorNominal": "priorNominal",
+                "priorResult": "priorResult",
+                "foreignOpening": "foreignOpening",
+                "precision": "precision",
+                "taxPosting": "taxPosting"
+              },
+              "options": [
+                "profile",
+                "currency",
+                "periods",
+                "priorPeriods",
+                "openingPeriod",
+                "future",
+                "amended",
+                "drafts",
+                "openingActivity",
+                "existingClose",
+                "empty",
+                "valuations",
+                "integrity",
+                "unbalanced",
+                "mapping",
+                "priorNominal",
+                "priorResult",
+                "foreignOpening",
+                "precision",
+                "taxPosting"
+              ]
+            },
+            "usage": {
+              "response": true
+            },
+            "schemaType": "primitive"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "previewToken": {
+          "type": "text",
+          "label": "पूर्वावलोकन संदर्भ",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "receipt": {
+          "schemaType": "object-optional",
+          "type": "container",
+          "layoutType": "grid",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "id": {
+              "type": "text",
+              "label": "प्रविष्टियों का रिकॉर्ड",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "postedAt": {
+              "type": "text",
+              "label": "बही में दर्ज करने का समय (UTC)",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "datetime",
+                  "check": "string_format",
+                  "offset": false,
+                  "local": false,
+                  "precision": null,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "postings": {
+              "type": "container",
+              "child": {
+                "type": "container",
+                "layoutType": "grid",
+                "usage": {
+                  "response": true
+                },
+                "children": {
+                  "stage": {
+                    "type": "text",
+                    "label": "जर्नल प्रविष्टि",
+                    "schema": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "nominal": "nominal",
+                          "balance": "balance",
+                          "result": "result",
+                          "opening": "opening"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "nominal": "nominal",
+                        "balance": "balance",
+                        "result": "result",
+                        "opening": "opening"
+                      },
+                      "options": ["nominal", "balance", "result", "opening"]
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "entryId": {
+                    "type": "text",
+                    "label": "जर्नल प्रविष्टि",
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "entryNumber": {
+                    "type": "text",
+                    "label": "जर्नल प्रविष्टि",
+                    "schema": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  }
+                },
+                "schemaType": "object"
+              },
+              "schemaType": "array",
+              "usage": {
+                "response": true
+              }
+            },
+            "evidence": {
+              "type": "container",
+              "layoutType": "grid",
+              "usage": {
+                "response": true
+              },
+              "children": {
+                "eligibility": {
+                  "type": "text",
+                  "label": "कानूनी स्वरूप और समापन की पात्रता",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "reconciliation": {
+                  "type": "text",
+                  "label": "सहायक बहियों का मिलान",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "fx": {
+                  "type": "text",
+                  "label": "विदेशी मुद्रा में मूल्यांकन",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "depreciation": {
+                  "type": "text",
+                  "label": "मूल्यह्रास और मूल्य में कमी",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "provisions": {
+                  "type": "text",
+                  "label": "प्रावधान और उपार्जन",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "stocktake": {
+                  "type": "text",
+                  "label": "भौतिक सत्यापन और शेष की पुष्टि",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "tax": {
+                  "type": "text",
+                  "label": "आयकर की गणना",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "assessedTax": {
+                  "type": "text",
+                  "label": "गणना के अनुसार चालू आयकर",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                }
+              },
+              "schemaType": "object"
+            }
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["वर्षांत लेखा"],
+    "aliases": ["coa-year-end"],
+    "credits": 0
+  },
+  {
     "toolName": "companies_companyId_members_memberId_remove_POST",
     "title": "सदस्य हटाएँ",
     "titleShort": "सदस्य हटाएँ",
@@ -25383,6 +26319,2037 @@
     "category": "tax",
     "tags": ["टैक्स रिकॉर्ड"],
     "aliases": ["tax-record-method"],
+    "credits": 0
+  },
+  {
+    "toolName": "tax-ec-sales",
+    "title": "ईयू बिक्री विवरणी",
+    "titleShort": "ईयू बिक्री विवरणी",
+    "description": "प्राप्तकर्ता की VAT आईडी और कर श्रेणी के अनुसार ईयू के भीतर की बिक्री देखें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "name",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "period": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "रिपोर्टिंग अवधि",
+          "description": "महीना (2026-10) या तिमाही (2026-Q4) दर्ज करें।",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "issuerVatId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "जारीकर्ता की VAT आईडी",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}]
+                  },
+                  "type": "string"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reportCompanyId": {
+          "type": "text",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "companyName": {
+          "type": "text",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "country": {
+          "type": "text",
+          "label": "कर क्षेत्र",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reportPeriod": {
+          "type": "text",
+          "label": "रिपोर्टिंग अवधि",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "from": {
+          "type": "text",
+          "label": "रिपोर्टिंग अवधि",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "through": {
+          "type": "text",
+          "label": "रिपोर्टिंग अवधि",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "filingIssuerVatId": {
+          "type": "text",
+          "label": "जारीकर्ता की VAT आईडी",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "filteredIssuerVatId": {
+          "type": "text",
+          "label": "जारीकर्ता की VAT आईडी",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "viesStatus": {
+          "type": "text",
+          "label": "VAT आईडी जारी किए गए दस्तावेज़ों से ली गई हैं। VIES में इनकी पुष्टि बाकी है।",
+          "schema": {
+            "def": {
+              "type": "literal",
+              "values": ["unverified"]
+            },
+            "type": "literal",
+            "values": {}
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canFile": {
+          "type": "text",
+          "label": "स्लोवाक विवरणी का XML तैयार करें",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "availability": {
+          "type": "text",
+          "label": "स्लोवाक विवरणी का XML तैयार करें",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "review": "review",
+                "unresolved": "unresolved",
+                "empty": "empty",
+                "roundingReview": "roundingReview",
+                "profile": "profile",
+                "jurisdiction": "jurisdiction",
+                "period": "period",
+                "frequency": "frequency",
+                "open": "open",
+                "schema": "schema"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "review": "review",
+              "unresolved": "unresolved",
+              "empty": "empty",
+              "roundingReview": "roundingReview",
+              "profile": "profile",
+              "jurisdiction": "jurisdiction",
+              "period": "period",
+              "frequency": "frequency",
+              "open": "open",
+              "schema": "schema"
+            },
+            "options": [
+              "review",
+              "unresolved",
+              "empty",
+              "roundingReview",
+              "profile",
+              "jurisdiction",
+              "period",
+              "frequency",
+              "open",
+              "schema"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "groups": {
+          "type": "text",
+          "label": "प्राप्तकर्ता के अनुसार बिक्री",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "issuerVatId": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "recipientVatId": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "category": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "goods": "goods",
+                          "services": "services",
+                          "triangular": "triangular"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "goods": "goods",
+                        "services": "services",
+                        "triangular": "triangular"
+                      },
+                      "options": ["goods", "services", "triangular"]
+                    },
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "amount": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "documents": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "invoiceId": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              },
+                              "invoiceNumber": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "originalInvoiceId": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "check": "string_format",
+                                      "abort": false,
+                                      "pattern": {}
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "date": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "check": "string_format",
+                                      "pattern": {}
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "invoiceId": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "invoiceNumber": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "originalInvoiceId": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "check": "string_format",
+                                    "abort": false,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "date": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "check": "string_format",
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "issuerVatId": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "recipientVatId": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "category": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "goods": "goods",
+                        "services": "services",
+                        "triangular": "triangular"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "goods": "goods",
+                      "services": "services",
+                      "triangular": "triangular"
+                    },
+                    "options": ["goods", "services", "triangular"]
+                  },
+                  "currency": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "amount": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "documents": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "invoiceId": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "invoiceNumber": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "originalInvoiceId": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "check": "string_format",
+                                    "abort": false,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "date": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "check": "string_format",
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "invoiceId": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          },
+                          "invoiceNumber": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "originalInvoiceId": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "date": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "check": "string_format",
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "unresolved": {
+          "type": "text",
+          "label": "जाँच के लिए इनवॉइस",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "invoiceId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "invoiceNumber": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "originalInvoiceId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "date": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "issue": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "snapshot": "snapshot",
+                          "original": "original",
+                          "issuer": "issuer",
+                          "recipient": "recipient",
+                          "regime": "regime",
+                          "void": "void",
+                          "notice": "notice",
+                          "amount": "amount",
+                          "currency": "currency",
+                          "advance": "advance",
+                          "taxPoint": "taxPoint"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "snapshot": "snapshot",
+                        "original": "original",
+                        "issuer": "issuer",
+                        "recipient": "recipient",
+                        "regime": "regime",
+                        "void": "void",
+                        "notice": "notice",
+                        "amount": "amount",
+                        "currency": "currency",
+                        "advance": "advance",
+                        "taxPoint": "taxPoint"
+                      },
+                      "options": [
+                        "snapshot",
+                        "original",
+                        "issuer",
+                        "recipient",
+                        "regime",
+                        "void",
+                        "notice",
+                        "amount",
+                        "currency",
+                        "advance",
+                        "taxPoint"
+                      ]
+                    },
+                    "issuerVatId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "recipientVatId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "invoiceId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "invoiceNumber": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "originalInvoiceId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "date": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "date",
+                          "check": "string_format",
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "issue": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "snapshot": "snapshot",
+                        "original": "original",
+                        "issuer": "issuer",
+                        "recipient": "recipient",
+                        "regime": "regime",
+                        "void": "void",
+                        "notice": "notice",
+                        "amount": "amount",
+                        "currency": "currency",
+                        "advance": "advance",
+                        "taxPoint": "taxPoint"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "snapshot": "snapshot",
+                      "original": "original",
+                      "issuer": "issuer",
+                      "recipient": "recipient",
+                      "regime": "regime",
+                      "void": "void",
+                      "notice": "notice",
+                      "amount": "amount",
+                      "currency": "currency",
+                      "advance": "advance",
+                      "taxPoint": "taxPoint"
+                    },
+                    "options": [
+                      "snapshot",
+                      "original",
+                      "issuer",
+                      "recipient",
+                      "regime",
+                      "void",
+                      "notice",
+                      "amount",
+                      "currency",
+                      "advance",
+                      "taxPoint"
+                    ]
+                  },
+                  "issuerVatId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "recipientVatId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "tax",
+    "tags": ["कर", "ईयू के भीतर बिक्री"],
+    "aliases": ["tax-ec-sales"],
+    "credits": 0
+  },
+  {
+    "toolName": "tax-filings",
+    "title": "वैधानिक दाखिलों का रजिस्टर",
+    "titleShort": "वैधानिक दाखिलों का रजिस्टर",
+    "description": "कंपनी और अवधि के अनुसार दाखिल दस्तावेज़ और उनकी मूल रसीदें देखें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "name",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "period": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "वैट अवधि",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive",
+          "includeInCacheKey": true
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "पृष्ठ",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyId": {
+          "type": "text",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedPeriod": {
+          "type": "text",
+          "label": "वैट अवधि",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "supportsControl": {
+          "type": "text",
+          "label": "वैट नियंत्रण विवरण",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canOperate": {
+          "type": "text",
+          "label": "ज़िम्मेदार व्यक्ति",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageApplied": {
+          "type": "text",
+          "label": "पृष्ठ",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "text",
+          "label": "पृष्ठ",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "total": {
+          "type": "text",
+          "label": "दाखिले",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "filings": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "दाखिला आईडी",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyId": {
+                "type": "text",
+                "label": "कंपनी",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "country": {
+                "type": "text",
+                "label": "देश",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "kind": {
+                "type": "text",
+                "label": "दाखिले का प्रकार",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "kinds.vat": "kinds.vat",
+                      "kinds.control": "kinds.control",
+                      "kinds.statements": "kinds.statements"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "kinds.vat": "kinds.vat",
+                    "kinds.control": "kinds.control",
+                    "kinds.statements": "kinds.statements"
+                  },
+                  "options": ["kinds.vat", "kinds.control", "kinds.statements"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "mode": {
+                "type": "text",
+                "label": "प्रक्रिया",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "modes.manual": "modes.manual",
+                      "modes.sandbox": "modes.sandbox"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "modes.manual": "modes.manual",
+                    "modes.sandbox": "modes.sandbox"
+                  },
+                  "options": ["modes.manual", "modes.sandbox"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "status": {
+                "type": "text",
+                "label": "स्थिति",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "statuses.draft": "statuses.draft",
+                      "statuses.downloaded": "statuses.downloaded",
+                      "statuses.simulated": "statuses.simulated",
+                      "statuses.confirmed": "statuses.confirmed"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "statuses.draft": "statuses.draft",
+                    "statuses.downloaded": "statuses.downloaded",
+                    "statuses.simulated": "statuses.simulated",
+                    "statuses.confirmed": "statuses.confirmed"
+                  },
+                  "options": [
+                    "statuses.draft",
+                    "statuses.downloaded",
+                    "statuses.simulated",
+                    "statuses.confirmed"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "source": {
+                "type": "text",
+                "label": "फ़ाइल का स्रोत",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "sources.report": "sources.report",
+                      "sources.operator": "sources.operator"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "sources.report": "sources.report",
+                    "sources.operator": "sources.operator"
+                  },
+                  "options": ["sources.report", "sources.operator"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "period": {
+                "type": "text",
+                "label": "वैट अवधि",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}, {}]
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "periodFrom": {
+                "type": "text",
+                "label": "अवधि की शुरुआत",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "periodTo": {
+                "type": "text",
+                "label": "अवधि का अंत",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "formCode": {
+                "type": "text",
+                "label": "फ़ॉर्म कोड",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "formVariant": {
+                "type": "text",
+                "label": "फ़ॉर्म कोड",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "formValidFrom": {
+                "type": "text",
+                "label": "फ़ॉर्म कब से मान्य है",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "formValidTo": {
+                "type": "text",
+                "label": "फ़ॉर्म कब तक मान्य है",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "formUrl": {
+                "type": "text",
+                "label": "आधिकारिक फ़ॉर्म या निर्देश",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "portalName": {
+                "type": "text",
+                "label": "दाखिला पोर्टल",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "portalUrl": {
+                "type": "text",
+                "label": "दाखिला पोर्टल",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "portalGuide": {
+                "type": "text",
+                "label": "eDane की आधिकारिक मार्गदर्शिका",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "previousId": {
+                "type": "text",
+                "label": "पिछले दाखिले की आईडी",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "relation": {
+                "type": "text",
+                "label": "संबंध",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "relations.correction": "relations.correction",
+                          "relations.replacement": "relations.replacement"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "relations.correction": "relations.correction",
+                        "relations.replacement": "relations.replacement"
+                      },
+                      "options": [
+                        "relations.correction",
+                        "relations.replacement"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "artifactName": {
+                "type": "text",
+                "label": "दाखिल करने की फ़ाइल",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "artifactSha256": {
+                "type": "text",
+                "label": "SHA-256",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdAt": {
+                "type": "text",
+                "label": "मसौदा दर्ज करने का समय",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "datetime",
+                    "check": "string_format",
+                    "offset": false,
+                    "local": false,
+                    "precision": null,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdBy": {
+                "type": "text",
+                "label": "ज़िम्मेदार व्यक्ति",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdPlatform": {
+                "type": "text",
+                "label": "पहुँच का माध्यम",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "downloadedAt": {
+                "type": "text",
+                "label": "डाउनलोड उपलब्ध कराने का समय",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "downloadedBy": {
+                "type": "text",
+                "label": "ज़िम्मेदार व्यक्ति",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "downloadedPlatform": {
+                "type": "text",
+                "label": "पहुँच का माध्यम",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "resolvedAt": {
+                "type": "text",
+                "label": "नतीजा दर्ज करने का समय",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "resolvedBy": {
+                "type": "text",
+                "label": "ज़िम्मेदार व्यक्ति",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "resolvedPlatform": {
+                "type": "text",
+                "label": "पहुँच का माध्यम",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sandboxReference": {
+                "type": "text",
+                "label": "सिमुलेशन संदर्भ",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "receiptReference": {
+                "type": "text",
+                "label": "रसीद का संदर्भ नंबर",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "receiptIssuer": {
+                "type": "text",
+                "label": "जारी करने वाला प्राधिकरण",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "submittedOn": {
+                "type": "text",
+                "label": "दाखिले की तारीख",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "acknowledgedOn": {
+                "type": "text",
+                "label": "प्राप्ति की पुष्टि की तारीख",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "receiptName": {
+                "type": "text",
+                "label": "प्राधिकरण से प्राप्ति की पुष्टि",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "receiptSha256": {
+                "type": "text",
+                "label": "SHA-256",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "successorId": {
+                "type": "text",
+                "label": "अगले दाखिले की आईडी",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "tax",
+    "tags": ["वैधानिक दाखिलों का रजिस्टर"],
+    "aliases": ["tax-filings"],
     "credits": 0
   },
   {

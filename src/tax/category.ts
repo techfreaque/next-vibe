@@ -8,6 +8,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
+import { EC_SALES_ALIAS } from "./ec-sales/constants";
 import { TAX_RATE_LIST_ALIAS } from "./rate/list/constants";
 
 export const category: CategoryDefinition = {
@@ -126,7 +127,10 @@ export const category: CategoryDefinition = {
   landing: {
     destinations: [
       "tax-vat-return",
+      EC_SALES_ALIAS,
       "company-tax-regime-view",
+      "tax-records",
+      "tax-filings",
       "tax-rate-list",
       "coa-tax-report",
       "tax_report_GET",

@@ -153,6 +153,7 @@ export const translations: typeof enTranslations = {
     copyValidatedXml: "Skopiuj sprawdzony XML",
     copyDraftXml: "Skopiuj roboczy XML",
     downloadEur: "Pobierz EÜR w CSV",
+    openFilings: "Otwórz rejestr zgłoszeń",
     openPortal: "Otwórz {{portal}}",
     downloadXml: "Pobierz XML",
     downloadCsv: "Pobierz CSV",

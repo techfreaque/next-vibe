@@ -159,6 +159,8 @@ export const translations: typeof enTranslations = {
       EU_SERVICES_REVERSE_CHARGE:
         "Services à une entreprise de l’UE (autoliquidation)",
       EU_GOODS_EXEMPT: "Biens à une entreprise de l’UE (exonéré)",
+      EU_TRIANGULAR:
+        "Opération triangulaire intracommunautaire (intermédiaire)",
       EXPORT_EXEMPT: "Export hors UE (exonéré)",
       EXEMPT: "Opération exonérée de TVA",
     },

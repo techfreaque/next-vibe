@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
       reverseChargeDomestic: "Autoliquidation nationale",
       euServices: "Prestation à une entreprise de l'UE (autoliquidation)",
       euGoods: "Livraison intracommunautaire (exonérée)",
+      euTriangular: "Opération triangulaire intracommunautaire (intermédiaire)",
       export: "Exportation hors UE (exonérée)",
       exempt: "Opération exonérée de TVA",
     },

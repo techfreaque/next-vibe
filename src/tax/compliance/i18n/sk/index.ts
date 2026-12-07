@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
       reverseChargeDomestic: "Tuzemské prenesenie daňovej povinnosti",
       euServices: "Služby pre podnikateľa z EÚ (prenesenie daňovej povinnosti)",
       euGoods: "Dodanie tovaru do iného členského štátu (oslobodené od dane)",
+      euTriangular: "Trojstranný obchod v EÚ (prvý odberateľ)",
       export: "Vývoz tovaru mimo EÚ (oslobodené od dane)",
       exempt: "Plnenie oslobodené od dane",
     },

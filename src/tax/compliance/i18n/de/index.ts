@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
       reverseChargeDomestic: "Inländisches Reverse-Charge-Verfahren",
       euServices: "Dienstleistung an EU-Unternehmen (Reverse Charge)",
       euGoods: "Innergemeinschaftliche Lieferung (steuerfrei)",
+      euTriangular:
+        "Innergemeinschaftliches Dreiecksgeschäft (mittlerer Unternehmer)",
       export: "Ausfuhr in Drittländer (steuerfrei)",
       exempt: "Steuerfreier Umsatz",
     },

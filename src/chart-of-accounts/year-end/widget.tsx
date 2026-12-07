@@ -1,0 +1,475 @@
+"use client";
+
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { permissionsRegistry } from "next-vibe/core/permissions/registry";
+import { Button } from "next-vibe/ui/components/button";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Div } from "next-vibe/ui/components/div";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "next-vibe/ui/components/table";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import {
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetLogger,
+  useWidgetNavigation,
+  useWidgetPlatform,
+  useWidgetResponseOnly,
+  useWidgetTranslation,
+  useWidgetUser,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import { type JSX, useEffect, useMemo, useRef } from "react";
+
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
+
+import { formatJournalUnits } from "../shared/journal-validation";
+import definition, { type YearEndPreviewResponse } from "./definition";
+import { scopedTranslation } from "./i18n";
+import { amountUnits, evidenceLabels, type YearEndReceipt } from "./model";
+
+function Receipt({ receipt }: { receipt: YearEndReceipt }): JSX.Element {
+  const locale = useWidgetLocale();
+  const navigation = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const user = useWidgetUser();
+  const platform = useWidgetPlatform();
+  const { t } = scopedTranslation.scopedT(locale);
+
+  return (
+    <SectionGroup title={t("receipt")}>
+      <DetailGrid>
+        <DetailField label={t("postedAt")} value={receipt.postedAt} />
+        {receipt.postings.map((posting) => (
+          <DetailField
+            key={posting.entryId}
+            label={t(`stage.${posting.stage}`)}
+            value={
+              interactive && !responseOnly ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    void import("../journal/[entryId]/get/definition").then(
+                      ({ default: journal }) => {
+                        if (
+                          permissionsRegistry.validateEndpointAccess(
+                            journal.GET,
+                            user,
+                            platform,
+                          ).allowed
+                        ) {
+                          navigation.push(journal.GET, {
+                            urlPathParams: { entryId: posting.entryId },
+                          });
+                        }
+                      },
+                    );
+                  }}
+                >
+                  {posting.entryNumber}
+                </Button>
+              ) : (
+                posting.entryNumber
+              )
+            }
+          />
+        ))}
+      </DetailGrid>
+      <SectionGroup title={t("evidenceTitle")} collapsible>
+        <DetailGrid>
+          {evidenceLabels.map((label) => (
+            <DetailField
+              key={label}
+              label={t(`evidence.${label}`)}
+              value={receipt.evidence[label]}
+            />
+          ))}
+          <DetailField
+            label={t("assessedTax")}
+            value={receipt.evidence.assessedTax}
+          />
+        </DetailGrid>
+      </SectionGroup>
+    </SectionGroup>
+  );
+}
+
+function PreviewDetails({
+  data,
+}: {
+  data: YearEndPreviewResponse;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const { summary, blockers, plan, accounts, receipt } = data;
+  const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
+  const decimal = (amount: string | null): string => {
+    if (amount === null) {
+      return t("unavailable");
+    }
+    const units = amountUnits(amount);
+    return `${units < 0 ? "−" : ""}${formatJournalUnits(units < 0 ? -units : units, formatter)}`;
+  };
+  return (
+    <Div className="flex flex-col gap-4">
+      {receipt && <Receipt receipt={receipt} />}
+      {blockers.length > 0 && (
+        <SectionGroup title={t("blocked")}>
+          {blockers.map((code) => (
+            <Span key={code}>{t(`blockers.${code}`)}</Span>
+          ))}
+        </SectionGroup>
+      )}
+      <SectionGroup title={t("summary")}>
+        <DetailGrid>
+          <DetailField
+            label={t("range")}
+            value={`${summary.from} / ${summary.through}`}
+          />
+          <DetailField label={t("nextFrom")} value={summary.nextFrom} />
+          <DetailField
+            label={t("currency")}
+            value={summary.currency || t("unavailable")}
+          />
+          <DetailField label={t("debit")} value={decimal(summary.debit)} />
+          <DetailField label={t("credit")} value={decimal(summary.credit)} />
+          <DetailField
+            label={t("difference")}
+            value={decimal(summary.difference)}
+          />
+          <DetailField
+            label={t("beforeTax")}
+            value={decimal(summary.beforeTax)}
+          />
+          <DetailField
+            label={t("currentTax")}
+            value={decimal(summary.currentTax)}
+          />
+          <DetailField label={t("result")} value={decimal(summary.result)} />
+          {summary.retainedProfit && summary.retainedLoss && (
+            <DetailField
+              label={t("retained")}
+              value={`${summary.retainedProfit} / ${summary.retainedLoss}`}
+            />
+          )}
+        </DetailGrid>
+      </SectionGroup>
+      {accounts.length > 0 && (
+        <SectionGroup title={t("accounts")} collapsible>
+          <Div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("account")}</TableHead>
+                  <TableHead>{t("opening")}</TableHead>
+                  <TableHead>{t("debit")}</TableHead>
+                  <TableHead>{t("credit")}</TableHead>
+                  <TableHead>{t("closing")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {accounts.map((account) => (
+                  <TableRow key={account.code}>
+                    <TableCell>{`${account.code} ${account.name}`}</TableCell>
+                    <TableCell>{decimal(account.opening)}</TableCell>
+                    <TableCell>{decimal(account.debit)}</TableCell>
+                    <TableCell>{decimal(account.credit)}</TableCell>
+                    <TableCell>{decimal(account.closing)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Div>
+        </SectionGroup>
+      )}
+      {plan.length > 0 && (
+        <SectionGroup title={t("plan")} collapsible>
+          <Div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("entry")}</TableHead>
+                  <TableHead>{t("debit")}</TableHead>
+                  <TableHead>{t("credit")}</TableHead>
+                  <TableHead>{t("amount")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {plan.map((line) => (
+                  <TableRow
+                    key={`${line.stage}/${line.debitCode}/${line.creditCode}`}
+                  >
+                    <TableCell>{t(`stage.${line.stage}`)}</TableCell>
+                    <TableCell>{line.debitCode}</TableCell>
+                    <TableCell>{line.creditCode}</TableCell>
+                    <TableCell>{decimal(line.amount)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Div>
+        </SectionGroup>
+      )}
+    </Div>
+  );
+}
+
+export function YearEndPreviewWidget({
+  field: { children },
+}: {
+  field: typeof definition.GET.fields;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const data = useWidgetValue<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const activeCompany = useToolCompanyId();
+  const companyId = form?.watch("companyId");
+  const year = form?.watch("year");
+  const showForm = interactive && !responseOnly;
+  useEffect(() => {
+    if (showForm && activeCompany) {
+      form?.setValue("companyId", activeCompany);
+    }
+  }, [activeCompany, form, showForm]);
+  const matching =
+    data &&
+    (!showForm ||
+      (data.companyScope === (activeCompany ?? companyId) &&
+        data.yearScope === year));
+
+  return (
+    <WidgetShell layout="page">
+      <WidgetHeader title={t("title")} subtitle={t("description")} />
+      <FormAlertWidget field={{}} />
+      {showForm && (
+        <Div className="flex flex-col gap-3 @lg:max-w-xl">
+          {!activeCompany && (
+            <EntityPickerFieldWidget
+              fieldName="companyId"
+              field={children.companyId}
+            />
+          )}
+          <IntFieldWidget fieldName="year" field={children.year} />
+          <SubmitButtonWidget<typeof definition.GET>
+            field={{ text: "preview" }}
+          />
+        </Div>
+      )}
+      {matching && <PreviewDetails data={data} />}
+      {showForm && matching && data.previewToken && !data.receipt && (
+        <Button
+          type="button"
+          className="self-start"
+          onClick={() =>
+            navigation.push(definition.POST, {
+              data: {
+                companyId: data.companyScope,
+                year: data.yearScope,
+                previewToken: data.previewToken ?? undefined,
+              },
+            })
+          }
+        >
+          {t("review")}
+        </Button>
+      )}
+    </WidgetShell>
+  );
+}
+
+export function YearEndConfirmWidget({
+  field: { children },
+}: {
+  field: typeof definition.POST.fields;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const data = useWidgetValue<typeof definition.POST>();
+  const navigation = useWidgetNavigation();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const activeCompany = useToolCompanyId();
+  const companyId = form?.watch("companyId");
+  const year = form?.watch("year");
+  const reviewToken = form?.watch("previewToken");
+  const selectedCompany = activeCompany ?? companyId;
+  const receipt =
+    data?.receipt &&
+    (!interactive ||
+      responseOnly ||
+      (data.companyScope === selectedCompany && data.yearScope === year))
+      ? data.receipt
+      : undefined;
+  const showForm = interactive && !responseOnly && !receipt;
+  const ready = showForm && Boolean(selectedCompany && year);
+  const previous = useRef({ companyId: selectedCompany, year });
+  const options = useMemo(
+    () => ({
+      read: {
+        queryOptions: { enabled: ready },
+        initialState: { companyId: selectedCompany ?? "", year: year ?? 0 },
+      },
+    }),
+    [ready, selectedCompany, year],
+  );
+  const read = useEndpoint({ GET: definition.GET }, options, logger, user).read;
+  const check = read?.response;
+  const preview =
+    check?.success &&
+    check.data.companyScope === selectedCompany &&
+    check.data.yearScope === year
+      ? check.data
+      : undefined;
+
+  useEffect(() => {
+    if (!showForm || !form) {
+      return;
+    }
+    if (activeCompany && companyId !== activeCompany) {
+      form.setValue("companyId", activeCompany);
+    }
+    if (
+      previous.current.companyId !== selectedCompany ||
+      previous.current.year !== year
+    ) {
+      previous.current = { companyId: selectedCompany, year };
+      form.setValue("previewToken", "");
+      form.setValue("confirm", false);
+      for (const label of evidenceLabels) {
+        form.resetField(label);
+      }
+      form.resetField("assessedTax");
+      return;
+    }
+    if (!reviewToken && preview?.previewToken && !read?.isFetching) {
+      form.setValue("previewToken", preview.previewToken);
+    }
+  }, [
+    activeCompany,
+    companyId,
+    form,
+    preview?.previewToken,
+    read?.isFetching,
+    reviewToken,
+    selectedCompany,
+    showForm,
+    year,
+  ]);
+  const reviewed =
+    preview?.previewToken && preview.previewToken === reviewToken;
+  const canSubmit =
+    reviewed && companyId === selectedCompany && !read?.isFetching;
+
+  return (
+    <WidgetShell layout="page">
+      <WidgetHeader
+        title={t("confirmTitle")}
+        subtitle={t("confirmDescription")}
+      />
+      <FormAlertWidget field={{}} />
+      {receipt && <Receipt receipt={receipt} />}
+      {showForm && (
+        <>
+          <Div className="flex flex-col gap-3 @lg:max-w-xl">
+            {!activeCompany && (
+              <EntityPickerFieldWidget
+                fieldName="companyId"
+                field={children.companyId}
+              />
+            )}
+            <IntFieldWidget fieldName="year" field={children.year} />
+          </Div>
+          {ready && read?.isFetching && <LoadingBlock message={t("review")} />}
+          {ready && check?.success === false && (
+            <ResultBanner
+              variant="danger"
+              title={t("errors.server")}
+              message={check.message}
+            />
+          )}
+          {preview && <PreviewDetails data={preview} />}
+          {preview?.previewToken && reviewToken && !reviewed && (
+            <ResultBanner variant="warning" title={t("errors.conflict")}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  form?.setValue("previewToken", "");
+                  form?.setValue("confirm", false);
+                  void read?.refetch();
+                }}
+              >
+                {t("preview")}
+              </Button>
+            </ResultBanner>
+          )}
+          {canSubmit && (
+            <SectionGroup
+              title={t("evidenceTitle")}
+              subtitle={t("evidenceDescription")}
+            >
+              {evidenceLabels.map((label) => (
+                <TextFieldWidget
+                  key={label}
+                  fieldName={label}
+                  field={children[label]}
+                />
+              ))}
+              <TextFieldWidget
+                fieldName="assessedTax"
+                field={children.assessedTax}
+              />
+              <BooleanFieldWidget
+                fieldName="confirm"
+                field={children.confirm}
+              />
+              <SubmitButtonWidget<typeof definition.POST>
+                field={{ text: "confirmTitle" }}
+              />
+            </SectionGroup>
+          )}
+          {navigation.canGoBack && (
+            <Button
+              type="button"
+              className="self-start"
+              variant="ghost"
+              onClick={() => navigation.pop()}
+            >
+              {t("back")}
+            </Button>
+          )}
+        </>
+      )}
+    </WidgetShell>
+  );
+}

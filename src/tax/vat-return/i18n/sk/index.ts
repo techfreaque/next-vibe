@@ -149,6 +149,7 @@ export const translations: typeof enTranslations = {
     copyValidatedXml: "Skopírovať overený XML",
     copyDraftXml: "Skopírovať pracovný XML",
     downloadEur: "Stiahnuť CSV pre EÜR",
+    openFilings: "Otvoriť register podaní",
     openPortal: "Otvoriť {{portal}}",
     downloadXml: "Stiahnuť XML",
     downloadCsv: "Stiahnuť CSV",

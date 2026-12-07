@@ -144,6 +144,7 @@ export const translations = {
     copyValidatedXml: "Copy validated XML",
     copyDraftXml: "Copy draft XML",
     downloadEur: "Download EÜR CSV",
+    openFilings: "Open filing register",
     openPortal: "Open {{portal}}",
     downloadXml: "Download XML",
     downloadCsv: "Download CSV",

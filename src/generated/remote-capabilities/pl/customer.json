@@ -6039,6 +6039,942 @@
     "credits": 0
   },
   {
+    "toolName": "coa-year-end",
+    "title": "Zamknięcie roku",
+    "titleShort": "Zamknięcie roku",
+    "description": "Uzgodnij rok obrotowy i sprawdź zapisy zamknięcia oraz otwarcia ksiąg.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "includeInCacheKey": true,
+          "label": "Firma",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "year": {
+          "type": "form_field",
+          "fieldType": "int",
+          "includeInCacheKey": true,
+          "label": "Rok rozpoczęcia roku obrotowego",
+          "description": "Podaj rok kalendarzowy, w którym rozpoczął się rok obrotowy firmy.",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "companyScope": {
+          "type": "text",
+          "label": "Firma",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "yearScope": {
+          "type": "text",
+          "label": "Rok rozpoczęcia roku obrotowego",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "summary": {
+          "type": "container",
+          "layoutType": "grid",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "from": {
+              "type": "text",
+              "label": "Rok obrotowy",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "through": {
+              "type": "text",
+              "label": "Rok obrotowy",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "nextFrom": {
+              "type": "text",
+              "label": "Początek następnego roku obrotowego",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "currency": {
+              "type": "text",
+              "label": "Waluta funkcjonalna",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "profile": {
+              "type": "text",
+              "label": "Uzgodnienie przed zamknięciem",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "debit": {
+              "type": "text",
+              "label": "Winien",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "credit": {
+              "type": "text",
+              "label": "Ma",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "difference": {
+              "type": "text",
+              "label": "Różnica w zestawieniu obrotów i sald",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "beforeTax": {
+              "type": "text",
+              "label": "Wynik przed opodatkowaniem",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "currentTax": {
+              "type": "text",
+              "label": "Zaksięgowany bieżący podatek dochodowy",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "result": {
+              "type": "text",
+              "label": "Wynik po opodatkowaniu",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "retainedProfit": {
+              "type": "text",
+              "label": "Konta zysku zatrzymanego i straty z lat ubiegłych",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "retainedLoss": {
+              "type": "text",
+              "label": "Konta zysku zatrzymanego i straty z lat ubiegłych",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        },
+        "accounts": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "code": {
+                "type": "text",
+                "label": "Konto",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "name": {
+                "type": "text",
+                "label": "Konto",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "opening": {
+                "type": "text",
+                "label": "Saldo otwarcia",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "debit": {
+                "type": "text",
+                "label": "Winien",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "credit": {
+                "type": "text",
+                "label": "Ma",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "closing": {
+                "type": "text",
+                "label": "Saldo przed zamknięciem",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "plan": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "stage": {
+                "type": "text",
+                "label": "Zapis",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "nominal": "nominal",
+                      "balance": "balance",
+                      "result": "result",
+                      "opening": "opening"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "nominal": "nominal",
+                    "balance": "balance",
+                    "result": "result",
+                    "opening": "opening"
+                  },
+                  "options": ["nominal", "balance", "result", "opening"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "debitCode": {
+                "type": "text",
+                "label": "Winien",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "creditCode": {
+                "type": "text",
+                "label": "Ma",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amount": {
+                "type": "text",
+                "label": "Kwota",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "blockers": {
+          "type": "container",
+          "child": {
+            "type": "text",
+            "label": "Wyjaśnij przed księgowaniem",
+            "schema": {
+              "def": {
+                "type": "enum",
+                "entries": {
+                  "profile": "profile",
+                  "currency": "currency",
+                  "periods": "periods",
+                  "priorPeriods": "priorPeriods",
+                  "openingPeriod": "openingPeriod",
+                  "future": "future",
+                  "amended": "amended",
+                  "drafts": "drafts",
+                  "openingActivity": "openingActivity",
+                  "existingClose": "existingClose",
+                  "empty": "empty",
+                  "valuations": "valuations",
+                  "integrity": "integrity",
+                  "unbalanced": "unbalanced",
+                  "mapping": "mapping",
+                  "priorNominal": "priorNominal",
+                  "priorResult": "priorResult",
+                  "foreignOpening": "foreignOpening",
+                  "precision": "precision",
+                  "taxPosting": "taxPosting"
+                }
+              },
+              "type": "enum",
+              "enum": {
+                "profile": "profile",
+                "currency": "currency",
+                "periods": "periods",
+                "priorPeriods": "priorPeriods",
+                "openingPeriod": "openingPeriod",
+                "future": "future",
+                "amended": "amended",
+                "drafts": "drafts",
+                "openingActivity": "openingActivity",
+                "existingClose": "existingClose",
+                "empty": "empty",
+                "valuations": "valuations",
+                "integrity": "integrity",
+                "unbalanced": "unbalanced",
+                "mapping": "mapping",
+                "priorNominal": "priorNominal",
+                "priorResult": "priorResult",
+                "foreignOpening": "foreignOpening",
+                "precision": "precision",
+                "taxPosting": "taxPosting"
+              },
+              "options": [
+                "profile",
+                "currency",
+                "periods",
+                "priorPeriods",
+                "openingPeriod",
+                "future",
+                "amended",
+                "drafts",
+                "openingActivity",
+                "existingClose",
+                "empty",
+                "valuations",
+                "integrity",
+                "unbalanced",
+                "mapping",
+                "priorNominal",
+                "priorResult",
+                "foreignOpening",
+                "precision",
+                "taxPosting"
+              ]
+            },
+            "usage": {
+              "response": true
+            },
+            "schemaType": "primitive"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "previewToken": {
+          "type": "text",
+          "label": "Identyfikator podglądu",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "receipt": {
+          "schemaType": "object-optional",
+          "type": "container",
+          "layoutType": "grid",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "id": {
+              "type": "text",
+              "label": "Rejestr księgowania",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "postedAt": {
+              "type": "text",
+              "label": "Zakwalifikowano do ksiąg (UTC)",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "datetime",
+                  "check": "string_format",
+                  "offset": false,
+                  "local": false,
+                  "precision": null,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "postings": {
+              "type": "container",
+              "child": {
+                "type": "container",
+                "layoutType": "grid",
+                "usage": {
+                  "response": true
+                },
+                "children": {
+                  "stage": {
+                    "type": "text",
+                    "label": "Zapis",
+                    "schema": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "nominal": "nominal",
+                          "balance": "balance",
+                          "result": "result",
+                          "opening": "opening"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "nominal": "nominal",
+                        "balance": "balance",
+                        "result": "result",
+                        "opening": "opening"
+                      },
+                      "options": ["nominal", "balance", "result", "opening"]
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "entryId": {
+                    "type": "text",
+                    "label": "Zapis",
+                    "schema": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  },
+                  "entryNumber": {
+                    "type": "text",
+                    "label": "Zapis",
+                    "schema": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "usage": {
+                      "response": true
+                    },
+                    "schemaType": "primitive"
+                  }
+                },
+                "schemaType": "object"
+              },
+              "schemaType": "array",
+              "usage": {
+                "response": true
+              }
+            },
+            "evidence": {
+              "type": "container",
+              "layoutType": "grid",
+              "usage": {
+                "response": true
+              },
+              "children": {
+                "eligibility": {
+                  "type": "text",
+                  "label": "Forma prawna i warunki zamknięcia",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "reconciliation": {
+                  "type": "text",
+                  "label": "Uzgodnienie ksiąg pomocniczych",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "fx": {
+                  "type": "text",
+                  "label": "Wycena walutowa",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "depreciation": {
+                  "type": "text",
+                  "label": "Amortyzacja i utrata wartości",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "provisions": {
+                  "type": "text",
+                  "label": "Rezerwy i rozliczenia międzyokresowe",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "stocktake": {
+                  "type": "text",
+                  "label": "Inwentaryzacja i potwierdzenia sald",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "tax": {
+                  "type": "text",
+                  "label": "Wyliczenie podatku dochodowego",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                },
+                "assessedTax": {
+                  "type": "text",
+                  "label": "Wyliczony bieżący podatek dochodowy",
+                  "schema": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "usage": {
+                    "response": true
+                  },
+                  "schemaType": "primitive"
+                }
+              },
+              "schemaType": "object"
+            }
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Zamknięcie ksiąg"],
+    "aliases": ["coa-year-end"],
+    "credits": 0
+  },
+  {
     "toolName": "companies_companyId_members_memberId_remove_POST",
     "title": "Usuń członka",
     "titleShort": "Usuń członka",
@@ -25383,6 +26319,2037 @@
     "category": "tax",
     "tags": ["Ewidencja podatkowa"],
     "aliases": ["tax-record-method"],
+    "credits": 0
+  },
+  {
+    "toolName": "tax-ec-sales",
+    "title": "Informacja podsumowująca VAT-UE",
+    "titleShort": "Informacja podsumowująca VAT-UE",
+    "description": "Sprawdź sprzedaż unijną według numeru VAT odbiorcy i rodzaju transakcji.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "name",
+          "label": "Firma",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "period": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Okres sprawozdawczy",
+          "description": "Wpisz miesiąc (2026-10) lub kwartał (2026-Q4).",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "issuerVatId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Numer VAT wystawcy",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}]
+                  },
+                  "type": "string"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reportCompanyId": {
+          "type": "text",
+          "label": "Firma",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "companyName": {
+          "type": "text",
+          "label": "Firma",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "country": {
+          "type": "text",
+          "label": "Jurysdykcja podatkowa",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reportPeriod": {
+          "type": "text",
+          "label": "Okres sprawozdawczy",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "from": {
+          "type": "text",
+          "label": "Okres sprawozdawczy",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "through": {
+          "type": "text",
+          "label": "Okres sprawozdawczy",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "filingIssuerVatId": {
+          "type": "text",
+          "label": "Numer VAT wystawcy",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "filteredIssuerVatId": {
+          "type": "text",
+          "label": "Numer VAT wystawcy",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "viesStatus": {
+          "type": "text",
+          "label": "Numery VAT pochodzą z wystawionych faktur. Ich status w VIES pozostaje niezweryfikowany.",
+          "schema": {
+            "def": {
+              "type": "literal",
+              "values": ["unverified"]
+            },
+            "type": "literal",
+            "values": {}
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canFile": {
+          "type": "text",
+          "label": "Przygotuj słowacki plik XML",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "availability": {
+          "type": "text",
+          "label": "Przygotuj słowacki plik XML",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "review": "review",
+                "unresolved": "unresolved",
+                "empty": "empty",
+                "roundingReview": "roundingReview",
+                "profile": "profile",
+                "jurisdiction": "jurisdiction",
+                "period": "period",
+                "frequency": "frequency",
+                "open": "open",
+                "schema": "schema"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "review": "review",
+              "unresolved": "unresolved",
+              "empty": "empty",
+              "roundingReview": "roundingReview",
+              "profile": "profile",
+              "jurisdiction": "jurisdiction",
+              "period": "period",
+              "frequency": "frequency",
+              "open": "open",
+              "schema": "schema"
+            },
+            "options": [
+              "review",
+              "unresolved",
+              "empty",
+              "roundingReview",
+              "profile",
+              "jurisdiction",
+              "period",
+              "frequency",
+              "open",
+              "schema"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "groups": {
+          "type": "text",
+          "label": "Sprzedaż według odbiorców",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "issuerVatId": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "recipientVatId": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "category": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "goods": "goods",
+                          "services": "services",
+                          "triangular": "triangular"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "goods": "goods",
+                        "services": "services",
+                        "triangular": "triangular"
+                      },
+                      "options": ["goods", "services", "triangular"]
+                    },
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "amount": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "documents": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "invoiceId": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              },
+                              "invoiceNumber": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "originalInvoiceId": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "check": "string_format",
+                                      "abort": false,
+                                      "pattern": {}
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "date": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "check": "string_format",
+                                      "pattern": {}
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "invoiceId": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "invoiceNumber": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "originalInvoiceId": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "check": "string_format",
+                                    "abort": false,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "date": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "check": "string_format",
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "issuerVatId": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "recipientVatId": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "category": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "goods": "goods",
+                        "services": "services",
+                        "triangular": "triangular"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "goods": "goods",
+                      "services": "services",
+                      "triangular": "triangular"
+                    },
+                    "options": ["goods", "services", "triangular"]
+                  },
+                  "currency": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "amount": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "documents": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "invoiceId": {
+                              "def": {
+                                "type": "string",
+                                "format": "uuid",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            "invoiceNumber": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "originalInvoiceId": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "check": "string_format",
+                                    "abort": false,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            },
+                            "date": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "check": "string_format",
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "invoiceId": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          },
+                          "invoiceNumber": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "originalInvoiceId": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "date": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "check": "string_format",
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "unresolved": {
+          "type": "text",
+          "label": "Faktury do sprawdzenia",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "invoiceId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "invoiceNumber": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "originalInvoiceId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "date": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "issue": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "snapshot": "snapshot",
+                          "original": "original",
+                          "issuer": "issuer",
+                          "recipient": "recipient",
+                          "regime": "regime",
+                          "void": "void",
+                          "notice": "notice",
+                          "amount": "amount",
+                          "currency": "currency",
+                          "advance": "advance",
+                          "taxPoint": "taxPoint"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "snapshot": "snapshot",
+                        "original": "original",
+                        "issuer": "issuer",
+                        "recipient": "recipient",
+                        "regime": "regime",
+                        "void": "void",
+                        "notice": "notice",
+                        "amount": "amount",
+                        "currency": "currency",
+                        "advance": "advance",
+                        "taxPoint": "taxPoint"
+                      },
+                      "options": [
+                        "snapshot",
+                        "original",
+                        "issuer",
+                        "recipient",
+                        "regime",
+                        "void",
+                        "notice",
+                        "amount",
+                        "currency",
+                        "advance",
+                        "taxPoint"
+                      ]
+                    },
+                    "issuerVatId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "recipientVatId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "invoiceId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "invoiceNumber": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "originalInvoiceId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "date": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "date",
+                          "check": "string_format",
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "issue": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "snapshot": "snapshot",
+                        "original": "original",
+                        "issuer": "issuer",
+                        "recipient": "recipient",
+                        "regime": "regime",
+                        "void": "void",
+                        "notice": "notice",
+                        "amount": "amount",
+                        "currency": "currency",
+                        "advance": "advance",
+                        "taxPoint": "taxPoint"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "snapshot": "snapshot",
+                      "original": "original",
+                      "issuer": "issuer",
+                      "recipient": "recipient",
+                      "regime": "regime",
+                      "void": "void",
+                      "notice": "notice",
+                      "amount": "amount",
+                      "currency": "currency",
+                      "advance": "advance",
+                      "taxPoint": "taxPoint"
+                    },
+                    "options": [
+                      "snapshot",
+                      "original",
+                      "issuer",
+                      "recipient",
+                      "regime",
+                      "void",
+                      "notice",
+                      "amount",
+                      "currency",
+                      "advance",
+                      "taxPoint"
+                    ]
+                  },
+                  "issuerVatId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "recipientVatId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "tax",
+    "tags": ["Podatki", "Sprzedaż wewnątrz UE"],
+    "aliases": ["tax-ec-sales"],
+    "credits": 0
+  },
+  {
+    "toolName": "tax-filings",
+    "title": "Rejestr zgłoszeń",
+    "titleShort": "Rejestr zgłoszeń",
+    "description": "Sprawdzaj zgłoszenia i oryginały potwierdzeń według firmy i okresu.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "name",
+          "label": "Firma",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "period": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Okres VAT",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive",
+          "includeInCacheKey": true
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Strona",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyId": {
+          "type": "text",
+          "label": "Firma",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedPeriod": {
+          "type": "text",
+          "label": "Okres VAT",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "supportsControl": {
+          "type": "text",
+          "label": "Kontrolna informacja VAT",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canOperate": {
+          "type": "text",
+          "label": "Osoba odpowiedzialna",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageApplied": {
+          "type": "text",
+          "label": "Strona",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "text",
+          "label": "Strona",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "total": {
+          "type": "text",
+          "label": "Zgłoszenia",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "filings": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "ID zgłoszenia",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyId": {
+                "type": "text",
+                "label": "Firma",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "country": {
+                "type": "text",
+                "label": "Kraj",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "kind": {
+                "type": "text",
+                "label": "Rodzaj zgłoszenia",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "kinds.vat": "kinds.vat",
+                      "kinds.control": "kinds.control",
+                      "kinds.statements": "kinds.statements"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "kinds.vat": "kinds.vat",
+                    "kinds.control": "kinds.control",
+                    "kinds.statements": "kinds.statements"
+                  },
+                  "options": ["kinds.vat", "kinds.control", "kinds.statements"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "mode": {
+                "type": "text",
+                "label": "Tryb",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "modes.manual": "modes.manual",
+                      "modes.sandbox": "modes.sandbox"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "modes.manual": "modes.manual",
+                    "modes.sandbox": "modes.sandbox"
+                  },
+                  "options": ["modes.manual", "modes.sandbox"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "status": {
+                "type": "text",
+                "label": "Status",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "statuses.draft": "statuses.draft",
+                      "statuses.downloaded": "statuses.downloaded",
+                      "statuses.simulated": "statuses.simulated",
+                      "statuses.confirmed": "statuses.confirmed"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "statuses.draft": "statuses.draft",
+                    "statuses.downloaded": "statuses.downloaded",
+                    "statuses.simulated": "statuses.simulated",
+                    "statuses.confirmed": "statuses.confirmed"
+                  },
+                  "options": [
+                    "statuses.draft",
+                    "statuses.downloaded",
+                    "statuses.simulated",
+                    "statuses.confirmed"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "source": {
+                "type": "text",
+                "label": "Źródło pliku",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "sources.report": "sources.report",
+                      "sources.operator": "sources.operator"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "sources.report": "sources.report",
+                    "sources.operator": "sources.operator"
+                  },
+                  "options": ["sources.report", "sources.operator"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "period": {
+                "type": "text",
+                "label": "Okres VAT",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}, {}]
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "periodFrom": {
+                "type": "text",
+                "label": "Początek okresu",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "periodTo": {
+                "type": "text",
+                "label": "Koniec okresu",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "formCode": {
+                "type": "text",
+                "label": "Kod formularza",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "formVariant": {
+                "type": "text",
+                "label": "Kod formularza",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "formValidFrom": {
+                "type": "text",
+                "label": "Formularz ważny od",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "formValidTo": {
+                "type": "text",
+                "label": "Formularz ważny do",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "formUrl": {
+                "type": "text",
+                "label": "Urzędowy formularz lub instrukcja",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "portalName": {
+                "type": "text",
+                "label": "Portal zgłoszeń",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "portalUrl": {
+                "type": "text",
+                "label": "Portal zgłoszeń",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "portalGuide": {
+                "type": "text",
+                "label": "Oficjalna instrukcja eDane",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "url",
+                        "check": "string_format",
+                        "abort": false
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "previousId": {
+                "type": "text",
+                "label": "ID poprzedniego zgłoszenia",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "relation": {
+                "type": "text",
+                "label": "Powiązanie",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "relations.correction": "relations.correction",
+                          "relations.replacement": "relations.replacement"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "relations.correction": "relations.correction",
+                        "relations.replacement": "relations.replacement"
+                      },
+                      "options": [
+                        "relations.correction",
+                        "relations.replacement"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "artifactName": {
+                "type": "text",
+                "label": "Plik zgłoszenia",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "artifactSha256": {
+                "type": "text",
+                "label": "SHA-256",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdAt": {
+                "type": "text",
+                "label": "Zapisano projekt",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "datetime",
+                    "check": "string_format",
+                    "offset": false,
+                    "local": false,
+                    "precision": null,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdBy": {
+                "type": "text",
+                "label": "Osoba odpowiedzialna",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdPlatform": {
+                "type": "text",
+                "label": "Kanał dostępu",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "downloadedAt": {
+                "type": "text",
+                "label": "Udostępniono plik",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "downloadedBy": {
+                "type": "text",
+                "label": "Osoba odpowiedzialna",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "downloadedPlatform": {
+                "type": "text",
+                "label": "Kanał dostępu",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "resolvedAt": {
+                "type": "text",
+                "label": "Zapisano wynik",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "resolvedBy": {
+                "type": "text",
+                "label": "Osoba odpowiedzialna",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "resolvedPlatform": {
+                "type": "text",
+                "label": "Kanał dostępu",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sandboxReference": {
+                "type": "text",
+                "label": "Numer symulacji",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "receiptReference": {
+                "type": "text",
+                "label": "Numer potwierdzenia urzędu",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "receiptIssuer": {
+                "type": "text",
+                "label": "Urząd wystawiający",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "submittedOn": {
+                "type": "text",
+                "label": "Data złożenia",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "acknowledgedOn": {
+                "type": "text",
+                "label": "Data potwierdzenia",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "receiptName": {
+                "type": "text",
+                "label": "Pozytywne potwierdzenie urzędu",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "receiptSha256": {
+                "type": "text",
+                "label": "SHA-256",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "successorId": {
+                "type": "text",
+                "label": "ID kolejnego zgłoszenia",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "tax",
+    "tags": ["Rejestr zgłoszeń"],
+    "aliases": ["tax-filings"],
     "credits": 0
   },
   {

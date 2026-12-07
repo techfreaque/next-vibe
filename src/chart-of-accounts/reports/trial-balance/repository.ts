@@ -28,11 +28,16 @@ import {
   findLedgerReportCompany,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
+import {
+  annualOpeningBoundary,
+  excludeAnnualClosingJournals,
+  excludeAnnualOpeningBridgeLines,
+} from "../../year-end/report-ledger";
 import type {
   TrialBalanceRequestOutput,
   TrialBalanceResponseOutput,
 } from "./definition";
-import { journalFindingsQuery, type JournalFindingRow } from "./integrity";
+import { type JournalFindingRow, journalFindingsQuery } from "./integrity";
 
 interface AccountRow {
   accountId: string;
@@ -90,24 +95,31 @@ export class TrialBalanceRepository {
         eq(accountNodes.companyId, company.id),
         inArray(journalEntries.status, ledgerEntryStatuses),
         lt(journalEntries.date, nextAccountingDay(asOfDate)),
+        excludeAnnualClosingJournals(),
       ];
 
       if (data.periodId) {
         entryConditions.push(eq(journalEntries.periodId, data.periodId));
+      } else {
+        entryConditions.push(annualOpeningBoundary(company.id, asOfDate));
       }
+      const financialConditions = [
+        ...entryConditions,
+        excludeAnnualOpeningBridgeLines(),
+      ];
 
       const { rows, findings, reportCurrency } = await db.transaction(
         async (tx) => {
           const scope = await resolveLedgerReportScope(
             company.currency,
-            entryConditions,
+            financialConditions,
             data.currency,
             tx,
           );
           const fullScope = data.currency
             ? await resolveLedgerReportScope(
                 company.currency,
-                entryConditions,
+                financialConditions,
                 undefined,
                 tx,
               )
@@ -153,7 +165,7 @@ export class TrialBalanceRepository {
               accountNodes,
               eq(journalEntryLines.accountId, accountNodes.id),
             )
-            .where(and(...entryConditions, currencyCondition))
+            .where(and(...financialConditions, currencyCondition))
             .groupBy(
               journalEntryLines.accountId,
               accountNodes.code,

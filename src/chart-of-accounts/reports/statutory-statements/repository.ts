@@ -30,11 +30,17 @@ import {
   accountingDay,
   nextAccountingDay,
 } from "../../shared/journal-validation";
+import type { LedgerTransaction } from "../../shared/ledger-write";
 import {
   findLedgerReportCompany,
   resolveLedgerReportScope,
 } from "../../shared/report-currency";
 import { templateAccountLabel } from "../../templates/labels";
+import {
+  annualOpeningBoundary,
+  excludeAnnualClosingJournals,
+  excludeAnnualOpeningBridgeLines,
+} from "../../year-end/report-ledger";
 import {
   buildCountryStatutoryStatement,
   type SubtypedAccountBalance,
@@ -60,13 +66,14 @@ function shiftYears(date: Date, years: number): Date {
 }
 
 async function ledgerBalances(
+  tx: LedgerTransaction,
   conditions: SQL[],
   useFunctionalAmount: boolean,
 ): Promise<SubtypedAccountBalance[]> {
   const amount = useFunctionalAmount
     ? sql`coalesce(${journalEntryLines.functionalAmount}, ${journalEntryLines.amount})`
     : journalEntryLines.amount;
-  const rows = await db
+  const rows = await tx
     .select({
       code: accountNodes.code,
       name: accountNodes.name,
@@ -162,23 +169,80 @@ export class StatutoryStatementsRepository {
         eq(journalEntries.companyId, company.id),
         eq(accountNodes.companyId, company.id),
         inArray(journalEntries.status, ledgerEntryStatuses),
+        excludeAnnualClosingJournals(),
+        excludeAnnualOpeningBridgeLines(),
       ];
-      const scope = await resolveLedgerReportScope(
-        company.currency,
-        [...companyConditions, lt(journalEntries.date, nextAccountingDay(to))],
-        data.currency,
+      const report = await db.transaction(
+        async (tx) => {
+          const scope = await resolveLedgerReportScope(
+            company.currency,
+            [
+              ...companyConditions,
+              lt(journalEntries.date, nextAccountingDay(to)),
+            ],
+            data.currency,
+            tx,
+          );
+          if (!scope) {
+            return null;
+          }
+          const { reportCurrency, filterCurrency, useFunctionalAmount } = scope;
+          const currencyConditions = [
+            ...companyConditions,
+            ...(filterCurrency
+              ? [eq(journalEntryLines.currency, filterCurrency)]
+              : []),
+          ];
+          const balancesAsOf = (day: Date): Promise<SubtypedAccountBalance[]> =>
+            ledgerBalances(
+              tx,
+              [
+                ...currencyConditions,
+                annualOpeningBoundary(company.id, day),
+                lt(journalEntries.date, nextAccountingDay(day)),
+              ],
+              useFunctionalAmount,
+            );
+          const movementsBetween = (
+            start: Date,
+            end: Date,
+          ): Promise<SubtypedAccountBalance[]> =>
+            ledgerBalances(
+              tx,
+              [
+                ...currencyConditions,
+                excludePeriodClosing(),
+                gte(journalEntries.date, accountingDay(start)),
+                lt(journalEntries.date, nextAccountingDay(end)),
+              ],
+              useFunctionalAmount,
+            );
+          return {
+            reportCurrency,
+            balances: await balancesAsOf(to),
+            movements: await movementsBetween(from, to),
+            previousBalances: await balancesAsOf(previousTo),
+            previousMovements: await movementsBetween(
+              previousFrom,
+              shiftYears(to, -1),
+            ),
+          };
+        },
+        { isolationLevel: "repeatable read", accessMode: "read only" },
       );
-      if (!scope) {
+      if (!report) {
         return fail({
           message: t("errors.conflict.description"),
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
-      const { reportCurrency, filterCurrency, useFunctionalAmount } = scope;
-      if (filterCurrency) {
-        companyConditions.push(eq(journalEntryLines.currency, filterCurrency));
-      }
-
+      const {
+        reportCurrency,
+        balances,
+        movements,
+        previousBalances,
+        previousMovements,
+      } = report;
       const base = {
         reportCompanyId: company.id,
         reportCompanyName: company.name,
@@ -189,36 +253,6 @@ export class StatutoryStatementsRepository {
         previousFromResponse: previousFrom,
         previousToResponse: previousTo,
       };
-
-      const balancesAsOf = (day: Date): Promise<SubtypedAccountBalance[]> =>
-        ledgerBalances(
-          [
-            ...companyConditions,
-            lt(journalEntries.date, nextAccountingDay(day)),
-          ],
-          useFunctionalAmount,
-        );
-      const movementsBetween = (
-        start: Date,
-        end: Date,
-      ): Promise<SubtypedAccountBalance[]> =>
-        ledgerBalances(
-          [
-            ...companyConditions,
-            excludePeriodClosing(),
-            gte(journalEntries.date, accountingDay(start)),
-            lt(journalEntries.date, nextAccountingDay(end)),
-          ],
-          useFunctionalAmount,
-        );
-
-      const [balances, movements, previousBalances, previousMovements] =
-        await Promise.all([
-          balancesAsOf(to),
-          movementsBetween(from, to),
-          balancesAsOf(previousTo),
-          movementsBetween(previousFrom, shiftYears(to, -1)),
-        ]);
 
       if (layout !== "SK_MUJ") {
         const generic = buildCountryStatutoryStatement(

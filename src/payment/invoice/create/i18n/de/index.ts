@@ -157,6 +157,8 @@ export const translations: typeof enTranslations = {
       EU_SERVICES_REVERSE_CHARGE:
         "Leistung an ein EU-Unternehmen (Reverse-Charge)",
       EU_GOODS_EXEMPT: "Lieferung an ein EU-Unternehmen (steuerfrei)",
+      EU_TRIANGULAR:
+        "Innergemeinschaftliches Dreiecksgeschäft (mittlerer Unternehmer)",
       EXPORT_EXEMPT: "Ausfuhr außerhalb der EU (steuerfrei)",
       EXEMPT: "Steuerfreier Umsatz",
     },

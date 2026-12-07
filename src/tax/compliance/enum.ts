@@ -12,6 +12,7 @@ export const {
   REVERSE_CHARGE_DOMESTIC: "enums.vatTreatment.reverseChargeDomestic",
   EU_SERVICES_REVERSE_CHARGE: "enums.vatTreatment.euServices",
   EU_GOODS_EXEMPT: "enums.vatTreatment.euGoods",
+  EU_TRIANGULAR: "enums.vatTreatment.euTriangular",
   EXPORT_EXEMPT: "enums.vatTreatment.export",
   EXEMPT: "enums.vatTreatment.exempt",
 });
@@ -21,6 +22,7 @@ export const VatTreatmentDB = [
   VatTreatment.REVERSE_CHARGE_DOMESTIC,
   VatTreatment.EU_SERVICES_REVERSE_CHARGE,
   VatTreatment.EU_GOODS_EXEMPT,
+  VatTreatment.EU_TRIANGULAR,
   VatTreatment.EXPORT_EXEMPT,
   VatTreatment.EXEMPT,
 ] as const;

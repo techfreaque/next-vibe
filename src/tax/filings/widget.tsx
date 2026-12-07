@@ -1,0 +1,558 @@
+"use client";
+
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { isCliPlatform } from "next-vibe/platforms/platforms";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "next-vibe/ui/components/accordion";
+import { Badge } from "next-vibe/ui/components/badge";
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ExternalLink } from "next-vibe/ui/components/link";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { Span } from "next-vibe/ui/components/span";
+import { H3, P } from "next-vibe/ui/components/typography";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  useWidgetEndpointMutations,
+  useWidgetForm,
+  useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetNavigation,
+  useWidgetPlatform,
+  useWidgetResponse,
+  useWidgetTranslation,
+  useWidgetUser,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  AdminForm,
+  AdminFormSection,
+} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { FileFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/file-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import type { JSX } from "react";
+
+import { accountingCalendarDay } from "@/chart-of-accounts/shared/calendar-date";
+import { ReportCompanyPicker } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
+
+import definition, { type FilingEntry } from "./definition";
+import { FilingDownloadButton } from "./download-button";
+import {
+  FilingAction,
+  type FilingActionDB,
+  FilingKind,
+  FilingMode,
+  FilingRelation,
+  type FilingRelationDB,
+  FilingStatus,
+} from "./enum";
+
+export function FilingsWidget({ field }: { field: typeof definition.GET.fields }): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const form = useWidgetForm<typeof definition.GET>();
+  const [companyId, period, page] = form.watch(["companyId", "period", "page"]);
+  const interactive = useWidgetIsInteractive();
+  const response = useWidgetResponse();
+  const read = useWidgetEndpointMutations()?.read;
+  const result = useWidgetValue<typeof definition.GET>();
+  const data =
+    result &&
+    (!interactive ||
+      (result.selectedCompanyId === companyId &&
+        result.selectedPeriod === (period ?? null) &&
+        result.pageApplied === (page ?? 1)))
+      ? result
+      : undefined;
+  return (
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("list.title")}
+        subtitle={t("list.description")}
+        backButton={<FilingBackButton />}
+        actions={
+          interactive &&
+          data?.canOperate && (
+            <Div className="flex flex-row flex-wrap gap-2">
+              <Button
+                type="button"
+                onClick={() =>
+                  navigation.push(definition.POST, {
+                    data: {
+                      companyId: data.selectedCompanyId,
+                      period: period || undefined,
+                      kind: data.supportsControl && period ? FilingKind.CONTROL : FilingKind.VAT,
+                    },
+                    popNavigationOnSuccess: 1,
+                  })
+                }
+              >
+                {t("draft.title")}
+              </Button>
+            </Div>
+          )
+        }
+      />
+      {interactive && (
+        <Div className="flex flex-row flex-wrap items-end gap-3 rounded-lg border p-3">
+          <ReportCompanyPicker
+            label={t("fields.company")}
+            selectedId={companyId}
+            reportId={data?.selectedCompanyId}
+            onChange={(value) => {
+              form.setValue("companyId", value, { shouldDirty: true });
+              form.setValue("period", undefined, { shouldDirty: true });
+              form.setValue("page", 1, { shouldDirty: true });
+            }}
+          />
+          <TextFieldWidget fieldName="period" field={field.children.period} />
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              form.setValue("period", undefined, { shouldDirty: true });
+              form.setValue("page", 1, { shouldDirty: true });
+            }}
+          >
+            {t("list.clearPeriod")}
+          </Button>
+        </Div>
+      )}
+      <FormAlertWidget field={{}} />
+      {interactive && !companyId && <EmptyBlock title={t("list.chooseCompany")} />}
+      {read?.isFetching && !data && response?.success !== false && (
+        <LoadingBlock message={t("list.loading")} />
+      )}
+      {data && (
+        <>
+          {data.filings.length === 0 ? (
+            <EmptyBlock title={t("list.empty")} />
+          ) : (
+            <Accordion type="multiple" className="flex flex-col gap-3">
+              {data.filings.map((filing) => (
+                <FilingRow key={filing.id} filing={filing} canOperate={data.canOperate} />
+              ))}
+            </Accordion>
+          )}
+          {interactive && (data.pageApplied > 1 || data.total > data.pageSize) && (
+            <Div className="flex flex-row items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={data.pageApplied <= 1}
+                onClick={() => form.setValue("page", data.pageApplied - 1, { shouldDirty: true })}
+              >
+                {t("list.previous")}
+              </Button>
+              <Span>{t("list.page", { page: data.pageApplied })}</Span>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={data.pageApplied * data.pageSize >= data.total}
+                onClick={() => form.setValue("page", data.pageApplied + 1, { shouldDirty: true })}
+              >
+                {t("list.next")}
+              </Button>
+            </Div>
+          )}
+        </>
+      )}
+    </WidgetShell>
+  );
+}
+
+function FilingBackButton(): JSX.Element | null {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  return navigation.canGoBack ? (
+    <Button type="button" variant="ghost" onClick={() => navigation.pop()}>
+      {t("back")}
+    </Button>
+  ) : null;
+}
+
+function FilingRow({
+  filing,
+  canOperate,
+}: {
+  filing: FilingEntry;
+  canOperate: boolean;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
+  const user = useWidgetUser();
+  const platform = useWidgetPlatform();
+  const locale = useWidgetLocale();
+  const canOpenReport = user.roles.some(
+    (role) =>
+      role === UserRole.ADMIN ||
+      role === UserRole.PARTNER_ADMIN ||
+      (filing.kind !== FilingKind.STATEMENTS && role === UserRole.PARTNER_EMPLOYEE),
+  );
+  const time = new Intl.DateTimeFormat(toIntlLocale(locale), {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const linkedDates = `${formatDocDate(filing.periodFrom, locale)} – ${formatDocDate(filing.periodTo, locale)}`;
+  const openAction = (action: (typeof FilingActionDB)[number]): void =>
+    navigation.push(definition.PATCH, {
+      data: {
+        companyId: filing.companyId,
+        filingId: filing.id,
+        action,
+        artifactSha256: filing.artifactSha256,
+      },
+      popNavigationOnSuccess: action === FilingAction.CONFIRM ? 1 : undefined,
+    });
+  const openFollowUp = (relation: (typeof FilingRelationDB)[number]): void =>
+    navigation.push(definition.POST, {
+      data: {
+        companyId: filing.companyId,
+        kind: filing.kind,
+        mode: filing.mode,
+        period: filing.period ?? undefined,
+        periodFrom: filing.period === null ? filing.periodFrom : undefined,
+        periodTo: filing.period === null ? filing.periodTo : undefined,
+        formCode: filing.kind === FilingKind.CONTROL ? undefined : filing.formCode,
+        previousId: filing.id,
+        relation,
+      },
+      popNavigationOnSuccess: 1,
+    });
+  const openReport = (): void => {
+    if (filing.kind === FilingKind.STATEMENTS) {
+      void import("@/chart-of-accounts/reports/statutory-statements/definition").then(
+        ({ default: report }) =>
+          navigation.push(report.GET, {
+            data: { companyId: filing.companyId, from: accountingCalendarDay(filing.periodFrom), to: filing.periodTo },
+          }),
+      );
+    } else if (filing.period) {
+      const period = filing.period;
+      void import("../vat-return/definition").then(({ default: report }) =>
+        navigation.push(report.GET, {
+          data: { companyId: filing.companyId, period },
+        }),
+      );
+    }
+  };
+  return (
+    <AccordionItem value={filing.id} className="rounded-lg border bg-card px-4">
+      <AccordionTrigger className="py-3 text-left">
+        {isCliPlatform(platform) ? (
+          `${t(filing.kind)} · ${filing.formCode} · ${linkedDates} · ${t(filing.status)}`
+        ) : (
+          <Div className="flex flex-1 flex-row flex-wrap items-center justify-between gap-2 pr-3">
+            <Div>
+              <H3 className="text-base font-semibold">
+                {`${t(filing.kind)} ${filing.formCode}${filing.formVariant ? ` (${filing.formVariant})` : ""}`}
+              </H3>
+              <Div className="flex flex-row flex-wrap gap-x-2 gap-y-1">
+                <Span className="text-sm text-muted-foreground">
+                  {linkedDates}
+                </Span>
+                <Span className="text-sm text-muted-foreground">
+                  {filing.country}
+                </Span>
+              </Div>
+            </Div>
+            <Div className="flex flex-row flex-wrap gap-2">
+              <Badge variant="outline">{t(filing.mode)}</Badge>
+              <Badge variant={filing.status === FilingStatus.CONFIRMED ? "default" : "secondary"}>
+                {t(filing.status)}
+              </Badge>
+            </Div>
+          </Div>
+        )}
+      </AccordionTrigger>
+      <AccordionContent className="space-y-3 pb-4">
+        <Div className="grid gap-3 text-sm @md:grid-cols-2">
+          <Fact label={t("fields.filing")} value={filing.id} />
+          <Fact label={t("fields.source")} value={t(filing.source)} />
+          <Fact label={t("fields.artifact")} value={filing.artifactName} />
+          <Fact label={t("fields.sha256")} value={filing.artifactSha256} />
+          {filing.formValidFrom && (
+            <Fact
+              label={t("fields.formFrom")}
+              value={formatDocDate(filing.formValidFrom, locale)}
+            />
+          )}
+          {filing.formValidTo && (
+            <Fact label={t("fields.formTo")} value={formatDocDate(filing.formValidTo, locale)} />
+          )}
+          <Fact
+            label={t("fields.created")}
+            value={`${time.format(new Date(filing.createdAt))} · ${filing.createdBy} · ${filing.createdPlatform}`}
+          />
+          {filing.downloadedAt && (
+            <Fact
+              label={t("fields.downloaded")}
+              value={`${time.format(new Date(filing.downloadedAt))} · ${filing.downloadedBy} · ${filing.downloadedPlatform}`}
+            />
+          )}
+          {filing.resolvedAt && (
+            <Fact
+              label={t("fields.resolved")}
+              value={`${time.format(new Date(filing.resolvedAt))} · ${filing.resolvedBy} · ${filing.resolvedPlatform}`}
+            />
+          )}
+          {filing.relation && filing.previousId && (
+            <Fact label={t(filing.relation)} value={filing.previousId} />
+          )}
+          {filing.successorId && <Fact label={t("fields.successor")} value={filing.successorId} />}
+          {filing.sandboxReference && (
+            <Fact label={t("fields.simulation")} value={filing.sandboxReference} />
+          )}
+          {filing.receiptReference && (
+            <Fact label={t("fields.reference")} value={filing.receiptReference} />
+          )}
+          {filing.receiptIssuer && <Fact label={t("fields.issuer")} value={filing.receiptIssuer} />}
+          {filing.submittedOn && (
+            <Fact label={t("fields.submitted")} value={formatDocDate(filing.submittedOn, locale)} />
+          )}
+          {filing.acknowledgedOn && (
+            <Fact
+              label={t("fields.acknowledged")}
+              value={formatDocDate(filing.acknowledgedOn, locale)}
+            />
+          )}
+        </Div>
+        {filing.status === FilingStatus.SIMULATED && <P>{t("actions.simulationHelp")}</P>}
+        {filing.status === FilingStatus.CONFIRMED && <P>{t("actions.confirmedHelp")}</P>}
+        {interactive && (
+          <Div className="flex flex-row flex-wrap items-center gap-2">
+            {canOpenReport && (
+              <Button type="button" variant="outline" onClick={openReport}>
+                {t("actions.report")}
+              </Button>
+            )}
+            {filing.mode === FilingMode.MANUAL && filing.portalUrl && filing.portalName && (
+              <ExternalLink
+                href={filing.portalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded border px-3 py-2 text-sm"
+              >
+                {filing.portalName}
+              </ExternalLink>
+            )}
+            {filing.portalGuide && (
+              <ExternalLink
+                href={filing.portalGuide}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded border px-3 py-2 text-sm"
+              >
+                {t("actions.guide")}
+              </ExternalLink>
+            )}
+            {filing.formUrl && (
+              <ExternalLink
+                href={filing.formUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded border px-3 py-2 text-sm"
+              >
+                {t("actions.form")}
+              </ExternalLink>
+            )}
+            {canOperate &&
+              filing.mode === FilingMode.MANUAL &&
+              (!filing.successorId || filing.status !== FilingStatus.DRAFT) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => openAction(FilingAction.EXPORT)}
+                >
+                  {t("actions.export")}
+                </Button>
+              )}
+            {canOperate &&
+              !filing.successorId &&
+              filing.mode === FilingMode.SANDBOX &&
+              filing.status === FilingStatus.DRAFT && (
+                <Button type="button" onClick={() => openAction(FilingAction.SIMULATE)}>
+                  {t("actions.simulate")}
+                </Button>
+              )}
+            {canOperate && !filing.successorId && filing.status === FilingStatus.DOWNLOADED && (
+              <Button type="button" onClick={() => openAction(FilingAction.CONFIRM)}>
+                {t("actions.confirm")}
+              </Button>
+            )}
+            {canOperate && filing.receiptName && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  void import("./original/definition").then(({ default: original }) =>
+                    navigation.push(original.GET, {
+                      data: { companyId: filing.companyId, filingId: filing.id },
+                    }),
+                  );
+                }}
+              >
+                {t("original.title")}
+              </Button>
+            )}
+            {canOperate && !filing.successorId && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openFollowUp(FilingRelation.REPLACEMENT)}
+              >
+                {t("actions.replace")}
+              </Button>
+            )}
+            {canOperate && !filing.successorId && filing.status === FilingStatus.CONFIRMED && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openFollowUp(FilingRelation.CORRECTION)}
+              >
+                {t("actions.correct")}
+              </Button>
+            )}
+          </Div>
+        )}
+      </AccordionContent>
+    </AccordionItem>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }): JSX.Element {
+  return (
+    <Div className="min-w-0">
+      <P className="text-muted-foreground">{label}</P>
+      <P className="break-all">{value}</P>
+    </Div>
+  );
+}
+
+export function FilingDraftWidget({
+  field,
+}: {
+  field: typeof definition.POST.fields;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const [kind, previousId, mode] = form.watch(["kind", "previousId", "mode"]);
+  const result = useWidgetValue<typeof definition.POST>();
+  const statements = kind === FilingKind.STATEMENTS;
+  return result ? (
+    <WidgetShell layout="page">
+      <WidgetHeader title={t("draft.saved")} backButton={<FilingBackButton />} />
+      <Fact label={t("fields.filing")} value={result.filingId} />
+      <P>{t(result.state)}</P>
+    </WidgetShell>
+  ) : (
+    <AdminForm
+      title={t("draft.title")}
+      description={t("draft.description")}
+      backButton={<FilingBackButton />}
+      primaryAction={<SubmitButtonWidget<typeof definition.POST> field={{ text: "draft.save" }} />}
+    >
+      <AdminFormSection title={t("fields.filing")} columns={2}>
+        <EntityPickerFieldWidget fieldName="companyId" field={field.children.companyId} />
+        <SelectFieldWidget fieldName="kind" field={field.children.kind} />
+        <SelectFieldWidget fieldName="mode" field={field.children.mode} />
+        {statements ? (
+          <>
+            <TextFieldWidget fieldName="periodFrom" field={field.children.periodFrom} />
+            <TextFieldWidget fieldName="periodTo" field={field.children.periodTo} />
+          </>
+        ) : (
+          <TextFieldWidget fieldName="period" field={field.children.period} />
+        )}
+        <TextFieldWidget fieldName="previousId" field={field.children.previousId} />
+        {previousId && <SelectFieldWidget fieldName="relation" field={field.children.relation} />}
+        {kind !== FilingKind.CONTROL && (
+          <TextFieldWidget fieldName="formCode" field={field.children.formCode} />
+        )}
+        <FileFieldWidget fieldName="artifact" field={field.children.artifact} />
+      </AdminFormSection>
+      <P>{t(statements ? "draft.statementDates" : "draft.vatPeriod")}</P>
+      <P>{t(kind === FilingKind.CONTROL ? "draft.controlHelp" : "draft.attachmentHelp")}</P>
+      {mode === FilingMode.SANDBOX && <P>{t("actions.simulationHelp")}</P>}
+    </AdminForm>
+  );
+}
+
+export function FilingActionWidget({
+  field,
+}: {
+  field: typeof definition.PATCH.fields;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.PATCH>();
+  const form = useWidgetForm<typeof definition.PATCH>();
+  const action = form.watch("action");
+  const result = useWidgetValue<typeof definition.PATCH>();
+  return result ? (
+    <WidgetShell layout="page">
+      <WidgetHeader title={t(result.state)} backButton={<FilingBackButton />} />
+      {result.original && (
+        <>
+          <FilingDownloadButton original={result.original} label={t("actions.saveOriginal")} />
+          <Fact label={t("fields.sha256")} value={result.original.sha256} />
+          <P>{t("actions.exportHelp")}</P>
+        </>
+      )}
+      {result.sandboxReference && (
+        <>
+          <P>{t("actions.simulationHelp")}</P>
+          <Fact label={t("fields.simulation")} value={result.sandboxReference} />
+        </>
+      )}
+      {result.state === FilingStatus.CONFIRMED && !result.original && (
+        <P>{t("actions.confirmedHelp")}</P>
+      )}
+    </WidgetShell>
+  ) : (
+    <AdminForm
+      title={action ? t(action) : t("actions.title")}
+      description={t("actions.description")}
+      backButton={<FilingBackButton />}
+      primaryAction={
+        <SubmitButtonWidget<typeof definition.PATCH> field={{ text: action ?? "actions.save" }} />
+      }
+    >
+      <AdminFormSection title={t("fields.status")} columns={2}>
+        <EntityPickerFieldWidget fieldName="companyId" field={field.children.companyId} />
+        <TextFieldWidget fieldName="filingId" field={field.children.filingId} />
+        <SelectFieldWidget fieldName="action" field={field.children.action} />
+        <TextFieldWidget fieldName="artifactSha256" field={field.children.artifactSha256} />
+        {action === FilingAction.CONFIRM && (
+          <>
+            <TextFieldWidget fieldName="receiptIssuer" field={field.children.receiptIssuer} />
+            <TextFieldWidget fieldName="receiptReference" field={field.children.receiptReference} />
+            <TextFieldWidget fieldName="submittedOn" field={field.children.submittedOn} />
+            <TextFieldWidget fieldName="acknowledgedOn" field={field.children.acknowledgedOn} />
+            <FileFieldWidget fieldName="receipt" field={field.children.receipt} />
+            <BooleanFieldWidget
+              fieldName="positiveReceipt"
+              field={field.children.positiveReceipt}
+            />
+          </>
+        )}
+      </AdminFormSection>
+      {action === FilingAction.CONFIRM && <P>{t("actions.receiptHelp")}</P>}
+      {action === FilingAction.EXPORT && <P>{t("actions.exportHelp")}</P>}
+      {action === FilingAction.SIMULATE && <P>{t("actions.simulationHelp")}</P>}
+    </AdminForm>
+  );
+}

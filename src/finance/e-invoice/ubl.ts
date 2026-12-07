@@ -7,6 +7,7 @@
  */
 
 import { VatTreatment, type VatTreatmentValue } from "@/tax/compliance/enum";
+import { getCountryProfile } from "@/tax/compliance/profiles";
 
 export const PEPPOL_CUSTOMIZATION_ID =
   "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
@@ -221,7 +222,11 @@ export function ublTaxCategory(
   vatPayer: boolean,
   rate: number,
 ): UblTaxCategory {
-  if (!vatPayer) {
+  if (
+    !vatPayer &&
+    treatment !== VatTreatment.EU_TRIANGULAR &&
+    treatment !== VatTreatment.EU_SERVICES_REVERSE_CHARGE
+  ) {
     return "O";
   }
   switch (treatment) {
@@ -229,6 +234,7 @@ export function ublTaxCategory(
       return rate > 0 ? "S" : "E";
     case VatTreatment.REVERSE_CHARGE_DOMESTIC:
     case VatTreatment.EU_SERVICES_REVERSE_CHARGE:
+    case VatTreatment.EU_TRIANGULAR:
       return "AE";
     case VatTreatment.EU_GOODS_EXEMPT:
       return "K";
@@ -659,7 +665,11 @@ export function buildUblInvoice(
             "cac:TaxCategory",
             sub.category,
             sub.rate,
-            clean(input.exemptionReason),
+            !input.vatPayer && sub.category === "AE"
+              ? (getCountryProfile(input.seller.country).invoice.notes[
+                  input.treatment
+                ] ?? null)
+              : clean(input.exemptionReason),
           ),
         ]),
       ),

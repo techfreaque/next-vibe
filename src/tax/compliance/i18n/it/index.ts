@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
       reverseChargeDomestic: "Inversione contabile nazionale",
       euServices: "Servizi a impresa UE (reverse charge)",
       euGoods: "Cessione intracomunitaria di beni (non imponibile)",
+      euTriangular: "Operazione triangolare intra-UE (operatore intermedio)",
       export: "Esportazione fuori UE (non imponibile)",
       exempt: "Operazione esente IVA",
     },

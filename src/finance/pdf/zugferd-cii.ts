@@ -78,6 +78,7 @@ function ciiTaxCategory(
         exemptionReason: "Exempt from VAT.",
       };
     case VatTreatment.EU_SERVICES_REVERSE_CHARGE:
+    case VatTreatment.EU_TRIANGULAR:
     case VatTreatment.REVERSE_CHARGE_DOMESTIC:
       return {
         code: "AE",

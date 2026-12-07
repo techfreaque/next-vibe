@@ -152,6 +152,7 @@ export const translations = {
       REVERSE_CHARGE_DOMESTIC: "Domestic reverse charge",
       EU_SERVICES_REVERSE_CHARGE: "Services to an EU business (reverse charge)",
       EU_GOODS_EXEMPT: "Goods to an EU business (exempt)",
+      EU_TRIANGULAR: "EU triangular transaction (intermediary)",
       EXPORT_EXEMPT: "Export outside the EU (exempt)",
       EXEMPT: "VAT exempt supply",
     },

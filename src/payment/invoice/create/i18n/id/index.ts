@@ -157,6 +157,7 @@ export const translations: typeof enTranslations = {
       EU_SERVICES_REVERSE_CHARGE:
         "Jasa untuk perusahaan di UE (pemungutan terbalik)",
       EU_GOODS_EXEMPT: "Barang untuk perusahaan di UE (bebas PPN)",
+      EU_TRIANGULAR: "Transaksi segitiga intra-UE (perantara)",
       EXPORT_EXEMPT: "Ekspor ke luar UE (bebas PPN)",
       EXEMPT: "Penyerahan yang dibebaskan dari PPN",
     },

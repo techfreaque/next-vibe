@@ -127,6 +127,10 @@ const { POST } = createEndpoint({
             label: "vatTreatment.options.EU_GOODS_EXEMPT" as const,
           },
           {
+            value: VatTreatment.EU_TRIANGULAR,
+            label: "vatTreatment.options.EU_TRIANGULAR",
+          },
+          {
             value: VatTreatment.EXPORT_EXEMPT,
             label: "vatTreatment.options.EXPORT_EXEMPT" as const,
           },

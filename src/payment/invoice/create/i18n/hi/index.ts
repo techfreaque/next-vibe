@@ -150,6 +150,7 @@ export const translations: typeof enTranslations = {
       REVERSE_CHARGE_DOMESTIC: "घरेलू रिवर्स चार्ज",
       EU_SERVICES_REVERSE_CHARGE: "EU के व्यवसाय को सेवाएँ (रिवर्स चार्ज)",
       EU_GOODS_EXEMPT: "EU के व्यवसाय को सामान (छूट)",
+      EU_TRIANGULAR: "त्रिकोणीय ईयू लेन-देन (मध्यस्थ खरीदार)",
       EXPORT_EXEMPT: "EU के बाहर निर्यात (छूट)",
       EXEMPT: "VAT से छूट प्राप्त आपूर्ति",
     },

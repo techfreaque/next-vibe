@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
       reverseChargeDomestic: "Inversión del sujeto pasivo nacional",
       euServices: "Servicios a empresa de la UE (inversión del sujeto pasivo)",
       euGoods: "Entrega intracomunitaria de bienes (exenta)",
+      euTriangular: "Operación triangular intracomunitaria (intermediario)",
       export: "Exportación fuera de la UE (exenta)",
       exempt: "Operación exenta de IVA",
     },

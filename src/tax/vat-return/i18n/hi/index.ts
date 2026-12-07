@@ -144,6 +144,7 @@ export const translations: typeof enTranslations = {
     copyValidatedXml: "सत्यापित XML कॉपी करें",
     copyDraftXml: "XML ड्राफ़्ट कॉपी करें",
     downloadEur: "EÜR CSV डाउनलोड करें",
+    openFilings: "दाखिलों का रजिस्टर खोलें",
     openPortal: "{{portal}} खोलें",
     downloadXml: "XML डाउनलोड करें",
     downloadCsv: "CSV डाउनलोड करें",

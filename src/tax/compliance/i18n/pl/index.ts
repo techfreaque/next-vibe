@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
       reverseChargeDomestic: "Krajowe odwrotne obciążenie",
       euServices: "Usługi dla firmy z UE (odwrotne obciążenie)",
       euGoods: "Wewnątrzwspólnotowa dostawa towarów (zwolniona)",
+      euTriangular: "Wewnątrzwspólnotowa transakcja trójstronna (pośrednik)",
       export: "Eksport poza UE (zwolniony)",
       exempt: "Sprzedaż zwolniona z VAT",
     },

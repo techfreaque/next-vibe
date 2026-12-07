@@ -11,6 +11,13 @@
  * scratchpad/erp/SLOVAK-COMPLIANCE.md and must be reviewed when laws change.
  */
 
+import {
+  atEcSales,
+  deEcSales,
+  type EcSalesProfile,
+  genericEcSales,
+  skEcSales,
+} from "../ec-sales/profile";
 import { CompanyTaxRegime, type CompanyTaxRegimeValue } from "../regime/enum";
 import { VatTreatment, type VatTreatmentValue } from "./enum";
 
@@ -85,6 +92,8 @@ export interface CountryProfile {
   vatReturn: "SK_DPH" | "DE_USTVA" | "AT_UVA" | "GENERIC";
   /** XML filing versions with an approved local schema and matching exporter. */
   vatFilingXmlVersions: readonly ProfileVatXmlVersion[];
+  /** Recapitulative statement evidence and filing support. */
+  ecSales: EcSalesProfile;
   /** Statutory financial statement layout prepared by the ERP. */
   statements: "SK_MUJ" | "DE_HGB" | "AT_UGB" | "IFRS";
 }
@@ -94,6 +103,7 @@ const ALL_TREATMENTS = [
   VatTreatment.REVERSE_CHARGE_DOMESTIC,
   VatTreatment.EU_SERVICES_REVERSE_CHARGE,
   VatTreatment.EU_GOODS_EXEMPT,
+  VatTreatment.EU_TRIANGULAR,
   VatTreatment.EXPORT_EXEMPT,
   VatTreatment.EXEMPT,
 ] as const;
@@ -180,12 +190,17 @@ const SK_PROFILE: CountryProfile = {
     treatments: {
       [CompanyTaxRegime.STANDARD]: ALL_TREATMENTS,
       [CompanyTaxRegime.SK_NON_PAYER]: [VatTreatment.DOMESTIC],
-      [CompanyTaxRegime.SK_REGISTERED_7]: [VatTreatment.DOMESTIC],
+      [CompanyTaxRegime.SK_REGISTERED_7]: [
+        VatTreatment.DOMESTIC,
+        VatTreatment.EU_SERVICES_REVERSE_CHARGE,
+        VatTreatment.EU_TRIANGULAR,
+      ],
       // § 7a: services to EU taxable persons are invoiced without VAT,
       // the customer accounts for it (reverse charge).
       [CompanyTaxRegime.SK_REGISTERED_7A]: [
         VatTreatment.DOMESTIC,
         VatTreatment.EU_SERVICES_REVERSE_CHARGE,
+        VatTreatment.EU_TRIANGULAR,
       ],
     },
     notes: {
@@ -195,6 +210,7 @@ const SK_PROFILE: CountryProfile = {
         "Prenesenie daňovej povinnosti",
       [VatTreatment.EU_GOODS_EXEMPT]:
         "Oslobodenie od dane podľa § 43 zákona č. 222/2004 Z. z.",
+      [VatTreatment.EU_TRIANGULAR]: "Prenesenie daňovej povinnosti",
       [VatTreatment.EXPORT_EXEMPT]:
         "Oslobodenie od dane podľa § 47 zákona č. 222/2004 Z. z.",
       [VatTreatment.EXEMPT]:
@@ -209,6 +225,7 @@ const SK_PROFILE: CountryProfile = {
   // Finančná správa: first applies to January 2025 and Q1 2025.
   // https://www.financnasprava.sk/sk/pre-media/novinky/archiv-noviniek/detail-novinky/_info-formular-akt
   vatFilingXmlVersions: [{ id: "KVDPHv25", validFrom: "2025-01-01" }],
+  ecSales: skEcSales,
   statements: "SK_MUJ",
 };
 
@@ -263,6 +280,8 @@ const DE_PROFILE: CountryProfile = {
         "Steuerschuldnerschaft des Leistungsempfängers",
       [VatTreatment.EU_GOODS_EXEMPT]:
         "Steuerfreie innergemeinschaftliche Lieferung (§ 4 Nr. 1b UStG)",
+      [VatTreatment.EU_TRIANGULAR]:
+        "Innergemeinschaftliches Dreiecksgeschäft. Steuerschuldnerschaft des Leistungsempfängers.",
       [VatTreatment.EXPORT_EXEMPT]:
         "Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1a UStG)",
       [VatTreatment.EXEMPT]: "Steuerfreie Leistung",
@@ -279,6 +298,7 @@ const DE_PROFILE: CountryProfile = {
   // Year-specific UStVA upload schemas are in the ERiC documentation.
   // https://www.elster.de/eportal/helpGlobal?themaGlobal=ustva_upload
   vatFilingXmlVersions: [],
+  ecSales: deEcSales,
   statements: "DE_HGB",
 };
 
@@ -333,7 +353,10 @@ const AT_PROFILE: CountryProfile = {
     enforceRates: false,
     treatments: {
       [CompanyTaxRegime.STANDARD]: ALL_TREATMENTS,
-      [CompanyTaxRegime.AT_SMALL_BUSINESS]: [VatTreatment.DOMESTIC],
+      [CompanyTaxRegime.AT_SMALL_BUSINESS]: [
+        VatTreatment.DOMESTIC,
+        VatTreatment.EU_SERVICES_REVERSE_CHARGE,
+      ],
     },
     notes: {
       [VatTreatment.REVERSE_CHARGE_DOMESTIC]:
@@ -342,6 +365,8 @@ const AT_PROFILE: CountryProfile = {
         "Übergang der Steuerschuld auf den Leistungsempfänger",
       [VatTreatment.EU_GOODS_EXEMPT]:
         "Steuerfreie innergemeinschaftliche Lieferung (Art. 6 Abs. 1 UStG 1994)",
+      [VatTreatment.EU_TRIANGULAR]:
+        "Innergemeinschaftliches Dreiecksgeschäft. Steuerschuldnerschaft des Leistungsempfängers.",
       [VatTreatment.EXPORT_EXEMPT]:
         "Steuerfreie Ausfuhrlieferung (§ 6 Abs. 1 Z 1 UStG 1994)",
       [VatTreatment.EXEMPT]: "Steuerfreie Leistung",
@@ -355,6 +380,7 @@ const AT_PROFILE: CountryProfile = {
   // FinanzOnline publishes U30 schemas by filing period.
   // https://www.bmf.gv.at/services/finanzonline/informationen-fuer-softwarehersteller/softwarehersteller-erklarungen-und-antraege.html
   vatFilingXmlVersions: [],
+  ecSales: atEcSales,
   statements: "AT_UGB",
 };
 
@@ -403,6 +429,7 @@ const GENERIC_PROFILE: CountryProfile = {
       [VatTreatment.REVERSE_CHARGE_DOMESTIC]: "Reverse charge",
       [VatTreatment.EU_SERVICES_REVERSE_CHARGE]: "Reverse charge",
       [VatTreatment.EU_GOODS_EXEMPT]: "Exempt intra-community supply",
+      [VatTreatment.EU_TRIANGULAR]: "Triangular transaction. Reverse charge.",
       [VatTreatment.EXPORT_EXEMPT]: "Exempt export supply",
       [VatTreatment.EXEMPT]: "VAT exempt supply",
     },
@@ -413,6 +440,7 @@ const GENERIC_PROFILE: CountryProfile = {
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
   vatReturn: "GENERIC",
   vatFilingXmlVersions: [],
+  ecSales: genericEcSales,
   statements: "IFRS",
 };
 
