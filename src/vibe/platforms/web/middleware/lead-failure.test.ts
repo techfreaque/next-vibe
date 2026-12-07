@@ -582,14 +582,96 @@ it("answers credentialless scans of routes that do not exist with 404 or 405 ins
   );
   expect(warn).not.toHaveBeenCalled();
 
-  // A registered route keeps the identity refusal and its warning.
+  // A registered route keeps the identity refusal; a user agent that names
+  // no browser is counted like an HTTP library.
   const registered = await middleware(scan("credits/history"), options);
   expect(registered.status).toBe(401);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+    expect.objectContaining({ route: "credits/history", requestId }),
+  );
+  expect(warn).not.toHaveBeenCalled();
   // Our own page calling a missing route is our bug: keep the warning.
   const firstParty = scan("graphql");
   firstParty.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
   expect((await middleware(firstParty, options)).status).toBe(401);
-  expect(warn).toHaveBeenCalledTimes(2);
+  expect(warn).toHaveBeenCalledTimes(1);
+});
+
+it("counts a scanner posing as Chrome and its rate limit, and warns when the block hits our page", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+  const address = "198.51.100.243";
+  // Prod j2vjoA_KH5zLqFn9 / wJXo9HkmFS4TMe6X: Chrome user agent, no cookie,
+  // no fetch metadata, no page build header.
+  const scan = (route: string): NextRequest => {
+    const incoming = apiRequestFromAddress(route, address);
+    incoming.headers.delete("cookie");
+    incoming.headers.set(
+      "user-agent",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+    );
+    return incoming;
+  };
+  expect(
+    (await middleware(scan("vibe/agent/chat/public-feed"), options)).status,
+  ).toBe(401);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+    expect.objectContaining({ route: "vibe/agent/chat/public-feed" }),
+  );
+  for (let i = 0; i < 16; i++) {
+    await middleware(scan(`probe-${String(i)}`), options);
+  }
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.SCRIPT_REFUSAL_RATE_LIMITED,
+    expect.objectContaining({ distinctRouteThreshold: 16 }),
+  );
+  expect(warn).not.toHaveBeenCalled();
+  expect((await middleware(scan("credits"), options)).status).toBe(429);
+  expect(warn).not.toHaveBeenCalled();
+  // A user's page behind the same address gets the 429 too: keep it visible.
+  const page = apiRequestFromAddress("credits", address);
+  page.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
+  expect((await middleware(page, options)).status).toBe(429);
+  expect(warn).toHaveBeenCalledWith(
+    "Refusal guard blocked a request from our own page",
+    expect.objectContaining({ route: "credits" }),
+  );
+});
+
+it("keeps the rate-limit warning when a browser shared the refused address", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+  });
+  const address = "198.51.100.244";
+  const browserRead = apiRequestFromAddress("credits/history", address);
+  browserRead.headers.set("sec-fetch-site", "same-origin");
+  browserRead.headers.set("user-agent", "Mozilla/5.0 Chrome/142.0.0.0 Safari/537.36");
+  await middleware(browserRead, options);
+  for (let i = 0; i < 16; i++) {
+    const incoming = apiRequestFromAddress(`probe-${String(i)}`, address);
+    incoming.headers.delete("cookie");
+    incoming.headers.set("user-agent", "Mozilla/5.0");
+    await middleware(incoming, options);
+  }
+  expect(warn).toHaveBeenCalledWith(
+    "API caller temporarily rate limited after repeated refusals",
+    expect.objectContaining({
+      refusalDetail: expect.objectContaining({ browserRefusals: 1 }),
+    }),
+  );
 });
 
 it("returns not found when a browser navigates to the unregistered thread files list", async () => {

@@ -205,3 +205,58 @@ it("counts audited browser login refusals for suspended accounts while warning o
     await guest.remove();
   }
 });
+
+it("counts a script posing as Chrome guessing credentials and keeps other callers' warning", async () => {
+  const guest = await createE2EFreeGuest("login-scripted-refusal");
+  const missingEmail = `scripted-${crypto.randomUUID()}@example.invalid`;
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const attempt = async (headers: Record<string, string>) => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const request = new NextRequest("https://example.test/api/en-US/user/public/login", {
+      method: "POST",
+      headers,
+    });
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const response = await LoginRepository.login(
+      { email: missingEmail, password: "WrongFixturePassword123", rememberMe: false },
+      { isPublic: true, leadId: guest.leadId, roles: [UserPermissionRole.PUBLIC] },
+      defaultLocale,
+      request,
+      logger,
+      Platform.NEXT_API,
+      t,
+    );
+    return { response, info, warn };
+  };
+  try {
+    // Prod YEteEoiMTgsDB4BY / Jg50Z2CJQYIZoaQU: Chrome user agent, no fetch
+    // metadata, origin, referer or page build header.
+    const scripted = await attempt({
+      "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+    });
+    expect(scripted.response.success).toBe(false);
+    if (!scripted.response.success) {
+      expect(scripted.response.message).toBe(t("errors.invalid_credentials"));
+      expect(hasReportedHttpRefusal(scripted.response)).toBe(true);
+    }
+    expect(scripted.info).toHaveBeenCalledWith(
+      OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+      expect.objectContaining({ reason: "no_account" }),
+    );
+    expect(scripted.warn).not.toHaveBeenCalled();
+
+    // The native app or an unknown client: no browser user agent claim.
+    const other = await attempt({ "user-agent": "okhttp/4.12.0" });
+    expect(other.response.success).toBe(false);
+    expect(other.warn).toHaveBeenCalledWith(
+      "Login failed: invalid credentials",
+      expect.objectContaining({ reason: "no_account" }),
+    );
+  } finally {
+    mock.restore();
+    await clearLoginAttempts(missingEmail);
+    await guest.remove();
+  }
+});

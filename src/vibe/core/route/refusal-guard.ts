@@ -12,7 +12,13 @@ import { readProxyCallerAddress } from "../../logger/http-client-address";
 import {
   type HttpCaller,
   httpRefusalMetadata,
+  isNonBrowserScriptCaller,
 } from "../../logger/http-refusal";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
+import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "../../logger/page-build-header";
 import type { EndpointLogger } from "../../logger/types";
 import { serverSystemEnv } from "../../platforms/web/env";
 import { V1_API_PATH_REGEX } from "../../platforms/web/middleware/utils";
@@ -58,6 +64,8 @@ return {now, redis.call('ZRANGEBYSCORE', KEYS[1], '(' .. now, '+inf', 'WITHSCORE
 interface Source {
   expiresAt: number;
   routes: Set<string>;
+  /** Refusals in this window from a caller that may be a user's browser. */
+  browserRefusals: number;
 }
 interface GuardState {
   sources: Map<string, Source>;
@@ -244,9 +252,16 @@ export async function recordHttpRefusal(
         guard.sources.delete(oldest);
       }
     }
-    source = { expiresAt: now + WINDOW_MS, routes: new Set() };
+    source = {
+      expiresAt: now + WINDOW_MS,
+      routes: new Set(),
+      browserRefusals: 0,
+    };
     guard.sources.delete(ip);
     guard.sources.set(ip, source);
+  }
+  if (!isNonBrowserScriptCaller(caller)) {
+    source.browserRefusals++;
   }
   if (source.routes.has(route)) {
     return;
@@ -263,7 +278,7 @@ export async function recordHttpRefusal(
     rememberBlock(guard, ip, Date.now() + Math.abs(lease));
   }
   if (lease > 0) {
-    logger.warn("API caller temporarily rate limited after repeated refusals", {
+    const metadata = {
       ...httpRefusalMetadata("refusal-rate-limit", caller, "source-ip"),
       route,
       ...(requestId ? { requestId } : {}),
@@ -276,9 +291,48 @@ export async function recordHttpRefusal(
         localThresholdReached: localBlock,
         sharedDecisionReceived: shared !== null,
         localWindowAgeMs: Math.max(0, now - (source.expiresAt - WINDOW_MS)),
+        browserRefusals: source.browserRefusals,
       },
-    });
+    };
+    // Every refusal this node saw in the window came from a script (no
+    // browser user agent, or one posing as Chrome without fetch metadata),
+    // and this node reached the threshold itself: the block is the designed
+    // answer to a scanner (prod wJXo9HkmFS4TMe6X, VhEwiPE5Du0pOyt1). Any
+    // refusal that may come from a user's browser keeps the warning.
+    if (localBlock && source.browserRefusals === 0) {
+      logger.info(OperationalOutcome.SCRIPT_REFUSAL_RATE_LIMITED, metadata);
+    } else {
+      logger.warn(
+        "API caller temporarily rate limited after repeated refusals",
+        metadata,
+      );
+    }
   }
+}
+
+/**
+ * A request our own page sent (page build header) while its address was
+ * blocked by the refusal guard. The page shows the user a 429, so a scanner
+ * sharing the address with a real user must not stay invisible.
+ */
+export function reportBlockedPageRequest(
+  request: Pick<NextRequest, "headers" | "method">,
+  route: string,
+  retryAfter: number,
+  logger: EndpointLogger,
+): void {
+  const pageBuildId = readPageBuildId(
+    request.headers.get(PAGE_BUILD_HEADER_NAME),
+  );
+  if (pageBuildId === null) {
+    return;
+  }
+  logger.warn("Refusal guard blocked a request from our own page", {
+    route: route.length > 200 ? route.slice(0, 200) : route,
+    method: request.method,
+    retryAfterSeconds: retryAfter,
+    reportedPageBuildId: pageBuildId,
+  });
 }
 
 export function refusalGuardResponse(

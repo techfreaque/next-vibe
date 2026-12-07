@@ -44,6 +44,7 @@ import {
   refusalGuardIp,
   refusalGuardResponse,
   refusalGuardRetryAfter,
+  reportBlockedPageRequest,
 } from "../../../core/route/refusal-guard";
 import { ErrorResponseTypes, fail } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
@@ -76,6 +77,7 @@ import {
 import {
   describeHttpCaller,
   httpRefusalMetadata,
+  isBrowserImpersonatingScript,
   verifyHttpCallerSession,
 } from "../../../logger/http-refusal";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
@@ -345,6 +347,12 @@ export async function middleware(
   const guardIp = isApiPath ? refusalGuardIp(request) : null;
   const retryAfter = refusalGuardRetryAfter(guardIp);
   if (retryAfter) {
+    reportBlockedPageRequest(
+      request,
+      sanitizeRoutePath(path).split("/").slice(3).join("/"),
+      retryAfter,
+      createEndpointLogger(false, locale),
+    );
     const response = refusalGuardResponse(
       retryAfter,
       readEdgeRequestId(
@@ -818,7 +826,11 @@ export async function middleware(
         addCorsHeaders(request, response, path);
         return response;
       }
-      if (
+      // A read that no first-party client sends: no lead, session, API key or
+      // cookie, no fetch metadata, client hints, origin, referer or page
+      // build header. Browsers carry fetch metadata and cookies, the CLI and
+      // remote instances carry Authorization or the bootstrap lead cookie.
+      const credentiallessScriptShape =
         (request.method === "GET" || request.method === "HEAD") &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
@@ -830,24 +842,19 @@ export async function middleware(
         fetchDestination === null &&
         !request.headers.has("sec-ch-ua") &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
-        !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER) &&
-        userAgentFamily(userAgent) === "script"
-      ) {
-        // An HTTP library (curl, python, node, ...) that never held a lead
-        // cookie, session or API key. No first-party client sends a read like
-        // this: browsers carry fetch metadata and cookies, the CLI and remote
-        // instances carry Authorization or the bootstrap lead cookie. Same
-        // 401 body as every identity refusal, and the edge refusal guard
-        // still admits it (prod 2026-12-06 16:32: a hand-typed
-        // /agent/models URL curled from the operator's own address).
-        const caller = describeHttpCaller(request, verifiedSession);
+        !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
+      // Same 401 body as every identity refusal, and the edge refusal guard
+      // still admits it.
+      const refuseCredentiallessScript = (
+        scriptCaller: ReturnType<typeof describeHttpCaller>,
+      ): NextResponse => {
         const guardEvidence = refusalGuardEvidence(guardIp, route);
-        void recordHttpRefusal(guardIp, route, caller, logger, requestId);
+        void recordHttpRefusal(guardIp, route, scriptCaller, logger, requestId);
         logger.info(OperationalOutcome.CREDENTIALLESS_SCRIPT_READ, {
           requestId,
           route,
           method: request.method,
-          httpCaller: caller,
+          httpCaller: scriptCaller,
           refusalGuardEvidence: guardEvidence,
         });
         const { t } = sharedTranslation.scopedT(locale);
@@ -870,6 +877,20 @@ export async function middleware(
               );
         addCorsHeaders(request, response, path);
         return response;
+      };
+      const callerFamily = userAgentFamily(userAgent);
+      if (
+        credentiallessScriptShape &&
+        (callerFamily === "script" || callerFamily === "other")
+      ) {
+        // An HTTP library (curl, python, node, ...) or a tool whose user
+        // agent names no browser (prod 2026-12-06 16:32: a hand-typed
+        // /agent/models URL curled from the operator's own address;
+        // 2026-12-07 _tYrq77lkma1gUnS / j0n461orP0hAqWSU: a scanner sending
+        // a bare "Mozilla/5.0").
+        return refuseCredentiallessScript(
+          describeHttpCaller(request, verifiedSession),
+        );
       }
       const cookielessTelemetry = getVisitorTelemetryEndpoint(
         request.method,
@@ -1195,6 +1216,18 @@ export async function middleware(
             },
           },
         );
+      }
+      if (
+        credentiallessScriptShape &&
+        verifiedCrawler === null &&
+        !botLikeCaller &&
+        isBrowserImpersonatingScript(caller)
+      ) {
+        // A script posing as Chrome or Firefox: those browsers attach fetch
+        // metadata to every HTTPS request. Attested Google fetchers and
+        // crawlers were answered above (prod j2vjoA_KH5zLqFn9: a scanner
+        // reading public-feed with a Chrome user agent).
+        return refuseCredentiallessScript(caller);
       }
       logger.warn("API identity rejected in middleware", {
         ...httpRefusalMetadata(

@@ -34,8 +34,10 @@ import { canUseSetupBootstrap } from "next-vibe/identity/setup-state";
 import { loginAttempts, users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
+import { isBrowserImpersonatingScript } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
+  httpCallerForLogger,
   markHttpRefusalReported,
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
@@ -348,6 +350,36 @@ export class LoginRepository {
           !data.twoFactorCode
         ) {
           logger.info(OperationalOutcome.LOGIN_CREDENTIALS_REFUSED, { reason });
+          markHttpRefusalReported(response);
+          return response;
+        }
+        // A script posing as Chrome (no fetch metadata, origin, referer or
+        // page build header) guessing credentials got the same audited
+        // refusal; the edge refusal guard rate limits it (prod
+        // YEteEoiMTgsDB4BY / Jg50Z2CJQYIZoaQU). Real browsers, the native
+        // app and the CLI keep the warning.
+        const caller =
+          platform === Platform.NEXT_API
+            ? httpCallerForLogger(logger)
+            : undefined;
+        if (
+          auditRecorded &&
+          caller !== undefined &&
+          isBrowserImpersonatingScript(caller) &&
+          reason !== "setup_bootstrap_disabled" &&
+          !data.resendPending &&
+          !data.emailCode &&
+          !data.twoFactorCode
+        ) {
+          logger.info(
+            OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+            {
+              endpoint: "user/public/login/POST",
+              reason,
+              loginStage: "password-check",
+              httpCaller: caller,
+            },
+          );
           markHttpRefusalReported(response);
           return response;
         }

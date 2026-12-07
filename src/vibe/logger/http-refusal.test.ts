@@ -9,6 +9,7 @@ import {
   httpRefusalFingerprint,
   httpRefusalMetadata,
   isBrowserImpersonatingScript,
+  isNonBrowserScriptCaller,
 } from "./http-refusal";
 
 function caller(ip: string, userId: string | null = null): HttpCaller {
@@ -159,4 +160,62 @@ it("recognizes a script reusing a browser user agent and never our own clients",
   expect(
     isBrowserImpersonatingScript({ ...scripted, requestContext: undefined }),
   ).toBe(false);
+});
+
+it("treats credentialless non-browser agents as scripts and never our own clients", () => {
+  const context = {
+    origin: null,
+    referer: null,
+    fetchSite: null,
+    fetchMode: null,
+    fetchDestination: null,
+    edgeClientHint: false,
+    electronUserAgent: false,
+  };
+  // Prod _tYrq77lkma1gUnS: a bare user agent without cookies or metadata.
+  const bare: HttpCaller = {
+    ...caller("203.0.113.1"),
+    userAgentFamily: "other",
+    requestContext: context,
+  };
+  for (const userAgentFamily of ["other", "script"]) {
+    expect(isNonBrowserScriptCaller({ ...bare, userAgentFamily })).toBe(true);
+  }
+  // A Chrome user agent without fetch metadata (prod j2vjoA_KH5zLqFn9).
+  expect(isNonBrowserScriptCaller({ ...bare, userAgentFamily: "chrome" })).toBe(
+    true,
+  );
+  // The native app, CLI and remote instances carry a cookie or Authorization.
+  expect(isNonBrowserScriptCaller({ ...bare, cookieHeaderPresent: true })).toBe(
+    false,
+  );
+  expect(isNonBrowserScriptCaller({ ...bare, authorizationPresent: true })).toBe(
+    false,
+  );
+  // Our pages, browsers with fetch metadata, old Safari and Electron.
+  expect(
+    isNonBrowserScriptCaller({
+      ...bare,
+      reportedPageBuildId: "1515ede70bf1a672784e5ccf531de25ac3122740",
+    }),
+  ).toBe(false);
+  expect(
+    isNonBrowserScriptCaller({
+      ...bare,
+      userAgentFamily: "chrome",
+      requestContext: { ...context, fetchSite: "none", fetchMode: "navigate" },
+    }),
+  ).toBe(false);
+  expect(isNonBrowserScriptCaller({ ...bare, userAgentFamily: "safari" })).toBe(
+    false,
+  );
+  expect(
+    isNonBrowserScriptCaller({
+      ...bare,
+      requestContext: { ...context, electronUserAgent: true },
+    }),
+  ).toBe(false);
+  expect(isNonBrowserScriptCaller({ ...bare, requestContext: undefined })).toBe(
+    false,
+  );
 });

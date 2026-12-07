@@ -76,6 +76,7 @@ import {
   refusalGuardIp,
   refusalGuardResponse,
   refusalGuardRetryAfter,
+  reportBlockedPageRequest,
 } from "./refusal-guard";
 import {
   type ErrorResponseType,
@@ -179,6 +180,12 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     const guardIp = refusalGuardIp(request);
     const retryAfter = refusalGuardRetryAfter(guardIp);
     if (retryAfter) {
+      reportBlockedPageRequest(
+        request,
+        endpointPath,
+        retryAfter,
+        createEndpointLogger(false, locale, { requestId }),
+      );
       return refusalGuardResponse(retryAfter, requestId, locale);
     }
     const logger = createEndpointLogger(false, locale, { requestId });

@@ -95,6 +95,39 @@ export function isBrowserImpersonatingScript(caller: HttpCaller): boolean {
   );
 }
 
+/** User agents no browser sends: HTTP libraries and unknown tools. */
+const NON_BROWSER_FAMILIES = new Set(["script", "other"]);
+
+/**
+ * A caller that is not a client of ours: a script posing as Chromium or
+ * Firefox ({@link isBrowserImpersonatingScript}), or a client without any
+ * browser user agent that presents no credentials at all (no cookie, no
+ * Authorization) and no fetch metadata, origin, referer or page build header.
+ * Every browser names Chrome, Firefox or Safari in its user agent and our
+ * pages send the build header; the native app, CLI and remote instances
+ * present Authorization or a cookie. So neither shape is one of our clients
+ * (prod `_tYrq77lkma1gUnS` / `j0n461orP0hAqWSU`: a scanner walking API routes).
+ */
+export function isNonBrowserScriptCaller(caller: HttpCaller): boolean {
+  if (isBrowserImpersonatingScript(caller)) {
+    return true;
+  }
+  const context = caller.requestContext;
+  return (
+    context !== undefined &&
+    NON_BROWSER_FAMILIES.has(caller.userAgentFamily) &&
+    !caller.cookieHeaderPresent &&
+    !caller.authorizationPresent &&
+    caller.reportedPageBuildId === null &&
+    context.fetchSite === null &&
+    context.fetchMode === null &&
+    context.fetchDestination === null &&
+    context.origin === null &&
+    context.referer === null &&
+    !context.electronUserAgent
+  );
+}
+
 function loggableId(value: string | undefined | null): string | null {
   return value && ID.test(value) ? value.toLowerCase() : null;
 }
