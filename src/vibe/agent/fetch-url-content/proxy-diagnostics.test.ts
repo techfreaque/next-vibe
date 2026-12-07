@@ -13,6 +13,7 @@ import {
   type ScrapeAttempt,
   shouldRetryScrapeMode,
 } from "./repository";
+import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
 
 /** A fresh Response per call: the fallback mode reads the body again. */
 function proxyResponse(makeResponse: () => Response): typeof fetch {
@@ -2236,6 +2237,127 @@ describe("Quiet browser hedge", () => {
       expect(seen).toEqual(["browser", "request", "request"]);
     } finally {
       clock.mockRestore();
+      list.mockRestore();
+      restore();
+    }
+  });
+
+  it("sends other pages of a host whose challenge request mode cannot pass straight to the browser, and attributes the supplier time (prod kHcXkg 15:51)", async () => {
+    const restore = withShortHedge();
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const host = `challenge-host-${crypto.randomUUID()}.test`;
+    const seen: ScrapeAttempt["mode"][] = [];
+    const unsolved = (): Promise<Response> =>
+      Promise.resolve(
+        Response.json(
+          {
+            data: "error",
+            error:
+              "Cloudflare was not solved on requestType request, cookies invalid, solve again: ",
+            timeElapsed: 1863,
+            solution: { verified: false },
+          },
+          { status: 500 },
+        ),
+      );
+    const solvedBrowser = async (): Promise<Response> => {
+      await Bun.sleep(30);
+      return Response.json({
+        data: "success",
+        timeElapsed: 20,
+        solution: {
+          statusCode: 200,
+          verified: true,
+          response: "<main>Challenge-protected article</main>",
+          detectedAntibotProviders: { primaryProvider: "cloudflare" },
+        },
+      });
+    };
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+      fetchUrl(target, laneFetch(unsolved, solvedBrowser, seen)),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const first = await service.fetchUrl(`https://${host}/first`, fetch);
+      expect(first).toMatchObject({
+        ok: true,
+        laneMemory: "none",
+        scraperAttempts: [
+          { mode: "browser", ok: true, supplierAntibotProvider: "cloudflare" },
+          {
+            mode: "request",
+            ok: false,
+            providerStepEvidence: {
+              supplierError: { reportsUnsolvedChallenge: true },
+            },
+          },
+        ],
+      });
+      expect(seen).toEqual(["browser", "request"]);
+
+      // The host's next page skips the request call, even at the hedge mark.
+      const toolCallId = `call-${crypto.randomUUID()}`;
+      const second = await FetchUrlContentRepository.fetchUrl(
+        `https://${host}/second`,
+        undefined,
+        logger,
+        t,
+        { ...rootlessToolExecutionContext(), callerToolCallId: toolCallId },
+      );
+      expect(second.success).toBe(true);
+      expect(seen).toEqual(["browser", "request", "browser"]);
+      const lanes = takeFetchUrlTurnTiming(toolCallId);
+      expect(lanes).toMatchObject({
+        winningLane: "browser",
+        laneMemory: "browser-host",
+        supplierMs: 20,
+        supplierAntibotProvider: "cloudflare",
+      });
+      expect(lanes?.otherLane).toBeUndefined();
+      expect(lanes?.supplierTransitMs).toBeGreaterThanOrEqual(0);
+      expect(lanes?.ownMs).toBeGreaterThanOrEqual(0);
+      // Read once: a later step of the turn cannot pick up a stale entry.
+      expect(takeFetchUrlTurnTiming(toolCallId)).toBeUndefined();
+    } finally {
+      info.mockRestore();
+      scrape.mockRestore();
+      list.mockRestore();
+      restore();
+    }
+  });
+
+  it("remembers a host whose request lane won with a verified 203 page", async () => {
+    const restore = withShortHedge();
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const url = `https://non-authoritative-${crypto.randomUUID()}.test/article`;
+    const seen: ScrapeAttempt["mode"][] = [];
+    const fixture = laneFetch(
+      async () =>
+        Response.json({
+          data: "success",
+          solution: {
+            currentUrl: url,
+            response: "<main>Mirror page</main>",
+            statusCode: 203,
+            verified: true,
+          },
+        }),
+      hanging,
+      seen,
+    );
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    try {
+      expect(await service.fetchUrl(url, fixture)).toMatchObject({
+        ok: true,
+        requestModePreference: { saved: true },
+      });
+    } finally {
       list.mockRestore();
       restore();
     }

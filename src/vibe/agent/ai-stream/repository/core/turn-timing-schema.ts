@@ -81,6 +81,34 @@ export const turnTimingSchema = z.object({
         .object({
           successfulAttemptMs: ms,
           returnedContentChars: z.number().int().nonnegative(),
+          /** Where the fetch time went: supplier vs our own processing. */
+          lanes: z
+            .object({
+              winningLane: z.enum(["browser", "request"]),
+              laneMemory: z.enum([
+                "none",
+                "request-url",
+                "quiet-browser-host",
+                "browser-host",
+                "browser-only-url",
+                "raw-github",
+              ]),
+              fetchMs: ms,
+              ownMs: ms,
+              waitBeforeWinningLaneMs: ms,
+              supplierMs: optionalMs,
+              supplierTransitMs: optionalMs,
+              supplierAntibotProvider: z.string().optional(),
+              otherLane: z
+                .object({
+                  mode: z.enum(["browser", "request"]),
+                  outcome: z.enum(["failed", "cancelled"]),
+                  proxyErrorCode: z.string().optional(),
+                  unsolvedChallenge: z.boolean().optional(),
+                })
+                .optional(),
+            })
+            .optional(),
         })
         .optional(),
       toolExecutionMs: z.array(ms).optional(),

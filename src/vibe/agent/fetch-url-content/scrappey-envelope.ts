@@ -43,6 +43,12 @@ export function describeSupplierError(error: string): {
   networkHint: TargetNetworkFailure | null;
   mentionsProxy: boolean;
   reportsInvalidCommand: boolean;
+  /**
+   * The supplier could not pass the site's anti-bot challenge in this mode,
+   * e.g. "Cloudflare was not solved on requestType request" (live Scrappey
+   * answer for a challenge-protected publisher, 2026-12-07).
+   */
+  reportsUnsolvedChallenge: boolean;
 } {
   return {
     form: /^\s*CODE-\d{4}\s*$/i.test(error) ? "code-only" : "text",
@@ -50,6 +56,10 @@ export function describeSupplierError(error: string): {
     mentionsProxy: /\b(?:proxy|tunnel)\b/i.test(error),
     reportsInvalidCommand:
       /\b(?:invalid|unsupported|unknown|missing) (?:cmd|command)\b/i.test(
+        error,
+      ),
+    reportsUnsolvedChallenge:
+      /\b(?:challenge|captcha|cloudflare|turnstile)\b[^.]{0,40}\bnot (?:been )?solved\b|\bnot (?:been )?solved\b[^.]{0,40}\b(?:challenge|captcha)\b/i.test(
         error,
       ),
   };
@@ -67,6 +77,19 @@ const proxyStatusSchema = z.object({
       statusCode: httpStatusSchema.optional().catch(undefined),
       verified: z.boolean().optional().catch(undefined),
       currentUrl: z.string().max(8192).optional().catch(undefined),
+      // Anti-bot vendor the supplier detected in front of the target. It names
+      // a CDN as well (example.com reports cloudflare), so it attributes time,
+      // it does not prove a challenge was solved.
+      detectedAntibotProviders: z
+        .object({
+          primaryProvider: z
+            .string()
+            .regex(/^[a-z0-9][a-z0-9 ._-]{0,47}$/i)
+            .optional()
+            .catch(undefined),
+        })
+        .optional()
+        .catch(undefined),
     })
     .optional()
     .catch(undefined),

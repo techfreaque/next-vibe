@@ -39,6 +39,7 @@ import {
   targetNetworkFailure,
 } from "./scrappey-envelope";
 import { decodeScrappeyBody } from "./scrappey-response";
+import { recordFetchUrlTurnTiming } from "./turn-timing-evidence";
 
 interface FetchUrlResult {
   url: string;
@@ -99,6 +100,8 @@ interface ScrapeResponseEvidence {
   supplierError?: ReturnType<typeof describeSupplierError>;
   supplierRedirected?: boolean;
   proxyReportedElapsedMs?: number;
+  /** Anti-bot vendor the supplier detected in front of the target. */
+  supplierAntibotProvider?: string;
   proxyBodyStatus?: string;
   transportCode?: string;
   transportErrorName?:
@@ -182,12 +185,34 @@ export interface ScrapeAttempt extends ScrapeResponseEvidence {
   error?: string;
 }
 
+/**
+ * Which remembered lane decision shaped this fetch's lane order:
+ * - "request-url": this exact URL answered in request mode before
+ * - "quiet-browser-host": the host's browser went quiet, both lanes start at once
+ * - "browser-host": the host refused request mode with an unsolved challenge
+ * - "browser-only-url": this URL refused request mode with 401/403
+ * - "raw-github": raw GitHub files always start in request mode
+ */
+export type FetchLaneMemory =
+  | "none"
+  | "request-url"
+  | "quiet-browser-host"
+  | "browser-host"
+  | "browser-only-url"
+  | "raw-github";
+
 type FetchResult<T> =
-  | { ok: true; data: T; scraperAttempts?: ScrapeAttempt[] }
+  | {
+      ok: true;
+      data: T;
+      scraperAttempts?: ScrapeAttempt[];
+      laneMemory?: FetchLaneMemory;
+    }
   | (ScrapeResponseEvidence & {
       ok: false;
       /** Every scraper call this fetch made, in order. */
       scraperAttempts?: ScrapeAttempt[];
+      laneMemory?: FetchLaneMemory;
       error: string;
       isTimeout?: boolean;
       proxyElapsedMs?: number;
@@ -495,6 +520,16 @@ class FetchUrlService {
    * The browser lane still runs, so a page that needs rendering still wins.
    */
   private readonly quietBrowserHostUntil = new Map<string, number>();
+  /**
+   * Hosts whose anti-bot challenge the request lane cannot pass while the
+   * browser lane solves it. prod 2026-12-07 (kHcXkg): a publisher answered
+   * the browser after 20.4 s of supplier time while every hedged request
+   * lane failed with "Cloudflare was not solved on requestType request".
+   * Their pages go straight to the browser lane: no extra request call at
+   * the quiet mark. The sequential fallback to request mode still runs if
+   * the browser fails.
+   */
+  private readonly browserHostUntil = new Map<string, number>();
   /** Exact URLs where request mode was refused while the browser answered. */
   private readonly browserOnlyUrlUntil = new Map<string, number>();
   private readonly SCRAPPEY_API_URL = "https://publisher.scrappey.com/api/v1";
@@ -659,6 +694,7 @@ class FetchUrlService {
     if (host === undefined) {
       return;
     }
+    this.browserHostUntil.delete(host);
     this.quietBrowserHostUntil.delete(host);
     this.quietBrowserHostUntil.set(
       host,
@@ -668,6 +704,44 @@ class FetchUrlService {
       const oldest = this.quietBrowserHostUntil.keys().next().value;
       if (oldest !== undefined) {
         this.quietBrowserHostUntil.delete(oldest);
+      }
+    }
+  }
+
+  private static hostOf(url: string): string | undefined {
+    return URL.parse(url)?.hostname;
+  }
+
+  private isBrowserHost(url: string): boolean {
+    const host = FetchUrlService.hostOf(url);
+    const until =
+      host === undefined ? undefined : this.browserHostUntil.get(host);
+    if (host === undefined || until === undefined) {
+      return false;
+    }
+    if (until <= Date.now()) {
+      this.browserHostUntil.delete(host);
+      return false;
+    }
+    return true;
+  }
+
+  private rememberBrowserHost(url: string): void {
+    const host = FetchUrlService.hostOf(url);
+    if (host === undefined) {
+      return;
+    }
+    // One lane decision per host: the newest evidence wins.
+    this.quietBrowserHostUntil.delete(host);
+    this.browserHostUntil.delete(host);
+    this.browserHostUntil.set(
+      host,
+      Date.now() + this.REQUEST_MODE_PREFERENCE_MS,
+    );
+    if (this.browserHostUntil.size > this.MAX_REQUEST_MODE_PREFERENCES) {
+      const oldest = this.browserHostUntil.keys().next().value;
+      if (oldest !== undefined) {
+        this.browserHostUntil.delete(oldest);
       }
     }
   }
@@ -817,6 +891,7 @@ class FetchUrlService {
         cacheLookup,
         requestModePreference,
         scraperAttempts: scrappeyResult.scraperAttempts,
+        laneMemory: scrappeyResult.laneMemory,
         htmlConversionDetail: {
           status: markdownResult.conversionStatus,
           elapsedMs: htmlConversionMs,
@@ -849,7 +924,10 @@ class FetchUrlService {
         this.isBrowserCode0021Failure(browserAttempt)) &&
       requestAttempt?.mode === "request" &&
       requestAttempt.solutionVerified === true &&
-      scrappeyResponse.solution.statusCode === 200 &&
+      // Any verified 2xx page: prod 2026-12-07 a publisher answered 203
+      // (Non-Authoritative Information) and the host was never remembered.
+      scrappeyResponse.solution.statusCode >= 200 &&
+      scrappeyResponse.solution.statusCode < 300 &&
       requestAttempt.targetUrlEvidence?.reportedRelation === "same-url" &&
       content.trim().length > 0
     ) {
@@ -872,6 +950,7 @@ class FetchUrlService {
       htmlConversionMs,
       requestModePreference,
       scraperAttempts: scrappeyResult.scraperAttempts,
+      laneMemory: scrappeyResult.laneMemory,
       data: {
         url: scrappeyResponse.solution.currentUrl,
         content,
@@ -921,17 +1000,40 @@ class FetchUrlService {
     // GitHub serves raw repository files from its download origin. The
     // browser lane took 50 s to time out on a saved production sample that
     // plain request mode fetched in 4 s. Keep the browser fallback.
-    const requestFirst =
-      preferRequest || URL.parse(url)?.hostname === "raw.githubusercontent.com";
+    const rawGithub = URL.parse(url)?.hostname === "raw.githubusercontent.com";
+    const requestFirst = preferRequest || rawGithub;
     const attempts: ScrapeAttempt[] = [];
     const urlKey = cacheKey(url);
-    if (!requestFirst && !this.isBrowserOnlyUrl(urlKey)) {
-      return await this.hedgedScrappeyAttempts(
-        url,
-        urlKey,
-        fetchImpl,
-        allowTargetErrorHtml,
-      );
+    const browserOnlyUrl = !requestFirst && this.isBrowserOnlyUrl(urlKey);
+    const browserHost =
+      !requestFirst && !browserOnlyUrl && this.isBrowserHost(url);
+    const quietBrowserHost =
+      !requestFirst &&
+      !browserOnlyUrl &&
+      !browserHost &&
+      this.isQuietBrowserHost(url);
+    const laneMemory: FetchLaneMemory = preferRequest
+      ? "request-url"
+      : rawGithub
+        ? "raw-github"
+        : browserOnlyUrl
+          ? "browser-only-url"
+          : browserHost
+            ? "browser-host"
+            : quietBrowserHost
+              ? "quiet-browser-host"
+              : "none";
+    if (!requestFirst && !browserOnlyUrl && !browserHost) {
+      return {
+        ...(await this.hedgedScrappeyAttempts(
+          url,
+          urlKey,
+          fetchImpl,
+          allowTargetErrorHtml,
+          quietBrowserHost,
+        )),
+        laneMemory,
+      };
     }
     const first = await this.timedScrappeyAttempt(
       url,
@@ -941,7 +1043,7 @@ class FetchUrlService {
       attempts,
     );
     if (first.ok || !shouldRetryScrapeMode(first)) {
-      return { ...first, scraperAttempts: attempts };
+      return { ...first, scraperAttempts: attempts, laneMemory };
     }
     const second = await this.timedScrappeyAttempt(
       url,
@@ -950,7 +1052,7 @@ class FetchUrlService {
       allowTargetErrorHtml,
       attempts,
     );
-    return { ...second, scraperAttempts: attempts };
+    return { ...second, scraperAttempts: attempts, laneMemory };
   }
 
   private isBrowserOnlyUrl(urlKey: string): boolean {
@@ -990,6 +1092,7 @@ class FetchUrlService {
     urlKey: string,
     fetchImpl: typeof globalThis.fetch,
     allowTargetErrorHtml: boolean,
+    quietBrowserHost: boolean,
   ): Promise<FetchResult<ScrappeyResponse>> {
     const browserAttempts: ScrapeAttempt[] = [];
     const requestAttempts: ScrapeAttempt[] = [];
@@ -1011,7 +1114,7 @@ class FetchUrlService {
     const quiet = new Promise<"quiet">((resolve) => {
       quietTimer = setTimeout(
         () => resolve("quiet"),
-        this.isQuietBrowserHost(url) ? 0 : this.BROWSER_QUIET_HEDGE_MS,
+        quietBrowserHost ? 0 : this.BROWSER_QUIET_HEDGE_MS,
       );
     });
     const early = await Promise.race([browserRun, quiet]);
@@ -1071,6 +1174,15 @@ class FetchUrlService {
         (request.targetStatusCode === 401 || request.targetStatusCode === 403)
       ) {
         this.rememberBrowserOnlyUrl(urlKey);
+      }
+      // The supplier says request mode cannot pass this site's anti-bot
+      // challenge: the host's other pages skip the request call.
+      if (
+        !request.ok &&
+        request.solutionVerified !== true &&
+        request.supplierError?.reportsUnsolvedChallenge === true
+      ) {
+        this.rememberBrowserHost(url);
       }
       return { ...browser, scraperAttempts: ordered() };
     }
@@ -1244,6 +1356,7 @@ class FetchUrlService {
       proxySessionId: result.proxySessionId,
       proxyErrorCode: result.proxyErrorCode,
       proxyReportedElapsedMs: result.proxyReportedElapsedMs,
+      supplierAntibotProvider: result.supplierAntibotProvider,
       solutionVerified: result.solutionVerified,
       upstreamStatus: result.upstreamStatus,
       targetStatusCode: result.targetStatusCode,
@@ -1365,6 +1478,8 @@ class FetchUrlService {
         evidence.proxyBodyStatus = status?.data ?? status?.status;
         evidence.proxySessionId = status?.session;
         evidence.proxyReportedElapsedMs = status?.timeElapsed;
+        evidence.supplierAntibotProvider =
+          status?.solution?.detectedAntibotProviders?.primaryProvider;
         evidence.proxyErrorCode = status?.error?.match(/\bCODE-\d{4}\b/)?.[0];
         evidence.supplierError = status?.error
           ? describeSupplierError(status.error)
@@ -1805,6 +1920,42 @@ export class FetchUrlContentRepository {
     const selectionStartedAt = performance.now();
     const processed = selectFetchUrlContent(rawContent, query);
     const selectionMs = Math.round(performance.now() - selectionStartedAt);
+    const winner = phases.find((attempt) => attempt.ok);
+    if (winner && toolExecutionContext.callerToolCallId) {
+      // Split a slow call into supplier time and our own time for the turn's
+      // "Slow turn phase" warning (orchestrator 2026-12-07: never hide the
+      // latency, make it attributable).
+      const fetchMs = Date.now() - startedAt;
+      const cacheLookupMs = result.cacheLookup?.elapsedMs ?? 0;
+      const winnerStartMs = Math.max(
+        0,
+        Date.parse(winner.startedAt) - startedAt,
+      );
+      const loser = phases.find((attempt) => attempt !== winner);
+      recordFetchUrlTurnTiming(toolExecutionContext.callerToolCallId, {
+        winningLane: winner.mode,
+        laneMemory: result.laneMemory ?? "none",
+        fetchMs,
+        ownMs: Math.max(
+          0,
+          cacheLookupMs + fetchMs - winnerStartMs - winner.elapsedMs,
+        ),
+        waitBeforeWinningLaneMs: Math.max(0, winnerStartMs - cacheLookupMs),
+        supplierMs: winner.proxyReportedElapsedMs,
+        supplierTransitMs:
+          winner.proxyReportedElapsedMs === undefined
+            ? undefined
+            : Math.max(0, winner.elapsedMs - winner.proxyReportedElapsedMs),
+        supplierAntibotProvider: winner.supplierAntibotProvider,
+        otherLane: loser && {
+          mode: loser.mode,
+          outcome: loser.cancelledByHedge ? "cancelled" : "failed",
+          proxyErrorCode: loser.proxyErrorCode,
+          unsolvedChallenge:
+            loser.providerStepEvidence?.supplierError?.reportsUnsolvedChallenge,
+        },
+      });
+    }
 
     if (recoveredFrom) {
       // Keep the failed attempt visible even when the fallback delivered the page.
@@ -1862,9 +2013,11 @@ export class FetchUrlContentRepository {
           bodyMs: attempt.bodyMs,
           decodeMs: attempt.decodeMs,
           supplierElapsedMs: attempt.proxyReportedElapsedMs,
+          supplierAntibotProvider: attempt.supplierAntibotProvider,
           supplierRequestId: attempt.proxyRequestId,
           supplierEdgeId: attempt.proxyEdgeRequestId,
         })),
+        laneMemory: result.laneMemory,
         returnedContentChars: processed.content.length,
       });
     }

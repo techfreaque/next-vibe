@@ -15,6 +15,7 @@ import {
   FETCH_URL_ALIAS,
   FETCH_URL_SHORT_ALIAS,
 } from "../../../fetch-url-content/constants";
+import { takeFetchUrlTurnTiming } from "../../../fetch-url-content/turn-timing-evidence";
 import { ChatModelId } from "../../models";
 import { modelDispatchControls } from "../loop/execute-tool-args";
 import type { TurnTimingMetadata } from "./turn-timing-schema";
@@ -361,7 +362,8 @@ export class TurnTiming {
               part.text.trim().length > 0),
         )
       ) {
-        for (const receipt of this.attemptValidationReceipts.get(attempt) ?? []) {
+        for (const receipt of this.attemptValidationReceipts.get(attempt) ??
+          []) {
           this.deliveredValidationReceipts.add(receipt);
         }
       }
@@ -412,9 +414,14 @@ export class TurnTiming {
             ) {
               // The successful scrape attempt reports its own elapsed time.
               // Keep it beside the complete tool time, including in incognito.
-              step.longestToolFetchUrl =
+              const returned =
                 wrappedFetchUrlTiming.safeParse(outcome.output).data?.result ??
                 fetchUrlTiming.safeParse(outcome.output).data;
+              // Supplier time (rendering, anti-bot challenge) apart from our
+              // own time, recorded by fetch-url for this exact tool call.
+              const lanes = takeFetchUrlTurnTiming(slowest.toolCallId);
+              step.longestToolFetchUrl =
+                returned && lanes ? { ...returned, lanes } : returned;
             }
           }
         }

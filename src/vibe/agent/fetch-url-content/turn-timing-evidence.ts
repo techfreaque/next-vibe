@@ -1,0 +1,57 @@
+/**
+ * Where the time of one successful fetch-url call went, for the AI turn's
+ * "Slow turn phase" warning. The tool result the model sees stays unchanged;
+ * the turn timing reads this by the AI SDK tool call id once the step ends.
+ */
+import type { FetchLaneMemory } from "./repository";
+
+export interface FetchUrlTurnTiming {
+  winningLane: "browser" | "request";
+  /** Remembered lane decision that shaped the lane order of this fetch. */
+  laneMemory: FetchLaneMemory;
+  /** Whole fetch measured in our process. */
+  fetchMs: number;
+  /** Our own work: cache lookup, HTML conversion and content selection. */
+  ownMs: number;
+  /** Waiting before the winning lane started (quiet mark or failed lane). */
+  waitBeforeWinningLaneMs: number;
+  /** Processing time the scraping supplier reported for the winning call. */
+  supplierMs?: number;
+  /** Winning call round trip beyond the supplier's own processing time. */
+  supplierTransitMs?: number;
+  /** Anti-bot vendor the supplier detected in front of the target. */
+  supplierAntibotProvider?: string;
+  /** The lane that did not deliver the page, if one ran. */
+  otherLane?: {
+    mode: "browser" | "request";
+    outcome: "failed" | "cancelled";
+    proxyErrorCode?: string;
+    unsolvedChallenge?: boolean;
+  };
+}
+
+const MAX_ENTRIES = 256;
+const timings = new Map<string, FetchUrlTurnTiming>();
+
+export function recordFetchUrlTurnTiming(
+  toolCallId: string,
+  timing: FetchUrlTurnTiming,
+): void {
+  timings.delete(toolCallId);
+  timings.set(toolCallId, timing);
+  // Fast calls are never read by a slow-turn warning: keep only recent ones.
+  if (timings.size > MAX_ENTRIES) {
+    const oldest = timings.keys().next().value;
+    if (oldest !== undefined) {
+      timings.delete(oldest);
+    }
+  }
+}
+
+export function takeFetchUrlTurnTiming(
+  toolCallId: string,
+): FetchUrlTurnTiming | undefined {
+  const timing = timings.get(toolCallId);
+  timings.delete(toolCallId);
+  return timing;
+}
