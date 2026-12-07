@@ -15,6 +15,7 @@ import "server-only";
 
 import { and, eq, inArray, or } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
@@ -395,6 +396,66 @@ describe("per-request credit holds", () => {
       expect(await debitedFor(speechCharge.data.messageId)).toBe(speechQuote);
     }
     const modelCharge = await settle(modelQuote, modelHold.holdId ? [modelHold.holdId] : []);
+    expect(modelCharge.partial).toBe(false);
+    expect(await debitedFor(modelCharge.messageId)).toBe(modelQuote);
+  });
+
+  it("keeps model holds intact during feature settlement", async () => {
+    const topUp = await CreditRepository.addUserCredits(
+      spender.user.id,
+      5,
+      "permanent",
+      logger,
+      creditsT,
+      undefined,
+      `credit-holds-feature-${stamp}`,
+    );
+    expect(topUp.success).toBe(true);
+    const featureQuote = 0.1;
+    const modelQuote = round6((await unheld()) - featureQuote);
+    const modelHold = await reserve(modelQuote, modelQuote);
+    const featureHold = await reserve(featureQuote, featureQuote);
+    expect(modelHold.holdId).not.toBeNull();
+    expect(featureHold.holdId).not.toBeNull();
+
+    const billFeature = (cost: number, holdIds?: string[]) =>
+      CreditRepository.deductCreditsForFeature(
+        spender.user,
+        cost,
+        WEB_SEARCH_ALIAS,
+        logger,
+        creditsT,
+        defaultLocale,
+        undefined,
+        undefined,
+        holdIds,
+      );
+    const featureHolds = featureHold.holdId ? [featureHold.holdId] : [];
+    const unreservedCharge = await billFeature(featureQuote);
+    const oversizedCharge = await billFeature(0.2, featureHolds);
+    for (const charge of [unreservedCharge, oversizedCharge]) {
+      expect(charge).toMatchObject({
+        success: false,
+        errorType: { errorCode: 402 },
+      });
+    }
+    expect(await liveHolds(featureHolds)).toBe(0);
+
+    const retryHold = await reserve(featureQuote, featureQuote);
+    expect(retryHold.holdId).not.toBeNull();
+    const retryHolds = retryHold.holdId ? [retryHold.holdId] : [];
+    const featureCharge = await billFeature(featureQuote, retryHolds);
+    expect(featureCharge).toMatchObject({
+      success: true,
+      data: { deducted: featureQuote },
+    });
+    if (featureCharge.success && featureCharge.data.messageId) {
+      expect(await debitedFor(featureCharge.data.messageId)).toBe(featureQuote);
+    }
+    expect(await liveHolds(retryHolds)).toBe(0);
+
+    const modelHolds = modelHold.holdId ? [modelHold.holdId] : [];
+    const modelCharge = await settle(modelQuote, modelHolds);
     expect(modelCharge.partial).toBe(false);
     expect(await debitedFor(modelCharge.messageId)).toBe(modelQuote);
   });

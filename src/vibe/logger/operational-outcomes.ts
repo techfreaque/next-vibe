@@ -47,6 +47,8 @@ export const OperationalOutcome = {
   VERIFIED_CRAWLER_API_READ: "API read from a verified search crawler refused",
   UNREGISTERED_PROBE_READ: "API probe target returned not found",
   UNREGISTERED_THREAD_FILES_LIST: "Thread attachment list returned not found",
+  UNREGISTERED_CREDITS_HISTORY_READ:
+    "Unregistered credits history read returned not found",
   SIGNUP_REMINDER_DEFERRED: "Signup reminder deferred to a later run",
   SIGNUP_CHALLENGE_RESUMED: "Signup reopened an active confirmation challenge",
   SIGNUP_REFERRAL_REFUSED: "Signup form refused a referral code",

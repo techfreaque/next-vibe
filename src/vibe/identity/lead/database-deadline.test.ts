@@ -3,7 +3,7 @@ import { connect, createServer, type Socket } from "node:net";
 
 import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { sql } from "drizzle-orm";
-import { Pool, type PoolClient } from "pg";
+import { Pool } from "pg";
 
 import {
   GuestLeadDatabaseDeadlineError,
@@ -110,16 +110,19 @@ describe("guest lead database deadline (local Postgres)", () => {
   it("uses a returned connection while the first checkout is still connecting", async () => {
     const pool = new Pool({ connectionString, max: 2 });
     const held = await pool.connect();
-    const connecting = Promise.withResolvers<PoolClient>();
-    const checkout = spyOn(pool, "connect").mockImplementationOnce(
-      () => connecting.promise,
-    );
+    const connecting = Promise.withResolvers<void>();
+    const connectClient = pool.connect.bind(pool);
+    const checkout = spyOn(pool, "connect").mockImplementationOnce(async () => {
+      const client = await connectClient();
+      await connecting.promise;
+      return client;
+    });
     let heldReleased = false;
+    const deadline = performance.now() + 1500;
+    const first = withLeadLookupDeadline(pool, deadline, async () => "first");
+    const second = withLeadLookupDeadline(pool, deadline, async () => "second");
+    const results = Promise.allSettled([first, second]);
     try {
-      const deadline = performance.now() + 1500;
-      const first = withLeadLookupDeadline(pool, deadline, async () => "first");
-      const second = withLeadLookupDeadline(pool, deadline, async () => "second");
-      const results = Promise.allSettled([first, second]);
       expect(checkout).toHaveBeenCalledTimes(1);
 
       held.release();
@@ -127,18 +130,80 @@ describe("guest lead database deadline (local Postgres)", () => {
       expect(await first).toBe("first");
       expect(checkout).toHaveBeenCalledTimes(2);
 
-      connecting.resolve(await pool.connect());
+      connecting.resolve();
       expect(await results).toEqual([
         { status: "fulfilled", value: "first" },
         { status: "fulfilled", value: "second" },
       ]);
       expect(pool.waitingCount).toBe(0);
     } finally {
-      connecting.reject(new Error("Fixture cleanup"));
-      checkout.mockRestore();
+      connecting.resolve();
       if (!heldReleased) {
         held.release();
       }
+      await results;
+      checkout.mockRestore();
+      await pool.end();
+    }
+  });
+
+  it("fills cold connection slots for a burst without queueing extra pg checkouts", async () => {
+    const pool = new Pool({ connectionString, max: 4 });
+    const release = Promise.withResolvers<void>();
+    const deadline = performance.now() + 1500;
+    const results = Promise.allSettled(
+      Array.from({ length: 8 }, (_, index) =>
+        withLeadLookupDeadline(pool, deadline, async () => {
+          await release.promise;
+          return index;
+        }),
+      ),
+    );
+    try {
+      expect(pool.totalCount).toBe(4);
+      expect(pool.waitingCount).toBe(0);
+      release.resolve();
+      expect(await results).toEqual(
+        Array.from({ length: 8 }, (_, value) => ({
+          status: "fulfilled",
+          value,
+        })),
+      );
+    } finally {
+      release.resolve();
+      await results;
+      await pool.end();
+    }
+  });
+
+  it("reserves connection slots before detached pg checkouts register", async () => {
+    const pool = new Pool({ connectionString, max: 4 });
+    const held = await pool.connect();
+    const register = Promise.withResolvers<void>();
+    const connectClient = pool.connect.bind(pool);
+    const checkout = spyOn(pool, "connect").mockImplementation(async () => {
+      await register.promise;
+      return connectClient();
+    });
+    const deadline = performance.now() + 1500;
+    const results = Promise.allSettled(
+      Array.from({ length: 8 }, () =>
+        withLeadLookupDeadline(pool, deadline, async () => true),
+      ),
+    );
+    try {
+      expect(checkout).toHaveBeenCalledTimes(3);
+      expect(pool.totalCount).toBe(1);
+      expect(pool.waitingCount).toBe(0);
+      register.resolve();
+      expect((await results).map(({ status }) => status)).toEqual(
+        Array.from({ length: 8 }, () => "fulfilled"),
+      );
+    } finally {
+      register.resolve();
+      held.release();
+      await results;
+      checkout.mockRestore();
       await pool.end();
     }
   });

@@ -3681,9 +3681,10 @@ export class CreditRepository {
       const deductFromWallets = async (
         tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
       ): Promise<ResponseType<DeductCreditsResult>> => {
-        const speechCharge = feature === CreditFeature.TEXT_TO_SPEECH;
+        const protectOtherHolds =
+          !allowPartial || feature === CreditFeature.TEXT_TO_SPEECH;
         const poolKey = freeTierPoolKey(pool);
-        if (speechCharge || holdIds?.length) {
+        if (protectOtherHolds || holdIds?.length) {
           await CreditRepository.lockPoolHolds(tx, poolKey);
         }
         if (holdIds && holdIds.length > 0) {
@@ -3700,9 +3701,9 @@ export class CreditRepository {
             pool.relatedFreePool.period,
           );
         }
-        if (speechCharge) {
-          // Speech and the model can run during the same reply. Allow speech
-          // to use its own hold and any spare credits, never another hold.
+        if (protectOtherHolds) {
+          // A feature can spend its own reservation and unheld credits.
+          // Leave holds for model steps and other in-flight work intact.
           const [held] = await tx
             .select({
               total: sql<string>`coalesce(sum(${creditHolds.amount}), 0)`,

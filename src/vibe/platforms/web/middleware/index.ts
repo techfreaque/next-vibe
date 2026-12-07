@@ -702,11 +702,14 @@ export async function middleware(
         routeSegments.length === 6 &&
         routePath.startsWith("vibe/agent/chat/threads/") &&
         routeSegments[5] === "files";
+      const missingCreditsHistoryRoute =
+        path === `/api/${locale}/vibe/agent/credits/history`;
       if (
         (path === `/api/${locale}/status` ||
           path === `/api/${locale}/pricing` ||
           path === `/api/${locale}/notice` ||
           path === `/api/${locale}/credits/packages` ||
+          missingCreditsHistoryRoute ||
           missingAttachmentListRoute) &&
         (request.method === "GET" || request.method === "HEAD") &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
@@ -737,7 +740,9 @@ export async function middleware(
         logger.info(
           missingAttachmentListRoute
             ? OperationalOutcome.UNREGISTERED_THREAD_FILES_LIST
-            : OperationalOutcome.UNREGISTERED_PROBE_READ,
+            : missingCreditsHistoryRoute
+              ? OperationalOutcome.UNREGISTERED_CREDITS_HISTORY_READ
+              : OperationalOutcome.UNREGISTERED_PROBE_READ,
           {
             requestId,
             route,

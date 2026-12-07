@@ -44,6 +44,7 @@ interface LeadCheckout {
 
 interface LeadCheckoutQueue {
   pending: number;
+  reservedSlots?: number;
   waiters: Set<LeadCheckout>;
 }
 
@@ -66,17 +67,29 @@ function takeLiveCheckout(queue: LeadCheckoutQueue): LeadCheckout | undefined {
 }
 
 function dispatchLeadCheckout(pool: Pool, queue: LeadCheckoutQueue): void {
-  // An in-flight checkout may be opening a new connection. Let idle
-  // connections serve the backlog without putting extra guest waiters in pg.
-  const idleAvailable = pool.idleCount - pool.waitingCount;
+  // Use idle connections and free connection slots. pg counts connecting
+  // clients in totalCount and pending assignments in waitingCount.
+  queue.reservedSlots ??= 0;
+  const capacity =
+    pool.idleCount +
+    pool.options.max -
+    pool.totalCount -
+    pool.waitingCount -
+    queue.reservedSlots;
   const checkoutsToStart = Math.min(
-    Math.max(0, queue.waiters.size - queue.pending),
-    Math.max(idleAvailable, queue.pending === 0 ? 1 : 0),
+    Math.max(0, Math.min(queue.waiters.size, pool.options.max) - queue.pending),
+    Math.max(capacity, queue.pending === 0 ? 1 : 0),
   );
   queue.pending += checkoutsToStart;
   for (let index = 0; index < checkoutsToStart; index++) {
-    void pool
-      .connect()
+    const registered = pool.totalCount + pool.waitingCount;
+    const checkout = pool.connect();
+    // ResilientPool can defer the real pg checkout to detach its async
+    // context. Reserve that slot locally before another request arrives.
+    const reservedSlot =
+      pool.totalCount + pool.waitingCount === registered ? 1 : 0;
+    queue.reservedSlots += reservedSlot;
+    void checkout
       .then(
         (client) => {
           const waiter = takeLiveCheckout(queue);
@@ -91,6 +104,7 @@ function dispatchLeadCheckout(pool: Pool, queue: LeadCheckoutQueue): void {
       )
       .finally(() => {
         queue.pending--;
+        queue.reservedSlots = (queue.reservedSlots ?? 0) - reservedSlot;
         dispatchLeadCheckout(pool, queue);
       });
   }
@@ -108,7 +122,11 @@ function checkoutLeadClient(
   const queues = (globalThis.__vibeGuestLeadCheckoutQueues ??= new WeakMap());
   let queue = queues.get(pool);
   if (!queue) {
-    const newQueue: LeadCheckoutQueue = { pending: 0, waiters: new Set() };
+    const newQueue: LeadCheckoutQueue = {
+      pending: 0,
+      reservedSlots: 0,
+      waiters: new Set(),
+    };
     queue = newQueue;
     queues.set(pool, newQueue);
     pool.on("release", () => {
