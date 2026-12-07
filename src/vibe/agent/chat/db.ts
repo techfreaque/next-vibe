@@ -715,6 +715,24 @@ export const chatMessages = pgTable(
     parentIdIdx: index("chat_messages_parent_id_idx").on(table.parentId),
     roleIdx: index("chat_messages_role_idx").on(table.role),
     createdAtIdx: index("chat_messages_created_at_idx").on(table.createdAt),
+    // Cortex /searches and /gens mount counts and listings run per turn;
+    // indexing completed tool rows avoids detoasting multi-MB user-upload
+    // metadata across every message in a user's threads.
+    threadToolCallIdx: index("chat_messages_thread_tool_call_idx")
+      .on(
+        table.threadId,
+        sql`(TRIM(${table.metadata}->'toolCall'->>'toolName'))`,
+      )
+      .where(
+        sql`${table.role} = 'tool' AND (${table.metadata}->'toolCall'->'result') IS NOT NULL`,
+      ),
+    // Cortex /uploads mount counts and listings only inspect messages that
+    // actually carry a non-empty attachments array.
+    threadAttachmentsIdx: index("chat_messages_thread_attachments_idx")
+      .on(table.threadId)
+      .where(
+        sql`${table.metadata} IS NOT NULL AND jsonb_typeof(${table.metadata}->'attachments') = 'array' AND ${table.metadata}->'attachments' <> '[]'::jsonb`,
+      ),
   }),
 );
 

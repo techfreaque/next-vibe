@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS "chat_messages_thread_tool_call_idx" ON "chat_messages" USING btree ("thread_id",(TRIM("metadata"->'toolCall'->>'toolName'))) WHERE "chat_messages"."role" = 'tool' AND ("chat_messages"."metadata"->'toolCall'->'result') IS NOT NULL;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "chat_messages_thread_attachments_idx" ON "chat_messages" USING btree ("thread_id") WHERE "chat_messages"."metadata" IS NOT NULL AND jsonb_typeof("chat_messages"."metadata"->'attachments') = 'array' AND "chat_messages"."metadata"->'attachments' <> '[]'::jsonb;

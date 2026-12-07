@@ -10,6 +10,7 @@ import { and, desc, eq, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { chatMessages, chatThreads } from "../../chat/db";
+import { ChatMessageRole } from "../../chat/enum";
 import type { VirtualListEntry, VirtualReadResult } from "./resolver";
 
 /**
@@ -104,14 +105,15 @@ async function loadUserGens(userId: string): Promise<GenRow[]> {
     .where(
       and(
         eq(chatThreads.userId, userId),
+        eq(chatMessages.role, ChatMessageRole.TOOL),
         isNotNull(chatMessages.metadata),
         or(
           ...toolNames.map(
             (name) =>
-              sql`${chatMessages.metadata}->'toolCall'->>'toolName' = ${name}`,
+              sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName') = ${name}`,
           ),
         ),
-        sql`${chatMessages.metadata}->'toolCall'->'result' IS NOT NULL`,
+        sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
       ),
     )
     .orderBy(desc(chatMessages.createdAt))
@@ -375,14 +377,15 @@ export async function getGenCounts(
     .where(
       and(
         eq(chatThreads.userId, userId),
+        eq(chatMessages.role, ChatMessageRole.TOOL),
         isNotNull(chatMessages.metadata),
         or(
           ...toolNames.map(
             (name) =>
-              sql`${chatMessages.metadata}->'toolCall'->>'toolName' = ${name}`,
+              sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName') = ${name}`,
           ),
         ),
-        sql`${chatMessages.metadata}->'toolCall'->'result' IS NOT NULL`,
+        sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
       ),
     );
 

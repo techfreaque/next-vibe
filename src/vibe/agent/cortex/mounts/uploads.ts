@@ -6,7 +6,7 @@ import "server-only";
  * Each file renders as markdown with a download link + metadata frontmatter.
  * Organized by MIME type: images/, documents/, audio/, video/, other/
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { chatMessages, chatThreads } from "../../chat/db";
@@ -141,6 +141,7 @@ async function loadUserAttachments(
       and(
         eq(chatThreads.userId, userId),
         threadId ? eq(chatMessages.threadId, threadId) : undefined,
+        isNotNull(chatMessages.metadata),
         sql`jsonb_typeof(${chatMessages.metadata}->'attachments') = 'array'`,
         sql`${chatMessages.metadata}->'attachments' <> '[]'::jsonb`,
       ),
@@ -425,7 +426,14 @@ export async function getUploadCounts(
     .crossJoinLateral(
       sql`(SELECT ${chatMessages.metadata}->'attachments' AS attachments OFFSET 0) AS upload`,
     )
-    .where(eq(chatThreads.userId, userId));
+    .where(
+      and(
+        eq(chatThreads.userId, userId),
+        isNotNull(chatMessages.metadata),
+        sql`jsonb_typeof(${chatMessages.metadata}->'attachments') = 'array'`,
+        sql`${chatMessages.metadata}->'attachments' <> '[]'::jsonb`,
+      ),
+    );
 
   return { total: Number(row?.total ?? 0), byType: {} };
 }
