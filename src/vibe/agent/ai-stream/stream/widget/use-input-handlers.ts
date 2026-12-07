@@ -68,7 +68,7 @@ interface UseInputHandlersProps {
    * Checked before the composer is cleared. false = do not send now (e.g.
    * the uncensored-model consent dialog opened); the text stays as typed.
    */
-  canSend?: () => boolean;
+  canSend?: (resendOnAgree?: boolean) => boolean | Promise<boolean>;
   canSendMedia?: (content: string, attachments: readonly File[]) => boolean;
 }
 
@@ -105,6 +105,7 @@ export function useInputHandlers({
   // sendMessage callback (which captures up-to-date settings, model, etc.).
   const sendMessageRef = useRef(sendMessage);
   const canSendRef = useRef(canSend);
+  const checkingConsentRef = useRef(false);
   const canSendMediaRef = useRef(canSendMedia);
   useLayoutEffect(() => {
     sendMessageRef.current = sendMessage;
@@ -147,9 +148,22 @@ export function useInputHandlers({
       ) {
         return;
       }
-      if (canSendRef.current && !canSendRef.current()) {
-        logger.debug("Chat", "submitMessage held by canSend guard");
-        return;
+      if (canSendRef.current) {
+        if (checkingConsentRef.current) {
+          return;
+        }
+        checkingConsentRef.current = true;
+        try {
+          if (!(await canSendRef.current())) {
+            logger.debug("Chat", "submitMessage held by canSend guard");
+            return;
+          }
+        } finally {
+          checkingConsentRef.current = false;
+        }
+        if (useChatInputStore.getState().input !== currentInput) {
+          return;
+        }
       }
       logger.debug("Chat", "submitMessage calling sendMessage");
 
@@ -387,6 +401,9 @@ export function useInputHandlers({
    */
   const submitWithAudio = useCallback(
     async (audioFile: File) => {
+      if (canSendRef.current && !(await canSendRef.current(false))) {
+        return;
+      }
       const currentAttachments = useChatInputStore.getState().attachments;
 
       logger.debug("Chat", "submitWithAudio called", {

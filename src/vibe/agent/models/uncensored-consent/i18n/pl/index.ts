@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
     description:
       "Pokazuje, czy to konto lub gość potwierdził pełnoletność i akceptuje niecenzurowane odpowiedzi modeli bez cenzury. Bez potwierdzenia te modele nie ruszą.",
     response: {
+      underage: "Osoba poniżej 18 lat",
       consented: "Potwierdzone",
       consentedAt: "Potwierdzone dnia",
       version: "Wersja zgody",
@@ -30,7 +31,7 @@ export const translations: typeof enTranslations = {
       confirm: {
         label: "Mam 18+ i się zgadzam",
         description:
-          "Ustaw na true, aby potwierdzić: masz ukończone 18 lat, akceptujesz niecenzurowane odpowiedzi i bierzesz odpowiedzialność za ich wykorzystanie.",
+          "Wybierz „true”, jeśli masz co najmniej 18 lat i akceptujesz warunki. Jeśli masz mniej niż 18 lat, wybierz „false”.",
       },
     },
     success: {
@@ -112,6 +113,7 @@ export const translations: typeof enTranslations = {
       "Biorę odpowiedzialność za to, jak wykorzystam to, co napisze.",
     agree: "Mam 18+ i się zgadzam",
     agreeing: "Zapisywanie…",
+    underage: "Mam mniej niż 18 lat",
     pickAnother: "Wybierz inny model",
     close: "Zamknij",
     footnote:
@@ -128,6 +130,8 @@ export const translations: typeof enTranslations = {
       "Potwierdzono pełnoletność i zgodę na niecenzurowane odpowiedzi. Modele bez cenzury odpowiadają bez odmów.",
     offBody:
       "Modele bez cenzury pozostaną zablokowane, dopóki nie potwierdzisz pełnoletności i zgody na niecenzurowane odpowiedzi.",
+    underageBody:
+      "Modele bez cenzury są zablokowane, bo masz mniej niż 18 lat.",
     outdatedBody:
       "Treść zgody się zmieniła. Potwierdź ponownie, aby dalej korzystać z modeli bez cenzury.",
     withdraw: "Wycofaj zgodę",

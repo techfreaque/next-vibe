@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
     description:
       "Indique si ce compte ou cet invité a confirmé avoir 18 ans ou plus et accepte les réponses des modèles non censurés. Les modèles non censurés refusent de tourner tant que ce n'est pas confirmé.",
     response: {
+      underage: "Moins de 18 ans",
       consented: "Confirmé",
       consentedAt: "Confirmé le",
       version: "Version du consentement",
@@ -30,7 +31,7 @@ export const translations: typeof enTranslations = {
       confirm: {
         label: "J'ai 18 ans ou plus et j'accepte",
         description:
-          "Mettre à true pour confirmer que vous avez 18 ans ou plus, acceptez les réponses non censurées et assumez la responsabilité de leur usage.",
+          "Choisis « true » si tu as au moins 18 ans et que tu acceptes les conditions. Si tu as moins de 18 ans, choisis « false ».",
       },
     },
     success: {
@@ -116,6 +117,7 @@ export const translations: typeof enTranslations = {
       "Je suis responsable de l'usage que je fais de ce qu'il écrit.",
     agree: "J'ai 18 ans ou plus et j'accepte",
     agreeing: "Enregistrement…",
+    underage: "J’ai moins de 18 ans",
     pickAnother: "Choisir un autre modèle",
     close: "Fermer",
     footnote:
@@ -132,6 +134,8 @@ export const translations: typeof enTranslations = {
       "Vous avez confirmé avoir 18 ans ou plus et accepter les réponses non censurées. Les modèles non censurés répondent sans refus.",
     offBody:
       "Les modèles non censurés restent verrouillés tant que vous n'avez pas confirmé avoir 18 ans ou plus et accepter les réponses non censurées.",
+    underageBody:
+      "Les modèles sans censure restent verrouillés, car tu as indiqué avoir moins de 18 ans.",
     outdatedBody:
       "Le texte du consentement a changé depuis votre confirmation. Confirmez à nouveau pour continuer à utiliser les modèles non censurés.",
     withdraw: "Retirer le consentement",

@@ -15,17 +15,21 @@ import { useCallback, useMemo } from "react";
 
 import type { ChatModelId } from "../../ai-stream/models";
 import { getAudioQueue } from "../../ai-stream/stream/hooks/audio-queue";
+import { useProviderAvailability } from "../../env-availability-store";
+import { useUncensoredConsent } from "../../models/uncensored-consent/hooks";
 import type { ViewModeValue } from "../enum";
 import type {
   ChatSettingsGetResponseOutput,
   ChatSettingsUpdateRequestOutput,
 } from "./definition";
 import settingsDefinition from "./definition";
+import { ChatSettingsRepositoryClient } from "./repository-client";
 
 interface UseChatSettingsReturn {
   settings: ChatSettingsGetResponseOutput | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  underage: boolean;
   /** Resolves with the error when the save failed (cache already rolled back), else null. */
   updateSettings: (
     updates: Partial<ChatSettingsUpdateRequestOutput>,
@@ -52,6 +56,8 @@ export function useChatSettings(
   initialData?: ChatSettingsGetResponseOutput | null,
 ): UseChatSettingsReturn {
   const { locale } = useTranslation();
+  const availability = useProviderAvailability();
+  const { underage } = useUncensoredConsent(user, logger);
   const isAuthenticated = useMemo(
     () => user !== undefined && !user.isPublic,
     [user],
@@ -79,8 +85,20 @@ export function useChatSettings(
 
   // Extract settings
   const settings = useMemo(() => {
-    return endpoint.read?.data ?? null;
-  }, [endpoint.read?.data]);
+    const current = endpoint.read?.data;
+    if (!current || !underage) {
+      return current ?? null;
+    }
+    return {
+      ...current,
+      selectedModel: ChatSettingsRepositoryClient.resolveSelectedModel(
+        current.selectedModel,
+        user,
+        availability,
+        true,
+      ),
+    };
+  }, [endpoint.read?.data, underage, user, availability]);
 
   // Update settings handler - goes through endpoint (API or localStorage)
   // Wrapped in useCallback to provide stable reference for dependent hooks
@@ -163,6 +181,7 @@ export function useChatSettings(
     settings,
     isLoading: endpoint.read?.isLoading ?? false,
     isAuthenticated,
+    underage,
     updateSettings,
     setActiveFavorite,
     setTTSAutoplay,

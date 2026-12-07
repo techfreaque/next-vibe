@@ -32,6 +32,7 @@ export interface UncensoredConsentDialogProps {
   error: string | null;
   onAgree: () => void;
   onPickAnother: () => void;
+  onDeclareUnderage?: () => void;
   /** Escape / backdrop / close button */
   onDismiss: () => void;
 }
@@ -44,6 +45,7 @@ export function UncensoredConsentDialog({
   error,
   onAgree,
   onPickAnother,
+  onDeclareUnderage,
   onDismiss,
 }: UncensoredConsentDialogProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -117,10 +119,14 @@ export function UncensoredConsentDialog({
               variant="outline"
               className="h-11 w-full sm:flex-1"
               disabled={isSaving}
-              onClick={onPickAnother}
-              data-testid="uncensored-consent-pick-another"
+              onClick={onDeclareUnderage ?? onPickAnother}
+              data-testid={
+                onDeclareUnderage
+                  ? "uncensored-consent-underage"
+                  : "uncensored-consent-pick-another"
+              }
             >
-              {t("dialog.pickAnother")}
+              {t(onDeclareUnderage ? "dialog.underage" : "dialog.pickAnother")}
             </Button>
           </Div>
 

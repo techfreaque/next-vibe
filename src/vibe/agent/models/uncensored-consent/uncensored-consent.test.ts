@@ -87,6 +87,64 @@ function gateUncensored(
   });
 }
 
+describe("under-18 decision", () => {
+  it(
+    "persists the under-18 choice across requests and carries the lock to an account",
+    async () => {
+      const guest = await newGuest("underage");
+      const account = await newAccount("underage");
+      const user = guestUser(guest.leadId);
+      const save = await sendTestRequest({
+        endpoint: uncensoredConsentEndpoints.POST,
+        data: { confirm: false },
+        user,
+        toolExecutionContext: undefined,
+      });
+      expect(save.success && save.data).toMatchObject({
+        underage: true,
+        consented: false,
+        consentedAt: null,
+      });
+
+      const status = await sendTestRequest({
+        endpoint: uncensoredConsentEndpoints.GET,
+        user: guestUser(guest.leadId),
+        toolExecutionContext: undefined,
+      });
+      expect(status.success && status.data.underage).toBe(true);
+
+      await UncensoredConsentRepository.carryLeadConsentToUser(
+        guest.leadId,
+        account.user.id,
+        logger,
+      );
+      for (const identity of [user, account.user]) {
+        expect(await UncensoredConsentRepository.isUnderage(identity)).toBe(
+          true,
+        );
+        const withdrawn = await sendTestRequest({
+          endpoint: uncensoredConsentEndpoints.DELETE,
+          user: identity,
+          toolExecutionContext: undefined,
+        });
+        expect(withdrawn.success && withdrawn.data.underage).toBe(true);
+        const agree = await sendTestRequest({
+          endpoint: uncensoredConsentEndpoints.POST,
+          data: { confirm: true },
+          user: identity,
+          toolExecutionContext: undefined,
+        });
+        expect(agree.success).toBe(false);
+        expect(await gateUncensored(identity)).toMatchObject({
+          success: false,
+          errorType: { errorKey: ErrorResponseTypes.FORBIDDEN.errorKey },
+        });
+      }
+    },
+    TIMEOUT_MS,
+  );
+});
+
 describe("tier rule", () => {
   it("only the uncensored tier is gated", () => {
     expect(isUncensoredContent(ContentLevel.UNCENSORED)).toBe(true);

@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
     description:
       "Mostra se l’utente o l’ospite ha confermato di avere almeno 18 anni e di accettare risposte senza censura. I modelli senza censura restano bloccati fino alla conferma.",
     response: {
+      underage: "Minore di 18 anni",
       consented: "Confermato",
       consentedAt: "Data di conferma",
       version: "Versione del consenso",
@@ -30,7 +31,7 @@ export const translations: typeof enTranslations = {
       confirm: {
         label: "Ho almeno 18 anni e accetto",
         description:
-          "Imposta su true per confermare che hai almeno 18 anni, accetti risposte senza censura e ti assumi la responsabilità di come le usi.",
+          "Se hai almeno 18 anni e accetti le condizioni, scegli «true». Se hai meno di 18 anni, scegli «false».",
       },
     },
     success: {
@@ -114,6 +115,7 @@ export const translations: typeof enTranslations = {
     pointResponsible: "Mi assumo la responsabilità di come uso le risposte.",
     agree: "Ho almeno 18 anni e accetto",
     agreeing: "Salvataggio…",
+    underage: "Ho meno di 18 anni",
     pickAnother: "Scegli un altro modello",
     close: "Chiudi",
     footnote:
@@ -130,6 +132,8 @@ export const translations: typeof enTranslations = {
       "Hai confermato di avere almeno 18 anni e di accettare risposte senza censura. I modelli senza censura rispondono senza rifiuti.",
     offBody:
       "Per sbloccare i modelli senza censura, conferma di avere almeno 18 anni e accetta le risposte senza censura.",
+    underageBody:
+      "I modelli senza censura restano bloccati perché hai indicato di avere meno di 18 anni.",
     outdatedBody:
       "Il testo del consenso è cambiato. Conferma di nuovo per continuare a usare i modelli senza censura.",
     withdraw: "Revoca il consenso",

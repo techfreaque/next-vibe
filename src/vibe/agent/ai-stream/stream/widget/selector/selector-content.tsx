@@ -16,6 +16,8 @@ import {
   type ChatT,
   scopedTranslation as chatScopedTranslation,
 } from "../../../../chat/i18n";
+import { useUncensoredConsent } from "../../../../models/uncensored-consent/hooks";
+import { scopedTranslation as consentScope } from "../../../../models/uncensored-consent/i18n";
 import favoritesEndpoint from "../../../../skills/favorites/definition";
 import { useChatFavorites } from "../../../../skills/favorites/hooks/hooks";
 
@@ -49,6 +51,8 @@ export function SelectorContent({ locale }: SelectorContentProps): JSX.Element {
   const logger = useWidgetLogger();
   const platform = useWidgetPlatform();
   const { t } = chatScopedTranslation.scopedT(locale);
+  const { underage } = useUncensoredConsent(user, logger);
+  const { t: tConsent } = consentScope.scopedT(locale);
   const {
     favorites,
     isInitialLoading: favoritesLoading,
@@ -89,13 +93,20 @@ export function SelectorContent({ locale }: SelectorContentProps): JSX.Element {
   }
 
   return (
-    <EndpointsPage
-      endpoint={favoritesEndpoint}
-      endpointInstance={endpoint}
-      locale={locale}
-      user={user}
-      logger={logger}
-      platform={platform}
-    />
+    <>
+      {underage && (
+        <Div className="border-b px-4 py-2 text-sm text-muted-foreground">
+          {tConsent("widget.underageBody")}
+        </Div>
+      )}
+      <EndpointsPage
+        endpoint={favoritesEndpoint}
+        endpointInstance={endpoint}
+        locale={locale}
+        user={user}
+        logger={logger}
+        platform={platform}
+      />
+    </>
   );
 }

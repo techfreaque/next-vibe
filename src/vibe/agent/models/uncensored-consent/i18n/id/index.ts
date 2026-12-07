@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
     description:
       "Lihat apakah akun atau tamu sudah mengonfirmasi berusia minimal 18 tahun dan menerima keluaran dari model tanpa sensor. Model tanpa sensor baru bisa digunakan setelah konfirmasi.",
     response: {
+      underage: "Di bawah 18 tahun",
       consented: "Terkonfirmasi",
       consentedAt: "Tanggal konfirmasi",
       version: "Versi persetujuan",
@@ -30,7 +31,7 @@ export const translations: typeof enTranslations = {
       confirm: {
         label: "Saya berusia 18+ dan setuju",
         description:
-          "Tetapkan ke true untuk mengonfirmasi bahwa Anda berusia minimal 18 tahun, menerima keluaran tanpa sensor, dan bertanggung jawab atas penggunaannya.",
+          "Pilih “true” jika kamu berusia 18 tahun atau lebih dan menyetujui ketentuannya. Jika usiamu di bawah 18 tahun, pilih “false”.",
       },
     },
     success: {
@@ -115,6 +116,7 @@ export const translations: typeof enTranslations = {
       "Saya bertanggung jawab atas cara saya menggunakan jawabannya.",
     agree: "Saya berusia 18+ dan setuju",
     agreeing: "Menyimpan…",
+    underage: "Usia saya di bawah 18 tahun",
     pickAnother: "Pilih model lain",
     close: "Tutup",
     footnote:
@@ -131,6 +133,8 @@ export const translations: typeof enTranslations = {
       "Anda sudah mengonfirmasi bahwa Anda berusia 18+ dan menerima keluaran tanpa sensor. Model tanpa sensor menjawab tanpa menolak permintaan.",
     offBody:
       "Model tanpa sensor tetap terkunci sampai Anda mengonfirmasi bahwa Anda berusia 18+ dan menerima keluaran tanpa sensor.",
+    underageBody:
+      "Model tanpa sensor tetap terkunci karena kamu menyatakan usiamu di bawah 18 tahun.",
     outdatedBody:
       "Teks persetujuan sudah berubah sejak Anda mengonfirmasi. Konfirmasi ulang untuk tetap menggunakan model tanpa sensor.",
     withdraw: "Cabut persetujuan",

@@ -109,6 +109,7 @@ export const leads = pgTable(
     // null = never agreed (or withdrawn). Version = consent text version agreed to.
     uncensoredConsentAt: timestamp("uncensored_consent_at"),
     uncensoredConsentVersion: integer("uncensored_consent_version"),
+    uncensoredUnderageAt: timestamp("uncensored_underage_at"),
 
     convertedUserId: uuid("converted_user_id").references(() => users.id),
     convertedAt: timestamp("converted_at"),
@@ -160,6 +161,9 @@ export const leads = pgTable(
       )
       .where(sql`${table.email} IS NULL AND ${table.convertedUserId} IS NULL`),
     index("idx_leads_is_bot").on(table.isBot),
+    index("idx_leads_converted_user")
+      .on(table.convertedUserId, table.id)
+      .where(sql`${table.convertedUserId} IS NOT NULL`),
   ],
 );
 
@@ -378,6 +382,14 @@ export const leadLeadLinks = pgTable(
     unique("uq_lead_lead_link").on(table.leadId1, table.leadId2),
     index("idx_lead_lead_links_lead1").on(table.leadId1),
     index("idx_lead_lead_links_lead2").on(table.leadId2),
+    // Account pools follow strong links. A partial index avoids reading IP
+    // edges for every account lead in either direction.
+    index("idx_lead_lead_links_strong_lead1")
+      .on(table.leadId1, table.leadId2)
+      .where(sql`${table.linkReason} <> 'ip_match'`),
+    index("idx_lead_lead_links_strong_lead2")
+      .on(table.leadId2, table.leadId1)
+      .where(sql`${table.linkReason} <> 'ip_match'`),
   ],
 );
 

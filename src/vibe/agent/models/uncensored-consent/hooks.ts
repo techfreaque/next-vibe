@@ -6,6 +6,7 @@
  */
 
 import { useTranslation } from "next-vibe/core/i18n/core/client";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ResponseType,
   success,
@@ -47,10 +48,21 @@ export function getCachedUncensoredConsent(
   return cached?.success ? cached.data.consented : null;
 }
 
+export function getCachedUnderageStatus(logger: EndpointLogger): boolean {
+  const cached = apiClient.getEndpointData(
+    uncensoredConsentEndpoints.GET,
+    logger,
+  );
+  return cached?.success === true && cached.data.underage;
+}
+
 /** The server refused a run for missing consent: remember that locally. */
 export function markUncensoredConsentMissing(logger: EndpointLogger): void {
+  if (getCachedUnderageStatus(logger)) {
+    return;
+  }
   writeStatusCache(
-    { consented: false, consentedAt: null, version: null },
+    { consented: false, consentedAt: null, version: null, underage: false },
     logger,
   );
 }
@@ -59,10 +71,12 @@ export interface UseUncensoredConsentReturn {
   /** null while the status is still loading */
   consented: boolean | null;
   consentedAt: Date | null;
+  underage: boolean;
   /** Consent stored for an older consent text: ask again */
   isOutdated: boolean;
   isSaving: boolean;
   agree: () => Promise<ResponseType<UncensoredConsentStatus>>;
+  declareUnderage: () => Promise<ResponseType<UncensoredConsentStatus>>;
   withdraw: () => Promise<ResponseType<UncensoredConsentStatus>>;
 }
 
@@ -85,24 +99,33 @@ export function useUncensoredConsent(
   const [isSaving, setIsSaving] = useState(false);
   const status = hasLead ? query.data : undefined;
 
-  const agree = useCallback(async (): Promise<
-    ResponseType<UncensoredConsentStatus>
-  > => {
-    setIsSaving(true);
-    const result = await apiClient.mutate(
-      uncensoredConsentEndpoints.POST,
-      logger,
-      user,
-      { confirm: true },
-      undefined,
-      locale,
-    );
-    setIsSaving(false);
-    if (result.success) {
-      writeStatusCache(result.data, logger);
-    }
-    return result;
-  }, [logger, user, locale]);
+  const recordDecision = useCallback(
+    async (
+      confirm: boolean,
+    ): Promise<ResponseType<UncensoredConsentStatus>> => {
+      setIsSaving(true);
+      const result = await apiClient.mutate(
+        uncensoredConsentEndpoints.POST,
+        logger,
+        user,
+        { confirm },
+        undefined,
+        locale,
+      );
+      setIsSaving(false);
+      if (result.success) {
+        writeStatusCache(result.data, logger);
+      }
+      return result;
+    },
+    [logger, user, locale],
+  );
+
+  const agree = useCallback(() => recordDecision(true), [recordDecision]);
+  const declareUnderage = useCallback(
+    () => recordDecision(false),
+    [recordDecision],
+  );
 
   const withdraw = useCallback(async (): Promise<
     ResponseType<UncensoredConsentStatus>
@@ -127,12 +150,14 @@ export function useUncensoredConsent(
     () => ({
       consented: status ? status.consented : null,
       consentedAt: status?.consentedAt ? new Date(status.consentedAt) : null,
+      underage: status?.underage ?? false,
       isOutdated: Boolean(status && !status.consented && status.consentedAt),
       isSaving,
       agree,
+      declareUnderage,
       withdraw,
     }),
-    [status, isSaving, agree, withdraw],
+    [status, isSaving, agree, declareUnderage, withdraw],
   );
 }
 
@@ -181,6 +206,7 @@ export const useUncensoredConsentGate = create<UncensoredConsentGateState>(
 export function canSendWithModel(
   modelId: ChatModelId | null | undefined,
   logger: EndpointLogger,
+  resendOnAgree = true,
 ): boolean {
   const model = getChatModelById(modelId);
   if (
@@ -190,10 +216,40 @@ export function canSendWithModel(
   ) {
     return true;
   }
+  if (getCachedUnderageStatus(logger)) {
+    return false;
+  }
   useUncensoredConsentGate.getState().request({
     prompt: "send",
     modelName: model.name,
-    resendOnAgree: true,
+    resendOnAgree,
   });
   return false;
+}
+
+/** Resolve a cold consent cache before the composer creates a thread. */
+export async function checkUncensoredConsentBeforeSend(
+  modelId: ChatModelId | null | undefined,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+  resendOnAgree?: boolean,
+): Promise<boolean> {
+  if (
+    isUncensoredContent(getChatModelById(modelId)?.content) &&
+    getCachedUncensoredConsent(logger) === null
+  ) {
+    const result = await apiClient.fetch(
+      uncensoredConsentEndpoints.GET,
+      logger,
+      user,
+      undefined,
+      undefined,
+      locale,
+    );
+    if (result.success && getCachedUncensoredConsent(logger) === null) {
+      writeStatusCache(result.data, logger);
+    }
+  }
+  return canSendWithModel(modelId, logger, resendOnAgree);
 }

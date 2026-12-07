@@ -55,9 +55,9 @@ export function AgentAvailabilityProvider({
   availability: AgentEnvAvailability;
   children: ReactNode;
 }): JSX.Element {
-  // Seed synchronously before first render so children never observe null.
-  // After mount, useLayoutEffect keeps the store in sync with prop changes.
-  if (store.getState().availability === null) {
+  // Server renders use the availability for this document. The shared store
+  // may still hold values from a previous render after a dev hot reload.
+  if (typeof window === "undefined" || store.getState().availability === null) {
     store.setState({ availability });
   }
   useLayoutEffect(() => {

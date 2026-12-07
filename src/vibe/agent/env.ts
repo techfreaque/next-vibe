@@ -48,6 +48,13 @@ const claudeCodeEnabled = resolveClaudeCodeEnabled();
 
 // Base fields shared by both storage types
 const baseFields = {
+  UNCENSORED_CHAT_DEFAULT: {
+    schema: z.enum(["true", "false"]).optional(),
+    example: "false",
+    commented: true,
+    comment:
+      "Use GLM 5.3 Uncensored as the chat default and offer an under-18 choice at the consent prompt. Defaults to on in development and off in production.",
+  },
   CLAUDE_CODE_ENABLED: {
     schema: z
       .string()

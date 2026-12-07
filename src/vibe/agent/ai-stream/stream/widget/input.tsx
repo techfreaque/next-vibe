@@ -86,7 +86,7 @@ import {
   DEFAULT_OUTPUT_TOKENS,
 } from "../../../models/constants";
 import { calculateCreditCost } from "../../../models/models";
-import { canSendWithModel } from "../../../models/uncensored-consent/hooks";
+import { checkUncensoredConsentBeforeSend } from "../../../models/uncensored-consent/hooks";
 import { UncensoredConsentGate } from "../../../models/uncensored-consent/widget/consent-gate";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import { ChatFavoritesRepositoryClient } from "../../../skills/favorites/repository-client";
@@ -168,12 +168,13 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     : null;
 
   // Settings - pass SSR initialData so no client fetch on hydration
-  const { settings, setTTSAutoplay, updateSettings } = useChatSettings(
+  const { settings, underage, setTTSAutoplay, updateSettings } =
+    useChatSettings(user, logger, initialSettingsData);
+  const defaults = ChatSettingsRepositoryClient.getDefaults(
     user,
-    logger,
-    initialSettingsData,
+    availability,
+    underage,
   );
-  const defaults = ChatSettingsRepositoryClient.getDefaults(user, availability);
   const effectiveSettings = settings ?? defaults;
   const ttsAutoplay = effectiveSettings.ttsAutoplay;
   const selectedSkill = effectiveSettings.selectedSkill;
@@ -610,7 +611,14 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     locale,
     logger,
     draftKey,
-    canSend: (): boolean => canSendWithModel(selectedModel, logger),
+    canSend: (resendOnAgree) =>
+      checkUncensoredConsentBeforeSend(
+        selectedModel,
+        user,
+        logger,
+        locale,
+        resendOnAgree,
+      ),
     canSendMedia: (content, files): boolean =>
       checkMedia(content, files).canSend,
   });

@@ -74,6 +74,7 @@ export const users = pgTable("users", {
   // null = never agreed (or withdrawn). Version = consent text version agreed to.
   uncensoredConsentAt: timestamp("uncensored_consent_at"),
   uncensoredConsentVersion: integer("uncensored_consent_version"),
+  uncensoredUnderageAt: timestamp("uncensored_underage_at"),
 
   // Two-Factor Authentication
   twoFactorEnabled: boolean("two_factor_enabled").default(false).notNull(),

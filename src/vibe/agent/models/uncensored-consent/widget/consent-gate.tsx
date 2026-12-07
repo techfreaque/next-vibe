@@ -17,8 +17,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { sendWallBeacon } from "@/leads/tracking/wall-beacon";
 
-import { type ChatModelId, getChatModelById } from "../../../ai-stream/models";
+import { ChatModelId, getChatModelById } from "../../../ai-stream/models";
 import { useModelSelectorState } from "../../../chat/model-selector-state";
+import { useProviderAvailability } from "../../../env-availability-store";
 import { isUncensoredContent } from "../constants";
 import { useUncensoredConsent, useUncensoredConsentGate } from "../hooks";
 import { UncensoredConsentDialog } from "./consent-dialog";
@@ -39,6 +40,7 @@ export function UncensoredConsentGate({
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const consent = useUncensoredConsent(user, logger);
+  const { uncensoredChatDefault } = useProviderAvailability();
   const gate = useUncensoredConsentGate();
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,11 +51,14 @@ export function UncensoredConsentGate({
   const selectionNeedsConsent =
     !!model &&
     isUncensoredContent(model.content) &&
+    !(uncensoredChatDefault && model.id === ChatModelId.GLM_5_3_UNCENSORED) &&
     consent.consented === false &&
     dismissedFor !== model.id &&
     !onboardingOpen;
   const open =
-    (gate.open || selectionNeedsConsent) && consent.consented !== true;
+    (gate.open || selectionNeedsConsent) &&
+    consent.consented !== true &&
+    !consent.underage;
 
   const prompt = gate.open ? gate.prompt : "select";
   const beaconModel = model?.id ?? gate.modelName ?? "";
@@ -80,6 +85,12 @@ export function UncensoredConsentGate({
     });
   }, [open, beaconModel, user, locale, logger, prompt]);
 
+  const close = (): void => {
+    setError(null);
+    setDismissedFor(model?.id ?? null);
+    gate.close();
+  };
+
   const dismiss = (): void => {
     // Closed without agreeing: a consent decline for the admin funnel.
     sendWallBeacon({
@@ -90,9 +101,7 @@ export function UncensoredConsentGate({
       logger,
       prompt,
     });
-    setError(null);
-    setDismissedFor(model?.id ?? null);
-    gate.close();
+    close();
   };
 
   return (
@@ -111,6 +120,22 @@ export function UncensoredConsentGate({
         dismiss();
         onPickAnother();
       }}
+      onDeclareUnderage={
+        uncensoredChatDefault
+          ? (): void => {
+              setError(null);
+              void (async (): Promise<void> => {
+                const result = await consent.declareUnderage();
+                if (!result.success) {
+                  setError(result.message);
+                  return;
+                }
+                // The server recorded this decline (decision=underage).
+                close();
+              })();
+            }
+          : undefined
+      }
       onAgree={(): void => {
         setError(null);
         const resend = gate.resendOnAgree;

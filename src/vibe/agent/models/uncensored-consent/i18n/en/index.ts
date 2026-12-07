@@ -9,6 +9,7 @@ export const translations = {
     description:
       "Shows whether this account or guest confirmed being 18+ and accepts output from uncensored models. Uncensored models refuse to run until this is confirmed.",
     response: {
+      underage: "Under 18",
       consented: "Confirmed",
       consentedAt: "Confirmed on",
       version: "Consent version",
@@ -28,7 +29,7 @@ export const translations = {
       confirm: {
         label: "I am 18+ and I agree",
         description:
-          "Set to true to confirm you are 18 or older, accept uncensored output and take responsibility for how you use it.",
+          "Choose true if you are 18 or older and accept the terms. Choose false if you are under 18.",
       },
     },
     success: {
@@ -109,6 +110,7 @@ export const translations = {
     pointResponsible: "I am responsible for how I use what it writes.",
     agree: "I'm 18+ and I agree",
     agreeing: "Saving…",
+    underage: "I am under 18",
     pickAnother: "Pick another model",
     close: "Close",
     footnote: "Asked once. Withdraw anytime in settings.",
@@ -124,6 +126,8 @@ export const translations = {
       "You confirmed you are 18+ and accept uncensored output. Uncensored models answer without refusals.",
     offBody:
       "Uncensored models stay locked until you confirm you are 18+ and accept uncensored output.",
+    underageBody:
+      "Uncensored models are locked because you said you are under 18.",
     outdatedBody:
       "The consent text changed since you confirmed. Confirm again to keep using uncensored models.",
     withdraw: "Withdraw consent",

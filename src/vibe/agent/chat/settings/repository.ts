@@ -20,8 +20,8 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 
-import { resolveChatModelForUser } from "../../ai-stream/models";
 import { getEnvAvailability } from "../../env-availability";
+import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { getDefaultWebPinnedIdsForUser } from "../constants";
 import { chatFolders, chatThreads } from "../db";
@@ -64,10 +64,11 @@ export class ChatSettingsRepository {
     try {
       logger.debug("Fetching settings", { userId });
 
-      const settings = await db
-        .select()
-        .from(chatSettings)
-        .where(eq(chatSettings.userId, userId));
+      const [settings, availability, underage] = await Promise.all([
+        db.select().from(chatSettings).where(eq(chatSettings.userId, userId)),
+        getEnvAvailability(),
+        UncensoredConsentRepository.isUnderage(user),
+      ]);
 
       // Query pulse subfolders, thread counts, and task IDs in parallel
       const [
@@ -159,7 +160,8 @@ export class ChatSettingsRepository {
         logger.debug("No settings found for user, returning defaults");
         const defaults = ChatSettingsRepositoryClient.getDefaults(
           user,
-          await getEnvAvailability(),
+          availability,
+          underage,
         );
         return success({
           ...defaults,
@@ -178,10 +180,10 @@ export class ChatSettingsRepository {
       }
 
       const setting = settings[0];
-      const availability = await getEnvAvailability();
       const defaults = ChatSettingsRepositoryClient.getDefaults(
         user,
         availability,
+        underage,
       );
       const toolPreferences = setting.toolPreferences
         ? normalizeToolPreferences(setting.toolPreferences)
@@ -194,9 +196,12 @@ export class ChatSettingsRepository {
         : (setting.webPinnedTools ?? null);
       const result: ChatSettingsGetResponseOutput = {
         // Stored legacy model ids resolve to their successor at read time.
-        selectedModel: setting.selectedModel
-          ? resolveChatModelForUser(setting.selectedModel, user, availability)
-          : defaults.selectedModel,
+        selectedModel: ChatSettingsRepositoryClient.resolveSelectedModel(
+          setting.selectedModel,
+          user,
+          availability,
+          underage,
+        ),
         selectedSkill: normalizeSelectedSkill(
           setting.selectedSkill ?? defaults.selectedSkill,
         ),
@@ -309,13 +314,7 @@ export class ChatSettingsRepository {
           .update(chatSettings)
           .set({
             updatedAt: new Date(),
-            selectedModel:
-              data.selectedModel &&
-              data.selectedModel !== defaults.selectedModel
-                ? data.selectedModel
-                : data.selectedModel === defaults.selectedModel
-                  ? null
-                  : undefined,
+            selectedModel: data.selectedModel,
             selectedSkill:
               data.selectedSkill &&
               data.selectedSkill !== defaults.selectedSkill
@@ -415,11 +414,7 @@ export class ChatSettingsRepository {
           .insert(chatSettings)
           .values({
             userId,
-            selectedModel:
-              data.selectedModel &&
-              data.selectedModel !== defaults.selectedModel
-                ? data.selectedModel
-                : null,
+            selectedModel: data.selectedModel,
             selectedSkill:
               data.selectedSkill &&
               data.selectedSkill !== defaults.selectedSkill

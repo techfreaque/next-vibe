@@ -638,6 +638,7 @@ export class LeadsRepository {
           campaignStartedAt: leads.campaignStartedAt,
           uncensoredConsentAt: leads.uncensoredConsentAt,
           uncensoredConsentVersion: leads.uncensoredConsentVersion,
+          uncensoredUnderageAt: leads.uncensoredUnderageAt,
           // Subqueries for link counts
           linkedLeadsCount: sql<number>`(
             SELECT COUNT(*)::int FROM lead_lead_links lll

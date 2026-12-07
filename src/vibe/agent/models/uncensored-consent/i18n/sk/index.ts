@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
     description:
       "Zobrazí stav potvrdenia veku aspoň 18 rokov a súhlasu s odpoveďami bez cenzúry pre účet alebo hosťa. Modely bez cenzúry sa spustia až po potvrdení.",
     response: {
+      underage: "Menej ako 18 rokov",
       consented: "Potvrdené",
       consentedAt: "Potvrdené dňa",
       version: "Verzia súhlasu",
@@ -30,7 +31,7 @@ export const translations: typeof enTranslations = {
       confirm: {
         label: "Mám aspoň 18 rokov a súhlasím",
         description:
-          "Hodnotou true potvrdíte, že máte aspoň 18 rokov, súhlasíte s obsahom bez cenzúry a preberáte zodpovednosť za jeho používanie.",
+          "Vyber „true“, ak máš aspoň 18 rokov a súhlasíš s podmienkami. Ak máš menej ako 18 rokov, vyber „false“.",
       },
     },
     success: {
@@ -112,6 +113,7 @@ export const translations: typeof enTranslations = {
     pointResponsible: "Beriem zodpovednosť za to, ako odpovede použijem.",
     agree: "Mám aspoň 18 rokov a súhlasím",
     agreeing: "Ukladá sa…",
+    underage: "Mám menej ako 18 rokov",
     pickAnother: "Vyberte si iný model",
     close: "Zavrieť",
     footnote: "Potvrdíte raz. Súhlas môžete kedykoľvek odvolať v nastaveniach.",
@@ -127,6 +129,8 @@ export const translations: typeof enTranslations = {
       "Potvrdili ste, že máte aspoň 18 rokov a súhlasíte s obsahom bez cenzúry. Modely bez cenzúry odpovedajú bez odmietania.",
     offBody:
       "Modely bez cenzúry sa odomknú po potvrdení veku aspoň 18 rokov a súhlasu s obsahom bez cenzúry.",
+    underageBody:
+      "Modely bez cenzúry sú zamknuté, pretože si uviedol, že máš menej ako 18 rokov.",
     outdatedBody:
       "Od vášho potvrdenia sa znenie súhlasu zmenilo. Ak chcete ďalej používať modely bez cenzúry, potvrďte ho znova.",
     withdraw: "Odvolanie súhlasu",

@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
     description:
       "Zeigt, ob dieses Konto oder dieser Gast bestätigt hat, volljährig zu sein und Ausgaben unzensierter Modelle zu akzeptieren. Ohne Bestätigung laufen unzensierte Modelle nicht.",
     response: {
+      underage: "Unter 18",
       consented: "Bestätigt",
       consentedAt: "Bestätigt am",
       version: "Version der Einwilligung",
@@ -30,7 +31,7 @@ export const translations: typeof enTranslations = {
       confirm: {
         label: "Ich bin 18+ und stimme zu",
         description:
-          "Auf true setzen, um zu bestätigen: Du bist mindestens 18, akzeptierst unzensierte Ausgaben und trägst die Verantwortung für deren Nutzung.",
+          "Wähle „Wahr“, wenn du mindestens 18 bist und zustimmst. Wähle „Falsch“, wenn du unter 18 bist.",
       },
     },
     success: {
@@ -114,6 +115,7 @@ export const translations: typeof enTranslations = {
       "Für den Umgang mit den Antworten trage ich selbst die Verantwortung.",
     agree: "Ich bin 18+ und stimme zu",
     agreeing: "Wird gespeichert…",
+    underage: "Ich bin unter 18",
     pickAnother: "Anderes Modell wählen",
     close: "Schließen",
     footnote: "Einmalige Abfrage. Widerruf jederzeit in den Einstellungen.",
@@ -129,6 +131,8 @@ export const translations: typeof enTranslations = {
       "Du hast bestätigt, volljährig zu sein und unzensierte Ausgaben zu akzeptieren. Unzensierte Modelle antworten ohne Verweigerungen.",
     offBody:
       "Unzensierte Modelle bleiben gesperrt, bis du bestätigst: volljährig und mit unzensierten Ausgaben einverstanden.",
+    underageBody:
+      "Du hast angegeben, dass du unter 18 bist. Unzensierte Modelle bleiben gesperrt.",
     outdatedBody:
       "Der Einwilligungstext hat sich geändert. Bestätige erneut, um unzensierte Modelle weiter zu nutzen.",
     withdraw: "Einwilligung widerrufen",

@@ -7,7 +7,10 @@
  * active, Gemini 4 Argon answered). The variant's own model fills the gap.
  */
 
-import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import type {
+  JwtPrivatePayloadType,
+  JWTPublicPayloadType,
+} from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { describe, expect, it } from "vitest";
 
@@ -27,6 +30,8 @@ const allProviders: AgentEnvAvailability = {
   claudeCode: false,
   voice: true,
   braveSearch: true,
+  mojeekSearch: false,
+  yepSearch: false,
   kagiSearch: false,
   anySearch: true,
   uncensoredAI: true,
@@ -97,5 +102,52 @@ describe("ChatSettingsRepositoryClient.resolveVariantModelId", () => {
         availability: allProviders,
       }),
     ).toBeNull();
+  });
+});
+
+describe("chat model defaults", () => {
+  it("uses GLM when enabled and Kimi for an under-18 account", () => {
+    const availability = { ...allProviders, uncensoredChatDefault: true };
+    expect(
+      ChatSettingsRepositoryClient.getDefaults(user, availability)
+        .selectedModel,
+    ).toBe(ChatModelId.GLM_5_3_UNCENSORED);
+    expect(
+      ChatSettingsRepositoryClient.getDefaults(user, allProviders)
+        .selectedModel,
+    ).toBe(ChatModelId.KIMI_K3);
+    expect(
+      ChatSettingsRepositoryClient.getDefaults(user, availability, true)
+        .selectedModel,
+    ).toBe(ChatModelId.KIMI_K3);
+    expect(
+      ChatSettingsRepositoryClient.resolveSelectedModel(
+        ChatModelId.GLM_5_3_UNCENSORED,
+        user,
+        availability,
+        true,
+      ),
+    ).toBe(ChatModelId.KIMI_K3);
+  });
+
+  it("uses the same default for guests and preserves a model they chose", () => {
+    const guest = {
+      isPublic: true,
+      leadId: user.leadId,
+      roles: [UserPermissionRole.PUBLIC],
+    } satisfies JWTPublicPayloadType;
+    const availability = { ...allProviders, uncensoredChatDefault: true };
+    expect(
+      ChatSettingsRepositoryClient.getDefaults(guest, availability)
+        .selectedModel,
+    ).toBe(ChatModelId.GLM_5_3_UNCENSORED);
+    expect(
+      ChatSettingsRepositoryClient.resolveSelectedModel(
+        ChatModelId.KIMI_K3,
+        guest,
+        availability,
+        false,
+      ),
+    ).toBe(ChatModelId.KIMI_K3);
   });
 });

@@ -14,18 +14,23 @@ import { z } from "zod";
 
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
 import {
-  type ChatModelId,
+  ChatModelId,
+  type ChatModelSelection,
   getBestChatModel,
+  getChatModelById,
   resolveChatModelForUser,
 } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { getClientAvailability } from "../../env-availability-store";
+import { isUncensoredContent } from "../../models/uncensored-consent/constants";
+import { getCachedUnderageStatus } from "../../models/uncensored-consent/hooks";
 import {
   sttLanguageSchema,
   ttsLanguageSchema,
 } from "../../shared/speech-language";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { normalizeSelectedSkill } from "../../skills/constants";
+import { ContentLevel, ModelSelectionType } from "../../skills/enum";
 import { pickSkillVariant } from "../../skills/pick-variant";
 import { ViewMode } from "../enum";
 import { isSkillVariantId, parseSkillId } from "../slugify";
@@ -105,14 +110,15 @@ export class ChatSettingsRepositoryClient {
   static getDefaults(
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
+    underage = false,
   ): ChatSettingsGetResponseOutput {
-    const bestModel = getBestChatModel(
-      DEFAULT_CHAT_MODEL_SELECTION,
-      user,
-      availability,
-    );
     return {
-      selectedModel: bestModel?.id ?? null,
+      selectedModel: this.resolveSelectedModel(
+        null,
+        user,
+        availability,
+        underage,
+      ),
       selectedSkill: "thea",
       activeFavoriteId: null,
       ttsAutoplay: false,
@@ -143,6 +149,50 @@ export class ChatSettingsRepositoryClient {
     };
   }
 
+  static resolveSelectedModel(
+    modelId: ChatModelId | null | undefined,
+    user: JwtPayloadType,
+    availability: AgentEnvAvailability,
+    underage: boolean,
+  ): ChatModelId | null {
+    const selected = modelId
+      ? resolveChatModelForUser(modelId, user, availability)
+      : null;
+    if (
+      selected &&
+      !(underage && isUncensoredContent(getChatModelById(selected).content))
+    ) {
+      return selected;
+    }
+
+    if (!underage && availability.uncensoredChatDefault) {
+      const preferred = getBestChatModel(
+        {
+          ...DEFAULT_CHAT_MODEL_SELECTION,
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: ChatModelId.GLM_5_3_UNCENSORED,
+        },
+        user,
+        availability,
+      );
+      if (preferred?.id === ChatModelId.GLM_5_3_UNCENSORED) {
+        return preferred.id;
+      }
+    }
+
+    const safeDefault: ChatModelSelection =
+      underage || availability.uncensoredChatDefault
+        ? {
+            ...DEFAULT_CHAT_MODEL_SELECTION,
+            contentRange: {
+              min: ContentLevel.MAINSTREAM,
+              max: ContentLevel.OPEN,
+            },
+          }
+        : DEFAULT_CHAT_MODEL_SELECTION;
+    return getBestChatModel(safeDefault, user, availability)?.id ?? null;
+  }
+
   /**
    * Load settings from localStorage - merges stored overrides with defaults
    */
@@ -151,92 +201,25 @@ export class ChatSettingsRepositoryClient {
     availability: AgentEnvAvailability,
     logger: EndpointLogger,
   ): Promise<ChatSettingsGetResponseOutput> {
+    const overrides = await this.loadLocalOverrides(logger);
+    return this.mergeLocalSettings(overrides, user, availability);
+  }
+
+  private static async loadLocalOverrides(
+    logger: EndpointLogger,
+  ): Promise<ChatSettingsGetResponseOutput | null> {
     if (typeof window === "undefined") {
-      return this.getDefaults(user, availability);
+      return null;
     }
 
     const stored = await storage.getItem(STORAGE_KEY, logger);
     if (!stored) {
-      return this.getDefaults(user, availability);
+      return null;
     }
 
     try {
-      const overrides = JSON.parse(stored) as ChatSettingsGetResponseOutput;
-      const defaults = this.getDefaults(user, availability);
-
-      // Merge overrides with defaults
-      // Use 'in' check for nullable fields to distinguish "explicitly set to null" from "not set"
-      return {
-        // Stored legacy model ids resolve to their successor at read time.
-        selectedModel: overrides.selectedModel
-          ? resolveChatModelForUser(overrides.selectedModel, user, availability)
-          : defaults.selectedModel,
-        selectedSkill: normalizeSelectedSkill(
-          overrides.selectedSkill ?? defaults.selectedSkill,
-        ),
-        activeFavoriteId:
-          "activeFavoriteId" in overrides
-            ? overrides.activeFavoriteId
-            : defaults.activeFavoriteId,
-        ttsAutoplay: overrides.ttsAutoplay ?? defaults.ttsAutoplay,
-        ttsLanguage: ttsLanguageSchema.safeParse(overrides.ttsLanguage).data,
-        sttLanguage: sttLanguageSchema.safeParse(overrides.sttLanguage).data,
-        viewMode: overrides.viewMode ?? defaults.viewMode,
-        detailsDisplay:
-          detailsDisplaySchema.safeParse(overrides.detailsDisplay).data ??
-          defaults.detailsDisplay,
-        searchProvider:
-          "searchProvider" in overrides
-            ? overrides.searchProvider
-            : defaults.searchProvider,
-        codingAgent:
-          "codingAgent" in overrides
-            ? overrides.codingAgent
-            : defaults.codingAgent,
-        turnStepLimit: defaults.turnStepLimit,
-        turnCreditLimit: defaults.turnCreditLimit,
-        dreamerEnabled: overrides.dreamerEnabled ?? defaults.dreamerEnabled,
-        dreamerFavoriteId:
-          "dreamerFavoriteId" in overrides
-            ? overrides.dreamerFavoriteId
-            : defaults.dreamerFavoriteId,
-        dreamerSchedule: overrides.dreamerSchedule ?? defaults.dreamerSchedule,
-        dreamerPrompt:
-          "dreamerPrompt" in overrides
-            ? overrides.dreamerPrompt
-            : defaults.dreamerPrompt,
-        autopilotEnabled:
-          overrides.autopilotEnabled ?? defaults.autopilotEnabled,
-        autopilotFavoriteId:
-          "autopilotFavoriteId" in overrides
-            ? overrides.autopilotFavoriteId
-            : defaults.autopilotFavoriteId,
-        autopilotSchedule:
-          overrides.autopilotSchedule ?? defaults.autopilotSchedule,
-        autopilotPrompt:
-          "autopilotPrompt" in overrides
-            ? overrides.autopilotPrompt
-            : defaults.autopilotPrompt,
-        mamaEnabled: overrides.mamaEnabled ?? defaults.mamaEnabled,
-        mamaSchedule: overrides.mamaSchedule ?? defaults.mamaSchedule,
-        mamaPrompt:
-          "mamaPrompt" in overrides
-            ? overrides.mamaPrompt
-            : defaults.mamaPrompt,
-        webPinnedTools:
-          "webPinnedTools" in overrides
-            ? overrides.webPinnedTools
-            : defaults.webPinnedTools,
-        // These are server-computed, never persisted in localStorage
-        dreamerSubFolderId: null,
-        dreamerThreadCount: 0,
-        autopilotSubFolderId: null,
-        autopilotThreadCount: 0,
-        dreamerTaskId: null,
-        autopilotTaskId: null,
-      };
+      return JSON.parse(stored) as ChatSettingsGetResponseOutput;
     } catch (error) {
-      // Corrupt localStorage - settings reset to defaults for this session
       logger.warn("Failed to parse local chat settings - using defaults", {
         error: error instanceof Error ? error.message : String(error),
         component: "ChatSettingsRepositoryClient",
@@ -244,15 +227,95 @@ export class ChatSettingsRepositoryClient {
         storageKey: STORAGE_KEY,
         storedLength: stored.length,
       });
-      return this.getDefaults(user, availability);
+      return null;
     }
+  }
+
+  private static mergeLocalSettings(
+    overrides: ChatSettingsGetResponseOutput | null,
+    user: JwtPayloadType,
+    availability: AgentEnvAvailability,
+  ): ChatSettingsGetResponseOutput {
+    const defaults = this.getDefaults(user, availability);
+    if (!overrides) {
+      return defaults;
+    }
+    // Merge overrides with defaults
+    // Use 'in' check for nullable fields to distinguish "explicitly set to null" from "not set"
+    return {
+      // Stored legacy model ids resolve to their successor at read time.
+      selectedModel: overrides.selectedModel
+        ? resolveChatModelForUser(overrides.selectedModel, user, availability)
+        : defaults.selectedModel,
+      selectedSkill: normalizeSelectedSkill(
+        overrides.selectedSkill ?? defaults.selectedSkill,
+      ),
+      activeFavoriteId:
+        "activeFavoriteId" in overrides
+          ? overrides.activeFavoriteId
+          : defaults.activeFavoriteId,
+      ttsAutoplay: overrides.ttsAutoplay ?? defaults.ttsAutoplay,
+      ttsLanguage: ttsLanguageSchema.safeParse(overrides.ttsLanguage).data,
+      sttLanguage: sttLanguageSchema.safeParse(overrides.sttLanguage).data,
+      viewMode: overrides.viewMode ?? defaults.viewMode,
+      detailsDisplay:
+        detailsDisplaySchema.safeParse(overrides.detailsDisplay).data ??
+        defaults.detailsDisplay,
+      searchProvider:
+        "searchProvider" in overrides
+          ? overrides.searchProvider
+          : defaults.searchProvider,
+      codingAgent:
+        "codingAgent" in overrides
+          ? overrides.codingAgent
+          : defaults.codingAgent,
+      turnStepLimit: defaults.turnStepLimit,
+      turnCreditLimit: defaults.turnCreditLimit,
+      dreamerEnabled: overrides.dreamerEnabled ?? defaults.dreamerEnabled,
+      dreamerFavoriteId:
+        "dreamerFavoriteId" in overrides
+          ? overrides.dreamerFavoriteId
+          : defaults.dreamerFavoriteId,
+      dreamerSchedule: overrides.dreamerSchedule ?? defaults.dreamerSchedule,
+      dreamerPrompt:
+        "dreamerPrompt" in overrides
+          ? overrides.dreamerPrompt
+          : defaults.dreamerPrompt,
+      autopilotEnabled: overrides.autopilotEnabled ?? defaults.autopilotEnabled,
+      autopilotFavoriteId:
+        "autopilotFavoriteId" in overrides
+          ? overrides.autopilotFavoriteId
+          : defaults.autopilotFavoriteId,
+      autopilotSchedule:
+        overrides.autopilotSchedule ?? defaults.autopilotSchedule,
+      autopilotPrompt:
+        "autopilotPrompt" in overrides
+          ? overrides.autopilotPrompt
+          : defaults.autopilotPrompt,
+      mamaEnabled: overrides.mamaEnabled ?? defaults.mamaEnabled,
+      mamaSchedule: overrides.mamaSchedule ?? defaults.mamaSchedule,
+      mamaPrompt:
+        "mamaPrompt" in overrides ? overrides.mamaPrompt : defaults.mamaPrompt,
+      webPinnedTools:
+        "webPinnedTools" in overrides
+          ? overrides.webPinnedTools
+          : defaults.webPinnedTools,
+      // These are server-computed, never persisted in localStorage
+      dreamerSubFolderId: null,
+      dreamerThreadCount: 0,
+      autopilotSubFolderId: null,
+      autopilotThreadCount: 0,
+      dreamerTaskId: null,
+      autopilotTaskId: null,
+    };
   }
 
   /**
    * Save settings to localStorage - only stores values different from defaults
    */
-  static async saveLocalSettings(
+  private static async saveLocalSettings(
     settings: ChatSettingsGetResponseOutput,
+    selectedModelOverride: ChatModelId | null | undefined,
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
     logger: EndpointLogger,
@@ -265,8 +328,8 @@ export class ChatSettingsRepositoryClient {
     const overrides: Partial<ChatSettingsGetResponseOutput> = {};
 
     // Only store values that differ from defaults
-    if (settings.selectedModel !== defaults.selectedModel) {
-      overrides.selectedModel = settings.selectedModel;
+    if (selectedModelOverride) {
+      overrides.selectedModel = selectedModelOverride;
     }
     if (settings.selectedSkill !== defaults.selectedSkill) {
       overrides.selectedSkill = settings.selectedSkill;
@@ -348,7 +411,8 @@ export class ChatSettingsRepositoryClient {
     availability: AgentEnvAvailability,
     logger: EndpointLogger,
   ): Promise<ChatSettingsGetResponseOutput> {
-    const current = await this.loadLocalSettings(user, availability, logger);
+    const overrides = await this.loadLocalOverrides(logger);
+    const current = this.mergeLocalSettings(overrides, user, availability);
     const updated: ChatSettingsGetResponseOutput = {
       selectedModel: updates.selectedModel ?? current.selectedModel,
       selectedSkill: updates.selectedSkill ?? current.selectedSkill,
@@ -431,7 +495,13 @@ export class ChatSettingsRepositoryClient {
       autopilotTaskId: current.autopilotTaskId,
     };
 
-    await this.saveLocalSettings(updated, user, availability, logger);
+    await this.saveLocalSettings(
+      updated,
+      updates.selectedModel ?? overrides?.selectedModel,
+      user,
+      availability,
+      logger,
+    );
     return updated;
   }
 
@@ -482,6 +552,7 @@ export class ChatSettingsRepositoryClient {
     logger: EndpointLogger;
     locale: CountryLanguage;
     user: JwtPayloadType;
+    keepSelectedModel?: boolean;
   }): Promise<void> {
     const { favoriteId, skillId, logger, locale, user } = params;
     // No model from the caller: take the skill variant's own pick instead of
@@ -489,15 +560,22 @@ export class ChatSettingsRepositoryClient {
     // (the favorite is only context), so a kept model made the active mode and
     // the model that answers diverge. Prod 2026-11-14: "Uncensored" was the
     // active mode, Gemini 4 Argon (the earlier "All-Seeing" pick) answered.
-    const modelId =
-      params.modelId ??
-      ChatSettingsRepositoryClient.resolveVariantModelId({
-        favoriteId,
-        skillId,
-        user,
-        availability: getClientAvailability(),
-      });
-    if (!params.modelId) {
+    const modelId = params.keepSelectedModel
+      ? null
+      : (params.modelId ??
+        ChatSettingsRepositoryClient.resolveVariantModelId({
+          favoriteId,
+          skillId,
+          user,
+          availability: getClientAvailability(),
+        }));
+    if (
+      isUncensoredContent(getChatModelById(modelId)?.content) &&
+      getCachedUnderageStatus(logger)
+    ) {
+      return;
+    }
+    if (!params.keepSelectedModel && !params.modelId) {
       logger.debug("selectFavorite: model resolved from the skill variant", {
         favoriteId,
         skillId,

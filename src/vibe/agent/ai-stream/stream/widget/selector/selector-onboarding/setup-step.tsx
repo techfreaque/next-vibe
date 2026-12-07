@@ -2,7 +2,6 @@
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { chunkLoadDiagnostics } from "next-vibe/logger/resource-diagnostics";
 import {
   UserPermissionRole,
   type UserPermissionRoleValue,
@@ -202,7 +201,6 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
     }
     setIsSaving(true);
     setSeedFailed(false);
-    let stage = "companion";
     try {
       // Companion first: the create path then sees a companion and adds no
       // automatic default next to the arrival skill or the specialists.
@@ -226,7 +224,6 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
         }
       }
 
-      stage = "arrival";
       const arrivalFavorite = arrivalSkill
         ? await addAndActivateArrival(
             arrivalSkill,
@@ -235,17 +232,19 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
             availability,
           )
         : null;
-      stage = "specialists";
       await seedSpecialists(
         specialistIds.filter((id) => id !== arrivalSkill?.baseId),
         deps,
       );
       if (!arrivalFavorite) {
-        stage = "activate-companion";
-        await activateFavorite(companion, deps);
+        await activateFavorite(
+          companion,
+          deps,
+          null,
+          availability.uncensoredChatDefault,
+        );
       }
 
-      stage = "complete-onboarding";
       setLocalItem(STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN, "true", logger);
       setPendingSkillId(null);
       trackOnboarding(logger, "completed", {
@@ -254,23 +253,16 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
         specialists: [...selected].join(",") || undefined,
         arrivalSkillId: arrivalSkill?.param,
       });
-      stage = "refresh-favorites";
       await refreshFavorites(logger);
       // The selector stays open on the new favorites list.
-      stage = "show-favorites";
       onDone();
     } catch (error) {
-      const parsed = parseError(error);
-      logger.error("Onboarding seeding failed", parsed, {
+      logger.error("Onboarding seeding failed", parseError(error), {
         component: "SelectorOnboardingSetupStep",
         operation: "handleStart",
         companionId,
         selectedCount: selected.size,
         arrivalSkillId: arrivalSkill?.param ?? null,
-        browserTransportDetail: {
-          stage,
-          ...chunkLoadDiagnostics(parsed.message),
-        },
       });
       setSeedFailed(true);
     } finally {
