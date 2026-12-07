@@ -19,6 +19,7 @@
 set -u
 
 C="${PG_CONTAINER_NAME:-prod-postgres}"
+if [ "${1:-}" = --external ]; then C="${HA_LOCAL_PG:?HA_LOCAL_PG required for external replica}"; fi
 fail() { echo "PG GUARD: $*" >&2; exit 1; }
 
 is_pg_image() {
@@ -33,6 +34,13 @@ is_pg_image "$running_img" \
   || fail "$C runs image ${running_img:7:12}, which is NOT a postgres image (no PGDATA). Restore a postgres image (e.g. unbottled-postgres:prod-s1) before deploying."
 docker exec "$C" pg_isready -q -U "${POSTGRES_USER:-postgres}" \
   || fail "pg_isready failed inside $C."
+
+# The secondary deploy recreates only the app with --no-deps. Its HA
+# replica can be managed outside Compose and has no service hash to compare.
+if [ "${1:-}" = --external ]; then
+  echo "PG GUARD: OK ($C running postgres and accepting connections)"
+  exit 0
+fi
 
 # Resolve the service image exactly as compose would, from the files and
 # project the running container was created with.

@@ -33,6 +33,7 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
+import { getRawEnv } from "../../env/env-source";
 import type { EndpointLogger } from "../../logger/types";
 import { ServerFramework } from "../../platforms/web/enum";
 import { dockerBuildArgs, productionImageTags } from "./build-args";
@@ -45,6 +46,11 @@ import type {
 } from "./definition";
 import { gateDirtyMarkerPath, runDeployGate } from "./deploy-gate";
 import { imagePushEnv } from "./env";
+import {
+  type HaDeployConfig,
+  haScriptCommand,
+  loadHaDeployConfig,
+} from "./ha-config";
 import type { ImagePushT } from "./i18n";
 import {
   ImagePushRemoteRetention,
@@ -83,6 +89,7 @@ const PG_GUARD_SCRIPT = "scripts/pg-image-guard.sh";
 
 /** One HA box as the drain orchestration reaches it. */
 interface DrainBox {
+  settings: string | undefined;
   node: "s1" | "s2";
   target: string;
   password: string | undefined;
@@ -125,6 +132,45 @@ export class ImagePushRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
+    let ha: HaDeployConfig | undefined;
+    const deployPrimary =
+      data.primary &&
+      transferTarget &&
+      !data.sshTarget &&
+      imagePushEnv.SSH_DEPLOY_SCRIPT;
+    const deploySecondary =
+      (!data.primary ||
+        (data.secondary && transferTarget && !data.sshTarget)) &&
+      imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT;
+    if (
+      data.push &&
+      !data.checkOnly &&
+      imagePushEnv.SSH_SERVER2 &&
+      (deployPrimary || deploySecondary)
+    ) {
+      const raw = getRawEnv();
+      const loaded = loadHaDeployConfig(
+        ImagePushRepository.buildPaths().repoRoot,
+        {
+          primaryScript: imagePushEnv.SSH_DEPLOY_SCRIPT,
+          secondaryScript: imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT,
+          secondaryTag: raw.SSH_SERVER2_IMAGE_TAG,
+          candidateTag: deploySecondary ? data.tag : undefined,
+          copyPrimaryEnv: Boolean(data.primary && deploySecondary),
+          primaryEnvPath: raw.SSH_SERVER_ENV_PATH,
+        },
+      );
+      if (!loaded.ok) {
+        return fail({
+          message: t("post.repository.messages.drainPreflightFailed", {
+            target: "HA",
+            error: loaded.error,
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      ha = loaded.config;
+    }
     const commitResult = ImagePushRepository.resolveCommit(
       data.commit,
       logger,
@@ -136,7 +182,7 @@ export class ImagePushRepository {
     const { sha, shortSha } = commitResult.data;
     const result = await ImagePushRepository.buildAndDeploy(
       data,
-      { sha, shortSha, transferTarget, startTime },
+      { sha, shortSha, transferTarget, startTime, ha },
       logger,
       t,
     );
@@ -165,12 +211,13 @@ export class ImagePushRepository {
       sha: string;
       shortSha: string;
       transferTarget: string | undefined;
+      ha: HaDeployConfig | undefined;
       startTime: number;
     },
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<ResponseType<ImagePushResponseOutput>> {
-    const { sha, shortSha, transferTarget, startTime } = build;
+    const { sha, shortSha, transferTarget, startTime, ha } = build;
     const image = data.image ?? imagePushEnv.DOCKER_IMAGE_NAME;
 
     // Build a COMMIT, never the working tree: resolve the ref, export that
@@ -290,6 +337,8 @@ export class ImagePushRepository {
         transferTarget,
         imagePushEnv.SSH_DEPLOY_SCRIPT,
         imagePushEnv.SSH_SERVER_PWD,
+        "s1",
+        ha?.s1,
         logger,
         t,
       );
@@ -406,6 +455,7 @@ export class ImagePushRepository {
           contextDir,
           startTime,
           remoteCleanup: data.remoteCleanup,
+          ha,
         },
         logger,
         t,
@@ -497,6 +547,7 @@ export class ImagePushRepository {
               shortSha,
               refs[0] ?? "",
               { stall: data.drainStall, maxWait: data.drainMaxWait },
+              ha,
               logger,
               t,
             )
@@ -513,6 +564,8 @@ export class ImagePushRepository {
         logger,
         t,
         {
+          node: "s1",
+          settings: ha?.s1,
           script: imagePushEnv.SSH_DEPLOY_SCRIPT,
           password: imagePushEnv.SSH_SERVER_PWD,
           envPrefix: [
@@ -569,6 +622,7 @@ export class ImagePushRepository {
           shortSha,
           logger,
           t,
+          ha?.s2,
           drainPlan,
         );
         await retainS1();
@@ -1122,6 +1176,7 @@ export class ImagePushRepository {
       contextDir: string;
       startTime: number;
       remoteCleanup: boolean;
+      ha: HaDeployConfig | undefined;
     },
     logger: EndpointLogger,
     t: ImagePushT,
@@ -1162,6 +1217,7 @@ export class ImagePushRepository {
       build.shortSha,
       logger,
       t,
+      build.ha?.s2,
     );
     if (!rolled.success) {
       return rolled;
@@ -1171,6 +1227,7 @@ export class ImagePushRepository {
       secondaryTarget,
       build.sha,
       build.contextDir,
+      build.ha,
       logger,
       t,
     );
@@ -1215,6 +1272,7 @@ export class ImagePushRepository {
     shortSha: string,
     logger: EndpointLogger,
     t: ImagePushT,
+    settings: string | undefined,
     drainPlan?: DrainPlan,
   ): Promise<ResponseType<void>> {
     const secondaryFailed = (cause: ResponseType<void>): ResponseType<void> =>
@@ -1282,6 +1340,8 @@ export class ImagePushRepository {
       logger,
       t,
       {
+        node: "s2",
+        settings,
         script,
         password: imagePushEnv.SSH_SERVER2_PWD,
         envPrefix: `NO_GIT_RESET=1 HA_IMAGE_TAG=${ImagePushRepository.shellQuote(imagePushEnv.SSH_SERVER2_IMAGE_TAG)} HA_NEW_IMAGE_REF=${ImagePushRepository.shellQuote(shaRef)}${drainPlan ? ` ${ImagePushRepository.drainEnv(drainPlan)}` : ""}`,
@@ -1314,6 +1374,7 @@ export class ImagePushRepository {
     secondaryTarget: string,
     sha: string,
     contextDir: string,
+    ha: HaDeployConfig | undefined,
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<ResponseType<void>> {
@@ -1329,6 +1390,7 @@ export class ImagePushRepository {
     ];
     const s2: DrainBox = {
       node: "s2",
+      settings: ha?.s2,
       target: secondaryTarget,
       password: imagePushEnv.SSH_SERVER2_PWD,
       projectDir: ImagePushRepository.projectDirOf(secondaryScript),
@@ -1351,6 +1413,7 @@ export class ImagePushRepository {
       primaryTarget && primaryScript
         ? {
             node: "s1",
+            settings: ha?.s1,
             target: primaryTarget,
             password: imagePushEnv.SSH_SERVER_PWD,
             projectDir: ImagePushRepository.projectDirOf(primaryScript),
@@ -1434,7 +1497,11 @@ export class ImagePushRepository {
     }
     const revision = await ImagePushRepository.runRemote(
       s1.target,
-      `cd ${ImagePushRepository.shellQuote(s1.projectDir)} && bash ${DRAIN_SCRIPT} revision < /dev/null`,
+      haScriptCommand(
+        "s1",
+        s1.settings,
+        `cd ${shellQuote(s1.projectDir)} && bash ${DRAIN_SCRIPT} revision < /dev/null`,
+      ),
       undefined,
       s1.password,
       true,
@@ -1466,6 +1533,7 @@ export class ImagePushRepository {
     shortSha: string,
     candidateImage: string,
     limits: Pick<DrainPlan, "stall" | "maxWait">,
+    ha: HaDeployConfig | undefined,
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<ResponseType<DrainPlan | undefined>> {
@@ -1489,12 +1557,14 @@ export class ImagePushRepository {
       ...limits,
       s1: {
         node: "s1",
+        settings: ha?.s1,
         target: primaryTarget,
         password: imagePushEnv.SSH_SERVER_PWD,
         projectDir: ImagePushRepository.projectDirOf(primaryScript),
       },
       s2: {
         node: "s2",
+        settings: ha?.s2,
         target: secondaryTarget,
         password: imagePushEnv.SSH_SERVER2_PWD,
         projectDir: ImagePushRepository.projectDirOf(secondaryScript),
@@ -1680,7 +1750,11 @@ export class ImagePushRepository {
   ): Promise<ResponseType<void>> {
     const result = await ImagePushRepository.runRemote(
       box.target,
-      `cd ${ImagePushRepository.shellQuote(box.projectDir)} && bash ${DRAIN_SCRIPT} ${args} < /dev/null`,
+      haScriptCommand(
+        box.node,
+        box.settings,
+        `cd ${shellQuote(box.projectDir)} && bash ${DRAIN_SCRIPT} ${args} < /dev/null`,
+      ),
       undefined,
       box.password,
     );
@@ -2033,6 +2107,8 @@ export class ImagePushRepository {
     logger: EndpointLogger,
     t: ImagePushT,
     opts: {
+      node: "s1" | "s2";
+      settings: string | undefined;
       script: string;
       password: string | undefined;
       /** `KEY=value` pairs prepended to the remote `bash <script>` call. */
@@ -2074,6 +2150,8 @@ export class ImagePushRepository {
       sshTarget,
       script,
       password,
+      opts.node,
+      opts.settings,
       logger,
       t,
     );
@@ -2100,11 +2178,12 @@ export class ImagePushRepository {
     // the script from stdin and the first stdin-forwarding command in it
     // (`docker compose exec -T`) swallows the rest, so bash exits 0 having
     // skipped the pull, migrations and container swap.
-    const scriptDir = script.split("/").slice(0, -1).join("/") || "/";
-    const projectDir = scriptDir.endsWith("/scripts")
-      ? scriptDir.slice(0, -"/scripts".length)
-      : scriptDir;
-    const remoteCmd = `cd ${projectDir} && ${envPrefix} bash ${script} < /dev/null`;
+    const projectDir = ImagePushRepository.projectDirOf(script);
+    const remoteCmd = haScriptCommand(
+      opts.node,
+      opts.settings,
+      `cd ${shellQuote(projectDir)} && ${envPrefix} bash ${shellQuote(script)} < /dev/null`,
+    );
 
     const result = await ImagePushRepository.runRemote(
       sshTarget,
@@ -2145,6 +2224,8 @@ export class ImagePushRepository {
     sshTarget: string,
     script: string,
     password: string | undefined,
+    node: "s1" | "s2",
+    settings: string | undefined,
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<ResponseType<void>> {
@@ -2163,9 +2244,15 @@ export class ImagePushRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+    const guard = node === "s2" ? "bash -s -- --external" : "bash -s";
+    const projectDir = ImagePushRepository.projectDirOf(script);
     const result = await ImagePushRepository.runRemote(
       sshTarget,
-      `cd ${ImagePushRepository.projectDirOf(script)} && bash -s`,
+      haScriptCommand(
+        node,
+        settings,
+        `cd ${shellQuote(projectDir)} && ${guard}`,
+      ),
       createReadStream(guardPath),
       password,
     );
