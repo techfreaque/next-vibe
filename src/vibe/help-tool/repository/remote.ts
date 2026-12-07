@@ -14,12 +14,14 @@ import { makeHeadlessContext } from "../../core/execution-context";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { InferJwtPayloadTypeFromRoles } from "../../core/route/handler-roles";
 import { type ResponseType, success } from "../../core/route/response.schema";
+import type { WidgetData } from "../../core/utils/json";
 import {
   UserPermissionRole,
   type UserRoleValue,
 } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
+import type { RemoteToolCapability } from "../../remote-connection/db";
 import type {
   HelpGetRequestOutput,
   HelpGetResponseOutput,
@@ -38,96 +40,285 @@ import {
   COMPACT_FULL_DETAIL_THRESHOLD,
   HUMAN_DEFAULT_PAGE_SIZE,
 } from "./paging";
-import { filterExamplesToSchema } from "./serialize";
+
+type JsonRecord = Record<string, WidgetData>;
+
+function isJsonRecord(
+  value: WidgetData | null | undefined,
+): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 /**
- * Extract a simple JSON-Schema-like parameters object from a capability's
- * serialized `fields.children`. Used as a fast path to show parameter
- * descriptions without a remote HTTP call when the snapshot is fresh.
- * Returns null if the fields structure is missing or unreadable.
- *
- * The `any` here is load-bearing: this walks a snapshot serialized by ANOTHER
- * instance, possibly on a different framework version, so the shape is genuinely
- * unknown at compile time and every read is already guarded at runtime.
+ * True when a capability snapshot carries a serialized `fields.children` tree
+ * (including endpoints whose children are all response-only and take zero
+ * request parameters). Legacy snapshots without serialized fields return false
+ * so `getToolsFromRemoteInstance` falls back to asking the remote peer.
  */
-export function extractParametersFromCapabilityFields(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  fields: Record<string, any> | null | undefined,
-): HelpToolParameters | null {
-  if (!fields || typeof fields !== "object") {
+export function hasSerializedCapabilityFields(
+  fields: WidgetData | null | undefined,
+): boolean {
+  return isJsonRecord(fields) && isJsonRecord(fields["children"]);
+}
+
+function readSchemaNodeType(node: JsonRecord): string | null {
+  if (typeof node["type"] === "string") {
+    return node["type"];
+  }
+  const def = node["def"];
+  if (isJsonRecord(def) && typeof def["type"] === "string") {
+    return def["type"];
+  }
+  return null;
+}
+
+function readStringOptions(value: WidgetData | undefined): string[] | null {
+  if (!Array.isArray(value) || value.length === 0) {
     return null;
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const children: Record<string, any> =
-    typeof fields.children === "object" && fields.children
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (fields.children as Record<string, any>)
-      : {};
-  const properties: Record<
-    string,
-    { type?: string; description?: string; format?: string }
-  > = {};
+  const options: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") {
+      return null;
+    }
+    options.push(item);
+  }
+  return options;
+}
+
+function unwrapSerializedSchema(schema: WidgetData | undefined): {
+  optional: boolean;
+  type: string | null;
+  enumValues: string[] | null;
+} {
+  let current = schema;
+  let optional = false;
+  for (let depth = 0; depth < 10 && isJsonRecord(current); depth += 1) {
+    const nodeType = readSchemaNodeType(current);
+    const def = isJsonRecord(current["def"]) ? current["def"] : null;
+    if (
+      nodeType === "optional" ||
+      nodeType === "default" ||
+      nodeType === "prefault" ||
+      nodeType === "nullable" ||
+      nodeType === "catch"
+    ) {
+      optional = true;
+      current = current["innerType"] ?? def?.["innerType"];
+      continue;
+    }
+    if (nodeType === "pipe") {
+      current = current["in"] ?? def?.["in"];
+      continue;
+    }
+    let enumValues =
+      readStringOptions(current["options"]) ??
+      readStringOptions(def?.["options"]);
+    if (!enumValues && nodeType === "enum") {
+      const entries = current["entries"] ?? def?.["entries"];
+      if (isJsonRecord(entries)) {
+        enumValues = readStringOptions(Object.values(entries));
+      }
+    }
+    return { optional, type: nodeType, enumValues };
+  }
+  return { optional, type: null, enumValues: null };
+}
+
+function resolveJsonSchemaType(
+  fieldType: string,
+  schemaType: string | null,
+): string {
+  if (
+    fieldType === "number" ||
+    fieldType === "integer" ||
+    fieldType === "float"
+  ) {
+    return fieldType === "float" ? "number" : fieldType;
+  }
+  if (fieldType === "boolean" || fieldType === "toggle") {
+    return "boolean";
+  }
+  if (fieldType === "array" || fieldType === "multi_select") {
+    return "array";
+  }
+  if (fieldType === "json" || fieldType === "object") {
+    return "object";
+  }
+  if (
+    schemaType === "number" ||
+    schemaType === "boolean" ||
+    schemaType === "array" ||
+    schemaType === "object"
+  ) {
+    return schemaType;
+  }
+  if (schemaType === "record") {
+    return "object";
+  }
+  return "string";
+}
+
+function isHiddenOnPlatform(
+  field: JsonRecord,
+  schemaPlatform: Platform | undefined,
+): boolean {
+  if (!schemaPlatform) {
+    return false;
+  }
+  const hidden = field["hiddenForPlatforms"];
+  return Array.isArray(hidden) && hidden.includes(schemaPlatform);
+}
+
+function extractRequestPropertiesFromChildren(
+  children: JsonRecord,
+  schemaPlatform: Platform | undefined,
+): { properties: JsonRecord; required: string[] } {
+  const properties: JsonRecord = {};
   const required: string[] = [];
 
-  for (const [key, field] of Object.entries(children)) {
-    if (!field || typeof field !== "object") {
+  for (const [key, rawField] of Object.entries(children)) {
+    if (!isJsonRecord(rawField)) {
       continue;
     }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const f = field as Record<string, any>;
-    // Skip response-only and non-form fields
-    if (f.usage && !f.usage.request) {
+    const rawSchemaType =
+      typeof rawField["schemaType"] === "string" ? rawField["schemaType"] : "";
+    if (rawSchemaType === "widget") {
       continue;
     }
-    if (f.type && f.type !== "form_field") {
+    if (isHiddenOnPlatform(rawField, schemaPlatform)) {
       continue;
     }
 
+    const usage = isJsonRecord(rawField["usage"]) ? rawField["usage"] : null;
+    const hasRequestUsage = usage !== null && Boolean(usage["request"]);
+    const rawNodeType =
+      typeof rawField["type"] === "string" ? rawField["type"] : "";
     const description =
-      typeof f.description === "string" ? f.description : undefined;
-    // Map fieldType → JSON schema type
-    const fieldType: string =
-      typeof f.fieldType === "string" ? f.fieldType : "";
-    let type = "string";
+      typeof rawField["description"] === "string"
+        ? rawField["description"]
+        : undefined;
+    const nestedChildren = isJsonRecord(rawField["children"])
+      ? rawField["children"]
+      : null;
+
     if (
-      fieldType === "number" ||
-      fieldType === "integer" ||
-      fieldType === "float"
+      nestedChildren &&
+      (rawSchemaType === "object" ||
+        rawSchemaType === "object-optional" ||
+        rawSchemaType === "widget-object")
     ) {
-      type = fieldType === "float" ? "number" : fieldType;
-    } else if (fieldType === "boolean" || fieldType === "toggle") {
-      type = "boolean";
-    } else if (fieldType === "array" || fieldType === "multi_select") {
-      type = "array";
-    } else if (fieldType === "json" || fieldType === "object") {
-      type = "object";
-    }
-
-    properties[key] = { type, ...(description ? { description } : {}) };
-
-    // Check if required: schema has no optional/default wrapper
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const schema = f.schema as Record<string, any> | undefined;
-    if (schema) {
-      const outerType: string =
-        typeof schema.type === "string" ? schema.type : "";
-      if (outerType !== "optional" && outerType !== "pipe") {
-        // Non-optional, non-piped (transform) → treat as required
+      if (usage !== null && !hasRequestUsage) {
+        continue;
+      }
+      const nested = extractRequestPropertiesFromChildren(
+        nestedChildren,
+        schemaPlatform,
+      );
+      if (Object.keys(nested.properties).length === 0) {
+        continue;
+      }
+      const objectProp: JsonRecord = {
+        type: "object",
+        properties: nested.properties,
+      };
+      if (nested.required.length > 0) {
+        objectProp["required"] = nested.required;
+      }
+      if (description) {
+        objectProp["description"] = description;
+      }
+      properties[key] = objectProp;
+      if (
+        rawSchemaType !== "object-optional" &&
+        rawField["optional"] !== true
+      ) {
         required.push(key);
       }
-      // Pipe: check the inner type
-      if (outerType === "pipe") {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const inner = schema.in as Record<string, any> | undefined;
-        const innerType: string =
-          inner && typeof inner.type === "string" ? inner.type : "";
-        if (innerType !== "optional") {
-          required.push(key);
-        }
+      continue;
+    }
+
+    if (
+      nestedChildren &&
+      (rawNodeType === "container" || rawNodeType === "custom-widget") &&
+      rawSchemaType !== "array" &&
+      rawSchemaType !== "array-optional"
+    ) {
+      if (usage !== null && !hasRequestUsage) {
+        continue;
       }
+      const nested = extractRequestPropertiesFromChildren(
+        nestedChildren,
+        schemaPlatform,
+      );
+      Object.assign(properties, nested.properties);
+      required.push(...nested.required);
+      continue;
+    }
+
+    if (rawSchemaType === "array" || rawSchemaType === "array-optional") {
+      if (usage !== null && !hasRequestUsage) {
+        continue;
+      }
+      const arrayProp: JsonRecord = { type: "array" };
+      if (description) {
+        arrayProp["description"] = description;
+      }
+      properties[key] = arrayProp;
+      if (rawSchemaType !== "array-optional" && rawField["optional"] !== true) {
+        required.push(key);
+      }
+      continue;
+    }
+
+    // Skip response-only and non-form fields
+    if (usage !== null && !hasRequestUsage) {
+      continue;
+    }
+    if (rawNodeType && rawNodeType !== "form_field") {
+      continue;
+    }
+
+    const fieldType =
+      typeof rawField["fieldType"] === "string" ? rawField["fieldType"] : "";
+    const unwrapped = unwrapSerializedSchema(rawField["schema"]);
+    const type = resolveJsonSchemaType(fieldType, unwrapped.type);
+
+    const prop: JsonRecord = { type };
+    if (description) {
+      prop["description"] = description;
+    }
+    if (unwrapped.enumValues) {
+      prop["enum"] = unwrapped.enumValues;
+    }
+    properties[key] = prop;
+
+    if (rawField["schema"] !== undefined && !unwrapped.optional) {
+      required.push(key);
     }
   }
 
+  return { properties, required };
+}
+
+/**
+ * Extract a JSON-Schema-like parameters object from a capability's
+ * serialized `fields.children`. Used as a fast path to show parameter
+ * descriptions without a remote round-trip when the synced snapshot already
+ * carries serialized fields. Returns null if the fields structure is missing
+ * or declares no request parameters.
+ */
+export function extractParametersFromCapabilityFields(
+  fields: WidgetData | null | undefined,
+  schemaPlatform?: Platform,
+): HelpToolParameters | null {
+  if (!isJsonRecord(fields) || !isJsonRecord(fields["children"])) {
+    return null;
+  }
+  const { properties, required } = extractRequestPropertiesFromChildren(
+    fields["children"],
+    schemaPlatform,
+  );
   if (Object.keys(properties).length === 0) {
     return null;
   }
@@ -139,8 +330,8 @@ export function extractParametersFromCapabilityFields(
 }
 
 /**
- * Fetch full tool schemas from the remote help endpoint for a small set of tools.
- * Falls back to the capability snapshot's fields if the remote is unreachable.
+ * Fetch full tool schemas from the remote help endpoint only for tools whose
+ * capability snapshot lacks serialized `fields` (e.g. an older peer snapshot).
  */
 async function fetchRemoteToolSchemas(params: {
   instanceId: string;
@@ -149,9 +340,9 @@ async function fetchRemoteToolSchemas(params: {
   locale: CountryLanguage;
   logger: EndpointLogger;
   platform: Platform;
+  schemaPlatform: Platform;
   abortSignal: AbortSignal | undefined;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  capabilitiesByName: Map<string, any>;
+  capabilitiesByName: Map<string, RemoteToolCapability>;
 }): Promise<Map<string, HelpToolParameters | undefined>> {
   const {
     instanceId,
@@ -160,6 +351,7 @@ async function fetchRemoteToolSchemas(params: {
     locale,
     logger,
     platform,
+    schemaPlatform,
     abortSignal,
     capabilitiesByName,
   } = params;
@@ -193,7 +385,7 @@ async function fetchRemoteToolSchemas(params: {
     // Fallback: extract from capability snapshot fields
     const cap = capabilitiesByName.get(toolName);
     const snapshotParameters = cap?.fields
-      ? extractParametersFromCapabilityFields(cap.fields)
+      ? extractParametersFromCapabilityFields(cap.fields, schemaPlatform)
       : null;
     if (!remote.success || !Array.isArray(remote.data?.tools)) {
       logger.warn("[Tool Help] Remote schema lookup did not supply a result", {
@@ -281,8 +473,7 @@ export async function getToolsFromRemoteInstance(
     });
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const capabilitiesByName = new Map<string, any>(
+  const capabilitiesByName = new Map<string, RemoteToolCapability>(
     capabilities.map((cap) => [cap.toolName, cap]),
   );
 
@@ -309,9 +500,24 @@ export async function getToolsFromRemoteInstance(
     data.subCategory,
     isWeb,
   );
-  const filtered = query
-    ? searchCatalog(scoped, query, (tool) => tool.name)
-    : scoped;
+  const needle = data.toolName?.toLowerCase().trim();
+  const filtered = needle
+    ? scoped.filter((tool) => {
+        const bareName = tool.name.slice(instanceId.length + 2).toLowerCase();
+        return (
+          tool.name.toLowerCase() === needle ||
+          bareName === needle ||
+          (tool.aliases?.some(
+            (alias) =>
+              alias.toLowerCase() === needle ||
+              `${instanceId.toLowerCase()}__${alias.toLowerCase()}` === needle,
+          ) ??
+            false)
+        );
+      })
+    : query
+      ? searchCatalog(scoped, query, (tool) => tool.name)
+      : scoped;
 
   const matchedCount = filtered.length;
   const totalCount = allTools.length;
@@ -330,17 +536,30 @@ export async function getToolsFromRemoteInstance(
     matchedCount > 0 &&
     matchedCount <= COMPACT_FULL_DETAIL_THRESHOLD
   ) {
+    const schemaPlatform = isCompact ? Platform.AI : platform;
+    // Synced capability snapshots already carry serialized `fields.children`
+    // (descriptions, optional/default wrappers, enums, hiddenForPlatforms).
+    // Serve those locally instead of blocking on a live peer RPC that hangs
+    // for 90 s whenever a reverse-ws peer is offline. Only ask the remote peer
+    // for legacy capabilities whose snapshot has no serialized fields tree.
+    const missingSchemaToolNames: string[] = [];
+    for (const tool of pageSlice) {
+      const bareName = tool.name.slice(instanceId.length + 2);
+      const cap = capabilitiesByName.get(bareName);
+      if (!hasSerializedCapabilityFields(cap?.fields)) {
+        missingSchemaToolNames.push(bareName);
+      }
+    }
     const schemaMap =
-      conn?.token && conn.remoteUrl
+      missingSchemaToolNames.length > 0 && conn?.token && conn.remoteUrl
         ? await fetchRemoteToolSchemas({
             instanceId,
             user,
-            toolNames: pageSlice.map((tool) =>
-              tool.name.slice(instanceId.length + 2),
-            ),
+            toolNames: missingSchemaToolNames,
             locale,
             logger,
             platform,
+            schemaPlatform,
             abortSignal,
             capabilitiesByName,
           })
@@ -353,16 +572,13 @@ export async function getToolsFromRemoteInstance(
         schemaMap.get(bareName) ??
         (cap?.fields
           ? (extractParametersFromCapabilityFields(
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              cap.fields as Record<string, any>,
+              cap.fields,
+              schemaPlatform,
             ) ?? undefined)
           : undefined);
       return {
         ...tool,
         parameters,
-        // Same schema/example consistency as the local path: strip example
-        // input keys the (platform-filtered) parameters schema doesn't advertise.
-        examples: filterExamplesToSchema(cap?.examples, parameters),
       };
     });
 
