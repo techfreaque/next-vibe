@@ -98,6 +98,7 @@ import type {
   ImageVisionModelId,
   VideoVisionModelId,
 } from "../vibe/agent/ai-stream/vision-models";
+import { ApiProvider } from "../vibe/agent/models/models";
 import { withTransaction } from "../vibe/database/utils/repository-helpers";
 import { createEndpointEmitter } from "../vibe/realtime/core/emitter";
 import {
@@ -3559,6 +3560,22 @@ export class CreditRepository {
       messageId,
       apiProvider,
     };
+    // Venice costs include both receipts and catalog prices. Preserve how much
+    // was estimated, while keeping legacy readers that sum both fields correct.
+    const estimatedUpstreamCostUsd =
+      apiProvider === ApiProvider.VENICE_AI && upstreamCost
+        ? upstreamCost.fallbackCostUsd
+        : 0;
+    const ledgerCost =
+      upstreamCost && estimatedUpstreamCostUsd > 0
+        ? {
+            ...upstreamCost,
+            upstreamCostUsd:
+              upstreamCost.upstreamCostUsd + estimatedUpstreamCostUsd,
+            fallbackCostUsd: 0,
+            estimatedUpstreamCostUsd,
+          }
+        : upstreamCost;
 
     try {
       const spendingPool = await CreditRepository.resolveSpendingPool(
@@ -3761,7 +3778,7 @@ export class CreditRepository {
             providerJobId: row.providerJobId ?? primaryProviderJobId,
             metadata: {
               ...row.metadata,
-              ...upstreamCost,
+              ...ledgerCost,
               ...pendingTokens,
               ...(extraProviderJobIds
                 ? { providerJobIds: extraProviderJobIds }
@@ -3769,7 +3786,7 @@ export class CreditRepository {
             },
           });
           pendingTokens = undefined;
-          if (upstreamCost) {
+          if (ledgerCost) {
             const [inserted] = await insert.returning({
               id: creditTransactions.id,
             });
@@ -4200,7 +4217,7 @@ export class CreditRepository {
           }
         }
 
-        if (upstreamCost && invoiceRows.length > 1) {
+        if (ledgerCost && invoiceRows.length > 1) {
           // Prorate the one invoice over the actual collected amount. This
           // also conserves the invoice on a partially funded call.
           const collected = amount - remaining;
@@ -4209,9 +4226,13 @@ export class CreditRepository {
             .update(creditTransactions)
             .set({
               metadata: sql`${creditTransactions.metadata} || jsonb_build_object(
-              'upstreamCostUsd', ${upstreamCost.upstreamCostUsd}::numeric * ${share},
-              'fallbackCostUsd', ${upstreamCost.fallbackCostUsd}::numeric * ${share}
-            )`,
+              'upstreamCostUsd', ${ledgerCost.upstreamCostUsd}::numeric * ${share},
+              'fallbackCostUsd', ${ledgerCost.fallbackCostUsd}::numeric * ${share}
+            ) ${
+              estimatedUpstreamCostUsd > 0
+                ? sql`|| jsonb_build_object('estimatedUpstreamCostUsd', ${estimatedUpstreamCostUsd}::numeric * ${share})`
+                : sql``
+            }`,
             })
             .where(inArray(creditTransactions.id, invoiceRows));
         }

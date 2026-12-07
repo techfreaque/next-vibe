@@ -282,6 +282,7 @@ export const defaultFinanceDeps: FinanceDeps = {
       const legacyIds = legacyModelIdsForProviders(apiProviders);
       const upstream = sql`(${creditTransactions.metadata}->>'upstreamCostUsd')::numeric`;
       const fallback = sql`(${creditTransactions.metadata}->>'fallbackCostUsd')::numeric`;
+      const estimate = sql`(${creditTransactions.metadata}->>'estimatedUpstreamCostUsd')::numeric`;
       const fromBilledCredits = sql`-${creditTransactions.amount} * ${listedCreditsToProviderCostUsd(1)}::numeric`;
       const where = and(
         eq(creditTransactions.type, CreditTransactionType.USAGE),
@@ -307,7 +308,7 @@ export const defaultFinanceDeps: FinanceDeps = {
           end), 0)`,
           estimatedUpstreamCostUsd: sql<number>`coalesce(sum(case
             when ${upstream} is not null or ${fallback} is not null
-              then coalesce(${fallback}, 0)
+              then coalesce(${estimate}, ${fallback}, 0)
             else ${fromBilledCredits}
           end), 0)`,
         })

@@ -415,11 +415,13 @@ export function resolveMediaUpstreamCost(
   creditCost: number,
   apiProvider: UsageAttribution["apiProvider"],
   upstreamCostUsd: number | undefined,
+  catalogProviderCredits?: number,
 ): UsageUpstreamCost | undefined {
   if (
     upstreamCostUsd !== undefined &&
     Number.isFinite(upstreamCostUsd) &&
-    upstreamCostUsd >= 0
+    (upstreamCostUsd > 0 ||
+      (upstreamCostUsd === 0 && apiProvider !== ApiProvider.VENICE_AI))
   ) {
     return {
       upstreamCostUsd,
@@ -434,10 +436,10 @@ export function resolveMediaUpstreamCost(
   return {
     upstreamCostUsd: 0,
     fallbackCostUsd:
-      (creditCost /
-        ((1 + STANDARD_MARKUP_PERCENTAGE) *
-          getProviderFundingFactor(apiProvider))) *
-      CREDIT_VALUE_USD,
+      (catalogProviderCredits ??
+        creditCost /
+          ((1 + STANDARD_MARKUP_PERCENTAGE) *
+            getProviderFundingFactor(apiProvider))) * CREDIT_VALUE_USD,
     upstreamProvider: null,
     billingBasis: "token_price",
   };
@@ -458,14 +460,13 @@ export async function deductMediaCredits(
   attribution: UsageAttribution,
   upstreamCostUsd?: number,
   holdIds?: readonly string[],
+  catalogProviderCredits?: number,
 ): Promise<ResponseType<void>> {
-  // Listed-price media (Venice images, ModelsLab) report no cost: record the
-  // listed estimate as fallbackCostUsd so the ledger keeps a provider cost
-  // (prod 2026-12-05 21:33 .. 12-06: 198 Venice image rows had none).
   const upstreamCost = resolveMediaUpstreamCost(
     creditCost,
     attribution.apiProvider,
     upstreamCostUsd,
+    catalogProviderCredits,
   );
   const deductResult = await CreditRepository.deductCreditsForFeature(
     user,

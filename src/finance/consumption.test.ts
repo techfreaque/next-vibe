@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { CreditFundingType } from "@/credits/enum";
 import { TOOL_COST_PROVIDERS } from "@/credits/tool-cost-providers";
+import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
 import { ImageGenModelId } from "@/vibe/agent/image-generation/models";
 import { allModelDefinitions } from "@/vibe/agent/models/all-models";
 import { ApiProvider } from "@/vibe/agent/models/models";
@@ -27,6 +28,7 @@ import {
 import { graphSeeds } from "./graph-seeds";
 
 const DAY = "2026-11-21T00:00:00.000Z";
+const listedUsdMultiplier = 1 + STANDARD_MARKUP_PERCENTAGE;
 
 function group(over: Partial<ConsumptionGroup>): ConsumptionGroup {
   return {
@@ -91,8 +93,8 @@ describe("cost providers", () => {
   });
 
   it("strips the markup from a listed charge to get provider cost", () => {
-    // 130 credits charged at list = $1.30 = $1.00 provider cost x 1.3
-    expect(listedCreditsToProviderCostUsd(130)).toBeCloseTo(1, 10);
+    const credits = listedUsdMultiplier / FINANCE_CONFIG.creditValueUsd;
+    expect(listedCreditsToProviderCostUsd(credits)).toBeCloseTo(1, 10);
     expect(listedCreditsToProviderCostUsd(0)).toBe(0);
   });
 });
@@ -147,23 +149,25 @@ describe("valueConsumption", () => {
       return;
     }
     const parts = Object.values(day.costByProvider).reduce((a, b) => a + b, 0);
+    const freeCost = (2.6 + 0.13) / listedUsdMultiplier;
+    const totalCost = 0.7 + freeCost + 0.5;
     expect(parts).toBeCloseTo(day.costTotalUsd, 10);
     expect(day.costByProvider[ApiProvider.OPENROUTER]).toBeCloseTo(0.7, 10);
-    expect(day.costByProvider[ApiProvider.UNCENSORED_AI]).toBeCloseTo(2, 10);
+    expect(day.costByProvider[ApiProvider.UNCENSORED_AI]).toBeCloseTo(2.6 / listedUsdMultiplier, 10);
     expect(day.costByProvider[ApiProvider.GAB_AI]).toBeCloseTo(0.5, 10);
-    expect(day.costByProvider[UNATTRIBUTED_PROVIDER]).toBeCloseTo(0.1, 10);
-    expect(day.costTotalUsd).toBeCloseTo(3.3, 10);
+    expect(day.costByProvider[UNATTRIBUTED_PROVIDER]).toBeCloseTo(0.13 / listedUsdMultiplier, 10);
+    expect(day.costTotalUsd).toBeCloseTo(totalCost, 10);
 
     expect(day.consumedListUsd).toBeCloseTo(4.23, 10);
     expect(day.earnedUsd).toBeCloseTo(1.08, 10);
     expect(day.freeListUsd).toBeCloseTo(3.23, 10);
     expect(day.costPaidUsd).toBeCloseTo(0.7, 10);
-    expect(day.costFreeUsd).toBeCloseTo(2.1, 10);
+    expect(day.costFreeUsd).toBeCloseTo(freeCost, 10);
     expect(day.costFixedUsd).toBeCloseTo(0.5, 10);
 
     // AI margin = earned - every provider cost (free usage + flat plans too).
-    expect(day.aiMarginUsd).toBeCloseTo(1.08 - 3.3, 10);
-    expect(day.aiMarginPct).toBeCloseTo(((1.08 - 3.3) / 1.08) * 100, 10);
+    expect(day.aiMarginUsd).toBeCloseTo(1.08 - totalCost, 10);
+    expect(day.aiMarginPct).toBeCloseTo(((1.08 - totalCost) / 1.08) * 100, 10);
     // Paid usage margin = earned - provider cost of the paid usage only.
     expect(day.paidMarginUsd).toBeCloseTo(0.38, 10);
     expect(day.paidMarginPct).toBeCloseTo((0.38 / 1.08) * 100, 10);
@@ -223,10 +227,10 @@ describe("valueConsumption", () => {
       ],
     });
     expect(resolveModelProvider(ImageGenModelId.FLUX_2_MAX)).toBe(ApiProvider.OPENROUTER);
-    expect(before?.costByProvider[UNATTRIBUTED_PROVIDER]).toBeCloseTo(0.11, 10);
+    expect(before?.costByProvider[UNATTRIBUTED_PROVIDER]).toBeCloseTo(0.143 / listedUsdMultiplier, 10);
     expect(after?.costByProvider[UNATTRIBUTED_PROVIDER] ?? 0).toBe(0);
-    expect(after?.costByProvider[ApiProvider.MODELSLAB]).toBeCloseTo(0.1, 10);
-    expect(after?.costByProvider[TOOL_COST_PROVIDERS.KAGI.apiProvider]).toBeCloseTo(0.01, 10);
+    expect(after?.costByProvider[ApiProvider.MODELSLAB]).toBeCloseTo(0.13 / listedUsdMultiplier, 10);
+    expect(after?.costByProvider[TOOL_COST_PROVIDERS.KAGI.apiProvider]).toBeCloseTo(0.013 / listedUsdMultiplier, 10);
     expect(after?.costTotalUsd).toBeCloseTo(before?.costTotalUsd ?? 0, 10);
   });
 });

@@ -3349,15 +3349,37 @@ export function videoClipCredits(
   resolution: string | undefined,
   referenceImageCount = 0,
 ): number {
+  return chargeForRouteCredits(
+    route,
+    videoClipProviderCredits(
+      route,
+      durationSeconds,
+      resolution,
+      referenceImageCount,
+    ),
+  );
+}
+
+function videoClipProviderCredits(
+  route: Pick<
+    VideoGenModelOption,
+    "creditCostPerSecond" | "pricingByResolution"
+  > &
+    Partial<Pick<VideoGenModelOption, "providerModel">>,
+  durationSeconds: number,
+  resolution: string | undefined,
+  referenceImageCount: number,
+): number {
   const perSecond =
-    (resolution ? route.pricingByResolution?.[resolution] : undefined) ?? route.creditCostPerSecond;
+    (resolution ? route.pricingByResolution?.[resolution] : undefined) ??
+    route.creditCostPerSecond;
   // OpenRouter charges $0.01 for the Grok Lite first frame, in addition to
   // the output seconds. Provider prices here are in provider credits.
   const imageCredits =
     route.providerModel === "x-ai/grok-imagine-video-1.5-lite"
       ? Math.min(referenceImageCount, 1)
       : 0;
-  return chargeForRouteCredits(route, perSecond * durationSeconds + imageCredits);
+  return perSecond * durationSeconds + imageCredits;
 }
 
 export function cheapestVideoResolution(
@@ -3388,6 +3410,7 @@ export function resolveVideoRequest(
   requiresEightSeconds: boolean;
   referenceImageCount: number;
   creditCost: number;
+  catalogProviderCredits: number;
 } {
   const requiresEightSeconds =
     route.apiProvider === ApiProvider.OPENROUTER &&
@@ -3409,11 +3432,18 @@ export function resolveVideoRequest(
         ? route.supportedResolutions?.[0]
         : undefined);
   const referenceImageCount = request.frameReferences?.length ?? 0;
+  const catalogProviderCredits = videoClipProviderCredits(
+    route,
+    durationSeconds,
+    resolution,
+    referenceImageCount,
+  );
   return {
     durationSeconds,
     resolution,
     requiresEightSeconds,
     referenceImageCount,
-    creditCost: videoClipCredits(route, durationSeconds, resolution, referenceImageCount),
+    creditCost: chargeForRouteCredits(route, catalogProviderCredits),
+    catalogProviderCredits,
   };
 }

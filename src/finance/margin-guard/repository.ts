@@ -38,6 +38,7 @@ import { musicGenModelDefinitions } from "@/vibe/agent/music-generation/models";
 import { videoGenModelDefinitions } from "@/vibe/agent/video-generation/models";
 
 import { FINANCE_CONFIG } from "../config";
+import { listedCreditsToProviderCostUsd } from "../cost-providers";
 import { financeProviderSnapshots } from "../db";
 import type { FinanceT } from "../i18n";
 import { startOfUtcDay } from "../logic";
@@ -139,14 +140,19 @@ export class FinanceMarginGuardRepository {
     to: Date,
   ): Promise<LedgerGroup[]> {
     const apiProvider = sql<string>`${creditTransactions.metadata}->>'apiProvider'`;
-    const upstream = sql`coalesce((${creditTransactions.metadata}->>'upstreamCostUsd')::numeric, 0)`;
-    const fallback = sql`coalesce((${creditTransactions.metadata}->>'fallbackCostUsd')::numeric, 0)`;
+    const upstream = sql`(${creditTransactions.metadata}->>'upstreamCostUsd')::numeric`;
+    const fallback = sql`(${creditTransactions.metadata}->>'fallbackCostUsd')::numeric`;
+    const listedUsdPerCredit = listedCreditsToProviderCostUsd(1);
     const rows = await db
       .select({
         apiProvider,
         modelId: creditTransactions.modelId,
         credits: sql<string>`sum(-${creditTransactions.amount})`,
-        costUsd: sql<string>`sum(${upstream} + ${fallback})`,
+        costUsd: sql<string>`sum(case
+          when ${apiProvider} = ${ApiProvider.VENICE_AI} and ${upstream} is null and ${fallback} is null
+            then -${creditTransactions.amount} * ${listedUsdPerCredit}::numeric
+          else coalesce(${upstream}, 0) + coalesce(${fallback}, 0)
+        end)`,
         jobs: sql<string>`count(distinct coalesce(${creditTransactions.providerJobId}, ${creditTransactions.messageId}::text, ${creditTransactions.id}::text))`,
       })
       .from(creditTransactions)

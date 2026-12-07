@@ -339,8 +339,14 @@ export class VideoGenerationRepository {
     // Veo accepts shorter text and bookend clips, but its reference-image
     // mode requires eight seconds. Price that length before dispatch and
     // let callers correct an explicit shorter duration before they spend.
-    const { durationSeconds, resolution, requiresEightSeconds, referenceImageCount, creditCost } =
-      resolveVideoRequest(videoModel, data);
+    const {
+      durationSeconds,
+      resolution,
+      requiresEightSeconds,
+      referenceImageCount,
+      creditCost,
+      catalogProviderCredits,
+    } = resolveVideoRequest(videoModel, data);
     const verifiedStudioQuote =
       data.saveToStudio === true && !toolExecutionContext.threadId ? data.quotedCredits : undefined;
     if (verifiedStudioQuote !== undefined && verifiedStudioQuote !== creditCost) {
@@ -925,6 +931,9 @@ export class VideoGenerationRepository {
         },
         generated.upstreamCostUsd,
         holdId ? [holdId] : undefined,
+        videoModel.apiProvider === ApiProvider.VENICE_AI
+          ? catalogProviderCredits
+          : undefined,
       );
       if (!deductResult.success) {
         return deductResult;

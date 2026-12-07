@@ -20,7 +20,11 @@ import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { creditTransactions, creditWallets } from "@/credits/db";
+import {
+  type CreditTransaction,
+  creditTransactions,
+  creditWallets,
+} from "@/credits/db";
 import {
   CREDIT_VALUE_USD,
   STANDARD_MARKUP_PERCENTAGE,
@@ -106,7 +110,7 @@ function dataUri(png: Buffer): string {
 async function usageSince(
   userId: string,
   since: Date,
-): Promise<Array<{ amount: number; modelId: string | null }>> {
+): Promise<Array<Pick<CreditTransaction, "amount" | "metadata" | "modelId">>> {
   const leadIds = (
     await db
       .select({ leadId: userLeadLinks.leadId })
@@ -116,6 +120,7 @@ async function usageSince(
   const rows = await db
     .select({
       amount: creditTransactions.amount,
+      metadata: creditTransactions.metadata,
       modelId: creditTransactions.modelId,
     })
     .from(creditTransactions)
@@ -243,6 +248,17 @@ describe("Venice upscale (recorded)", () => {
     expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBe(
       upscaleCredits(2),
     );
-    expect(debits.map((row) => row.modelId)).toContain(IMAGE_UPSCALER.id);
+    const catalogUsd = IMAGE_UPSCALER.creditCostByFactor[2] * CREDIT_VALUE_USD;
+    for (const row of debits) {
+      const share = -row.amount / upscaleCredits(2);
+      expect(row.modelId).toBe(IMAGE_UPSCALER.id);
+      expect(row.metadata).toMatchObject({
+        apiProvider: IMAGE_UPSCALER.apiProvider,
+        upstreamCostUsd: expect.closeTo(catalogUsd * share, 9),
+        estimatedUpstreamCostUsd: expect.closeTo(catalogUsd * share, 9),
+        fallbackCostUsd: 0,
+        billingBasis: "token_price",
+      });
+    }
   }, 300_000);
 });

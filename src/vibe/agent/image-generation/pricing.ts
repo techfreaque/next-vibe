@@ -8,27 +8,21 @@ import {
  * Uses pricingBySize/pricingByQuality overrides when available,
  * falls back to base creditCostPerImage.
  */
-export function calculateImageCreditCost(
+export function priceImageGeneration(
   model: ModelOptionImageBased,
   size: string,
   quality: string,
-): number {
-  // Check for size-specific pricing override
-  const baseCost =
-    model.pricingBySize?.[size] ??
+): { creditCost: number; catalogProviderCredits: number } {
+  const catalogProviderCredits =
     model.pricingByQuality?.[quality] ??
+    model.pricingBySize?.[size] ??
     model.creditCostPerImage;
 
-  // If both size and quality have overrides, use the size price as base
-  // and apply quality as a multiplier or override
-  let finalCost = baseCost;
-  if (
-    model.pricingBySize?.[size] !== undefined &&
-    model.pricingByQuality?.[quality] !== undefined
-  ) {
-    finalCost = model.pricingByQuality[quality] ?? baseCost;
-  }
-
-  // Rounded UP to 0.1 credit (never under-bills).
-  return chargeForProviderCredits(finalCost, model.apiProvider);
+  return {
+    creditCost: chargeForProviderCredits(
+      catalogProviderCredits,
+      model.apiProvider,
+    ),
+    catalogProviderCredits,
+  };
 }

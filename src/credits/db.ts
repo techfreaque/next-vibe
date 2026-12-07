@@ -230,6 +230,10 @@ export interface UsageCacheTokens {
 export interface UsageMetadata
   extends Partial<UsageUpstreamCost>, Partial<UsageCacheTokens> {
   cost: number;
+  /** Reported USD, or the full reported plus catalog-priced cost for Venice. */
+  upstreamCostUsd?: number;
+  /** Catalog-priced part of upstreamCostUsd, already included in that total. */
+  estimatedUpstreamCostUsd?: number;
   apiProvider?: UsageAttribution["apiProvider"];
   messageId?: string;
   freeCreditsUsed?: number;

@@ -89,7 +89,7 @@ import {
   imageGenModelOptions,
   type ImageGenModelSelection,
 } from "./models";
-import { calculateImageCreditCost } from "./pricing";
+import { priceImageGeneration } from "./pricing";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
@@ -402,7 +402,11 @@ export class ImageGenerationRepository {
       });
     }
 
-    const creditCost = calculateImageCreditCost(imageModel, size, data.quality);
+    const { creditCost, catalogProviderCredits } = priceImageGeneration(
+      imageModel,
+      size,
+      data.quality,
+    );
 
     // Check provider availability before attempting generation
     if (!isModelProviderAvailable(imageModel, await getEnvAvailability())) {
@@ -860,6 +864,9 @@ export class ImageGenerationRepository {
         },
         generationResult.data.upstreamCostUsd,
         holdId ? [holdId] : undefined,
+        imageModel.apiProvider === ApiProvider.VENICE_AI
+          ? catalogProviderCredits
+          : undefined,
       );
       if (!deductResult.success) {
         return deductResult;

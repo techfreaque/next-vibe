@@ -261,6 +261,7 @@ export class ImageUpscaleRepository {
         },
         undefined,
         holdId ? [holdId] : undefined,
+        model.creditCostByFactor[factor],
       );
       if (!deducted.success) {
         return deducted;

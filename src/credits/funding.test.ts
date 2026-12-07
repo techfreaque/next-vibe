@@ -410,8 +410,31 @@ describe("deduction walk stamps the funding bucket", () => {
   });
 });
 
-it("keeps the upstream cost intact when a free debit spans two funding buckets", async () => {
-  const created = await createTestUser(`funding-cost-${stamp}@example.com`);
+it.each([
+  {
+    apiProvider: ApiProvider.OPENROUTER,
+    model: ChatModelId.GPT_5_MINI,
+    upstreamUsd: 0.42,
+    fallbackUsd: 0.21,
+    estimatedUsd: undefined,
+  },
+  {
+    apiProvider: ApiProvider.VENICE_AI,
+    model: ChatModelId.VENICE_UNCENSORED,
+    upstreamUsd: 0.63,
+    fallbackUsd: 0,
+    estimatedUsd: 0.21,
+  },
+])("prorates $apiProvider cost across both free funding buckets", async ({
+  apiProvider,
+  model,
+  upstreamUsd,
+  fallbackUsd,
+  estimatedUsd,
+}) => {
+  const created = await createTestUser(
+    `funding-cost-${apiProvider}-${stamp}@example.com`,
+  );
   expect(created.success).toBe(true);
   if (!created.success) {
     return;
@@ -430,7 +453,7 @@ it("keeps the upstream cost intact when a free debit spans two funding buckets",
     const result = await CreditRepository.deductCreditsForModelUsage(
       user,
       FREE_ALLOWANCE_BASE + 1,
-      ChatModelId.GPT_5_MINI,
+      model,
       logger,
       creditsT,
       defaultLocale,
@@ -440,6 +463,7 @@ it("keeps the upstream cost intact when a free debit spans two funding buckets",
         upstreamProvider: "fixture",
         billingBasis: "mixed",
       },
+      apiProvider,
     );
     expect(result.success).toBe(true);
     if (!result.success || result.data.messageId === undefined) {
@@ -460,13 +484,26 @@ it("keeps the upstream cost intact when a free debit spans two funding buckets",
     );
     for (const row of rows) {
       const share = -row.amount / (FREE_ALLOWANCE_BASE + 1);
-      expect(row.metadata).toMatchObject({ upstreamProvider: "fixture" });
+      expect(row.metadata).toMatchObject({
+        apiProvider,
+        upstreamProvider: "fixture",
+        billingBasis: "mixed",
+      });
       const upstream =
         "upstreamCostUsd" in row.metadata ? row.metadata.upstreamCostUsd : 0;
       const fallback =
         "fallbackCostUsd" in row.metadata ? row.metadata.fallbackCostUsd : 0;
-      expect(upstream).toBeCloseTo(0.42 * share, 8);
-      expect(fallback).toBeCloseTo(0.21 * share, 8);
+      const estimate =
+        "estimatedUpstreamCostUsd" in row.metadata
+          ? row.metadata.estimatedUpstreamCostUsd
+          : undefined;
+      expect(upstream).toBeCloseTo(upstreamUsd * share, 8);
+      expect(fallback).toBeCloseTo(fallbackUsd * share, 8);
+      if (estimatedUsd === undefined) {
+        expect(estimate).toBeUndefined();
+      } else {
+        expect(estimate).toBeCloseTo(estimatedUsd * share, 8);
+      }
     }
   } finally {
     await deleteTestUser(user.id);
