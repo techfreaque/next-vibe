@@ -30,6 +30,8 @@ export const OperationalOutcome = {
     "[WS Client] Reconnect paused after session cookies were cleared",
   WS_BACKGROUND_OUTAGE_LEFT_UNSEEN:
     "[WS Client] Page left during a background outage the browser held",
+  WEB_STORAGE_DISABLED_BY_HOST_APP:
+    "[storage] Host app WebView has no Web Storage, page uses in-memory storage",
   WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
   WS_ABANDONED_HANDSHAKE_REAPED:
     "[WS] Reaped an abandoned browser handshake before first frame",
@@ -100,6 +102,8 @@ export const OperationalOutcome = {
   ENDPOINT_CREDIT_REFUSED: "Insufficient credits for endpoint",
   AI_STEADY_LONG_GENERATION:
     "[AI Stream] Long provider generation streamed at a steady rate",
+  PROVIDER_ATTEMPT_RECOVERED_ON_RETRY:
+    "[AI Stream] Provider attempt failed and the SDK retry succeeded",
   UPSTREAM_COST_FROM_REPORTED_USAGE:
     "[AI Stream] Step billed from provider-reported tokens at listed rates",
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
@@ -191,6 +195,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
   OperationalOutcome.WS_SESSION_COOKIES_CLEARED,
   OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN,
+  OperationalOutcome.WEB_STORAGE_DISABLED_BY_HOST_APP,
   OperationalOutcome.HTTP_RETRY,
   OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,

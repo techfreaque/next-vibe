@@ -23,14 +23,21 @@ import {
 } from "./storage";
 
 interface LoggedCall {
-  level: "error" | "warn";
+  level: "error" | "warn" | "info";
   message: string;
   context: LoggerMetadata;
 }
 
-function createCapturingLogger(calls: LoggedCall[]): EndpointLogger {
+function createCapturingLogger(
+  calls: LoggedCall[],
+  captureInfo = false,
+): EndpointLogger {
   return {
-    info: () => undefined,
+    info: (message, context) => {
+      if (captureInfo) {
+        calls.push({ level: "info", message, context });
+      }
+    },
     vibe: () => undefined,
     debug: () => undefined,
     isDebugEnabled: false,
@@ -880,6 +887,9 @@ describe("setLocalItem quota failure", () => {
 const ALOHA_ANDROID_WEBVIEW =
   "Mozilla/5.0 (Linux; Android 11; 21121119SG Build/RP1A.200720.011; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/151.0.7922.199 Mobile Safari/537.36 AlohaLite/1.7.3 AlohaBrowser/4.1.4";
 
+const DESKTOP_CHROME =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
+
 function installUserAgent(userAgent: string | undefined): void {
   Object.defineProperty(globalThis, "navigator", {
     value:
@@ -901,11 +911,11 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
     });
   });
 
-  it("reports once per page and keeps values in memory for the page view", () => {
+  it("counts a host app WebView once per page and keeps values in memory for the page view", () => {
     installLocalStorage(null);
     installUserAgent(ALOHA_ANDROID_WEBVIEW);
     const calls: LoggedCall[] = [];
-    const logger = createCapturingLogger(calls);
+    const logger = createCapturingLogger(calls, true);
 
     expect(getLocalItem("theme_v2", logger)).toBeNull();
     setLocalItem("locale", "en-GLOBAL", logger);
@@ -916,9 +926,9 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
     expect(getLocalItem("chat-draft:incognito:new", logger)).toBe("hello");
 
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.level).toBe("error");
+    expect(calls[0]?.level).toBe("info");
     expect(calls[0]?.message).toBe(
-      "[storage] localStorage disabled by the browser (android-webview), using in-memory storage for this page",
+      OperationalOutcome.WEB_STORAGE_DISABLED_BY_HOST_APP,
     );
     expect(calls[0]?.context).toMatchObject({
       key: "theme_v2",
@@ -930,10 +940,10 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
     });
   });
 
-  it("groups one environment into one row across routes and first keys", () => {
+  it("keeps a real browser an error, one row per environment across routes and first keys", () => {
     const sample = (route: string, key: string): string | undefined => {
       installLocalStorage(null);
-      installUserAgent(ALOHA_ANDROID_WEBVIEW);
+      installUserAgent(DESKTOP_CHROME);
       const calls: LoggedCall[] = [];
       getLocalItem(key, createCapturingLogger(calls));
       resetWebStorageFallbackForTests();
@@ -944,7 +954,7 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
       return fingerprintFromEvidence("error", null, `[client] ${call.message}`, [
         { locale: "en-GLOBAL" },
         call.context,
-        { route, userAgent: ALOHA_ANDROID_WEBVIEW },
+        { route, userAgent: DESKTOP_CHROME },
       ]);
     };
     const first = sample("/en-GLOBAL/story", "theme_v2");
@@ -952,20 +962,23 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
     expect(sample("/de-DE/threads/private/new", "locale")).toBe(first);
 
     installUserAgent(
-      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0.0",
+      "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0",
     );
     installLocalStorage(null);
     const calls: LoggedCall[] = [];
     getLocalItem("theme_v2", createCapturingLogger(calls));
-    expect(calls[0]?.message).toContain("(instagram-webview)");
-    const instagram = fingerprintFromEvidence(
+    expect(calls[0]?.level).toBe("error");
+    expect(calls[0]?.message).toBe(
+      "[storage] localStorage disabled by the browser (firefox), using in-memory storage for this page",
+    );
+    const firefox = fingerprintFromEvidence(
       "error",
       null,
       `[client] ${calls[0]?.message ?? ""}`,
       [calls[0]?.context ?? null],
     );
-    expect(instagram).toBeDefined();
-    expect(instagram).not.toBe(first);
+    expect(firefox).toBeDefined();
+    expect(firefox).not.toBe(first);
   });
 
   it("still uses real storage when it works", () => {

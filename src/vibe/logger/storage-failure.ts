@@ -7,6 +7,7 @@
  * silently. Reports the KEY NAME only - never the value (drafts, tokens).
  */
 
+import { OperationalOutcome } from "./operational-outcomes";
 import type { EndpointLogger } from "./types";
 
 export type StoragePlatform = "web" | "native" | "cli";
@@ -116,6 +117,20 @@ export function reportStorageFailure(
       ...failure.extra,
     };
     if (failure.disabled) {
+      // An app embedding a WebView decides whether it has Web Storage: Android
+      // System WebView ships with DOM storage off unless the host app turns it
+      // on (WebSettings.setDomStorageEnabled, default false), and in-app
+      // browsers (Instagram, TikTok ...) set their own policy. The page works
+      // on in-memory storage and nothing we ship can enable persistence there
+      // (prod Oy1IzTZqxiQPisBz, "; wv)" host app). Real browsers stay errors.
+      if (failure.environment?.endsWith("-webview")) {
+        logger.info(OperationalOutcome.WEB_STORAGE_DISABLED_BY_HOST_APP, {
+          ...context,
+          disabled: true,
+          uaFamily: failure.environment,
+        });
+        return;
+      }
       // Values only live for this page view: data is lost on reload
       const environment = failure.environment
         ? ` (${failure.environment})`
