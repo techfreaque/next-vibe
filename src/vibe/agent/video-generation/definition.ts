@@ -31,6 +31,7 @@ import {
   resolveVideoRequest,
   VideoGenModelId,
 } from "./models";
+import { VIDEO_PROMPT_MAX_CHARS } from "./prompt-limits";
 
 const VideoGenerationContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VideoGenerationContainer })),
@@ -79,7 +80,9 @@ const { POST } = createEndpoint({
     }
     const model = getVideoGenModelById(request.model);
     const route =
-      model && request.frameReferences?.length ? resolveVideoGenRouteForImageInput(model) : model;
+      model && request.frameReferences?.length
+        ? resolveVideoGenRouteForImageInput(model)
+        : model;
     return route ? resolveVideoRequest(route, request).creditCost : undefined;
   },
 
@@ -110,7 +113,7 @@ const { POST } = createEndpoint({
         description: "post.prompt.description",
         columns: 12,
         placeholder: "post.prompt.placeholder",
-        schema: z.string().min(1).max(2000),
+        schema: z.string().min(1).max(VIDEO_PROMPT_MAX_CHARS),
       }),
       model: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

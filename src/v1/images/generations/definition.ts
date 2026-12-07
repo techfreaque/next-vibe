@@ -6,6 +6,7 @@
  */
 
 import { IMAGE_ASPECT_RATIOS } from "next-vibe/agent/image-generation/aspect-ratio";
+import { IMAGE_PROMPT_MAX_CHARS } from "next-vibe/agent/image-generation/prompt-limits";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
@@ -74,7 +75,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXTAREA,
         label: "media.fields.prompt.label",
         description: "media.fields.prompt.imageDescription",
-        schema: z.string().min(1).max(2000),
+        schema: z.string().min(1).max(IMAGE_PROMPT_MAX_CHARS),
       }),
       n: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

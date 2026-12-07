@@ -1,0 +1,43 @@
+/**
+ * Longest prompt each music model accepts (see models/prompt-limits.ts).
+ *
+ * Sources, checked 2026-12-07:
+ * - ElevenLabs Music documents `prompt` as at most 4,100 characters.
+ * - No published limit (MusicGen, ModelsLab music, Sonauto, Lyria): the
+ *   DEFAULT_MEDIA_PROMPT_CHARS cap these routes always ran under.
+ */
+
+import {
+  DEFAULT_MEDIA_PROMPT_CHARS,
+  highestPromptLimit,
+  type MediaPromptLimit,
+  resolvePromptLimit,
+} from "../models/prompt-limits";
+import { MusicGenModelId } from "./models";
+
+const DEFAULT: MediaPromptLimit = { maxChars: DEFAULT_MEDIA_PROMPT_CHARS };
+
+export const MUSIC_PROMPT_LIMITS: Readonly<
+  Record<MusicGenModelId, MediaPromptLimit>
+> = {
+  [MusicGenModelId.MUSICGEN_STEREO]: DEFAULT,
+  [MusicGenModelId.MUSIC_GEN]: DEFAULT,
+  [MusicGenModelId.ELEVENLABS_MUSIC]: { maxChars: 4100 },
+  [MusicGenModelId.CASSETTE_MUSIC]: DEFAULT,
+  [MusicGenModelId.SONAUTO_SONG]: DEFAULT,
+  [MusicGenModelId.LYRIA_3]: DEFAULT,
+  [MusicGenModelId.LYRIA_3_PRO_PREVIEW]: DEFAULT,
+  [MusicGenModelId.LYRIA_3_CLIP_PREVIEW]: DEFAULT,
+};
+
+/** The music endpoint's schema cap: the longest prompt any model takes. */
+export const MUSIC_PROMPT_MAX_CHARS = highestPromptLimit(MUSIC_PROMPT_LIMITS);
+
+/** Longest prompt for one music request (endpoint cap before a model is picked). */
+export function getMusicPromptLimit(
+  modelId: MusicGenModelId | undefined,
+): number {
+  return modelId === undefined
+    ? MUSIC_PROMPT_MAX_CHARS
+    : resolvePromptLimit(MUSIC_PROMPT_LIMITS[modelId], false);
+}

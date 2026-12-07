@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import imageGenDefinition from "next-vibe/agent/image-generation/definition";
+import { IMAGE_PROMPT_MAX_CHARS } from "next-vibe/agent/image-generation/prompt-limits";
 import musicGenDefinition from "next-vibe/agent/music-generation/definition";
+import { MUSIC_PROMPT_MAX_CHARS } from "next-vibe/agent/music-generation/prompt-limits";
 import videoGenDefinition from "next-vibe/agent/video-generation/definition";
+import { VIDEO_PROMPT_MAX_CHARS } from "next-vibe/agent/video-generation/prompt-limits";
 import { extractStringSchemaMaxLength } from "./max-length";
 
 describe("extractStringSchemaMaxLength", () => {
@@ -28,17 +31,17 @@ describe("extractStringSchemaMaxLength", () => {
     expect(extractStringSchemaMaxLength(z.string().optional())).toBeUndefined();
   });
 
-  it("reads the prompt max lengths from image, video, and music generation definitions", () => {
+  it("reads the prompt caps (longest model limit) from image, video, and music generation definitions", () => {
     expect(
       extractStringSchemaMaxLength(
         imageGenDefinition.POST.fields.children.prompt.schema,
       ),
-    ).toBe(2000);
+    ).toBe(IMAGE_PROMPT_MAX_CHARS);
     expect(
       extractStringSchemaMaxLength(
         videoGenDefinition.POST.fields.children.prompt.schema,
       ),
-    ).toBe(2000);
+    ).toBe(VIDEO_PROMPT_MAX_CHARS);
     expect(
       extractStringSchemaMaxLength(
         videoGenDefinition.POST.fields.children.negativePrompt.schema,
@@ -48,6 +51,6 @@ describe("extractStringSchemaMaxLength", () => {
       extractStringSchemaMaxLength(
         musicGenDefinition.POST.fields.children.prompt.schema,
       ),
-    ).toBe(2000);
+    ).toBe(MUSIC_PROMPT_MAX_CHARS);
   });
 });

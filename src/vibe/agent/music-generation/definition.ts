@@ -31,6 +31,7 @@ import {
 } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { MusicGenModelId, MusicGenModelIdOptions } from "./models";
+import { MUSIC_PROMPT_MAX_CHARS } from "./prompt-limits";
 
 const MusicGenerationContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.MusicGenerationContainer })),
@@ -92,7 +93,7 @@ const { POST } = createEndpoint({
         description: "post.prompt.description",
         columns: 12,
         placeholder: "post.prompt.placeholder",
-        schema: z.string().min(1).max(2000),
+        schema: z.string().min(1).max(MUSIC_PROMPT_MAX_CHARS),
       }),
       model: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

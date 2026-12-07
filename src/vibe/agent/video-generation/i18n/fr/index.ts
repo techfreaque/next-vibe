@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
       jobId: "ID de la tâche asynchrone",
     },
     errors: {
+      promptTooLong:
+        "{{model}} accepte des prompts de {{limit}} caractères maximum. Le tien en compte {{length}}. Raccourcis-le ou choisis un modèle avec une limite plus haute.",
       referenceNotImage:
         "Le lien vers {{host}} ouvre une page web, pas un fichier image. Utilise un lien direct vers l'image (clic droit, copier l'adresse de l'image) ou importe l'image.",
       referenceUnreachable:

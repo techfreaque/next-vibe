@@ -73,7 +73,9 @@ export function TextareaFieldWidget<
   }
   const isRequired = !field.schema.isOptional();
   const maxLength =
-    field.maxLength ?? extractStringSchemaMaxLength(field.schema);
+    field.softMaxLength ??
+    field.maxLength ??
+    extractStringSchemaMaxLength(field.schema);
 
   return (
     <FormField

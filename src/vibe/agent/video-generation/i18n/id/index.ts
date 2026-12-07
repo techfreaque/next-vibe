@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
       jobId: "ID tugas asinkron",
     },
     errors: {
+      promptTooLong:
+        "{{model}} menerima prompt hingga {{limit}} karakter. Prompt kamu berisi {{length}} karakter. Persingkat atau pilih model dengan batas lebih tinggi.",
       referenceNotImage:
         "Tautan di {{host}} membuka halaman web. Pakai tautan langsung ke file gambar dengan mengeklik kanan gambar dan menyalin alamatnya, atau unggah gambar tersebut.",
       referenceUnreachable:

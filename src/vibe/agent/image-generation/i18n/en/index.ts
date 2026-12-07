@@ -82,6 +82,8 @@ export const translations = {
       outputAspectRatio: "Aspect ratio",
     },
     errors: {
+      promptTooLong:
+        "{{model}} takes prompts up to {{limit}} characters. Yours has {{length}}. Shorten it or pick a model with a higher limit.",
       venicePromptTooLong:
         "Shorten the Venice image prompt to {{limit}} characters or fewer. It currently has {{length}}.",
       referenceNotImage:

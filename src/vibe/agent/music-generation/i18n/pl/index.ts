@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       jobId: "ID zadania asynchronicznego",
     },
     errors: {
+      promptTooLong:
+        "{{model}} przyjmuje prompty do {{limit}} znaków. Twój ma {{length}}. Skróć go albo wybierz model z wyższym limitem.",
       referenceUnavailable:
         "Dźwięk referencyjny jest niedostępny. Został usunięty albo należy do czatu, do którego nie masz dostępu. Użyj dźwięku z tego czatu albo wgraj go ponownie.",
       validation_failed: {

@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
       jobId: "Lavoro asincastro ID",
     },
     errors: {
+      promptTooLong:
+        "{{model}} accetta prompt fino a {{limit}} caratteri. Il tuo ne ha {{length}}. Accorcialo o scegli un modello con un limite più alto.",
       referenceNotImage:
         "Il link di {{host}} apre una pagina web, non un file immagine. Usa un link diretto all'immagine (tasto destro, copia indirizzo immagine) o carica l'immagine.",
       referenceUnreachable:

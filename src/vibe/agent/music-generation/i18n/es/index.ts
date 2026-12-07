@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
       jobId: "Async job ID",
     },
     errors: {
+      promptTooLong:
+        "{{model}} acepta prompts de hasta {{limit}} caracteres. El tuyo tiene {{length}}. Acórtalo o elige un modelo con un límite mayor.",
       referenceUnavailable:
         "El audio de referencia no está disponible. Fue borrado, o pertenece a un chat que no puede abrir. Utilice el audio de este chat o subirlo de nuevo.",
       validation_failed: {

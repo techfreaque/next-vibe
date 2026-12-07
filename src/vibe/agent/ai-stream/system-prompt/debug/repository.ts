@@ -33,10 +33,12 @@ import {
   getBestImageGenModel,
   type ImageGenModelSelection,
 } from "../../../image-generation/models";
+import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
 import {
   getBestMusicGenModel,
   type MusicGenModelSelection,
 } from "../../../music-generation/models";
+import { getMusicPromptLimit } from "../../../music-generation/prompt-limits";
 import {
   chatFavorites,
   FAVORITE_CONFIG_COLUMNS,
@@ -46,6 +48,7 @@ import {
   getBestVideoGenModel,
   type VideoGenModelSelection,
 } from "../../../video-generation/models";
+import { getVideoPromptLimit } from "../../../video-generation/prompt-limits";
 import {
   type BridgeContext,
   ModalityResolver,
@@ -197,6 +200,15 @@ export async function buildDebugSystemPrompt({
             imageGenModelName: effectiveImageGenModel?.name ?? null,
             musicGenModelName: effectiveMusicGenModel?.name ?? null,
             videoGenModelName: effectiveVideoGenModel?.name ?? null,
+            imageGenPromptLimit: effectiveImageGenModel
+              ? IMAGE_PROMPT_LIMITS[effectiveImageGenModel.id]
+              : null,
+            musicGenPromptLimit: effectiveMusicGenModel
+              ? getMusicPromptLimit(effectiveMusicGenModel.id)
+              : null,
+            videoGenPromptLimit: effectiveVideoGenModel
+              ? getVideoPromptLimit(effectiveVideoGenModel.id)
+              : null,
             imageGenIsSameAsChatModel: false,
             musicGenIsSameAsChatModel: false,
             videoGenIsSameAsChatModel: false,

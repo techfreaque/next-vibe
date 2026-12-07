@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Pomer strán",
     },
     errors: {
+      promptTooLong:
+        "{{model}} prijme prompt s najviac {{limit}} znakmi. Tvoj má {{length}}. Skráť ho alebo vyber model s vyšším limitom.",
       venicePromptTooLong:
         "Skráť opis obrázka pre Venice na najviac {{limit}} znakov. Teraz má {{length}}.",
       referenceNotImage:

@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
       jobId: "ID da tarefa assíncrona",
     },
     errors: {
+      promptTooLong:
+        "{{model}} aceita prompts de até {{limit}} caracteres. O seu tem {{length}}. Encurte o texto ou escolha um modelo com limite maior.",
       referenceNotImage:
         "O link em {{host}} abre uma página. Use o endereço direto da imagem (clique nela com o botão direito e copie o endereço) ou envie o arquivo.",
       referenceUnreachable:

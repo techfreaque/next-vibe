@@ -69,6 +69,8 @@ export const translations = {
       jobId: "Async job ID",
     },
     errors: {
+      promptTooLong:
+        "{{model}} takes prompts up to {{limit}} characters. Yours has {{length}}. Shorten it or pick a model with a higher limit.",
       referenceNotImage:
         "The link on {{host}} opens a web page, not an image file. Use a direct image link (right-click the picture, copy image address) or upload the image.",
       referenceUnreachable:

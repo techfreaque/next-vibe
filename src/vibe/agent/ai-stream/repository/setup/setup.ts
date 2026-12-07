@@ -52,11 +52,13 @@ import {
   getBestImageGenModel,
   type ImageGenModelSelection,
 } from "../../../image-generation/models";
+import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
 import { ApiProvider } from "../../../models/models";
 import {
   getBestMusicGenModel,
   type MusicGenModelSelection,
 } from "../../../music-generation/models";
+import { getMusicPromptLimit } from "../../../music-generation/prompt-limits";
 import { DEFAULT_SKILLS } from "../../../skills/config";
 import {
   LEGACY_NO_SKILL_SLUG,
@@ -76,6 +78,7 @@ import {
   getBestVideoGenModel,
   type VideoGenModelSelection,
 } from "../../../video-generation/models";
+import { getVideoPromptLimit } from "../../../video-generation/prompt-limits";
 import { type ChatModelOption } from "../../models";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
@@ -1292,6 +1295,15 @@ async function prepareAiStream(
       imageGenModelName: effectiveImageGenModel?.name ?? null,
       musicGenModelName: effectiveMusicGenModel?.name ?? null,
       videoGenModelName: effectiveVideoGenModel?.name ?? null,
+      imageGenPromptLimit: effectiveImageGenModel
+        ? IMAGE_PROMPT_LIMITS[effectiveImageGenModel.id]
+        : null,
+      musicGenPromptLimit: effectiveMusicGenModel
+        ? getMusicPromptLimit(effectiveMusicGenModel.id)
+        : null,
+      videoGenPromptLimit: effectiveVideoGenModel
+        ? getVideoPromptLimit(effectiveVideoGenModel.id)
+        : null,
       imageGenIsSameAsChatModel:
         !!effectiveImageGenModel && modelConfig.outputs.includes("image"),
       musicGenIsSameAsChatModel:

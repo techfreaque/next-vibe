@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Format",
     },
     errors: {
+      promptTooLong:
+        "{{model}} accepte des prompts de {{limit}} caractères maximum. Le tien en compte {{length}}. Raccourcis-le ou choisis un modèle avec une limite plus haute.",
       venicePromptTooLong:
         "Raccourcissez la description de l’image pour Venice à {{limit}} caractères maximum. Elle en compte {{length}}.",
       referenceNotImage:

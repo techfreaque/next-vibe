@@ -29,7 +29,6 @@ import { chatSettings } from "../../chat/settings/db";
 import { DESCRIBE_IMAGE_ALIAS } from "../../describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "../../describe-video/constants";
 import { getEnvAvailability } from "../../env-availability";
-import { VENICE_GENERATION_PROMPT_LIMIT } from "../../image-generation/venice-limits";
 import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
 import { getAvailableChatModelCount } from "../../models/all-models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
@@ -128,6 +127,21 @@ function buildMediaLine(opts: {
   }
   const model = genModelName ?? `user default`;
   return `- \`${toolAlias}\` — ${label} via ${model}${detail}`;
+}
+
+/** The selected model's prompt length limit, so the AI condenses before calling. */
+function buildPromptLimitDetail(
+  maxChars: number | null | undefined,
+  maxEditChars?: number,
+): string {
+  if (maxChars === null || maxChars === undefined) {
+    return "";
+  }
+  const edit =
+    maxEditChars !== undefined && maxEditChars !== maxChars
+      ? ` (${String(maxEditChars)} when editing with \`inputMediaUrl\`)`
+      : "";
+  return `Keep the prompt within ${String(maxChars)} characters${edit}; condense longer descriptions while preserving essential details.`;
 }
 
 function buildVideoCapabilityDetail(
@@ -418,9 +432,14 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             isSameAsChatModel: mc.imageGenIsSameAsChatModel,
             extraDetail: [
               'When calling the tool, send `{"prompt":"a description of the image"}` in `input`.',
-              `For Venice image creation, including Chroma, keep the prompt within ${String(VENICE_GENERATION_PROMPT_LIMIT)} characters. Condense longer descriptions while preserving essential details.`,
+              buildPromptLimitDetail(
+                mc.imageGenPromptLimit?.maxChars,
+                mc.imageGenPromptLimit?.maxEditChars,
+              ),
               "To edit an image, set `inputMediaUrl` to its exact returned `imageUrl`, an absolute HTTP(S) image URL, or a storage or Cortex upload path.",
-            ].join(" "),
+            ]
+              .filter(Boolean)
+              .join(" "),
           }),
           buildMediaLine({
             label: "Music/audio",
@@ -429,6 +448,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             nativeOutputs: mc.nativeOutputs,
             genModelName: mc.musicGenModelName,
             isSameAsChatModel: mc.musicGenIsSameAsChatModel,
+            extraDetail: buildPromptLimitDetail(mc.musicGenPromptLimit),
           }),
           buildMediaLine({
             label: "Video",
@@ -440,6 +460,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             extraDetail: [
               'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.',
               buildVideoCapabilityDetail(mc.videoGenCapabilities),
+              buildPromptLimitDetail(mc.videoGenPromptLimit),
             ]
               .filter(Boolean)
               .join(" "),

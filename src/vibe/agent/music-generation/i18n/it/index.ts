@@ -57,6 +57,8 @@ export const translations: typeof enTranslations = {
       jobId: "Lavoro asincastro ID",
     },
     errors: {
+      promptTooLong:
+        "{{model}} accetta prompt fino a {{limit}} caratteri. Il tuo ne ha {{length}}. Accorcialo o scegli un modello con un limite più alto.",
       referenceUnavailable:
         "L'audio di riferimento non è disponibile. E 'stato cancellato, o appartiene a una chat che non si può aprire. Utilizzare l'audio da questa chat o caricarlo di nuovo.",
       validation_failed: {

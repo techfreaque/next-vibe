@@ -72,6 +72,7 @@ import {
   ImageGenModelId,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
+import { getImagePromptLimit } from "./prompt-limits";
 
 interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
@@ -399,7 +400,16 @@ export function ImageGenerationContainer({
 
             {/* Prompt first, compact height on phone so CTA stays above the fold */}
             <Div className="[&_textarea]:min-h-[72px] @lg:[&_textarea]:min-h-[104px]">
-              <TextareaFieldWidget fieldName="prompt" field={children.prompt} />
+              <TextareaFieldWidget
+                fieldName="prompt"
+                field={{
+                  ...children.prompt,
+                  softMaxLength: getImagePromptLimit(
+                    currentModelId,
+                    Boolean(form?.watch("inputMediaUrl")),
+                  ),
+                }}
+              />
             </Div>
 
             {/* Single unified Format selector (replaces duplicate Size + Aspect Ratio) */}

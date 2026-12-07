@@ -35,7 +35,8 @@ const params: SystemPromptParams = {
   incognitoThreadTitle: "New Chat",
   mediaCapabilities: {
     nativeOutputs: ["text", "image"],
-    imageGenModelName: "FLUX.2",
+    imageGenModelName: "MAI Image 2.7",
+    imageGenPromptLimit: { maxChars: 1500, maxEditChars: 32000 },
     musicGenModelName: null,
     videoGenModelName: null,
     imageGenIsSameAsChatModel: false,
@@ -80,7 +81,7 @@ describe("system prompt tool availability", () => {
     );
     expect(systemPrompt).toContain('{"prompt":"a description of the image"}');
     expect(systemPrompt).toContain(
-      "For Venice image creation, including Chroma, keep the prompt within 1500 characters.",
+      "Keep the prompt within 1500 characters (32000 when editing with `inputMediaUrl`); condense longer descriptions while preserving essential details.",
     );
     expect(systemPrompt).toContain(
       "set `inputMediaUrl` to its exact returned `imageUrl`",

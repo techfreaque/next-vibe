@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Rasio aspek",
     },
     errors: {
+      promptTooLong:
+        "{{model}} menerima prompt hingga {{limit}} karakter. Prompt kamu berisi {{length}} karakter. Persingkat atau pilih model dengan batas lebih tinggi.",
       venicePromptTooLong:
         "Pangkas prompt gambar Venice hingga maksimal {{limit}} karakter. Saat ini ada {{length}} karakter.",
       referenceNotImage:

@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Rapporto di ispezione",
     },
     errors: {
+      promptTooLong:
+        "{{model}} accetta prompt fino a {{limit}} caratteri. Il tuo ne ha {{length}}. Accorcialo o scegli un modello con un limite più alto.",
       venicePromptTooLong:
         "Accorcia la descrizione per Venice a un massimo di {{limit}} caratteri. Ora ne contiene {{length}}.",
       referenceNotImage:

@@ -12,6 +12,7 @@ import {
   ImageGenModelId,
 } from "next-vibe/agent/image-generation/models";
 import { priceImageGeneration } from "next-vibe/agent/image-generation/pricing";
+import { getImagePromptLimit } from "next-vibe/agent/image-generation/prompt-limits";
 import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
 import videoDefinitions from "next-vibe/agent/video-generation/definition";
 import { scopedTranslation as videoTranslation } from "next-vibe/agent/video-generation/i18n";
@@ -23,6 +24,7 @@ import {
   resolveVideoRequest,
   VideoGenModelId,
 } from "next-vibe/agent/video-generation/models";
+import { getVideoPromptLimit } from "next-vibe/agent/video-generation/prompt-limits";
 import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
@@ -192,7 +194,11 @@ export function StudioImage({
       )}
       <TextareaFieldWidget
         fieldName="prompt"
-        field={{ ...imageDefinitions.POST.fields.children.prompt, rows: 4 }}
+        field={{
+          ...imageDefinitions.POST.fields.children.prompt,
+          rows: 4,
+          softMaxLength: getImagePromptLimit(id, Boolean(ref)),
+        }}
       />
       {mode === "generate" && route?.inputs.includes("image") && (
         <ReferenceInput
@@ -367,7 +373,11 @@ export function StudioVideo({
     >
       <TextareaFieldWidget
         fieldName="prompt"
-        field={{ ...videoDefinitions.POST.fields.children.prompt, rows: 4 }}
+        field={{
+          ...videoDefinitions.POST.fields.children.prompt,
+          rows: 4,
+          softMaxLength: getVideoPromptLimit(id),
+        }}
       />
       {model?.requiresImage ? (
         <ReferenceInput

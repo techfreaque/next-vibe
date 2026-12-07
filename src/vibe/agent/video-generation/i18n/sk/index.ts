@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       jobId: "ID asynchrónnej úlohy",
     },
     errors: {
+      promptTooLong:
+        "{{model}} prijme prompt s najviac {{limit}} znakmi. Tvoj má {{length}}. Skráť ho alebo vyber model s vyšším limitom.",
       referenceNotImage:
         "Odkaz z {{host}} otvára webovú stránku, nie súbor obrázka. Použi priamy odkaz na obrázok (pravý klik, kopírovať adresu obrázka) alebo obrázok nahraj.",
       referenceUnreachable:

@@ -82,6 +82,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Proporcje",
     },
     errors: {
+      promptTooLong:
+        "{{model}} przyjmuje prompty do {{limit}} znaków. Twój ma {{length}}. Skróć go albo wybierz model z wyższym limitem.",
       venicePromptTooLong:
         "Skróć opis obrazu dla Venice do {{limit}} znaków. Obecnie ma {{length}}.",
       referenceNotImage:

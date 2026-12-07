@@ -54,6 +54,8 @@ export const translations = {
       jobId: "Async job ID",
     },
     errors: {
+      promptTooLong:
+        "{{model}} takes prompts up to {{limit}} characters. Yours has {{length}}. Shorten it or pick a model with a higher limit.",
       referenceUnavailable:
         "The reference audio is not available. It was deleted, or it belongs to a chat you cannot open. Use audio from this chat or upload it again.",
       validation_failed: {

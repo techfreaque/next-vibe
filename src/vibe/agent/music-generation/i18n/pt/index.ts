@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
       jobId: "ID da tarefa assíncrona",
     },
     errors: {
+      promptTooLong:
+        "{{model}} aceita prompts de até {{limit}} caracteres. O seu tem {{length}}. Encurte o texto ou escolha um modelo com limite maior.",
       referenceUnavailable:
         "O áudio de referência está indisponível. Ele foi excluído ou pertence a um chat ao qual você não tem acesso. Use um áudio deste chat ou envie o arquivo de novo.",
       validation_failed: {

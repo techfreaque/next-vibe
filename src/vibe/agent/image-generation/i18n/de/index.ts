@@ -82,6 +82,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Seitenverhältnis",
     },
     errors: {
+      promptTooLong:
+        "{{model}} nimmt Prompts mit höchstens {{limit}} Zeichen. Deiner hat {{length}}. Kürze ihn oder wähl ein Modell mit höherem Limit.",
       venicePromptTooLong:
         "Kürze die Bildbeschreibung für Venice von {{length}} auf höchstens {{limit}} Zeichen.",
       referenceNotImage:

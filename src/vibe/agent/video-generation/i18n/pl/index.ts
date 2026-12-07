@@ -69,6 +69,8 @@ export const translations: typeof enTranslations = {
       jobId: "ID zadania asynchronicznego",
     },
     errors: {
+      promptTooLong:
+        "{{model}} przyjmuje prompty do {{limit}} znaków. Twój ma {{length}}. Skróć go albo wybierz model z wyższym limitem.",
       referenceNotImage:
         "Link z {{host}} otwiera stronę, a nie plik obrazu. Użyj bezpośredniego linku do obrazu (prawy klik na obraz, kopiuj adres obrazu) albo wgraj plik.",
       referenceUnreachable:

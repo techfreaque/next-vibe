@@ -16,6 +16,7 @@ import type {
   DefaultFolderId,
   ToolExecutionContext,
 } from "../../../core/execution-context";
+import type { MediaPromptLimit } from "../../models/prompt-limits";
 
 /** Remote instance connection info — pre-fetched once, shared by 3 fragments. */
 export interface RemoteInstancesContext {
@@ -104,6 +105,12 @@ export interface MediaCapabilitiesParams {
   imageGenModelName: string | null;
   musicGenModelName: string | null;
   videoGenModelName: string | null;
+  /** Longest prompt the image gen model takes (without / with a reference image) */
+  imageGenPromptLimit?: MediaPromptLimit | null;
+  /** Longest prompt the music gen model takes */
+  musicGenPromptLimit?: number | null;
+  /** Longest prompt the video gen model takes */
+  videoGenPromptLimit?: number | null;
   /** true when the chat model IS the image gen model (same model ID) - tool is redundant */
   imageGenIsSameAsChatModel: boolean;
   /** true when the chat model IS the music gen model (same model ID) - tool is redundant */

@@ -14,5 +14,13 @@ export interface TextareaFieldWidgetConfig<
 > extends BaseFormFieldWidgetConfig<TKey, TUsage, "primitive", TSchema> {
   fieldType: FieldDataType.TEXTAREA;
   rows?: number;
+  /** Hard limit: the textarea stops accepting input past it. */
   maxLength?: number;
+  /**
+   * Limit shown in the character counter, which turns red past it. Never
+   * blocks typing or pasting (a cut-off paste would lose text silently), so
+   * the submit answers with a clear error instead. Overrides the schema max,
+   * e.g. a per-model limit below the endpoint's cap.
+   */
+  softMaxLength?: number;
 }

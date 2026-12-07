@@ -31,6 +31,7 @@ import {
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
 import { ApiProvider, calculateCreditCost } from "../models/models";
+import { formatPromptChars } from "../models/prompt-limits";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import {
   isDeliveredMediaUrl,
@@ -57,6 +58,7 @@ import {
   musicGenModelOptions,
   type MusicGenModelSelection,
 } from "./models";
+import { getMusicPromptLimit } from "./prompt-limits";
 import { generateMusicWithFalAi } from "./providers/fal-ai";
 import { generateMusicWithModelsLab } from "./providers/modelslab";
 import { generateMusicWithOpenRouter } from "./providers/openrouter";
@@ -124,6 +126,25 @@ export class MusicGenerationRepository {
       return fail({
         message: t("post.errors.not_found.description"),
         errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+
+    // Each model takes its own prompt length; the schema only caps at the
+    // longest any model takes.
+    const promptLimit = getMusicPromptLimit(audioModel.id);
+    if (data.prompt.length > promptLimit) {
+      logger.debug("[MusicGen] Prompt exceeds the model's limit", {
+        model: audioModel.id,
+        promptLength: data.prompt.length,
+        promptLimit,
+      });
+      return fail({
+        message: t("post.errors.promptTooLong", {
+          model: audioModel.name,
+          limit: formatPromptChars(promptLimit, locale),
+          length: formatPromptChars(data.prompt.length, locale),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
 

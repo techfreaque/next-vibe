@@ -45,6 +45,7 @@ import {
   getMusicGenModelById,
   MusicGenModelId,
 } from "./models";
+import { getMusicPromptLimit } from "./prompt-limits";
 
 interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
@@ -193,7 +194,13 @@ export function MusicGenerationContainer({
 
         {/* Prompt */}
         <Div className="flex flex-col gap-1.5">
-          <TextareaFieldWidget fieldName="prompt" field={children.prompt} />
+          <TextareaFieldWidget
+            fieldName="prompt"
+            field={{
+              ...children.prompt,
+              softMaxLength: getMusicPromptLimit(currentModelId),
+            }}
+          />
           {/* Style chips */}
           <Div className="flex flex-wrap gap-1.5">
             {STYLE_CHIPS.map((style) => (

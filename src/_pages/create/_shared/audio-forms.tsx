@@ -15,6 +15,7 @@ import {
   getMusicGenModelById,
   MusicGenModelId,
 } from "next-vibe/agent/music-generation/models";
+import { getMusicPromptLimit } from "next-vibe/agent/music-generation/prompt-limits";
 import { RememberedSpeechLanguageField } from "next-vibe/agent/shared/speech-language-select";
 import { STT_MULTILINGUAL_MODEL_IDS } from "next-vibe/agent/speech-to-text/constants";
 import type sttDefinitions from "next-vibe/agent/speech-to-text/definition";
@@ -119,7 +120,11 @@ export function StudioMusic({
     >
       <TextareaFieldWidget
         fieldName="prompt"
-        field={{ ...musicDefinitions.POST.fields.children.prompt, rows: 4 }}
+        field={{
+          ...musicDefinitions.POST.fields.children.prompt,
+          rows: 4,
+          softMaxLength: getMusicPromptLimit(id),
+        }}
       />
       {route?.apiProvider !== ApiProvider.OPENROUTER && (
         <StudioSelect

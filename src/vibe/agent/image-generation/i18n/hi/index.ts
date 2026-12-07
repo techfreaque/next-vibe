@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "एस्पेक्ट रेशियो",
     },
     errors: {
+      promptTooLong:
+        "{{model}} में प्रॉम्प्ट अधिकतम {{limit}} वर्णों का हो सकता है। आपके प्रॉम्प्ट में {{length}} वर्ण हैं। इसे छोटा करें या ज़्यादा सीमा वाला मॉडल चुनें।",
       venicePromptTooLong:
         "Venice के लिए इमेज का विवरण {{limit}} वर्णों तक छोटा करें। अभी इसमें {{length}} वर्ण हैं।",
       referenceNotImage:

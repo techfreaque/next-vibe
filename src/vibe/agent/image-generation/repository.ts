@@ -46,6 +46,7 @@ import {
   isModelProviderAvailable,
   type ModelOptionTokenBased,
 } from "../models/models";
+import { formatPromptChars } from "../models/prompt-limits";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import {
   type MediaDownload,
@@ -90,6 +91,7 @@ import {
   type ImageGenModelSelection,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
+import { getImagePromptLimit } from "./prompt-limits";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
@@ -306,6 +308,29 @@ export class ImageGenerationRepository {
           : "image-model-not-resolved",
         { hasReference: Boolean(data.inputMediaUrl) },
       );
+    }
+
+    // Each model takes its own prompt length; the schema only caps at the
+    // longest any model takes.
+    const promptLimit = getImagePromptLimit(
+      modelConfig.id,
+      Boolean(data.inputMediaUrl),
+    );
+    if (data.prompt.length > promptLimit) {
+      logger.debug("[ImageGen] Prompt exceeds the model's limit", {
+        model: modelConfig.id,
+        promptLength: data.prompt.length,
+        promptLimit,
+        hasReference: Boolean(data.inputMediaUrl),
+      });
+      return fail({
+        message: t("post.errors.promptTooLong", {
+          model: modelConfig.name,
+          limit: formatPromptChars(promptLimit, locale),
+          length: formatPromptChars(data.prompt.length, locale),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
     }
 
     // Uncensored image models need the caller's one-time 18+ consent, same

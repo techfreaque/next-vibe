@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
       jobId: "ID asynchrónnej úlohy",
     },
     errors: {
+      promptTooLong:
+        "{{model}} prijme prompt s najviac {{limit}} znakmi. Tvoj má {{length}}. Skráť ho alebo vyber model s vyšším limitom.",
       referenceUnavailable:
         "Zvuková predloha už nie je dostupná. Mohla byť odstránená alebo môže patriť do chatu, ku ktorému nemáš prístup. Použi zvuk z tohto chatu alebo nahrávku nahraj znova.",
       validation_failed: {

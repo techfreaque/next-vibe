@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
       jobId: "Async जॉब ID",
     },
     errors: {
+      promptTooLong:
+        "{{model}} में प्रॉम्प्ट अधिकतम {{limit}} वर्णों का हो सकता है। आपके प्रॉम्प्ट में {{length}} वर्ण हैं। इसे छोटा करें या ज़्यादा सीमा वाला मॉडल चुनें।",
       referenceUnavailable:
         "रेफ़रेंस ऑडियो उपलब्ध नहीं है। या तो हटा दिया गया है, या ऐसी चैट का है जिसे आप खोल नहीं सकते। इसी चैट का कोई ऑडियो इस्तेमाल करें या दोबारा अपलोड करें।",
       validation_failed: {

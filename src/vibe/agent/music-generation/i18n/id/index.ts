@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
       jobId: "ID tugas asinkron",
     },
     errors: {
+      promptTooLong:
+        "{{model}} menerima prompt hingga {{limit}} karakter. Prompt kamu berisi {{length}} karakter. Persingkat atau pilih model dengan batas lebih tinggi.",
       referenceUnavailable:
         "Audio referensi tidak tersedia. Audio mungkin sudah dihapus atau berasal dari chat yang tidak bisa Anda buka. Gunakan audio dari chat ini atau unggah ulang.",
       validation_failed: {

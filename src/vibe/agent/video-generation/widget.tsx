@@ -47,6 +47,7 @@ import {
   resolveVideoRequest,
   VideoGenModelId,
 } from "./models";
+import { getVideoPromptLimit } from "./prompt-limits";
 
 type AspectRatioValue = NonNullable<
   VideoGenerationPostRequestOutput["aspectRatio"]
@@ -140,9 +141,9 @@ export function VideoGenerationContainer({
   const availability = useProviderAvailability();
   const { t } = scopedTranslation.scopedT(locale);
   const [showModelSelector, setShowModelSelector] = useState(false);
-  const [workingSelection, setWorkingSelection] = useState<AnyRoleModelSelection | undefined>(
-    undefined,
-  );
+  const [workingSelection, setWorkingSelection] = useState<
+    AnyRoleModelSelection | undefined
+  >(undefined);
 
   const currentModelId = form?.watch("model");
   const requestedDuration = form?.watch("duration");
@@ -171,8 +172,14 @@ export function VideoGenerationContainer({
     };
   }, [currentModelId]);
 
-  const defaultModelSelection = useMemo((): VideoGenModelSelection | undefined => {
-    const m = getBestVideoGenModel(DEFAULT_VIDEO_GEN_MODEL_SELECTION, user, availability);
+  const defaultModelSelection = useMemo(():
+    | VideoGenModelSelection
+    | undefined => {
+    const m = getBestVideoGenModel(
+      DEFAULT_VIDEO_GEN_MODEL_SELECTION,
+      user,
+      availability,
+    );
     if (!m) {
       return undefined;
     }
@@ -190,7 +197,9 @@ export function VideoGenerationContainer({
     (defaultModelSelection?.selectionType === ModelSelectionType.MANUAL
       ? defaultModelSelection.manualModelId
       : undefined);
-  const resolvedModel = resolvedModelId ? getVideoGenModelById(resolvedModelId) : undefined;
+  const resolvedModel = resolvedModelId
+    ? getVideoGenModelById(resolvedModelId)
+    : undefined;
   const resolvedVideoBased = resolvedModel;
   const requestRoute =
     resolvedModel && currentFrameImages.length > 0
@@ -328,7 +337,8 @@ export function VideoGenerationContainer({
               {currentDuration !== undefined && (
                 <Badge variant="outline">
                   {t("post.duration.label")}{" "}
-                  {requestedDuration !== undefined && requestedDuration !== currentDuration
+                  {requestedDuration !== undefined &&
+                  requestedDuration !== currentDuration
                     ? `${requestedDuration} s → ${currentDuration} s`
                     : `${currentDuration} s`}
                 </Badge>
@@ -375,12 +385,21 @@ export function VideoGenerationContainer({
 
             {/* Negative prompt - only when model supports it */}
             {supportsNegativePrompt && (
-              <TextareaFieldWidget fieldName="negativePrompt" field={children.negativePrompt} />
+              <TextareaFieldWidget
+                fieldName="negativePrompt"
+                field={children.negativePrompt}
+              />
             )}
 
             {/* Prompt */}
             <Div className="flex flex-col gap-1.5">
-              <TextareaFieldWidget fieldName="prompt" field={children.prompt} />
+              <TextareaFieldWidget
+                fieldName="prompt"
+                field={{
+                  ...children.prompt,
+                  softMaxLength: getVideoPromptLimit(currentModelId),
+                }}
+              />
               {/* Style chips */}
               <Div className="flex flex-wrap gap-1.5">
                 {STYLE_CHIPS.map((style) => (
@@ -409,14 +428,18 @@ export function VideoGenerationContainer({
                   <Button
                     key={preset.seconds}
                     type="button"
-                    variant={currentDuration === preset.seconds ? "default" : "outline"}
+                    variant={
+                      currentDuration === preset.seconds ? "default" : "outline"
+                    }
                     size="sm"
                     className="flex-1 h-auto py-2 flex flex-col gap-0.5"
                     disabled={isDisabled}
                     onClick={() => form?.setValue("duration", preset.seconds)}
                   >
                     <Span className="text-xs font-medium">{preset.label}</Span>
-                    <Span className="text-[10px] opacity-70">{preset.sublabel}</Span>
+                    <Span className="text-[10px] opacity-70">
+                      {preset.sublabel}
+                    </Span>
                   </Button>
                 ))}
               </Div>
@@ -433,7 +456,9 @@ export function VideoGenerationContainer({
                     <Button
                       key={ratio}
                       type="button"
-                      variant={currentAspectRatio === ratio ? "default" : "outline"}
+                      variant={
+                        currentAspectRatio === ratio ? "default" : "outline"
+                      }
                       size="sm"
                       className="h-7 px-3 text-xs"
                       disabled={isDisabled}
@@ -457,7 +482,9 @@ export function VideoGenerationContainer({
                     <Button
                       key={res}
                       type="button"
-                      variant={currentResolution === res ? "default" : "outline"}
+                      variant={
+                        currentResolution === res ? "default" : "outline"
+                      }
                       size="sm"
                       className="h-7 px-3 text-xs"
                       disabled={isDisabled}
@@ -478,7 +505,10 @@ export function VideoGenerationContainer({
                     {t("post.model.label")}
                   </Span>
                   {isI2VModel && (
-                    <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
+                    <Badge
+                      variant="secondary"
+                      className="text-[10px] h-4 px-1.5"
+                    >
                       Image-to-Video
                     </Badge>
                   )}
@@ -498,7 +528,9 @@ export function VideoGenerationContainer({
                 allowedRoles={["video-gen"]}
                 defaultModelSelection={defaultModelSelection}
                 placeholder={t("post.model.label")}
-                onClick={isDisabled ? undefined : () => setShowModelSelector(true)}
+                onClick={
+                  isDisabled ? undefined : () => setShowModelSelector(true)
+                }
                 locale={locale}
                 user={user}
               />

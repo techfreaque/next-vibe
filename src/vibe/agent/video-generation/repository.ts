@@ -40,6 +40,7 @@ import {
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
 import { ApiProvider, getRouteFailedJobFactor } from "../models/models";
+import { formatPromptChars } from "../models/prompt-limits";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import {
   type MediaDownload,
@@ -71,6 +72,7 @@ import {
   type VideoGenModelSelection,
 } from "./models";
 import { billableVideoSeconds, readMp4DurationSeconds } from "./mp4-duration";
+import { getVideoPromptLimit } from "./prompt-limits";
 import { generateVideoWithAimlapi } from "./providers/aimlapi";
 import { generateVideoWithModelsLab } from "./providers/modelslab";
 import {
@@ -201,7 +203,8 @@ export class VideoGenerationRepository {
   ): Promise<ResponseType<VideoGenerationPostResponseOutput>> {
     const saveToStudio =
       !toolExecutionContext.threadId &&
-      (data.saveToStudio ?? (platform === Platform.NEXT_API || platform === Platform.NEXT_PAGE));
+      (data.saveToStudio ??
+        (platform === Platform.NEXT_API || platform === Platform.NEXT_PAGE));
     return MediaStudioRepository.run({
       save: saveToStudio,
       kind: "video",
@@ -292,6 +295,25 @@ export class VideoGenerationRepository {
       }
     }
 
+    // Each model takes its own prompt length; the schema only caps at the
+    // longest any model takes.
+    const promptLimit = getVideoPromptLimit(videoModel.id);
+    if (data.prompt.length > promptLimit) {
+      logger.debug("[VideoGen] Prompt exceeds the model's limit", {
+        model: videoModel.id,
+        promptLength: data.prompt.length,
+        promptLimit,
+      });
+      return fail({
+        message: t("post.errors.promptTooLong", {
+          model: videoModel.name,
+          limit: formatPromptChars(promptLimit, locale),
+          length: formatPromptChars(data.prompt.length, locale),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+
     const consent = await UncensoredConsentRepository.gate({
       content: videoModel.content,
       modelName: videoModel.name,
@@ -348,8 +370,13 @@ export class VideoGenerationRepository {
       catalogProviderCredits,
     } = resolveVideoRequest(videoModel, data);
     const verifiedStudioQuote =
-      data.saveToStudio === true && !toolExecutionContext.threadId ? data.quotedCredits : undefined;
-    if (verifiedStudioQuote !== undefined && verifiedStudioQuote !== creditCost) {
+      data.saveToStudio === true && !toolExecutionContext.threadId
+        ? data.quotedCredits
+        : undefined;
+    if (
+      verifiedStudioQuote !== undefined &&
+      verifiedStudioQuote !== creditCost
+    ) {
       return fail({
         message: t("post.errors.conflict.description"),
         errorType: ErrorResponseTypes.CONFLICT,
@@ -778,22 +805,27 @@ export class VideoGenerationRepository {
       let videoUrl: string | undefined = generated.videoUrl;
       // Measured clip length (mp4 mvhd) of what was actually delivered.
       let measuredSeconds: number | undefined;
-      let undelivered: Extract<MediaDownload, { delivered: false }> | null = null;
+      let undelivered: Extract<MediaDownload, { delivered: false }> | null =
+        null;
       const rejectShortStudioClip = (
         deliveredSeconds: number | undefined,
       ): ResponseType<never> | undefined => {
         if (
           verifiedStudioQuote === undefined ||
-          billableVideoSeconds(durationSeconds, deliveredSeconds) >= durationSeconds
+          billableVideoSeconds(durationSeconds, deliveredSeconds) >=
+            durationSeconds
         ) {
           return undefined;
         }
-        logger.error("[VideoGen] Delivered clip shorter than the Studio quote", {
-          model: videoModel.id,
-          provider: videoModel.apiProvider,
-          requestedSeconds: durationSeconds,
-          deliveredSeconds,
-        });
+        logger.error(
+          "[VideoGen] Delivered clip shorter than the Studio quote",
+          {
+            model: videoModel.id,
+            provider: videoModel.apiProvider,
+            requestedSeconds: durationSeconds,
+            deliveredSeconds,
+          },
+        );
         return fail({
           message: t("post.errors.generationFailedUnknown"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
@@ -835,8 +867,11 @@ export class VideoGenerationRepository {
           }
         }
         if (videoBuffer) {
-          measuredSeconds = ext === "mp4" ? readMp4DurationSeconds(videoBuffer) : undefined;
-          const shortClip = rejectShortStudioClip(measuredSeconds ?? generated.durationSeconds);
+          measuredSeconds =
+            ext === "mp4" ? readMp4DurationSeconds(videoBuffer) : undefined;
+          const shortClip = rejectShortStudioClip(
+            measuredSeconds ?? generated.durationSeconds,
+          );
           if (shortClip) {
             return shortClip;
           }
@@ -909,7 +944,12 @@ export class VideoGenerationRepository {
         if (videoModel.apiProvider !== ApiProvider.UNBOTTLED) {
           finalCreditCost = Math.min(
             finalCreditCost,
-            videoClipCredits(videoModel, billableSeconds, resolution, referenceImageCount),
+            videoClipCredits(
+              videoModel,
+              billableSeconds,
+              resolution,
+              referenceImageCount,
+            ),
           );
         }
         finalDurationSeconds = billableSeconds;

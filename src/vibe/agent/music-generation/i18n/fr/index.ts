@@ -57,6 +57,8 @@ export const translations: typeof enTranslations = {
       jobId: "ID de la tâche asynchrone",
     },
     errors: {
+      promptTooLong:
+        "{{model}} accepte des prompts de {{limit}} caractères maximum. Le tien en compte {{length}}. Raccourcis-le ou choisis un modèle avec une limite plus haute.",
       referenceUnavailable:
         "L'audio de référence n'est pas disponible. Il a été supprimé, ou il appartient à une discussion que vous ne pouvez pas ouvrir. Utilisez un audio de cette discussion ou renvoyez-le.",
       validation_failed: {

@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       jobId: "Async जॉब ID",
     },
     errors: {
+      promptTooLong:
+        "{{model}} में प्रॉम्प्ट अधिकतम {{limit}} वर्णों का हो सकता है। आपके प्रॉम्प्ट में {{length}} वर्ण हैं। इसे छोटा करें या ज़्यादा सीमा वाला मॉडल चुनें।",
       referenceNotImage:
         "{{host}} का लिंक एक वेब पेज खोलता है, इमेज फ़ाइल नहीं। इमेज का सीधा लिंक दें (इमेज पर राइट-क्लिक करके इमेज एड्रेस कॉपी करें) या इमेज अपलोड करें।",
       referenceUnreachable:
