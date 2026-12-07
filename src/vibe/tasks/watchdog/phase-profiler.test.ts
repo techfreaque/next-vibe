@@ -72,29 +72,42 @@ function fixtureSampler(streakMs: number, intervalMs = 1): {
 describe("PhaseProfiler", () => {
   it("rotates continuous windows during a phase and carries its label through the tail", async () => {
     jest.useFakeTimers();
-    const firstStarted = Promise.withResolvers<void>();
-    const secondStarted = Promise.withResolvers<void>();
-    const thirdStarted = Promise.withResolvers<void>();
-    const fourthStarted = Promise.withResolvers<void>();
-    const starts = [firstStarted, secondStarted, thirdStarted, fourthStarted];
-    const sample = spyOn(jsc, "profile").mockImplementation(async (run) => {
-      starts.shift()?.resolve();
-      await run();
-      return {
-        functions: "",
-        bytecodes: "",
-        stackTraces: { interval: 0.008, sources: [], traces: [] },
-      };
-    });
+    const emptyProfile: SamplingProfile = {
+      functions: "",
+      bytecodes: "",
+      stackTraces: { interval: 0.016, sources: [], traces: [] },
+    };
+    const windows = Array.from({ length: 4 }, () =>
+      Promise.withResolvers<SamplingProfile>(),
+    );
+    const sample = spyOn(jsc, "profile");
+    for (const win of windows) {
+      sample.mockReturnValueOnce(win.promise);
+    }
+    const waitForCall = async (count: number): Promise<void> => {
+      for (let i = 0; i < 20 && sample.mock.calls.length < count; i++) {
+        await Promise.resolve();
+      }
+      expect(sample.mock.calls.length).toBeGreaterThanOrEqual(count);
+    };
+    const completeWindow = async (index: number): Promise<void> => {
+      const call = sample.mock.calls[index];
+      expect(call).toBeDefined();
+      await call[0]();
+      windows[index]?.resolve(emptyProfile);
+    };
     const logger = createEndpointLogger(false, defaultLocale);
     PhaseProfiler.startContinuous(logger);
     const end = PhaseProfiler.hold("cron:slow", logger);
     try {
-      await firstStarted.promise;
+      await waitForCall(1);
       const activeAt = Date.now() + 1_000;
       jest.advanceTimersByTime(2_000);
-      await secondStarted.promise;
-      expect(sample.mock.calls.map((call) => call[1])).toEqual([8_000, 8_000]);
+      await completeWindow(0);
+      await waitForCall(2);
+      expect(sample.mock.calls.map((call) => call[1])).toEqual([
+        16_000, 16_000,
+      ]);
       expect(PhaseProfiler.profileCovering(activeAt)?.phases).toContain(
         "cron:slow",
       );
@@ -102,18 +115,24 @@ describe("PhaseProfiler", () => {
       jest.advanceTimersByTime(1_900);
       end();
       jest.advanceTimersByTime(100);
-      await thirdStarted.promise;
+      await completeWindow(1);
+      await waitForCall(3);
       jest.advanceTimersByTime(1);
       const tailAt = Date.now();
       jest.advanceTimersByTime(2_000);
-      await fourthStarted.promise;
+      await completeWindow(2);
+      await waitForCall(4);
       expect(PhaseProfiler.profileCovering(tailAt)?.phases).toContain(
         "cron:slow",
       );
     } finally {
       end();
       PhaseProfiler.stopContinuous();
-      await PhaseProfiler.flush(Date.now());
+      const flushPromise = PhaseProfiler.flush(Date.now());
+      for (let i = 0; i < windows.length; i++) {
+        windows[i]?.resolve(emptyProfile);
+      }
+      await flushPromise;
       sample.mockRestore();
       jest.useRealTimers();
     }
@@ -222,7 +241,7 @@ describe("PhaseProfiler", () => {
 
   it("names a stall outside any phase in continuous mode", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
-    const sampler = fixtureSampler(304, 8);
+    const sampler = fixtureSampler(304, 16);
     PhaseProfiler.startContinuous(logger);
     try {
       await Bun.sleep(50);

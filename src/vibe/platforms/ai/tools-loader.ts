@@ -88,6 +88,12 @@ type RouteModelArgs = (
 
 const LOCAL_CATALOG_SLICE_MS = 8;
 
+function yieldEventLoopTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
 /**
  * Create AI SDK CoreTool from endpoint
  * This is the ONLY AI-specific logic - converting to AI SDK format
@@ -1022,7 +1028,19 @@ export async function loadTools(params: {
       ? RunningTaskRegistry.beginPhase("ai-run:tool-definition-discovery")
       : undefined;
     try {
-      for (const name of localToolNames) {
+      let discoverySliceStartedAt = performance.now();
+      for (let i = 0; i < localToolNames.length; i++) {
+        // Cold dynamic endpoint imports compile Zod schemas synchronously on
+        // the Bun module loader; yield a timer turn between slices so lag
+        // tickers and proxy requests stay responsive during first cron runs.
+        if (
+          i > 0 &&
+          performance.now() - discoverySliceStartedAt >= LOCAL_CATALOG_SLICE_MS
+        ) {
+          await yieldEventLoopTurn();
+          discoverySliceStartedAt = performance.now();
+        }
+        const name = localToolNames[i];
         activeTool = name;
         const endpoint = await getEndpoint(name);
         if (endpoint) {
@@ -1071,9 +1089,7 @@ export async function loadTools(params: {
         // Cold locale loading and tool schema generation both run synchronously.
         // Large catalogs must leave time for proxy traffic and stream timers.
         if (performance.now() - sliceStartedAt >= LOCAL_CATALOG_SLICE_MS) {
-          await new Promise<void>((resolve) => {
-            setImmediate(resolve);
-          });
+          await yieldEventLoopTurn();
           sliceStartedAt = performance.now();
         }
         const internalToolName = endpointToToolName(endpoint);

@@ -32,11 +32,12 @@ const TAIL_MS = 1500;
 const MAX_SESSION_MS = 60_000;
 /**
  * The native sampler materializes all traces on the app thread when it stops.
- * Budget about 250 continuous samples per window, even during cron work.
- * A 4-second window with 879 traces took 233 ms to close in production.
+ * Budget about 125 continuous samples per 2-second window (6+ samples per
+ * 100 ms stall): 8 ms cadence still closed 68 traces in 110 ms under host
+ * contention in production.
  */
 const CONTINUOUS_WINDOW_MS = 2_000;
-const CONTINUOUS_SAMPLE_INTERVAL_US = 8_000;
+const CONTINUOUS_SAMPLE_INTERVAL_US = 16_000;
 /** Sample explicit phase-only captures at JSC's default rate. */
 const SAMPLE_INTERVAL_US = 1000;
 /** Baseline gap threshold between samples in a busy streak. */
@@ -313,7 +314,10 @@ export function summarizeTimerStall(
     samples,
     possibleSamples,
     alignmentUncertaintyMs: traces.length
-      ? Math.max(0, sessionEnd - sessionStart - Math.floor((last - first) * 1000))
+      ? Math.max(
+          0,
+          sessionEnd - sessionStart - Math.floor((last - first) * 1000),
+        )
       : undefined,
     hotStacks: topCounts(stacks, 3),
   };
@@ -428,7 +432,8 @@ function startSession(
     phases: [
       ...openPhases(),
       ...previousPhases.filter(
-        (phase) => phase.endedAt !== null && startedAt - phase.endedAt < TAIL_MS,
+        (phase) =>
+          phase.endedAt !== null && startedAt - phase.endedAt < TAIL_MS,
       ),
     ],
     startedAt,
