@@ -6,6 +6,7 @@
 
 import { Div } from "next-vibe/ui/components/div";
 import { FormField } from "next-vibe/ui/components/form/form";
+import { Span } from "next-vibe/ui/components/span";
 import { Textarea } from "next-vibe/ui/components/textarea";
 import type { JSX } from "react";
 
@@ -31,6 +32,7 @@ import {
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
 import { getFieldValidationState } from "../_shared/validation";
+import { extractStringSchemaMaxLength } from "./max-length";
 import type { TextareaFieldWidgetConfig } from "./types";
 
 export function TextareaFieldWidget<
@@ -70,12 +72,18 @@ export function TextareaFieldWidget<
     return <Div>{widgetT("widgets.formField.requiresContext")}</Div>;
   }
   const isRequired = !field.schema.isOptional();
+  const maxLength =
+    field.maxLength ?? extractStringSchemaMaxLength(field.schema);
 
   return (
     <FormField
       control={form.control}
       name={fieldName}
       render={({ field: formField, fieldState }) => {
+        const value: string =
+          typeof formField.value === "string" ? formField.value : "";
+        const charCount = value.length;
+        const isOverLimit = maxLength !== undefined && charCount > maxLength;
         const validationState = getFieldValidationState(
           formField.value,
           fieldState.error,
@@ -104,24 +112,40 @@ export function TextareaFieldWidget<
                   tField,
                 )
               ) : (
-                <Textarea
-                  {...accessibility}
-                  ref={formField.ref}
-                  name={formField.name}
-                  value={formField.value ? formField.value : ""}
-                  onChange={(e) => formField.onChange(e.target.value)}
-                  onBlur={formField.onBlur}
-                  className={cn(
-                    styleClassName.inputClassName,
-                    "min-h-20 resize-none",
+                <Div className="flex flex-col gap-1">
+                  <Textarea
+                    {...accessibility}
+                    ref={formField.ref}
+                    name={formField.name}
+                    value={value}
+                    onChange={(e) => formField.onChange(e.target.value)}
+                    onBlur={formField.onBlur}
+                    className={cn(
+                      styleClassName.inputClassName,
+                      "min-h-20 resize-none",
+                    )}
+                    placeholder={
+                      field.placeholder ? tField(field.placeholder) : undefined
+                    }
+                    rows={field.rows || 3}
+                    maxLength={field.maxLength}
+                    disabled={isDisabled || field.disabled || field.readonly}
+                  />
+                  {maxLength !== undefined && (
+                    <Div className="flex justify-end">
+                      <Span
+                        className={cn(
+                          "text-xs tabular-nums",
+                          isOverLimit
+                            ? "font-medium text-destructive"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {`${String(charCount)} / ${String(maxLength)}`}
+                      </Span>
+                    </Div>
                   )}
-                  placeholder={
-                    field.placeholder ? tField(field.placeholder) : undefined
-                  }
-                  rows={field.rows || 3}
-                  maxLength={field.maxLength}
-                  disabled={isDisabled || field.disabled || field.readonly}
-                />
+                </Div>
               )
             }
           </FieldFrame>
