@@ -79,6 +79,11 @@ it.each([
 );
 
 it("sends an explicitly requested edit ratio and leaves the source ratio automatic otherwise", async () => {
+  const source = await sharp({
+    create: { width: 128, height: 256, channels: 3, background: "#2b6ec6" },
+  })
+    .png()
+    .toBuffer();
   for (const aspectRatio of ["9:16", undefined]) {
     let sent = false;
     const handler = async (
@@ -100,7 +105,7 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
       providerModel: "firered-image-edit",
       prompt: "x".repeat(1501),
       size: "1024x1024",
-      inputMediaUrl: "data:image/png;base64,AAAA",
+      inputMediaUrl: `data:image/png;base64,${source.toString("base64")}`,
       aspectRatio,
       fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
       locale: "en-US",
@@ -115,6 +120,13 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
           status: 200,
           contentViolation: null,
           blurred: null,
+          editReference: {
+            kind: "inline",
+            decodedBytes: source.byteLength,
+            width: 128,
+            height: 256,
+            outputBytes: 1,
+          },
         },
       },
     });
@@ -124,7 +136,7 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
 it.each(["lustify-v8", "chroma"])(
   "retains %s's wire size and Venice content decision on a successful response",
   async (providerModel) => {
-    const handler = async (
+    const handler = mock(async (
       input: RequestInfo | URL,
       init?: RequestInit,
     ): Promise<Response> => {
@@ -145,7 +157,7 @@ it.each(["lustify-v8", "chroma"])(
           },
         },
       );
-    };
+    });
     const result = await generateWithVenice({
       providerModel,
       prompt: "fixture",
@@ -230,11 +242,10 @@ it.each([1500, 1501, 1540])(
   async (promptLength) => {
     const logger = createEndpointLogger(false, "en-US");
     const logged = spyOn(logger, "error").mockImplementation(() => undefined);
-    const handler = async (input: RequestInfo | URL): Promise<Response> => {
+    const dispatch = mock(async (input: RequestInfo | URL): Promise<Response> => {
       expect(String(input)).toBe("https://api.venice.ai/api/v1/image/edit");
       return new Response(new Uint8Array([1]));
-    };
-    const dispatch = spyOn({ handler }, "handler");
+    });
     const result = await generateWithVenice({
       providerModel: "qwen-edit-uncensored",
       prompt: "x".repeat(promptLength),
@@ -635,19 +646,21 @@ it.each([
 it("keeps the submitted fields Venice rejected without logging its validation values", async () => {
   const logger = createEndpointLogger(false, "en-US");
   const logged = spyOn(logger, "error").mockImplementation(() => undefined);
-  const handler = async (): Promise<Response> =>
-    Response.json(
-      {
-        error: "Invalid request parameters",
-        details: {
-          _errors: [],
-          aspect_ratio: { _errors: ["private validation detail"] },
-          prompt: { _errors: [] },
-          arbitrary_key: { _errors: ["unrecognized field"] },
+  const handler = mock(
+    async (): Promise<Response> =>
+      Response.json(
+        {
+          error: "Invalid request parameters",
+          details: {
+            _errors: [],
+            aspect_ratio: { _errors: ["private validation detail"] },
+            prompt: { _errors: [] },
+            arbitrary_key: { _errors: ["unrecognized field"] },
+          },
         },
-      },
-      { status: 400 },
-    );
+        { status: 400 },
+      ),
+  );
 
   const result = await generateWithVenice({
     providerModel: "qwen-edit-uncensored",

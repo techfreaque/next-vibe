@@ -44,6 +44,7 @@ import { VENICE_GENERATION_PROMPT_LIMIT } from "../venice-limits";
 const VENICE_IMAGES_URL = "https://api.venice.ai/api/v1/images/generations";
 const VENICE_IMAGE_EDIT_URL = "https://api.venice.ai/api/v1/image/edit";
 const VENICE_QWEN_EDIT_PROMPT_LIMIT = 1500;
+const VENICE_EDIT_REFERENCE_HEADER_CHARS = 128 * 1024;
 const VENICE_RETRY_WAIT_MS = 3000;
 const VENICE_RETRY_MAX_WAIT_MS = 8000;
 
@@ -57,6 +58,13 @@ export type VeniceImageResponseEvidence = {
   status: number;
   contentViolation: boolean | null;
   blurred: boolean | null;
+  editReference?: {
+    kind: "inline" | "downloaded";
+    decodedBytes: number;
+    width: number | null;
+    height: number | null;
+    outputBytes: number;
+  };
 };
 
 interface VeniceImageResult {
@@ -710,11 +718,28 @@ async function editWithVenice(params: {
     logger.debug("[Venice Images] Image edited successfully", {
       providerJobId: providerJobId ?? null,
     });
+    // Sample the encoded header so logging an edit never decodes a second
+    // full copy of the input. Large metadata blocks may leave size unknown.
+    const referenceDimensions = readImageDimensions(
+      Buffer.from(
+        refBase64.slice(0, VENICE_EDIT_REFERENCE_HEADER_CHARS),
+        "base64",
+      ),
+    );
     return success({
       imageUrl,
       providerJobId,
       providerEdgeId,
-      veniceResponseEvidence: readVeniceResponseEvidence(response),
+      veniceResponseEvidence: {
+        ...readVeniceResponseEvidence(response),
+        editReference: {
+          kind: inline ? "inline" : "downloaded",
+          decodedBytes: Buffer.byteLength(refBase64, "base64"),
+          width: referenceDimensions?.width ?? null,
+          height: referenceDimensions?.height ?? null,
+          outputBytes: outArrayBuf.byteLength,
+        },
+      },
     });
   } catch (error) {
     const errorMessage = parseError(error).message;
