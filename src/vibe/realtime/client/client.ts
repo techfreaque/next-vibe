@@ -220,6 +220,11 @@ const HIDDEN_NETWORK_BLOCK_CONSECUTIVE_FAILURES = 2;
  * timeouts to overrun their scheduled reconnect/handshake deadlines by >=500ms.
  */
 const HIDDEN_TIMER_THROTTLE_OVERRUN_MS = 500;
+/**
+ * Visible time below which a user leaving the page cannot have reacted to the
+ * outage: the first foreground wake upgrade had not even reached its deadline.
+ */
+const UNSEEN_OUTAGE_MAX_VISIBLE_MS = 1_000;
 
 declare global {
   /** Page Lifecycle API (Chromium): fired when a page is frozen / runs again. */
@@ -373,6 +378,8 @@ interface DropInfo {
   firstBackgroundRetryAt: number | null;
   backgroundRetrySuspendedMs: number;
   backgroundNetworkBlocked: boolean;
+  /** A hidden stream retry overran its own upgrade deadline (`noteHiddenStreamAttempt`). */
+  hiddenTimersStarved: boolean;
   foregroundWakeRecoveryGranted: boolean;
   sawOfflineDuringDrop: boolean;
   socketErrorPhase: "handshake" | "connected" | null;
@@ -565,6 +572,31 @@ function hasOnlyHiddenFailedRetries(): boolean {
 }
 
 /**
+ * Inside a stream window a hidden upgrade is bounded by FIRST_WAKE_HANDSHAKE_MS
+ * (`refreshHandshakeDeadline`). An attempt that ends, opens or is still
+ * connecting HIDDEN_TIMER_THROTTLE_OVERRUN_MS past that bound proves the
+ * browser was not running this tab's timers on schedule, so nothing the client
+ * schedules can recover the socket before the wake (prod `Qp5Z6PyRCFhabXTj`
+ * 20:32 UTC: the first retry's 4 s deadline fired after 7.3 s and its upgrade
+ * reached neither app node; the second opened after 10.9 s although S2 logged
+ * it 29 ms from arrival to upgrade; `noticeableDownMs: 0`, still hidden).
+ */
+function noteHiddenStreamAttempt(
+  visibleAtStart: boolean,
+  elapsedMs: number,
+): void {
+  const drop = pendingDrop;
+  if (
+    drop?.hiddenAtClose &&
+    drop.backgroundStreamRetryUntil !== null &&
+    !visibleAtStart &&
+    elapsedMs >= FIRST_WAKE_HANDSHAKE_MS + HIDDEN_TIMER_THROTTLE_OVERRUN_MS
+  ) {
+    drop.hiddenTimersStarved = true;
+  }
+}
+
+/**
  * A retry that started hidden outside a stream window has no handshake
  * deadline while the tab stays hidden (`refreshHandshakeDeadline`): the client
  * waits for the tab to return and then replaces the overdue upgrade. Android
@@ -599,8 +631,12 @@ function usesVisibleDropClock(): boolean {
   }
   if (
     drop?.hiddenAtClose &&
-    (drop.backgroundNetworkBlocked || drop.foregroundWakeRecoveryGranted)
+    (drop.backgroundNetworkBlocked ||
+      drop.hiddenTimersStarved ||
+      drop.foregroundWakeRecoveryGranted)
   ) {
+    // The browser held this background tab's network or timers: only the
+    // time a user could see the outage counts.
     return true;
   }
   if (drop !== null && !isTabVisible() && isHiddenRetryAwaitingWake(drop)) {
@@ -812,6 +848,19 @@ function reportDrop(
   }
   if (
     dropReportTrigger === "pagehide" &&
+    pendingDrop?.hiddenAtClose &&
+    (pendingDrop.backgroundNetworkBlocked || pendingDrop.hiddenTimersStarved) &&
+    currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS
+  ) {
+    // The socket closed in the background, the browser held every retry, and
+    // the page left before anyone saw the outage (prod `VU0sKgSl7Ak0Lh7s`:
+    // two 26 ms local handshake aborts while hidden, 39 ms visible, page left
+    // hidden 42 s later). The next page load opens a fresh socket.
+    logger.info(OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN, evidence);
+    return;
+  }
+  if (
+    dropReportTrigger === "pagehide" &&
     pendingDrop !== null &&
     (isCleanUnloadClose || isPlannedRestartBeforeFailure) &&
     reportedAt - pendingDrop.closedAtMs < FIRST_RESTART_HANDSHAKE_MS
@@ -943,6 +992,12 @@ function startDropCheck(logger: EndpointLogger): void {
     if (disconnectedAt === null || dropReported) {
       stopDropCheck();
       return;
+    }
+    if (pendingHandshake !== null) {
+      noteHiddenStreamAttempt(
+        pendingHandshake.visibleAtStart,
+        Date.now() - pendingHandshake.startedAt,
+      );
     }
     if (
       dropDeadlineElapsedMs(disconnectedAt, Date.now()) >= DROP_REPORT_AFTER_MS
@@ -1503,6 +1558,7 @@ function connect(logger: EndpointLogger): void {
         socketErrorPhase,
         closeSource: source,
       });
+      noteHiddenStreamAttempt(handshakeVisibleAtStart, lastFailedHandshakeMs);
       if (retryHandshakes.length > MAX_FAST_RECONNECT_ATTEMPTS) {
         retryHandshakes.shift();
       }
@@ -1563,6 +1619,7 @@ function connect(logger: EndpointLogger): void {
         firstBackgroundRetryAt: null,
         backgroundRetrySuspendedMs: 0,
         backgroundNetworkBlocked: false,
+        hiddenTimersStarved: false,
         foregroundWakeRecoveryGranted: false,
         sawOfflineDuringDrop: !onlineAtClose,
         channelCount: channels.size,
@@ -1757,6 +1814,10 @@ function connect(logger: EndpointLogger): void {
 
   ws.addEventListener("open", () => {
     if (sharedWs === ws) {
+      noteHiddenStreamAttempt(
+        handshakeVisibleAtStart,
+        Date.now() - connectStartedAt,
+      );
       pendingHandshake = null;
       refreshHandshakeDeadline();
       handleOpen(logger, requestId, connectStartedAt);

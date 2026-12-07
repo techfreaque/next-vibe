@@ -28,6 +28,8 @@ export const OperationalOutcome = {
   WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
   WS_SESSION_COOKIES_CLEARED:
     "[WS Client] Reconnect paused after session cookies were cleared",
+  WS_BACKGROUND_OUTAGE_LEFT_UNSEEN:
+    "[WS Client] Page left during a background outage the browser held",
   WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
   WS_ABANDONED_HANDSHAKE_REAPED:
     "[WS] Reaped an abandoned browser handshake before first frame",
@@ -188,6 +190,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WS_REPLAY_RESTORED,
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
   OperationalOutcome.WS_SESSION_COOKIES_CLEARED,
+  OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN,
   OperationalOutcome.HTTP_RETRY,
   OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,

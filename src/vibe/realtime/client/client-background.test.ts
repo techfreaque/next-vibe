@@ -943,6 +943,116 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         hiddenAtClose: true,
       },
     });
+    const recoveredAfterFrozenVisibleError = WrappedSocket.sockets.at(-1);
+    recoveredAfterFrozenVisibleError?.open();
+    recoveredAfterFrozenVisibleError?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 26,
+        complete: true,
+      }),
+    );
+
+    // Active stream, tab hidden, socket dropped (prod Qp5Z6PyRCFhabXTj 20:32
+    // UTC). Android Chrome starves the hidden tab: the reconnect timer runs
+    // 757 ms late, the first retry's 4 s deadline fires after 7.3 s, and the
+    // second upgrade opens after 10.9 s without its own deadline ever firing.
+    // The tab never became visible, so the late open is a recovery.
+    jest.advanceTimersByTime(10 * 60_000 + 1_000);
+    const errorsBeforeStarvedStream = errors.length;
+    preWarmChannel("idle", "en-US", logger);
+    hide();
+    jest.advanceTimersByTime(1_000);
+    recoveredAfterFrozenVisibleError?.drop(1006, "");
+    jumpSystemClock(757);
+    jest.advanceTimersByTime(1_000);
+    const starvedRetry = WrappedSocket.sockets.at(-1);
+    expect(starvedRetry).not.toBe(recoveredAfterFrozenVisibleError);
+    jumpSystemClock(3_321);
+    jest.advanceTimersByTime(4_000);
+    expect(starvedRetry?.closeRequest?.code).toBe(4003);
+    jest.advanceTimersByTime(2_000);
+    const lateOpening = WrappedSocket.sockets.at(-1);
+    expect(lateOpening).not.toBe(starvedRetry);
+    jumpSystemClock(10_894);
+    lateOpening?.open();
+    expect(errors).toHaveLength(errorsBeforeStarvedStream);
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Transport reopened after an outage",
+      context: {
+        hiddenTimersStarved: true,
+        noticeableDownMs: 0,
+        reconnectOpenedVisible: false,
+      },
+    });
+    lateOpening?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 26,
+        complete: true,
+      }),
+    );
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Subscriptions recovered after reconnect",
+    });
+    expect(errors).toHaveLength(errorsBeforeStarvedStream);
+
+    // A starved hidden stream retry followed by a foreground that stays down
+    // for the visible budget still reports the outage.
+    preWarmChannel("idle", "en-US", logger);
+    lateOpening?.drop(1006, "");
+    jest.advanceTimersByTime(1_000);
+    jumpSystemClock(3_000);
+    jest.advanceTimersByTime(4_000);
+    show();
+    jest.advanceTimersByTime(25_000);
+    expect(errors).toHaveLength(errorsBeforeStarvedStream + 1);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection did not recover by the outage deadline",
+      context: {
+        deadlineClock: "visible-online",
+        hiddenTimersStarved: true,
+      },
+    });
+    const recoveredAfterStarvedVisibleError = WrappedSocket.sockets.at(-1);
+    recoveredAfterStarvedVisibleError?.open();
+    recoveredAfterStarvedVisibleError?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 26,
+        complete: true,
+      }),
+    );
+
+    // The browser blocks the hidden tab's network (two 26 ms local handshake
+    // aborts) and the page leaves while still hidden (prod VU0sKgSl7Ak0Lh7s).
+    // Nobody saw the outage: a counted outcome, not an error.
+    const errorsBeforeHiddenLeave = errors.length;
+    preWarmChannel("idle", "en-US", logger);
+    hide();
+    jest.advanceTimersByTime(1_000);
+    recoveredAfterStarvedVisibleError?.drop(1006, "");
+    jest.advanceTimersByTime(1_000);
+    jest.advanceTimersByTime(26);
+    WrappedSocket.sockets.at(-1)?.failHandshake();
+    jest.advanceTimersByTime(2_000);
+    jest.advanceTimersByTime(26);
+    WrappedSocket.sockets.at(-1)?.failHandshake();
+    jest.advanceTimersByTime(39_000);
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    expect(errors).toHaveLength(errorsBeforeHiddenLeave);
+    expect(infos.at(-1)).toMatchObject({
+      message:
+        "[WS Client] Page left during a background outage the browser held",
+      context: {
+        dropReportTrigger: "pagehide",
+        backgroundNetworkBlocked: true,
+        noticeableDownMs: 0,
+      },
+    });
   } finally {
     dateNowSpy.mockRestore();
     jest.useRealTimers();
