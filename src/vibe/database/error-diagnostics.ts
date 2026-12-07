@@ -50,6 +50,11 @@ export function databaseFailureDiagnostics(error: Error): {
     "Connection terminated unexpectedly",
     "Connection terminated due to connection timeout",
     "Client was closed and is not queryable",
+    // pg's next query after the server ended the session. The guest lead
+    // transaction sets idle_in_transaction_session_timeout to its remaining
+    // budget, so a late INSERT lands here (prod 2026-12-07 13:01 UTC: six
+    // 25P03 kills on one node, the page returned 500 instead of rendering).
+    "Client has encountered a connection error and is not queryable",
   ].find((message) => message === driver.message);
   const transient = isTransientConnectError(driver);
   const pglite = transient ? pgliteQueryFailureContext(driver) : undefined;

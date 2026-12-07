@@ -99,4 +99,23 @@ describe("databaseFailureDiagnostics", () => {
       waitingForAdvisoryLock: false,
     });
   });
+  it("treats a query on a session the server already ended as a driver failure", () => {
+    // pg after a FATAL 25P03 (idle_in_transaction_session_timeout) between
+    // the guest lead BEGIN and its INSERT.
+    expect(
+      databaseFailureDiagnostics(
+        new DrizzleQueryError(
+          "insert into leads values ($1)",
+          ["private parameter"],
+          new Error(
+            "Client has encountered a connection error and is not queryable",
+          ),
+        ),
+      ),
+    ).toMatchObject({
+      errorType: "Error",
+      driverFailure:
+        "Client has encountered a connection error and is not queryable",
+    });
+  });
 });
