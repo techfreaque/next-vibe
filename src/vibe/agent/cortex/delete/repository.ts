@@ -16,6 +16,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
@@ -216,6 +217,21 @@ export class CortexDeleteRepository {
           () => null,
         );
       const mountPrefix = getMountPrefix(path, locale);
+      if (tombstoneFound === true) {
+        // The path existed and is already deleted: the state the caller asked
+        // for holds, so delete answers as done (idempotent, like HTTP DELETE).
+        // Prod 2026-12-08 11:15: a model deleted a file it had deleted before
+        // and got a 404 it could not act on.
+        logger.info(OperationalOutcome.CORTEX_DELETE_ALREADY_DELETED, {
+          mountPrefix,
+          refusalDetail: {
+            recursive,
+            relayed,
+            pathDepth: path.split("/").length - 1,
+          },
+        });
+        return success({ responsePath: path, nodesDeleted: 0 });
+      }
       const nearMiss = await describeNearMiss(userId, path, mountPrefix);
       logger.warn("Cortex delete target not found", {
         lookup: "native-node",

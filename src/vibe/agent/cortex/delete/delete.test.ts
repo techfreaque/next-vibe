@@ -17,6 +17,7 @@
  *     node is invisible to READ/LIST; writing the same path revives the row.
  *   - Deleting a directory without recursive=true → VALIDATION_ERROR.
  *   - Deleting a non-existent writable path → NOT_FOUND.
+ *   - Deleting an already deleted path (tombstone row) → success, 0 nodes.
  *   - Deleting the readonly roots /documents or /memories → FORBIDDEN.
  *
  * Test descriptions are for developers, not end users.
@@ -338,6 +339,20 @@ describe("Cortex DELETE — E2E", () => {
       // The tombstone row stays in the DB (for sync), with isDeleted=true.
       const row = await fetchRow(user.id, path);
       expect(row?.isDeleted).toBe(true);
+
+      // Deleting it again is done, not a 404: the path is already gone.
+      const again = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: deleteEndpoint.DELETE,
+        data: { path, recursive: false },
+        user,
+      });
+      expect(again.success, `repeat delete failed: ${again.message}`).toBe(
+        true,
+      );
+      if (again.success) {
+        expect(again.data.nodesDeleted).toBe(0);
+      }
 
       // But READ no longer resolves it — the deleted file is invisible.
       const readAfter = await sendTestRequest({
