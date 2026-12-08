@@ -262,3 +262,17 @@ export function tanstackPublicDefines(
   );
   return defines;
 }
+
+/**
+ * Every module the client entry imports statically runs on every page, but
+ * Rolldown gives each set of modules shared with a lazy route chunk its own
+ * file: the story page fetched 229 entry dependencies as separate files (169 of
+ * them ~600 B route definitions), 10x Next's request count. Keep that static
+ * graph in one chunk; lazy route code still splits per route.
+ */
+export const tanstackInitialChunkGroup = {
+  name: "app",
+  tags: ["$initial" as const],
+  priority: -10,
+  includeDependenciesRecursively: false,
+};

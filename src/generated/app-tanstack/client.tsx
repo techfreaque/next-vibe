@@ -9,21 +9,24 @@ import { TSR_DEFERRED_PROMISE } from "@tanstack/router-core";
 import { getPageLocale } from "next-vibe/logger/browser-startup-error";
 import { createClientLogger } from "next-vibe/logger/client";
 import { reportRenderError } from "next-vibe/logger/report-render-error";
-import { preloadAllLazyWidgets } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { StrictMode } from "react";
 import { hydrateRoot } from "react-dom/client";
 
 hydrateStart()
   .then(async (router) => {
-    await Promise.all([
-      ...router.state.matches.flatMap((match) => {
+    // Load the matched route chunks, like Next loads the page's chunks before
+    // hydrating. Lazy widgets load on demand: while hydrating, HmrWrapper
+    // holds the server HTML around a widget until its chunk is in.
+    // Preloading every registered widget here instead fetched the widgets of
+    // every definition in the route's module graph, rendered or not.
+    await Promise.all(
+      router.state.matches.flatMap((match) => {
         const route =
           router.routesByPath[match.routeId] ??
           router.routesById[match.routeId];
         return [route?.lazyFn?.(), route?.options?.component?.preload?.()];
       }),
-      preloadAllLazyWidgets(),
-    ]);
+    );
 
     // React 19's trackUsedThenable checks thenable.status first:
     //   "fulfilled" → returns thenable.value synchronously (no suspend)

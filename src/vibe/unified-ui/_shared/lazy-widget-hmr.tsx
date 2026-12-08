@@ -11,7 +11,14 @@
  * both sides render the same output and hydration succeeds.
  */
 
-import React, { use, useContext, useEffect, useRef, useState } from "react";
+import React, {
+  use,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import type { UpdateCallback } from "./lazy-widget";
 import { ensureGlobals } from "./lazy-widget";
@@ -35,6 +42,14 @@ interface HmrWrapperProps {
   factory: () => Promise<{ default: AnyComponent }>;
   getModulePromise: () => Promise<AnyComponent> | null;
 }
+
+const noopUnsubscribe = (): void => undefined;
+const subscribeNever = (): (() => void) => noopUnsubscribe;
+/** Already fulfilled for React's use(): it returns without suspending. */
+const NOTHING_PENDING: Promise<null> = Object.assign(Promise.resolve(null), {
+  status: "fulfilled" as const,
+  value: null,
+});
 
 // Inner component: calls use() to suspend until promise resolves.
 // Must be inside a <Suspense> boundary.
@@ -121,7 +136,48 @@ export function HmrWrapper({
         widgetProps,
       })
     : React.createElement(current.component, widgetProps);
-  return hasTemplateBoundary
+  const pendingModule = current.promise;
+  const boundary = hasTemplateBoundary
     ? child
     : React.createElement(React.Suspense, { fallback: null }, child);
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement(HydrationHold, {
+      load: pendingModule ? (): Promise<AnyComponent> => pendingModule : null,
+    }),
+    boundary,
+  );
+}
+
+/**
+ * While hydrating server HTML, a widget whose chunk is still loading suspends
+ * the boundary AROUND the widget, not only its own. Suspending only inside its
+ * own boundary let the enclosing boundary commit first: its effects then sent
+ * sync updates (layout measurements, store subscriptions, the form's
+ * `data-hydrated` flag) into the still-dehydrated widget boundary, and React
+ * replaced the server HTML with the empty fallback until the chunk arrived, a
+ * visible blank flash. Waiting here keeps the enclosing server HTML until the
+ * chunk is in, then hydrates it in one pass.
+ *
+ * A sibling that renders nothing: the hydration flag flips with a sync
+ * re-render after hydration, and that must not re-render the widget boundary.
+ * Client renders after hydration never suspend here.
+ */
+export function HydrationHold({
+  load,
+}: {
+  /** Returns the same promise on every call; null once the module is in. */
+  load: (() => Promise<AnyComponent>) | null;
+}): null {
+  const hydrating = useSyncExternalStore(
+    subscribeNever,
+    () => false,
+    () => true,
+  );
+  // The server keeps suspending inside the widget's own boundary (streamed).
+  const hold = hydrating && load !== null && typeof window !== "undefined";
+  // use() runs on every render: React requires the same hook calls each time.
+  use(hold ? load() : NOTHING_PENDING);
+  return null;
 }

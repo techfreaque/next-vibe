@@ -1,4 +1,5 @@
 export const translations = {
+  buyHeading: "Plans and credit packs",
   subscription: {
     title: "Credits & Subscription",
     description: "Manage your credits and monthly subscription",

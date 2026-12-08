@@ -84,7 +84,9 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
   TEndpoint["types"]["UrlVariablesOutput"],
   TEndpoint["types"]["FormValues"]
 > {
-  const { getFormId } = useApiStore();
+  // Select the method only: a bare useApiStore() re-renders on every store
+  // write anywhere in the app.
+  const getFormId = useApiStore((state) => state.getFormId);
   const formId = getFormId(endpoint);
 
   const resolvedOptions: ApiFormOptions<

@@ -75,7 +75,12 @@ async function runBackfill(logger: EndpointLogger): Promise<void> {
         "🔍",
       ),
     );
-    await setStoredModel(EMBEDDING_MODEL);
+    const { isDatabaseClosing } = await import("next-vibe/database");
+    // Stopped early because the process is closing the pool: the next start
+    // finishes the backfill, so the stored model stays as it was.
+    if (!isDatabaseClosing()) {
+      await setStoredModel(EMBEDDING_MODEL);
+    }
   } catch (error) {
     logger.warn(
       "[cortex] embedding backfill failed",
@@ -86,12 +91,22 @@ async function runBackfill(logger: EndpointLogger): Promise<void> {
   }
 }
 
+/**
+ * Detached from the seed run, but tracked: a short-lived process (vibe build,
+ * vibe seed) drains it before closing the pool instead of ending the pool
+ * under an in-flight embedding call and its provider-attempt write.
+ */
+async function startBackfill(logger: EndpointLogger): Promise<void> {
+  const { trackPendingDbWork } = await import("next-vibe/database");
+  trackPendingDbWork(runBackfill(logger));
+}
+
 export function dev(logger: EndpointLogger): void {
-  void runBackfill(logger);
+  void startBackfill(logger);
 }
 
 export function prod(logger: EndpointLogger): void {
-  void runBackfill(logger);
+  void startBackfill(logger);
 }
 
 export function test(): void {

@@ -6,7 +6,7 @@
 import "server-only";
 
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
+import { db, trackPendingDbWork } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ApiProvider } from "../../models/models";
@@ -110,9 +110,20 @@ export function createDbGenerationAttemptRecorder(
       );
     }
   };
+  // The writes run behind the provider call. Tracking them lets a short-lived
+  // process (vibe build, vibe seed, a CLI call) finish them before it closes
+  // the pool instead of failing with "Cannot use a pool after calling end".
+  const tracked = (
+    stage: "started" | "ended",
+    record: Readonly<GenerationAttemptRecord>,
+  ): Promise<void> => {
+    const pending = write(stage, record);
+    trackPendingDbWork(pending);
+    return pending;
+  };
   return {
-    started: (record) => write("started", record),
-    ended: (record) => write("ended", record),
+    started: (record) => tracked("started", record),
+    ended: (record) => tracked("ended", record),
   };
 }
 

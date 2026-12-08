@@ -172,8 +172,9 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
     ...restFormOptions
   } = formOptions;
   const initialState = _dataSources?.initialState;
-  // Get Zustand store methods
-  const { setFormQueryParams } = useApiStore();
+  // Select the method only: a bare useApiStore() re-renders on every store
+  // write anywhere in the app.
+  const setFormQueryParams = useApiStore((state) => state.setFormQueryParams);
 
   // For query state - use number type instead of NodeJS.Timeout
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -391,6 +392,18 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
   >(undefined);
   useEffect(() => {
     const prev = prevMergedDefaultsRef.current;
+    if (prev === undefined) {
+      prevMergedDefaultsRef.current = mergedDefaultValues;
+      // First run: useForm starts from these defaults and queryParams falls
+      // back to them while the store holds nothing for this form, so only
+      // params a previous instance left behind need replacing. Writing them
+      // anyway re-rendered every subscriber synchronously right after
+      // hydration (zustand updates are sync), which blanked lazy widgets that
+      // were still hydrating.
+      if (useApiStore.getState().forms[formId]?.queryParams === undefined) {
+        return;
+      }
+    }
     const hasChanged =
       prev === undefined ||
       JSON.stringify(prev) !== JSON.stringify(mergedDefaultValues);
@@ -402,7 +415,7 @@ export function useApiQueryForm<TEndpoint extends CreateApiEndpointAny>({
         keepTouched: false,
       });
     }
-  }, [mergedDefaultValues, setQueryParams, formMethods]);
+  }, [mergedDefaultValues, setQueryParams, formMethods, formId]);
 
   // Load saved form values on mount - merge with schema defaults
   useEffect(() => {

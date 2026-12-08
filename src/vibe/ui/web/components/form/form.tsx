@@ -94,19 +94,22 @@ export interface FormDatePickerProps {
   onChange?: (value: string) => void;
 }
 
-const noopUnsubscribe = (): void => undefined;
-const subscribeNever = (): (() => void) => noopUnsubscribe;
-
 export function Form<TRequest extends FieldValues>(
   props: FormProps<TRequest>,
 ): React.JSX.Element {
   // false during SSR + hydration, true once this form is interactive.
   // `data-hydrated` is the E2E driver's per-form "safe to type" signal.
-  const hydrated = React.useSyncExternalStore(
-    subscribeNever,
-    () => true,
-    () => false,
-  );
+  // The flip is a transition: as a sync update (useSyncExternalStore) it
+  // re-rendered the form right after hydration, its new FormProvider value
+  // reached field widgets whose boundary was still hydrating, and React
+  // replaced their server HTML with the empty fallback until their chunk
+  // arrived. A transition waits for that boundary instead.
+  const [hydrated, setHydrated] = React.useState(false);
+  React.useEffect(() => {
+    React.startTransition(() => {
+      setHydrated(true);
+    });
+  }, []);
   const hydratedAttr = hydrated ? "" : undefined;
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>): void => {

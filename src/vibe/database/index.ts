@@ -121,6 +121,16 @@ async function closeLongRunningPool(logger: EndpointLogger): Promise<void> {
 }
 
 let databaseClosed = false;
+let databaseClosing = false;
+
+/**
+ * True once closeDatabase() started. Long background loops (embedding
+ * backfill) stop at their next step instead of querying a pool that is
+ * about to end.
+ */
+export function isDatabaseClosing(): boolean {
+  return databaseClosing || databaseClosed;
+}
 
 /**
  * Fire-and-forget DB work (e.g. the balance broadcast after a credit charge)
@@ -143,6 +153,7 @@ export async function closeDatabase(logger: EndpointLogger): Promise<void> {
   if (databaseClosed) {
     return;
   }
+  databaseClosing = true;
   if (pendingDbWork.size > 0) {
     await Promise.race([
       Promise.allSettled(pendingDbWork),
@@ -172,4 +183,5 @@ export function reopenDatabase(): void {
   db = drizzle(newPool as Pool, { logger: pgDiagnosticQueryLogger });
   rawPool = newPool as Pool;
   databaseClosed = false;
+  databaseClosing = false;
 }

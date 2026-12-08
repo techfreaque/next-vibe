@@ -71,6 +71,7 @@ import {
   splitTanstackEndpointMeta,
   stripTanstackClientPage,
   tanstackEndpointMetaChunkGroup,
+  tanstackInitialChunkGroup,
   tanstackPublicDefines,
   transformTanstackProductionLocales,
 } from "./tanstack-production";
@@ -1256,6 +1257,9 @@ class ViteCompiler {
         react(),
         nitro({
           preset: "bun",
+          // Next gzips every asset it serves. Ship .gz/.br next to each
+          // public file; Nitro's static handler picks one by Accept-Encoding.
+          compressPublicAssets: { gzip: true, brotli: true },
           output: {
             dir: resolve(ROOT_DIR, fileConfig.output),
             publicDir: resolve(ROOT_DIR, fileConfig.output, "public"),
@@ -1512,6 +1516,7 @@ class ViteCompiler {
                   groups: [
                     ...sharedChunks,
                     tanstackEndpointMetaChunkGroup,
+                    tanstackInitialChunkGroup,
                     {
                       name: "prism-languages",
                       test: /[\\/]node_modules[\\/]refractor[\\/]lang[\\/]/,

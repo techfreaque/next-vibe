@@ -1,0 +1,25 @@
+diff --git a/dist/index.esm.mjs b/dist/index.esm.mjs
+index 1c5ee72488f2c6df2e5468b54390b58ac4fc0f15..5bad1f5a5b5afa822ddf301e8f567783eb124de8 100644
+--- a/dist/index.esm.mjs
++++ b/dist/index.esm.mjs
+@@ -3918,10 +3918,16 @@ function useForm(props = {}) {
+             }),
+             reRenderRoot: true,
+         });
+-        updateFormState((data) => ({
+-            ...data,
+-            isReady: true,
+-        }));
++        // next-vibe patch: a transition, not a sync update. Right after
++        // hydration a sync re-render of the form owner re-creates every field
++        // element, and React replaces dehydrated lazy field widgets with their
++        // empty Suspense fallback until their chunks load (visible flash).
++        React.startTransition(() => {
++            updateFormState((data) => ({
++                ...data,
++                isReady: true,
++            }));
++        });
+         control._formState.isReady = true;
+         control._subjects.state.next({ isReady: true });
+         return () => {

@@ -20,6 +20,7 @@ const db = drizzle(pg, {
 mock.module("next-vibe/database", () => ({
   db,
   getLongRunningDb: () => db,
+  isDatabaseClosing: () => false,
   retryPgliteOperation: <T>(operation: () => PromiseLike<T>) => operation(),
 }));
 const generateEmbedding = mock(async () => [0.5]);

@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  buyHeading: "Langganan dan paket kredit",
   subscription: {
     title: "Kredit & langganan",
     description: "Kelola kredit dan langganan bulanan Anda",

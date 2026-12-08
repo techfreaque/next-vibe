@@ -5,6 +5,7 @@ import type { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import { FieldDataType, WidgetType } from "../../../core/definition/enums";
+import { HydrationHold } from "../../_shared/lazy-widget-hmr";
 import type { ReactWidgetProps } from "../../_shared/react-types";
 import type {
   AnyChildrenConstrain,
@@ -62,23 +63,27 @@ type AnyProps = React.ComponentType<any>;
  */
 interface LazyWidgetEntry {
   Component: AnyProps;
+  /** Imports the module once and returns the same promise on every call. */
+  load: () => Promise<AnyProps>;
   resolve: () => Promise<void>;
   resolved: AnyProps | null;
 }
 
 function lazyEntry(
-  load: () => Promise<{ default: AnyProps }>,
+  importModule: () => Promise<{ default: AnyProps }>,
 ): LazyWidgetEntry {
-  let pending: Promise<void> | null = null;
+  let pending: Promise<AnyProps> | null = null;
+  const load = (): Promise<AnyProps> => {
+    pending ??= importModule().then((mod) => {
+      entry.resolved = mod.default;
+      return mod.default;
+    });
+    return pending;
+  };
   const entry: LazyWidgetEntry = {
-    Component: React.lazy(load),
-    resolve: (): Promise<void> => {
-      pending ??= load().then((mod) => {
-        entry.resolved = mod.default;
-        return undefined;
-      });
-      return pending;
-    },
+    Component: React.lazy(importModule),
+    load,
+    resolve: (): Promise<void> => load().then(() => undefined),
     resolved: null,
   };
   return entry;
@@ -349,8 +354,13 @@ function collectEntries(
 
 /**
  * Render a lazy widget. Once its module is resolved (prewarm or a prior
- * load), renders synchronously — no Suspense, no flash. Otherwise the
- * React.lazy wrapper loads the chunk on demand inside Suspense (web only).
+ * load), renders synchronously. Otherwise the React.lazy wrapper loads the
+ * chunk on demand (web only); while hydrating, HydrationHold keeps the
+ * enclosing server HTML until the chunk is in.
+ *
+ * The Suspense boundary is there whether or not the module is resolved: the
+ * server resolves entries for CLI/MCP output, so a resolved-only shortcut made
+ * the server HTML and the browser's first render disagree.
  */
 function w<TEndpoint extends CreateApiEndpointAny>(
   entry: LazyWidgetEntry,
@@ -374,10 +384,11 @@ function w<TEndpoint extends CreateApiEndpointAny>(
       inlineButtonInfo={props.inlineButtonInfo}
     />
   );
-  return entry.resolved || hasTemplateBoundary ? (
-    el
-  ) : (
-    <Suspense fallback={null}>{el}</Suspense>
+  return (
+    <>
+      <HydrationHold load={entry.resolved ? null : entry.load} />
+      {hasTemplateBoundary ? el : <Suspense fallback={null}>{el}</Suspense>}
+    </>
   );
 }
 

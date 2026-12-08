@@ -7,7 +7,7 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { replaceUrl } from "next-vibe/ui/lib/location";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 
 import signupEndpoints from "@/user/public/signup/definition";
 
@@ -51,11 +51,16 @@ export default function SignUpForm({
         );
       const supportedSkillId =
         await ChatFavoritesRepositoryClient.getLastAttributedSkillId(logger);
-      setAutoPrefillData({
-        ...(callbackUrl ? { callbackUrl } : {}),
-        ...(initialReferralCode ? { referralCode: initialReferralCode } : {}),
-        ...(localFavorites.length > 0 ? { localFavorites } : {}),
-        ...(supportedSkillId ? { supportedSkillId } : {}),
+      // A transition: this lands right after hydration, and a sync re-render
+      // of the endpoint page would replace field widgets whose lazy chunk is
+      // still loading with their empty fallback (the form blanked for a frame).
+      startTransition(() => {
+        setAutoPrefillData({
+          ...(callbackUrl ? { callbackUrl } : {}),
+          ...(initialReferralCode ? { referralCode: initialReferralCode } : {}),
+          ...(localFavorites.length > 0 ? { localFavorites } : {}),
+          ...(supportedSkillId ? { supportedSkillId } : {}),
+        });
       });
     })();
   }, [callbackUrl, initialReferralCode, logger]);

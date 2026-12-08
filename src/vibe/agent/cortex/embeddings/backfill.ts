@@ -8,7 +8,12 @@ import "server-only";
  */
 import { and, asc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
-import { db, getLongRunningDb, retryPgliteOperation } from "next-vibe/database";
+import {
+  db,
+  getLongRunningDb,
+  isDatabaseClosing,
+  retryPgliteOperation,
+} from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -304,7 +309,7 @@ export async function backfillEmbeddings(
 
   let lastId: string | undefined;
 
-  while (batchCount < MAX_BATCHES) {
+  while (batchCount < MAX_BATCHES && !isDatabaseClosing()) {
     batchCount++;
 
     const batch = await db
@@ -331,6 +336,9 @@ export async function backfillEmbeddings(
     }
 
     for (const node of batch) {
+      if (isDatabaseClosing()) {
+        break;
+      }
       lastId = node.id;
       // Embed content only - path is for filtering/display, not semantic match.
       // Native paths keep content in the column; virtual mounts store NULL
@@ -427,7 +435,7 @@ export async function backfillMessageEmbeddings(
   let batchCount = 0;
   let lastId: string | undefined;
 
-  while (batchCount < MAX_BATCHES) {
+  while (batchCount < MAX_BATCHES && !isDatabaseClosing()) {
     batchCount++;
 
     const batch = await db
@@ -457,6 +465,9 @@ export async function backfillMessageEmbeddings(
     }
 
     for (const msg of batch) {
+      if (isDatabaseClosing()) {
+        break;
+      }
       lastId = msg.id;
       const text = buildMessageEmbedText(msg);
       if (!text) {
