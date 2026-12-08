@@ -328,3 +328,70 @@ it("resolves a legacy cortex file name <slug>-<variant> to the merged skill id",
   );
   expect(missing).toBeNull();
 });
+
+const chromeUserAgent =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36";
+
+const landingCallers: {
+  label: string;
+  headers: Record<string, string>;
+  counted: boolean;
+}[] = [
+  {
+    label: "a script posing as Chrome without fetch metadata",
+    headers: { "user-agent": chromeUserAgent, referer: "https://example.com/" },
+    counted: true,
+  },
+  {
+    label: "a Chrome navigation with fetch metadata",
+    headers: {
+      "user-agent": chromeUserAgent,
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": "none",
+    },
+    counted: false,
+  },
+  {
+    label: "a client that does not claim a browser",
+    headers: { "user-agent": "python-requests/2.32" },
+    counted: false,
+  },
+];
+
+it.each(landingCallers)("counts a missing landing id only from $label", async ({ headers, counted }) => {
+  const { SkillsRepository } = await import("./repository");
+  limit.mockResolvedValueOnce([]);
+  limit.mockResolvedValueOnce([]);
+  const persisted = mock();
+  const outcome = mock();
+  const logger = createLogger(false, defaultLocale, persisted, undefined, outcome);
+
+  const result = await SkillsRepository.getSkillById(
+    { id: "async" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    logger,
+    defaultLocale,
+    "skill-landing-page",
+    { headers: new Headers(headers) },
+  );
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+  if (counted) {
+    expect(outcome).toHaveBeenCalledWith(
+      OperationalOutcome.SCRIPTED_SKILL_LANDING_MISS,
+      1,
+    );
+    expect(persisted).not.toHaveBeenCalled();
+  } else {
+    expect(outcome).not.toHaveBeenCalled();
+    expect(persisted).toHaveBeenCalledTimes(1);
+  }
+});

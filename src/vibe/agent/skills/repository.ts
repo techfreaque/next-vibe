@@ -32,6 +32,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { matchVerifiedCrawlerRule } from "next-vibe/identity/middleware/lead-id/verified-crawler";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
+import { sendsFetchMetadata } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
@@ -1245,6 +1246,30 @@ export class SkillsRepository {
         } else if (matchesKnownModelId) {
           reason = "model-id";
         }
+        const reportedPageBuildId = readPageBuildId(
+          requestHeaders?.get(PAGE_BUILD_HEADER_NAME) ?? null,
+        );
+        if (
+          reason === "missing" &&
+          source === "skill-landing-page" &&
+          user.isPublic &&
+          requestHeaders !== undefined &&
+          sendsFetchMetadata(userAgentFamily(userAgent)) &&
+          fetchSite === null &&
+          requestHeaders.get("sec-fetch-mode") === null &&
+          requestHeaders.get("sec-fetch-dest") === null &&
+          reportedPageBuildId === null
+        ) {
+          // Chromium and Firefox attach Sec-Fetch-* to every HTTPS request,
+          // so this caller only borrows a browser user agent. Prod 2026-12-08:
+          // a scraper fetched /skill/577, /skill/async, /skill/lazy (tokens
+          // lifted from our JS), each three times. The 404 is the answer.
+          logger.info(OperationalOutcome.SCRIPTED_SKILL_LANDING_MISS, {
+            idShape,
+            skillIdLength: skillId.length,
+          });
+          return notFound;
+        }
         logger.warn("Skill lookup found no skill visible to this user", {
           ...lookupIdEvidence,
           existsHidden: hidden?.ownershipType ?? null,
@@ -1297,9 +1322,7 @@ export class SkillsRepository {
             reason,
             containsWhitespace,
             containsPathSeparator,
-            reportedPageBuildId: readPageBuildId(
-              requestHeaders?.get(PAGE_BUILD_HEADER_NAME) ?? null,
-            ),
+            reportedPageBuildId,
             matchesNoSkillPlaceholder: false,
           },
         });

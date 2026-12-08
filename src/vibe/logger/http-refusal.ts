@@ -82,6 +82,11 @@ const FETCH_METADATA_BROWSER_FAMILIES = new Set([
   "firefox-mobile",
 ]);
 
+/** True for user agent families that always send Sec-Fetch-* over HTTPS. */
+export function sendsFetchMetadata(family: string): boolean {
+  return FETCH_METADATA_BROWSER_FAMILIES.has(family);
+}
+
 /**
  * A caller whose user agent claims Chromium or Firefox but whose request has
  * none of the fetch metadata those browsers attach to every HTTPS request, no

@@ -164,6 +164,8 @@ export const OperationalOutcome = {
     "[v1] Image input sent to a model whose listed inputs exclude images refused",
   MODEL_THREAD_READ_REFUSED:
     "[Chat] Model tool read of a thread the server does not hold refused",
+  SCRIPTED_SKILL_LANDING_MISS:
+    "Missing skill landing page requested by a script posing as a browser",
   MODEL_SKILL_LOOKUP_REFUSED:
     "[AiStreamRun] Model tool call named a skill that does not exist",
   TTS_VOICE_LANGUAGE_UNSUPPORTED:
