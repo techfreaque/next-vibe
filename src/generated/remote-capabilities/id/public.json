@@ -20822,6 +20822,149 @@
     "credits": 0
   },
   {
+    "toolName": "concat_audio",
+    "title": "Gabungkan klip audio",
+    "titleShort": "Gabung audio",
+    "description": "Menggabungkan 2 sampai 50 klip MP3 menjadi satu file MP3 sesuai urutan yang diberikan. Cocok untuk menyatukan beberapa bagian text-to-speech menjadi satu buku audio atau cerita. Kirim audioUrls: nilai audioUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Semua klip harus punya sample rate dan jumlah kanal yang sama; klip dari suara yang sama selalu begitu. Gratis. Mengembalikan audioUrl, durationSeconds, dan clipCount.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "audioUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Klip sesuai urutan putar",
+          "description": "Satu tautan MP3 per baris, klip pertama di atas. Hanya klip milikmu: file yang dibuat atau diunggah di chat atau studio-mu.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Kembali",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "File gabungan",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Durasi dalam detik",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "clipCount": {
+          "type": "text",
+          "label": "Klip digabung",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Audio", "Gabung", "AI"],
+    "aliases": ["concat_audio", "audio-concat"],
+    "credits": 0
+  },
+  {
     "toolName": "folder-contents",
     "title": "Tampilkan isi folder",
     "titleShort": "Isi folder",
@@ -37947,6 +38090,21 @@
                   },
                   "type": "number",
                   "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "priceUnit": {
+                "type": "text",
+                "label": "Dasar harga",
+                "columns": 9,
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
                 },
                 "usage": {
                   "response": true

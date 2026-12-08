@@ -558412,6 +558412,149 @@
     "credits": 0
   },
   {
+    "toolName": "concat_audio",
+    "title": "Audioclips zusammenfügen",
+    "titleShort": "Audio zusammenfügen",
+    "description": "Fügt 2 bis 50 MP3-Clips in der angegebenen Reihenfolge zu einer MP3-Datei zusammen. Ideal, um mehrere Text-zu-Sprache-Teile zu einem Hörbuch oder einer Geschichte zu verbinden. Übergib audioUrls: die exakten audioUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Alle Clips brauchen dieselbe Abtastrate und Kanalzahl; Clips derselben Stimme haben die immer. Kostenlos. Gibt audioUrl, durationSeconds und clipCount zurück.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "audioUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Clips in Abspielreihenfolge",
+          "description": "Ein MP3-Link pro Zeile, der erste Clip zuerst. Nur eigene Clips: Dateien, die du in deinen Chats oder im Studio erstellt oder hochgeladen hast.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Zurück",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "Fertige Datei",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Länge in Sekunden",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "clipCount": {
+          "type": "text",
+          "label": "Zusammengefügte Clips",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Audio", "Zusammenfügen", "KI"],
+    "aliases": ["concat_audio", "audio-concat"],
+    "credits": 0
+  },
+  {
     "toolName": "browser-click",
     "title": "Element klicken",
     "titleShort": "Klicken",
@@ -621466,6 +621609,21 @@
                   },
                   "type": "number",
                   "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "priceUnit": {
+                "type": "text",
+                "label": "Preisbasis",
+                "columns": 9,
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
                 },
                 "usage": {
                   "response": true

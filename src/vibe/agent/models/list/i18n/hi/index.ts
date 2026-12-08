@@ -85,6 +85,7 @@ export const translations: typeof enTranslations = {
         intelligence: "इंटेलिजेंस",
         content: "कंटेंट",
         price: "कीमत (क्रेडिट)",
+        priceUnit: "कीमत का आधार",
         supportsTools: "टूल",
         utilities: "क्षमताएँ",
         inputs: "इनपुट",
@@ -99,6 +100,15 @@ export const translations: typeof enTranslations = {
       },
     },
 
+    priceUnit: {
+      characters: "प्रति {{amount}} अक्षर ({{per1k}} क्रेडिट प्रति 1,000 अक्षर)",
+      audioSeconds: "प्रति {{amount}} सेकंड ऑडियो",
+      image: "प्रति इमेज",
+      clip: "प्रति क्लिप",
+      clipSeconds: "प्रति {{seconds}} सेकंड की क्लिप",
+      request: "प्रति अनुरोध",
+      message: "प्रति मैसेज (~{{input}} इनपुट + {{output}} आउटपुट टोकन)",
+    },
     errors: {
       server: {
         title: "सर्वर एरर",

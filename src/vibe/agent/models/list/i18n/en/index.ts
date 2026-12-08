@@ -83,6 +83,7 @@ export const translations = {
         intelligence: "Intelligence",
         content: "Content",
         price: "Price (credits)",
+        priceUnit: "Price basis",
         supportsTools: "Tools",
         utilities: "Capabilities",
         inputs: "Inputs",
@@ -97,6 +98,16 @@ export const translations = {
       },
     },
 
+    priceUnit: {
+      characters:
+        "per {{amount}} characters ({{per1k}} credits per 1,000 characters)",
+      audioSeconds: "per {{amount}} seconds of audio",
+      image: "per image",
+      clip: "per clip",
+      clipSeconds: "per {{seconds}}-second clip",
+      request: "per request",
+      message: "per message (~{{input}} input + {{output}} output tokens)",
+    },
     errors: {
       server: {
         title: "Server Error",

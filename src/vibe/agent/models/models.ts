@@ -1502,6 +1502,64 @@ export function getModelPrice(model: CreditCostInput): number {
 }
 
 /**
+ * What the {@link getModelPrice} number buys, so every surface that shows it
+ * can name its unit (a bare "8.8" for a voice reads as "per 1,000 characters"
+ * when it is the price of 600). Branch order mirrors getModelPrice and
+ * calculateCreditCost.
+ */
+export type ModelPriceBasis =
+  | {
+      unit: "characters";
+      amount: number;
+      /** Credits a user pays for exactly 1,000 characters. */
+      per1kCharacters: number;
+    }
+  | { unit: "audioSeconds"; amount: number }
+  | { unit: "image" }
+  | { unit: "clip"; seconds: number | null }
+  | { unit: "request" }
+  | { unit: "message"; inputTokens: number; outputTokens: number };
+
+export function getModelPriceBasis(model: CreditCostInput): ModelPriceBasis {
+  if (model.creditCostPerCharacter !== undefined) {
+    return {
+      unit: "characters",
+      amount: PRICE_REFERENCE_TTS_CHARS,
+      per1kCharacters: calculateTtsCreditCost(
+        {
+          apiProvider: model.apiProvider,
+          creditCostPerCharacter: model.creditCostPerCharacter,
+        },
+        1000,
+      ),
+    };
+  }
+  if (
+    model.creditCostPerSecond !== undefined &&
+    model.defaultDurationSeconds === undefined
+  ) {
+    return { unit: "audioSeconds", amount: PRICE_REFERENCE_STT_SECONDS };
+  }
+  if (model.creditCostPerImage !== undefined) {
+    return { unit: "image" };
+  }
+  if (model.creditCostPerClip !== undefined) {
+    return { unit: "clip", seconds: null };
+  }
+  if (model.creditCostPerSecond !== undefined) {
+    return { unit: "clip", seconds: model.defaultDurationSeconds ?? null };
+  }
+  if (typeof model.creditCost === "number") {
+    return { unit: "request" };
+  }
+  return {
+    unit: "message",
+    inputTokens: PRICE_REFERENCE_INPUT_TOKENS,
+    outputTokens: PRICE_REFERENCE_OUTPUT_TOKENS,
+  };
+}
+
+/**
  * Extract a raw representative cost from a provider config (no markup).
  * Used to sort providers by price within buildXxxModelOptions().
  */

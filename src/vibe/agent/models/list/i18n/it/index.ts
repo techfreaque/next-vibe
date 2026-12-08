@@ -85,6 +85,7 @@ export const translations: typeof enTranslations = {
         intelligence: "Intelligenza",
         content: "Contenuti",
         price: "Prezzo (crediti)",
+        priceUnit: "Base di prezzo",
         supportsTools: "Strumenti",
         utilities: "Capacità",
         inputs: "Ingressi",
@@ -99,6 +100,17 @@ export const translations: typeof enTranslations = {
       },
     },
 
+    priceUnit: {
+      characters:
+        "per {{amount}} caratteri ({{per1k}} crediti ogni 1.000 caratteri)",
+      audioSeconds: "per {{amount}} secondi di audio",
+      image: "per immagine",
+      clip: "per clip",
+      clipSeconds: "per clip da {{seconds}} secondi",
+      request: "per richiesta",
+      message:
+        "per messaggio (~{{input}} token in ingresso + {{output}} in uscita)",
+    },
     errors: {
       server: {
         title: "Errore del server",

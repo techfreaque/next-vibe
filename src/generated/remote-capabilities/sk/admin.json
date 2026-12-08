@@ -558394,6 +558394,149 @@
     "credits": 0
   },
   {
+    "toolName": "concat_audio",
+    "title": "Spojiť zvukové klipy",
+    "titleShort": "Spojiť audio",
+    "description": "Spojí 2 až 50 klipov MP3 do jedného súboru MP3 v zadanom poradí. Hodí sa na spojenie viacerých častí prevodu textu na reč do jednej audioknihy alebo príbehu. Zadaj audioUrls: presné hodnoty audioUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Všetky klipy musia mať rovnakú vzorkovaciu frekvenciu a počet kanálov; klipy rovnakého hlasu ich majú vždy. Zadarmo. Vracia audioUrl, durationSeconds a clipCount.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "audioUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Klipy v poradí prehrávania",
+          "description": "Jeden odkaz MP3 na riadok, prvý klip hore. Iba tvoje klipy: súbory vytvorené alebo nahrané v tvojich chatoch či v štúdiu.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Späť",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "Spojený súbor",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Dĺžka v sekundách",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "clipCount": {
+          "type": "text",
+          "label": "Spojené klipy",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Audio", "Spájanie", "AI"],
+    "aliases": ["concat_audio", "audio-concat"],
+    "credits": 0
+  },
+  {
     "toolName": "browser-click",
     "title": "Kliknúť na prvok",
     "titleShort": "Kliknúť",
@@ -621448,6 +621591,21 @@
                   },
                   "type": "number",
                   "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "priceUnit": {
+                "type": "text",
+                "label": "Základ ceny",
+                "columns": 9,
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
                 },
                 "usage": {
                   "response": true

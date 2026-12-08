@@ -213031,6 +213031,149 @@
     "credits": 0
   },
   {
+    "toolName": "concat_audio",
+    "title": "Join Audio Clips",
+    "titleShort": "Join Audio",
+    "description": "Join 2 to 50 MP3 clips into one MP3 file, in the order given. Use it to turn several text-to-speech parts into one audiobook or story file. Pass audioUrls: the exact audioUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). All clips need the same sample rate and channel count, which clips from the same voice always have. Free. Returns audioUrl, durationSeconds and clipCount.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "audioUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Clips in playing order",
+          "description": "One MP3 link per line, first clip first. Only your own clips: files made or uploaded in your chats or the studio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Back",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "Joined file",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Length in seconds",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "clipCount": {
+          "type": "text",
+          "label": "Clips joined",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Audio", "Join", "AI"],
+    "aliases": ["concat_audio", "audio-concat"],
+    "credits": 0
+  },
+  {
     "toolName": "folder-contents",
     "title": "Get Folder Contents",
     "titleShort": "Folder Contents",
@@ -246820,6 +246963,21 @@
                   },
                   "type": "number",
                   "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "priceUnit": {
+                "type": "text",
+                "label": "Price basis",
+                "columns": 9,
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
                 },
                 "usage": {
                   "response": true

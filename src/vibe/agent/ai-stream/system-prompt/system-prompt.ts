@@ -24,6 +24,7 @@ import {
 } from "@/products/repository-client";
 
 import { DefaultFolderId } from "../../../core/execution-context";
+import { AUDIO_CONCAT_ALIAS } from "../../audio-concat/constants";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
 import { chatSettings } from "../../chat/settings/db";
 import { DESCRIBE_IMAGE_ALIAS } from "../../describe-image/constants";
@@ -474,6 +475,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       `- \`${TEXT_TO_SPEECH_ALIAS}\` converts text to spoken audio. Send \`{"text":"what to say"}\` in \`input\`.`,
       `- \`${UPSCALE_IMAGE_ALIAS}\` upscales an image 2x or 4x without changing it. Send \`{"inputMediaUrl":"<exact imageUrl or image URL>","scale":2}\` in \`input\`.`,
       `- \`${SOUND_EFFECT_ALIAS}\` makes a short sound effect (rain, footsteps, an explosion, a UI click), not music or speech. Send \`{"prompt":"what it sounds like","durationSeconds":5}\` in \`input\`.`,
+      `- \`${AUDIO_CONCAT_ALIAS}\` joins 2-50 of the user's MP3 clips into one file, in order (free). Send \`{"audioUrls":["<exact audioUrl 1>","<exact audioUrl 2>"]}\` in \`input\`. Use it after splitting a long text-to-speech job into parts.`,
     ];
 
     const allLines = [...genLines, ...inputLines];

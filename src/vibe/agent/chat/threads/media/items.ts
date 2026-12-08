@@ -2,6 +2,7 @@ import { getPreferredName } from "next-vibe/core/core-utils/path";
 import { z } from "zod";
 
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
+import { AUDIO_CONCAT_ALIAS } from "../../../audio-concat/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../../../image-upscale/constants";
 import { IMAGE_UPSCALER } from "../../../image-upscale/models";
@@ -23,6 +24,7 @@ const toolTypes = new Map<string, ThreadMediaItem["type"]>([
   [TEXT_TO_SPEECH_ALIAS, ThreadMediaType.AUDIO],
   [MUSIC_GEN_ALIAS, ThreadMediaType.AUDIO],
   [SOUND_EFFECT_ALIAS, ThreadMediaType.SOUND],
+  [AUDIO_CONCAT_ALIAS, ThreadMediaType.AUDIO],
 ]);
 
 const generationArgs = z.object({

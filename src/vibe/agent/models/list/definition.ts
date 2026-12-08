@@ -209,6 +209,12 @@ const { GET } = createEndpoint({
               columns: 3,
               schema: z.number(),
             }),
+            priceUnit: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.model.priceUnit" as const,
+              columns: 9,
+              schema: z.string(),
+            }),
             supportsTools: responseField(scopedTranslation, {
               type: WidgetType.BADGE,
               label: "get.response.model.supportsTools" as const,
@@ -355,6 +361,7 @@ const { GET } = createEndpoint({
             intelligence: "brilliant",
             content: "mainstream",
             price: 12,
+            priceUnit: "per message (~5,000 input + 1,500 output tokens)",
             supportsTools: true,
             utilities: ["chat", "coding", "analysis", "reasoning"],
             inputs: ["text", "image"],
@@ -384,6 +391,7 @@ const { GET } = createEndpoint({
             intelligence: "smart",
             content: "mainstream",
             price: 56,
+            priceUnit: "per 5-second clip",
             supportsTools: false,
             utilities: ["video-generation"],
             inputs: ["text"],

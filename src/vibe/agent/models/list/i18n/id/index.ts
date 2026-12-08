@@ -85,6 +85,7 @@ export const translations: typeof enTranslations = {
         intelligence: "Kecerdasan",
         content: "Konten",
         price: "Harga (kredit)",
+        priceUnit: "Dasar harga",
         supportsTools: "Alat",
         utilities: "Kemampuan",
         inputs: "Input",
@@ -99,6 +100,17 @@ export const translations: typeof enTranslations = {
       },
     },
 
+    priceUnit: {
+      characters:
+        "per {{amount}} karakter ({{per1k}} kredit per 1.000 karakter)",
+      audioSeconds: "per {{amount}} detik audio",
+      image: "per gambar",
+      clip: "per klip",
+      clipSeconds: "per klip {{seconds}} detik",
+      request: "per permintaan",
+      message:
+        "per pesan (~{{input}} token masukan + {{output}} token keluaran)",
+    },
     errors: {
       server: {
         title: "Kesalahan server",

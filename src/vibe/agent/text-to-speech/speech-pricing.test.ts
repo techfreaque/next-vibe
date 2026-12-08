@@ -6,7 +6,14 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { ApiProvider, calculateSttCreditCost, calculateTtsCreditCost } from "../models/models";
+import {
+  ApiProvider,
+  calculateSttCreditCost,
+  calculateTtsCreditCost,
+  getModelPrice,
+  getModelPriceBasis,
+  PRICE_REFERENCE_TTS_CHARS,
+} from "../models/models";
 import sttEndpoints from "../speech-to-text/definition";
 import sttHotkeyEndpoints from "../speech-to-text/hotkey/definition";
 import {
@@ -78,6 +85,37 @@ describe("TTS charge per voice", () => {
   it("never bills zero characters", () => {
     const rate = ttsRate(TtsModelId.OPENAI_NOVA, ApiProvider.OPENAI_TTS);
     expect(calculateTtsCharge(rate, 0, undefined)).toBe(0);
+  });
+});
+
+describe("displayed TTS price equals the TTS charge", () => {
+  it("models-tool price is the charge for its stated characters, and per-1k is the 1,000-character charge", () => {
+    expect(ttsModelOptions.length).toBeGreaterThan(0);
+    for (const option of ttsModelOptions) {
+      const basis = getModelPriceBasis(option);
+      expect(basis.unit, option.id).toBe("characters");
+      if (basis.unit !== "characters") {
+        continue;
+      }
+      expect(basis.amount).toBe(PRICE_REFERENCE_TTS_CHARS);
+      expect(getModelPrice(option), option.id).toBe(calculateTtsCharge(option, basis.amount, undefined));
+      expect(basis.per1kCharacters, option.id).toBe(calculateTtsCharge(option, 1000, undefined));
+    }
+  });
+
+  it("a long ElevenLabs v3 clip bills its characters at the displayed per-1k rate", () => {
+    const option = ttsModelOptions.find((o) => o.id === TtsModelId.ELEVENLABS_JESSICA_V3);
+    expect(option).toBeDefined();
+    if (!option) {
+      return;
+    }
+    const basis = getModelPriceBasis(option);
+    const per1k = basis.unit === "characters" ? basis.per1kCharacters : Number.NaN;
+    const charge = calculateTtsCharge(option, 3791, undefined);
+    // Each charge rounds up to 0.1 credit once; the per-1k rate rounds too.
+    expect(Math.abs(charge - (per1k * 3791) / 1000)).toBeLessThan(0.5);
+    // The 600-character list price is NOT the 1,000-character price.
+    expect(getModelPrice(option)).toBeLessThan(per1k);
   });
 });
 

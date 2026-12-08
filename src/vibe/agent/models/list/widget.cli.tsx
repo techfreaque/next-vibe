@@ -107,7 +107,7 @@ function renderDetailCli(
     const price = priceLabel(item, variablePrice);
     const priceDetail = hasVariableSttPrice(item.id)
       ? price
-      : `${chalk.dim("Price:")} ${price}`;
+      : `${chalk.dim("Price:")} ${price} ${chalk.dim(item.priceUnit)}`;
     lines.push(chalk.bold.cyan(`${typeIcon} ${item.name}`));
     lines.push(
       `  ${chalk.dim("Provider:")} ${item.provider}  ${chalk.dim("Type:")} ${item.type}  ${priceDetail}`,
@@ -150,7 +150,7 @@ function renderDetailMcp(
     );
     const price = item.price === 0 ? "free" : `${String(item.price)} credits`;
     lines.push(
-      `  ${hasVariableSttPrice(item.id) ? variablePrice : `Price: ${price}`}`,
+      `  ${hasVariableSttPrice(item.id) ? variablePrice : `Price: ${price} ${item.priceUnit}`}`,
     );
     if (item.contextWindow) {
       lines.push(`  Context: ${formatContext(item.contextWindow)}`);
@@ -227,7 +227,7 @@ function renderListMcp(
       ? variablePrice
       : m.price === 0
         ? "free"
-        : `${String(m.price)}cr`;
+        : `${String(m.price)}cr ${m.priceUnit}`;
     lines.push(
       `${m.name} (${m.provider}) | ${m.intelligence} | ${m.content} | ${price} | id:${m.id}`,
     );

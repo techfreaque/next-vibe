@@ -86,6 +86,7 @@ export const translations: typeof enTranslations = {
         intelligence: "Inteligencia",
         content: "Obsah",
         price: "Cena (kredity)",
+        priceUnit: "Základ ceny",
         supportsTools: "Nástroje",
         utilities: "Schopnosti",
         inputs: "Vstupy",
@@ -100,6 +101,16 @@ export const translations: typeof enTranslations = {
       },
     },
 
+    priceUnit: {
+      characters: "za {{amount}} znakov ({{per1k}} kreditov za 1 000 znakov)",
+      audioSeconds: "za {{amount}} sekúnd zvuku",
+      image: "za obrázok",
+      clip: "za klip",
+      clipSeconds: "za {{seconds}}-sekundový klip",
+      request: "za požiadavku",
+      message:
+        "za správu (cca {{input}} vstupných + {{output}} výstupných tokenov)",
+    },
     errors: {
       server: {
         title: "Chyba servera",

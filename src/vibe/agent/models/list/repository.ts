@@ -10,6 +10,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { formatCreditAmount } from "@/products/credit-money";
+
 import { chatModelOptions } from "../../ai-stream/models";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
 import { imageGenModelOptions } from "../../image-generation/models";
@@ -24,9 +26,9 @@ import {
 import { allModelDefinitions } from "../all-models";
 import { ModelUtility } from "../enum";
 import type { AnyModelOption, ModelDefinition } from "../models";
-import { getModelPrice } from "../models";
-import { modelProviders } from "../models";
+import { getModelPrice, getModelPriceBasis, modelProviders } from "../models";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
+import { type ModelListT, scopedTranslation } from "./i18n";
 
 // Flat list of all model options across all roles
 const allModelOptions: AnyModelOption[] = [
@@ -92,6 +94,44 @@ function getProviderDisplayName(def: ModelDefinition): string {
   return providerConfig?.name ?? def.by;
 }
 
+/**
+ * What `price` buys, in the caller's language. Without it a voice's "8.8"
+ * (600 characters) reads as the price of 1,000 characters.
+ */
+function describePriceUnit(
+  option: AnyModelOption,
+  t: ModelListT,
+  locale: CountryLanguage,
+): string {
+  const basis = getModelPriceBasis(option);
+  switch (basis.unit) {
+    case "characters":
+      return t("get.priceUnit.characters", {
+        amount: formatCreditAmount(basis.amount, locale),
+        per1k: formatCreditAmount(basis.per1kCharacters, locale),
+      });
+    case "audioSeconds":
+      return t("get.priceUnit.audioSeconds", {
+        amount: formatCreditAmount(basis.amount, locale),
+      });
+    case "image":
+      return t("get.priceUnit.image");
+    case "clip":
+      return basis.seconds === null
+        ? t("get.priceUnit.clip")
+        : t("get.priceUnit.clipSeconds", {
+            seconds: formatCreditAmount(basis.seconds, locale),
+          });
+    case "request":
+      return t("get.priceUnit.request");
+    case "message":
+      return t("get.priceUnit.message", {
+        input: formatCreditAmount(basis.inputTokens, locale),
+        output: formatCreditAmount(basis.outputTokens, locale),
+      });
+  }
+}
+
 /** Extract human-readable label from a translation key, e.g. "enums.intelligence.quick" → "quick" */
 function keyToLabel(key: string): string {
   const parts = key.split(".");
@@ -102,6 +142,8 @@ function mapDefinitionToItem(
   def: ModelDefinition,
   isAdmin: boolean,
   t: ReturnType<typeof chatScopedTranslation.scopedT>["t"],
+  listT: ModelListT,
+  locale: CountryLanguage,
 ): ModelListItem {
   const visibleOptions = allModelOptions.filter((opt: AnyModelOption) => {
     if (opt.name !== def.name) {
@@ -129,6 +171,9 @@ function mapDefinitionToItem(
     intelligence: keyToLabel(def.intelligence),
     content: keyToLabel(def.content),
     price,
+    priceUnit: priceOption
+      ? describePriceUnit(priceOption, listT, locale)
+      : listT("get.priceUnit.request"),
     supportsTools: def.supportsTools,
     utilities: def.utilities.map(keyToLabel),
     inputs: def.inputs,
@@ -271,7 +316,10 @@ export const ModelsListRepository = {
     }).length;
 
     const { t } = chatScopedTranslation.scopedT(locale);
-    const models = filtered.map((def) => mapDefinitionToItem(def, isAdmin, t));
+    const { t: listT } = scopedTranslation.scopedT(locale);
+    const models = filtered.map((def) =>
+      mapDefinitionToItem(def, isAdmin, t, listT, locale),
+    );
 
     return success({
       models,

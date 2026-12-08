@@ -213031,6 +213031,149 @@
     "credits": 0
   },
   {
+    "toolName": "concat_audio",
+    "title": "ऑडियो क्लिप जोड़ें",
+    "titleShort": "ऑडियो जोड़ें",
+    "description": "2 से 50 MP3 क्लिप को दिए गए क्रम में एक MP3 फ़ाइल में जोड़ता है। कई टेक्स्ट-टू-स्पीच हिस्सों को एक ऑडियोबुक या कहानी में बदलने के लिए इस्तेमाल करें। audioUrls दें: यहाँ बनी या इसी यूज़र की अपलोड की गई क्लिप के सटीक audioUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। सभी क्लिप का सैंपल रेट और चैनल संख्या एक जैसी होनी चाहिए; एक ही आवाज़ की क्लिप में यह हमेशा एक जैसी होती है। मुफ़्त। audioUrl, durationSeconds और clipCount लौटाता है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "audioUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "चलाने के क्रम में क्लिप",
+          "description": "हर लाइन में एक MP3 लिंक, पहली क्लिप सबसे ऊपर। सिर्फ़ आपकी क्लिप: आपकी चैट या स्टूडियो में बनी या अपलोड की गई फ़ाइलें।",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "वापस",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "volume-2",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "audioUrl": {
+          "type": "text",
+          "label": "जुड़ी हुई फ़ाइल",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "सेकंड में लंबाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "clipCount": {
+          "type": "text",
+          "label": "जोड़ी गई क्लिप",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["ऑडियो", "जोड़ना", "AI"],
+    "aliases": ["concat_audio", "audio-concat"],
+    "credits": 0
+  },
+  {
     "toolName": "folder-contents",
     "title": "फ़ोल्डर की सामग्री देखें",
     "titleShort": "फ़ोल्डर की सामग्री",
@@ -246820,6 +246963,21 @@
                   },
                   "type": "number",
                   "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "priceUnit": {
+                "type": "text",
+                "label": "कीमत का आधार",
+                "columns": 9,
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
                 },
                 "usage": {
                   "response": true
