@@ -6,6 +6,8 @@ import { errorResponseSchema } from "next-vibe/core/route/error-response.schema"
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { z } from "zod";
 
+import { TOOL_FORMAT_REMINDER } from "../../providers/shared/tool-calling-prompt-engineering";
+
 // Every chat provider we stream from speaks the OpenAI-compatible wire format
 // (role "tool", tool_call_id, string content), or sends tool results as user
 // text when it calls tools through prompt markup. Receipts used to be read for
@@ -79,9 +81,21 @@ function wireToolResult(
             .join("")
         : undefined;
   const match = text === undefined ? null : promptToolResult.exec(text);
-  return match?.[1] !== undefined && match[2] !== undefined
-    ? { id: match[1], content: match[2] }
-    : undefined;
+  if (match?.[1] === undefined || match[2] === undefined) {
+    return undefined;
+  }
+  // The last message of a prompt-engineered request also carries the format
+  // reminder (appendToolFormatReminder). It is not part of the result: prod
+  // 2026-12-08 15:25 (kfk2vz) UncensoredLM read a generate_image refusal and
+  // retried correctly, yet the trailing reminder broke the JSON parse and the
+  // correction logged as never delivered.
+  const reminder = `\n\n${TOOL_FORMAT_REMINDER}`;
+  return {
+    id: match[1],
+    content: match[2].endsWith(reminder)
+      ? match[2].slice(0, -reminder.length)
+      : match[2],
+  };
 }
 
 /** Record only hashes of exact validation responses present in the wire prompt. */
