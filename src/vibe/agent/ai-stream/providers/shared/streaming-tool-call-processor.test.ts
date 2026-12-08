@@ -12,12 +12,16 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { createPromptEngineeredProvider } from "./openai-compatible-provider";
-import { stripEchoedToolResults } from "./prompt-tool-call-parser";
+import {
+  indexPromptTools,
+  stripEchoedToolResults,
+} from "./prompt-tool-call-parser";
 import {
   forwardableEnd,
   MAX_TOOL_CALL_MARKUP_CHARS,
   processStreamingResponseWithToolCalls,
   unfinishedToolCall,
+  unparsedToolCall,
 } from "./streaming-tool-call-processor";
 import {
   convertToolMessagesToUserMessages,
@@ -439,6 +443,62 @@ describe("processStreamingResponseWithToolCalls", () => {
       expect.objectContaining({ parseStage: "incomplete-block" }),
     );
     expect(JSON.stringify(info.mock.calls)).not.toContain("lighthouse");
+  });
+
+  it("returns a closed block that did not parse as invalid tool input", async () => {
+    // Prod 2026-12-08 (9asM3d/Tx3XQ4): Uncensored LM closed the block but the
+    // JSON had an unexpected token. The call was dropped and the parser logged
+    // an error; now the model gets the invalid-input error and resends it.
+    const info = mock(() => undefined);
+    const warn = mock(() => undefined);
+    const error = mock(() => undefined);
+    const broken = '{"prompt": "fixture" "size": 2}}';
+    const out = await processStreamingResponseWithToolCalls(
+      upstream(
+        [
+          "Making it now.\n",
+          `<tool_calls>[{"name": "generate_image", "arguments": ${broken}]</tool_calls>`,
+        ],
+        "stop",
+      ),
+      { ...logger, info, warn, error },
+      "test",
+      true,
+    );
+    const calls = (await out.text())
+      .split("\n")
+      .filter((line) => line.startsWith("data: {"))
+      .flatMap(
+        (line) =>
+          (JSON.parse(line.slice(6)) as ParsedChunk).choices?.flatMap(
+            (choice) => choice.delta?.tool_calls ?? [],
+          ) ?? [],
+      );
+    expect(calls.map((call) => call.function)).toEqual([
+      { name: "generate_image", arguments: `${broken}]` },
+    ]);
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "[test] Returned an unparsed tool call to the model",
+      expect.objectContaining({
+        parserEvidence: expect.objectContaining({
+          parserStage: "structural-repair",
+        }),
+      }),
+    );
+    expect(JSON.stringify(info.mock.calls)).not.toContain("fixture");
+  });
+
+  it("names only offered tools when returning an unparsed block", () => {
+    const tools = indexPromptTools([{ function: { name: "lookup" } }]);
+    expect(
+      unparsedToolCall('[{"name": "lookup", "arguments": {"q": 1 2}]', tools),
+    ).toEqual({ name: "lookup", arguments: {}, rawArguments: '{"q": 1 2}]' });
+    expect(
+      unparsedToolCall('[{"name": "other", "arguments": {"q": 1 2}]', tools),
+    ).toBeNull();
+    expect(unparsedToolCall('[{"arguments": {"q": 1}]', tools)).toBeNull();
   });
 
   it("keeps complete or nameless unfinished markup out of the call list", () => {

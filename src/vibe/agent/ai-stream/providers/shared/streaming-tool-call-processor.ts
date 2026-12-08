@@ -8,7 +8,7 @@
 import "server-only";
 
 import { parseError } from "next-vibe/core/utils/parse-error";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { isStreamAbort } from "../../repository/core/constants";
 import {
@@ -130,6 +130,32 @@ export function unfinishedToolCall(markup: string): ParsedToolCall | null {
   return { name: name[1], arguments: {}, rawArguments };
 }
 
+/**
+ * A closed `<tool_calls>` block whose JSON did not parse but that names a
+ * call (prod 2026-12-08 9asM3d/Tx3XQ4: Uncensored LM, 157-char body, an
+ * unexpected token after structural repair). Dropping it ended the turn
+ * without the tool and without telling the model. Like an unfinished call it
+ * goes back as invalid tool input, so the model reads why and resends it.
+ */
+export function unparsedToolCall(
+  body: string,
+  tools: PromptToolIndex | null,
+): ParsedToolCall | null {
+  const name = /"name"\s*:\s*"([^"\\\n]{1,128})"/.exec(body);
+  const args = /"arguments"\s*:\s*/.exec(body);
+  if (!name?.[1] || !args || args.index < name.index) {
+    return null;
+  }
+  const callName = name[1].replace(/^functions\./, "");
+  if (tools && !tools.has(callName)) {
+    return null;
+  }
+  const rawArguments = body.slice(args.index + args[0].length).trim();
+  return rawArguments === ""
+    ? null
+    : { name: callName, arguments: {}, rawArguments };
+}
+
 function readStreamTraceId(value: string | null): string | null {
   return value && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value) ? value : null;
 }
@@ -234,14 +260,33 @@ export async function processStreamingResponseWithToolCalls(
     }
 
     // Decide everything still held back (a block that only closed in the
-    // finish chunk, or a candidate that turned out to be text).
+    // finish chunk, or a candidate that turned out to be text). A parser
+    // failure is held: it is only an error when the call cannot go back to
+    // the model (see unparsedToolCall).
+    const held: {
+      parseFailure: {
+        message: string;
+        evidence: LoggerMetadata | undefined;
+      } | null;
+    } = { parseFailure: null };
+    const scanLogger: EndpointLogger = {
+      info: (message, ...metadata) => logger.info(message, ...metadata),
+      warn: (message, ...metadata) => logger.warn(message, ...metadata),
+      vibe: (message, ...metadata) => logger.vibe(message, ...metadata),
+      debug: (message, ...metadata) => logger.debug(message, ...metadata),
+      error: (message, evidence) => {
+        held.parseFailure = { message, evidence };
+      },
+      isDebugEnabled: logger.isDebugEnabled,
+    };
     const finalScan = scanToolCalls(
       accumulatedContent,
       hasDetectedToolCalls ? toolMarkupStart : forwardedUpTo,
       toolIndex,
       true,
-      allowToolCalls ? logger : null,
+      allowToolCalls ? scanLogger : null,
     );
+    let returnedUnparsed = false;
     const firstBlock = finalScan.blocks[0];
     if (!hasDetectedToolCalls && firstBlock) {
       hasDetectedToolCalls = true;
@@ -303,51 +348,76 @@ export async function processStreamingResponseWithToolCalls(
           allowToolCalls && !hasClosingTag && !runawayCutOff
             ? unfinishedToolCall(markup)
             : null;
+        const unparsed =
+          !unfinished && allowToolCalls && hasClosingTag && !runawayCutOff
+            ? unparsedToolCall(body, toolIndex)
+            : null;
         if (unfinished) {
           toolCalls = [unfinished];
+        } else if (unparsed) {
+          toolCalls = [unparsed];
+          returnedUnparsed = true;
+          // The chat loop reports whether the model's next request carried
+          // the invalid-input error (tool-parts.ts logValidationFailure).
+          logger.info(
+            `[${providerName}] Returned an unparsed tool call to the model`,
+            {
+              model,
+              markupChars: markup.length,
+              bodyChars: body.length,
+              visibleOutputChars: toolMarkupStart,
+              finishReason,
+              parserEvidence: held.parseFailure?.evidence ?? null,
+            },
+          );
         }
         // An unfinished call goes back to the model as invalid tool input, so
         // it can resend it in this turn; the chat loop reports whether its
         // next request carried that error (tool-parts.ts logValidationFailure).
-        (unfinished ? logger.info : logger.warn).bind(logger)(
-          unfinished
-            ? `[${providerName}] Returned an unfinished tool call to the model`
-            : `[${providerName}] Tool-call markup did not parse`,
-          {
-            markupBoundary: {
-              endsWithArray: body.endsWith("]"),
-              endsWithObject: body.endsWith("}"),
-              endsWithCodeFence: body.endsWith("```"),
+        if (!unparsed) {
+          (unfinished ? logger.info : logger.warn).bind(logger)(
+            unfinished
+              ? `[${providerName}] Returned an unfinished tool call to the model`
+              : `[${providerName}] Tool-call markup did not parse`,
+            {
+              markupBoundary: {
+                endsWithArray: body.endsWith("]"),
+                endsWithObject: body.endsWith("}"),
+                endsWithCodeFence: body.endsWith("```"),
+              },
+              markupBodyKind:
+                firstBodyChar === "["
+                  ? "array"
+                  : firstBodyChar === "{"
+                    ? "object"
+                    : firstBodyChar === "<"
+                      ? "tag"
+                      : "text-or-empty",
+              hasJsonNameField: /"name"\s*:/.test(markup),
+              hasJsonArgumentsField: /"arguments"\s*:/.test(markup),
+              model,
+              markupChars: markup.length,
+              hasClosingTag,
+              parseStage: runawayCutOff
+                ? "markup-limit"
+                : hasClosingTag
+                  ? "closed-block-rejected"
+                  : "incomplete-block",
+              containsNamedCall: /<tool_call(?:\s|>)|<function(?:\s|>)/i.test(
+                markup,
+              ),
+              visibleOutputChars: toolMarkupStart,
+              finishReason,
+              runawayCutOff,
+              upstreamUsageReceived: usage !== undefined,
+              hasCodeFence: body.includes("```"),
             },
-            markupBodyKind:
-              firstBodyChar === "["
-                ? "array"
-                : firstBodyChar === "{"
-                  ? "object"
-                  : firstBodyChar === "<"
-                    ? "tag"
-                    : "text-or-empty",
-            hasJsonNameField: /"name"\s*:/.test(markup),
-            hasJsonArgumentsField: /"arguments"\s*:/.test(markup),
-            model,
-            markupChars: markup.length,
-            hasClosingTag,
-            parseStage: runawayCutOff
-              ? "markup-limit"
-              : hasClosingTag
-                ? "closed-block-rejected"
-                : "incomplete-block",
-            containsNamedCall: /<tool_call(?:\s|>)|<function(?:\s|>)/i.test(
-              markup,
-            ),
-            visibleOutputChars: toolMarkupStart,
-            finishReason,
-            runawayCutOff,
-            upstreamUsageReceived: usage !== undefined,
-            hasCodeFence: body.includes("```"),
-          },
-        );
+          );
+        }
       }
+    }
+    if (held.parseFailure && !returnedUnparsed) {
+      logger.error(held.parseFailure.message, held.parseFailure.evidence);
     }
 
     // When we detect tool calls, we've already forwarded the content chunks
