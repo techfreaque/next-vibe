@@ -4652,7 +4652,7 @@ const chunk0: EndpointMeta[] = [
     ui: { kind: "report", job: "close-month", scope: "company" },
     uiHints: { companyInput: true },
     title: "Gewinn- und Verlustrechnung",
-    titleShort: "GuV",
+    titleShort: "Gewinn- und Verlustrechnung",
     description:
       "Erträge vs. Aufwendungen im Berichtszeitraum. Zeigt Rohgewinn, Betriebsergebnis und Jahresüberschuss.",
     icon: "trending-up",

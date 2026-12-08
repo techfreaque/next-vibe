@@ -90295,8 +90295,8 @@
   },
   {
     "toolName": "coa-profit-loss",
-    "title": "Profit & Loss",
-    "titleShort": "P&L",
+    "title": "Profit and loss",
+    "titleShort": "Profit and loss",
     "description": "Revenue vs. expenses for a date range. Shows gross profit, operating profit, and net profit.",
     "fields": {
       "usage": {

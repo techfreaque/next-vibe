@@ -577,7 +577,7 @@ export const translations: typeof enTranslations = {
     nav: {
       ledgerTax: "लेजर VAT",
       payables: "पेएबल्स एजिंग",
-      profitLoss: "P&L",
+      profitLoss: "लाभ और हानि",
       balanceSheet: "बैलेंस शीट",
       trialBalance: "ट्रायल बैलेंस",
       statutoryStatements: "वैधानिक विवरण (ड्राफ्ट)",
@@ -616,8 +616,8 @@ export const translations: typeof enTranslations = {
       liabilitiesAndEquity: "लायबिलिटी + इक्विटी",
       selectCompany: "ये रिपोर्ट देखने के लिए कंपनी चुनें।",
     },
-    title: "प्रॉफ़िट एंड लॉस",
-    titleShort: "P&L",
+    title: "लाभ और हानि",
+    titleShort: "लाभ और हानि",
     description:
       "तारीख़ रेंज के लिए रेवेन्यू बनाम ख़र्च। ग्रॉस प्रॉफ़िट, ऑपरेटिंग प्रॉफ़िट और नेट प्रॉफ़िट दिखाता है।",
     companyId: {

@@ -4652,7 +4652,7 @@ const chunk0: EndpointMeta[] = [
     ui: { kind: "report", job: "close-month", scope: "company" },
     uiHints: { companyInput: true },
     title: "Pérdidas y ganancias",
-    titleShort: "PL",
+    titleShort: "Pérdidas y ganancias",
     description:
       "Ingresos vs. gastos para un rango de fechas. Muestra ganancias brutas, ganancias operativas y beneficios netos.",
     icon: "trending-up",

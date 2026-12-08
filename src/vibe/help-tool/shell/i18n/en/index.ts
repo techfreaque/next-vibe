@@ -37,4 +37,5 @@ export const translations = {
   skipToContent: "Skip to content",
   apps: "Apps",
   appMenu: "{{app}} pages",
+  overview: "Overview",
 };

@@ -609,7 +609,7 @@ export const translations: typeof enTranslations = {
     nav: {
       ledgerTax: "Umsatzsteuer im Hauptbuch",
       payables: "Offene Verbindlichkeiten nach Fälligkeit",
-      profitLoss: "GuV",
+      profitLoss: "Gewinn- und Verlustrechnung",
       balanceSheet: "Bilanz",
       trialBalance: "Saldenliste",
       statutoryStatements: "Jahresabschluss (Entwurf)",
@@ -649,7 +649,7 @@ export const translations: typeof enTranslations = {
       selectCompany: "Wählen Sie ein Unternehmen für diesen Bericht.",
     },
     title: "Gewinn- und Verlustrechnung",
-    titleShort: "GuV",
+    titleShort: "Gewinn- und Verlustrechnung",
     description:
       "Erträge vs. Aufwendungen im Berichtszeitraum. Zeigt Rohgewinn, Betriebsergebnis und Jahresüberschuss.",
     companyId: {

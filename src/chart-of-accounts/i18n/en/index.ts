@@ -580,7 +580,7 @@ export const translations = {
     nav: {
       ledgerTax: "Ledger VAT",
       payables: "Payables Aging",
-      profitLoss: "P&L",
+      profitLoss: "Profit and loss",
       balanceSheet: "Balance Sheet",
       trialBalance: "Trial Balance",
       statutoryStatements: "Statutory Statements (Draft)",
@@ -619,8 +619,8 @@ export const translations = {
       liabilitiesAndEquity: "Liabilities + Equity",
       selectCompany: "Choose a company to view this report.",
     },
-    title: "Profit & Loss",
-    titleShort: "P&L",
+    title: "Profit and loss",
+    titleShort: "Profit and loss",
     description:
       "Revenue vs. expenses for a date range. Shows gross profit, operating profit, and net profit.",
     companyId: {

@@ -65,8 +65,16 @@ export const translations: typeof enTranslations = {
   noRevenueEntries: "Keine Erlösbuchungen in diesem Zeitraum.",
   noExpenseEntries: "Keine Aufwandsbuchungen in diesem Zeitraum.",
   zeroEntriesHint: "0 Buchungen",
-  accountCountHint: "{{count}} Konten",
+  accountCountHint: {
+    one: "{{count}} Konto",
+    few: "{{count}} Konten",
+    many: "{{count}} Konten",
+    other: "{{count}} Konten",
+  },
   openJournal: "Journal öffnen",
   reviewFlag: "Zu prüfen",
   priorPeriodHeader: "Vorperiode ({{dates}})",
+  samePeriodLastYear: "Gleicher Zeitraum im Vorjahr: {{amount}}",
+  samePeriodLastMonth: "Gleicher Zeitraum im Vormonat: {{amount}}",
+  sameDateLastYear: "Gleicher Stichtag im Vorjahr: {{amount}}",
 };

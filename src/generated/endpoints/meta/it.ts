@@ -4651,8 +4651,8 @@ const chunk0: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "report", job: "close-month", scope: "company" },
     uiHints: { companyInput: true },
-    title: "Profit & Loss",
-    titleShort: "P&L",
+    title: "Conto economico",
+    titleShort: "Conto economico",
     description:
       "Entrate vs. spese per una data gamma. Mostra profitto lordo, profitto operativo e profitto netto.",
     icon: "trending-up",

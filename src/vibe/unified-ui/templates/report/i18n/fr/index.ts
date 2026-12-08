@@ -45,8 +45,8 @@ export const translations: typeof enTranslations = {
   trialMatches: "Les totaux du débit et du crédit sont égaux.",
   trialMismatch:
     "Les totaux du débit et du crédit diffèrent. Vérifiez les écritures.",
-  tabProfitLoss: "Compte de résultat (GuV)",
-  tabBalanceSheet: "Bilan (Bilanz)",
+  tabProfitLoss: "Compte de résultat",
+  tabBalanceSheet: "Bilan",
   tabTrialBalance: "Balance générale",
   statementSwitcherLabel: "États comptables",
   postingSourcesTitle: "Origine des écritures",
@@ -66,8 +66,16 @@ export const translations: typeof enTranslations = {
   noRevenueEntries: "Aucune écriture de produit sur cette période.",
   noExpenseEntries: "Aucune écriture de charge sur cette période.",
   zeroEntriesHint: "0 écriture",
-  accountCountHint: "{{count}} comptes",
+  accountCountHint: {
+    one: "{{count}} compte",
+    few: "{{count}} comptes",
+    many: "{{count}} comptes",
+    other: "{{count}} comptes",
+  },
   openJournal: "Ouvrir le journal",
   reviewFlag: "À vérifier",
   priorPeriodHeader: "Précédent ({{dates}})",
+  samePeriodLastYear: "Même période l’an dernier : {{amount}}",
+  samePeriodLastMonth: "Même période le mois dernier : {{amount}}",
+  sameDateLastYear: "Même date l’an dernier : {{amount}}",
 };

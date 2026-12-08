@@ -659,7 +659,7 @@ export const translations: typeof enTranslations = {
       selectCompany: "Elige una empresa para consultar el informe.",
     },
     title: "Pérdidas y ganancias",
-    titleShort: "PL",
+    titleShort: "Pérdidas y ganancias",
     description:
       "Ingresos vs. gastos para un rango de fechas. Muestra ganancias brutas, ganancias operativas y beneficios netos.",
     companyId: {

@@ -615,7 +615,7 @@ export const translations: typeof enTranslations = {
     nav: {
       ledgerTax: "TVA comptabilisée",
       payables: "Balance âgée fournisseurs",
-      profitLoss: "Résultat",
+      profitLoss: "Compte de résultat",
       balanceSheet: "Bilan",
       trialBalance: "Balance",
       statutoryStatements: "États légaux (brouillon)",
@@ -655,7 +655,7 @@ export const translations: typeof enTranslations = {
       selectCompany: "Sélectionnez une entreprise pour consulter ce rapport.",
     },
     title: "Compte de résultat",
-    titleShort: "Résultat",
+    titleShort: "Compte de résultat",
     description:
       "Produits et charges sur une plage de dates. Affiche la marge brute, le résultat d'exploitation et le résultat net.",
     companyId: {

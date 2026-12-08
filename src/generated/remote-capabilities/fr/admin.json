@@ -90296,7 +90296,7 @@
   {
     "toolName": "coa-profit-loss",
     "title": "Compte de résultat",
-    "titleShort": "Résultat",
+    "titleShort": "Compte de résultat",
     "description": "Produits et charges sur une plage de dates. Affiche la marge brute, le résultat d'exploitation et le résultat net.",
     "fields": {
       "usage": {

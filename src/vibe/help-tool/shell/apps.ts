@@ -7,6 +7,7 @@ import type {
 import type { LibraryCatalog, LibraryCatalogEntry } from "../library/schema";
 import { isLibraryEntry } from "../library/schema";
 import { localizedLabel } from "../localized-label";
+import { scopedTranslation } from "./i18n";
 
 /** One app menu entry: a tool the viewer may open. */
 export interface ToolsAppEntry {
@@ -89,6 +90,18 @@ function defaultEntry(
   );
 }
 
+function sameLabel(
+  left: string,
+  right: string,
+  locale: CountryLanguage,
+): boolean {
+  return (
+    left
+      .trim()
+      .localeCompare(right.trim(), locale, { sensitivity: "accent" }) === 0
+  );
+}
+
 /**
  * Builds the launcher tiles and each app's menus from the viewer's catalog
  * (already filtered by permissions) and the category registry. Nothing here
@@ -99,6 +112,8 @@ export function buildToolsApps(
   registry: readonly CategoryDefinitionSerialized[],
   locale: CountryLanguage,
 ): ToolsApp[] {
+  const { t } = scopedTranslation.scopedT(locale);
+  const overviewLabel = t("overview");
   const byKey = new Map(registry.map((category) => [category.key, category]));
   const grouped = Map.groupBy(
     catalog.entries.filter(
@@ -113,48 +128,86 @@ export function buildToolsApps(
     if (!first) {
       continue;
     }
+    const appLabel = category
+      ? (localizedLabel(category.labels, locale) ?? category.label)
+      : (entries[0]?.categoryLabel ?? key);
     // Menus list places to go (lists, records, reports). Actions start from
     // a page's buttons or search; developer tools stay in search only.
     const places = entries.filter(
       ({ kind, developerTool }) => kind !== "action" && !developerTool,
     );
-    const sections = [
+    const rawSections = [
       ...Map.groupBy(
         places.length > 0 ? places : entries,
         (entry) => entry.subCategory ?? "",
       ),
-    ].map(([id, sectionEntries]): ToolsAppSection => {
+    ].flatMap(([id, sectionEntries]): ToolsAppSection[] => {
       const section = id ? category?.subcategories?.[id] : undefined;
-      return {
-        id: id || key,
-        label: section
-          ? (localizedLabel(section.labels, locale) ?? section.label)
-          : (sectionEntries[0]?.sectionLabel ??
-            (category
-              ? (localizedLabel(category.labels, locale) ?? category.label)
-              : (sectionEntries[0]?.categoryLabel ?? key))),
-        order: section?.order ?? -1000,
-        entries: sectionEntries
-          .toSorted(
-            (left, right) =>
-              kindRank[left.kind] - kindRank[right.kind] ||
-              left.title.localeCompare(right.title, locale),
-          )
-          .map(({ route, title, kind, scope }) => ({
-            route,
-            title,
-            kind,
-            scope,
-          })),
-      };
+      const sortedEntries = sectionEntries
+        .toSorted(
+          (left, right) =>
+            kindRank[left.kind] - kindRank[right.kind] ||
+            left.title.localeCompare(right.title, locale),
+        )
+        .map(({ route, title, kind, scope }) => ({
+          route,
+          title,
+          kind,
+          scope,
+        }));
+      const rawLabel = section
+        ? (localizedLabel(section.labels, locale) ?? section.label)
+        : (sectionEntries[0]?.sectionLabel ?? appLabel);
+      // Rule (ODOO-PATTERNS.md): a menu item never repeats the app name; give
+      // it its real name (entry title or localized "Overview") or drop it if it
+      // only links to the app landing.
+      let label = rawLabel;
+      if (sameLabel(rawLabel, appLabel, locale)) {
+        const [only] = sortedEntries;
+        if (sortedEntries.length === 1 && only) {
+          if (only.route === first.route) {
+            return [];
+          }
+          label = !sameLabel(only.title, appLabel, locale)
+            ? only.title
+            : overviewLabel;
+        } else {
+          label = overviewLabel;
+        }
+      }
+      return [
+        {
+          id: id || key,
+          label,
+          order: section?.order ?? -1000,
+          entries: sortedEntries,
+        },
+      ];
     });
+    // Merge any sections that resolved to the same visible label so the top
+    // bar never shows duplicate menu buttons.
+    const sections: ToolsAppSection[] = [];
+    for (const candidate of rawSections) {
+      const existing = sections.find((section) =>
+        sameLabel(section.label, candidate.label, locale),
+      );
+      if (existing) {
+        const merged = [...existing.entries, ...candidate.entries].toSorted(
+          (left, right) =>
+            kindRank[left.kind] - kindRank[right.kind] ||
+            left.title.localeCompare(right.title, locale),
+        );
+        existing.entries = merged;
+        existing.order = Math.min(existing.order, candidate.order);
+      } else {
+        sections.push(candidate);
+      }
+    }
     const group = category?.group;
     apps.push({
       app: {
         key,
-        label: category
-          ? (localizedLabel(category.labels, locale) ?? category.label)
-          : (entries[0]?.categoryLabel ?? key),
+        label: appLabel,
         icon: category?.icon ?? "wrench",
         defaultRoute: first.route,
         defaultScope: first.scope,

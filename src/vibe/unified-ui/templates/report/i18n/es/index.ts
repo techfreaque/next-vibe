@@ -43,8 +43,8 @@ export const translations: typeof enTranslations = {
   trialMatches: "El total del debe coincide con el del haber.",
   trialMismatch:
     "Los totales del debe y del haber difieren. Revisa los asientos.",
-  tabProfitLoss: "Pérdidas y ganancias (GuV)",
-  tabBalanceSheet: "Balance general (Bilanz)",
+  tabProfitLoss: "Pérdidas y ganancias",
+  tabBalanceSheet: "Balance general",
   tabTrialBalance: "Balance de sumas y saldos",
   statementSwitcherLabel: "Estados contables",
   postingSourcesTitle: "Origen de los asientos",
@@ -64,8 +64,16 @@ export const translations: typeof enTranslations = {
   noRevenueEntries: "No hay asientos de ingresos en este periodo.",
   noExpenseEntries: "No hay asientos de gastos en este periodo.",
   zeroEntriesHint: "0 asientos",
-  accountCountHint: "{{count}} cuentas",
+  accountCountHint: {
+    one: "{{count}} cuenta",
+    few: "{{count}} cuentas",
+    many: "{{count}} cuentas",
+    other: "{{count}} cuentas",
+  },
   openJournal: "Abrir diario",
   reviewFlag: "Revisar",
   priorPeriodHeader: "Anterior ({{dates}})",
+  samePeriodLastYear: "Mismo período del año pasado: {{amount}}",
+  samePeriodLastMonth: "Mismo período del mes pasado: {{amount}}",
+  sameDateLastYear: "Misma fecha del año pasado: {{amount}}",
 };

@@ -4649,7 +4649,7 @@ const chunk0: EndpointMeta[] = [
     ui: { kind: "report", job: "close-month", scope: "company" },
     uiHints: { companyInput: true },
     title: "Demonstração do resultado",
-    titleShort: "DRE",
+    titleShort: "Demonstração do resultado",
     description:
       "Veja as receitas, despesas e os lucros bruto, operacional e líquido do período escolhido.",
     icon: "trending-up",

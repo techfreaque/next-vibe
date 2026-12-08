@@ -597,7 +597,7 @@ export const translations: typeof enTranslations = {
     nav: {
       ledgerTax: "VAT w księdze głównej",
       payables: "Wiekowanie zobowiązań",
-      profitLoss: "Wynik finansowy",
+      profitLoss: "Rachunek zysków i strat",
       balanceSheet: "Bilans",
       trialBalance: "Zestawienie obrotów",
       statutoryStatements: "Sprawozdanie ustawowe (robocze)",
@@ -637,7 +637,7 @@ export const translations: typeof enTranslations = {
       selectCompany: "Wybierz firmę, aby wyświetlić raport.",
     },
     title: "Rachunek zysków i strat",
-    titleShort: "RZiS",
+    titleShort: "Rachunek zysków i strat",
     description:
       "Przychody vs. koszty w danym okresie. Pokazuje zysk brutto, operacyjny i netto.",
     companyId: {

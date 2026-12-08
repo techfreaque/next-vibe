@@ -616,7 +616,7 @@ export const translations: typeof enTranslations = {
     nav: {
       ledgerTax: "IVA no razão",
       payables: "Contas a pagar por vencimento",
-      profitLoss: "DRE",
+      profitLoss: "Demonstração do resultado",
       balanceSheet: "Balanço patrimonial",
       trialBalance: "Balancete de verificação",
       statutoryStatements: "Demonstrações obrigatórias (rascunho)",
@@ -656,7 +656,7 @@ export const translations: typeof enTranslations = {
       selectCompany: "Escolha uma empresa para ver o relatório.",
     },
     title: "Demonstração do resultado",
-    titleShort: "DRE",
+    titleShort: "Demonstração do resultado",
     description:
       "Veja as receitas, despesas e os lucros bruto, operacional e líquido do período escolhido.",
     companyId: {

@@ -42,8 +42,8 @@ export const translations: typeof enTranslations = {
   trialMatches: "I totali di dare e avere quadrano.",
   trialMismatch:
     "I totali di dare e avere differiscono. Verifica le registrazioni.",
-  tabProfitLoss: "Conto economico (GuV)",
-  tabBalanceSheet: "Stato patrimoniale (Bilanz)",
+  tabProfitLoss: "Conto economico",
+  tabBalanceSheet: "Stato patrimoniale",
   tabTrialBalance: "Bilancio di verifica",
   statementSwitcherLabel: "Prospetti contabili",
   postingSourcesTitle: "Origine delle registrazioni",
@@ -63,8 +63,16 @@ export const translations: typeof enTranslations = {
   noRevenueEntries: "Nessuna registrazione di ricavi in questo periodo.",
   noExpenseEntries: "Nessuna registrazione di costi in questo periodo.",
   zeroEntriesHint: "0 registrazioni",
-  accountCountHint: "{{count}} conti",
+  accountCountHint: {
+    one: "{{count}} conto",
+    few: "{{count}} conti",
+    many: "{{count}} conti",
+    other: "{{count}} conti",
+  },
   openJournal: "Apri giornale",
   reviewFlag: "Da verificare",
   priorPeriodHeader: "Precedente ({{dates}})",
+  samePeriodLastYear: "Stesso periodo dell’anno scorso: {{amount}}",
+  samePeriodLastMonth: "Stesso periodo del mese scorso: {{amount}}",
+  sameDateLastYear: "Stessa data dell’anno scorso: {{amount}}",
 };

@@ -90296,7 +90296,7 @@
   {
     "toolName": "coa-profit-loss",
     "title": "Gewinn- und Verlustrechnung",
-    "titleShort": "GuV",
+    "titleShort": "Gewinn- und Verlustrechnung",
     "description": "Erträge vs. Aufwendungen im Berichtszeitraum. Zeigt Rohgewinn, Betriebsergebnis und Jahresüberschuss.",
     "fields": {
       "usage": {

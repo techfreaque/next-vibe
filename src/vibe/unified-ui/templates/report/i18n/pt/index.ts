@@ -42,8 +42,8 @@ export const translations: typeof enTranslations = {
   trialMatches: "Os totais de débito e de crédito são iguais.",
   trialMismatch:
     "Os totais de débito e de crédito são diferentes. Confira os lançamentos.",
-  tabProfitLoss: "Lucros e perdas (GuV)",
-  tabBalanceSheet: "Balanço patrimonial (Bilanz)",
+  tabProfitLoss: "Lucros e perdas",
+  tabBalanceSheet: "Balanço patrimonial",
   tabTrialBalance: "Balancete de verificação",
   statementSwitcherLabel: "Demonstrativos contábeis",
   postingSourcesTitle: "Origem dos lançamentos",
@@ -63,8 +63,16 @@ export const translations: typeof enTranslations = {
   noRevenueEntries: "Nenhum lançamento de receita neste período.",
   noExpenseEntries: "Nenhum lançamento de despesa neste período.",
   zeroEntriesHint: "0 lançamentos",
-  accountCountHint: "{{count}} contas",
+  accountCountHint: {
+    one: "{{count}} conta",
+    few: "{{count}} contas",
+    many: "{{count}} contas",
+    other: "{{count}} contas",
+  },
   openJournal: "Abrir diário",
   reviewFlag: "Revisar",
   priorPeriodHeader: "Anterior ({{dates}})",
+  samePeriodLastYear: "Mesmo período do ano passado: {{amount}}",
+  samePeriodLastMonth: "Mesmo período do mês passado: {{amount}}",
+  sameDateLastYear: "Mesma data do ano passado: {{amount}}",
 };

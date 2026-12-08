@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import balanceSheet from "@/chart-of-accounts/reports/balance-sheet/definition";
@@ -13,6 +15,7 @@ import {
   decodeDrillBinding,
   encodeDrillBinding,
 } from "../../../core/definition/ui-binding";
+import { scopedTranslation as reportTranslation } from "./i18n";
 import {
   buildLedgerBinding,
   exactReportUnits,
@@ -138,4 +141,53 @@ test("every company report reads and caches the selected books separately", () =
     expect(switched).toContain(otherCompanyId);
     expect(current).not.toBe(switched);
   }
+});
+
+test("report labels keep GuV/Bilanz in German only and pluralize account counts per locale", () => {
+  const nonGerman: CountryLanguage[] = [
+    "en-US",
+    "pl-PL",
+    "fr-FR",
+    "it-IT",
+    "es-ES",
+    "sk-SK",
+    "hi-IN",
+    "pt-BR",
+    "id-ID",
+  ];
+  for (const locale of nonGerman) {
+    const { t } = reportTranslation.scopedT(locale);
+    expect(t("tabProfitLoss")).not.toContain("GuV");
+    expect(t("tabBalanceSheet")).not.toContain("Bilanz");
+  }
+  const { t: deT } = reportTranslation.scopedT("de-DE");
+  expect(deT("tabProfitLoss")).toContain("GuV");
+  expect(deT("tabBalanceSheet")).toContain("Bilanz");
+
+  const formatCount = (locale: CountryLanguage, count: number): string => {
+    const { t } = reportTranslation.scopedT(locale);
+    const intlLocale = toIntlLocale(locale);
+    const formatted = new Intl.NumberFormat(intlLocale).format(count);
+    switch (new Intl.PluralRules(intlLocale).select(count)) {
+      case "one":
+        return t("accountCountHint.one", { count: formatted });
+      case "few":
+        return t("accountCountHint.few", { count: formatted });
+      case "many":
+        return t("accountCountHint.many", { count: formatted });
+      default:
+        return t("accountCountHint.other", { count: formatted });
+    }
+  };
+
+  expect(formatCount("en-US", 1)).toBe("1 account");
+  expect(formatCount("en-US", 2)).toBe("2 accounts");
+  expect(formatCount("de-DE", 1)).toBe("1 Konto");
+  expect(formatCount("de-DE", 2)).toBe("2 Konten");
+  expect(formatCount("pl-PL", 1)).toBe("1 konto");
+  expect(formatCount("pl-PL", 2)).toBe("2 konta");
+  expect(formatCount("pl-PL", 5)).toBe("5 kont");
+  expect(formatCount("sk-SK", 1)).toBe("1 účet");
+  expect(formatCount("sk-SK", 2)).toBe("2 účty");
+  expect(formatCount("sk-SK", 5)).toBe("5 účtov");
 });

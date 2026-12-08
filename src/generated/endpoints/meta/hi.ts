@@ -4639,8 +4639,8 @@ const chunk0: EndpointMeta[] = [
     aliases: [],
     ui: { kind: "report", job: "close-month", scope: "company" },
     uiHints: { companyInput: true },
-    title: "प्रॉफ़िट एंड लॉस",
-    titleShort: "P&L",
+    title: "लाभ और हानि",
+    titleShort: "लाभ और हानि",
     description:
       "तारीख़ रेंज के लिए रेवेन्यू बनाम ख़र्च। ग्रॉस प्रॉफ़िट, ऑपरेटिंग प्रॉफ़िट और नेट प्रॉफ़िट दिखाता है।",
     icon: "trending-up",

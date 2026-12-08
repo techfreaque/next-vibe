@@ -90295,8 +90295,8 @@
   },
   {
     "toolName": "coa-profit-loss",
-    "title": "Profit & Loss",
-    "titleShort": "P&L",
+    "title": "Conto economico",
+    "titleShort": "Conto economico",
     "description": "Entrate vs. spese per una data gamma. Mostra profitto lordo, profitto operativo e profitto netto.",
     "fields": {
       "usage": {

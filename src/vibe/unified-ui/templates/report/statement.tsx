@@ -92,6 +92,20 @@ export function ReportStatement({
   const amount = (value: number): string =>
     reportMoney(value, scope.currency, intlLocale);
   const countFmt = new Intl.NumberFormat(intlLocale);
+  const pluralRules = new Intl.PluralRules(intlLocale);
+  const formatAccountCount = (count: number): string => {
+    const formatted = countFmt.format(count);
+    switch (pluralRules.select(count)) {
+      case "one":
+        return t("accountCountHint.one", { count: formatted });
+      case "few":
+        return t("accountCountHint.few", { count: formatted });
+      case "many":
+        return t("accountCountHint.many", { count: formatted });
+      default:
+        return t("accountCountHint.other", { count: formatted });
+    }
+  };
   const scopeDates = (period: ReportScope): string =>
     period.from
       ? t("dates", {
@@ -99,6 +113,17 @@ export function ReportStatement({
           through: formatDocDate(period.through, locale),
         })
       : t("asOf", { day: formatDocDate(period.through, locale) });
+  const priorHeadlineLabel = (prior: ReportScope, value: number): string => {
+    const formatted = amount(value);
+    if (!prior.from) {
+      return t("sameDateLastYear", { amount: formatted });
+    }
+    const isPreviousMonth =
+      scope.through.slice(5, 7) !== prior.through.slice(5, 7);
+    return t(isPreviousMonth ? "samePeriodLastMonth" : "samePeriodLastYear", {
+      amount: formatted,
+    });
+  };
 
   const totalLineCount = sections.reduce(
     (sum, section) => sum + section.lines.length,
@@ -245,8 +270,11 @@ export function ReportStatement({
               {amount(headline)}
             </Span>
             {priorScope && (
-              <Span className="block text-xs text-muted-foreground tabular-nums">
-                {`${scopeDates(priorScope)} · ${amount(comparison?.headline ?? 0)}`}
+              <Span
+                className="block text-xs text-muted-foreground tabular-nums"
+                title={scopeDates(priorScope)}
+              >
+                {priorHeadlineLabel(priorScope, comparison?.headline ?? 0)}
               </Span>
             )}
           </Div>
@@ -379,9 +407,7 @@ export function ReportStatement({
                   className="h-auto gap-0.5 px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
                   onClick={() => openJournal()}
                 >
-                  {t("accountCountHint", {
-                    count: countFmt.format(section.lines.length),
-                  })}
+                  {formatAccountCount(section.lines.length)}
                   <ChevronRight className="size-3.5" aria-hidden="true" />
                 </Button>
               ) : section.empty ? (

@@ -4644,7 +4644,7 @@ const chunk0: EndpointMeta[] = [
     ui: { kind: "report", job: "close-month", scope: "company" },
     uiHints: { companyInput: true },
     title: "Rachunek zysków i strat",
-    titleShort: "RZiS",
+    titleShort: "Rachunek zysków i strat",
     description:
       "Przychody vs. koszty w danym okresie. Pokazuje zysk brutto, operacyjny i netto.",
     icon: "trending-up",

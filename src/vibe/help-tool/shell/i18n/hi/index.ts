@@ -39,4 +39,5 @@ export const translations: typeof enTranslations = {
   skipToContent: "सीधे मुख्य सामग्री पर जाएँ",
   apps: "ऐप्स",
   appMenu: "{{app}} के पेज",
+  overview: "अवलोकन",
 };

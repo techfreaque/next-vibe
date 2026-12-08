@@ -654,8 +654,8 @@ export const translations: typeof enTranslations = {
       liabilitiesAndEquity: "Capacità + Equità",
       selectCompany: "Seleziona un’azienda per consultare il report.",
     },
-    title: "Profit & Loss",
-    titleShort: "P&L",
+    title: "Conto economico",
+    titleShort: "Conto economico",
     description:
       "Entrate vs. spese per una data gamma. Mostra profitto lordo, profitto operativo e profitto netto.",
     companyId: {
@@ -904,7 +904,7 @@ export const translations: typeof enTranslations = {
       journalEntries: "Pubblicazioni",
       periods: "Periodi",
       balanceSheet: "Foglio di equilibrio",
-      profitLoss: "Profit & Loss",
+      profitLoss: "Conto economico",
       trialBalance: "Equilibrio di prova",
       taxReport: "Relazione fiscale",
     },

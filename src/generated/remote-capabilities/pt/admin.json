@@ -90296,7 +90296,7 @@
   {
     "toolName": "coa-profit-loss",
     "title": "Demonstração do resultado",
-    "titleShort": "DRE",
+    "titleShort": "Demonstração do resultado",
     "description": "Veja as receitas, despesas e os lucros bruto, operacional e líquido do período escolhido.",
     "fields": {
       "usage": {

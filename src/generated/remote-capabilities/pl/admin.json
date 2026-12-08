@@ -90296,7 +90296,7 @@
   {
     "toolName": "coa-profit-loss",
     "title": "Rachunek zysków i strat",
-    "titleShort": "RZiS",
+    "titleShort": "Rachunek zysków i strat",
     "description": "Przychody vs. koszty w danym okresie. Pokazuje zysk brutto, operacyjny i netto.",
     "fields": {
       "usage": {
