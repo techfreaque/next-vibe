@@ -87,16 +87,32 @@ export class BusinessOverviewRepository {
         return success(cached.data);
       }
 
-      const [acquisition, referral, money, ops] = await Promise.all([
-        section(
-          "acquisition",
-          () => getAcquisitionOverview(win, logger, locale),
-          logger,
-        ),
-        section("referral", () => getReferralOverview(win, logger), logger),
-        section("money", () => getMoneyOverview(win, logger, locale), logger),
-        section("ops", () => getOpsOverview(win, logger), logger),
-      ]);
+      // One section at a time. Each section already runs its aggregates in
+      // parallel on the request pool (up to 5 at once). All four together
+      // took ~15 of its 10 connections for up to 30 s: users then waited past
+      // their deadlines (prod 2026-12-08 00:35: anonymous lead creation 503,
+      // a chat send failed with a database error) and the overview's own
+      // aggregates hit the statement timeout.
+      const acquisition = await section(
+        "acquisition",
+        () => getAcquisitionOverview(win, logger, locale),
+        logger,
+      );
+      const referral = await section(
+        "referral",
+        () => getReferralOverview(win, logger),
+        logger,
+      );
+      const money = await section(
+        "money",
+        () => getMoneyOverview(win, logger, locale),
+        logger,
+      );
+      const ops = await section(
+        "ops",
+        () => getOpsOverview(win, logger),
+        logger,
+      );
 
       const result: BusinessOverviewResponseOutput = {
         window: serializeWindow(win),
