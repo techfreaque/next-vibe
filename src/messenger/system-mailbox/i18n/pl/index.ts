@@ -238,14 +238,21 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Przyjęte reguły obowiązują przy odpowiedziach i wysyłce wiadomości w Markdown.",
     },
+    ticketRef: {
+      label: "Zapisano w zgłoszeniu",
+      description:
+        "Zgłoszenie, w którym zapisano ten mail jako odpowiedź supportu. Puste, gdy temat nie wskazuje zgłoszenia.",
+    },
     reply: {
       title: "Odpowiedz na mail",
-      description: "Wyślij odpowiedź w Markdownie w wątku wybranej wiadomości.",
+      description:
+        "Wyślij odpowiedź w Markdownie w wątku wybranej wiadomości. Jeśli temat zawiera numer zgłoszenia, np. [#T-42], a odpowiedź trafia do klienta z tego zgłoszenia, zapisuje się też w zgłoszeniu jako odpowiedź supportu.",
       submit: "Wyślij odpowiedź",
     },
     send: {
       title: "Wyślij mail w Markdownie",
-      description: "Wyślij wiadomość ze skrzynki Thea do jednego odbiorcy.",
+      description:
+        "Wyślij wiadomość ze skrzynki Thea do jednego odbiorcy. Dodaj do tematu numer zgłoszenia, np. [#T-42], a mail zapisze się też w tym zgłoszeniu jako odpowiedź supportu.",
       recipient: "Podaj adres e-mail odbiorcy.",
     },
   },

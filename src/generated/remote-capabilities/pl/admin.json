@@ -109443,7 +109443,7 @@
     "toolName": "support-ticket-admin-reply",
     "title": "Odpowiedz w zgłoszeniu (support)",
     "titleShort": "Odpowiedź supportu",
-    "description": "Odpowiedz na zgłoszenie klienta: odpowiedź zapisze się w zgłoszeniu i pójdzie do klienta mailem z linkiem do niego. Rodzaj 'notatka wewnętrzna' to notatka dla zespołu, 'mail od klienta' dołącza maila, którego klient przysłał.",
+    "description": "Odpowiedz na zgłoszenie klienta: odpowiedź zapisze się w zgłoszeniu i pójdzie do klienta mailem z linkiem do niego. Rodzaj 'notatka wewnętrzna' to notatka dla zespołu, 'mail od klienta' dołącza maila, którego klient przysłał. Mail wychodzi ze skrzynki supportu, więc odpowiedź klienta wraca do supportu. Tym narzędziem support odpowiada na zgłoszenia.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -363270,7 +363270,7 @@
     "toolName": "mail-reply",
     "title": "Odpowiedz na mail",
     "titleShort": "Odpowiedz na mail",
-    "description": "Wyślij odpowiedź w Markdownie w wątku wybranej wiadomości.",
+    "description": "Wyślij odpowiedź w Markdownie w wątku wybranej wiadomości. Jeśli temat zawiera numer zgłoszenia, np. [#T-42], a odpowiedź trafia do klienta z tego zgłoszenia, zapisuje się też w zgłoszeniu jako odpowiedź supportu.",
     "fields": {
       "usage": {
         "request": "data",
@@ -363543,6 +363543,27 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Zapisano w zgłoszeniu",
+          "description": "Zgłoszenie, w którym zapisano ten mail jako odpowiedź supportu. Puste, gdy temat nie wskazuje zgłoszenia.",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -363733,7 +363754,7 @@
     "toolName": "mail-send",
     "title": "Wyślij mail w Markdownie",
     "titleShort": "Wyślij mail w Markdownie",
-    "description": "Wyślij wiadomość ze skrzynki Thea do jednego odbiorcy.",
+    "description": "Wyślij wiadomość ze skrzynki Thea do jednego odbiorcy. Dodaj do tematu numer zgłoszenia, np. [#T-42], a mail zapisze się też w tym zgłoszeniu jako odpowiedź supportu.",
     "fields": {
       "usage": {
         "request": "data",
@@ -364006,6 +364027,27 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Zapisano w zgłoszeniu",
+          "description": "Zgłoszenie, w którym zapisano ten mail jako odpowiedź supportu. Puste, gdy temat nie wskazuje zgłoszenia.",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true

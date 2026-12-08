@@ -109443,7 +109443,7 @@
     "toolName": "support-ticket-admin-reply",
     "title": "Rispondere a un ticket di assistenza (assistenza)",
     "titleShort": "Risposta dell'assistenza",
-    "description": "Risponde al ticket di un cliente: la risposta resta nel ticket e gli arriva via email con il link. Usi il tipo 'nota' per una nota interna, oppure 'email del cliente' per archiviare un'email inviata dal cliente.",
+    "description": "Risponde al ticket di un cliente: la risposta resta nel ticket e gli arriva via email con il link. Usi il tipo 'nota' per una nota interna, oppure 'email del cliente' per archiviare un'email inviata dal cliente. L'email parte dalla casella del supporto, quindi la risposta del cliente torna al supporto. Il supporto risponde ai ticket con questo strumento.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -363270,7 +363270,7 @@
     "toolName": "mail-reply",
     "title": "Rispondi a un’email",
     "titleShort": "Rispondi a un’email",
-    "description": "Invia una risposta Markdown nella conversazione del messaggio selezionato.",
+    "description": "Invia una risposta Markdown nella conversazione del messaggio selezionato. Se l’oggetto contiene un numero di ticket come [#T-42] e la risposta va al cliente di quel ticket, viene salvata anche nel ticket come risposta del supporto.",
     "fields": {
       "usage": {
         "request": "data",
@@ -363543,6 +363543,27 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Salvata nel ticket",
+          "description": "Ticket in cui questa email è salvata come risposta del supporto. Vuoto se l’oggetto non indica alcun ticket.",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -363733,7 +363754,7 @@
     "toolName": "mail-send",
     "title": "Invia email in Markdown",
     "titleShort": "Invia email in Markdown",
-    "description": "Invia un messaggio dalla casella Thea a un solo destinatario.",
+    "description": "Invia un messaggio dalla casella Thea a un solo destinatario. Inserisci nell’oggetto un numero di ticket come [#T-42] e l’email viene salvata anche in quel ticket come risposta del supporto.",
     "fields": {
       "usage": {
         "request": "data",
@@ -364006,6 +364027,27 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Salvata nel ticket",
+          "description": "Ticket in cui questa email è salvata come risposta del supporto. Vuoto se l’oggetto non indica alcun ticket.",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true

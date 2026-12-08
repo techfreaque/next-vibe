@@ -109439,7 +109439,7 @@
     "toolName": "support-ticket-admin-reply",
     "title": "सपोर्ट टिकट पर जवाब दें (सपोर्ट)",
     "titleShort": "सपोर्ट का जवाब",
-    "description": "ग्राहक के टिकट का जवाब दें: जवाब टिकट पर सेव होता है और टिकट लिंक के साथ उन्हें ईमेल किया जाता है। इंटरनल नोट के लिए 'नोट' चुनें, ग्राहक का भेजा ईमेल दर्ज करने के लिए 'ग्राहक का ईमेल'।",
+    "description": "ग्राहक के टिकट का जवाब दें: जवाब टिकट पर सेव होता है और टिकट लिंक के साथ उन्हें ईमेल किया जाता है। इंटरनल नोट के लिए 'नोट' चुनें, ग्राहक का भेजा ईमेल दर्ज करने के लिए 'ग्राहक का ईमेल'। मेल सपोर्ट मेलबॉक्स से जाता है, इसलिए ग्राहक का जवाब सपोर्ट के पास ही लौटता है। सपोर्ट इसी टूल से टिकट का जवाब देता है।",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -363262,7 +363262,7 @@
     "toolName": "mail-reply",
     "title": "मेल का जवाब दें",
     "titleShort": "मेल का जवाब दें",
-    "description": "चुने हुए संदेश के थ्रेड में Markdown जवाब भेजें।",
+    "description": "चुने हुए संदेश के थ्रेड में Markdown जवाब भेजें। अगर विषय में [#T-42] जैसा टिकट नंबर है और जवाब उसी टिकट के ग्राहक को जाता है, तो यह टिकट में सपोर्ट के जवाब के रूप में भी सेव होता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -363535,6 +363535,27 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "टिकट में सेव",
+          "description": "वह टिकट जिसमें यह मेल सपोर्ट के जवाब के रूप में सेव हुआ। विषय में टिकट न हो तो खाली।",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -363725,7 +363746,7 @@
     "toolName": "mail-send",
     "title": "Markdown मेल भेजें",
     "titleShort": "Markdown मेल भेजें",
-    "description": "Thea के मेलबॉक्स से एक पते पर संदेश भेजें।",
+    "description": "Thea के मेलबॉक्स से एक पते पर संदेश भेजें। विषय में [#T-42] जैसा टिकट नंबर लिखें, तो मेल उस टिकट में सपोर्ट के जवाब के रूप में भी सेव होगा।",
     "fields": {
       "usage": {
         "request": "data",
@@ -363998,6 +364019,27 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "टिकट में सेव",
+          "description": "वह टिकट जिसमें यह मेल सपोर्ट के जवाब के रूप में सेव हुआ। विषय में टिकट न हो तो खाली।",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true

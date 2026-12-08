@@ -291,6 +291,25 @@ export interface SystemMailboxSendResult {
   rateLimitPerHour: number;
 }
 
+/**
+ * Files a sent mail on its support ticket. Loaded lazily: the ticket mails
+ * themselves go out through this repository (import cycle otherwise).
+ */
+async function fileSupportReply(
+  mail: { subject: string; to: string; body: string },
+  userId: string,
+  logger: EndpointLogger,
+): Promise<string | null> {
+  const { SupportTicketRepository } =
+    await import("@/contact/tickets/repository");
+  return await SupportTicketRepository.recordMailboxReply(mail, userId, logger);
+}
+
+/** A mailbox send plus the support ticket it was filed on, if any. */
+export interface SystemMailboxSupportResult extends SystemMailboxSendResult {
+  ticketRef: string | null;
+}
+
 export class SystemMailboxRepository {
   /** Replaceable in tests. */
   static deps: SystemMailboxDeps = defaultSystemMailboxDeps;
@@ -543,12 +562,62 @@ export class SystemMailboxRepository {
     );
   }
 
+  /**
+   * mail-send: sends from the mailbox; "[#T-n]" in the subject also files the
+   * mail as support's answer on that ticket (see recordMailboxReply).
+   */
+  static async sendMarkdownAsSupport(
+    input: MailContentInput & { to: string; subject: string },
+    userId: string,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<SystemMailboxSupportResult>> {
+    const sent = await SystemMailboxRepository.sendMarkdown(
+      input,
+      userId,
+      logger,
+      t,
+    );
+    if (!sent.success) {
+      return sent;
+    }
+    const ticketRef = await fileSupportReply(
+      { subject: input.subject, to: sent.data.toAddress, body: input.body },
+      userId,
+      logger,
+    );
+    return success({ ...sent.data, ticketRef });
+  }
+
+  /**
+   * mail-reply: answers an inbox mail; a reply on a "[#T-n]" mail is also
+   * support's answer on that ticket (see recordMailboxReply).
+   */
+  static async replyAsSupport(
+    input: MailContentInput & { messageUid: number; uidValidity: number },
+    userId: string,
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<SystemMailboxSupportResult>> {
+    const sent = await SystemMailboxRepository.reply(input, userId, logger, t);
+    if (!sent.success) {
+      return sent;
+    }
+    const { subject, ...delivery } = sent.data;
+    const ticketRef = await fileSupportReply(
+      { subject, to: delivery.toAddress, body: input.body },
+      userId,
+      logger,
+    );
+    return success({ ...delivery, ticketRef });
+  }
+
   static async reply(
     input: MailContentInput & { messageUid: number; uidValidity: number },
     userId: string | undefined,
     logger: EndpointLogger,
     t: SystemMailboxT,
-  ): Promise<ResponseType<SystemMailboxSendResult>> {
+  ): Promise<ResponseType<SystemMailboxSendResult & { subject: string }>> {
     const configResult = await SystemMailboxRepository.getConfig(logger, t);
     if (!configResult.success) {
       return configResult;
@@ -584,18 +653,18 @@ export class SystemMailboxRepository {
       );
     }
 
-    return await SystemMailboxRepository.sendCorrespondence(
+    const replySubject = /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`;
+    const sent = await SystemMailboxRepository.sendCorrespondence(
       configResult.data,
       input,
-      {
-        to: replyAddress,
-        subject: /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`,
-        reply,
-      },
+      { to: replyAddress, subject: replySubject, reply },
       userId,
       logger,
       t,
     );
+    return sent.success
+      ? success({ ...sent.data, subject: replySubject })
+      : sent;
   }
 
   private static async sendCorrespondence(

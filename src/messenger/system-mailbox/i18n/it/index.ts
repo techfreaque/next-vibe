@@ -244,16 +244,21 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Le regole sono attive per le risposte e gli invii in Markdown.",
     },
+    ticketRef: {
+      label: "Salvata nel ticket",
+      description:
+        "Ticket in cui questa email è salvata come risposta del supporto. Vuoto se l’oggetto non indica alcun ticket.",
+    },
     reply: {
       title: "Rispondi a un’email",
       description:
-        "Invia una risposta Markdown nella conversazione del messaggio selezionato.",
+        "Invia una risposta Markdown nella conversazione del messaggio selezionato. Se l’oggetto contiene un numero di ticket come [#T-42] e la risposta va al cliente di quel ticket, viene salvata anche nel ticket come risposta del supporto.",
       submit: "Invia risposta",
     },
     send: {
       title: "Invia email in Markdown",
       description:
-        "Invia un messaggio dalla casella Thea a un solo destinatario.",
+        "Invia un messaggio dalla casella Thea a un solo destinatario. Inserisci nell’oggetto un numero di ticket come [#T-42] e l’email viene salvata anche in quel ticket come risposta del supporto.",
       recipient: "Inserisci l’indirizzo email del destinatario.",
     },
   },

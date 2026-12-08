@@ -66,6 +66,7 @@ import type {
 import {
   formatTicketRef,
   parseTicketRef,
+  parseTicketSubjectTag,
   TICKET_PREVIEW_CHARS,
 } from "./constants";
 import { contactTicketMessages } from "./db";
@@ -279,6 +280,26 @@ function pageWindow(paginationInfo: { page: number; limit: number }): {
     Math.max(1, Math.floor(paginationInfo.limit)),
   );
   return { page, limit, offset: (page - 1) * limit };
+}
+
+/** Public name support replies are signed with on the ticket page. */
+async function supportAuthorName(adminId: string): Promise<string | null> {
+  const [account] = await db
+    .select({ publicName: users.publicName })
+    .from(users)
+    .where(eq(users.id, adminId))
+    .limit(1);
+  return account?.publicName ?? null;
+}
+
+/** A mail support sent from the mailbox (mail-reply / mail-send). */
+export interface MailboxSupportReply {
+  /** Subject as sent; "[#T-n]" in it names the ticket. */
+  subject: string;
+  /** Recipient; must be the ticket's requester address. */
+  to: string;
+  /** Message body as written (Markdown). */
+  body: string;
 }
 
 export class SupportTicketRepository {
@@ -686,12 +707,7 @@ export class SupportTicketRepository {
       let authorName: string | null = contact.name;
       let authorUserId: string | null = contact.userId;
       if (kind !== TicketReplyKind.USER_EMAIL) {
-        const [account] = await db
-          .select({ publicName: users.publicName })
-          .from(users)
-          .where(eq(users.id, admin.id))
-          .limit(1);
-        authorName = account?.publicName ?? null;
+        authorName = await supportAuthorName(admin.id);
         authorUserId = admin.id;
       }
       const authorType =
@@ -779,6 +795,74 @@ export class SupportTicketRepository {
       });
     } catch (error) {
       return dbFailure(t, logger, "support reply", parseError(error));
+    }
+  }
+
+  /**
+   * Files a mail support sent from the mailbox as a support reply on its
+   * ticket, so the ticket page, the API and the mail agree. Applies when the
+   * subject carries "[#T-n]" and the mail went to that ticket's requester.
+   * Never fails the send: returns the ticket reference it filed on, or null.
+   */
+  static async recordMailboxReply(
+    mail: MailboxSupportReply,
+    adminId: string,
+    logger: EndpointLogger,
+  ): Promise<string | null> {
+    const ticketNumber = parseTicketSubjectTag(mail.subject);
+    if (ticketNumber === undefined) {
+      return null;
+    }
+    const ticketRef = formatTicketRef(ticketNumber);
+    try {
+      const [contact] = await db
+        .select()
+        .from(contacts)
+        .where(eq(contacts.ticketNumber, ticketNumber))
+        .limit(1);
+      if (!contact) {
+        logger.warn("Mailbox reply names an unknown ticket", { ticketRef });
+        return null;
+      }
+      if (
+        contact.email?.trim().toLowerCase() !== mail.to.trim().toLowerCase()
+      ) {
+        logger.warn(
+          "Mailbox reply not filed: recipient is not the ticket's requester",
+          { ticketRef },
+        );
+        return null;
+      }
+      const authorName = await supportAuthorName(adminId);
+      const now = new Date();
+      await db.transaction(async (tx) => {
+        await tx.insert(contactTicketMessages).values({
+          contactId: contact.id,
+          authorType: TicketAuthorType.SUPPORT,
+          authorUserId: adminId,
+          authorName,
+          body: mail.body,
+          emailDelivered: true,
+          createdAt: now,
+        });
+        await tx
+          .update(contacts)
+          .set({
+            status: ContactStatus.WAITING_FOR_USER,
+            lastActivityAt: now,
+            updatedAt: now,
+          })
+          .where(eq(contacts.id, contact.id));
+      });
+      logger.info("Support ticket: mailbox reply filed", { ticketRef });
+      return ticketRef;
+    } catch (error) {
+      logger.error(
+        "Support ticket: filing mailbox reply failed",
+        parseError(error),
+        { ticketRef },
+      );
+      return null;
     }
   }
 }

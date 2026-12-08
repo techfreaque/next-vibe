@@ -239,15 +239,21 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Las reglas ya se aplican a las respuestas y a los envíos en Markdown.",
     },
+    ticketRef: {
+      label: "Guardado en el ticket",
+      description:
+        "Ticket donde quedó guardado este correo como respuesta del soporte. Vacío si el asunto no nombra ningún ticket.",
+    },
     reply: {
       title: "Responder a un correo",
       description:
-        "Envía una respuesta en Markdown en el hilo del mensaje seleccionado.",
+        "Envía una respuesta en Markdown en el hilo del mensaje seleccionado. Si el asunto lleva un número de ticket como [#T-42] y la respuesta va al cliente de ese ticket, también se guarda en el ticket como respuesta del soporte.",
       submit: "Enviar respuesta",
     },
     send: {
       title: "Enviar correo en Markdown",
-      description: "Envía un mensaje desde el buzón de Thea a un destinatario.",
+      description:
+        "Envía un mensaje desde el buzón de Thea a un destinatario. Pon un número de ticket como [#T-42] en el asunto y el correo también se guarda en ese ticket como respuesta del soporte.",
       recipient: "Indica el correo electrónico de la persona destinataria.",
     },
   },

@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
       title: "Répondre à un ticket de support (support)",
       titleShort: "Réponse du support",
       description:
-        "Répondre au ticket d'un client : la réponse est enregistrée sur le ticket et envoyée par e-mail avec un lien vers celui-ci. Type 'note interne' pour une note réservée au support, 'e-mail du client' pour classer un e-mail envoyé par le client.",
+        "Répondre au ticket d'un client : la réponse est enregistrée sur le ticket et envoyée par e-mail avec un lien vers celui-ci. Type 'note interne' pour une note réservée au support, 'e-mail du client' pour classer un e-mail envoyé par le client. Le courriel part de la boîte du support, la réponse du client revient donc au support. Le support répond aux tickets avec cet outil.",
       body: {
         label: "Message",
         description: "Réponse, note ou texte de l'e-mail du client.",

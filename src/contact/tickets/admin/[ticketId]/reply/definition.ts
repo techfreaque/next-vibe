@@ -1,8 +1,9 @@
 /**
  * Support adds a message to a ticket:
  * - REPLY (default): recorded on the ticket and mailed to the user with the
- *   ticket link and "[#T-n]" in the subject. Status becomes "waiting for
- *   customer" unless another status is given.
+ *   ticket link and "[#T-n]" in the subject, from the support mailbox when
+ *   one is configured (so the answer comes back to support). Status becomes
+ *   "waiting for customer" unless another status is given.
  * - NOTE: internal, never mailed or shown to the user.
  * - USER_EMAIL: files a mail the user sent (e.g. an answer to a ticket mail)
  *   as the user's message; the ticket opens again.

@@ -84,6 +84,16 @@ export const mailDeliveryFields = {
   }),
 };
 
+/** mail-reply / mail-send: the support ticket the mail was filed on. */
+export const ticketFilingFields = {
+  ticketRef: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "ops.ticketRef.label",
+    description: "ops.ticketRef.description",
+    schema: z.string().nullable(),
+  }),
+};
+
 export const mailDeliveryExample = {
   messageId: "<new@example.com>",
   from: "ops@example.com",

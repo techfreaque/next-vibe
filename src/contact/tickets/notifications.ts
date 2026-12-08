@@ -1,5 +1,7 @@
 /**
- * Sends the ticket mails through the platform mailer. A failed mail never
+ * Sends the ticket mails. Support replies go out from the support mailbox
+ * (Thea's, the system mailbox) so the customer's answer lands where support
+ * reads; instances without one use the platform mailer. A failed mail never
  * fails the ticket write: the message is saved, the outcome is logged and
  * returned (support replies show it as "mail delivered: no").
  */
@@ -15,15 +17,71 @@ import type {
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
+import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
 import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
+import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
 
 import { CONTACT_NOTIFICATION_RECIPIENTS } from "../constants";
+import { formatTicketSubjectTag } from "./constants";
 import {
   type TicketMailInput,
+  ticketPageUrl,
   ticketReplyEmailTemplate,
   ticketUserMessageEmailTemplate,
 } from "./email";
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation, type SupportTicketsT } from "./i18n";
+
+/** Markdown of a support reply sent from the mailbox, in the ticket's locale. */
+export function ticketReplyMailboxMarkdown(
+  input: TicketMailInput,
+  t: SupportTicketsT,
+): string {
+  return [
+    t("email.reply.greeting", { name: input.name }),
+    input.body,
+    "---",
+    `[${t("email.reply.cta")}](${ticketPageUrl(input.ticketNumber, input.linkLocale)})`,
+    t("email.reply.answerHint"),
+  ].join("\n\n");
+}
+
+/**
+ * Sends the reply from the support mailbox. Returns undefined when this
+ * instance has no mailbox configured, so the caller uses the platform mailer.
+ */
+async function sendReplyFromMailbox(
+  input: TicketMailInput & { email: string },
+  admin: JwtPrivatePayloadType,
+  logger: EndpointLogger,
+  t: SupportTicketsT,
+): Promise<boolean | undefined> {
+  const { t: mailboxT } = mailboxScopedTranslation.scopedT(input.linkLocale);
+  const config = await SystemMailboxRepository.getConfig(logger, mailboxT);
+  if (!config.success) {
+    return undefined;
+  }
+  const sent = await SystemMailboxRepository.sendMarkdown(
+    {
+      to: input.email,
+      subject: t("email.reply.subject", {
+        tag: formatTicketSubjectTag(input.ticketNumber),
+        title: input.title,
+      }),
+      body: ticketReplyMailboxMarkdown(input, t),
+      tagLinks: false,
+    },
+    admin.id,
+    logger,
+    mailboxT,
+  );
+  if (!sent.success) {
+    logger.error("Ticket reply mailbox delivery failed", {
+      ticketNumber: input.ticketNumber,
+      error: sent.message,
+    });
+  }
+  return sent.success;
+}
 
 /**
  * Mails support's reply to the requester in the ticket's locale.
@@ -37,6 +95,18 @@ export async function sendTicketReplyMail(
   const locale = input.linkLocale;
   const { t } = scopedTranslation.scopedT(locale);
   try {
+    if (!input.email) {
+      return null;
+    }
+    const viaMailbox = await sendReplyFromMailbox(
+      { ...input, email: input.email },
+      admin,
+      logger,
+      t,
+    );
+    if (viaMailbox !== undefined) {
+      return viaMailbox;
+    }
     const rendered = await ticketReplyEmailTemplate.render({
       requestData: input,
       responseData: undefined,

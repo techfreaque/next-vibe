@@ -6,6 +6,10 @@
  * - Internal notes never reach the customer endpoints.
  * - A support reply is saved, mailed with "[#T-n]" and the ticket link, and
  *   sets "waiting for customer"; a customer reply reopens and mails support.
+ * - Support replies go out from the support mailbox when one is configured
+ *   (platform mailer otherwise); a mailbox mail with "[#T-n]" to the
+ *   requester is filed on the ticket, so the list preview shows support's
+ *   answer.
  * - The AI reaches the customer endpoints through the tool runner; the
  *   support endpoints refuse customers.
  */
@@ -14,7 +18,11 @@ import "server-only";
 
 import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -37,6 +45,8 @@ import {
 } from "vitest";
 
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
+import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
+import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
 
 import { CONTACT_NOTIFICATION_RECIPIENTS } from "../constants";
 import { contacts } from "../db";
@@ -81,6 +91,60 @@ function stubSmtp(): MockInstance<typeof SmtpSendingRepository.sendEmail> {
         accepted: [to],
         rejected: [],
         response: "",
+      }),
+    );
+}
+
+/** This instance has no support mailbox: replies use the platform mailer. */
+function withoutMailbox(): void {
+  vi.spyOn(SystemMailboxRepository, "getConfig").mockResolvedValue(
+    fail({
+      message: mailboxScopedTranslation
+        .scopedT(defaultLocale)
+        .t("errors.notConfigured"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    }),
+  );
+}
+
+/** A support mailbox is configured; captures what it would send. */
+function withMailbox(): MockInstance<
+  typeof SystemMailboxRepository.sendMarkdown
+> {
+  vi.spyOn(SystemMailboxRepository, "getConfig").mockResolvedValue(
+    success({
+      accountId: null,
+      address: "support@example.com",
+      fromName: "Support",
+      smtp: {
+        host: "smtp.example.com",
+        port: 465,
+        secure: true,
+        username: "support@example.com",
+        password: "fixture",
+      },
+      imap: {
+        host: "imap.example.com",
+        port: 993,
+        secure: true,
+        username: "support@example.com",
+        password: "fixture",
+      },
+      rateLimitPerHour: 20,
+      reportTo: null,
+    }),
+  );
+  return vi
+    .spyOn(SystemMailboxRepository, "sendMarkdown")
+    .mockImplementation(async (input) =>
+      success({
+        messageId: "<fixture@example.com>",
+        from: "support@example.com",
+        toAddress: input.to,
+        storedInSent: true,
+        sentFolder: "Sent",
+        sentLastHour: 1,
+        rateLimitPerHour: 20,
       }),
     );
 }
@@ -252,6 +316,7 @@ describe("support tickets", () => {
   });
 
   it("support replies are mailed with the ticket tag and link; notes stay internal", async () => {
+    withoutMailbox();
     const smtp = stubSmtp();
     const { id, ticketNumber } = await openTicket(
       owner.user,
@@ -453,5 +518,128 @@ describe("support tickets", () => {
     ]);
     expect(queue.data.tickets[0]?.waitingOnSupport).toBe(true);
     expect(queue.data.countsByStatus.new).toBeGreaterThanOrEqual(1);
+  });
+
+  it("support replies go out from the support mailbox when one is configured", async () => {
+    const mailbox = withMailbox();
+    const smtp = stubSmtp();
+    const { ticketNumber } = await openTicket(
+      owner.user,
+      `Voice mode cuts off mid sentence. ${stamp}`,
+    );
+    const ref = formatTicketRef(ticketNumber);
+
+    const reply = await SupportTicketRepository.replyAdmin(
+      { body: "Fixed in today's release.", kind: TicketReplyKind.REPLY },
+      { ticketId: ref },
+      admin.user,
+      logger,
+      t,
+    );
+    expect(reply.success, JSON.stringify(reply)).toBe(true);
+    expect(reply.success && reply.data.emailDelivered).toBe(true);
+    expect(smtp).not.toHaveBeenCalled();
+    expect(mailbox).toHaveBeenCalledTimes(1);
+    const [mail] = mailbox.mock.calls[0] ?? [];
+    expect(mail?.to).toBe(`tickets-${stamp}@example.com`);
+    expect(mail?.subject).toContain(`[#${ref}]`);
+    expect(mail?.body).toContain("Fixed in today's release.");
+    expect(mail?.body).toContain(ticketPagePath(ticketNumber));
+    expect(mail?.tagLinks).toBe(false);
+  });
+
+  it("a mailbox mail tagged with the ticket is filed as support's answer", async () => {
+    const { ticketNumber } = await openTicket(
+      owner.user,
+      `Ticket answered by mail. ${stamp}`,
+    );
+    const ref = formatTicketRef(ticketNumber);
+
+    const wrongRecipient = await SupportTicketRepository.recordMailboxReply(
+      {
+        subject: `Re: [#${ref}] Ticket answered by mail`,
+        to: `someone-else-${stamp}@example.com`,
+        body: "Not for this customer.",
+      },
+      admin.user.id,
+      logger,
+    );
+    expect(wrongRecipient).toBeNull();
+    const untagged = await SupportTicketRepository.recordMailboxReply(
+      {
+        subject: "Re: Ticket answered by mail",
+        to: `tickets-${stamp}@example.com`,
+        body: "No ticket tag.",
+      },
+      admin.user.id,
+      logger,
+    );
+    expect(untagged).toBeNull();
+
+    const filed = await SupportTicketRepository.recordMailboxReply(
+      {
+        subject: `Re: [#${ref}] Ticket answered by mail`,
+        to: `TICKETS-${stamp}@example.com`,
+        body: "Found it, the fix ships today.",
+      },
+      admin.user.id,
+      logger,
+    );
+    expect(filed).toBe(ref);
+
+    const mine = await SupportTicketRepository.listOwn(
+      { paginationInfo: { page: 1, limit: 200 } },
+      owner.user,
+      logger,
+      t,
+    );
+    const summary = mine.success
+      ? mine.data.tickets.find((x) => x.ticketRef === ref)
+      : undefined;
+    expect(summary?.messageCount).toBe(2);
+    expect(summary?.lastMessageAuthor).toBe(TicketAuthorType.SUPPORT);
+    expect(summary?.lastMessagePreview).toBe("Found it, the fix ships today.");
+    expect(summary?.status).toBe(ContactStatus.WAITING_FOR_USER);
+
+    const detail = await SupportTicketRepository.getOwn(
+      { ticketId: ref },
+      owner.user,
+      logger,
+      t,
+    );
+    expect(
+      detail.success ? detail.data.messages.map((m) => m.authorType) : [],
+    ).toEqual([TicketAuthorType.USER, TicketAuthorType.SUPPORT]);
+  });
+
+  it("mail-send with the ticket tag returns the ticket it was filed on", async () => {
+    const mailbox = withMailbox();
+    const { ticketNumber } = await openTicket(
+      owner.user,
+      `Answered through mail-send. ${stamp}`,
+    );
+    const ref = formatTicketRef(ticketNumber);
+    const sent = await SystemMailboxRepository.sendMarkdownAsSupport(
+      {
+        to: `tickets-${stamp}@example.com`,
+        subject: `[#${ref}] Your question`,
+        body: "Here is the answer.",
+        tagLinks: false,
+      },
+      admin.user.id,
+      logger,
+      mailboxScopedTranslation.scopedT(defaultLocale).t,
+    );
+    expect(mailbox).toHaveBeenCalledTimes(1);
+    expect(sent.success && sent.data.ticketRef).toBe(ref);
+    const detail = await SupportTicketRepository.getOwn(
+      { ticketId: ref },
+      owner.user,
+      logger,
+      t,
+    );
+    expect(
+      detail.success ? detail.data.messages.at(-1)?.body : undefined,
+    ).toBe("Here is the answer.");
   });
 });

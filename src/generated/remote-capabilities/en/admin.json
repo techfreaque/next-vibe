@@ -109439,7 +109439,7 @@
     "toolName": "support-ticket-admin-reply",
     "title": "Reply to a support ticket (support)",
     "titleShort": "Support reply",
-    "description": "Answer a customer's ticket: the reply is saved on the ticket and mailed to them with a link to it. Use kind 'note' for an internal note, or 'customer's email' to file a mail the customer sent.",
+    "description": "Answer a customer's ticket: the reply is saved on the ticket and mailed to them with a link to it. Use kind 'note' for an internal note, or 'customer's email' to file a mail the customer sent. The mail goes out from the support mailbox, so the customer's answer comes back to support. Support answers tickets with this tool.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -363262,7 +363262,7 @@
     "toolName": "mail-reply",
     "title": "Reply to Mail",
     "titleShort": "Reply to Mail",
-    "description": "Send a Markdown reply in the conversation of the selected inbox message.",
+    "description": "Send a Markdown reply in the conversation of the selected inbox message. If the subject carries a ticket number like [#T-42] and the reply goes to that ticket's customer, it is also saved on the ticket as support's answer.",
     "fields": {
       "usage": {
         "request": "data",
@@ -363535,6 +363535,27 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Saved on ticket",
+          "description": "Ticket this mail was saved on as support's answer. Empty when the subject names no ticket.",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -363725,7 +363746,7 @@
     "toolName": "mail-send",
     "title": "Send Markdown Mail",
     "titleShort": "Send Markdown Mail",
-    "description": "Send a message from the Thea mailbox to one recipient.",
+    "description": "Send a message from the Thea mailbox to one recipient. Put a ticket number like [#T-42] in the subject to also save the mail on that ticket as support's answer.",
     "fields": {
       "usage": {
         "request": "data",
@@ -363998,6 +364019,27 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Saved on ticket",
+          "description": "Ticket this mail was saved on as support's answer. Empty when the subject names no ticket.",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true

@@ -242,16 +242,21 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Les règles s’appliquent aux réponses et aux envois en Markdown.",
     },
+    ticketRef: {
+      label: "Enregistré dans le ticket",
+      description:
+        "Ticket où ce courriel est enregistré comme réponse du support. Vide si l’objet ne cite aucun ticket.",
+    },
     reply: {
       title: "Répondre à un courriel",
       description:
-        "Envoyez une réponse Markdown dans le fil du message sélectionné.",
+        "Envoyez une réponse Markdown dans le fil du message sélectionné. Si l’objet porte un numéro de ticket comme [#T-42] et que la réponse part au client de ce ticket, elle est aussi enregistrée dans le ticket comme réponse du support.",
       submit: "Envoyer la réponse",
     },
     send: {
       title: "Envoyer un courriel Markdown",
       description:
-        "Envoyez un message depuis la boîte Thea à une seule adresse.",
+        "Envoyez un message depuis la boîte Thea à une seule adresse. Ajoutez un numéro de ticket comme [#T-42] dans l’objet et le courriel est aussi enregistré dans ce ticket comme réponse du support.",
       recipient: "Saisissez l’adresse e-mail du destinataire.",
     },
   },

@@ -207,7 +207,7 @@ export const translations: typeof enTranslations = {
       title: "Odpovedať na tiket podpory (podpora)",
       titleShort: "Odpoveď podpory",
       description:
-        "Odpovedzte na tiket zákazníka: odpoveď sa uloží k tiketu a zákazník ju dostane e-mailom s odkazom. Druh 'poznámka' je interná poznámka, 'e-mail od zákazníka' založí e-mail, ktorý zákazník poslal.",
+        "Odpovedzte na tiket zákazníka: odpoveď sa uloží k tiketu a zákazník ju dostane e-mailom s odkazom. Druh 'poznámka' je interná poznámka, 'e-mail od zákazníka' založí e-mail, ktorý zákazník poslal. E-mail odchádza zo schránky podpory, takže odpoveď zákazníka sa vráti podpore. Týmto nástrojom podpora odpovedá na tikety.",
       body: {
         label: "Správa",
         description: "Odpoveď, poznámka alebo text e-mailu od zákazníka.",

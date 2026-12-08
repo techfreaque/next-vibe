@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
       title: "Auf ein Support-Ticket antworten (Support)",
       titleShort: "Support-Antwort",
       description:
-        "Ein Kundenticket beantworten: Die Antwort wird im Ticket gespeichert und dem Kunden mit einem Link dorthin gemailt. Art 'Interne Notiz' für eine interne Notiz, 'E-Mail des Kunden', um eine Mail des Kunden abzulegen.",
+        "Ein Kundenticket beantworten: Die Antwort wird im Ticket gespeichert und dem Kunden mit einem Link dorthin gemailt. Art 'Interne Notiz' für eine interne Notiz, 'E-Mail des Kunden', um eine Mail des Kunden abzulegen. Die Mail geht aus dem Support-Postfach raus, die Antwort des Kunden landet also wieder beim Support. Mit diesem Tool beantwortet der Support Tickets.",
       body: {
         label: "Nachricht",
         description: "Antwort, Notiz oder der Text der Kundenmail.",

@@ -239,16 +239,21 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Die übernommenen Einträge greifen bei Antworten und Markdown-Mails.",
     },
+    ticketRef: {
+      label: "Im Ticket gespeichert",
+      description:
+        "Ticket, in dem diese Mail als Support-Antwort steht. Leer, wenn der Betreff kein Ticket nennt.",
+    },
     reply: {
       title: "Auf eine Mail antworten",
       description:
-        "Sende eine Markdown-Antwort im Verlauf der ausgewählten Mail.",
+        "Sende eine Markdown-Antwort im Verlauf der ausgewählten Mail. Trägt der Betreff eine Ticketnummer wie [#T-42] und geht die Antwort an den Kunden dieses Tickets, landet sie auch im Ticket als Antwort des Supports.",
       submit: "Antwort senden",
     },
     send: {
       title: "Markdown-Mail senden",
       description:
-        "Sende eine Nachricht vom Thea-Postfach an eine einzelne Adresse.",
+        "Sende eine Nachricht vom Thea-Postfach an eine einzelne Adresse. Mit einer Ticketnummer wie [#T-42] im Betreff landet die Mail auch im Ticket als Antwort des Supports.",
       recipient: "Gib die E-Mail-Adresse des Empfängers ein.",
     },
   },

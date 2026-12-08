@@ -243,14 +243,21 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Prijaté pravidlá platia pre odpovede aj správy v Markdown.",
     },
+    ticketRef: {
+      label: "Uložené v tikete",
+      description:
+        "Tiket, v ktorom je táto správa uložená ako odpoveď podpory. Prázdne, ak predmet neuvádza žiadny tiket.",
+    },
     reply: {
       title: "Odpovedať na správu",
-      description: "Odošlite odpoveď v Markdowne vo vlákne vybranej správy.",
+      description:
+        "Odošlite odpoveď v Markdowne vo vlákne vybranej správy. Ak predmet obsahuje číslo tiketu ako [#T-42] a odpoveď ide zákazníkovi tohto tiketu, uloží sa aj do tiketu ako odpoveď podpory.",
       submit: "Odoslať odpoveď",
     },
     send: {
       title: "Odoslať správu v Markdowne",
-      description: "Odošlite správu zo schránky Thea jednému príjemcovi.",
+      description:
+        "Odošlite správu zo schránky Thea jednému príjemcovi. Pridajte do predmetu číslo tiketu ako [#T-42] a správa sa uloží aj do tohto tiketu ako odpoveď podpory.",
       recipient: "Zadajte e-mailovú adresu príjemcu.",
     },
   },

@@ -11,7 +11,7 @@ export function MailDeliveryResult({
   result,
   t,
 }: {
-  result: SystemMailSendResponseOutput;
+  result: SystemMailSendResponseOutput & { ticketRef?: string | null };
   t: SystemMailboxT;
 }): React.JSX.Element {
   return (
@@ -36,6 +36,12 @@ export function MailDeliveryResult({
           label={t("send.response.sentLastHour")}
           value={`${result.sentLastHour} / ${result.rateLimitPerHour}`}
         />
+        {result.ticketRef && (
+          <DetailField
+            label={t("ops.ticketRef.label")}
+            value={result.ticketRef}
+          />
+        )}
       </DetailGrid>
     </SectionGroup>
   );

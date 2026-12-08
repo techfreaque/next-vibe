@@ -6031,7 +6031,7 @@ const chunk0: EndpointMeta[] = [
     title: "Reply to a support ticket (support)",
     titleShort: "Support reply",
     description:
-      "Answer a customer's ticket: the reply is saved on the ticket and mailed to them with a link to it. Use kind 'note' for an internal note, or 'customer's email' to file a mail the customer sent.",
+      "Answer a customer's ticket: the reply is saved on the ticket and mailed to them with a link to it. Use kind 'note' for an internal note, or 'customer's email' to file a mail the customer sent. The mail goes out from the support mailbox, so the customer's answer comes back to support. Support answers tickets with this tool.",
     icon: "send",
     category: "messenger",
     subCategory: "Support",
@@ -21829,7 +21829,7 @@ const chunk2: EndpointMeta[] = [
     title: "Reply to Mail",
     titleShort: "Reply to Mail",
     description:
-      "Send a Markdown reply in the conversation of the selected inbox message.",
+      "Send a Markdown reply in the conversation of the selected inbox message. If the subject carries a ticket number like [#T-42] and the reply goes to that ticket's customer, it is also saved on the ticket as support's answer.",
     icon: "mail-open",
     category: "messenger",
     subCategory: "Providers",
@@ -21852,6 +21852,7 @@ const chunk2: EndpointMeta[] = [
           sentFolder: "Sent",
           sentLastHour: 1,
           rateLimitPerHour: 20,
+          ticketRef: null,
         },
       },
     },
@@ -21892,7 +21893,8 @@ const chunk2: EndpointMeta[] = [
     aliases: [],
     title: "Send Markdown Mail",
     titleShort: "Send Markdown Mail",
-    description: "Send a message from the Thea mailbox to one recipient.",
+    description:
+      "Send a message from the Thea mailbox to one recipient. Put a ticket number like [#T-42] in the subject to also save the mail on that ticket as support's answer.",
     icon: "send",
     category: "messenger",
     subCategory: "Providers",
@@ -21915,6 +21917,7 @@ const chunk2: EndpointMeta[] = [
           sentFolder: "Sent",
           sentLastHour: 1,
           rateLimitPerHour: 20,
+          ticketRef: null,
         },
       },
     },

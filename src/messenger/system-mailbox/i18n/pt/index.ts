@@ -243,16 +243,21 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "As regras aceitas valem para respostas da caixa de e-mail e envios em Markdown.",
     },
+    ticketRef: {
+      label: "Salvo no ticket",
+      description:
+        "Ticket em que este e-mail ficou salvo como resposta do suporte. Vazio se o assunto não indicar nenhum ticket.",
+    },
     reply: {
       title: "Responder e-mail",
       description:
-        "Envie uma resposta em Markdown na conversa da mensagem selecionada na caixa de entrada.",
+        "Envie uma resposta em Markdown na conversa da mensagem selecionada na caixa de entrada. Se o assunto tiver um número de ticket como [#T-42] e a resposta for para o cliente desse ticket, ela também fica salva no ticket como resposta do suporte.",
       submit: "Enviar resposta",
     },
     send: {
       title: "Enviar e-mail em Markdown",
       description:
-        "Envie uma mensagem da caixa de e-mail da Thea para um destinatário.",
+        "Envie uma mensagem da caixa de e-mail da Thea para um destinatário. Coloque um número de ticket como [#T-42] no assunto e o e-mail também fica salvo nesse ticket como resposta do suporte.",
       recipient: "Informe o endereço de e-mail do destinatário.",
     },
   },

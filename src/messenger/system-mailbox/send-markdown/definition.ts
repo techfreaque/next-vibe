@@ -19,6 +19,7 @@ import {
   mailContentFields,
   mailDeliveryExample,
   mailDeliveryFields,
+  ticketFilingFields,
 } from "../mail-fields";
 
 const SendMarkdownWidget = lazyWidget(() => import("./widget"));
@@ -59,6 +60,7 @@ const { POST } = createEndpoint({
       }),
       ...mailContentFields,
       ...mailDeliveryFields,
+      ...ticketFilingFields,
     },
   }),
   errorTypes: systemMailboxErrorTypes,
@@ -75,7 +77,7 @@ const { POST } = createEndpoint({
         tagLinks: false,
       },
     },
-    responses: { default: mailDeliveryExample },
+    responses: { default: { ...mailDeliveryExample, ticketRef: null } },
   },
 });
 

@@ -205,7 +205,7 @@ export const translations = {
       title: "Reply to a support ticket (support)",
       titleShort: "Support reply",
       description:
-        "Answer a customer's ticket: the reply is saved on the ticket and mailed to them with a link to it. Use kind 'note' for an internal note, or 'customer's email' to file a mail the customer sent.",
+        "Answer a customer's ticket: the reply is saved on the ticket and mailed to them with a link to it. Use kind 'note' for an internal note, or 'customer's email' to file a mail the customer sent. The mail goes out from the support mailbox, so the customer's answer comes back to support. Support answers tickets with this tool.",
       body: {
         label: "Message",
         description: "Reply, note or the customer's mail text.",

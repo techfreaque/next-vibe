@@ -6058,7 +6058,7 @@ const chunk0: EndpointMeta[] = [
     title: "Répondre à un ticket de support (support)",
     titleShort: "Réponse du support",
     description:
-      "Répondre au ticket d'un client : la réponse est enregistrée sur le ticket et envoyée par e-mail avec un lien vers celui-ci. Type 'note interne' pour une note réservée au support, 'e-mail du client' pour classer un e-mail envoyé par le client.",
+      "Répondre au ticket d'un client : la réponse est enregistrée sur le ticket et envoyée par e-mail avec un lien vers celui-ci. Type 'note interne' pour une note réservée au support, 'e-mail du client' pour classer un e-mail envoyé par le client. Le courriel part de la boîte du support, la réponse du client revient donc au support. Le support répond aux tickets avec cet outil.",
     icon: "send",
     category: "messenger",
     subCategory: "Support",
@@ -21910,7 +21910,7 @@ const chunk2: EndpointMeta[] = [
     title: "Répondre à un courriel",
     titleShort: "Répondre à un courriel",
     description:
-      "Envoyez une réponse Markdown dans le fil du message sélectionné.",
+      "Envoyez une réponse Markdown dans le fil du message sélectionné. Si l’objet porte un numéro de ticket comme [#T-42] et que la réponse part au client de ce ticket, elle est aussi enregistrée dans le ticket comme réponse du support.",
     icon: "mail-open",
     category: "messenger",
     subCategory: "Providers",
@@ -21933,6 +21933,7 @@ const chunk2: EndpointMeta[] = [
           sentFolder: "Sent",
           sentLastHour: 1,
           rateLimitPerHour: 20,
+          ticketRef: null,
         },
       },
     },
@@ -21973,7 +21974,8 @@ const chunk2: EndpointMeta[] = [
     aliases: [],
     title: "Envoyer un courriel Markdown",
     titleShort: "Envoyer un courriel Markdown",
-    description: "Envoyez un message depuis la boîte Thea à une seule adresse.",
+    description:
+      "Envoyez un message depuis la boîte Thea à une seule adresse. Ajoutez un numéro de ticket comme [#T-42] dans l’objet et le courriel est aussi enregistré dans ce ticket comme réponse du support.",
     icon: "send",
     category: "messenger",
     subCategory: "Providers",
@@ -21996,6 +21998,7 @@ const chunk2: EndpointMeta[] = [
           sentFolder: "Sent",
           sentLastHour: 1,
           rateLimitPerHour: 20,
+          ticketRef: null,
         },
       },
     },

@@ -6053,7 +6053,7 @@ const chunk0: EndpointMeta[] = [
     title: "Responder a un ticket de soporte (soporte)",
     titleShort: "Respuesta de soporte",
     description:
-      "Responde al ticket de un cliente: la respuesta se guarda en el ticket y se le envía por correo con un enlace. Usa el tipo 'nota' para una nota interna, o 'correo del cliente' para archivar un correo que envió el cliente.",
+      "Responde al ticket de un cliente: la respuesta se guarda en el ticket y se le envía por correo con un enlace. Usa el tipo 'nota' para una nota interna, o 'correo del cliente' para archivar un correo que envió el cliente. El correo sale del buzón de soporte, así que la respuesta del cliente vuelve a soporte. Soporte responde los tickets con esta herramienta.",
     icon: "send",
     category: "messenger",
     subCategory: "Support",
@@ -21899,7 +21899,7 @@ const chunk2: EndpointMeta[] = [
     title: "Responder a un correo",
     titleShort: "Responder a un correo",
     description:
-      "Envía una respuesta en Markdown en el hilo del mensaje seleccionado.",
+      "Envía una respuesta en Markdown en el hilo del mensaje seleccionado. Si el asunto lleva un número de ticket como [#T-42] y la respuesta va al cliente de ese ticket, también se guarda en el ticket como respuesta del soporte.",
     icon: "mail-open",
     category: "messenger",
     subCategory: "Providers",
@@ -21922,6 +21922,7 @@ const chunk2: EndpointMeta[] = [
           sentFolder: "Sent",
           sentLastHour: 1,
           rateLimitPerHour: 20,
+          ticketRef: null,
         },
       },
     },
@@ -21962,7 +21963,8 @@ const chunk2: EndpointMeta[] = [
     aliases: [],
     title: "Enviar correo en Markdown",
     titleShort: "Enviar correo en Markdown",
-    description: "Envía un mensaje desde el buzón de Thea a un destinatario.",
+    description:
+      "Envía un mensaje desde el buzón de Thea a un destinatario. Pon un número de ticket como [#T-42] en el asunto y el correo también se guarda en ese ticket como respuesta del soporte.",
     icon: "send",
     category: "messenger",
     subCategory: "Providers",
@@ -21985,6 +21987,7 @@ const chunk2: EndpointMeta[] = [
           sentFolder: "Sent",
           sentLastHour: 1,
           rateLimitPerHour: 20,
+          ticketRef: null,
         },
       },
     },

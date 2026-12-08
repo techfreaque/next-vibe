@@ -109439,7 +109439,7 @@
     "toolName": "support-ticket-admin-reply",
     "title": "Auf ein Support-Ticket antworten (Support)",
     "titleShort": "Support-Antwort",
-    "description": "Ein Kundenticket beantworten: Die Antwort wird im Ticket gespeichert und dem Kunden mit einem Link dorthin gemailt. Art 'Interne Notiz' für eine interne Notiz, 'E-Mail des Kunden', um eine Mail des Kunden abzulegen.",
+    "description": "Ein Kundenticket beantworten: Die Antwort wird im Ticket gespeichert und dem Kunden mit einem Link dorthin gemailt. Art 'Interne Notiz' für eine interne Notiz, 'E-Mail des Kunden', um eine Mail des Kunden abzulegen. Die Mail geht aus dem Support-Postfach raus, die Antwort des Kunden landet also wieder beim Support. Mit diesem Tool beantwortet der Support Tickets.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -363262,7 +363262,7 @@
     "toolName": "mail-reply",
     "title": "Auf eine Mail antworten",
     "titleShort": "Auf eine Mail antworten",
-    "description": "Sende eine Markdown-Antwort im Verlauf der ausgewählten Mail.",
+    "description": "Sende eine Markdown-Antwort im Verlauf der ausgewählten Mail. Trägt der Betreff eine Ticketnummer wie [#T-42] und geht die Antwort an den Kunden dieses Tickets, landet sie auch im Ticket als Antwort des Supports.",
     "fields": {
       "usage": {
         "request": "data",
@@ -363535,6 +363535,27 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Im Ticket gespeichert",
+          "description": "Ticket, in dem diese Mail als Support-Antwort steht. Leer, wenn der Betreff kein Ticket nennt.",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -363725,7 +363746,7 @@
     "toolName": "mail-send",
     "title": "Markdown-Mail senden",
     "titleShort": "Markdown-Mail senden",
-    "description": "Sende eine Nachricht vom Thea-Postfach an eine einzelne Adresse.",
+    "description": "Sende eine Nachricht vom Thea-Postfach an eine einzelne Adresse. Mit einer Ticketnummer wie [#T-42] im Betreff landet die Mail auch im Ticket als Antwort des Supports.",
     "fields": {
       "usage": {
         "request": "data",
@@ -363998,6 +364019,27 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Im Ticket gespeichert",
+          "description": "Ticket, in dem diese Mail als Support-Antwort steht. Leer, wenn der Betreff kein Ticket nennt.",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true

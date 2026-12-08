@@ -235,15 +235,21 @@ export const translations = {
       doneDescription:
         "Accepted rules are active for mailbox replies and Markdown sends.",
     },
+    ticketRef: {
+      label: "Saved on ticket",
+      description:
+        "Ticket this mail was saved on as support's answer. Empty when the subject names no ticket.",
+    },
     reply: {
       title: "Reply to Mail",
       description:
-        "Send a Markdown reply in the conversation of the selected inbox message.",
+        "Send a Markdown reply in the conversation of the selected inbox message. If the subject carries a ticket number like [#T-42] and the reply goes to that ticket's customer, it is also saved on the ticket as support's answer.",
       submit: "Send reply",
     },
     send: {
       title: "Send Markdown Mail",
-      description: "Send a message from the Thea mailbox to one recipient.",
+      description:
+        "Send a message from the Thea mailbox to one recipient. Put a ticket number like [#T-42] in the subject to also save the mail on that ticket as support's answer.",
       recipient: "Enter the recipient’s email address.",
     },
   },

@@ -6047,7 +6047,7 @@ const chunk0: EndpointMeta[] = [
     title: "Balas tiket dukungan (tim dukungan)",
     titleShort: "Balasan dukungan",
     description:
-      "Jawab tiket pelanggan: balasan disimpan di tiket dan dikirim ke email mereka beserta tautan tiketnya. Pilih jenis 'catatan' untuk catatan internal, atau 'email dari pelanggan' untuk mencatat email yang dikirim pelanggan.",
+      "Jawab tiket pelanggan: balasan disimpan di tiket dan dikirim ke email mereka beserta tautan tiketnya. Pilih jenis 'catatan' untuk catatan internal, atau 'email dari pelanggan' untuk mencatat email yang dikirim pelanggan. Email dikirim dari kotak surat tim dukungan, jadi jawaban pelanggan kembali ke tim dukungan. Tim dukungan menjawab tiket dengan alat ini.",
     icon: "send",
     category: "messenger",
     subCategory: "Support",
@@ -21858,7 +21858,7 @@ const chunk2: EndpointMeta[] = [
     title: "Balas email",
     titleShort: "Balas email",
     description:
-      "Kirim balasan Markdown dalam percakapan pesan yang dipilih dari kotak masuk.",
+      "Kirim balasan Markdown dalam percakapan pesan yang dipilih dari kotak masuk. Jika subjek memuat nomor tiket seperti [#T-42] dan balasan dikirim ke pelanggan tiket itu, balasan juga tersimpan di tiket sebagai jawaban tim dukungan.",
     icon: "mail-open",
     category: "messenger",
     subCategory: "Providers",
@@ -21881,6 +21881,7 @@ const chunk2: EndpointMeta[] = [
           sentFolder: "Sent",
           sentLastHour: 1,
           rateLimitPerHour: 20,
+          ticketRef: null,
         },
       },
     },
@@ -21921,7 +21922,8 @@ const chunk2: EndpointMeta[] = [
     aliases: [],
     title: "Kirim email Markdown",
     titleShort: "Kirim email Markdown",
-    description: "Kirim pesan dari kotak surat Thea kepada satu penerima.",
+    description:
+      "Kirim pesan dari kotak surat Thea kepada satu penerima. Cantumkan nomor tiket seperti [#T-42] di subjek, maka email juga tersimpan di tiket itu sebagai jawaban tim dukungan.",
     icon: "send",
     category: "messenger",
     subCategory: "Providers",
@@ -21944,6 +21946,7 @@ const chunk2: EndpointMeta[] = [
           sentFolder: "Sent",
           sentLastHour: 1,
           rateLimitPerHour: 20,
+          ticketRef: null,
         },
       },
     },

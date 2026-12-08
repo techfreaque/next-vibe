@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
       title: "Responder a un ticket de soporte (soporte)",
       titleShort: "Respuesta de soporte",
       description:
-        "Responde al ticket de un cliente: la respuesta se guarda en el ticket y se le envía por correo con un enlace. Usa el tipo 'nota' para una nota interna, o 'correo del cliente' para archivar un correo que envió el cliente.",
+        "Responde al ticket de un cliente: la respuesta se guarda en el ticket y se le envía por correo con un enlace. Usa el tipo 'nota' para una nota interna, o 'correo del cliente' para archivar un correo que envió el cliente. El correo sale del buzón de soporte, así que la respuesta del cliente vuelve a soporte. Soporte responde los tickets con esta herramienta.",
       body: {
         label: "Mensaje",
         description: "Respuesta, nota o el texto del correo del cliente.",

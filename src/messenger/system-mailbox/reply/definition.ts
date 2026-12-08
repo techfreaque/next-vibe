@@ -19,6 +19,7 @@ import {
   mailContentFields,
   mailDeliveryExample,
   mailDeliveryFields,
+  ticketFilingFields,
   uidValidityField,
 } from "../mail-fields";
 
@@ -54,6 +55,7 @@ const { POST } = createEndpoint({
       uidValidity: uidValidityField,
       ...mailContentFields,
       ...mailDeliveryFields,
+      ...ticketFilingFields,
     },
   }),
   errorTypes: systemMailboxErrorTypes,
@@ -70,7 +72,7 @@ const { POST } = createEndpoint({
         tagLinks: false,
       },
     },
-    responses: { default: mailDeliveryExample },
+    responses: { default: { ...mailDeliveryExample, ticketRef: null } },
   },
 });
 

@@ -11,6 +11,11 @@ export const { POST, tools } = endpointsHandler({
   [Methods.POST]: {
     email: undefined,
     handler: async ({ data, user, logger, t }) =>
-      await SystemMailboxRepository.sendMarkdown(data, user.id, logger, t),
+      await SystemMailboxRepository.sendMarkdownAsSupport(
+        data,
+        user.id,
+        logger,
+        t,
+      ),
   },
 });

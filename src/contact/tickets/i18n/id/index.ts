@@ -208,7 +208,7 @@ export const translations: typeof enTranslations = {
       title: "Balas tiket dukungan (tim dukungan)",
       titleShort: "Balasan dukungan",
       description:
-        "Jawab tiket pelanggan: balasan disimpan di tiket dan dikirim ke email mereka beserta tautan tiketnya. Pilih jenis 'catatan' untuk catatan internal, atau 'email dari pelanggan' untuk mencatat email yang dikirim pelanggan.",
+        "Jawab tiket pelanggan: balasan disimpan di tiket dan dikirim ke email mereka beserta tautan tiketnya. Pilih jenis 'catatan' untuk catatan internal, atau 'email dari pelanggan' untuk mencatat email yang dikirim pelanggan. Email dikirim dari kotak surat tim dukungan, jadi jawaban pelanggan kembali ke tim dukungan. Tim dukungan menjawab tiket dengan alat ini.",
       body: {
         label: "Pesan",
         description: "Balasan, catatan, atau isi email dari pelanggan.",

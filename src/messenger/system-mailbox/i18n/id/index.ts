@@ -242,15 +242,21 @@ export const translations: typeof enTranslations = {
       doneDescription:
         "Aturan yang diterima kini berlaku untuk balasan dari kotak surat dan pengiriman Markdown.",
     },
+    ticketRef: {
+      label: "Tersimpan di tiket",
+      description:
+        "Tiket tempat email ini tersimpan sebagai jawaban tim dukungan. Kosong jika subjek tidak menyebut tiket.",
+    },
     reply: {
       title: "Balas email",
       description:
-        "Kirim balasan Markdown dalam percakapan pesan yang dipilih dari kotak masuk.",
+        "Kirim balasan Markdown dalam percakapan pesan yang dipilih dari kotak masuk. Jika subjek memuat nomor tiket seperti [#T-42] dan balasan dikirim ke pelanggan tiket itu, balasan juga tersimpan di tiket sebagai jawaban tim dukungan.",
       submit: "Kirim balasan",
     },
     send: {
       title: "Kirim email Markdown",
-      description: "Kirim pesan dari kotak surat Thea kepada satu penerima.",
+      description:
+        "Kirim pesan dari kotak surat Thea kepada satu penerima. Cantumkan nomor tiket seperti [#T-42] di subjek, maka email juga tersimpan di tiket itu sebagai jawaban tim dukungan.",
       recipient: "Masukkan alamat email penerima.",
     },
   },
