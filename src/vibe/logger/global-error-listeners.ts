@@ -805,6 +805,29 @@ export function isForeignCrossOriginScriptResource(details: {
 }
 
 /**
+ * An `<img>` our app never rendered (not React-created, not a bundle asset)
+ * with an empty or missing src: the browser resolves it to the page URL and
+ * fires error without sending a request. The element belongs to whatever
+ * injected it (prod p60Y8g 2026-12-08: an extension's `div.ap-sbi >
+ * img.ap-sbi-img-thumb` sidebar thumb). Any image with a real source, or one
+ * React rendered, keeps the warning.
+ */
+export function isForeignSourcelessImage(details: {
+  tag: string;
+  applicationBundle: boolean;
+  foreignElement: boolean;
+  resourceSourceKind: string;
+}): boolean {
+  return (
+    details.tag === "img" &&
+    !details.applicationBundle &&
+    details.foreignElement &&
+    (details.resourceSourceKind === "empty" ||
+      details.resourceSourceKind === "missing")
+  );
+}
+
+/**
  * Mobile browsers (e.g. Android Chrome) can abort a slow same-origin image
  * body mid-transfer when the tab goes hidden, firing `<img>` error after HTTP
  * 200 from our edge even though the asset and page are healthy (prod
@@ -997,6 +1020,21 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         })
       ) {
         logger.info(OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED);
+        return;
+      }
+      if (
+        event.isTrusted &&
+        isForeignSourcelessImage({
+          tag,
+          applicationBundle,
+          foreignElement: details.foreignElement,
+          resourceSourceKind: details.resourceSourceKind,
+        })
+      ) {
+        logger.info(OperationalOutcome.FOREIGN_SOURCELESS_IMAGE, {
+          element: details.element,
+          ancestors: details.ancestors,
+        });
         return;
       }
       if (script && applicationBundle) {

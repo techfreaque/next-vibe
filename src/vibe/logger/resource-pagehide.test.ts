@@ -12,6 +12,7 @@ import {
   isBraveWalletInjectionException,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
+  isForeignSourcelessImage,
   isHandledExternalImagePreviewFallback,
   isHiddenAbortedEdgeImage,
   isIosBraveOpaqueScriptError,
@@ -619,5 +620,46 @@ describe("external image preview fallback attribution", () => {
         hasVisibleFallback: false,
       }),
     ).toBe(false);
+  });
+});
+
+describe("isForeignSourcelessImage", () => {
+  // Prod p60Y8g (2026-12-08): an extension's sidebar thumb with src="".
+  const injectedThumb = {
+    tag: "img",
+    applicationBundle: false,
+    foreignElement: true,
+    resourceSourceKind: "empty",
+  };
+
+  it("counts an injected image that has no source", () => {
+    expect(isForeignSourcelessImage(injectedThumb)).toBe(true);
+    expect(
+      isForeignSourcelessImage({
+        ...injectedThumb,
+        resourceSourceKind: "missing",
+      }),
+    ).toBe(true);
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.FOREIGN_SOURCELESS_IMAGE),
+    ).toBe(true);
+  });
+
+  it("keeps our images and any image with a real source at warning", () => {
+    expect(
+      isForeignSourcelessImage({ ...injectedThumb, foreignElement: false }),
+    ).toBe(false);
+    expect(
+      isForeignSourcelessImage({
+        ...injectedThumb,
+        resourceSourceKind: "root-relative",
+      }),
+    ).toBe(false);
+    expect(
+      isForeignSourcelessImage({ ...injectedThumb, applicationBundle: true }),
+    ).toBe(false);
+    expect(isForeignSourcelessImage({ ...injectedThumb, tag: "script" })).toBe(
+      false,
+    );
   });
 });
