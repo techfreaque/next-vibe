@@ -13,6 +13,7 @@ import {
   httpFailureSource,
   setHttpSecurityContext,
 } from "next-vibe/logger/security-event";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
@@ -309,6 +310,46 @@ it("reports an incognito list received on the server before reading the database
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private-");
   } finally {
     warn.mockRestore();
+  }
+});
+
+it("counts a model's read of an incognito thread as an outcome, not a warning", async () => {
+  // Prod 12-08 02:01: a guest model called thread-messages for its incognito
+  // thread through execute-tool; the refusal went back as its tool result.
+  const { MessagesRepository } = await import("./repository");
+  select.mockClear();
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  try {
+    const result = await MessagesRepository.listMessages(
+      { threadId: thread.id, rootFolderId: DefaultFolderId.INCOGNITO },
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      scopedTranslation.scopedT(defaultLocale).t,
+      logger,
+      defaultLocale,
+      { platform: Platform.AI },
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    expect(select).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.MODEL_THREAD_READ_REFUSED,
+      expect.objectContaining({
+        reason: "[Chat] Incognito message list reached the server route",
+        actor: "guest",
+      }),
+    );
+  } finally {
+    warn.mockRestore();
+    info.mockRestore();
   }
 });
 

@@ -888,3 +888,34 @@ it("retains structured allowance numbers in the 402 diagnostic", () => {
     }),
   );
 });
+
+it("leaves a model's missing path param to the AI loop instead of an error row", () => {
+  const locale = "en-US";
+  const error =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["error"]>();
+  const logger = { ...serverLogger.createEndpointLogger(false, locale), error };
+  // Prod 12-08 02:01: a guest model called thread-messages without a valid
+  // threadId, read the validation message as its tool result and corrected
+  // the call.
+  const result = validateHandlerRequestData(
+    {
+      requestSchema: z.object({}),
+      requestUrlPathParamsSchema: z.object({ threadId: z.uuid() }),
+    },
+    {
+      method: Methods.GET,
+      requestData: {},
+      urlParameters: { threadId: "current-thread" },
+      locale,
+      endpointPath: "vibe/agent/chat/threads/[threadId]/messages/GET",
+    },
+    logger,
+    Platform.AI,
+    summaryDefinitions.GET,
+  );
+
+  expect(result.success).toBe(false);
+  expect(
+    error.mock.calls.some(([message]) => message === "URL validation failed"),
+  ).toBe(false);
+});

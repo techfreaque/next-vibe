@@ -27,14 +27,15 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "next-vibe/logger/page-build-header";
 import { userAgentFamily } from "next-vibe/logger/request-diagnostics";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
-import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTaskStatus } from "next-vibe/tasks/enum";
 
@@ -1053,9 +1054,22 @@ export class MessagesRepository {
     caller?: { platform: Platform; request?: Pick<Request, "headers"> },
   ): Promise<ResponseType<MessageListResponseOutput>> {
     try {
+      // A model's tool call (execute-tool -> thread-messages) gets this refusal
+      // back as its tool result and carries on (prod 12-08 02:01: a guest model
+      // asked for an incognito thread's history, which only the browser holds).
+      // Browser and API callers stay warnings: for them it is a client bug.
+      const refusalLog =
+        caller?.platform === Platform.AI
+          ? (reason: string, metadata: Record<string, LoggerMetadata>): void =>
+              logger.info(OperationalOutcome.MODEL_THREAD_READ_REFUSED, {
+                reason,
+                ...metadata,
+              })
+          : (reason: string, metadata: Record<string, LoggerMetadata>): void =>
+              logger.warn(reason, metadata);
       if (data.rootFolderId === DefaultFolderId.INCOGNITO) {
         const headers = caller?.request?.headers;
-        logger.warn("[Chat] Incognito message list reached the server route", {
+        refusalLog("[Chat] Incognito message list reached the server route", {
           operation: "list-messages",
           actor: user.isPublic ? "guest" : "authenticated",
           refusalDetail: {
@@ -1110,7 +1124,7 @@ export class MessagesRepository {
             ? Math.max(0, checkedAt - deletedAt.getTime())
             : null,
         };
-        logger.warn("[Chat] Thread missing for message request", {
+        refusalLog("[Chat] Thread missing for message request", {
           operation: "list-messages",
           actor: user.isPublic ? "guest" : "authenticated",
           refusalDetail: {

@@ -234,8 +234,15 @@ export function validateHandlerRequestData<
         markHttpRefusalReported(urlValidation);
         return urlValidation;
       }
+      // Same split as request validation below: an agent caller (a model's
+      // tool call, MCP, cron) gets the validation message back as its result,
+      // and the AI loop reports model mistakes with delivery evidence
+      // ("[AI Stream] Invalid model tool arguments" / its counted outcome).
+      // Prod 12-08 02:01: a guest model called thread-messages and
+      // folders-list without their path params, read the error and retried
+      // folders-list correctly 3.5 s later; this logged two error rows.
       const logUrl =
-        isCliPlatform(platform) || platform === Platform.MCP
+        isCliPlatform(platform) || isAgentPlatform(platform)
           ? logger.debug.bind(logger)
           : logger.error.bind(logger);
       logUrl("URL validation failed", {

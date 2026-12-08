@@ -155,6 +155,8 @@ export const OperationalOutcome = {
     "[v1] Provider blocked the request and returned no answer",
   V1_IMAGE_INPUT_UNSUPPORTED:
     "[v1] Image input sent to a model whose listed inputs exclude images refused",
+  MODEL_THREAD_READ_REFUSED:
+    "[Chat] Model tool read of a thread the server does not hold refused",
   TTS_VOICE_LANGUAGE_UNSUPPORTED:
     "[Streaming TTS] Selected voice does not speak the requested language",
   COMPACTING_INPUT_UNAFFORDABLE:
