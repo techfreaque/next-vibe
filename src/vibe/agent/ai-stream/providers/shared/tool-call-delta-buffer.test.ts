@@ -722,6 +722,11 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       message: "User cancelled upstream response body read",
     },
     {
+      abortReason: AbortReason.SUPERSEDED,
+      source: "replacement",
+      message: "Replacement run ended upstream response body read",
+    },
+    {
       abortReason: AbortReason.CLIENT_DISCONNECTED,
       source: "request-signal",
       message: "Client disconnected during upstream response body read",

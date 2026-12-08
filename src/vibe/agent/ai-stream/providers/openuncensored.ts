@@ -536,6 +536,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       const log =
         (status === null || failedBeforeBody) &&
         abortReason !== AbortReason.USER_CANCELLED &&
+        abortReason !== AbortReason.SUPERSEDED &&
         abortReason !== AbortReason.REPETITION_LOOP &&
         !disconnected
           ? this.logger.warn.bind(this.logger)
@@ -633,8 +634,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // The repetition-loop guard stopped the request (a deliberate stop like
     // the user's, see StreamLoop.cutAnswerRepetitionLoop).
     const loopStopped = abortReason === AbortReason.REPETITION_LOOP;
+    // A new run in the same thread replaced this one (the user sent again
+    // while it streamed): a deliberate stop like the user's own cancel.
+    const replaced = abortReason === AbortReason.SUPERSEDED;
     const log =
-      estimated && !((cancelledByUser || loopStopped || disconnected) && rates)
+      estimated &&
+      !((cancelledByUser || replaced || loopStopped || disconnected) && rates)
         ? this.logger.warn.bind(this.logger)
         : this.logger.info.bind(this.logger);
     const billingBasis =
@@ -647,11 +652,13 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       estimated
         ? cancelledByUser && rates
           ? "[OpenUncensored] User-cancelled chat attempt billed from estimated usage"
-          : loopStopped && rates
-            ? "[OpenUncensored] Loop-stopped chat attempt billed from estimated usage"
-            : disconnected && rates
-              ? "[OpenUncensored] Disconnected chat attempt billed from estimated usage"
-              : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
+          : replaced && rates
+            ? "[OpenUncensored] Replaced chat attempt billed from estimated usage"
+            : loopStopped && rates
+              ? "[OpenUncensored] Loop-stopped chat attempt billed from estimated usage"
+              : disconnected && rates
+                ? "[OpenUncensored] Disconnected chat attempt billed from estimated usage"
+                : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
         : "[OpenUncensored] Chat attempt measured",
       {
         ...evidence,

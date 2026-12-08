@@ -429,7 +429,16 @@ describe("OpenUncensored attempt settlement", () => {
     );
   });
 
-  it("estimates the prompt when an accepted request is cancelled before output", async () => {
+  it.each([
+    {
+      reason: AbortReason.USER_CANCELLED,
+      message: "User-cancelled chat attempt billed from estimated usage",
+    },
+    {
+      reason: AbortReason.SUPERSEDED,
+      message: "Replaced chat attempt billed from estimated usage",
+    },
+  ])("estimates the prompt when an accepted request is stopped ($reason) before output", async ({ reason, message }) => {
     const abort = new AbortController();
     const info = mock<typeof logger.info>(() => undefined);
     const warn = mock<typeof logger.warn>(() => undefined);
@@ -466,7 +475,7 @@ describe("OpenUncensored attempt settlement", () => {
       prompt: [{ role: "user", content: [{ type: "text", text: prompt }] }],
       abortSignal: abort.signal,
     });
-    abort.abort(new StreamAbortError(AbortReason.USER_CANCELLED));
+    abort.abort(new StreamAbortError(reason));
     await result.stream.cancel().catch(() => undefined);
 
     const charge = await takeOpenUncensoredCharge(model, "chat-turn");
@@ -474,12 +483,12 @@ describe("OpenUncensored attempt settlement", () => {
     expect(charge?.upstreamCost.billingBasis).toBe("token_price");
     expect(charge?.upstreamCost.fallbackCostUsd).toBeGreaterThan(0);
     expect(charge?.upstreamCost.providerRequests?.[0]).toMatchObject({
-      abortReason: AbortReason.USER_CANCELLED,
+      abortReason: reason,
       billingBasis: "estimate",
       tokens: { estimatedInput: true, estimatedOutput: true },
     });
     expect(info).toHaveBeenCalledWith(
-      "[OpenUncensored] User-cancelled chat attempt billed from estimated usage",
+      `[OpenUncensored] ${message}`,
       expect.objectContaining({
         streamFailureEvidence: expect.objectContaining({
           providerRequestId: "req_cancelled",
