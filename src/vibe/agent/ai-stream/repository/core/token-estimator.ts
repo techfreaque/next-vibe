@@ -14,10 +14,95 @@ import type { ChatMessage } from "../../../chat/db";
  * preserved so counts don't shift.
  *
  * - estimateChatMessageTokens:   DB ChatMessage[] (pre-conversion) - 3.5/2.5/4 mix
- * - estimateModelMessageTokens:  AI SDK ModelMessage[] - char/4 with media overheads
+ * - estimateModelMessageTokens:  AI SDK ModelMessage[] - script-aware (char/4 for
+ *                                English) with media overheads
  * - estimateInputTokens:         ModelMessage[] + system + tools - 3.5/2.5 mix
  * - estimateTokensFromContext:   aborted-stream billing - flatten all to text, /3.5
  */
+
+/**
+ * Chars per token for Latin text with accents (es, de, fr, pl, sk, pt, it).
+ * Provider count, 2026-12-08 01:10: Parasail counted 61,441 input tokens for
+ * 151,688 chars of Spanish user text plus 25,859 chars of system text, so the
+ * Spanish part ran at ~2.67 chars/token. Prod completions (30 days, finish
+ * "stop", non-reasoning models) give a median of 3.42 for accented Latin vs
+ * 4.22 for plain Latin. 2.7 follows the measured input, the conservative side.
+ */
+const ACCENTED_LATIN_CHARS_PER_TOKEN = 2.7;
+/** Cyrillic, Greek, Hebrew, Arabic: prod completion medians 1.93-2.84. */
+const ALPHABET_SCRIPT_CHARS_PER_TOKEN = 2;
+/** CJK, kana, Hangul: prod completion medians 1.06-1.29. */
+const CJK_CHARS_PER_TOKEN = 1;
+/**
+ * Devanagari and other Indic scripts, Thai: no prod sample large enough to
+ * measure yet; multilingual tokenizers (GLM, Qwen, Kimi) land at 1.5-3.
+ */
+const INDIC_CHARS_PER_TOKEN = 1.5;
+/** Accented letters per Latin letter above which text is not English. */
+const ACCENTED_LATIN_SHARE = 0.005;
+
+/**
+ * Script-aware token estimate for one text. `latinCharsPerToken` is the call
+ * site's divisor for English-like text (kept so English counts do not shift).
+ * Non-English text tokenizes far denser: a flat chars/4 put a Spanish prompt
+ * the provider counted at 61,441 tokens at ~39,400 and let it through a
+ * 32,768 window (prod 2026-12-08 01:10, XsqfNF).
+ */
+export function estimateTextTokens(
+  text: string,
+  latinCharsPerToken: number,
+): number {
+  let cjk = 0;
+  let indic = 0;
+  let alphabet = 0;
+  let latinLetters = 0;
+  let accented = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 0x80) {
+      const lower = code | 0x20;
+      if (lower >= 0x61 && lower <= 0x7a) {
+        latinLetters++;
+      }
+    } else if (code >= 0xc0 && code <= 0x24f) {
+      latinLetters++;
+      accented++;
+    } else if (
+      (code >= 0x370 && code <= 0x52f) ||
+      (code >= 0x590 && code <= 0x6ff)
+    ) {
+      alphabet++;
+    } else if (
+      (code >= 0x900 && code <= 0xdff) ||
+      (code >= 0xe00 && code <= 0xe7f)
+    ) {
+      indic++;
+    } else if (
+      (code >= 0x3040 && code <= 0x30ff) ||
+      (code >= 0x3400 && code <= 0x9fff) ||
+      (code >= 0xac00 && code <= 0xd7af) ||
+      (code >= 0xf900 && code <= 0xfaff)
+    ) {
+      cjk++;
+    }
+  }
+  const latinDivisor =
+    latinLetters > 0 && accented / latinLetters >= ACCENTED_LATIN_SHARE
+      ? Math.min(latinCharsPerToken, ACCENTED_LATIN_CHARS_PER_TOKEN)
+      : latinCharsPerToken;
+  const rest = text.length - cjk - indic - alphabet;
+  return Math.ceil(
+    rest / latinDivisor +
+      alphabet / ALPHABET_SCRIPT_CHARS_PER_TOKEN +
+      indic / INDIC_CHARS_PER_TOKEN +
+      cjk / CJK_CHARS_PER_TOKEN,
+  );
+}
+
+/** System prompt estimate shared by truncation and the pre-call refusal. */
+export function estimateSystemPromptTokens(systemPrompt: string): number {
+  return estimateTextTokens(systemPrompt, 3.5);
+}
 
 /**
  * Calculate total tokens that will be sent in the next request from DB rows.
@@ -74,83 +159,79 @@ export function estimateChatMessageTokens(
 
 /**
  * Estimate token count for a ModelMessage[] array.
- * Uses char/4 heuristic - good enough for truncation decisions.
+ * Text uses estimateTextTokens with char/4 for English-like text (denser
+ * divisors for other scripts); media parts count as fixed overheads.
+ * Used for truncation and the pre-call context refusal.
  */
 export function estimateModelMessageTokens(msgs: ModelMessage[]): number {
   return msgs.reduce((sum, m) => {
     if (typeof m.content === "string") {
-      return sum + Math.ceil(m.content.length / 4);
+      return sum + estimateTextTokens(m.content, 4);
     }
-    if (Array.isArray(m.content)) {
-      return (
-        sum +
-        Math.ceil(
-          m.content
-            .map((part) => {
-              if (typeof part === "object") {
-                // Binary file parts (audio/video): count as fixed ~300 token overhead,
-                // not the raw bytes (Uint8Array JSON.stringify produces massive output)
-                if ("type" in part && part.type === "file") {
-                  return " ".repeat(300 * 4);
-                }
-                if ("text" in part) {
-                  return (part as { text: string }).text;
-                }
-                if ("image" in part) {
-                  // Images: fixed ~400 token overhead
-                  return " ".repeat(400 * 4);
-                }
-                // Tool-result parts may contain file-data (base64 images) in their
-                // output.value array. JSON.stringify would include the raw base64 string
-                // (~1MB+) causing wildly inflated token estimates and aggressive truncation.
-                // Detect these and count each file-data entry as ~400 tokens (same as images).
-                if (
-                  "type" in part &&
-                  part.type === "tool-result" &&
-                  "output" in part
-                ) {
-                  const output = (
-                    part as {
-                      output?: {
-                        type?: string;
-                        value?: JSONValue;
-                      };
-                    }
-                  ).output;
-                  if (
-                    output?.type === "content" &&
-                    Array.isArray(output.value)
-                  ) {
-                    let tokens = 0;
-                    for (const entry of output.value as Array<{
-                      type?: string;
-                      text?: string;
-                    }>) {
-                      if (
-                        entry.type === "file-data" ||
-                        entry.type === "media" ||
-                        entry.type === "image-data"
-                      ) {
-                        tokens += 400 * 4; // same as image overhead
-                      } else if (entry.text) {
-                        tokens += entry.text.length;
-                      } else {
-                        tokens += 50; // small overhead for other parts
-                      }
-                    }
-                    return " ".repeat(tokens);
-                  }
-                  // json output: count the serialized value, not the full part wrapper
-                  return JSON.stringify(output?.value ?? null);
-                }
-              }
-              return JSON.stringify(part);
-            })
-            .join("").length / 4,
-        )
-      );
+    if (!Array.isArray(m.content)) {
+      return sum;
     }
-    return sum;
+    const texts: string[] = [];
+    let fixedTokens = 0;
+    for (const part of m.content) {
+      if (typeof part !== "object") {
+        texts.push(JSON.stringify(part));
+        continue;
+      }
+      // Binary file parts (audio/video): count as fixed ~300 token overhead,
+      // not the raw bytes (Uint8Array JSON.stringify produces massive output)
+      if ("type" in part && part.type === "file") {
+        fixedTokens += 300;
+        continue;
+      }
+      if ("text" in part) {
+        texts.push((part as { text: string }).text);
+        continue;
+      }
+      if ("image" in part) {
+        // Images: fixed ~400 token overhead
+        fixedTokens += 400;
+        continue;
+      }
+      // Tool-result parts may contain file-data (base64 images) in their
+      // output.value array. JSON.stringify would include the raw base64 string
+      // (~1MB+) causing wildly inflated token estimates and aggressive truncation.
+      // Count each file-data entry as ~400 tokens (same as images).
+      if ("type" in part && part.type === "tool-result" && "output" in part) {
+        const output = (
+          part as {
+            output?: {
+              type?: string;
+              value?: JSONValue;
+            };
+          }
+        ).output;
+        if (output?.type === "content" && Array.isArray(output.value)) {
+          for (const entry of output.value as Array<{
+            type?: string;
+            text?: string;
+          }>) {
+            if (
+              entry.type === "file-data" ||
+              entry.type === "media" ||
+              entry.type === "image-data"
+            ) {
+              fixedTokens += 400; // same as image overhead
+            } else if (entry.text) {
+              texts.push(entry.text);
+            } else {
+              fixedTokens += 12.5; // small overhead for other parts
+            }
+          }
+          continue;
+        }
+        // json output: count the serialized value, not the full part wrapper
+        texts.push(JSON.stringify(output?.value ?? null));
+        continue;
+      }
+      texts.push(JSON.stringify(part));
+    }
+    return sum + Math.ceil(fixedTokens + estimateTextTokens(texts.join(""), 4));
   }, 0);
 }
 

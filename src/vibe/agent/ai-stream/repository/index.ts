@@ -108,7 +108,10 @@ import {
   QueueRegistry,
   setStreamingStateWaiting,
 } from "./core/stream";
-import { estimateModelMessageTokens } from "./core/token-estimator";
+import {
+  estimateModelMessageTokens,
+  estimateSystemPromptTokens,
+} from "./core/token-estimator";
 import { findLatestThreadMessage, walkToLeafMessage } from "./core/tree-walk";
 import { TurnTiming } from "./core/turn-timing";
 import {
@@ -2124,10 +2127,11 @@ export class AiStreamRepository {
           // for the attempt and showed a generic failure (prod 2026-11-27
           // 19:42: a 3.5 MB text attachment, ~743k estimated tokens, to a
           // 32k model). Refuse before any model call, nothing is charged.
-          // The estimate is chars/3.5, so only a clear overrun refuses.
+          // The estimate is approximate (script-aware chars/token), so only a
+          // clear overrun refuses.
           const contextEstimate =
             estimateModelMessageTokens(messages) +
-            Math.ceil(systemPrompt.length / 3.5);
+            estimateSystemPromptTokens(systemPrompt);
           if (
             threadResultThreadId &&
             contextEstimate >

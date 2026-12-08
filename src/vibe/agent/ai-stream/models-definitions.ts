@@ -181,7 +181,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     by: "uncensoredAI",
     description: "chat.models.descriptions.uncensoredLmV11",
     parameterCount: undefined,
-    contextWindow: 32768,
+    // uncensored.ai's page says 32,768, but its upstream (Parasail) serves
+    // 65,536: its 400 on 2026-12-08 01:10 read "maximum context length is
+    // 65536 tokens". Listing 32,768 truncated prompts that fit.
+    contextWindow: 65536,
     icon: "uncensored-ai",
     inputs: ["text"], // updated: 2026-04-03 from uncensored-ai-deterministic
     outputs: ["text"], // updated: 2026-04-03 from uncensored-ai-deterministic

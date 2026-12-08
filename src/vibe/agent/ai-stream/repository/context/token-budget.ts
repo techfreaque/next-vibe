@@ -15,7 +15,10 @@ import type { ChatMessage, MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import type { ChatModelOption } from "../../models";
 import { COMPACT_TRIGGER, COMPACT_TRIGGER_PERCENTAGE } from "../core/constants";
-import { estimateModelMessageTokens } from "../core/token-estimator";
+import {
+  estimateModelMessageTokens,
+  estimateSystemPromptTokens,
+} from "../core/token-estimator";
 import { toAiSdkMessages } from "./convert";
 import { buildCurrentUserChatMessage, fetchBranchMessages } from "./history";
 
@@ -37,7 +40,9 @@ interface CompactingCheckResult {
   failedCompactingMessage: ChatMessage | null;
 }
 
-export function estimateLatestUserMessageTokens(messages: ModelMessage[]): number {
+export function estimateLatestUserMessageTokens(
+  messages: ModelMessage[],
+): number {
   const latestUser = messages.findLast((message) => message.role === "user");
   return latestUser ? estimateModelMessageTokens([latestUser]) : 0;
 }
@@ -75,7 +80,7 @@ export function truncateToContextWindow(
 ): ModelMessage[] {
   // Compute overhead tokens (system prompt + tool schemas) using same divisors
   // as estimateChatMessageTokens so estimates are consistent across the codebase.
-  const systemTokens = Math.ceil(systemPrompt.length / 3.5);
+  const systemTokens = estimateSystemPromptTokens(systemPrompt);
   const toolsTokens = tools ? Math.ceil(JSON.stringify(tools).length / 2.5) : 0;
   const overhead = systemTokens + toolsTokens + reservedOutputTokens;
   const limit = Math.max(modelContextWindow - overhead, 0);
@@ -174,7 +179,7 @@ export function truncateToContextWindow(
       estimatedTokensAfter: tokens,
       // Only system messages + the last user message left (they are never
       // dropped) and the estimate still exceeds the limit. The estimate is
-      // chars/3.5, so a small overrun can still succeed (prod 2026-11-14
+      // approximate (estimateTextTokens), so a small overrun can still succeed (prod 2026-11-14
       // 21:26: 4 messages, 0 droppable, call fine); a following provider
       // context-length error is the real failure.
       protectedCount: systemIndices.size,
@@ -185,7 +190,8 @@ export function truncateToContextWindow(
         largestContentTypes: Array.isArray(largestContent)
           ? [...new Set(largestContent.map((part) => part.type))]
           : typeof largestContent,
-        latestUserIsLargest: lastUserIndex >= 0 && lastUserIndex === largestIndex,
+        latestUserIsLargest:
+          lastUserIndex >= 0 && lastUserIndex === largestIndex,
       },
     },
   );
@@ -346,7 +352,7 @@ export async function shouldTriggerCompacting(
     undefined,
     toolExecutionContext,
   );
-  const systemTokens = Math.ceil(systemPrompt.length / 3.5);
+  const systemTokens = estimateSystemPromptTokens(systemPrompt);
   const toolsTokens = tools ? Math.ceil(JSON.stringify(tools).length / 2.5) : 0;
   const totalTokens =
     systemTokens + toolsTokens + estimateModelMessageTokens(aiSdkMessages);

@@ -1411,7 +1411,7 @@ export const translations = {
     models: {
       descriptions: {
         uncensoredLmV11:
-          "Uncensored.ai's own model, and the other kind of uncensored. The rest of this tier are mainstream models with the refusals cut out: same training, same worldview. This one has its own: it is trained on books and documents banned from the mainstream internet, so expect political opinions that run against the mainstream. The pick for politics, other viewpoints and dark, taboo fiction: no softened scenes, no moralizing, no steer back to the consensus line. Calls tools, 32K context, text only. Experimental, not for code, and it states contested claims as plainly as settled ones, so check its facts.",
+          "Uncensored.ai's own model, and the other kind of uncensored. The rest of this tier are mainstream models with the refusals cut out: same training, same worldview. This one has its own: it is trained on books and documents banned from the mainstream internet, so expect political opinions that run against the mainstream. The pick for politics, other viewpoints and dark, taboo fiction: no softened scenes, no moralizing, no steer back to the consensus line. Calls tools, 64K context, text only. Experimental, not for code, and it states contested claims as plainly as settled ones, so check its facts.",
         freedomgptLiberty:
           "Age of AI's flagship uncensored model, the free-speech chatbot that started the category. Built on open weights, tuned for blunt answers with no lecture. Fast and quick-witted, 32K context. Light on tools, coding and deep analysis: Qwen 3.6 Plus Uncensored is stronger there. For a different worldview, not just fewer refusals, take UncensoredLM.",
         gabAiArya:
