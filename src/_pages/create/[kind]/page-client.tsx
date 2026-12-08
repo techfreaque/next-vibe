@@ -4,6 +4,12 @@ import imageDefinitions from "next-vibe/agent/image-generation/definition";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import upscaleDefinitions from "next-vibe/agent/image-upscale/definition";
 import { isUpscaleFactor } from "next-vibe/agent/image-upscale/models";
+import {
+  fitImageDefaults,
+  fitVideoDefaults,
+  imageRouteSupport,
+  videoRouteSupport,
+} from "next-vibe/agent/media-studio/defaults/apply";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import musicDefinitions from "next-vibe/agent/music-generation/definition";
 import { MusicDuration } from "next-vibe/agent/music-generation/enum";
@@ -69,6 +75,7 @@ function GenerationForm({
   upscaler,
   platform,
   user,
+  defaults,
 }: CreatePageData): JSX.Element {
   const logger = useLogger();
   const search = useSearchParams();
@@ -89,8 +96,17 @@ function GenerationForm({
   // Edit mode offers only models that take an input image.
   const offered =
     imageMode === "edit" ? models.filter((m) => m.acceptsImage) : models;
+  // A link or "Run again" names its model; else the saved default, if
+  // this visitor can still use it.
+  const savedModel =
+    kind === "image"
+      ? defaults.image.model
+      : kind === "video"
+        ? defaults.video.model
+        : undefined;
   const model =
     offered.find((m) => m.id === requested) ??
+    offered.find((m) => m.id === savedModel) ??
     (kind === "sound"
       ? offered.find((m) => m.id === DEFAULT_SOUND_EFFECT_MODEL)
       : undefined) ??
@@ -163,6 +179,13 @@ function GenerationForm({
         : undefined;
       const preset =
         parsed?.success && canUse(parsed.data.model) ? parsed.data : undefined;
+      // Saved format, as far as this model supports it. The form always
+      // sends a ratio ("auto" = none), so the server never adds one.
+      const fitted = fitImageDefaults(
+        defaults.image,
+        imageRouteSupport(id),
+        Boolean(sourceImage),
+      );
       return (
         <EndpointsPage
           {...props}
@@ -171,17 +194,25 @@ function GenerationForm({
             <StudioImage
               models={offered}
               mode={imageMode === "edit" ? "edit" : "generate"}
+              defaults={defaults}
             />
           }
           endpointOptions={{
             create: {
               formOptions: { persistForm: false },
               initialState: preset
-                ? { ...preset, saveToStudio: true }
+                ? {
+                    ...preset,
+                    aspectRatio: preset.aspectRatio ?? "auto",
+                    saveToStudio: true,
+                  }
                 : {
                     model: id,
                     prompt,
                     inputMediaUrl: sourceImage,
+                    aspectRatio: fitted.aspectRatio ?? "auto",
+                    ...(fitted.size && { size: fitted.size }),
+                    ...(fitted.quality && { quality: fitted.quality }),
                     saveToStudio: true,
                   },
               mutationOptions,
@@ -201,16 +232,21 @@ function GenerationForm({
       const preset =
         parsed?.success && canUse(parsed.data.model) ? parsed.data : undefined;
       const route = getVideoGenModelById(preset?.model ?? id);
+      // Saved format, as far as this model supports it; "Run again" keeps
+      // the run's own values.
+      const fitted: ReturnType<typeof fitVideoDefaults> = preset
+        ? {}
+        : fitVideoDefaults(defaults.video, videoRouteSupport(id, false));
+      const wanted = preset?.resolution ?? fitted.resolution;
       const resolution =
-        preset?.resolution &&
-        route?.supportedResolutions?.includes(preset.resolution)
-          ? preset.resolution
+        wanted && route?.supportedResolutions?.includes(wanted)
+          ? wanted
           : cheapestVideoResolution(route);
       return (
         <EndpointsPage
           {...props}
           endpoint={videoDefinitions}
-          widget={<StudioVideo models={models} />}
+          widget={<StudioVideo models={models} defaults={defaults} />}
           endpointOptions={{
             create: {
               formOptions: { persistForm: false },
@@ -218,8 +254,13 @@ function GenerationForm({
                 model: id,
                 prompt,
                 ...preset,
+                aspectRatio:
+                  preset?.aspectRatio ?? fitted.aspectRatio ?? "auto",
                 resolution,
-                duration: preset?.duration ?? route?.defaultDurationSeconds,
+                duration:
+                  preset?.duration ??
+                  fitted.duration ??
+                  route?.defaultDurationSeconds,
                 quotedCredits: undefined,
                 saveToStudio: true,
               },

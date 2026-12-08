@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     aspectRatio: {
       label: "Proporcje obrazu",
       description:
-        "Proporcje obrazu: 16:9 lub 21:9 poziomo, 9:16 pionowo, 4:3, 3:4, 3:2, 2:3, 1:1. Zostaw puste dla kwadratu. Każdy model dostaje najbliższe proporcje, jakie obsługuje; wynik podaje prawdziwą szerokość, wysokość i proporcje. Qwen Edit przy edycji obrazu referencyjnego zawsze zachowuje jego proporcje i pomija to pole, więc zostaw je wtedy puste.",
+        'Proporcje obrazu: 16:9 lub 21:9 poziomo, 9:16 pionowo, 4:3, 3:4, 3:2, 2:3, 1:1. Zostaw puste, aby użyć zapisanego domyślnego ustawienia Studio; "auto" nie wysyła proporcji i decyduje model. Każdy model dostaje najbliższe proporcje, jakie obsługuje; wynik podaje prawdziwą szerokość, wysokość i proporcje. Qwen Edit przy edycji obrazu referencyjnego zawsze zachowuje jego proporcje i pomija to pole, więc zostaw je wtedy puste.',
     },
     inputMediaUrl: {
       label: "URL obrazu referencyjnego",

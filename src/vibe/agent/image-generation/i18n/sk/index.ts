@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     aspectRatio: {
       label: "Pomer strán",
       description:
-        "Pomer strán môže byť 16:9 alebo 21:9 na šírku, 9:16 na výšku, prípadne 4:3, 3:4, 3:2, 2:3 či 1:1. Ak pole necháš prázdne, vytvorí sa štvorcový obrázok. Model použije najbližší podporovaný pomer. Pri opise výsledku sa riaď skutočnou šírkou, výškou a pomerom strán vo výstupe. Qwen Edit pri úprave predlohy vždy zachová jej formát a túto hodnotu ignoruje, preto ju vtedy nechaj prázdnu.",
+        'Pomer strán môže byť 16:9 alebo 21:9 na šírku, 9:16 na výšku, prípadne 4:3, 3:4, 3:2, 2:3 či 1:1. Ak pole necháš prázdne, použije sa uložené predvolené nastavenie zo Studia; "auto" neposiela žiadny pomer a rozhodne model. Model použije najbližší podporovaný pomer. Pri opise výsledku sa riaď skutočnou šírkou, výškou a pomerom strán vo výstupe. Qwen Edit pri úprave predlohy vždy zachová jej formát a túto hodnotu ignoruje, preto ju vtedy nechaj prázdnu.',
     },
     inputMediaUrl: {
       label: "URL referenčného obrázka",

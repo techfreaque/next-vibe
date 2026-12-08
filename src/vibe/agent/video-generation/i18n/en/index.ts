@@ -33,7 +33,8 @@ export const translations = {
     },
     aspectRatio: {
       label: "Aspect Ratio",
-      description: "Output video aspect ratio",
+      description:
+        'Output video aspect ratio. Leave blank for the user\'s saved Studio default; "auto" sends none and the model decides.',
     },
     resolution: {
       label: "Resolution",

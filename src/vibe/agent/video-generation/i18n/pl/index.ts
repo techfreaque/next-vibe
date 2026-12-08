@@ -34,7 +34,8 @@ export const translations: typeof enTranslations = {
     },
     aspectRatio: {
       label: "Proporcje obrazu",
-      description: "Proporcje wyjściowego wideo",
+      description:
+        'Proporcje wyjściowego wideo. Zostaw puste dla zapisanego domyślnego ustawienia Studio; "auto" nie wysyła proporcji i decyduje model.',
     },
     resolution: {
       label: "Rozdzielczość",

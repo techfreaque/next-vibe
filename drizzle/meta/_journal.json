@@ -1983,6 +1983,13 @@
       "when": 1796756916013,
       "tag": "20261208190836_api_key_provider_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "7",
+      "when": 1796772507618,
+      "tag": "20261208232827_studio_defaults",
+      "breakpoints": true
     }
   ]
 }

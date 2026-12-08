@@ -21,7 +21,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { DEFAULT_CHAT_MODEL_ID } from "../ai-stream/constants";
 import { chatModelOptionsIndex } from "../ai-stream/models";
@@ -35,6 +35,12 @@ import { ChatMessageRole } from "../chat/enum";
 import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageUrl } from "../chat/storage/url-utils";
 import { getEnvAvailability } from "../env-availability";
+import {
+  fitImageDefaults,
+  imageRouteSupport,
+  type StudioImageDefaults,
+} from "../media-studio/defaults/apply";
+import { StudioDefaultsRepository } from "../media-studio/defaults/repository";
 import {
   MediaStudioRepository,
   type ProviderJobIdRecorder,
@@ -63,6 +69,7 @@ import {
 import { NO_SKILL_ID } from "../skills/constants";
 import { buildFavoriteConfig } from "../skills/favorites/repository";
 import {
+  ASPECT_RATIO_AUTO,
   aspectRatioToImageSize,
   describeAspectRatio,
   parseAspectRatio,
@@ -291,6 +298,19 @@ export class ImageGenerationRepository {
     platform: Platform,
     onProviderJobId?: ProviderJobIdRecorder,
   ): Promise<ResponseType<ImageGenerationPostResponseOutput>> {
+    // "auto" = no ratio: nothing below (providers, remote instances) sees it.
+    if (data.aspectRatio === ASPECT_RATIO_AUTO) {
+      return ImageGenerationRepository.generateImage(
+        { ...data, aspectRatio: undefined },
+        user,
+        locale,
+        logger,
+        t,
+        toolExecutionContext,
+        platform,
+        onProviderJobId,
+      );
+    }
     // Model defaults normally come from the selected favorite or skill.
     const modelConfig = data.model
       ? getImageGenModelById(data.model)
@@ -1285,22 +1305,64 @@ export class ImageGenerationRepository {
 
   /**
    * A human's explicit model pick wins; AI/MCP callers (or an empty pick) get
-   * the favorite/skill model.
+   * the favorite → saved Studio default → skill → system model. Format fields
+   * the call leaves out get the account's saved Studio defaults when the model
+   * supports them; anything set in the call (incl. ratio "auto") stays.
    */
   static async getRequestDefaults(
+    ctx: {
+      user: JwtPayloadType;
+      locale: CountryLanguage;
+      toolExecutionContext: ToolExecutionContext;
+      platform: Platform;
+    },
+    requestData: Partial<ImageGenerationPostRequestInput>,
+  ): Promise<Partial<ImageGenerationPostRequestInput>> {
+    const studio = await StudioDefaultsRepository.forUser(ctx.user, ctx.locale);
+    const model = await ImageGenerationRepository.resolveRequestModel(
+      ctx,
+      requestData.model,
+      studio.image.model,
+    );
+    const patch: Partial<ImageGenerationPostRequestInput> = model
+      ? { model }
+      : {};
+    const fitted = fitImageDefaults(
+      studio.image,
+      imageRouteSupport(model ?? requestData.model),
+      Boolean(requestData.inputMediaUrl),
+    );
+    if (requestData.aspectRatio === undefined && fitted.aspectRatio) {
+      patch.aspectRatio = fitted.aspectRatio;
+    }
+    // size and quality are hidden from AI and MCP callers.
+    if (ctx.platform !== Platform.AI && ctx.platform !== Platform.MCP) {
+      if (requestData.size === undefined && fitted.size) {
+        patch.size = fitted.size;
+      }
+      if (requestData.quality === undefined && fitted.quality) {
+        patch.quality = fitted.quality;
+      }
+    }
+    return patch;
+  }
+
+  /** The model to fill in, or undefined to keep the caller's pick. */
+  private static async resolveRequestModel(
     ctx: {
       user: JwtPayloadType;
       toolExecutionContext: ToolExecutionContext;
       platform: Platform;
     },
     requestedModel: string | undefined,
-  ): Promise<Partial<ImageGenerationPostRequestInput>> {
+    studioModel: StudioImageDefaults["model"],
+  ): Promise<ImageGenModelId | undefined> {
     if (
       keepsExplicitMediaModel(ctx.platform, requestedModel, (model) =>
         imageGenModelOptions.some((option) => option.id === model),
       )
     ) {
-      return {};
+      return undefined;
     }
     const availability = await getEnvAvailability();
     const userId =
@@ -1308,10 +1370,11 @@ export class ImageGenerationRepository {
         ? ctx.user.id
         : undefined;
     // The stream already resolved this (client favorite config -> favorite
-    // -> skill -> default) in setup and advertised it in the system prompt.
-    // Re-querying the favorite from the DB diverged whenever the client's
-    // favorite was not a saved row: a different model generated than the
-    // one the user picked. Only stream-less callers re-run the cascade.
+    // -> Studio default -> skill -> default) in setup and advertised it in
+    // the system prompt. Re-querying the favorite from the DB diverged
+    // whenever the client's favorite was not a saved row: a different model
+    // generated than the one the user picked. Only stream-less callers
+    // re-run the cascade.
     let sel: ImageGenModelSelection | undefined =
       ctx.toolExecutionContext.resolvedMediaSelections?.imageGenModelSelection;
     if (!sel && userId) {
@@ -1324,12 +1387,12 @@ export class ImageGenerationRepository {
         skillId: ctx.toolExecutionContext.skillId ?? null,
         userId,
       });
-      sel = ModalityResolver.resolveImageGenSelection({ favorite, skill });
+      sel = ModalityResolver.resolveImageGenSelection({
+        favorite,
+        skill,
+        studioImageModel: studioModel,
+      });
     }
-    const model = filterImageGenModels(sel, ctx.user, availability)[0]?.id;
-    if (!model) {
-      return {};
-    }
-    return { model };
+    return filterImageGenModels(sel, ctx.user, availability)[0]?.id;
   }
 }

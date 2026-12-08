@@ -36,6 +36,12 @@ export const translations: typeof enTranslations = {
   },
   moreOptions: "Opsi lainnya",
   modelDefault: "Otomatis",
+  ratioAuto: "Tidak diatur (model yang menentukan)",
+  defaults: {
+    save: "Simpan sebagai default",
+    isDefault: "Default kamu",
+    reset: "Hapus default",
+  },
   model: "Model",
   voice: "Suara",
   estimate: "Perkiraan biaya",

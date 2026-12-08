@@ -33,6 +33,6 @@ export const { POST, tools } = endpointsHandler({
         platform,
       ),
     requestDefaults: (ctx, { requestData }) =>
-      VideoGenerationRepository.getRequestDefaults(ctx, requestData.model),
+      VideoGenerationRepository.getRequestDefaults(ctx, requestData),
   },
 });

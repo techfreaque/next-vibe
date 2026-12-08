@@ -36327,7 +36327,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Rasio aspek",
-          "description": "Rasio aspek hasil: 16:9 atau 21:9 mendatar, 9:16 tegak, 4:3, 3:4, 3:2, 2:3, atau 1:1. Kosongkan untuk gambar persegi. Setiap model memakai rasio terdekat yang didukungnya. Jelaskan gambar berdasarkan lebar, tinggi, dan rasio yang tercantum pada hasil. Qwen Edit mengabaikannya saat mengedit gambar acuan dan tetap memakai bentuk gambar acuan, jadi kosongkan saja di sana.",
+          "description": "Rasio aspek hasil: 16:9 atau 21:9 mendatar, 9:16 tegak, 4:3, 3:4, 3:2, 2:3, atau 1:1. Kosongkan untuk memakai default Studio yang disimpan pengguna; \"auto\" tidak mengirim rasio dan model yang menentukan. Setiap model memakai rasio terdekat yang didukungnya. Jelaskan gambar berdasarkan lebar, tinggi, dan rasio yang tercantum pada hasil. Qwen Edit mengabaikannya saat mengedit gambar acuan dan tetap memakai bentuk gambar acuan, jadi kosongkan saja di sana.",
           "columns": 6,
           "options": [],
           "schema": {
@@ -36344,7 +36344,8 @@
                     "3:4": "3:4",
                     "3:2": "3:2",
                     "2:3": "2:3",
-                    "21:9": "21:9"
+                    "21:9": "21:9",
+                    "auto": "auto"
                   }
                 },
                 "type": "enum",
@@ -36356,7 +36357,8 @@
                   "3:4": "3:4",
                   "3:2": "3:2",
                   "2:3": "2:3",
-                  "21:9": "21:9"
+                  "21:9": "21:9",
+                  "auto": "auto"
                 },
                 "options": [
                   "1:1",
@@ -36366,7 +36368,8 @@
                   "3:4",
                   "3:2",
                   "2:3",
-                  "21:9"
+                  "21:9",
+                  "auto"
                 ]
               }
             },
@@ -90837,7 +90840,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Rasio aspek",
-          "description": "Rasio aspek video yang dihasilkan",
+          "description": "Rasio aspek video yang dihasilkan. Kosongkan untuk default Studio yang disimpan; \"auto\" tidak mengirim rasio dan model yang menentukan.",
           "columns": 12,
           "options": [],
           "schema": {
@@ -90847,39 +90850,42 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "1:1": "1:1",
                     "16:9": "16:9",
                     "9:16": "9:16",
-                    "1:1": "1:1",
                     "4:3": "4:3",
                     "3:4": "3:4",
                     "3:2": "3:2",
                     "2:3": "2:3",
                     "21:9": "21:9",
-                    "9:21": "9:21"
+                    "9:21": "9:21",
+                    "auto": "auto"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "1:1": "1:1",
                   "16:9": "16:9",
                   "9:16": "9:16",
-                  "1:1": "1:1",
                   "4:3": "4:3",
                   "3:4": "3:4",
                   "3:2": "3:2",
                   "2:3": "2:3",
                   "21:9": "21:9",
-                  "9:21": "9:21"
+                  "9:21": "9:21",
+                  "auto": "auto"
                 },
                 "options": [
+                  "1:1",
                   "16:9",
                   "9:16",
-                  "1:1",
                   "4:3",
                   "3:4",
                   "3:2",
                   "2:3",
                   "21:9",
-                  "9:21"
+                  "9:21",
+                  "auto"
                 ]
               }
             },

@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     aspectRatio: {
       label: "Format",
       description:
-        "Format de sortie : 16:9 ou 21:9 paysage, 9:16 portrait, 4:3, 3:4, 3:2, 2:3, 1:1. Laissez vide pour un carré. Chaque modèle reçoit le format le plus proche qu'il prend en charge ; le résultat indique la largeur, la hauteur et le format réels, décrivez donc l'image d'après ces valeurs, jamais d'après ce que vous avez demandé. Qwen Edit l'ignore quand il retouche une image de référence et garde le format de celle-ci : laissez-le vide dans ce cas.",
+        "Format de sortie : 16:9 ou 21:9 paysage, 9:16 portrait, 4:3, 3:4, 3:2, 2:3, 1:1. Laissez vide pour le réglage par défaut enregistré dans le Studio ; \"auto\" n'envoie aucun format et le modèle décide. Chaque modèle reçoit le format le plus proche qu'il prend en charge ; le résultat indique la largeur, la hauteur et le format réels, décrivez donc l'image d'après ces valeurs, jamais d'après ce que vous avez demandé. Qwen Edit l'ignore quand il retouche une image de référence et garde le format de celle-ci : laissez-le vide dans ce cas.",
     },
     inputMediaUrl: {
       label: "URL de l'image de référence",

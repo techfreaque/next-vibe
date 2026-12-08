@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     aspectRatio: {
       label: "Aspect Ratio",
       description:
-        "Relación de aspecto de salida: 16:9 o 21:9 paisaje, 9:16 retrato, 4:3, 3:4, 3:2, 2:3, 1:1. Deja en blanco para el cuadrado. Cada modelo obtiene la relación más cercana que soporta; el resultado reporta la anchura real, la altura y la relación, así que describir la imagen por aquellos, nunca por lo que pidió. Qwen Edit lo ignora al editar una imagen de referencia y conserva su formato, así que en ese caso déjalo vacío.",
+        'Relación de aspecto de salida: 16:9 o 21:9 paisaje, 9:16 retrato, 4:3, 3:4, 3:2, 2:3, 1:1. Déjalo en blanco para usar el predeterminado guardado en el Studio; "auto" no envía proporción y decide el modelo. Cada modelo obtiene la relación más cercana que soporta; el resultado reporta la anchura real, la altura y la relación, así que describir la imagen por aquellos, nunca por lo que pidió. Qwen Edit lo ignora al editar una imagen de referencia y conserva su formato, así que en ese caso déjalo vacío.',
     },
     inputMediaUrl: {
       label: "Imagen de referencia URL",

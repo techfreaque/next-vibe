@@ -31,7 +31,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export type StudioHubData = Omit<StudioPageData, "models" | "upscaler"> & {
+export type StudioHubData = Omit<
+  StudioPageData,
+  "models" | "upscaler" | "defaults"
+> & {
   summaries: StudioKindSummary[];
 };
 

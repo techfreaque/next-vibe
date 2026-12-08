@@ -25,6 +25,22 @@ export const IMAGE_ASPECT_RATIOS = [
 
 export type ImageAspectRatio = (typeof IMAGE_ASPECT_RATIOS)[number];
 
+/**
+ * "Not set": send no ratio at all and let the model decide (edit models keep
+ * the source image's shape). Explicit, so a caller can opt out of a saved
+ * Studio default ratio; absent means "use my default".
+ */
+export const ASPECT_RATIO_AUTO = "auto" as const;
+
+/** Ratios the generate_image tool accepts, plus "auto" (no ratio). */
+export const IMAGE_ASPECT_RATIO_CHOICES = [
+  ...IMAGE_ASPECT_RATIOS,
+  ASPECT_RATIO_AUTO,
+] as const;
+
+export type ImageAspectRatioChoice =
+  (typeof IMAGE_ASPECT_RATIO_CHOICES)[number];
+
 /** "16:9" → 1.777…, null for anything that is not `W:H` with positive numbers. */
 export function parseAspectRatio(ratio: string): number | null {
   const match = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(ratio.trim());

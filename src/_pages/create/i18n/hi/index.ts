@@ -36,6 +36,12 @@ export const translations: typeof enTranslations = {
   },
   moreOptions: "और विकल्प",
   modelDefault: "ऑटो",
+  ratioAuto: "सेट नहीं (मॉडल तय करेगा)",
+  defaults: {
+    save: "डिफ़ॉल्ट के रूप में सेव करें",
+    isDefault: "आपका डिफ़ॉल्ट",
+    reset: "डिफ़ॉल्ट हटाएं",
+  },
   model: "मॉडल",
   voice: "आवाज़",
   estimate: "अनुमानित खर्च",

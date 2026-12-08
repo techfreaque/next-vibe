@@ -275,8 +275,9 @@ export function ImageGenerationContainer({
       ? QUALITY_OPTIONS.filter((q) => supportedQualities.includes(q.value))
       : [];
 
+  // "auto" (no ratio) shows the shape the size gives.
   const activeRatio: ImageAspectRatio =
-    currentAspectRatio ??
+    (currentAspectRatio === "auto" ? undefined : currentAspectRatio) ??
     (currentSize === ImageSize.LANDSCAPE_1792
       ? primaryFormats.some((p) => p.ratio === "3:2")
         ? "3:2"

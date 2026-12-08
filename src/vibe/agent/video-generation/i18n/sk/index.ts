@@ -35,7 +35,8 @@ export const translations: typeof enTranslations = {
     },
     aspectRatio: {
       label: "Pomer strán",
-      description: "Pomer strán výsledného videa",
+      description:
+        'Pomer strán výsledného videa. Prázdne pole použije uložené predvolené nastavenie zo Studia; "auto" neposiela žiadny pomer a rozhodne model.',
     },
     resolution: {
       label: "Rozlíšenie",

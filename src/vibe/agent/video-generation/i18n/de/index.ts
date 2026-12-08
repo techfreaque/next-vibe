@@ -34,7 +34,8 @@ export const translations: typeof enTranslations = {
     },
     aspectRatio: {
       label: "Seitenverhältnis",
-      description: "Seitenverhältnis des Ausgabevideos",
+      description:
+        'Seitenverhältnis des Ausgabevideos. Leer lassen für den gespeicherten Studio-Standard; "auto" schickt keins, dann entscheidet das Modell.',
     },
     resolution: {
       label: "Auflösung",

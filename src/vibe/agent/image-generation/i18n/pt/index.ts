@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     aspectRatio: {
       label: "Proporção",
       description:
-        "Proporção da imagem: 16:9 ou 21:9 na horizontal, 9:16 na vertical, 4:3, 3:4, 3:2, 2:3 ou 1:1. Deixe em branco para obter uma imagem quadrada. Cada modelo usa a proporção compatível mais próxima. Descreva a imagem com base na largura, altura e proporção reais informadas no resultado. O Qwen Edit ignora esse valor ao editar uma imagem de referência e mantém o formato dela, então deixe em branco nesse caso.",
+        'Proporção da imagem: 16:9 ou 21:9 na horizontal, 9:16 na vertical, 4:3, 3:4, 3:2, 2:3 ou 1:1. Deixe em branco para usar o padrão salvo no Studio; "auto" não envia proporção e o modelo decide. Cada modelo usa a proporção compatível mais próxima. Descreva a imagem com base na largura, altura e proporção reais informadas no resultado. O Qwen Edit ignora esse valor ao editar uma imagem de referência e mantém o formato dela, então deixe em branco nesse caso.',
     },
     inputMediaUrl: {
       label: "URL da imagem de referência",

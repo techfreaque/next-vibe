@@ -23,7 +23,7 @@ import {
 import { z } from "zod";
 
 import { mediaUrlSchema } from "../chat/storage/storage-url";
-import { IMAGE_ASPECT_RATIOS } from "./aspect-ratio";
+import { IMAGE_ASPECT_RATIO_CHOICES } from "./aspect-ratio";
 import { IMAGE_GEN_ALIAS } from "./constants";
 import {
   ImageQuality,
@@ -129,6 +129,7 @@ const { POST } = createEndpoint({
       // Visible to the AI: it is the only way to ask for a landscape or
       // portrait image (size/quality stay UI-only). Each provider gets the
       // closest ratio it supports; the result reports the real pixel size.
+      // Absent = the caller's saved Studio default; "auto" = no ratio at all.
       aspectRatio: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
@@ -136,7 +137,7 @@ const { POST } = createEndpoint({
         description: "post.aspectRatio.description",
         columns: 6,
         options: [],
-        schema: z.enum(IMAGE_ASPECT_RATIOS).optional(),
+        schema: z.enum(IMAGE_ASPECT_RATIO_CHOICES).optional(),
       }),
       inputMediaUrl: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

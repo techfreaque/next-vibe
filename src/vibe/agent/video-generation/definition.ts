@@ -23,6 +23,7 @@ import {
 import { z } from "zod";
 
 import { mediaUrlSchema } from "../chat/storage/storage-url";
+import { VIDEO_ASPECT_RATIO_CHOICES } from "./aspect-ratio";
 import { VIDEO_GEN_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 import {
@@ -144,20 +145,9 @@ const { POST } = createEndpoint({
         // Offered to AI and MCP callers too: a model asked for a vertical
         // clip had no field for it and sent "ratio", which the strict check
         // rejected (prod 2026-12-07, AB_fTIGfcL2haOX3). The repository snaps
-        // any listed ratio to the nearest one the route supports.
-        schema: z
-          .enum([
-            "16:9",
-            "9:16",
-            "1:1",
-            "4:3",
-            "3:4",
-            "3:2",
-            "2:3",
-            "21:9",
-            "9:21",
-          ])
-          .optional(),
+        // any listed ratio to the nearest one the route supports. Absent = the
+        // caller's saved Studio default; "auto" = no ratio at all.
+        schema: z.enum(VIDEO_ASPECT_RATIO_CHOICES).optional(),
       }),
       resolution: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

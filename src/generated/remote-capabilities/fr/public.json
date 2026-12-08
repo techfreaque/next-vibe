@@ -36335,7 +36335,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Format",
-          "description": "Format de sortie : 16:9 ou 21:9 paysage, 9:16 portrait, 4:3, 3:4, 3:2, 2:3, 1:1. Laissez vide pour un carré. Chaque modèle reçoit le format le plus proche qu'il prend en charge ; le résultat indique la largeur, la hauteur et le format réels, décrivez donc l'image d'après ces valeurs, jamais d'après ce que vous avez demandé. Qwen Edit l'ignore quand il retouche une image de référence et garde le format de celle-ci : laissez-le vide dans ce cas.",
+          "description": "Format de sortie : 16:9 ou 21:9 paysage, 9:16 portrait, 4:3, 3:4, 3:2, 2:3, 1:1. Laissez vide pour le réglage par défaut enregistré dans le Studio ; \"auto\" n'envoie aucun format et le modèle décide. Chaque modèle reçoit le format le plus proche qu'il prend en charge ; le résultat indique la largeur, la hauteur et le format réels, décrivez donc l'image d'après ces valeurs, jamais d'après ce que vous avez demandé. Qwen Edit l'ignore quand il retouche une image de référence et garde le format de celle-ci : laissez-le vide dans ce cas.",
           "columns": 6,
           "options": [],
           "schema": {
@@ -36352,7 +36352,8 @@
                     "3:4": "3:4",
                     "3:2": "3:2",
                     "2:3": "2:3",
-                    "21:9": "21:9"
+                    "21:9": "21:9",
+                    "auto": "auto"
                   }
                 },
                 "type": "enum",
@@ -36364,7 +36365,8 @@
                   "3:4": "3:4",
                   "3:2": "3:2",
                   "2:3": "2:3",
-                  "21:9": "21:9"
+                  "21:9": "21:9",
+                  "auto": "auto"
                 },
                 "options": [
                   "1:1",
@@ -36374,7 +36376,8 @@
                   "3:4",
                   "3:2",
                   "2:3",
-                  "21:9"
+                  "21:9",
+                  "auto"
                 ]
               }
             },
@@ -90845,7 +90848,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Format",
-          "description": "Format de la vidéo",
+          "description": "Format de la vidéo. Laissez vide pour le réglage par défaut du Studio ; \"auto\" n'en envoie aucun et le modèle décide.",
           "columns": 12,
           "options": [],
           "schema": {
@@ -90855,39 +90858,42 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "1:1": "1:1",
                     "16:9": "16:9",
                     "9:16": "9:16",
-                    "1:1": "1:1",
                     "4:3": "4:3",
                     "3:4": "3:4",
                     "3:2": "3:2",
                     "2:3": "2:3",
                     "21:9": "21:9",
-                    "9:21": "9:21"
+                    "9:21": "9:21",
+                    "auto": "auto"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "1:1": "1:1",
                   "16:9": "16:9",
                   "9:16": "9:16",
-                  "1:1": "1:1",
                   "4:3": "4:3",
                   "3:4": "3:4",
                   "3:2": "3:2",
                   "2:3": "2:3",
                   "21:9": "21:9",
-                  "9:21": "9:21"
+                  "9:21": "9:21",
+                  "auto": "auto"
                 },
                 "options": [
+                  "1:1",
                   "16:9",
                   "9:16",
-                  "1:1",
                   "4:3",
                   "3:4",
                   "3:2",
                   "2:3",
                   "21:9",
-                  "9:21"
+                  "9:21",
+                  "auto"
                 ]
               }
             },

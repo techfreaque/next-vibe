@@ -36,7 +36,8 @@ export const translations: typeof enTranslations = {
     },
     aspectRatio: {
       label: "Aspect Ratio",
-      description: "Coeficiente de vídeo de salida",
+      description:
+        'Proporción del vídeo. Déjalo en blanco para el predeterminado guardado en el Studio; "auto" no envía ninguna y decide el modelo.',
     },
     resolution: {
       label: "Resolución",

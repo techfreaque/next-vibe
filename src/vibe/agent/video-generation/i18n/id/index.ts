@@ -36,7 +36,8 @@ export const translations: typeof enTranslations = {
     },
     aspectRatio: {
       label: "Rasio aspek",
-      description: "Rasio aspek video yang dihasilkan",
+      description:
+        'Rasio aspek video yang dihasilkan. Kosongkan untuk default Studio yang disimpan; "auto" tidak mengirim rasio dan model yang menentukan.',
     },
     resolution: {
       label: "Resolusi",

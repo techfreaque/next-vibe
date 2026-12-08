@@ -13,7 +13,15 @@ import {
 } from "next-vibe/agent/image-generation/models";
 import { priceImageGeneration } from "next-vibe/agent/image-generation/pricing";
 import { getImagePromptLimit } from "next-vibe/agent/image-generation/prompt-limits";
+import {
+  fitImageDefaults,
+  fitVideoDefaults,
+  imageRouteSupport,
+  type StudioDefaults,
+  videoRouteSupport,
+} from "next-vibe/agent/media-studio/defaults/apply";
 import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
+import { VIDEO_ASPECT_RATIOS } from "next-vibe/agent/video-generation/aspect-ratio";
 import videoDefinitions from "next-vibe/agent/video-generation/definition";
 import { scopedTranslation as videoTranslation } from "next-vibe/agent/video-generation/i18n";
 import {
@@ -38,17 +46,17 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { type JSX, useId } from "react";
+import { type JSX, useId, useState } from "react";
 import { useWatch } from "react-hook-form";
 
 import { scopedTranslation } from "../i18n";
 import type { ImageMode } from "./create-kinds";
 import { ImageModeSwitch, SourceImageInput } from "./image-modes";
+import { StudioDefaultsControl } from "./studio-defaults";
 import { StudioForm, StudioSelect } from "./studio-form";
 import type { StudioModel } from "./studio-types";
 
 const dirty = { shouldDirty: true };
-const videoRatios = [...IMAGE_ASPECT_RATIOS, "9:21"] as const;
 const asOption = <T extends string>(value: T): { value: T; label: string } => ({
   value,
   label: value,
@@ -94,11 +102,15 @@ function ReferenceInput({
 export function StudioImage({
   models,
   mode = "generate",
+  defaults,
 }: {
   models: StudioModel[];
   /** "edit" offers only models that take an input image and requires one. */
   mode?: Exclude<ImageMode, "upscale">;
+  /** The account's saved defaults; a model switch applies what fits. */
+  defaults: StudioDefaults;
 }): JSX.Element {
+  const [saved, setSaved] = useState(defaults);
   const form = useWidgetForm<typeof imageDefinitions.POST>();
   const locale = useWidgetLocale();
   const result = useWidgetValue<typeof imageDefinitions.POST>();
@@ -114,6 +126,8 @@ export function StudioImage({
     useWatch({ control: form?.control, name: "quality" }) ??
     ImageQuality.STANDARD;
   const aspect = useWatch({ control: form?.control, name: "aspectRatio" });
+  // "auto" (and unset) = no ratio goes to the model.
+  const ratio = aspect === "auto" ? undefined : aspect;
   const prompt = useWatch({ control: form?.control, name: "prompt" }) ?? "";
   const ref = useWatch({ control: form?.control, name: "inputMediaUrl" });
   const ratios = IMAGE_ASPECT_RATIOS.filter(
@@ -136,8 +150,8 @@ export function StudioImage({
         fixed
           ? priceImageGeneration(
               fixed,
-              aspect && size === ImageSize.SQUARE_1024
-                ? aspectRatioToImageSize(aspect, fixed.supportedSizes)
+              ratio && size === ImageSize.SQUARE_1024
+                ? aspectRatioToImageSize(ratio, fixed.supportedSizes)
                 : size,
               quality,
             ).creditCost
@@ -165,9 +179,23 @@ export function StudioImage({
             option?.creditCostPerImage !== undefined &&
             option.supportedSizes?.includes(s),
         );
-        form?.setValue("size", selectedSize ?? ImageSize.SQUARE_1024, dirty);
-        form?.setValue("quality", ImageQuality.STANDARD, dirty);
-        form?.setValue("aspectRatio", undefined, dirty);
+        // The saved format, as far as the new model supports it.
+        const fitted = fitImageDefaults(
+          saved.image,
+          imageRouteSupport(next),
+          Boolean(ref),
+        );
+        form?.setValue(
+          "size",
+          fitted.size ?? selectedSize ?? ImageSize.SQUARE_1024,
+          dirty,
+        );
+        form?.setValue(
+          "quality",
+          fitted.quality ?? ImageQuality.STANDARD,
+          dirty,
+        );
+        form?.setValue("aspectRatio", fitted.aspectRatio ?? "auto", dirty);
         if (!option?.inputs.includes("image") && mode !== "edit") {
           form?.setValue("inputMediaUrl", undefined, dirty);
         }
@@ -220,7 +248,7 @@ export function StudioImage({
             options={sizes.map((v) => ({ value: v, label: imageT(v) }))}
             onChange={(v) => {
               form?.setValue("size", v, dirty);
-              form?.setValue("aspectRatio", undefined, dirty);
+              form?.setValue("aspectRatio", "auto", dirty);
             }}
           />
         )}
@@ -228,21 +256,26 @@ export function StudioImage({
           label={t("ratio")}
           name="aspectRatio"
           value={
-            aspect ??
+            ratio ??
             (size === ImageSize.PORTRAIT_1792
               ? "9:16"
               : size === ImageSize.LANDSCAPE_1792
                 ? "16:9"
-                : "1:1")
+                : "auto")
           }
-          options={ratios.map(asOption)}
+          options={[
+            { value: "auto" as const, label: t("ratioAuto") },
+            ...ratios.map(asOption),
+          ]}
           onChange={(v) => {
             form?.setValue("aspectRatio", v, dirty);
-            form?.setValue(
-              "size",
-              aspectRatioToImageSize(v, fixed?.supportedSizes),
-              dirty,
-            );
+            if (v !== "auto") {
+              form?.setValue(
+                "size",
+                aspectRatioToImageSize(v, fixed?.supportedSizes),
+                dirty,
+              );
+            }
           }}
         />
         <StudioSelect
@@ -253,15 +286,31 @@ export function StudioImage({
           onChange={(v) => form?.setValue("quality", v, dirty)}
         />
       </Div>
+      <StudioDefaultsControl
+        kind="image"
+        current={{
+          kind: "image",
+          model: id,
+          aspectRatio: ratio ?? "auto",
+          size: sizes.length > 0 ? size : undefined,
+          quality: qualities.length > 0 ? quality : undefined,
+        }}
+        saved={saved}
+        onSaved={setSaved}
+      />
     </StudioForm>
   );
 }
 
 export function StudioVideo({
   models,
+  defaults,
 }: {
   models: StudioModel[];
+  /** The account's saved defaults; a model switch applies what fits. */
+  defaults: StudioDefaults;
 }): JSX.Element {
+  const [saved, setSaved] = useState(defaults);
   const form = useWidgetForm<typeof videoDefinitions.POST>();
   const submit = useWidgetOnSubmit();
   const result = useWidgetValue<typeof videoDefinitions.POST>();
@@ -306,7 +355,7 @@ export function StudioVideo({
   ].toSorted((a, b) => a - b);
   const resolution = quote?.resolution;
   const ratio = useWatch({ control: form?.control, name: "aspectRatio" });
-  const ratios = videoRatios.filter(
+  const ratios = VIDEO_ASPECT_RATIOS.filter(
     (v) =>
       !route?.supportedAspectRatios || route.supportedAspectRatios.includes(v),
   );
@@ -355,13 +404,23 @@ export function StudioVideo({
         }
         form?.setValue("model", next, dirty);
         const option = getVideoGenModelById(next);
+        // The saved format, as far as the new model supports it.
+        const fitted = fitVideoDefaults(
+          saved.video,
+          videoRouteSupport(next, false),
+        );
         form?.setValue(
           "duration",
-          option ? resolveVideoClipSeconds(option, requested) : 5,
+          fitted.duration ??
+            (option ? resolveVideoClipSeconds(option, requested) : 5),
           dirty,
         );
-        form?.setValue("aspectRatio", undefined, dirty);
-        form?.setValue("resolution", cheapestVideoResolution(option), dirty);
+        form?.setValue("aspectRatio", fitted.aspectRatio ?? "auto", dirty);
+        form?.setValue(
+          "resolution",
+          fitted.resolution ?? cheapestVideoResolution(option),
+          dirty,
+        );
         form?.setValue("frameReferences", undefined, dirty);
         form?.setValue("negativePrompt", undefined, dirty);
       }}
@@ -404,8 +463,11 @@ export function StudioVideo({
         <StudioSelect
           label={t("ratio")}
           name="aspectRatio"
-          value={ratio}
-          options={ratios.map(asOption)}
+          value={ratio ?? "auto"}
+          options={[
+            { value: "auto" as const, label: t("ratioAuto") },
+            ...ratios.map(asOption),
+          ]}
           onChange={(v) => form?.setValue("aspectRatio", v, dirty)}
         />
         <StudioSelect
@@ -416,6 +478,18 @@ export function StudioVideo({
           onChange={(v) => form?.setValue("resolution", v, dirty)}
         />
       </Div>
+      <StudioDefaultsControl
+        kind="video"
+        current={{
+          kind: "video",
+          model: id,
+          aspectRatio: ratio ?? "auto",
+          duration: seconds,
+          resolution,
+        }}
+        saved={saved}
+        onSaved={setSaved}
+      />
       {(optionalFirstFrame || lastFrame || negativePrompt) && (
         <Details className="rounded-lg border px-3">
           <Summary className="cursor-pointer py-3 text-sm font-medium">

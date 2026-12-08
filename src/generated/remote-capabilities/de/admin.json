@@ -619846,7 +619846,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Seitenverhältnis",
-          "description": "Seitenverhältnis des Bildes: 16:9 oder 21:9 Querformat, 9:16 Hochformat, 4:3, 3:4, 3:2, 2:3, 1:1. Leer lassen für quadratisch. Jedes Modell bekommt das nächstliegende Format, das es kann; das Ergebnis nennt die echte Breite, Höhe und das echte Format. Qwen Edit übernimmt beim Bearbeiten einer Vorlage immer deren Format und ignoriert diesen Wert, dort also leer lassen.",
+          "description": "Seitenverhältnis des Bildes: 16:9 oder 21:9 Querformat, 9:16 Hochformat, 4:3, 3:4, 3:2, 2:3, 1:1. Leer lassen für den gespeicherten Studio-Standard des Nutzers; \"auto\" schickt kein Format, dann entscheidet das Modell. Jedes Modell bekommt das nächstliegende Format, das es kann; das Ergebnis nennt die echte Breite, Höhe und das echte Format. Qwen Edit übernimmt beim Bearbeiten einer Vorlage immer deren Format und ignoriert diesen Wert, dort also leer lassen.",
           "columns": 6,
           "options": [],
           "schema": {
@@ -619863,7 +619863,8 @@
                     "3:4": "3:4",
                     "3:2": "3:2",
                     "2:3": "2:3",
-                    "21:9": "21:9"
+                    "21:9": "21:9",
+                    "auto": "auto"
                   }
                 },
                 "type": "enum",
@@ -619875,7 +619876,8 @@
                   "3:4": "3:4",
                   "3:2": "3:2",
                   "2:3": "2:3",
-                  "21:9": "21:9"
+                  "21:9": "21:9",
+                  "auto": "auto"
                 },
                 "options": [
                   "1:1",
@@ -619885,7 +619887,8 @@
                   "3:4",
                   "3:2",
                   "2:3",
-                  "21:9"
+                  "21:9",
+                  "auto"
                 ]
               }
             },
@@ -620417,6 +620420,1499 @@
     "category": "ai",
     "tags": ["Bild", "Hochskalieren", "KI"],
     "aliases": ["upscale_image"],
+    "credits": 0
+  },
+  {
+    "toolName": "studio-defaults",
+    "title": "Studio-Standards",
+    "titleShort": "Studio-Standards",
+    "description": "Modell und Format, mit denen das Bild- und Video-Studio startet. Sie greifen auch, wenn ein Aufruf von generate_image oder generate_video ein Feld weglässt. Ein Wert im Aufruf hat immer Vorrang.",
+    "fields": {
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "image": {
+          "type": "container",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "model": {
+              "type": "text",
+              "label": "Modell",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "FLUX_PRO": "flux-pro",
+                        "FLUX_2_MAX": "flux-2-max",
+                        "FLUX_2_KLEIN_4B": "flux-2-klein-4b",
+                        "RIVERFLOW_V2_PRO": "riverflow-v2-pro",
+                        "RIVERFLOW_V2_FAST": "riverflow-v2-fast",
+                        "RIVERFLOW_V2_MAX_PREVIEW": "riverflow-v2-max-preview",
+                        "RIVERFLOW_V2_STANDARD_PREVIEW": "riverflow-v2-standard-preview",
+                        "RIVERFLOW_V2_FAST_PREVIEW": "riverflow-v2-fast-preview",
+                        "FLUX_2_FLEX": "flux-2-flex",
+                        "FLUX_2_PRO": "flux-2-pro",
+                        "SEEDREAM_4_5": "seedream-4.5",
+                        "GEN4_T2I_TURBO": "gen4-t2i-turbo",
+                        "GEN4_IMAGE": "gen4-image",
+                        "WAN_2_7_T2I": "wan-2.7-t2i",
+                        "GROK_T2I": "grok-t2i",
+                        "Z_IMAGE_BASE": "z-image-base",
+                        "Z_IMAGE_TURBO": "z-image-turbo",
+                        "FLUX_PRO_1_1_ULTRA": "flux-pro-1.1-ultra",
+                        "IMAGEN_4_ULTRA": "imagen-4-ultra",
+                        "IMAGEN_4": "imagen-4",
+                        "IMAGEN_4_FAST": "imagen-4-fast",
+                        "QWEN_T2I": "qwen-t2i",
+                        "REALTIME_T2I": "realtime-t2i",
+                        "GROK_IMAGINE_IMAGE_2": "grok-imagine-image-2",
+                        "QWEN_IMAGE_3": "qwen-image-3",
+                        "QWEN_IMAGE_3_PRO": "qwen-image-3-pro",
+                        "SEEDREAM_5_5": "seedream-5.5",
+                        "FLUX_3_IMAGE": "flux-3-image",
+                        "FLUX_3_KLEIN": "flux-3-klein",
+                        "GPT_IMAGE_2_6_FLARE": "gpt-image-2.6-flare",
+                        "GPT_IMAGE_2_6_SUNBURST": "gpt-image-2.6-sunburst",
+                        "MAI_IMAGE_2_7": "mai-image-2.7",
+                        "MAI_IMAGE_2_7_FLASH": "mai-image-2.7-flash",
+                        "RECRAFT_V4_1": "recraft-v4.1",
+                        "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
+                        "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                        "FLUX_3_1_IMAGE": "flux-3.1-image",
+                        "LUSTIFY_V8": "lustify-v8",
+                        "CHROMA": "chroma",
+                        "QWEN_EDIT": "qwen-edit",
+                        "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                        "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                        "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
+                        "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
+                        "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
+                        "GPT_5_IMAGE": "gpt-5-image",
+                        "GPT_5_4_IMAGE_2": "gpt-5.4-image-2",
+                        "GEMINI_NANO_BANANA_2_1": "gemini-nano-banana-2.1"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "FLUX_PRO": "flux-pro",
+                      "FLUX_2_MAX": "flux-2-max",
+                      "FLUX_2_KLEIN_4B": "flux-2-klein-4b",
+                      "RIVERFLOW_V2_PRO": "riverflow-v2-pro",
+                      "RIVERFLOW_V2_FAST": "riverflow-v2-fast",
+                      "RIVERFLOW_V2_MAX_PREVIEW": "riverflow-v2-max-preview",
+                      "RIVERFLOW_V2_STANDARD_PREVIEW": "riverflow-v2-standard-preview",
+                      "RIVERFLOW_V2_FAST_PREVIEW": "riverflow-v2-fast-preview",
+                      "FLUX_2_FLEX": "flux-2-flex",
+                      "FLUX_2_PRO": "flux-2-pro",
+                      "SEEDREAM_4_5": "seedream-4.5",
+                      "GEN4_T2I_TURBO": "gen4-t2i-turbo",
+                      "GEN4_IMAGE": "gen4-image",
+                      "WAN_2_7_T2I": "wan-2.7-t2i",
+                      "GROK_T2I": "grok-t2i",
+                      "Z_IMAGE_BASE": "z-image-base",
+                      "Z_IMAGE_TURBO": "z-image-turbo",
+                      "FLUX_PRO_1_1_ULTRA": "flux-pro-1.1-ultra",
+                      "IMAGEN_4_ULTRA": "imagen-4-ultra",
+                      "IMAGEN_4": "imagen-4",
+                      "IMAGEN_4_FAST": "imagen-4-fast",
+                      "QWEN_T2I": "qwen-t2i",
+                      "REALTIME_T2I": "realtime-t2i",
+                      "GROK_IMAGINE_IMAGE_2": "grok-imagine-image-2",
+                      "QWEN_IMAGE_3": "qwen-image-3",
+                      "QWEN_IMAGE_3_PRO": "qwen-image-3-pro",
+                      "SEEDREAM_5_5": "seedream-5.5",
+                      "FLUX_3_IMAGE": "flux-3-image",
+                      "FLUX_3_KLEIN": "flux-3-klein",
+                      "GPT_IMAGE_2_6_FLARE": "gpt-image-2.6-flare",
+                      "GPT_IMAGE_2_6_SUNBURST": "gpt-image-2.6-sunburst",
+                      "MAI_IMAGE_2_7": "mai-image-2.7",
+                      "MAI_IMAGE_2_7_FLASH": "mai-image-2.7-flash",
+                      "RECRAFT_V4_1": "recraft-v4.1",
+                      "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
+                      "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                      "FLUX_3_1_IMAGE": "flux-3.1-image",
+                      "LUSTIFY_V8": "lustify-v8",
+                      "CHROMA": "chroma",
+                      "QWEN_EDIT": "qwen-edit",
+                      "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                      "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                      "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
+                      "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
+                      "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
+                      "GPT_5_IMAGE": "gpt-5-image",
+                      "GPT_5_4_IMAGE_2": "gpt-5.4-image-2",
+                      "GEMINI_NANO_BANANA_2_1": "gemini-nano-banana-2.1"
+                    },
+                    "options": [
+                      "flux-pro",
+                      "flux-2-max",
+                      "flux-2-klein-4b",
+                      "riverflow-v2-pro",
+                      "riverflow-v2-fast",
+                      "riverflow-v2-max-preview",
+                      "riverflow-v2-standard-preview",
+                      "riverflow-v2-fast-preview",
+                      "flux-2-flex",
+                      "flux-2-pro",
+                      "seedream-4.5",
+                      "gen4-t2i-turbo",
+                      "gen4-image",
+                      "wan-2.7-t2i",
+                      "grok-t2i",
+                      "z-image-base",
+                      "z-image-turbo",
+                      "flux-pro-1.1-ultra",
+                      "imagen-4-ultra",
+                      "imagen-4",
+                      "imagen-4-fast",
+                      "qwen-t2i",
+                      "realtime-t2i",
+                      "grok-imagine-image-2",
+                      "qwen-image-3",
+                      "qwen-image-3-pro",
+                      "seedream-5.5",
+                      "flux-3-image",
+                      "flux-3-klein",
+                      "gpt-image-2.6-flare",
+                      "gpt-image-2.6-sunburst",
+                      "mai-image-2.7",
+                      "mai-image-2.7-flash",
+                      "recraft-v4.1",
+                      "recraft-v4.1-pro",
+                      "recraft-v4.1-flash",
+                      "flux-3.1-image",
+                      "lustify-v8",
+                      "chroma",
+                      "qwen-edit",
+                      "firered-image-edit",
+                      "seedream-5.5-uncensored",
+                      "gemini-3.1-flash-image-preview",
+                      "gemini-3-pro-image-preview",
+                      "gpt-5-image-mini",
+                      "gpt-5-image",
+                      "gpt-5.4-image-2",
+                      "gemini-nano-banana-2.1"
+                    ]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "aspectRatio": {
+              "type": "text",
+              "label": "Seitenverhältnis",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "1:1": "1:1",
+                        "16:9": "16:9",
+                        "9:16": "9:16",
+                        "4:3": "4:3",
+                        "3:4": "3:4",
+                        "3:2": "3:2",
+                        "2:3": "2:3",
+                        "21:9": "21:9",
+                        "auto": "auto"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "1:1": "1:1",
+                      "16:9": "16:9",
+                      "9:16": "9:16",
+                      "4:3": "4:3",
+                      "3:4": "3:4",
+                      "3:2": "3:2",
+                      "2:3": "2:3",
+                      "21:9": "21:9",
+                      "auto": "auto"
+                    },
+                    "options": [
+                      "1:1",
+                      "16:9",
+                      "9:16",
+                      "4:3",
+                      "3:4",
+                      "3:2",
+                      "2:3",
+                      "21:9",
+                      "auto"
+                    ]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "size": {
+              "type": "text",
+              "label": "Größe",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "SQUARE_1024": "post.size.square1024",
+                        "LANDSCAPE_1792": "post.size.landscape1792",
+                        "PORTRAIT_1792": "post.size.portrait1792"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "SQUARE_1024": "post.size.square1024",
+                      "LANDSCAPE_1792": "post.size.landscape1792",
+                      "PORTRAIT_1792": "post.size.portrait1792"
+                    },
+                    "options": [
+                      "post.size.square1024",
+                      "post.size.landscape1792",
+                      "post.size.portrait1792"
+                    ]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "quality": {
+              "type": "text",
+              "label": "Qualität",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "STANDARD": "post.quality.standard",
+                        "HD": "post.quality.hd"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "STANDARD": "post.quality.standard",
+                      "HD": "post.quality.hd"
+                    },
+                    "options": ["post.quality.standard", "post.quality.hd"]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        },
+        "video": {
+          "type": "container",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "model": {
+              "type": "text",
+              "label": "Modell",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "WAN_2_7_T2V": "wan-2-7-t2v",
+                        "WAN_2_6_I2V": "wan-2-6-i2v",
+                        "WAN_2_6_I2V_FLASH": "wan-2-6-i2v-flash",
+                        "SEEDANCE_1_5_PRO": "seedance-1-5-pro",
+                        "OMNIHUMAN_1_5": "omnihuman-1-5",
+                        "VEO_3_1": "veo-3-1",
+                        "VEO_3_1_FAST": "veo-3-1-fast",
+                        "KLING_V2_5_TURBO_I2V": "kling-v2-5-turbo-i2v",
+                        "KLING_V2_5_TURBO_T2V": "kling-v2-5-turbo-t2v",
+                        "KLING_V2_1_MASTER_T2V": "kling-v2-1-master-t2v",
+                        "KLING_V2_1_MASTER_I2V": "kling-v2-1-master-i2v",
+                        "KLING_3_0_T2V": "kling-3-0-t2v",
+                        "LTX_2_PRO_T2V": "ltx-2-pro-t2v",
+                        "LTX_2_3_PRO_I2V": "ltx-2-3-pro-i2v",
+                        "HAILUO_2_3_T2V": "hailuo-2-3-t2v",
+                        "HAILUO_2_3_I2V": "hailuo-2-3-i2v",
+                        "HAILUO_2_3_FAST_I2V": "hailuo-2-3-fast-i2v",
+                        "SORA_2": "sora-2",
+                        "SORA_2_PRO": "sora-2-pro",
+                        "GEN4_ALEPH": "gen4-aleph",
+                        "LIPSYNC_2": "lipsync-2",
+                        "GROK_T2V": "grok-t2v",
+                        "GROK_I2V": "grok-i2v",
+                        "KLING_V3_STD_T2V": "kling-v3-std-t2v",
+                        "KLING_VIDEO_O1": "kling-video-o1",
+                        "VEO_3_1_LITE": "veo-3-1-lite",
+                        "SEEDANCE_2": "seedance-2",
+                        "SEEDANCE_2_FAST": "seedance-2-fast",
+                        "HAPPYHORSE_1_1": "happyhorse-1-1",
+                        "HAPPYHORSE_1_0": "happyhorse-1-0",
+                        "HAILUO_3": "hailuo-3",
+                        "SEEDANCE_2_5": "seedance-2-5",
+                        "FLUX_3_VIDEO": "flux-3-video",
+                        "GROK_IMAGINE_VIDEO_1_5": "grok-imagine-video-1.5",
+                        "GEMINI_OMNI_1_2_FLASH": "gemini-omni-1.2-flash",
+                        "GROK_IMAGINE_VIDEO_1_5_LITE": "grok-imagine-video-1.5-lite",
+                        "WAN_3_0": "wan-3-0",
+                        "SEEDANCE_2_MINI": "seedance-2-mini",
+                        "HAILUO_3_MAX": "hailuo-3-max",
+                        "RUNWAY_GEN_4_5": "runway-gen-4-5",
+                        "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                        "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                        "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "WAN_2_7_T2V": "wan-2-7-t2v",
+                      "WAN_2_6_I2V": "wan-2-6-i2v",
+                      "WAN_2_6_I2V_FLASH": "wan-2-6-i2v-flash",
+                      "SEEDANCE_1_5_PRO": "seedance-1-5-pro",
+                      "OMNIHUMAN_1_5": "omnihuman-1-5",
+                      "VEO_3_1": "veo-3-1",
+                      "VEO_3_1_FAST": "veo-3-1-fast",
+                      "KLING_V2_5_TURBO_I2V": "kling-v2-5-turbo-i2v",
+                      "KLING_V2_5_TURBO_T2V": "kling-v2-5-turbo-t2v",
+                      "KLING_V2_1_MASTER_T2V": "kling-v2-1-master-t2v",
+                      "KLING_V2_1_MASTER_I2V": "kling-v2-1-master-i2v",
+                      "KLING_3_0_T2V": "kling-3-0-t2v",
+                      "LTX_2_PRO_T2V": "ltx-2-pro-t2v",
+                      "LTX_2_3_PRO_I2V": "ltx-2-3-pro-i2v",
+                      "HAILUO_2_3_T2V": "hailuo-2-3-t2v",
+                      "HAILUO_2_3_I2V": "hailuo-2-3-i2v",
+                      "HAILUO_2_3_FAST_I2V": "hailuo-2-3-fast-i2v",
+                      "SORA_2": "sora-2",
+                      "SORA_2_PRO": "sora-2-pro",
+                      "GEN4_ALEPH": "gen4-aleph",
+                      "LIPSYNC_2": "lipsync-2",
+                      "GROK_T2V": "grok-t2v",
+                      "GROK_I2V": "grok-i2v",
+                      "KLING_V3_STD_T2V": "kling-v3-std-t2v",
+                      "KLING_VIDEO_O1": "kling-video-o1",
+                      "VEO_3_1_LITE": "veo-3-1-lite",
+                      "SEEDANCE_2": "seedance-2",
+                      "SEEDANCE_2_FAST": "seedance-2-fast",
+                      "HAPPYHORSE_1_1": "happyhorse-1-1",
+                      "HAPPYHORSE_1_0": "happyhorse-1-0",
+                      "HAILUO_3": "hailuo-3",
+                      "SEEDANCE_2_5": "seedance-2-5",
+                      "FLUX_3_VIDEO": "flux-3-video",
+                      "GROK_IMAGINE_VIDEO_1_5": "grok-imagine-video-1.5",
+                      "GEMINI_OMNI_1_2_FLASH": "gemini-omni-1.2-flash",
+                      "GROK_IMAGINE_VIDEO_1_5_LITE": "grok-imagine-video-1.5-lite",
+                      "WAN_3_0": "wan-3-0",
+                      "SEEDANCE_2_MINI": "seedance-2-mini",
+                      "HAILUO_3_MAX": "hailuo-3-max",
+                      "RUNWAY_GEN_4_5": "runway-gen-4-5",
+                      "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                      "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                      "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                    },
+                    "options": [
+                      "wan-2-7-t2v",
+                      "wan-2-6-i2v",
+                      "wan-2-6-i2v-flash",
+                      "seedance-1-5-pro",
+                      "omnihuman-1-5",
+                      "veo-3-1",
+                      "veo-3-1-fast",
+                      "kling-v2-5-turbo-i2v",
+                      "kling-v2-5-turbo-t2v",
+                      "kling-v2-1-master-t2v",
+                      "kling-v2-1-master-i2v",
+                      "kling-3-0-t2v",
+                      "ltx-2-pro-t2v",
+                      "ltx-2-3-pro-i2v",
+                      "hailuo-2-3-t2v",
+                      "hailuo-2-3-i2v",
+                      "hailuo-2-3-fast-i2v",
+                      "sora-2",
+                      "sora-2-pro",
+                      "gen4-aleph",
+                      "lipsync-2",
+                      "grok-t2v",
+                      "grok-i2v",
+                      "kling-v3-std-t2v",
+                      "kling-video-o1",
+                      "veo-3-1-lite",
+                      "seedance-2",
+                      "seedance-2-fast",
+                      "happyhorse-1-1",
+                      "happyhorse-1-0",
+                      "hailuo-3",
+                      "seedance-2-5",
+                      "flux-3-video",
+                      "grok-imagine-video-1.5",
+                      "gemini-omni-1.2-flash",
+                      "grok-imagine-video-1.5-lite",
+                      "wan-3-0",
+                      "seedance-2-mini",
+                      "hailuo-3-max",
+                      "runway-gen-4-5",
+                      "seedance-2-5-flash",
+                      "seedance-2-5-uncensored",
+                      "seedance-2-5-flash-uncensored"
+                    ]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "aspectRatio": {
+              "type": "text",
+              "label": "Seitenverhältnis",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "1:1": "1:1",
+                        "16:9": "16:9",
+                        "9:16": "9:16",
+                        "4:3": "4:3",
+                        "3:4": "3:4",
+                        "3:2": "3:2",
+                        "2:3": "2:3",
+                        "21:9": "21:9",
+                        "9:21": "9:21",
+                        "auto": "auto"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "1:1": "1:1",
+                      "16:9": "16:9",
+                      "9:16": "9:16",
+                      "4:3": "4:3",
+                      "3:4": "3:4",
+                      "3:2": "3:2",
+                      "2:3": "2:3",
+                      "21:9": "21:9",
+                      "9:21": "9:21",
+                      "auto": "auto"
+                    },
+                    "options": [
+                      "1:1",
+                      "16:9",
+                      "9:16",
+                      "4:3",
+                      "3:4",
+                      "3:2",
+                      "2:3",
+                      "21:9",
+                      "9:21",
+                      "auto"
+                    ]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "duration": {
+              "type": "text",
+              "label": "Länge in Sekunden",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "resolution": {
+              "type": "text",
+              "label": "Auflösung",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Media Studio", "Standards"],
+    "aliases": ["studio-defaults"],
+    "credits": 0
+  },
+  {
+    "toolName": "studio-defaults-save",
+    "title": "Studio-Standards speichern",
+    "titleShort": "Standards speichern",
+    "description": "Speichert Modell und Format, mit denen ein Studio-Werkzeug startet. Schick den kompletten Satz für dieses Werkzeug: Ein weggelassenes Feld hat keinen Standard. Was das gewählte Modell nicht kann, wird übersprungen, nie erzwungen.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "kind": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Werkzeug",
+          "description": "image oder video.",
+          "options": [
+            {
+              "value": "image",
+              "label": "post.fields.kind.image"
+            },
+            {
+              "value": "video",
+              "label": "post.fields.kind.video"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "image": "image",
+                "video": "video"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "image": "image",
+              "video": "video"
+            },
+            "options": ["image", "video"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "model": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Modell",
+          "description": "Modell-ID aus dem Bild- oder Videokatalog, z. B. qwen-edit. Leer = die übliche Wahl.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "aspectRatio": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Seitenverhältnis",
+          "description": "Standard-Format, z. B. 9:16. \"auto\" = kein Format senden, das Modell entscheidet (Bearbeitungsmodelle behalten das Format der Vorlage).",
+          "options": [
+            {
+              "value": "auto",
+              "label": "post.fields.aspectRatio.auto"
+            },
+            {
+              "value": "1:1",
+              "label": "post.fields.aspectRatio.r1x1"
+            },
+            {
+              "value": "16:9",
+              "label": "post.fields.aspectRatio.r16x9"
+            },
+            {
+              "value": "9:16",
+              "label": "post.fields.aspectRatio.r9x16"
+            },
+            {
+              "value": "4:3",
+              "label": "post.fields.aspectRatio.r4x3"
+            },
+            {
+              "value": "3:4",
+              "label": "post.fields.aspectRatio.r3x4"
+            },
+            {
+              "value": "3:2",
+              "label": "post.fields.aspectRatio.r3x2"
+            },
+            {
+              "value": "2:3",
+              "label": "post.fields.aspectRatio.r2x3"
+            },
+            {
+              "value": "21:9",
+              "label": "post.fields.aspectRatio.r21x9"
+            },
+            {
+              "value": "9:21",
+              "label": "post.fields.aspectRatio.r9x21"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "1:1": "1:1",
+                    "16:9": "16:9",
+                    "9:16": "9:16",
+                    "4:3": "4:3",
+                    "3:4": "3:4",
+                    "3:2": "3:2",
+                    "2:3": "2:3",
+                    "21:9": "21:9",
+                    "9:21": "9:21",
+                    "auto": "auto"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "1:1": "1:1",
+                  "16:9": "16:9",
+                  "9:16": "9:16",
+                  "4:3": "4:3",
+                  "3:4": "3:4",
+                  "3:2": "3:2",
+                  "2:3": "2:3",
+                  "21:9": "21:9",
+                  "9:21": "9:21",
+                  "auto": "auto"
+                },
+                "options": [
+                  "1:1",
+                  "16:9",
+                  "9:16",
+                  "4:3",
+                  "3:4",
+                  "3:2",
+                  "2:3",
+                  "21:9",
+                  "9:21",
+                  "auto"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "size": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Größe",
+          "description": "Nur Bild. Für Modelle mit festen Größen.",
+          "options": [
+            {
+              "value": "post.size.square1024",
+              "label": "post.fields.size.square"
+            },
+            {
+              "value": "post.size.landscape1792",
+              "label": "post.fields.size.landscape"
+            },
+            {
+              "value": "post.size.portrait1792",
+              "label": "post.fields.size.portrait"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "SQUARE_1024": "post.size.square1024",
+                    "LANDSCAPE_1792": "post.size.landscape1792",
+                    "PORTRAIT_1792": "post.size.portrait1792"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "SQUARE_1024": "post.size.square1024",
+                  "LANDSCAPE_1792": "post.size.landscape1792",
+                  "PORTRAIT_1792": "post.size.portrait1792"
+                },
+                "options": [
+                  "post.size.square1024",
+                  "post.size.landscape1792",
+                  "post.size.portrait1792"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "quality": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Qualität",
+          "description": "Nur Bild. Für Modelle mit Qualitätsstufe.",
+          "options": [
+            {
+              "value": "post.quality.standard",
+              "label": "post.fields.quality.standard"
+            },
+            {
+              "value": "post.quality.hd",
+              "label": "post.fields.quality.hd"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "STANDARD": "post.quality.standard",
+                    "HD": "post.quality.hd"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "STANDARD": "post.quality.standard",
+                  "HD": "post.quality.hd"
+                },
+                "options": ["post.quality.standard", "post.quality.hd"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "duration": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Länge in Sekunden",
+          "description": "Nur Video, z. B. 5 oder 10.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "resolution": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Auflösung",
+          "description": "Nur Video, z. B. 720p oder 1080p.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "image": {
+          "type": "container",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "model": {
+              "type": "text",
+              "label": "Modell",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "FLUX_PRO": "flux-pro",
+                        "FLUX_2_MAX": "flux-2-max",
+                        "FLUX_2_KLEIN_4B": "flux-2-klein-4b",
+                        "RIVERFLOW_V2_PRO": "riverflow-v2-pro",
+                        "RIVERFLOW_V2_FAST": "riverflow-v2-fast",
+                        "RIVERFLOW_V2_MAX_PREVIEW": "riverflow-v2-max-preview",
+                        "RIVERFLOW_V2_STANDARD_PREVIEW": "riverflow-v2-standard-preview",
+                        "RIVERFLOW_V2_FAST_PREVIEW": "riverflow-v2-fast-preview",
+                        "FLUX_2_FLEX": "flux-2-flex",
+                        "FLUX_2_PRO": "flux-2-pro",
+                        "SEEDREAM_4_5": "seedream-4.5",
+                        "GEN4_T2I_TURBO": "gen4-t2i-turbo",
+                        "GEN4_IMAGE": "gen4-image",
+                        "WAN_2_7_T2I": "wan-2.7-t2i",
+                        "GROK_T2I": "grok-t2i",
+                        "Z_IMAGE_BASE": "z-image-base",
+                        "Z_IMAGE_TURBO": "z-image-turbo",
+                        "FLUX_PRO_1_1_ULTRA": "flux-pro-1.1-ultra",
+                        "IMAGEN_4_ULTRA": "imagen-4-ultra",
+                        "IMAGEN_4": "imagen-4",
+                        "IMAGEN_4_FAST": "imagen-4-fast",
+                        "QWEN_T2I": "qwen-t2i",
+                        "REALTIME_T2I": "realtime-t2i",
+                        "GROK_IMAGINE_IMAGE_2": "grok-imagine-image-2",
+                        "QWEN_IMAGE_3": "qwen-image-3",
+                        "QWEN_IMAGE_3_PRO": "qwen-image-3-pro",
+                        "SEEDREAM_5_5": "seedream-5.5",
+                        "FLUX_3_IMAGE": "flux-3-image",
+                        "FLUX_3_KLEIN": "flux-3-klein",
+                        "GPT_IMAGE_2_6_FLARE": "gpt-image-2.6-flare",
+                        "GPT_IMAGE_2_6_SUNBURST": "gpt-image-2.6-sunburst",
+                        "MAI_IMAGE_2_7": "mai-image-2.7",
+                        "MAI_IMAGE_2_7_FLASH": "mai-image-2.7-flash",
+                        "RECRAFT_V4_1": "recraft-v4.1",
+                        "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
+                        "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                        "FLUX_3_1_IMAGE": "flux-3.1-image",
+                        "LUSTIFY_V8": "lustify-v8",
+                        "CHROMA": "chroma",
+                        "QWEN_EDIT": "qwen-edit",
+                        "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                        "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                        "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
+                        "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
+                        "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
+                        "GPT_5_IMAGE": "gpt-5-image",
+                        "GPT_5_4_IMAGE_2": "gpt-5.4-image-2",
+                        "GEMINI_NANO_BANANA_2_1": "gemini-nano-banana-2.1"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "FLUX_PRO": "flux-pro",
+                      "FLUX_2_MAX": "flux-2-max",
+                      "FLUX_2_KLEIN_4B": "flux-2-klein-4b",
+                      "RIVERFLOW_V2_PRO": "riverflow-v2-pro",
+                      "RIVERFLOW_V2_FAST": "riverflow-v2-fast",
+                      "RIVERFLOW_V2_MAX_PREVIEW": "riverflow-v2-max-preview",
+                      "RIVERFLOW_V2_STANDARD_PREVIEW": "riverflow-v2-standard-preview",
+                      "RIVERFLOW_V2_FAST_PREVIEW": "riverflow-v2-fast-preview",
+                      "FLUX_2_FLEX": "flux-2-flex",
+                      "FLUX_2_PRO": "flux-2-pro",
+                      "SEEDREAM_4_5": "seedream-4.5",
+                      "GEN4_T2I_TURBO": "gen4-t2i-turbo",
+                      "GEN4_IMAGE": "gen4-image",
+                      "WAN_2_7_T2I": "wan-2.7-t2i",
+                      "GROK_T2I": "grok-t2i",
+                      "Z_IMAGE_BASE": "z-image-base",
+                      "Z_IMAGE_TURBO": "z-image-turbo",
+                      "FLUX_PRO_1_1_ULTRA": "flux-pro-1.1-ultra",
+                      "IMAGEN_4_ULTRA": "imagen-4-ultra",
+                      "IMAGEN_4": "imagen-4",
+                      "IMAGEN_4_FAST": "imagen-4-fast",
+                      "QWEN_T2I": "qwen-t2i",
+                      "REALTIME_T2I": "realtime-t2i",
+                      "GROK_IMAGINE_IMAGE_2": "grok-imagine-image-2",
+                      "QWEN_IMAGE_3": "qwen-image-3",
+                      "QWEN_IMAGE_3_PRO": "qwen-image-3-pro",
+                      "SEEDREAM_5_5": "seedream-5.5",
+                      "FLUX_3_IMAGE": "flux-3-image",
+                      "FLUX_3_KLEIN": "flux-3-klein",
+                      "GPT_IMAGE_2_6_FLARE": "gpt-image-2.6-flare",
+                      "GPT_IMAGE_2_6_SUNBURST": "gpt-image-2.6-sunburst",
+                      "MAI_IMAGE_2_7": "mai-image-2.7",
+                      "MAI_IMAGE_2_7_FLASH": "mai-image-2.7-flash",
+                      "RECRAFT_V4_1": "recraft-v4.1",
+                      "RECRAFT_V4_1_PRO": "recraft-v4.1-pro",
+                      "RECRAFT_V4_1_FLASH": "recraft-v4.1-flash",
+                      "FLUX_3_1_IMAGE": "flux-3.1-image",
+                      "LUSTIFY_V8": "lustify-v8",
+                      "CHROMA": "chroma",
+                      "QWEN_EDIT": "qwen-edit",
+                      "FIRERED_IMAGE_EDIT": "firered-image-edit",
+                      "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                      "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
+                      "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
+                      "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
+                      "GPT_5_IMAGE": "gpt-5-image",
+                      "GPT_5_4_IMAGE_2": "gpt-5.4-image-2",
+                      "GEMINI_NANO_BANANA_2_1": "gemini-nano-banana-2.1"
+                    },
+                    "options": [
+                      "flux-pro",
+                      "flux-2-max",
+                      "flux-2-klein-4b",
+                      "riverflow-v2-pro",
+                      "riverflow-v2-fast",
+                      "riverflow-v2-max-preview",
+                      "riverflow-v2-standard-preview",
+                      "riverflow-v2-fast-preview",
+                      "flux-2-flex",
+                      "flux-2-pro",
+                      "seedream-4.5",
+                      "gen4-t2i-turbo",
+                      "gen4-image",
+                      "wan-2.7-t2i",
+                      "grok-t2i",
+                      "z-image-base",
+                      "z-image-turbo",
+                      "flux-pro-1.1-ultra",
+                      "imagen-4-ultra",
+                      "imagen-4",
+                      "imagen-4-fast",
+                      "qwen-t2i",
+                      "realtime-t2i",
+                      "grok-imagine-image-2",
+                      "qwen-image-3",
+                      "qwen-image-3-pro",
+                      "seedream-5.5",
+                      "flux-3-image",
+                      "flux-3-klein",
+                      "gpt-image-2.6-flare",
+                      "gpt-image-2.6-sunburst",
+                      "mai-image-2.7",
+                      "mai-image-2.7-flash",
+                      "recraft-v4.1",
+                      "recraft-v4.1-pro",
+                      "recraft-v4.1-flash",
+                      "flux-3.1-image",
+                      "lustify-v8",
+                      "chroma",
+                      "qwen-edit",
+                      "firered-image-edit",
+                      "seedream-5.5-uncensored",
+                      "gemini-3.1-flash-image-preview",
+                      "gemini-3-pro-image-preview",
+                      "gpt-5-image-mini",
+                      "gpt-5-image",
+                      "gpt-5.4-image-2",
+                      "gemini-nano-banana-2.1"
+                    ]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "aspectRatio": {
+              "type": "text",
+              "label": "Seitenverhältnis",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "1:1": "1:1",
+                        "16:9": "16:9",
+                        "9:16": "9:16",
+                        "4:3": "4:3",
+                        "3:4": "3:4",
+                        "3:2": "3:2",
+                        "2:3": "2:3",
+                        "21:9": "21:9",
+                        "auto": "auto"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "1:1": "1:1",
+                      "16:9": "16:9",
+                      "9:16": "9:16",
+                      "4:3": "4:3",
+                      "3:4": "3:4",
+                      "3:2": "3:2",
+                      "2:3": "2:3",
+                      "21:9": "21:9",
+                      "auto": "auto"
+                    },
+                    "options": [
+                      "1:1",
+                      "16:9",
+                      "9:16",
+                      "4:3",
+                      "3:4",
+                      "3:2",
+                      "2:3",
+                      "21:9",
+                      "auto"
+                    ]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "size": {
+              "type": "text",
+              "label": "Größe",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "SQUARE_1024": "post.size.square1024",
+                        "LANDSCAPE_1792": "post.size.landscape1792",
+                        "PORTRAIT_1792": "post.size.portrait1792"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "SQUARE_1024": "post.size.square1024",
+                      "LANDSCAPE_1792": "post.size.landscape1792",
+                      "PORTRAIT_1792": "post.size.portrait1792"
+                    },
+                    "options": [
+                      "post.size.square1024",
+                      "post.size.landscape1792",
+                      "post.size.portrait1792"
+                    ]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "quality": {
+              "type": "text",
+              "label": "Qualität",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "STANDARD": "post.quality.standard",
+                        "HD": "post.quality.hd"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "STANDARD": "post.quality.standard",
+                      "HD": "post.quality.hd"
+                    },
+                    "options": ["post.quality.standard", "post.quality.hd"]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        },
+        "video": {
+          "type": "container",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "model": {
+              "type": "text",
+              "label": "Modell",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "WAN_2_7_T2V": "wan-2-7-t2v",
+                        "WAN_2_6_I2V": "wan-2-6-i2v",
+                        "WAN_2_6_I2V_FLASH": "wan-2-6-i2v-flash",
+                        "SEEDANCE_1_5_PRO": "seedance-1-5-pro",
+                        "OMNIHUMAN_1_5": "omnihuman-1-5",
+                        "VEO_3_1": "veo-3-1",
+                        "VEO_3_1_FAST": "veo-3-1-fast",
+                        "KLING_V2_5_TURBO_I2V": "kling-v2-5-turbo-i2v",
+                        "KLING_V2_5_TURBO_T2V": "kling-v2-5-turbo-t2v",
+                        "KLING_V2_1_MASTER_T2V": "kling-v2-1-master-t2v",
+                        "KLING_V2_1_MASTER_I2V": "kling-v2-1-master-i2v",
+                        "KLING_3_0_T2V": "kling-3-0-t2v",
+                        "LTX_2_PRO_T2V": "ltx-2-pro-t2v",
+                        "LTX_2_3_PRO_I2V": "ltx-2-3-pro-i2v",
+                        "HAILUO_2_3_T2V": "hailuo-2-3-t2v",
+                        "HAILUO_2_3_I2V": "hailuo-2-3-i2v",
+                        "HAILUO_2_3_FAST_I2V": "hailuo-2-3-fast-i2v",
+                        "SORA_2": "sora-2",
+                        "SORA_2_PRO": "sora-2-pro",
+                        "GEN4_ALEPH": "gen4-aleph",
+                        "LIPSYNC_2": "lipsync-2",
+                        "GROK_T2V": "grok-t2v",
+                        "GROK_I2V": "grok-i2v",
+                        "KLING_V3_STD_T2V": "kling-v3-std-t2v",
+                        "KLING_VIDEO_O1": "kling-video-o1",
+                        "VEO_3_1_LITE": "veo-3-1-lite",
+                        "SEEDANCE_2": "seedance-2",
+                        "SEEDANCE_2_FAST": "seedance-2-fast",
+                        "HAPPYHORSE_1_1": "happyhorse-1-1",
+                        "HAPPYHORSE_1_0": "happyhorse-1-0",
+                        "HAILUO_3": "hailuo-3",
+                        "SEEDANCE_2_5": "seedance-2-5",
+                        "FLUX_3_VIDEO": "flux-3-video",
+                        "GROK_IMAGINE_VIDEO_1_5": "grok-imagine-video-1.5",
+                        "GEMINI_OMNI_1_2_FLASH": "gemini-omni-1.2-flash",
+                        "GROK_IMAGINE_VIDEO_1_5_LITE": "grok-imagine-video-1.5-lite",
+                        "WAN_3_0": "wan-3-0",
+                        "SEEDANCE_2_MINI": "seedance-2-mini",
+                        "HAILUO_3_MAX": "hailuo-3-max",
+                        "RUNWAY_GEN_4_5": "runway-gen-4-5",
+                        "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                        "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                        "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "WAN_2_7_T2V": "wan-2-7-t2v",
+                      "WAN_2_6_I2V": "wan-2-6-i2v",
+                      "WAN_2_6_I2V_FLASH": "wan-2-6-i2v-flash",
+                      "SEEDANCE_1_5_PRO": "seedance-1-5-pro",
+                      "OMNIHUMAN_1_5": "omnihuman-1-5",
+                      "VEO_3_1": "veo-3-1",
+                      "VEO_3_1_FAST": "veo-3-1-fast",
+                      "KLING_V2_5_TURBO_I2V": "kling-v2-5-turbo-i2v",
+                      "KLING_V2_5_TURBO_T2V": "kling-v2-5-turbo-t2v",
+                      "KLING_V2_1_MASTER_T2V": "kling-v2-1-master-t2v",
+                      "KLING_V2_1_MASTER_I2V": "kling-v2-1-master-i2v",
+                      "KLING_3_0_T2V": "kling-3-0-t2v",
+                      "LTX_2_PRO_T2V": "ltx-2-pro-t2v",
+                      "LTX_2_3_PRO_I2V": "ltx-2-3-pro-i2v",
+                      "HAILUO_2_3_T2V": "hailuo-2-3-t2v",
+                      "HAILUO_2_3_I2V": "hailuo-2-3-i2v",
+                      "HAILUO_2_3_FAST_I2V": "hailuo-2-3-fast-i2v",
+                      "SORA_2": "sora-2",
+                      "SORA_2_PRO": "sora-2-pro",
+                      "GEN4_ALEPH": "gen4-aleph",
+                      "LIPSYNC_2": "lipsync-2",
+                      "GROK_T2V": "grok-t2v",
+                      "GROK_I2V": "grok-i2v",
+                      "KLING_V3_STD_T2V": "kling-v3-std-t2v",
+                      "KLING_VIDEO_O1": "kling-video-o1",
+                      "VEO_3_1_LITE": "veo-3-1-lite",
+                      "SEEDANCE_2": "seedance-2",
+                      "SEEDANCE_2_FAST": "seedance-2-fast",
+                      "HAPPYHORSE_1_1": "happyhorse-1-1",
+                      "HAPPYHORSE_1_0": "happyhorse-1-0",
+                      "HAILUO_3": "hailuo-3",
+                      "SEEDANCE_2_5": "seedance-2-5",
+                      "FLUX_3_VIDEO": "flux-3-video",
+                      "GROK_IMAGINE_VIDEO_1_5": "grok-imagine-video-1.5",
+                      "GEMINI_OMNI_1_2_FLASH": "gemini-omni-1.2-flash",
+                      "GROK_IMAGINE_VIDEO_1_5_LITE": "grok-imagine-video-1.5-lite",
+                      "WAN_3_0": "wan-3-0",
+                      "SEEDANCE_2_MINI": "seedance-2-mini",
+                      "HAILUO_3_MAX": "hailuo-3-max",
+                      "RUNWAY_GEN_4_5": "runway-gen-4-5",
+                      "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
+                      "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
+                      "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                    },
+                    "options": [
+                      "wan-2-7-t2v",
+                      "wan-2-6-i2v",
+                      "wan-2-6-i2v-flash",
+                      "seedance-1-5-pro",
+                      "omnihuman-1-5",
+                      "veo-3-1",
+                      "veo-3-1-fast",
+                      "kling-v2-5-turbo-i2v",
+                      "kling-v2-5-turbo-t2v",
+                      "kling-v2-1-master-t2v",
+                      "kling-v2-1-master-i2v",
+                      "kling-3-0-t2v",
+                      "ltx-2-pro-t2v",
+                      "ltx-2-3-pro-i2v",
+                      "hailuo-2-3-t2v",
+                      "hailuo-2-3-i2v",
+                      "hailuo-2-3-fast-i2v",
+                      "sora-2",
+                      "sora-2-pro",
+                      "gen4-aleph",
+                      "lipsync-2",
+                      "grok-t2v",
+                      "grok-i2v",
+                      "kling-v3-std-t2v",
+                      "kling-video-o1",
+                      "veo-3-1-lite",
+                      "seedance-2",
+                      "seedance-2-fast",
+                      "happyhorse-1-1",
+                      "happyhorse-1-0",
+                      "hailuo-3",
+                      "seedance-2-5",
+                      "flux-3-video",
+                      "grok-imagine-video-1.5",
+                      "gemini-omni-1.2-flash",
+                      "grok-imagine-video-1.5-lite",
+                      "wan-3-0",
+                      "seedance-2-mini",
+                      "hailuo-3-max",
+                      "runway-gen-4-5",
+                      "seedance-2-5-flash",
+                      "seedance-2-5-uncensored",
+                      "seedance-2-5-flash-uncensored"
+                    ]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "aspectRatio": {
+              "type": "text",
+              "label": "Seitenverhältnis",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "1:1": "1:1",
+                        "16:9": "16:9",
+                        "9:16": "9:16",
+                        "4:3": "4:3",
+                        "3:4": "3:4",
+                        "3:2": "3:2",
+                        "2:3": "2:3",
+                        "21:9": "21:9",
+                        "9:21": "9:21",
+                        "auto": "auto"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "1:1": "1:1",
+                      "16:9": "16:9",
+                      "9:16": "9:16",
+                      "4:3": "4:3",
+                      "3:4": "3:4",
+                      "3:2": "3:2",
+                      "2:3": "2:3",
+                      "21:9": "21:9",
+                      "9:21": "9:21",
+                      "auto": "auto"
+                    },
+                    "options": [
+                      "1:1",
+                      "16:9",
+                      "9:16",
+                      "4:3",
+                      "3:4",
+                      "3:2",
+                      "2:3",
+                      "21:9",
+                      "9:21",
+                      "auto"
+                    ]
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "duration": {
+              "type": "text",
+              "label": "Länge in Sekunden",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "resolution": {
+              "type": "text",
+              "label": "Auflösung",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Media Studio", "Standards"],
+    "aliases": ["studio-defaults-save"],
     "credits": 0
   },
   {
@@ -908522,7 +910018,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Seitenverhältnis",
-          "description": "Seitenverhältnis des Ausgabevideos",
+          "description": "Seitenverhältnis des Ausgabevideos. Leer lassen für den gespeicherten Studio-Standard; \"auto\" schickt keins, dann entscheidet das Modell.",
           "columns": 12,
           "options": [],
           "schema": {
@@ -908532,39 +910028,42 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "1:1": "1:1",
                     "16:9": "16:9",
                     "9:16": "9:16",
-                    "1:1": "1:1",
                     "4:3": "4:3",
                     "3:4": "3:4",
                     "3:2": "3:2",
                     "2:3": "2:3",
                     "21:9": "21:9",
-                    "9:21": "9:21"
+                    "9:21": "9:21",
+                    "auto": "auto"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "1:1": "1:1",
                   "16:9": "16:9",
                   "9:16": "9:16",
-                  "1:1": "1:1",
                   "4:3": "4:3",
                   "3:4": "3:4",
                   "3:2": "3:2",
                   "2:3": "2:3",
                   "21:9": "21:9",
-                  "9:21": "9:21"
+                  "9:21": "9:21",
+                  "auto": "auto"
                 },
                 "options": [
+                  "1:1",
                   "16:9",
                   "9:16",
-                  "1:1",
                   "4:3",
                   "3:4",
                   "3:2",
                   "2:3",
                   "21:9",
-                  "9:21"
+                  "9:21",
+                  "auto"
                 ]
               }
             },

@@ -33,6 +33,6 @@ export const { POST, tools } = endpointsHandler({
         platform,
       ),
     requestDefaults: (ctx, { requestData }) =>
-      ImageGenerationRepository.getRequestDefaults(ctx, requestData.model),
+      ImageGenerationRepository.getRequestDefaults(ctx, requestData),
   },
 });

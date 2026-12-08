@@ -36335,7 +36335,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Proporcje obrazu",
-          "description": "Proporcje obrazu: 16:9 lub 21:9 poziomo, 9:16 pionowo, 4:3, 3:4, 3:2, 2:3, 1:1. Zostaw puste dla kwadratu. Każdy model dostaje najbliższe proporcje, jakie obsługuje; wynik podaje prawdziwą szerokość, wysokość i proporcje. Qwen Edit przy edycji obrazu referencyjnego zawsze zachowuje jego proporcje i pomija to pole, więc zostaw je wtedy puste.",
+          "description": "Proporcje obrazu: 16:9 lub 21:9 poziomo, 9:16 pionowo, 4:3, 3:4, 3:2, 2:3, 1:1. Zostaw puste, aby użyć zapisanego domyślnego ustawienia Studio; \"auto\" nie wysyła proporcji i decyduje model. Każdy model dostaje najbliższe proporcje, jakie obsługuje; wynik podaje prawdziwą szerokość, wysokość i proporcje. Qwen Edit przy edycji obrazu referencyjnego zawsze zachowuje jego proporcje i pomija to pole, więc zostaw je wtedy puste.",
           "columns": 6,
           "options": [],
           "schema": {
@@ -36352,7 +36352,8 @@
                     "3:4": "3:4",
                     "3:2": "3:2",
                     "2:3": "2:3",
-                    "21:9": "21:9"
+                    "21:9": "21:9",
+                    "auto": "auto"
                   }
                 },
                 "type": "enum",
@@ -36364,7 +36365,8 @@
                   "3:4": "3:4",
                   "3:2": "3:2",
                   "2:3": "2:3",
-                  "21:9": "21:9"
+                  "21:9": "21:9",
+                  "auto": "auto"
                 },
                 "options": [
                   "1:1",
@@ -36374,7 +36376,8 @@
                   "3:4",
                   "3:2",
                   "2:3",
-                  "21:9"
+                  "21:9",
+                  "auto"
                 ]
               }
             },
@@ -90845,7 +90848,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Proporcje obrazu",
-          "description": "Proporcje wyjściowego wideo",
+          "description": "Proporcje wyjściowego wideo. Zostaw puste dla zapisanego domyślnego ustawienia Studio; \"auto\" nie wysyła proporcji i decyduje model.",
           "columns": 12,
           "options": [],
           "schema": {
@@ -90855,39 +90858,42 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "1:1": "1:1",
                     "16:9": "16:9",
                     "9:16": "9:16",
-                    "1:1": "1:1",
                     "4:3": "4:3",
                     "3:4": "3:4",
                     "3:2": "3:2",
                     "2:3": "2:3",
                     "21:9": "21:9",
-                    "9:21": "9:21"
+                    "9:21": "9:21",
+                    "auto": "auto"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "1:1": "1:1",
                   "16:9": "16:9",
                   "9:16": "9:16",
-                  "1:1": "1:1",
                   "4:3": "4:3",
                   "3:4": "3:4",
                   "3:2": "3:2",
                   "2:3": "2:3",
                   "21:9": "21:9",
-                  "9:21": "9:21"
+                  "9:21": "9:21",
+                  "auto": "auto"
                 },
                 "options": [
+                  "1:1",
                   "16:9",
                   "9:16",
-                  "1:1",
                   "4:3",
                   "3:4",
                   "3:2",
                   "2:3",
                   "21:9",
-                  "9:21"
+                  "9:21",
+                  "auto"
                 ]
               }
             },

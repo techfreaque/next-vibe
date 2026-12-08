@@ -34,6 +34,12 @@ export const translations = {
   },
   moreOptions: "More options",
   modelDefault: "Auto",
+  ratioAuto: "Not set (model decides)",
+  defaults: {
+    save: "Save as default",
+    isDefault: "Your default",
+    reset: "Clear default",
+  },
   model: "Model",
   voice: "Voice",
   estimate: "Estimated cost",

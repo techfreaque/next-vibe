@@ -53,6 +53,7 @@ import {
   type ImageGenModelSelection,
 } from "../../../image-generation/models";
 import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
+import { StudioDefaultsRepository } from "../../../media-studio/defaults/repository";
 import { ApiProvider } from "../../../models/models";
 import {
   getBestMusicGenModel,
@@ -946,12 +947,22 @@ async function prepareAiStream(
   });
   const customSkillConfig = skillFavoriteContext.customSkill;
 
-  // Resolve bridge models via cascade: favorite → skill variant → system default.
+  // Resolve bridge models via cascade: favorite → saved Studio default → skill variant → system default.
   // Skill comes from the shared skills-domain resolver (variant-aware, resolved
   // once above); FavoriteConfig is structurally compatible with BridgeFavorite.
+  // The account's saved Studio models rank between its favorite and the
+  // skill's pick; only looked up when the favorite leaves a modality open.
+  const studioModels =
+    userId &&
+    (!resolvedFavoriteConfig?.imageGenModelSelection ||
+      !resolvedFavoriteConfig.videoGenModelSelection)
+      ? await StudioDefaultsRepository.load(userId, logger)
+      : undefined;
   const bridgeContext: BridgeContext = {
     skill: skillFavoriteContext.skill,
     favorite: resolvedFavoriteConfig ?? null,
+    studioImageModel: studioModels?.image.model,
+    studioVideoModel: studioModels?.video.model,
   };
 
   const {

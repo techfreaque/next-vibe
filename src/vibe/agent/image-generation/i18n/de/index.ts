@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     aspectRatio: {
       label: "Seitenverhältnis",
       description:
-        "Seitenverhältnis des Bildes: 16:9 oder 21:9 Querformat, 9:16 Hochformat, 4:3, 3:4, 3:2, 2:3, 1:1. Leer lassen für quadratisch. Jedes Modell bekommt das nächstliegende Format, das es kann; das Ergebnis nennt die echte Breite, Höhe und das echte Format. Qwen Edit übernimmt beim Bearbeiten einer Vorlage immer deren Format und ignoriert diesen Wert, dort also leer lassen.",
+        'Seitenverhältnis des Bildes: 16:9 oder 21:9 Querformat, 9:16 Hochformat, 4:3, 3:4, 3:2, 2:3, 1:1. Leer lassen für den gespeicherten Studio-Standard des Nutzers; "auto" schickt kein Format, dann entscheidet das Modell. Jedes Modell bekommt das nächstliegende Format, das es kann; das Ergebnis nennt die echte Breite, Höhe und das echte Format. Qwen Edit übernimmt beim Bearbeiten einer Vorlage immer deren Format und ignoriert diesen Wert, dort also leer lassen.',
     },
     inputMediaUrl: {
       label: "Referenzbild-URL",

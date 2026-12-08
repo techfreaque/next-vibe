@@ -36327,7 +36327,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Proporção",
-          "description": "Proporção da imagem: 16:9 ou 21:9 na horizontal, 9:16 na vertical, 4:3, 3:4, 3:2, 2:3 ou 1:1. Deixe em branco para obter uma imagem quadrada. Cada modelo usa a proporção compatível mais próxima. Descreva a imagem com base na largura, altura e proporção reais informadas no resultado. O Qwen Edit ignora esse valor ao editar uma imagem de referência e mantém o formato dela, então deixe em branco nesse caso.",
+          "description": "Proporção da imagem: 16:9 ou 21:9 na horizontal, 9:16 na vertical, 4:3, 3:4, 3:2, 2:3 ou 1:1. Deixe em branco para usar o padrão salvo no Studio; \"auto\" não envia proporção e o modelo decide. Cada modelo usa a proporção compatível mais próxima. Descreva a imagem com base na largura, altura e proporção reais informadas no resultado. O Qwen Edit ignora esse valor ao editar uma imagem de referência e mantém o formato dela, então deixe em branco nesse caso.",
           "columns": 6,
           "options": [],
           "schema": {
@@ -36344,7 +36344,8 @@
                     "3:4": "3:4",
                     "3:2": "3:2",
                     "2:3": "2:3",
-                    "21:9": "21:9"
+                    "21:9": "21:9",
+                    "auto": "auto"
                   }
                 },
                 "type": "enum",
@@ -36356,7 +36357,8 @@
                   "3:4": "3:4",
                   "3:2": "3:2",
                   "2:3": "2:3",
-                  "21:9": "21:9"
+                  "21:9": "21:9",
+                  "auto": "auto"
                 },
                 "options": [
                   "1:1",
@@ -36366,7 +36368,8 @@
                   "3:4",
                   "3:2",
                   "2:3",
-                  "21:9"
+                  "21:9",
+                  "auto"
                 ]
               }
             },
@@ -90837,7 +90840,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Proporção",
-          "description": "Proporção do vídeo gerado",
+          "description": "Proporção do vídeo gerado. Deixe em branco para o padrão salvo no Studio; \"auto\" não envia nenhuma e o modelo decide.",
           "columns": 12,
           "options": [],
           "schema": {
@@ -90847,39 +90850,42 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "1:1": "1:1",
                     "16:9": "16:9",
                     "9:16": "9:16",
-                    "1:1": "1:1",
                     "4:3": "4:3",
                     "3:4": "3:4",
                     "3:2": "3:2",
                     "2:3": "2:3",
                     "21:9": "21:9",
-                    "9:21": "9:21"
+                    "9:21": "9:21",
+                    "auto": "auto"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "1:1": "1:1",
                   "16:9": "16:9",
                   "9:16": "9:16",
-                  "1:1": "1:1",
                   "4:3": "4:3",
                   "3:4": "3:4",
                   "3:2": "3:2",
                   "2:3": "2:3",
                   "21:9": "21:9",
-                  "9:21": "9:21"
+                  "9:21": "9:21",
+                  "auto": "auto"
                 },
                 "options": [
+                  "1:1",
                   "16:9",
                   "9:16",
-                  "1:1",
                   "4:3",
                   "3:4",
                   "3:2",
                   "2:3",
                   "21:9",
-                  "9:21"
+                  "9:21",
+                  "auto"
                 ]
               }
             },

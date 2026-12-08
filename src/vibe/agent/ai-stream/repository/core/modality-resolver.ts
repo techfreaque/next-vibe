@@ -20,6 +20,12 @@ import { type AgentEnvAvailability } from "../../../env-availability";
 import { getEnvAvailability } from "../../../env-availability";
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../image-generation/constants";
 import type { ImageGenModelSelection } from "../../../image-generation/models";
+import {
+  type StudioImageDefaults,
+  studioImageModelSelection,
+  type StudioVideoDefaults,
+  studioVideoModelSelection,
+} from "../../../media-studio/defaults/apply";
 import type { Modality } from "../../../models/enum";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../music-generation/constants";
 import type { MusicGenModelSelection } from "../../../music-generation/models";
@@ -120,6 +126,12 @@ export interface BridgeContext {
    * that does not refuse adult content (bridge-call.ts).
    */
   chatModelContent?: typeof ContentLevelValue;
+  /**
+   * The account's saved Studio default models. They rank after the user's own
+   * favorite and before the skill author's pick (media-studio/defaults).
+   */
+  studioImageModel?: StudioImageDefaults["model"];
+  studioVideoModel?: StudioVideoDefaults["model"];
 }
 
 /**
@@ -625,10 +637,11 @@ export class ModalityResolver {
     );
   }
 
-  /** Resolve image gen selection via cascade without resolving to a model (favorite → skill → default). */
+  /** Resolve image gen selection via cascade without resolving to a model (favorite → Studio default → skill → default). */
   static resolveImageGenSelection(ctx: BridgeContext): ImageGenModelSelection {
     return (
       ctx.favorite?.imageGenModelSelection ??
+      studioImageModelSelection(ctx.studioImageModel) ??
       ctx.skill?.imageGenModelSelection ??
       DEFAULT_IMAGE_GEN_MODEL_SELECTION
     );
@@ -643,10 +656,11 @@ export class ModalityResolver {
     );
   }
 
-  /** Resolve video gen selection via cascade without resolving to a model (favorite → skill → default). */
+  /** Resolve video gen selection via cascade without resolving to a model (favorite → Studio default → skill → default). */
   static resolveVideoGenSelection(ctx: BridgeContext): VideoGenModelSelection {
     return (
       ctx.favorite?.videoGenModelSelection ??
+      studioVideoModelSelection(ctx.studioVideoModel) ??
       ctx.skill?.videoGenModelSelection ??
       DEFAULT_VIDEO_GEN_MODEL_SELECTION
     );

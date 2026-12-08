@@ -28,11 +28,18 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
+import { ASPECT_RATIO_AUTO } from "../image-generation/aspect-ratio";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
 } from "../image-generation/provider-error";
 import { findUnusableReference } from "../image-generation/reference-probe";
+import {
+  fitVideoDefaults,
+  type StudioVideoDefaults,
+  videoRouteSupport,
+} from "../media-studio/defaults/apply";
+import { StudioDefaultsRepository } from "../media-studio/defaults/repository";
 import {
   MediaStudioRepository,
   type ProviderJobIdRecorder,
@@ -68,6 +75,7 @@ import {
   resolveVideoRequest,
   videoClipCredits,
   videoGenModelDefinitions,
+  type VideoGenModelId,
   videoGenModelRequiresImage,
   type VideoGenModelSelection,
 } from "./models";
@@ -401,7 +409,10 @@ export class VideoGenerationRepository {
       });
     }
     // Snap aspect ratio to nearest supported
-    let aspectRatio = data.aspectRatio;
+    // "auto" = no ratio: the route's own default.
+    const requestedRatio =
+      data.aspectRatio === ASPECT_RATIO_AUTO ? undefined : data.aspectRatio;
+    let aspectRatio = requestedRatio;
     if (
       aspectRatio &&
       videoModel.supportedAspectRatios &&
@@ -589,6 +600,7 @@ export class VideoGenerationRepository {
             // references (data URIs for own files), never our portable paths.
             input: {
               ...data,
+              aspectRatio: requestedRatio,
               resolution,
               saveToStudio: undefined,
               quotedCredits: undefined,
@@ -1032,22 +1044,64 @@ export class VideoGenerationRepository {
 
   /**
    * A human's explicit model pick wins; AI/MCP callers (or an empty pick) get
-   * the favorite/skill model.
+   * the favorite → saved Studio default → skill → system model. Length, ratio
+   * and resolution the call leaves out get the account's saved Studio
+   * defaults when the route supports them; anything set in the call (incl.
+   * ratio "auto") stays.
    */
   static async getRequestDefaults(
+    ctx: {
+      user: JwtPayloadType;
+      locale: CountryLanguage;
+      toolExecutionContext: ToolExecutionContext;
+      platform: Platform;
+    },
+    requestData: Partial<VideoGenerationPostRequestInput>,
+  ): Promise<Partial<VideoGenerationPostRequestInput>> {
+    const studio = await StudioDefaultsRepository.forUser(ctx.user, ctx.locale);
+    const model = await VideoGenerationRepository.resolveRequestModel(
+      ctx,
+      requestData.model,
+      studio.video.model,
+    );
+    const patch: Partial<VideoGenerationPostRequestInput> = model
+      ? { model }
+      : {};
+    const fitted = fitVideoDefaults(
+      studio.video,
+      videoRouteSupport(
+        model ?? requestData.model,
+        Boolean(requestData.frameReferences?.length),
+      ),
+    );
+    if (requestData.aspectRatio === undefined && fitted.aspectRatio) {
+      patch.aspectRatio = fitted.aspectRatio;
+    }
+    if (requestData.duration === undefined && fitted.duration !== undefined) {
+      patch.duration = fitted.duration;
+    }
+    if (requestData.resolution === undefined && fitted.resolution) {
+      patch.resolution = fitted.resolution;
+    }
+    return patch;
+  }
+
+  /** The model to fill in, or undefined to keep the caller's pick. */
+  private static async resolveRequestModel(
     ctx: {
       user: JwtPayloadType;
       toolExecutionContext: ToolExecutionContext;
       platform: Platform;
     },
     requestedModel: string | undefined,
-  ): Promise<Partial<VideoGenerationPostRequestInput>> {
+    studioModel: StudioVideoDefaults["model"],
+  ): Promise<VideoGenModelId | undefined> {
     if (
       keepsExplicitMediaModel(ctx.platform, requestedModel, (model) =>
         Object.hasOwn(videoGenModelDefinitions, model),
       )
     ) {
-      return {};
+      return undefined;
     }
     const { getEnvAvailability } = await import("../env-availability");
     const availability = await getEnvAvailability();
@@ -1056,10 +1110,11 @@ export class VideoGenerationRepository {
         ? ctx.user.id
         : undefined;
     // The stream already resolved this (client favorite config -> favorite
-    // -> skill -> default) in setup and advertised it in the system prompt.
-    // Re-querying the favorite from the DB diverged whenever the client's
-    // favorite was not a saved row: a different model generated than the
-    // one the user picked. Only stream-less callers re-run the cascade.
+    // -> Studio default -> skill -> default) in setup and advertised it in
+    // the system prompt. Re-querying the favorite from the DB diverged
+    // whenever the client's favorite was not a saved row: a different model
+    // generated than the one the user picked. Only stream-less callers
+    // re-run the cascade.
     let sel: VideoGenModelSelection | undefined =
       ctx.toolExecutionContext.resolvedMediaSelections?.videoGenModelSelection;
     if (!sel && userId) {
@@ -1072,12 +1127,12 @@ export class VideoGenerationRepository {
         skillId: ctx.toolExecutionContext.skillId ?? null,
         userId,
       });
-      sel = ModalityResolver.resolveVideoGenSelection({ favorite, skill });
+      sel = ModalityResolver.resolveVideoGenSelection({
+        favorite,
+        skill,
+        studioVideoModel: studioModel,
+      });
     }
-    const model = filterVideoGenModels(sel, ctx.user, availability)[0]?.id;
-    if (!model) {
-      return {};
-    }
-    return { model };
+    return filterVideoGenModels(sel, ctx.user, availability)[0]?.id;
   }
 }

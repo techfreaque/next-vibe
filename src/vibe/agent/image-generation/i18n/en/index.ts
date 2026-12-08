@@ -44,7 +44,7 @@ export const translations = {
     aspectRatio: {
       label: "Aspect Ratio",
       description:
-        "Output aspect ratio: 16:9 or 21:9 landscape, 9:16 portrait, 4:3, 3:4, 3:2, 2:3, 1:1. Leave blank for square. Each model gets the closest ratio it supports; the result reports the real width, height and ratio, so describe the image by those, never by what you asked for. Qwen Edit ignores it when editing a reference image and keeps the reference's shape, so leave it blank there.",
+        "Output aspect ratio: 16:9 or 21:9 landscape, 9:16 portrait, 4:3, 3:4, 3:2, 2:3, 1:1. Leave blank for the user's saved Studio default; \"auto\" sends no ratio and the model picks its own shape. Each model gets the closest ratio it supports; the result reports the real width, height and ratio, so describe the image by those, never by what you asked for. Qwen Edit ignores it when editing a reference image and keeps the reference's shape, so leave it blank there.",
     },
     inputMediaUrl: {
       label: "Reference Image URL",

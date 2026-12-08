@@ -36,6 +36,12 @@ export const translations: typeof enTranslations = {
   },
   moreOptions: "Plus d’options",
   modelDefault: "Auto",
+  ratioAuto: "Non défini (le modèle décide)",
+  defaults: {
+    save: "Définir par défaut",
+    isDefault: "Votre réglage par défaut",
+    reset: "Retirer le défaut",
+  },
   model: "Modèle",
   voice: "Voix",
   estimate: "Coût estimé",

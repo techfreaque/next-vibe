@@ -59,8 +59,8 @@ it.each([models.VideoGenModelId.SORA_2, models.VideoGenModelId.SORA_2_PRO])(
     );
     expect(
       await VideoGenerationRepository.getRequestDefaults(
-        { user, toolExecutionContext, platform },
-        model,
+        { user, locale: "en-US", toolExecutionContext, platform },
+        { model },
       ),
     ).toEqual({});
     expect(

@@ -36,6 +36,12 @@ export const translations: typeof enTranslations = {
   },
   moreOptions: "Ďalšie možnosti",
   modelDefault: "Automaticky",
+  ratioAuto: "Nenastavené (rozhodne model)",
+  defaults: {
+    save: "Uložiť ako predvolené",
+    isDefault: "Tvoje predvolené",
+    reset: "Zrušiť predvolené",
+  },
   model: "Model",
   voice: "Hlas",
   estimate: "Odhadovaná cena",

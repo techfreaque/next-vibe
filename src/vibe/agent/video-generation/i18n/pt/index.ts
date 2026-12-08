@@ -36,7 +36,8 @@ export const translations: typeof enTranslations = {
     },
     aspectRatio: {
       label: "Proporção",
-      description: "Proporção do vídeo gerado",
+      description:
+        'Proporção do vídeo gerado. Deixe em branco para o padrão salvo no Studio; "auto" não envia nenhuma e o modelo decide.',
     },
     resolution: {
       label: "Resolução",

@@ -1,0 +1,134 @@
+import { describe, expect, it } from "bun:test";
+
+import { ImageQuality, ImageSize } from "../../image-generation/enum";
+import { ImageGenModelId } from "../../image-generation/models";
+import { VideoGenModelId } from "../../video-generation/models";
+import {
+  fitImageDefaults,
+  fitVideoDefaults,
+  parseStudioImageDefaults,
+  parseStudioVideoDefaults,
+} from "./apply";
+
+describe("parseStudioImageDefaults", () => {
+  it("drops a retired model alone and keeps the rest", () => {
+    expect(
+      parseStudioImageDefaults({
+        model: "model-that-was-removed",
+        aspectRatio: "9:16",
+        size: ImageSize.PORTRAIT_1792,
+      }),
+    ).toEqual({ aspectRatio: "9:16", size: ImageSize.PORTRAIT_1792 });
+  });
+
+  it("treats a stored auto ratio as no default", () => {
+    expect(
+      parseStudioImageDefaults({
+        model: ImageGenModelId.QWEN_EDIT,
+        aspectRatio: "auto",
+      }),
+    ).toEqual({ model: ImageGenModelId.QWEN_EDIT, aspectRatio: undefined });
+  });
+
+  it("reads nothing from an empty row", () => {
+    expect(parseStudioImageDefaults(null)).toEqual({});
+    expect(parseStudioVideoDefaults(undefined)).toEqual({});
+  });
+
+  it("rejects a non-video value per field", () => {
+    expect(
+      parseStudioVideoDefaults({
+        model: VideoGenModelId.VEO_3_1,
+        duration: "eight",
+        resolution: "1080p",
+      }),
+    ).toEqual({ model: VideoGenModelId.VEO_3_1, resolution: "1080p" });
+  });
+});
+
+describe("fitImageDefaults", () => {
+  const saved = {
+    aspectRatio: "9:16" as const,
+    size: ImageSize.PORTRAIT_1792,
+    quality: ImageQuality.HD,
+  };
+
+  it("keeps a ratio the model supports", () => {
+    expect(
+      fitImageDefaults(saved, { supportedAspectRatios: ["1:1", "9:16"] }, false)
+        .aspectRatio,
+    ).toBe("9:16");
+  });
+
+  it("leaves out a ratio the model cannot make instead of failing", () => {
+    expect(
+      fitImageDefaults(saved, { supportedAspectRatios: ["1:1", "16:9"] }, false)
+        .aspectRatio,
+    ).toBeUndefined();
+  });
+
+  it("sends no ratio to an edit model that keeps the source shape", () => {
+    const route = { editKeepsReferenceAspectRatio: true };
+    expect(fitImageDefaults(saved, route, true).aspectRatio).toBeUndefined();
+    expect(fitImageDefaults(saved, route, false).aspectRatio).toBe("9:16");
+  });
+
+  it("applies size and quality only to models that list them", () => {
+    expect(fitImageDefaults(saved, undefined, false)).toEqual({
+      aspectRatio: "9:16",
+      size: undefined,
+      quality: undefined,
+    });
+    expect(
+      fitImageDefaults(
+        saved,
+        {
+          supportedSizes: [ImageSize.SQUARE_1024, ImageSize.PORTRAIT_1792],
+          supportedQualities: [ImageQuality.STANDARD],
+        },
+        false,
+      ),
+    ).toEqual({
+      aspectRatio: "9:16",
+      size: ImageSize.PORTRAIT_1792,
+      quality: undefined,
+    });
+  });
+});
+
+describe("fitVideoDefaults", () => {
+  const saved = {
+    aspectRatio: "9:16" as const,
+    duration: 8,
+    resolution: "1080p",
+  };
+
+  it("keeps everything the route supports", () => {
+    expect(
+      fitVideoDefaults(saved, {
+        supportedAspectRatios: ["16:9", "9:16"],
+        supportedDurations: ["4", "6", "8"],
+        supportedResolutions: ["720p", "1080p"],
+      }),
+    ).toEqual(saved);
+  });
+
+  it("leaves out what the route cannot do", () => {
+    expect(
+      fitVideoDefaults(saved, {
+        supportedAspectRatios: ["16:9"],
+        supportedDurations: ["5", "10"],
+        supportedResolutions: ["720p"],
+      }),
+    ).toEqual({
+      aspectRatio: undefined,
+      duration: undefined,
+      resolution: undefined,
+    });
+  });
+
+  it("never sends a resolution to a route without a resolution list", () => {
+    expect(fitVideoDefaults(saved, {}).resolution).toBeUndefined();
+    expect(fitVideoDefaults(saved, {}).duration).toBe(8);
+  });
+});

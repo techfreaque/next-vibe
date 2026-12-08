@@ -1,5 +1,10 @@
 import "server-only";
 
+import {
+  EMPTY_STUDIO_DEFAULTS,
+  type StudioDefaults,
+} from "next-vibe/agent/media-studio/defaults/apply";
+import { StudioDefaultsRepository } from "next-vibe/agent/media-studio/defaults/repository";
 import { MEDIA_HISTORY_PAGE_SIZE } from "next-vibe/agent/media-studio/history/constants";
 import type { MediaHistoryResponseOutput } from "next-vibe/agent/media-studio/history/definition";
 import { scopedTranslation as historyTranslation } from "next-vibe/agent/media-studio/history/i18n";
@@ -36,6 +41,8 @@ export interface StudioPageData {
   successors: Record<string, string>;
   /** Image page only: the Upscale mode route (null elsewhere or unconfigured). */
   upscaler: StudioModel | null;
+  /** The account's saved image/video defaults (empty for guests). */
+  defaults: StudioDefaults;
 }
 
 /** Cheapest model and model count per tool, for the hub cards. */
@@ -85,7 +92,7 @@ export async function studioData(
 ): Promise<StudioPageData> {
   const { user, logger } = await loadUser(locale);
   const { t } = historyTranslation.scopedT(locale);
-  const [history, models, upscaler] = await Promise.all([
+  const [history, models, upscaler, defaults] = await Promise.all([
     MediaHistoryRepository.list(
       {
         kind,
@@ -100,6 +107,9 @@ export async function studioData(
     ),
     kind ? studioModels(user, kind) : [],
     kind === "image" ? studioUpscaler() : null,
+    (kind === "image" || kind === "video") && !user.isPublic && user.id
+      ? StudioDefaultsRepository.load(user.id, logger)
+      : EMPTY_STUDIO_DEFAULTS,
   ]);
   return {
     user,
@@ -109,6 +119,7 @@ export async function studioData(
     commercialUse: kind ? commercialUseRows(locale, kind, models) : [],
     successors: kind ? studioModelSuccessors(kind, models) : {},
     upscaler,
+    defaults,
     platform: Platform.NEXT_PAGE,
   };
 }

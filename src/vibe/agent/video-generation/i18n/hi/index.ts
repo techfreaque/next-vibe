@@ -35,7 +35,8 @@ export const translations: typeof enTranslations = {
     },
     aspectRatio: {
       label: "एस्पेक्ट रेशियो",
-      description: "आउटपुट वीडियो का एस्पेक्ट रेशियो",
+      description:
+        'आउटपुट वीडियो का एस्पेक्ट रेशियो। खाली हो तो सेव किया Studio डिफ़ॉल्ट; "auto" कोई रेशियो नहीं भेजता, मॉडल तय करता है।',
     },
     resolution: {
       label: "रेज़ोल्यूशन",
