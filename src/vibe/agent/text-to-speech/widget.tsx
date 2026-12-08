@@ -15,7 +15,7 @@ import { Square } from "next-vibe/ui/components/icons/Square";
 import { Volume2 } from "next-vibe/ui/components/icons/Volume2";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import { getUserActivation } from "next-vibe/ui/lib/media";
 import {
   useWidgetDisabled,
@@ -301,14 +301,16 @@ export function TextToSpeechContainer({
         <Div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
           <Volume2 className="h-3.5 w-3.5 text-primary" />
         </Div>
-        <H3 className="text-sm font-semibold">{t("post.title")}</H3>
+        <H2 className="border-0 pb-0 text-sm font-semibold">
+          {t("post.title")}
+        </H2>
       </Div>
 
       <Div className="flex flex-col gap-4 px-4 pb-4">
         {/* Text input */}
         <Div className="flex flex-col gap-1.5">
           <TextareaFieldWidget fieldName="text" field={field.children.text} />
-          <Span className="text-[10px] text-muted-foreground text-right">
+          <Span className="text-xs text-muted-foreground text-right">
             {`${currentText.length} / 5000`}
           </Span>
         </Div>
@@ -329,7 +331,7 @@ export function TextToSpeechContainer({
           <Div className="flex flex-col gap-3">
             {myVoices.length > 0 && (
               <Div className="flex flex-col gap-1.5" data-tier="custom">
-                <Span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {t("post.customVoice.group")}
                 </Span>
                 <Div className="grid grid-cols-3 gap-1.5">
@@ -368,7 +370,7 @@ export function TextToSpeechContainer({
                   <Span
                     className={`h-1.5 w-1.5 rounded-full ${TIER_DOT[group.tier]}`}
                   />
-                  <Span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     {tierName(group.tier, locale)}
                   </Span>
                 </Div>
@@ -489,11 +491,11 @@ export function TextToSpeechContainer({
                   />
                 </Div>
                 <Div className="flex justify-between">
-                  <Span className="text-[10px] text-muted-foreground">
+                  <Span className="text-xs text-muted-foreground">
                     {formatTime(currentTime)}
                   </Span>
                   {duration > 0 && (
-                    <Span className="text-[10px] text-muted-foreground">
+                    <Span className="text-xs text-muted-foreground">
                       {formatTime(duration)}
                     </Span>
                   )}
@@ -504,26 +506,26 @@ export function TextToSpeechContainer({
             {/* Meta row */}
             <Div className="flex items-center gap-2 flex-wrap">
               {result?.clonedVoiceId ? (
-                <Badge variant="secondary" className="text-[10px] gap-1">
+                <Badge variant="secondary" className="text-xs gap-1">
                   {myVoices.find((voice) => voice.id === result.clonedVoiceId)
                     ?.name ?? t("post.customVoice.cloned")}
                 </Badge>
               ) : (
                 resolvedModel && (
-                  <Badge variant="secondary" className="text-[10px] gap-1">
+                  <Badge variant="secondary" className="text-xs gap-1">
                     {resolvedModel.name}
                   </Badge>
                 )
               )}
               {!result?.clonedVoiceId && resolvedModel?.voiceMeta?.gender && (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {genderIcon(resolvedModel.voiceMeta.gender)}{" "}
                   {resolvedModel.voiceMeta.style ??
                     resolvedModel.voiceMeta.gender}
                 </Badge>
               )}
               {result?.creditCost !== undefined && (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {`${t("post.response.creditCost")}: ${String(result.creditCost)}`}
                 </Badge>
               )}

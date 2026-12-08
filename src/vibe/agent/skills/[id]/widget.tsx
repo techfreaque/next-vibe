@@ -489,7 +489,7 @@ function ModelCard({
           {slot}
         </Span>
         <Span
-          className={`block text-[13px] font-semibold leading-snug overflow-hidden text-ellipsis whitespace-nowrap${nameClassName ? ` ${nameClassName}` : ""}`}
+          className={`block text-sm font-semibold leading-snug overflow-hidden text-ellipsis whitespace-nowrap${nameClassName ? ` ${nameClassName}` : ""}`}
         >
           {model.name}
         </Span>
@@ -521,7 +521,7 @@ function ModelCard({
           <ModelCreditDisplay
             modelId={model.id}
             variant="text"
-            className="text-[11px] opacity-45 leading-none"
+            className="text-xs opacity-45 leading-none"
             locale={locale}
           />
         </Div>
@@ -1369,7 +1369,7 @@ function VariantCard({
               {variantDisplayName}
             </Span>
             {isDefault && (
-              <Span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
+              <Span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
                 {t("patch.variants.defaultBadge")}
               </Span>
             )}
@@ -1754,7 +1754,7 @@ function CreatorRow({
                 rel="noopener noreferrer"
                 className="no-underline"
               >
-                <Span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors opacity-65 rounded-full border border-current px-1.5 py-px">
+                <Span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground transition-colors opacity-65 rounded-full border border-current px-1.5 py-px">
                   {label}
                   <ExternalLink className="w-2 h-2" />
                 </Span>

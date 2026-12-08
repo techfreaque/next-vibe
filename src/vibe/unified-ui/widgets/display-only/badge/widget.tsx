@@ -58,9 +58,9 @@ import type { BadgeWidgetConfig, BadgeWidgetSchema } from "./types";
 function getBadgeSizeClass(size?: string): string {
   switch (size) {
     case "xs":
-      return "text-[10px] px-1.5 py-0";
+      return "text-xs px-1.5 py-0";
     case "sm":
-      return "text-[11px] px-2 py-0.5";
+      return "text-xs px-2 py-0.5";
     case "lg":
       return "text-sm px-3 py-1";
     case "base":

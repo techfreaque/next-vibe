@@ -4,6 +4,9 @@ export const translations = {
     titleShort: "List Files",
     description: "See what's in a folder.",
     dynamicTitle: "Listed {{path}}",
+    widget: {
+      rootFolder: "Open the top folder",
+    },
     status: {
       loading: "Listing...",
       done: "Listed",

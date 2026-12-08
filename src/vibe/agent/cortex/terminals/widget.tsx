@@ -165,7 +165,7 @@ export function CortexTerminalsWidget(_props: {
                   }
                   meta={
                     <Div className="flex items-center gap-2">
-                      <Span className="text-[10px] text-muted-foreground">
+                      <Span className="text-xs text-muted-foreground">
                         {t("widget.lastCommand")}{" "}
                         {new Date(terminal.lastCommandAt).toLocaleString(
                           locale,

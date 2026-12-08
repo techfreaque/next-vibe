@@ -87,27 +87,39 @@ AccordionItem.displayName = AccordionPrimitive.Item.displayName;
 // AccordionTrigger
 export type AccordionTriggerProps = {
   children?: React.ReactNode;
+  /** Heading level of the trigger's wrapper; match the page outline (default 3). */
+  headingLevel?: 2 | 3 | 4;
 } & StyleType;
 
 export function AccordionTrigger({
   className,
   style,
   children,
+  headingLevel = 3,
   ...props
 }: AccordionTriggerProps): React.JSX.Element {
+  const trigger = (
+    <AccordionPrimitive.Trigger
+      className={cn(
+        "flex flex-1 items-center justify-between py-4 text-sm font-medium transition-all hover:underline [&[data-state=open]>svg]:rotate-180",
+        className,
+      )}
+      style={style}
+      {...props}
+    >
+      {children}
+      <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200" />
+    </AccordionPrimitive.Trigger>
+  );
   return (
-    <AccordionPrimitive.Header className="flex">
-      <AccordionPrimitive.Trigger
-        className={cn(
-          "flex flex-1 items-center justify-between py-4 text-sm font-medium transition-all hover:underline [&[data-state=open]>svg]:rotate-180",
-          className,
-        )}
-        style={style}
-        {...props}
-      >
-        {children}
-        <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200" />
-      </AccordionPrimitive.Trigger>
+    <AccordionPrimitive.Header asChild>
+      {headingLevel === 2 ? (
+        <h2 className="flex">{trigger}</h2>
+      ) : headingLevel === 4 ? (
+        <h4 className="flex">{trigger}</h4>
+      ) : (
+        <h3 className="flex">{trigger}</h3>
+      )}
     </AccordionPrimitive.Header>
   );
 }

@@ -7,7 +7,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Send } from "next-vibe/ui/components/icons/Send";
 import { X } from "next-vibe/ui/components/icons/X";
 import { Textarea } from "next-vibe/ui/components/textarea";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useState } from "react";
@@ -91,7 +91,7 @@ export function ModelSkillSelectorModal({
       >
         {/* Header */}
         <Div className="mb-4">
-          <H3 className="text-sm font-medium mb-1">{title}</H3>
+          <H2 className="border-0 pb-0 text-sm font-medium mb-1">{title}</H2>
           <P className="text-xs text-muted-foreground">{description}</P>
         </Div>
 

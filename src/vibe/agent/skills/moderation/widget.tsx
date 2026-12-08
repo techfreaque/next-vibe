@@ -12,6 +12,8 @@ import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { CheckCircle2 } from "next-vibe/ui/components/icons/CheckCircle2";
 import { EyeOff } from "next-vibe/ui/components/icons/EyeOff";
 import { Span } from "next-vibe/ui/components/span";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetNavigation,
@@ -51,22 +53,18 @@ export function SkillModerationContainer({
   const totalCount = data?.totalCount ?? 0;
 
   return (
-    <Div className="flex flex-col gap-4 p-4">
-      <Div className="flex flex-row gap-2">
-        <NavigateButtonWidget field={children.backButton} />
-      </Div>
-
-      {/* Header */}
-      <Div className="flex items-center justify-between">
-        <Div className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-warning" />
-          <Span className="font-semibold text-base">{t("get.title")}</Span>
-        </Div>
-        <BadgeWidget
-          field={withValue(children.totalCount, totalCount, data ?? {})}
-          fieldName="totalCount"
-        />
-      </Div>
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("get.title")}
+        backButton={<NavigateButtonWidget field={children.backButton} />}
+        titleAccessory={
+          <BadgeWidget
+            field={withValue(children.totalCount, totalCount, data ?? {})}
+            fieldName="totalCount"
+          />
+        }
+      />
 
       {/* Skills table */}
       {skills.length === 0 ? (
@@ -126,6 +124,6 @@ export function SkillModerationContainer({
           })}
         </Div>
       )}
-    </Div>
+    </WidgetShell>
   );
 }

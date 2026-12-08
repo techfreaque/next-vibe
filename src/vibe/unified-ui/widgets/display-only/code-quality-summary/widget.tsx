@@ -6,7 +6,7 @@
 
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import type { ReactElement } from "react";
 
 import type { CreateApiEndpointAny } from "../../../../core/definition/endpoint-base";
@@ -78,9 +78,9 @@ export default function CodeQualitySummaryWidget<
 
   return (
     <Div className="mt-4 space-y-2 rounded border p-4">
-      <H3 className="text-sm font-semibold">
+      <H2 className="border-0 pb-0 text-sm font-semibold">
         {widgetT("widgets.codeQualitySummary.summary")}
-      </H3>
+      </H2>
       <Div className="border-t pt-2 text-sm">
         <Div className="space-y-1">
           <Div>

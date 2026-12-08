@@ -262,7 +262,7 @@ export function ModelCreditDisplay({
           </Span>
         </Div>
         <Div className="pt-3 border-t">
-          <Span className="text-[10px] text-muted-foreground block">
+          <Span className="text-xs text-muted-foreground block">
             {creditValueLine}
           </Span>
         </Div>
@@ -294,7 +294,7 @@ export function ModelCreditDisplay({
           </Span>
         </Div>
         <Div className="pt-3 border-t">
-          <Span className="text-[10px] text-muted-foreground block">
+          <Span className="text-xs text-muted-foreground block">
             {creditValueLine}
           </Span>
         </Div>
@@ -348,7 +348,7 @@ export function ModelCreditDisplay({
           </Span>
         </Div>
         <Div className="pt-3 border-t">
-          <Span className="text-[10px] text-muted-foreground block">
+          <Span className="text-xs text-muted-foreground block">
             {creditValueLine}
           </Span>
         </Div>
@@ -409,7 +409,7 @@ export function ModelCreditDisplay({
                 >
                   <Div className="flex-1 space-y-0.5">
                     <Span className="font-medium">{t(scenario.name)}</Span>
-                    <Span className="text-muted-foreground block text-[10px] leading-tight">
+                    <Span className="text-muted-foreground block text-xs leading-tight">
                       {t("creditDisplay.badge.approxChars", {
                         count: formatNumber(scenario.chars),
                       })}
@@ -426,10 +426,10 @@ export function ModelCreditDisplay({
           </Div>
         </Div>
         <Div className="pt-3 border-t space-y-2">
-          <Span className="text-[10px] text-muted-foreground block leading-relaxed">
+          <Span className="text-xs text-muted-foreground block leading-relaxed">
             {t("creditDisplay.media.ttsDescription")}
           </Span>
-          <Span className="text-[10px] text-muted-foreground block">
+          <Span className="text-xs text-muted-foreground block">
             {creditValueLine}
           </Span>
         </Div>
@@ -503,7 +503,7 @@ export function ModelCreditDisplay({
                 >
                   <Div className="flex-1 space-y-0.5">
                     <Span className="font-medium">{t(scenario.name)}</Span>
-                    <Span className="text-muted-foreground block text-[10px] leading-tight">
+                    <Span className="text-muted-foreground block text-xs leading-tight">
                       {t("creditDisplay.badge.seconds", {
                         count: formatNumber(scenario.seconds),
                       })}
@@ -520,10 +520,10 @@ export function ModelCreditDisplay({
           </Div>
         </Div>
         <Div className="pt-3 border-t space-y-2">
-          <Span className="text-[10px] text-muted-foreground block leading-relaxed">
+          <Span className="text-xs text-muted-foreground block leading-relaxed">
             {t("creditDisplay.media.sttDescription")}
           </Span>
-          <Span className="text-[10px] text-muted-foreground block">
+          <Span className="text-xs text-muted-foreground block">
             {creditValueLine}
           </Span>
         </Div>
@@ -599,7 +599,7 @@ export function ModelCreditDisplay({
                         </Badge>
                       )}
                     </Div>
-                    <Span className="text-muted-foreground block text-[10px] leading-tight">
+                    <Span className="text-muted-foreground block text-xs leading-tight">
                       {t("creditDisplay.tokenBased.tokensCount", {
                         count: formatNumber(scenario.input + scenario.output),
                       })}
@@ -616,16 +616,16 @@ export function ModelCreditDisplay({
 
         {/* Footer explanation */}
         <Div className="pt-3 border-t space-y-2.5">
-          <Span className="text-[10px] text-muted-foreground block leading-relaxed">
+          <Span className="text-xs text-muted-foreground block leading-relaxed">
             {t("creditDisplay.tokenBased.explanation")}
           </Span>
-          <Span className="text-[10px] text-muted-foreground block leading-relaxed">
+          <Span className="text-xs text-muted-foreground block leading-relaxed">
             <Strong>{t("creditDisplay.tokenBased.compactingLabel")}</Strong>
             {t("creditDisplay.tokenBased.compactingExplanation", {
               threshold: formatTokenThreshold(effectiveTrigger),
             })}
           </Span>
-          <Span className="text-[10px] text-muted-foreground block">
+          <Span className="text-xs text-muted-foreground block">
             {creditValueLine}
           </Span>
         </Div>
@@ -691,7 +691,7 @@ export function ModelCreditDisplay({
 
         {/* Footer */}
         <Div className="pt-3 border-t">
-          <Span className="text-[10px] text-muted-foreground block">
+          <Span className="text-xs text-muted-foreground block">
             {creditValueLine}
           </Span>
         </Div>
@@ -783,7 +783,7 @@ export function ModelCreditDisplay({
         >
           {popoverContent}
           {freeMessages !== null && (
-            <Span className="mt-1 block text-[10px] text-muted-foreground">
+            <Span className="mt-1 block text-xs text-muted-foreground">
               {t("creditDisplay.freePlanMessages", {
                 count: formatNumber(freeMessages),
                 credits: formatNumber(FREE_PLAN_MONTHLY_CREDITS),

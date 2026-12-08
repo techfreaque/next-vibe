@@ -78,7 +78,7 @@ export function DashboardBridgeList({
                 {step.label}
               </Span>
               {step.sublabel && (
-                <Span className="block truncate text-[11px] text-muted-foreground">
+                <Span className="block truncate text-xs text-muted-foreground">
                   {step.sublabel}
                 </Span>
               )}
@@ -194,7 +194,7 @@ export function DashboardSignalGrid({
             >
               <Div className="min-w-0 space-y-1">
                 {signal.category && (
-                  <Span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <Span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     {signal.category}
                   </Span>
                 )}
@@ -204,7 +204,7 @@ export function DashboardSignalGrid({
                 <P className="text-xs leading-relaxed text-muted-foreground">
                   {signal.detail}
                 </P>
-                <Span className="block text-[11px] text-muted-foreground/90">
+                <Span className="block text-xs text-muted-foreground/90">
                   {signal.rule}
                 </Span>
               </Div>

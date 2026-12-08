@@ -19,6 +19,7 @@ import { Search } from "next-vibe/ui/components/icons/Search";
 import { TrendingUp } from "next-vibe/ui/components/icons/TrendingUp";
 import { Input } from "next-vibe/ui/components/input";
 import { Span } from "next-vibe/ui/components/span";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
@@ -26,6 +27,10 @@ import {
   useWidgetForm,
   useWidgetSelector,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  useToolPageFrame,
+  useToolPageNested,
+} from "next-vibe/unified-ui/templates/control-panel/context";
 import React, { useState } from "react";
 
 import { useChatNavigationStore } from "../../hooks/use-chat-navigation-store";
@@ -205,21 +210,48 @@ function PublicFeedView({
 }): React.JSX.Element {
   const { locale } = useWidgetContext();
   const { t } = scopedTranslation.scopedT(locale);
+  const frame = useToolPageFrame();
+  const nested = useToolPageNested();
+  const framed = frame !== null || nested;
 
   // Filtering and sorting are handled server-side via requestField params.
   // Never filter/sort response data on the client.
 
   return (
-    <Div className="h-full flex flex-col overflow-hidden">
-      <Div className="flex-1 overflow-y-auto scroll-smooth scrollbar-thin scrollbar-track-transparent scrollbar-thumb-blue-400/30 hover:scrollbar-thumb-blue-500/50 scrollbar-thumb-rounded-full">
-        <Div className="max-w-3xl mx-auto px-3 sm:px-4 md:px-8 lg:px-10 pt-20 pb-8">
-          {/* Header */}
-          <Div className="mb-6 flex flex-col gap-2">
-            <Span className="text-3xl font-bold">{t("get.title")}</Span>
-            <Span className="text-muted-foreground block">
-              {t("get.description")}
-            </Span>
-          </Div>
+    <Div
+      className={
+        framed ? "flex flex-col" : "h-full flex flex-col overflow-hidden"
+      }
+    >
+      <Div
+        className={
+          framed
+            ? "flex flex-col"
+            : "flex-1 overflow-y-auto scroll-smooth scrollbar-thin scrollbar-track-transparent scrollbar-thumb-blue-400/30 hover:scrollbar-thumb-blue-500/50 scrollbar-thumb-rounded-full"
+        }
+      >
+        <Div
+          className={
+            framed
+              ? "flex flex-col"
+              : "max-w-3xl mx-auto px-3 sm:px-4 md:px-8 lg:px-10 pt-20 pb-8"
+          }
+        >
+          {/* Header: inside /tools the page frame shows the title */}
+          {framed ? (
+            <WidgetHeader
+              size="page"
+              title={t("get.title")}
+              subtitle={t("get.description")}
+            />
+          ) : (
+            <Div className="mb-6 flex flex-col gap-2">
+              <Span className="text-3xl font-bold">{t("get.title")}</Span>
+              <Span className="text-muted-foreground block">
+                {t("get.description")}
+              </Span>
+            </Div>
+          )}
 
           {/* Sort + Search */}
           <Div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b mb-4 pb-4">

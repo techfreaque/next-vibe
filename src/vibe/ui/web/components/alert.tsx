@@ -69,9 +69,11 @@ const AlertTitle = ({
   className,
   children,
 }: AlertTitleProps): React.JSX.Element => (
-  <h5 className={cn("mb-1 font-medium leading-none tracking-tight", className)}>
+  // Not a heading: an alert title inside a page section must not break the
+  // page's heading outline (h1 -> h5).
+  <p className={cn("mb-1 font-medium leading-none tracking-tight", className)}>
     {children}
-  </h5>
+  </p>
 );
 
 const AlertDescription = ({

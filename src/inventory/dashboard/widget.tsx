@@ -251,7 +251,7 @@ export function InventoryDashboardWidget(): JSX.Element {
           </MetricGrid>
 
           <Div className="flex flex-col gap-3">
-            <Span className="text-[15px] font-semibold">
+            <Span className="text-base font-semibold">
               {t("dashboard.get.widget.attention")}
             </Span>
             {queue.length ? (

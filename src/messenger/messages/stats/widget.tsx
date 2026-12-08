@@ -186,8 +186,9 @@ export function EmailStatsContainer(): React.JSX.Element {
   }, [endpointMutations]);
 
   return (
-    <WidgetShell>
+    <WidgetShell layout="page">
       <WidgetHeader
+        size="page"
         title={t("get.title")}
         actions={
           <>
@@ -205,6 +206,7 @@ export function EmailStatsContainer(): React.JSX.Element {
               size="sm"
               onClick={handleRefresh}
               title={t("widget.refresh")}
+              aria-label={t("widget.refresh")}
             >
               <RefreshCw className="h-4 w-4" />
             </Button>
@@ -213,7 +215,7 @@ export function EmailStatsContainer(): React.JSX.Element {
       />
 
       {/* Filters */}
-      <Div className="px-4 pt-3 pb-2 flex flex-col gap-2">
+      <Div className="flex flex-col gap-2">
         {/* Time period + date range preset + chart type */}
         <Div className="flex items-center gap-2 flex-wrap">
           <Select value={timePeriod} onValueChange={handleTimePeriodChange}>
@@ -393,7 +395,7 @@ export function EmailStatsContainer(): React.JSX.Element {
       {isLoading ? (
         <LoadingBlock size="lg" />
       ) : (
-        <Div className="p-4 flex flex-col gap-4">
+        <Div className="flex flex-col gap-4">
           {/* Volume stats */}
           <MetricGrid>
             <MetricCard label={t("widget.total")} value={data.totalEmails} />

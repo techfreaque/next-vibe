@@ -231,6 +231,7 @@ export const translations: typeof enTranslations = {
     widget: {
       start: "Lauf starten",
       manageQuestions: "Fragen verwalten",
+      refresh: "Läufe aktualisieren",
       resume: "Fortsetzen",
       newQuestions: "{{generated}}/{{requested}} neue Fragen",
       open: "Ergebnisse",

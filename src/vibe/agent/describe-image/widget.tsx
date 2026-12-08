@@ -4,7 +4,7 @@ import { Badge } from "next-vibe/ui/components/badge";
 import { Div } from "next-vibe/ui/components/div";
 import { Eye } from "next-vibe/ui/components/icons/Eye";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import {
   useWidgetTranslation,
   useWidgetValue,
@@ -34,7 +34,9 @@ export function DescribeImageContainer({
         <Div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
           <Eye className="h-3.5 w-3.5 text-primary" />
         </Div>
-        <H3 className="text-sm font-semibold">{t("post.title")}</H3>
+        <H2 className="border-0 pb-0 text-sm font-semibold">
+          {t("post.title")}
+        </H2>
       </Div>
 
       <FormAlertWidget field={{}} />
@@ -60,12 +62,12 @@ export function DescribeImageContainer({
           </Span>
           <Div className="flex items-center gap-2 flex-wrap">
             {result.model && (
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {result.model}
               </Badge>
             )}
             {result.creditCost !== undefined && (
-              <Badge variant="outline" className="text-[10px]">
+              <Badge variant="outline" className="text-xs">
                 {`${t("post.response.creditCost")}: ${String(result.creditCost)}`}
               </Badge>
             )}

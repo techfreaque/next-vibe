@@ -64,7 +64,7 @@ function MonitorCard({
           </Span>
         </Div>
         {m.primary ? (
-          <Badge className="text-[10px] h-5 px-1.5 shrink-0">
+          <Badge className="text-xs h-5 px-1.5 shrink-0">
             {t("widget.labelPrimary")}
           </Badge>
         ) : (

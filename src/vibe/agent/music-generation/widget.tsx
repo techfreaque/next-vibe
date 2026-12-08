@@ -10,7 +10,7 @@ import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Music } from "next-vibe/ui/components/icons/Music";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -186,7 +186,9 @@ export function MusicGenerationContainer({
         <Div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
           <Music className="h-3.5 w-3.5 text-primary" />
         </Div>
-        <H3 className="text-sm font-semibold">{t("post.title")}</H3>
+        <H2 className="border-0 pb-0 text-sm font-semibold">
+          {t("post.title")}
+        </H2>
       </Div>
 
       <Div className="flex flex-col gap-4 px-4 pb-4">
@@ -209,7 +211,7 @@ export function MusicGenerationContainer({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-6 px-2 text-[10px] rounded-full"
+                className="h-6 px-2 text-xs rounded-full"
                 disabled={isDisabled}
                 onClick={() => appendStyle(style)}
               >
@@ -238,9 +240,7 @@ export function MusicGenerationContainer({
                 onClick={() => form?.setValue("duration", preset.value)}
               >
                 <Span className="text-xs font-medium">{preset.label}</Span>
-                <Span className="text-[10px] opacity-70">
-                  {preset.sublabel}
-                </Span>
+                <Span className="text-xs opacity-70">{preset.sublabel}</Span>
               </Button>
             ))}
           </Div>
@@ -257,7 +257,7 @@ export function MusicGenerationContainer({
                 modelId={resolvedModelId}
                 variant="badge"
                 badgeVariant="secondary"
-                className="text-[10px] h-5"
+                className="text-xs h-5"
                 locale={locale}
               />
             )}
@@ -311,7 +311,7 @@ export function MusicGenerationContainer({
                   <Span className="block text-sm font-medium truncate">
                     {resolvedModel?.name ?? "Generated Audio"}
                   </Span>
-                  <Span className="block text-[11px] text-muted-foreground">
+                  <Span className="block text-xs text-muted-foreground">
                     {DURATION_PRESETS.find((p) => p.value === currentDuration)
                       ?.sublabel ?? ""}{" "}
                     {t("post.separator")}{" "}
@@ -344,12 +344,12 @@ export function MusicGenerationContainer({
             {/* Meta row */}
             <Div className="flex items-center gap-2 flex-wrap">
               {resolvedModel && (
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" className="text-xs">
                   {resolvedModel.name}
                 </Badge>
               )}
               {result.creditCost !== undefined && (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {t("post.response.creditCost")}:{" "}
                   {result.creditCost.toLocaleString(locale, {
                     maximumFractionDigits: 20,

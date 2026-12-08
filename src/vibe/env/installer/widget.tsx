@@ -30,7 +30,7 @@ import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { H1, P } from "next-vibe/ui/components/typography";
+import { H1, H2, P } from "next-vibe/ui/components/typography";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import type { JSX, ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
@@ -45,6 +45,10 @@ import {
   useWidgetValue,
 } from "../../unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "../../unified-ui/hooks/use-api-mutation";
+import {
+  useToolPageFrame,
+  useToolPageNested,
+} from "../../unified-ui/templates/control-panel/context";
 import type { InstallerGetResponseOutput, InstallerStepId } from "./definition";
 import installerEndpoints from "./definition";
 import { InstallerAction, InstallerStepStatus } from "./enum";
@@ -176,6 +180,10 @@ function CopyTextButton({
 export function InstallerWidget(): JSX.Element {
   const initialSnapshot = useWidgetValue<typeof installerEndpoints.GET>();
   const t = useWidgetTranslation<typeof installerEndpoints.GET>();
+  // Inside /tools the control panel holds the page h1.
+  const frame = useToolPageFrame();
+  const nested = useToolPageNested();
+  const Title = frame !== null || nested ? H2 : H1;
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
@@ -296,11 +304,11 @@ export function InstallerWidget(): JSX.Element {
       {/* Main card */}
       <Div className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <Div className="mb-6 flex flex-col gap-1.5">
-          <H1 className="m-0 text-2xl font-semibold tracking-tight lg:text-2xl">
+          <Title className="m-0 border-0 pb-0 text-2xl font-semibold tracking-tight">
             {summary.hasErrors
               ? t("widget.titleIncomplete")
               : t("widget.title")}
-          </H1>
+          </Title>
           <P className="m-0 text-sm text-muted-foreground">
             {summary.hasErrors
               ? t("widget.subtitleIncomplete")
@@ -321,7 +329,7 @@ export function InstallerWidget(): JSX.Element {
                         {stepTitle(step.id)}
                       </Span>
                       {step.id === "github" && (
-                        <Badge variant="outline" className="text-[11px]">
+                        <Badge variant="outline" className="text-xs">
                           {t("widget.steps.github.optionalTag")}
                         </Badge>
                       )}

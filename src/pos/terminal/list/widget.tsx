@@ -199,7 +199,7 @@ function TerminalItem({
         <Span className="block truncate text-sm font-semibold">
           {terminal.name}
         </Span>
-        <Span className="block truncate text-[13px] text-muted-foreground">
+        <Span className="block truncate text-sm text-muted-foreground">
           {meta}
         </Span>
       </Div>

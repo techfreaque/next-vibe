@@ -133,7 +133,7 @@ function SnippetCard({
       <Span className="text-xs font-semibold text-foreground">{caption}</Span>
       <Div className="min-w-0 overflow-hidden rounded-lg border border-border/60 bg-slate-950">
         <Div className="flex items-center justify-between gap-2 border-b border-white/10 bg-slate-900/70 py-1 pr-1 pl-3">
-          <Span className="min-w-0 truncate font-mono text-[11px] text-slate-400">
+          <Span className="min-w-0 truncate font-mono text-xs text-slate-400">
             {block.filename}
           </Span>
           <Button
@@ -445,7 +445,7 @@ export function ApiKeysContainer(): JSX.Element {
   if (response?.success === false) {
     return (
       <WidgetShell layout="page">
-        <WidgetHeader title={t("list.title")} />
+        <WidgetHeader size="page" title={t("list.title")} />
         <EmptyBlock
           title={t("widget.loadFailed")}
           icon={<Key />}

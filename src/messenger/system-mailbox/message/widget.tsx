@@ -4,8 +4,8 @@
 
 "use client";
 
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Button } from "next-vibe/ui/components/button";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -40,8 +40,9 @@ export function SystemMailMessageContainer({
   const responseOnly = useWidgetResponseOnly();
 
   return (
-    <WidgetShell className="gap-4">
+    <WidgetShell layout="page" className="gap-4">
       <WidgetHeader
+        size="page"
         title={data?.subject || t("message.title")}
         backButton={<NavigateButtonWidget field={children.backButton} />}
         actions={

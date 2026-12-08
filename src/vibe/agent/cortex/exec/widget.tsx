@@ -631,7 +631,7 @@ export function CortexExecWidget(_props: {
               <RotateCcw className="h-3.5 w-3.5" />
               {t("widget.clearButton")}
             </Button>
-            <Span className="text-[10px] text-muted-foreground ml-auto">
+            <Span className="text-xs text-muted-foreground ml-auto">
               {t("widget.ctrlEnterHint")}
             </Span>
           </Div>
@@ -650,7 +650,7 @@ export function CortexExecWidget(_props: {
               <Div className="h-2.5 w-2.5 rounded-full bg-yellow-500/40" />
               <Div className="h-2.5 w-2.5 rounded-full bg-green-500/20" />
             </Div>
-            <Span className="text-[10px] text-muted-foreground font-mono flex-1 text-center truncate">
+            <Span className="text-xs text-muted-foreground font-mono flex-1 text-center truncate">
               {value.cwd}
             </Span>
             <StatusPill
@@ -682,7 +682,7 @@ export function CortexExecWidget(_props: {
                 {value.output}
               </Span>
             ) : (
-              <Span className="text-muted-foreground italic text-[10px]">
+              <Span className="text-muted-foreground italic text-xs">
                 {t("widget.emptyOutput")}
               </Span>
             )}
@@ -712,7 +712,7 @@ export function CortexExecWidget(_props: {
                 <Span className="text-xs font-mono truncate flex-1">
                   {h.command}
                 </Span>
-                <Span className="text-[10px] text-muted-foreground shrink-0">
+                <Span className="text-xs text-muted-foreground shrink-0">
                   {h.cwd}
                 </Span>
               </Div>

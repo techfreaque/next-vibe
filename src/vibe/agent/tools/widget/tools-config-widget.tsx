@@ -420,14 +420,11 @@ export function ToolsConfigEdit({
             </Badge>
           ) : (
             <>
-              <Badge
-                variant="secondary"
-                className="text-[10px] px-1.5 py-0 gap-1"
-              >
+              <Badge variant="secondary" className="text-xs px-1.5 py-0 gap-1">
                 <Eye className="h-2.5 w-2.5" />
                 {stats.pinned}
               </Badge>
-              <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+              <Badge variant="outline" className="text-xs px-1.5 py-0">
                 {stats.enabled}/{stats.total}
               </Badge>
             </>
@@ -450,7 +447,7 @@ export function ToolsConfigEdit({
               <Span className="text-xs font-medium">
                 {toolsT("widget.overrideForSlot")}
               </Span>
-              <Span className="text-[11px] text-muted-foreground">
+              <Span className="text-xs text-muted-foreground">
                 {isInherited
                   ? toolsT("widget.inheritedDefaults")
                   : toolsT("widget.customToolsConfigured")}
@@ -611,14 +608,14 @@ export function ToolsConfigEdit({
                               </Span>
                               <Badge
                                 variant="outline"
-                                className="text-[10px] px-1 py-0 gap-1"
+                                className="text-xs px-1 py-0 gap-1"
                               >
                                 <Eye className="h-2 w-2" />
                                 {activeCount}
                               </Badge>
                               <Badge
                                 variant="secondary"
-                                className="text-[10px] px-1 py-0"
+                                className="text-xs px-1 py-0"
                               >
                                 {enabledCount}/{tools.length}
                               </Badge>
@@ -644,7 +641,7 @@ export function ToolsConfigEdit({
                                     ([subName, subTools]) => (
                                       <Div key={subName}>
                                         <Div className="px-3 py-1 bg-muted/30 border-b">
-                                          <Span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+                                          <Span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                                             {subName} ({subTools.length})
                                           </Span>
                                         </Div>
@@ -700,7 +697,7 @@ export function ToolsConfigEdit({
               </Div>
 
               {/* Footer legend */}
-              <Div className="pt-1 border-t flex items-center justify-between text-[10px] text-muted-foreground">
+              <Div className="pt-1 border-t flex items-center justify-between text-xs text-muted-foreground">
                 <Div className="flex items-center gap-3">
                   <Div className="flex items-center gap-1">
                     <Eye className="h-2.5 w-2.5" />
@@ -767,13 +764,13 @@ function ToolConfigRow({
             {tool.aliases?.[0] && (
               <Badge
                 variant="secondary"
-                className="text-[10px] px-1 py-0 font-mono shrink-0"
+                className="text-xs px-1 py-0 font-mono shrink-0"
               >
                 {tool.aliases[0]}
               </Badge>
             )}
           </Div>
-          <P className="text-[10px] text-muted-foreground/70 truncate">
+          <P className="text-xs text-muted-foreground/70 truncate">
             {tool.description}
           </P>
         </Div>

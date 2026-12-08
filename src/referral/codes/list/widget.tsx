@@ -302,7 +302,7 @@ export function ReferralCodesListContainer(): React.JSX.Element {
               {code.code}
             </Div>
             {code.label && (
-              <Div className="truncate text-[13px] text-muted-foreground">
+              <Div className="truncate text-sm text-muted-foreground">
                 {code.label}
               </Div>
             )}
@@ -392,7 +392,7 @@ export function ReferralCodesListContainer(): React.JSX.Element {
           <Span className="text-sm font-semibold text-foreground">
             {t("codes.list.widget.linkGen")}
           </Span>
-          <Span className="text-[13px] text-muted-foreground">
+          <Span className="text-sm text-muted-foreground">
             {t("codes.list.widget.linkGenHint")}
           </Span>
         </Div>

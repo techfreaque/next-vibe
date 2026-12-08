@@ -23,6 +23,10 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  useToolPageFrame,
+  useToolPageNested,
+} from "next-vibe/unified-ui/templates/control-panel/context";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -147,6 +151,9 @@ export function YepSearchResultsContainer({
   const value = useWidgetValue<typeof definition.GET>();
   const children = field.children;
   const locale = useWidgetLocale();
+  const frame = useToolPageFrame();
+  const nested = useToolPageNested();
+  const framed = frame !== null || nested;
   const t = useWidgetTranslation<typeof definition.GET>();
   const { t: widgetT } = scopedTranslation.scopedT(locale);
 
@@ -158,20 +165,34 @@ export function YepSearchResultsContainer({
     return (
       <Div className="flex flex-col">
         <SetAsDefaultBanner />
-        <Div className="flex flex-col items-center justify-center min-h-[40vh] gap-6 px-4 py-8">
-          <Div className="flex flex-col items-center gap-1">
-            <Div className="flex items-center gap-2">
-              <Search className="h-8 w-8 text-primary" />
-              <Span className="text-3xl font-bold tracking-tight">
-                {widgetT(SearchProvider.YEP)}
+        <Div
+          className={
+            framed
+              ? "flex flex-col gap-3"
+              : "flex flex-col items-center justify-center min-h-[40vh] gap-6 px-4 py-8"
+          }
+        >
+          {!framed && (
+            <Div className="flex flex-col items-center gap-1">
+              <Div className="flex items-center gap-2">
+                <Search className="h-8 w-8 text-primary" />
+                <Span className="text-3xl font-bold tracking-tight">
+                  {widgetT(SearchProvider.YEP)}
+                </Span>
+              </Div>
+              <Span className="text-sm text-muted-foreground">
+                {t("get.description")}
               </Span>
             </Div>
-            <Span className="text-sm text-muted-foreground">
-              {t("get.description")}
-            </Span>
-          </Div>
+          )}
 
-          <Div className="w-full max-w-xl flex flex-col gap-3">
+          <Div
+            className={
+              framed
+                ? "flex flex-col gap-3"
+                : "w-full max-w-xl flex flex-col gap-3"
+            }
+          >
             <SearchBarWidget<typeof definition.GET> field={children.query} />
             <FormAlertWidget field={{}} />
             <Div className="grid grid-cols-2 gap-3 pt-1">

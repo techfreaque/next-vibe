@@ -473,7 +473,7 @@ export function ModelCard({
                 modelOption={model}
                 variant="badge"
                 badgeVariant={selected ? "outline" : "secondary"}
-                className="text-[10px] h-5"
+                className="text-xs h-5"
                 moneyClassName="hidden sm:inline"
                 locale={locale}
               />
@@ -610,7 +610,7 @@ function ProviderChips({
               onSelect(option.id);
             }}
             className={cn(
-              "h-6 gap-1 rounded-full px-2 text-[10px] font-medium",
+              "h-6 gap-1 rounded-full px-2 text-xs font-medium",
               unavailable && "border-dashed",
             )}
           >
@@ -1960,7 +1960,7 @@ export function ModelSelector({
               <Icon icon={bestModel.icon} className="h-5 w-5 text-primary" />
             </Div>
             <Div className="flex-1 min-w-0">
-              <Span className="block text-[10px] text-primary/80 uppercase tracking-wider font-bold mb-1">
+              <Span className="block text-xs text-primary/80 uppercase tracking-wider font-bold mb-1">
                 {mode === ModelSelectionType.FILTERS
                   ? t("selector.autoSelectedModel")
                   : mode === ModelSelectionType.MANUAL
@@ -1986,7 +1986,7 @@ export function ModelSelector({
               modelOption={bestModel}
               variant="badge"
               badgeVariant="secondary"
-              className="text-[10px] h-5 shrink-0 bg-background/60"
+              className="text-xs h-5 shrink-0 bg-background/60"
               moneyClassName="hidden sm:inline"
               locale={locale}
             />
@@ -2153,7 +2153,7 @@ export function ModelSelector({
                   collisionPadding={8}
                 >
                   <Div className="flex flex-col gap-1.5">
-                    <Span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                    <Span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                       {t("selector.sortBy")}
                     </Span>
                     <Div className="flex flex-wrap gap-1">
@@ -2184,7 +2184,7 @@ export function ModelSelector({
                   </Div>
                   {sortBy && (
                     <Div className="flex flex-col gap-1.5">
-                      <Span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                      <Span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                         {t("selector.sortThen")}
                       </Span>
                       <Div className="flex flex-wrap gap-1">
@@ -2478,7 +2478,7 @@ export function ModelSelectorTrigger({
             {/* Wraps in narrow cards (2-up grid on a phone): the price
                 drops to its own line instead of spilling past the border. */}
             <Div className="flex min-w-0 flex-wrap items-center gap-x-1">
-              <Span className="text-[11px] text-muted-foreground">
+              <Span className="text-xs text-muted-foreground">
                 {modelProviders[resolvedModel.provider]?.name ??
                   resolvedModel.provider}
               </Span>
@@ -2486,7 +2486,7 @@ export function ModelSelectorTrigger({
                 <>
                   <Span
                     aria-hidden
-                    className="text-[11px] text-muted-foreground/50"
+                    className="text-xs text-muted-foreground/50"
                   >
                     {
                       // oxlint-disable-next-line i18n/no-literal-string
@@ -2497,7 +2497,7 @@ export function ModelSelectorTrigger({
                     modelId={resolvedModel.id}
                     modelOption={resolvedModel}
                     variant="text"
-                    className="text-[11px] text-muted-foreground"
+                    className="text-xs text-muted-foreground"
                     locale={locale}
                   />
                 </>

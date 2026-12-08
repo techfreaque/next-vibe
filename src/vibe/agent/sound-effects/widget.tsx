@@ -12,7 +12,7 @@ import { Label } from "next-vibe/ui/components/label";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { Switch } from "next-vibe/ui/components/switch";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -205,7 +205,9 @@ export function SoundEffectContainer({
         <Div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10">
           <Volume2 className="h-3.5 w-3.5 text-primary" />
         </Div>
-        <H3 className="text-sm font-semibold">{t("post.title")}</H3>
+        <H2 className="border-0 pb-0 text-sm font-semibold">
+          {t("post.title")}
+        </H2>
       </Div>
 
       <Div className="flex flex-col gap-4 px-4 pb-4">
@@ -268,7 +270,7 @@ export function SoundEffectContainer({
                 <Span className="block truncate text-sm font-medium">
                   {form?.getValues("prompt") || model.name}
                 </Span>
-                <Span className="block text-[11px] text-muted-foreground">
+                <Span className="block text-xs text-muted-foreground">
                   {t("widget.seconds", { count: result.generatedSeconds })}
                 </Span>
               </Div>
@@ -284,10 +286,10 @@ export function SoundEffectContainer({
             </Div>
             <Audio controls src={src} className="h-10 w-full" />
             <Div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {model.name}
               </Badge>
-              <Badge variant="outline" className="text-[10px]">
+              <Badge variant="outline" className="text-xs">
                 {t("post.response.creditCost")}:{" "}
                 {formatCreditAmount(result.creditCost, locale)}
               </Badge>

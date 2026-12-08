@@ -310,7 +310,7 @@ export function ReportStatement({
           {t("sourceNeedsReview", { count: countFmt.format(needsReview) })}
         </Button>
         {isAllEmpty && totalPosted === 0 && (
-          <Badge variant="outline" className="rounded-full text-[11px]">
+          <Badge variant="outline" className="rounded-full text-xs">
             {t("sourceNonePosted")}
           </Badge>
         )}
@@ -428,14 +428,14 @@ export function ReportStatement({
                           </Span>
                         )}
                         {line.sourceBadge && (
-                          <Badge variant="outline" className="text-[11px]">
+                          <Badge variant="outline" className="text-xs">
                             {line.sourceBadge}
                           </Badge>
                         )}
                         {line.needsReview && (
                           <Badge
                             variant="outline"
-                            className="border-warning/50 bg-warning/10 text-[11px]"
+                            className="border-warning/50 bg-warning/10 text-xs"
                           >
                             {t("reviewFlag")}
                           </Badge>
@@ -445,7 +445,7 @@ export function ReportStatement({
                   </Div>
                   <Div className="flex min-w-0 flex-col items-start gap-0.5 sm:items-end sm:text-right">
                     {showComparisonCols && (
-                      <Span className="text-[11px] text-muted-foreground sm:hidden">
+                      <Span className="text-xs text-muted-foreground sm:hidden">
                         {scopeDates(scope)}
                       </Span>
                     )}
@@ -463,7 +463,7 @@ export function ReportStatement({
                   </Div>
                   {showComparisonCols && priorScope && (
                     <Div className="col-start-2 flex min-w-0 flex-col items-end gap-0.5 text-right tabular-nums text-muted-foreground sm:col-start-3">
-                      <Span className="text-[11px] sm:hidden">
+                      <Span className="text-xs sm:hidden">
                         {scopeDates(priorScope)}
                       </Span>
                       <Span className="text-sm">
@@ -494,7 +494,7 @@ export function ReportStatement({
                   </Div>
                   <Div className="flex flex-col items-start sm:items-end sm:text-right">
                     {showComparisonCols && (
-                      <Span className="text-[11px] font-normal text-muted-foreground sm:hidden">
+                      <Span className="text-xs font-normal text-muted-foreground sm:hidden">
                         {scopeDates(scope)}
                       </Span>
                     )}
@@ -502,7 +502,7 @@ export function ReportStatement({
                   </Div>
                   {showComparisonCols && priorScope && (
                     <Div className="flex flex-col items-end text-right font-normal tabular-nums text-muted-foreground">
-                      <Span className="text-[11px] sm:hidden">
+                      <Span className="text-xs sm:hidden">
                         {scopeDates(priorScope)}
                       </Span>
                       <Span>

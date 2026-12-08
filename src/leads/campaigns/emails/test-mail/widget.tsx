@@ -11,7 +11,7 @@ import { Send } from "next-vibe/ui/components/icons/Send";
 import { Settings } from "next-vibe/ui/components/icons/Settings";
 import { Separator } from "next-vibe/ui/components/separator";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import {
   useWidgetNavigation,
   useWidgetTranslation,
@@ -140,9 +140,9 @@ export function TestEmailContainer({ field }: CustomWidgetProps): JSX.Element {
         <Separator />
 
         {/* SMTP selection criteria */}
-        <H3 className="text-sm font-medium text-muted-foreground">
+        <H2 className="border-0 pb-0 text-sm font-medium text-muted-foreground">
           {t("post.selectionCriteria")}
-        </H3>
+        </H2>
         <Div className="flex flex-col gap-4">
           <SelectFieldWidget
             fieldName="campaignType"
@@ -161,9 +161,9 @@ export function TestEmailContainer({ field }: CustomWidgetProps): JSX.Element {
         <Separator />
 
         {/* Lead data */}
-        <H3 className="text-sm font-medium text-muted-foreground">
+        <H2 className="border-0 pb-0 text-sm font-medium text-muted-foreground">
           {t("post.leadData.title")}
-        </H3>
+        </H2>
         <Div className="flex flex-col gap-4">
           <TextFieldWidget
             fieldName="leadData.businessName"

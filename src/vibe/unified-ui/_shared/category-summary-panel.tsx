@@ -6,7 +6,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle2 } from "next-vibe/ui/components/icons/CheckCircle2";
 import { Span } from "next-vibe/ui/components/span";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import {
   type Context,
   createContext,
@@ -126,7 +126,9 @@ export function CategorySummaryPanel<TLabel extends string>({
       </Div>
     ) : (
       <Div className="space-y-1 rounded-lg border bg-card p-3">
-        <H3 className="border-0 text-sm font-semibold">{attentionTitle}</H3>
+        <H2 className="border-0 pb-0 text-sm font-semibold">
+          {attentionTitle}
+        </H2>
         {summary.attention.length ? (
           summary.attention.map((alert) => {
             const text = translate(alert.label, { count: alert.count });
@@ -177,7 +179,7 @@ export function CategorySummaryPanel<TLabel extends string>({
     );
   const recent = (
     <Div className="rounded-lg border bg-card p-3">
-      <H3 className="border-0 pb-1 text-sm font-semibold">{recentTitle}</H3>
+      <H2 className="border-0 pb-1 text-sm font-semibold">{recentTitle}</H2>
       {summary.recent.length === 0 && emptyRecent && (
         <P className="pt-1 text-sm text-muted-foreground">{emptyRecent}</P>
       )}

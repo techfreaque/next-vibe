@@ -1324,10 +1324,10 @@ export function FavoritesListContainer(): React.JSX.Element {
                       sectionIdx > 0 && "mt-3",
                     )}
                   >
-                    <Span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <Span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       {section.label}
                     </Span>
-                    <Span className="text-[11px] tabular-nums text-muted-foreground/60">
+                    <Span className="text-xs tabular-nums text-muted-foreground/60">
                       {/* Count skills (groups), not variants */}
                       {section.groups.length}
                     </Span>

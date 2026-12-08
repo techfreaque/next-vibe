@@ -114,7 +114,7 @@ function Metric({
 }): JSX.Element {
   return (
     <Div className="flex min-w-0 flex-col gap-0.5">
-      <Span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+      <Span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </Span>
       <Span
@@ -126,7 +126,7 @@ function Metric({
         {value}
       </Span>
       {sub ? (
-        <Span className="truncate text-[11px] text-muted-foreground tabular-nums">
+        <Span className="truncate text-xs text-muted-foreground tabular-nums">
           {sub}
         </Span>
       ) : null}

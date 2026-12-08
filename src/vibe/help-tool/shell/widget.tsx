@@ -318,7 +318,7 @@ export function ToolsShell({
                 </Span>
                 <Span
                   aria-hidden="true"
-                  className="hidden shrink-0 rounded border bg-muted px-1 text-[11px] xl:inline"
+                  className="hidden shrink-0 rounded border bg-muted px-1 text-xs xl:inline"
                 >
                   {t("searchShortcut")}
                 </Span>

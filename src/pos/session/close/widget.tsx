@@ -171,7 +171,7 @@ export function PosSessionCloseWidget({
           })}
         />
         <Div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
-          <Span className="px-4 py-3 text-[15px] font-semibold">
+          <Span className="px-4 py-3 text-base font-semibold">
             {t("sessionClose.post.widget.reconciliationTitle")}
           </Span>
           <Row
@@ -272,7 +272,7 @@ export function PosSessionCloseWidget({
 
       {session ? (
         <Div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
-          <Span className="px-4 py-3 text-[15px] font-semibold">
+          <Span className="px-4 py-3 text-base font-semibold">
             {t("sessionClose.post.widget.reconciliationTitle")}
           </Span>
           <Row

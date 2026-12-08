@@ -89,6 +89,7 @@ export function DayRangeInputs({
         <Input
           type="date"
           value={from ?? ""}
+          aria-label={fromLabel}
           disabled={disabled}
           className="h-8 w-40 text-xs"
           onChange={(event) => onChange({ from: event.target.value })}
@@ -101,6 +102,7 @@ export function DayRangeInputs({
         <Input
           type="date"
           value={to ?? ""}
+          aria-label={toLabel}
           disabled={disabled}
           className="h-8 w-40 text-xs"
           onChange={(event) => onChange({ to: event.target.value })}

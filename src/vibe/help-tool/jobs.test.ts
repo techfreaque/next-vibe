@@ -62,7 +62,7 @@ test("the generated registry places each category in one job", () => {
     "ai-media": ["ai", "cortex", "modelCatalog"],
     "my-account": ["accountSettings"],
   } satisfies Record<UiJobId, readonly string[]>;
-  const assignments = new Map(
+  const assignments = new Map<string, string | undefined>(
     CATEGORY_REGISTRY.map(({ key, job }) => [key, job]),
   );
   expect(assignments.size).toBe(CATEGORY_REGISTRY.length);
@@ -213,4 +213,24 @@ test("catalog visibility scopes include the viewer, actual roles and role previe
     toolNavigationScope(preview, { ...admin, roles: admin.roles.toReversed() }),
   ).toBe(cachedScope);
   expect(toolNavigationScope({}, admin)).not.toBe(cachedScope);
+});
+
+test("signed-out flows stay out of every signed-in user's tool menus", () => {
+  const signedOutOnly = endpointsMeta.filter(
+    ({ allowedRoles }) =>
+      allowedRoles.includes(UserPermissionRole.PUBLIC) &&
+      !allowedRoles.some(
+        (role) =>
+          role !== UserPermissionRole.PUBLIC &&
+          Object.values(UserPermissionRole).some((value) => value === role),
+      ),
+  );
+  expect(signedOutOnly.length).toBeGreaterThan(0);
+  const admin: JwtPayloadType = {
+    ...customer,
+    roles: [UserPermissionRole.ADMIN],
+  };
+  for (const actor of [customer, admin]) {
+    expect(scopeToolsPageCatalog(signedOutOnly, actor)).toEqual([]);
+  }
 });

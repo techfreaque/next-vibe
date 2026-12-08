@@ -283,7 +283,7 @@ export function FormDescription({
   return (
     <p
       id={formDescriptionId}
-      className={cn("text-[0.8rem] text-muted-foreground", className)}
+      className={cn("text-xs text-muted-foreground", className)}
       {...props}
     />
   );
@@ -329,7 +329,7 @@ export function FormMessage({
     <p
       id={formMessageId}
       data-field-error=""
-      className="text-[0.8rem] font-medium text-destructive dark:text-destructive"
+      className="text-xs font-medium text-destructive dark:text-destructive"
     >
       {t(String(body))}
     </p>

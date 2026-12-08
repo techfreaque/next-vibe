@@ -1475,12 +1475,12 @@ function DeniedToolsEdit({
                       <Span className="text-xs font-medium block truncate">
                         {tool.title || tool.aliases?.[0] || tool.id}
                       </Span>
-                      <Span className="text-[10px] text-muted-foreground block truncate">
+                      <Span className="text-xs text-muted-foreground block truncate">
                         {tool.description}
                       </Span>
                     </Div>
                     {isDenied && (
-                      <Span className="text-[10px] text-destructive font-medium shrink-0">
+                      <Span className="text-xs text-destructive font-medium shrink-0">
                         {t("patch.deniedTools.blocked")}
                       </Span>
                     )}
@@ -1490,7 +1490,7 @@ function DeniedToolsEdit({
             )}
           </Div>
 
-          <Span className="text-[10px] text-muted-foreground">
+          <Span className="text-xs text-muted-foreground">
             {t("patch.deniedTools.blockedNote")}
           </Span>
         </Div>

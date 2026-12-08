@@ -218,6 +218,7 @@ export const translations: typeof enTranslations = {
     widget: {
       start: "रन शुरू करें",
       manageQuestions: "सवाल संभालें",
+      refresh: "रन रीफ़्रेश करें",
       resume: "रिज़्यूम करें",
       newQuestions: "{{requested}} में से {{generated}} नए सवाल",
       open: "नतीजे",

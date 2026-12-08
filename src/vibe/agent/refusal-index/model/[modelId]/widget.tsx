@@ -346,7 +346,7 @@ export function ModelStatsWidget({
                   {sample.answerExcerpt}
                 </P>
                 {sample.judgeReason && (
-                  <P className="text-[13px] text-muted-foreground">
+                  <P className="text-sm text-muted-foreground">
                     {`${t("model.widget.judge")}: ${sample.judgeReason}`}
                   </P>
                 )}

@@ -72,9 +72,7 @@ export function MetadataWidget<
   // Handle string values
   if (typeof value === "string") {
     return (
-      <Span
-        className={cn("text-[11px] text-muted-foreground/70", field.className)}
-      >
+      <Span className={cn("text-xs text-muted-foreground/70", field.className)}>
         {t(value)}
       </Span>
     );
@@ -83,9 +81,7 @@ export function MetadataWidget<
   // Handle null/undefined
   if (!value) {
     return (
-      <Span
-        className={cn("text-[11px] text-muted-foreground/70", field.className)}
-      >
+      <Span className={cn("text-xs text-muted-foreground/70", field.className)}>
         —
       </Span>
     );
@@ -95,9 +91,7 @@ export function MetadataWidget<
   const entries = Object.entries(value);
 
   return (
-    <Span
-      className={cn("text-[11px] text-muted-foreground/70", field.className)}
-    >
+    <Span className={cn("text-xs text-muted-foreground/70", field.className)}>
       {entries.map(([key, val]) => `${key}: ${val}`).join(", ")}
     </Span>
   );

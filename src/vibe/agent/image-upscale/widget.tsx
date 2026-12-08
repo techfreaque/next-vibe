@@ -9,7 +9,7 @@ import { Maximize } from "next-vibe/ui/components/icons/Maximize";
 import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -68,7 +68,7 @@ export function UpscaleFactorPicker(): JSX.Element {
             <Span className="text-sm font-semibold">
               {t(factor === 2 ? "post.scale.x2" : "post.scale.x4")}
             </Span>
-            <Span className="text-[11px] font-normal tabular-nums opacity-80">
+            <Span className="text-xs font-normal tabular-nums opacity-80">
               {t("widget.perImage", {
                 amount: formatCreditAmount(upscaleCredits(factor), locale),
               })}
@@ -116,12 +116,12 @@ export function UpscaleResult({
       </ExternalLink>
       <Div className="flex flex-wrap items-center gap-2">
         {width !== undefined && height !== undefined && (
-          <Badge variant="secondary" className="text-[10px] tabular-nums">
+          <Badge variant="secondary" className="text-xs tabular-nums">
             {t("widget.size", { width, height })}
           </Badge>
         )}
         {creditCost !== undefined && (
-          <Badge variant="outline" className="text-[10px]">
+          <Badge variant="outline" className="text-xs">
             {t("post.response.creditCost")}:{" "}
             {formatCreditAmount(creditCost, locale)}
           </Badge>
@@ -156,7 +156,9 @@ export function ImageUpscaleContainer({
         <Div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10">
           <Maximize className="h-3.5 w-3.5 text-primary" />
         </Div>
-        <H3 className="text-sm font-semibold">{t("post.title")}</H3>
+        <H2 className="border-0 pb-0 text-sm font-semibold">
+          {t("post.title")}
+        </H2>
       </Div>
       <Div className="flex flex-col gap-4 px-4 pb-4">
         <FormAlertWidget field={{}} />

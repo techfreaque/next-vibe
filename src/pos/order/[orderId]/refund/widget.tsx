@@ -202,7 +202,7 @@ export function PosOrderRefundsWidget(): JSX.Element {
                       {money(line.lineTotal)}
                     </Span>
                   </Div>
-                  <Span className="text-[13px] text-muted-foreground tabular-nums">
+                  <Span className="text-sm text-muted-foreground tabular-nums">
                     {[
                       t("post.widget.sold", {
                         quantity: formatQuantity(line.quantity, locale),

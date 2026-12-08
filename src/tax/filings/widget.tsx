@@ -16,7 +16,7 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
@@ -45,8 +45,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
-import { accountingCalendarDay } from "@/chart-of-accounts/shared/calendar-date";
 import { ReportCompanyPicker } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
+import { accountingCalendarDay } from "@/chart-of-accounts/shared/calendar-date";
 
 import definition, { type FilingEntry } from "./definition";
 import { FilingDownloadButton } from "./download-button";
@@ -60,7 +60,11 @@ import {
   FilingStatus,
 } from "./enum";
 
-export function FilingsWidget({ field }: { field: typeof definition.GET.fields }): JSX.Element {
+export function FilingsWidget({
+  field,
+}: {
+  field: typeof definition.GET.fields;
+}): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
@@ -95,7 +99,10 @@ export function FilingsWidget({ field }: { field: typeof definition.GET.fields }
                     data: {
                       companyId: data.selectedCompanyId,
                       period: period || undefined,
-                      kind: data.supportsControl && period ? FilingKind.CONTROL : FilingKind.VAT,
+                      kind:
+                        data.supportsControl && period
+                          ? FilingKind.CONTROL
+                          : FilingKind.VAT,
                     },
                     popNavigationOnSuccess: 1,
                   })
@@ -133,7 +140,9 @@ export function FilingsWidget({ field }: { field: typeof definition.GET.fields }
         </Div>
       )}
       <FormAlertWidget field={{}} />
-      {interactive && !companyId && <EmptyBlock title={t("list.chooseCompany")} />}
+      {interactive && !companyId && (
+        <EmptyBlock title={t("list.chooseCompany")} />
+      )}
       {read?.isFetching && !data && response?.success !== false && (
         <LoadingBlock message={t("list.loading")} />
       )}
@@ -144,31 +153,44 @@ export function FilingsWidget({ field }: { field: typeof definition.GET.fields }
           ) : (
             <Accordion type="multiple" className="flex flex-col gap-3">
               {data.filings.map((filing) => (
-                <FilingRow key={filing.id} filing={filing} canOperate={data.canOperate} />
+                <FilingRow
+                  key={filing.id}
+                  filing={filing}
+                  canOperate={data.canOperate}
+                />
               ))}
             </Accordion>
           )}
-          {interactive && (data.pageApplied > 1 || data.total > data.pageSize) && (
-            <Div className="flex flex-row items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={data.pageApplied <= 1}
-                onClick={() => form.setValue("page", data.pageApplied - 1, { shouldDirty: true })}
-              >
-                {t("list.previous")}
-              </Button>
-              <Span>{t("list.page", { page: data.pageApplied })}</Span>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={data.pageApplied * data.pageSize >= data.total}
-                onClick={() => form.setValue("page", data.pageApplied + 1, { shouldDirty: true })}
-              >
-                {t("list.next")}
-              </Button>
-            </Div>
-          )}
+          {interactive &&
+            (data.pageApplied > 1 || data.total > data.pageSize) && (
+              <Div className="flex flex-row items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={data.pageApplied <= 1}
+                  onClick={() =>
+                    form.setValue("page", data.pageApplied - 1, {
+                      shouldDirty: true,
+                    })
+                  }
+                >
+                  {t("list.previous")}
+                </Button>
+                <Span>{t("list.page", { page: data.pageApplied })}</Span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={data.pageApplied * data.pageSize >= data.total}
+                  onClick={() =>
+                    form.setValue("page", data.pageApplied + 1, {
+                      shouldDirty: true,
+                    })
+                  }
+                >
+                  {t("list.next")}
+                </Button>
+              </Div>
+            )}
         </>
       )}
     </WidgetShell>
@@ -202,7 +224,8 @@ function FilingRow({
     (role) =>
       role === UserRole.ADMIN ||
       role === UserRole.PARTNER_ADMIN ||
-      (filing.kind !== FilingKind.STATEMENTS && role === UserRole.PARTNER_EMPLOYEE),
+      (filing.kind !== FilingKind.STATEMENTS &&
+        role === UserRole.PARTNER_EMPLOYEE),
   );
   const time = new Intl.DateTimeFormat(toIntlLocale(locale), {
     dateStyle: "medium",
@@ -228,7 +251,8 @@ function FilingRow({
         period: filing.period ?? undefined,
         periodFrom: filing.period === null ? filing.periodFrom : undefined,
         periodTo: filing.period === null ? filing.periodTo : undefined,
-        formCode: filing.kind === FilingKind.CONTROL ? undefined : filing.formCode,
+        formCode:
+          filing.kind === FilingKind.CONTROL ? undefined : filing.formCode,
         previousId: filing.id,
         relation,
       },
@@ -239,7 +263,11 @@ function FilingRow({
       void import("@/chart-of-accounts/reports/statutory-statements/definition").then(
         ({ default: report }) =>
           navigation.push(report.GET, {
-            data: { companyId: filing.companyId, from: accountingCalendarDay(filing.periodFrom), to: accountingCalendarDay(filing.periodTo) },
+            data: {
+              companyId: filing.companyId,
+              from: accountingCalendarDay(filing.periodFrom),
+              to: accountingCalendarDay(filing.periodTo),
+            },
           }),
       );
     } else if (filing.period) {
@@ -259,9 +287,9 @@ function FilingRow({
         ) : (
           <Div className="flex flex-1 flex-row flex-wrap items-center justify-between gap-2 pr-3">
             <Div>
-              <H3 className="text-base font-semibold">
+              <H2 className="border-0 pb-0 text-base font-semibold">
                 {`${t(filing.kind)} ${filing.formCode}${filing.formVariant ? ` (${filing.formVariant})` : ""}`}
-              </H3>
+              </H2>
               <Div className="flex flex-row flex-wrap gap-x-2 gap-y-1">
                 <Span className="text-sm text-muted-foreground">
                   {linkedDates}
@@ -273,7 +301,13 @@ function FilingRow({
             </Div>
             <Div className="flex flex-row flex-wrap gap-2">
               <Badge variant="outline">{t(filing.mode)}</Badge>
-              <Badge variant={filing.status === FilingStatus.CONFIRMED ? "default" : "secondary"}>
+              <Badge
+                variant={
+                  filing.status === FilingStatus.CONFIRMED
+                    ? "default"
+                    : "secondary"
+                }
+              >
                 {t(filing.status)}
               </Badge>
             </Div>
@@ -293,7 +327,10 @@ function FilingRow({
             />
           )}
           {filing.formValidTo && (
-            <Fact label={t("fields.formTo")} value={formatDocDate(filing.formValidTo, locale)} />
+            <Fact
+              label={t("fields.formTo")}
+              value={formatDocDate(filing.formValidTo, locale)}
+            />
           )}
           <Fact
             label={t("fields.created")}
@@ -314,16 +351,29 @@ function FilingRow({
           {filing.relation && filing.previousId && (
             <Fact label={t(filing.relation)} value={filing.previousId} />
           )}
-          {filing.successorId && <Fact label={t("fields.successor")} value={filing.successorId} />}
+          {filing.successorId && (
+            <Fact label={t("fields.successor")} value={filing.successorId} />
+          )}
           {filing.sandboxReference && (
-            <Fact label={t("fields.simulation")} value={filing.sandboxReference} />
+            <Fact
+              label={t("fields.simulation")}
+              value={filing.sandboxReference}
+            />
           )}
           {filing.receiptReference && (
-            <Fact label={t("fields.reference")} value={filing.receiptReference} />
+            <Fact
+              label={t("fields.reference")}
+              value={filing.receiptReference}
+            />
           )}
-          {filing.receiptIssuer && <Fact label={t("fields.issuer")} value={filing.receiptIssuer} />}
+          {filing.receiptIssuer && (
+            <Fact label={t("fields.issuer")} value={filing.receiptIssuer} />
+          )}
           {filing.submittedOn && (
-            <Fact label={t("fields.submitted")} value={formatDocDate(filing.submittedOn, locale)} />
+            <Fact
+              label={t("fields.submitted")}
+              value={formatDocDate(filing.submittedOn, locale)}
+            />
           )}
           {filing.acknowledgedOn && (
             <Fact
@@ -332,8 +382,12 @@ function FilingRow({
             />
           )}
         </Div>
-        {filing.status === FilingStatus.SIMULATED && <P>{t("actions.simulationHelp")}</P>}
-        {filing.status === FilingStatus.CONFIRMED && <P>{t("actions.confirmedHelp")}</P>}
+        {filing.status === FilingStatus.SIMULATED && (
+          <P>{t("actions.simulationHelp")}</P>
+        )}
+        {filing.status === FilingStatus.CONFIRMED && (
+          <P>{t("actions.confirmedHelp")}</P>
+        )}
         {interactive && (
           <Div className="flex flex-row flex-wrap items-center gap-2">
             {canOpenReport && (
@@ -341,16 +395,18 @@ function FilingRow({
                 {t("actions.report")}
               </Button>
             )}
-            {filing.mode === FilingMode.MANUAL && filing.portalUrl && filing.portalName && (
-              <ExternalLink
-                href={filing.portalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded border px-3 py-2 text-sm"
-              >
-                {filing.portalName}
-              </ExternalLink>
-            )}
+            {filing.mode === FilingMode.MANUAL &&
+              filing.portalUrl &&
+              filing.portalName && (
+                <ExternalLink
+                  href={filing.portalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded border px-3 py-2 text-sm"
+                >
+                  {filing.portalName}
+                </ExternalLink>
+              )}
             {filing.portalGuide && (
               <ExternalLink
                 href={filing.portalGuide}
@@ -386,24 +442,36 @@ function FilingRow({
               !filing.successorId &&
               filing.mode === FilingMode.SANDBOX &&
               filing.status === FilingStatus.DRAFT && (
-                <Button type="button" onClick={() => openAction(FilingAction.SIMULATE)}>
+                <Button
+                  type="button"
+                  onClick={() => openAction(FilingAction.SIMULATE)}
+                >
                   {t("actions.simulate")}
                 </Button>
               )}
-            {canOperate && !filing.successorId && filing.status === FilingStatus.DOWNLOADED && (
-              <Button type="button" onClick={() => openAction(FilingAction.CONFIRM)}>
-                {t("actions.confirm")}
-              </Button>
-            )}
+            {canOperate &&
+              !filing.successorId &&
+              filing.status === FilingStatus.DOWNLOADED && (
+                <Button
+                  type="button"
+                  onClick={() => openAction(FilingAction.CONFIRM)}
+                >
+                  {t("actions.confirm")}
+                </Button>
+              )}
             {canOperate && filing.receiptName && (
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  void import("./original/definition").then(({ default: original }) =>
-                    navigation.push(original.GET, {
-                      data: { companyId: filing.companyId, filingId: filing.id },
-                    }),
+                  void import("./original/definition").then(
+                    ({ default: original }) =>
+                      navigation.push(original.GET, {
+                        data: {
+                          companyId: filing.companyId,
+                          filingId: filing.id,
+                        },
+                      }),
                   );
                 }}
               >
@@ -419,15 +487,17 @@ function FilingRow({
                 {t("actions.replace")}
               </Button>
             )}
-            {canOperate && !filing.successorId && filing.status === FilingStatus.CONFIRMED && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => openFollowUp(FilingRelation.CORRECTION)}
-              >
-                {t("actions.correct")}
-              </Button>
-            )}
+            {canOperate &&
+              !filing.successorId &&
+              filing.status === FilingStatus.CONFIRMED && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => openFollowUp(FilingRelation.CORRECTION)}
+                >
+                  {t("actions.correct")}
+                </Button>
+              )}
           </Div>
         )}
       </AccordionContent>
@@ -456,7 +526,10 @@ export function FilingDraftWidget({
   const statements = kind === FilingKind.STATEMENTS;
   return result ? (
     <WidgetShell layout="page">
-      <WidgetHeader title={t("draft.saved")} backButton={<FilingBackButton />} />
+      <WidgetHeader
+        title={t("draft.saved")}
+        backButton={<FilingBackButton />}
+      />
       <Fact label={t("fields.filing")} value={result.filingId} />
       <P>{t(result.state)}</P>
     </WidgetShell>
@@ -465,29 +538,59 @@ export function FilingDraftWidget({
       title={t("draft.title")}
       description={t("draft.description")}
       backButton={<FilingBackButton />}
-      primaryAction={<SubmitButtonWidget<typeof definition.POST> field={{ text: "draft.save" }} />}
+      primaryAction={
+        <SubmitButtonWidget<typeof definition.POST>
+          field={{ text: "draft.save" }}
+        />
+      }
     >
       <AdminFormSection title={t("fields.filing")} columns={2}>
-        <EntityPickerFieldWidget fieldName="companyId" field={field.children.companyId} />
+        <EntityPickerFieldWidget
+          fieldName="companyId"
+          field={field.children.companyId}
+        />
         <SelectFieldWidget fieldName="kind" field={field.children.kind} />
         <SelectFieldWidget fieldName="mode" field={field.children.mode} />
         {statements ? (
           <>
-            <TextFieldWidget fieldName="periodFrom" field={field.children.periodFrom} />
-            <TextFieldWidget fieldName="periodTo" field={field.children.periodTo} />
+            <TextFieldWidget
+              fieldName="periodFrom"
+              field={field.children.periodFrom}
+            />
+            <TextFieldWidget
+              fieldName="periodTo"
+              field={field.children.periodTo}
+            />
           </>
         ) : (
           <TextFieldWidget fieldName="period" field={field.children.period} />
         )}
-        <TextFieldWidget fieldName="previousId" field={field.children.previousId} />
-        {previousId && <SelectFieldWidget fieldName="relation" field={field.children.relation} />}
+        <TextFieldWidget
+          fieldName="previousId"
+          field={field.children.previousId}
+        />
+        {previousId && (
+          <SelectFieldWidget
+            fieldName="relation"
+            field={field.children.relation}
+          />
+        )}
         {kind !== FilingKind.CONTROL && (
-          <TextFieldWidget fieldName="formCode" field={field.children.formCode} />
+          <TextFieldWidget
+            fieldName="formCode"
+            field={field.children.formCode}
+          />
         )}
         <FileFieldWidget fieldName="artifact" field={field.children.artifact} />
       </AdminFormSection>
       <P>{t(statements ? "draft.statementDates" : "draft.vatPeriod")}</P>
-      <P>{t(kind === FilingKind.CONTROL ? "draft.controlHelp" : "draft.attachmentHelp")}</P>
+      <P>
+        {t(
+          kind === FilingKind.CONTROL
+            ? "draft.controlHelp"
+            : "draft.attachmentHelp",
+        )}
+      </P>
       {mode === FilingMode.SANDBOX && <P>{t("actions.simulationHelp")}</P>}
     </AdminForm>
   );
@@ -507,7 +610,10 @@ export function FilingActionWidget({
       <WidgetHeader title={t(result.state)} backButton={<FilingBackButton />} />
       {result.original && (
         <>
-          <FilingDownloadButton original={result.original} label={t("actions.saveOriginal")} />
+          <FilingDownloadButton
+            original={result.original}
+            label={t("actions.saveOriginal")}
+          />
           <Fact label={t("fields.sha256")} value={result.original.sha256} />
           <P>{t("actions.exportHelp")}</P>
         </>
@@ -515,7 +621,10 @@ export function FilingActionWidget({
       {result.sandboxReference && (
         <>
           <P>{t("actions.simulationHelp")}</P>
-          <Fact label={t("fields.simulation")} value={result.sandboxReference} />
+          <Fact
+            label={t("fields.simulation")}
+            value={result.sandboxReference}
+          />
         </>
       )}
       {result.state === FilingStatus.CONFIRMED && !result.original && (
@@ -528,21 +637,44 @@ export function FilingActionWidget({
       description={t("actions.description")}
       backButton={<FilingBackButton />}
       primaryAction={
-        <SubmitButtonWidget<typeof definition.PATCH> field={{ text: action ?? "actions.save" }} />
+        <SubmitButtonWidget<typeof definition.PATCH>
+          field={{ text: action ?? "actions.save" }}
+        />
       }
     >
       <AdminFormSection title={t("fields.status")} columns={2}>
-        <EntityPickerFieldWidget fieldName="companyId" field={field.children.companyId} />
+        <EntityPickerFieldWidget
+          fieldName="companyId"
+          field={field.children.companyId}
+        />
         <TextFieldWidget fieldName="filingId" field={field.children.filingId} />
         <SelectFieldWidget fieldName="action" field={field.children.action} />
-        <TextFieldWidget fieldName="artifactSha256" field={field.children.artifactSha256} />
+        <TextFieldWidget
+          fieldName="artifactSha256"
+          field={field.children.artifactSha256}
+        />
         {action === FilingAction.CONFIRM && (
           <>
-            <TextFieldWidget fieldName="receiptIssuer" field={field.children.receiptIssuer} />
-            <TextFieldWidget fieldName="receiptReference" field={field.children.receiptReference} />
-            <TextFieldWidget fieldName="submittedOn" field={field.children.submittedOn} />
-            <TextFieldWidget fieldName="acknowledgedOn" field={field.children.acknowledgedOn} />
-            <FileFieldWidget fieldName="receipt" field={field.children.receipt} />
+            <TextFieldWidget
+              fieldName="receiptIssuer"
+              field={field.children.receiptIssuer}
+            />
+            <TextFieldWidget
+              fieldName="receiptReference"
+              field={field.children.receiptReference}
+            />
+            <TextFieldWidget
+              fieldName="submittedOn"
+              field={field.children.submittedOn}
+            />
+            <TextFieldWidget
+              fieldName="acknowledgedOn"
+              field={field.children.acknowledgedOn}
+            />
+            <FileFieldWidget
+              fieldName="receipt"
+              field={field.children.receipt}
+            />
             <BooleanFieldWidget
               fieldName="positiveReceipt"
               field={field.children.positiveReceipt}

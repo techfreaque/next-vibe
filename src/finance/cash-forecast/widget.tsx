@@ -703,7 +703,7 @@ export function CashForecastWidget({
                               {item.appliedDelayDays > 0 && (
                                 <Badge
                                   variant="secondary"
-                                  className="text-[10px] px-1.5 py-0"
+                                  className="text-xs px-1.5 py-0"
                                 >
                                   {t("widget.delayBadge", {
                                     days: item.appliedDelayDays,

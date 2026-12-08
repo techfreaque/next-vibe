@@ -16,6 +16,8 @@ import { Server } from "next-vibe/ui/components/icons/Server";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { Input } from "next-vibe/ui/components/input";
 import { Span } from "next-vibe/ui/components/span";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
@@ -88,10 +90,7 @@ function AccountRow({
 
   return (
     <Div className="group flex items-center gap-3 p-3 rounded-lg border hover:bg-accent/50 transition-colors">
-      <Div
-        className="flex-shrink-0 w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center cursor-pointer"
-        onClick={() => onEdit(account)}
-      >
+      <Div className="flex-shrink-0 w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
         <Server className="h-4 w-4 text-primary" />
       </Div>
 
@@ -252,59 +251,60 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
   );
 
   return (
-    <Div className="flex flex-col gap-0">
-      {/* Header */}
-      <Div className="flex items-center gap-2 p-4 border-b flex-wrap">
-        <Span className="font-semibold text-base">
-          {t("title")}
-          {total > 0 && (
-            <Span className="ml-2 text-sm text-muted-foreground font-normal">
-              ({total})
-            </Span>
-          )}
-        </Span>
-        <Div className="flex-1" />
-        {!isPickerMode && (
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleGraphs}
-              title={t("widget.graphs")}
-              className="gap-1"
-            >
-              <GitBranch className="h-4 w-4" />
-              <Span className="hidden sm:inline text-xs">
-                {t("widget.graphs")}
-              </Span>
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleRefresh}
-              title={t("widget.refresh")}
-            >
-              <RefreshCw className="h-4 w-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              onClick={handleCreate}
-              className="gap-1"
-            >
-              <Plus className="h-4 w-4" />
-              {t("widget.create")}
-            </Button>
-          </>
-        )}
-      </Div>
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("title")}
+        titleAccessory={
+          total > 0 ? (
+            <Span className="text-sm text-muted-foreground">({total})</Span>
+          ) : undefined
+        }
+        actions={
+          isPickerMode ? undefined : (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleGraphs}
+                title={t("widget.graphs")}
+                aria-label={t("widget.graphs")}
+                className="gap-1"
+              >
+                <GitBranch className="h-4 w-4" />
+                <Span className="hidden sm:inline text-xs">
+                  {t("widget.graphs")}
+                </Span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleRefresh}
+                title={t("widget.refresh")}
+                aria-label={t("widget.refresh")}
+              >
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                onClick={handleCreate}
+                className="gap-1"
+              >
+                <Plus className="h-4 w-4" />
+                {t("widget.create")}
+              </Button>
+            </>
+          )
+        }
+      />
 
       {/* Channel filter tabs — full mode only */}
       {!isPickerMode && (
-        <Div className="flex items-center gap-1 px-4 pt-3 pb-1 overflow-x-auto scrollbar-none">
+        <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
           {MessengerChannelFilterOptions.map((opt) => {
             const isActive = activeChannel === opt.value;
             return (
@@ -329,7 +329,7 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
       )}
 
       {/* Search */}
-      <Div className="px-4 pt-2 pb-2 flex items-center gap-2 border-b">
+      <Div className="flex items-center gap-2">
         <Div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           <Input
@@ -341,13 +341,14 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
               }
             }}
             placeholder={t("widget.searchPlaceholder")}
+            aria-label={t("widget.searchPlaceholder")}
             className="pl-9 h-9"
           />
         </Div>
       </Div>
 
       {/* Account list */}
-      <Div className="px-4 py-3">
+      <Div>
         {isLoading ? (
           <Div className="h-[300px] flex items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -386,7 +387,7 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
 
       {/* Pagination — full mode only */}
       {!isPickerMode && totalPages > 1 && (
-        <Div className="flex items-center justify-between px-4 py-3 border-t text-sm text-muted-foreground">
+        <Div className="flex items-center justify-between border-t pt-3 text-sm text-muted-foreground">
           <Span>
             {currentPage} / {totalPages}
           </Span>
@@ -412,6 +413,6 @@ export function MessengerAccountsListContainer(): React.JSX.Element {
           </Div>
         </Div>
       )}
-    </Div>
+    </WidgetShell>
   );
 }

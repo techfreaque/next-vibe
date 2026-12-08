@@ -45,14 +45,20 @@ export function BillArchiveLink({
       type="button"
       variant="outline"
       size="sm"
-      onClick={() => navigation.push(definition.GET, { data: { companyId, billId } })}
+      onClick={() =>
+        navigation.push(definition.GET, { data: { companyId, billId } })
+      }
     >
       {t("list.title")}
     </Button>
   );
 }
 
-export function ArchiveListWidget({ field }: { field: typeof definition.GET.fields }): JSX.Element {
+export function ArchiveListWidget({
+  field,
+}: {
+  field: typeof definition.GET.fields;
+}): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const navigation = useWidgetNavigation();
@@ -69,7 +75,8 @@ export function ArchiveListWidget({ field }: { field: typeof definition.GET.fiel
   const data =
     result &&
     (!editable ||
-      (result.selectedCompanyId === companyId && result.selectedBillId === (billId ?? null)))
+      (result.selectedCompanyId === companyId &&
+        result.selectedBillId === (billId ?? null)))
       ? result
       : undefined;
   const next = data?.next;
@@ -106,13 +113,14 @@ export function ArchiveListWidget({ field }: { field: typeof definition.GET.fiel
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  void import("./export/definition").then(({ default: endpoint }) =>
-                    navigation.push(endpoint.POST, {
-                      data: {
-                        companyId: data.selectedCompanyId,
-                        year: data.selectedYear ?? undefined,
-                      },
-                    }),
+                  void import("./export/definition").then(
+                    ({ default: endpoint }) =>
+                      navigation.push(endpoint.POST, {
+                        data: {
+                          companyId: data.selectedCompanyId,
+                          year: data.selectedYear ?? undefined,
+                        },
+                      }),
                   );
                 }}
               >
@@ -123,20 +131,28 @@ export function ArchiveListWidget({ field }: { field: typeof definition.GET.fiel
         }
       />
       {editable && (
-        <Div className="flex flex-row flex-wrap items-end gap-3">
+        <Div className="grid gap-3 rounded-xl border bg-card p-4 @lg:grid-cols-4 @lg:items-end">
           {!billId && (
-            <EntityPickerFieldWidget fieldName="companyId" field={field.children.companyId} />
+            <EntityPickerFieldWidget
+              fieldName="companyId"
+              field={field.children.companyId}
+            />
           )}
           <NumberFieldWidget fieldName="year" field={field.children.year} />
           <TextFieldWidget fieldName="search" field={field.children.search} />
-          <SubmitButtonWidget<typeof definition.GET> field={{ text: "actions.search" }} />
+          <SubmitButtonWidget<typeof definition.GET>
+            field={{ text: "actions.search" }}
+          />
         </Div>
       )}
       <FormAlertWidget field={{}} />
       {data &&
         (data.originals.length ? (
           data.originals.map((row) => (
-            <Div key={row.id} className="flex flex-col items-start gap-1 rounded-lg border p-3">
+            <Div
+              key={row.id}
+              className="flex flex-col items-start gap-1 rounded-lg border p-3"
+            >
               <P className="break-all font-semibold">{row.filename}</P>
               <P>
                 {`${row.supplier} · ${row.billNumber} · ${row.documentDate} · ${row.amount} ${row.currency}`}
@@ -148,14 +164,15 @@ export function ArchiveListWidget({ field }: { field: typeof definition.GET.fiel
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    void import("./original/definition").then(({ default: endpoint }) =>
-                      navigation.push(endpoint.POST, {
-                        data: {
-                          companyId: row.companyId,
-                          billId: row.recordId,
-                          id: row.id,
-                        },
-                      }),
+                    void import("./original/definition").then(
+                      ({ default: endpoint }) =>
+                        navigation.push(endpoint.POST, {
+                          data: {
+                            companyId: row.companyId,
+                            billId: row.recordId,
+                            id: row.id,
+                          },
+                        }),
                     );
                   }}
                 >
@@ -218,7 +235,11 @@ export function ArchiveRegisterWidget({
   const result = useWidgetValue<typeof definition.POST>();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
-  const [companyId, billId, filename] = form.watch(["companyId", "billId", "filename"]);
+  const [companyId, billId, filename] = form.watch([
+    "companyId",
+    "billId",
+    "filename",
+  ]);
   const reader = useRef<FileReader | null>(null);
   const [pending, setPending] = useState(false);
   const [fileError, setFileError] = useState(false);
@@ -233,7 +254,11 @@ export function ArchiveRegisterWidget({
     if (!file) {
       return;
     }
-    if (!file.size || file.size > MAX_ORIGINAL_BYTES || file.name.length > 145) {
+    if (
+      !file.size ||
+      file.size > MAX_ORIGINAL_BYTES ||
+      file.name.length > 145
+    ) {
       setFileError(true);
       return;
     }
@@ -245,7 +270,9 @@ export function ArchiveRegisterWidget({
         return;
       }
       const contents =
-        typeof nextReader.result === "string" ? nextReader.result.split(",")[1] : undefined;
+        typeof nextReader.result === "string"
+          ? nextReader.result.split(",")[1]
+          : undefined;
       setPending(false);
       if (!contents) {
         setFileError(true);
@@ -273,10 +300,11 @@ export function ArchiveRegisterWidget({
             <Button
               type="button"
               onClick={() => {
-                void import("./original/definition").then(({ default: endpoint }) =>
-                  navigation.push(endpoint.POST, {
-                    data: { companyId, billId, id: result.id },
-                  }),
+                void import("./original/definition").then(
+                  ({ default: endpoint }) =>
+                    navigation.push(endpoint.POST, {
+                      data: { companyId, billId, id: result.id },
+                    }),
                 );
               }}
             >
@@ -288,9 +316,17 @@ export function ArchiveRegisterWidget({
       {interactive && !result?.id && supportsTextFileDownload && (
         <>
           {!companyId && (
-            <EntityPickerFieldWidget fieldName="companyId" field={field.children.companyId} />
+            <EntityPickerFieldWidget
+              fieldName="companyId"
+              field={field.children.companyId}
+            />
           )}
-          {!billId && <EntityPickerFieldWidget fieldName="billId" field={field.children.billId} />}
+          {!billId && (
+            <EntityPickerFieldWidget
+              fieldName="billId"
+              field={field.children.billId}
+            />
+          )}
           <Label htmlFor="accounting-original-file">{t("fields.file")}</Label>
           <Input
             id="accounting-original-file"
@@ -299,17 +335,23 @@ export function ArchiveRegisterWidget({
             onChange={(event) => pick(event.target.files?.[0])}
           />
           {filename && <P>{filename}</P>}
-          {fileError && <P className="text-destructive">{t("errors.invalid")}</P>}
+          {fileError && (
+            <P className="text-destructive">{t("errors.invalid")}</P>
+          )}
           <BooleanFieldWidget
             fieldName="accountingDocument"
             field={field.children.accountingDocument}
           />
           {!pending && filename && (
-            <SubmitButtonWidget<typeof definition.POST> field={{ text: "register.title" }} />
+            <SubmitButtonWidget<typeof definition.POST>
+              field={{ text: "register.title" }}
+            />
           )}
         </>
       )}
-      {interactive && !supportsTextFileDownload && <P>{t("actions.browserFiles")}</P>}
+      {interactive && !supportsTextFileDownload && (
+        <P>{t("actions.browserFiles")}</P>
+      )}
     </WidgetShell>
   );
 }

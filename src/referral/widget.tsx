@@ -7,7 +7,7 @@
 import { Div } from "next-vibe/ui/components/div";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { Span } from "next-vibe/ui/components/span";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import {
   useWidgetForm,
   useWidgetTranslation,
@@ -53,9 +53,9 @@ export function ReferralCodeCreateContainer({
           <Plus className="h-4 w-4" />
         </Span>
         <Div className="flex flex-col gap-0.5">
-          <H3 className="m-0 text-base font-semibold tracking-tight">
+          <H2 className="border-0 pb-0 m-0 text-base font-semibold tracking-tight">
             {t("post.form.title")}
-          </H3>
+          </H2>
           <P className="m-0 text-sm text-muted-foreground">
             {t("post.form.description")}
           </P>

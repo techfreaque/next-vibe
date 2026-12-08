@@ -42,6 +42,8 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
 import React, {
   useCallback,
@@ -532,7 +534,7 @@ function BulkToolbar({
         : "widget.bulk.delete",
   );
   return (
-    <Div className="flex items-center gap-2 px-4 py-2 border-b bg-primary/5 flex-wrap">
+    <Div className="flex items-center gap-2 px-3 py-2 border-b bg-primary/5 flex-wrap rounded-md">
       {/* Checkbox + count */}
       <Div className="flex items-center gap-2">
         <Checkbox
@@ -971,77 +973,84 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <Div className="@container flex min-w-0 flex-col gap-0">
-      {/* ── Header ──────────────────────────────────────────────────── */}
-      <Div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
-        <NavigateButtonWidget field={children.backButton} />
-
-        <Div className="flex items-center gap-2 mr-auto min-w-0">
-          <Span className="font-semibold text-base truncate">
-            {t("widget.title")}
-          </Span>
+    <WidgetShell layout="page" className="@container min-w-0 gap-0">
+      <WidgetHeader
+        size="page"
+        title={t("widget.title")}
+        backButton={<NavigateButtonWidget field={children.backButton} />}
+        titleAccessory={
           <Span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full flex-shrink-0">
             {totalTasks}
           </Span>
-        </Div>
-
-        <Div className="flex items-center gap-1.5 flex-shrink-0">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-8 px-2.5 gap-1.5 text-xs"
-            onClick={handleNavigateStats}
-          >
-            <BarChart3 className="h-3.5 w-3.5" />
-            <Span className="hidden sm:inline">{t("widget.header.stats")}</Span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-8 px-2.5 gap-1.5 text-xs"
-            onClick={handleNavigateTasks}
-          >
-            <List className="h-3.5 w-3.5" />
-            <Span className="hidden sm:inline">{t("widget.header.tasks")}</Span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-8 px-2.5 gap-1.5 text-xs"
-            onClick={handleNavigateHistory}
-          >
-            <History className="h-3.5 w-3.5" />
-            <Span className="hidden sm:inline">
-              {t("widget.header.history")}
-            </Span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0"
-            onClick={handleRefresh}
-            title={t("widget.header.refresh")}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            className="h-8 px-2.5 gap-1.5 text-xs"
-            onClick={handleCreate}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <Span className="hidden sm:inline">
-              {t("widget.header.create")}
-            </Span>
-          </Button>
-        </Div>
-      </Div>
+        }
+        actions={
+          <Div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2.5 gap-1.5 text-xs"
+              onClick={handleNavigateStats}
+              aria-label={t("widget.header.stats")}
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              <Span className="hidden sm:inline">
+                {t("widget.header.stats")}
+              </Span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2.5 gap-1.5 text-xs"
+              onClick={handleNavigateTasks}
+              aria-label={t("widget.header.tasks")}
+            >
+              <List className="h-3.5 w-3.5" />
+              <Span className="hidden sm:inline">
+                {t("widget.header.tasks")}
+              </Span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2.5 gap-1.5 text-xs"
+              onClick={handleNavigateHistory}
+              aria-label={t("widget.header.history")}
+            >
+              <History className="h-3.5 w-3.5" />
+              <Span className="hidden sm:inline">
+                {t("widget.header.history")}
+              </Span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={handleRefresh}
+              aria-label={t("widget.header.refresh")}
+              title={t("widget.header.refresh")}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              className="h-8 px-2.5 gap-1.5 text-xs"
+              onClick={handleCreate}
+              aria-label={t("widget.header.create")}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <Span className="hidden sm:inline">
+                {t("widget.header.create")}
+              </Span>
+            </Button>
+          </Div>
+        }
+      />
 
       {/* ── Bulk toolbar (shown when items are selected) ─────────────── */}
       {canSelect && selectedTasks.length > 0 && (
@@ -1061,14 +1070,14 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
 
       {bulkMutation.error && (
         <ResultBanner
-          className="mx-4 my-2"
+          className="my-2"
           variant="danger"
           title={bulkMutation.error.message}
         />
       )}
       {bulkMutation.data?.success && (
         <ResultBanner
-          className="mx-4 my-2"
+          className="my-2"
           variant={bulkMutation.data.data.failed > 0 ? "warning" : "success"}
           title={t("widget.bulk.success", {
             succeeded: bulkMutation.data.data.succeeded,
@@ -1078,7 +1087,7 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
       )}
 
       {/* ── Filters row ─────────────────────────────────────────────── */}
-      <Div className="flex items-center gap-2 px-4 py-2 border-b flex-wrap">
+      <Div className="flex items-center gap-2 py-2 border-b flex-wrap">
         {/* Select-all checkbox */}
         <Checkbox
           checked={allFilteredSelected}
@@ -1219,7 +1228,7 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
 
       {/* ── Queue list ───────────────────────────────────────────────── */}
       {!hasError && !isLoading && filteredTasks.length > 0 && (
-        <Div className="divide-y">
+        <Div className="mt-3 overflow-hidden rounded-lg border">
           {filteredTasks.map((task, index) => (
             <QueueRow
               key={task.id}
@@ -1275,7 +1284,7 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
         </Div>
       )}
       {!hasError && !isLoading && (offset > 0 || totalTasks > pageSize) && (
-        <Div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3">
+        <Div className="flex flex-wrap items-center justify-between gap-2 pt-3">
           <Span className="text-sm text-muted-foreground">
             {tPagination("widget.pagination.info", {
               page: Math.floor(offset / pageSize) + 1,
@@ -1305,6 +1314,6 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
           </Div>
         </Div>
       )}
-    </Div>
+    </WidgetShell>
   );
 }

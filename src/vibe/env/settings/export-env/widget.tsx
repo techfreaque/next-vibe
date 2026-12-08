@@ -11,6 +11,7 @@ import { Check } from "next-vibe/ui/components/icons/Check";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Pre } from "next-vibe/ui/components/pre";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { downloadFile } from "next-vibe/ui/lib/download";
 import type { JSX } from "react";
@@ -48,7 +49,7 @@ export function ExportEnvWidget(): JSX.Element {
   const tStr = t as (key: string) => string;
 
   return (
-    <Div className="flex flex-col gap-3 p-4">
+    <WidgetShell layout="page" className="gap-3">
       <Div className="text-xs text-muted-foreground">
         {tStr("get.widget.instructions")}
       </Div>
@@ -73,6 +74,6 @@ export function ExportEnvWidget(): JSX.Element {
           {value.content}
         </Pre>
       </Div>
-    </Div>
+    </WidgetShell>
   );
 }

@@ -233,6 +233,7 @@ export const translations: typeof enTranslations = {
     widget: {
       start: "Spustiť meranie",
       manageQuestions: "Správa otázok",
+      refresh: "Obnoviť behy",
       resume: "Pokračovať",
       newQuestions: "Nové otázky: {{generated}} z {{requested}}",
       open: "Výsledky",

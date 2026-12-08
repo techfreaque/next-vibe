@@ -6,6 +6,9 @@ export const translations: typeof enTranslations = {
     titleShort: "Zobraziť súbory",
     description: "Zobrazí obsah priečinka.",
     dynamicTitle: "Obsah priečinka {{path}}",
+    widget: {
+      rootFolder: "Prejsť do hlavného priečinka",
+    },
     status: {
       loading: "Načítava sa zoznam…",
       done: "Obsah načítaný",

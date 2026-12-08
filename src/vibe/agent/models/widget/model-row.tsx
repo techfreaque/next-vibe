@@ -63,7 +63,7 @@ export function ModelRowContent({
           {badges}
         </Span>
         {subtitle ? (
-          <Span className="truncate text-[11px] text-muted-foreground">
+          <Span className="truncate text-xs text-muted-foreground">
             {subtitle}
           </Span>
         ) : null}
@@ -92,7 +92,7 @@ export function ContentTierHelp({
       )}
     >
       {CONTENT_DISPLAY.map((tier) => (
-        <Div key={tier.value} className="flex items-start gap-2 text-[11px]">
+        <Div key={tier.value} className="flex items-start gap-2 text-xs">
           <Icon
             icon={tier.icon}
             className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground"

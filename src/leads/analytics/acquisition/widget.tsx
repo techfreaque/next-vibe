@@ -1067,7 +1067,7 @@ export function AcquisitionReportWidget(): JSX.Element {
             <Span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {t("widget.contributionTitle")}
             </Span>
-            <Span className="text-[11px] text-muted-foreground">
+            <Span className="text-xs text-muted-foreground">
               {t("widget.contributionSubtitle")}
             </Span>
           </Div>
@@ -1116,7 +1116,7 @@ export function AcquisitionReportWidget(): JSX.Element {
                     </Div>
                     <Div className="order-2 flex items-center gap-2 text-right tabular-nums sm:order-3">
                       {row.conversionRate !== null && (
-                        <Span className="text-[11px] text-muted-foreground">
+                        <Span className="text-xs text-muted-foreground">
                           {t("widget.contributionRate", {
                             rate: formatRate(row.conversionRate),
                           })}

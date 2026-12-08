@@ -19,7 +19,8 @@ import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { TrendingUp } from "next-vibe/ui/components/icons/TrendingUp";
 import { XCircle } from "next-vibe/ui/components/icons/XCircle";
 import { Span } from "next-vibe/ui/components/span";
-import { H1 } from "next-vibe/ui/components/typography";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import React, { useCallback, useMemo, useState } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -161,7 +162,7 @@ function StatusChip({
       {label}
       <Span
         className={cn(
-          "inline-flex items-center justify-center min-w-[1.25rem] h-4 px-1 rounded-full text-[10px] font-semibold",
+          "inline-flex items-center justify-center min-w-[1.25rem] h-4 px-1 rounded-full text-xs font-semibold",
           isActive
             ? "bg-primary-foreground/20 text-primary-foreground"
             : "bg-muted text-muted-foreground",
@@ -204,7 +205,7 @@ function TaskList({
         {tasks.map((name, position) => (
           <Span
             key={`${position}:${name}`}
-            className="text-[10px] font-mono bg-muted px-1.5 py-0.5 rounded"
+            className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded"
           >
             {name}
           </Span>
@@ -425,60 +426,65 @@ export function PulseHistoryContainer({
   );
 
   return (
-    <Div className="@container flex min-w-0 flex-col gap-0">
-      {/* ── Header ── */}
-      <Div className="flex items-center gap-2 p-4 border-b flex-wrap">
-        <NavigateButtonWidget field={children.backButton} />
-
-        <H1 className="mr-auto text-2xl font-semibold tracking-tight">
-          {t("widget.title")}
-          {totalCount > 0 && (
-            <Span className="ml-2 text-sm text-muted-foreground font-normal">
+    <WidgetShell layout="page" className="@container min-w-0">
+      <WidgetHeader
+        size="page"
+        title={t("widget.title")}
+        backButton={<NavigateButtonWidget field={children.backButton} />}
+        titleAccessory={
+          totalCount > 0 ? (
+            <Span className="text-sm text-muted-foreground">
               ({totalCount})
             </Span>
-          )}
-        </H1>
+          ) : undefined
+        }
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleViewHistory}
+              aria-label={t("widget.header.cronHistory")}
+              className="gap-1.5"
+            >
+              <Clock className="h-4 w-4" />
+              <Span className="hidden sm:inline">
+                {t("widget.header.cronHistory")}
+              </Span>
+            </Button>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleViewHistory}
-          aria-label={t("widget.header.cronHistory")}
-          className="gap-1.5"
-        >
-          <Clock className="h-4 w-4" />
-          <Span className="hidden sm:inline">
-            {t("widget.header.cronHistory")}
-          </Span>
-        </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleViewStats}
+              aria-label={t("widget.header.stats")}
+              className="gap-1.5"
+            >
+              <BarChart3 className="h-4 w-4" />
+              <Span className="hidden sm:inline">
+                {t("widget.header.stats")}
+              </Span>
+            </Button>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleViewStats}
-          aria-label={t("widget.header.stats")}
-          className="gap-1.5"
-        >
-          <BarChart3 className="h-4 w-4" />
-          <Span className="hidden sm:inline">{t("widget.header.stats")}</Span>
-        </Button>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleRefresh}
-          title={t("widget.header.refresh")}
-        >
-          <RefreshCw className="h-4 w-4" />
-        </Button>
-      </Div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleRefresh}
+              aria-label={t("widget.header.refresh")}
+              title={t("widget.header.refresh")}
+            >
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </>
+        }
+      />
 
       {/* ── Summary bar ── */}
       {summary && (
-        <Div className="grid grid-cols-2 sm:grid-cols-5 gap-2 px-4 py-3 border-b">
+        <Div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           <SummaryCard
             label={t("widget.summary.total")}
             value={summary.totalExecutions}
@@ -517,7 +523,7 @@ export function PulseHistoryContainer({
       )}
 
       {/* ── Filters ── */}
-      <Div className="flex flex-col gap-2 px-4 py-3 border-b">
+      <Div className="flex flex-col gap-2 border-b pb-3">
         <Div className="grid grid-cols-2 gap-2">
           <DateFieldWidget fieldName={"startDate"} field={children.startDate} />
           <DateFieldWidget fieldName={"endDate"} field={children.endDate} />
@@ -550,7 +556,7 @@ export function PulseHistoryContainer({
 
       {/* ── Card list ── */}
       {!isLoading && (
-        <Div className="flex flex-col gap-2 px-4 py-3">
+        <Div className="flex flex-col gap-2">
           {executions.length === 0 ? (
             <Div className="flex flex-col items-center justify-center py-14 gap-3 text-center">
               <Activity className="h-8 w-8 text-muted-foreground" />
@@ -578,7 +584,7 @@ export function PulseHistoryContainer({
       )}
 
       {/* ── Pagination ── */}
-      <Div className="flex items-center justify-between px-4 py-3 border-t text-sm text-muted-foreground">
+      <Div className="flex items-center justify-between border-t pt-3 text-sm text-muted-foreground">
         <Span>
           {t("widget.pagination.info", {
             page: currentPage,
@@ -615,6 +621,6 @@ export function PulseHistoryContainer({
           </Button>
         </Div>
       </Div>
-    </Div>
+    </WidgetShell>
   );
 }

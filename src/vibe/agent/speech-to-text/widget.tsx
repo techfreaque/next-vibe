@@ -26,7 +26,7 @@ import type {
 import { Input } from "next-vibe/ui/components/input";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import {
   useWidgetContext,
@@ -206,7 +206,9 @@ export function SpeechToTextContainer(): JSX.Element {
         <Div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
           <Mic className="h-3.5 w-3.5 text-primary" />
         </Div>
-        <H3 className="text-sm font-semibold">{t("post.title")}</H3>
+        <H2 className="border-0 pb-0 text-sm font-semibold">
+          {t("post.title")}
+        </H2>
       </Div>
 
       <Div className="flex flex-col gap-4 px-4 pb-4">
@@ -304,7 +306,7 @@ export function SpeechToTextContainer(): JSX.Element {
                     {t("post.audio.description")}
                   </Span>
                   {hasFile && selectedFiles && (
-                    <Badge variant="secondary" className="text-[10px]">
+                    <Badge variant="secondary" className="text-xs">
                       {selectedFiles[0]?.name}
                     </Badge>
                   )}
@@ -379,17 +381,17 @@ export function SpeechToTextContainer(): JSX.Element {
 
             <Div className="flex items-center gap-2 flex-wrap pt-1">
               {result?.response?.provider && (
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" className="text-xs">
                   {result.response.provider}
                 </Badge>
               )}
               {result?.response?.confidence !== undefined && (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {`${Math.round((result.response.confidence as number) * 100)}%`}
                 </Badge>
               )}
               {result?.creditCost !== undefined && (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {`${t("post.response.creditCost")}: ${String(result.creditCost)}`}
                 </Badge>
               )}

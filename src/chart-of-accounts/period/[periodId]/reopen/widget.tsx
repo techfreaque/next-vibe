@@ -76,6 +76,7 @@ export function CoaPeriodReopenWidget({
   return (
     <WidgetShell layout="page">
       <WidgetHeader
+        size="page"
         title={t("title")}
         subtitle={period?.name}
         backButton={

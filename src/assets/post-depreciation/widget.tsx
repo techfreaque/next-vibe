@@ -209,10 +209,14 @@ export function DepreciationReviewWidget({
   ).allowed;
   return (
     <WidgetShell layout="page">
-      <WidgetHeader title={t("title")} subtitle={t("description")} />
+      <WidgetHeader
+        size="page"
+        title={t("title")}
+        subtitle={t("description")}
+      />
       <FormAlertWidget field={{}} />
       {showForm && (
-        <Div className="flex flex-col gap-3 @lg:max-w-xl">
+        <Div className="grid gap-3 rounded-xl border bg-card p-4 @lg:grid-cols-3 @lg:items-end">
           {!workspaceCompany && (
             <EntityPickerFieldWidget
               fieldName="companyId"

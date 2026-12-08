@@ -186,7 +186,7 @@ export function PosSessionOpenWidget({
             {terminalName || t("sessionOpen.post.widget.loadingTill")}
           </Span>
           {meta ? (
-            <Span className="block truncate text-[13px] text-muted-foreground">
+            <Span className="block truncate text-sm text-muted-foreground">
               {meta}
             </Span>
           ) : null}
@@ -265,7 +265,7 @@ export function PosSessionOpenWidget({
               ))}
             </Div>
           ) : null}
-          <Span className="text-[13px] text-muted-foreground">
+          <Span className="text-sm text-muted-foreground">
             {t("sessionOpen.post.widget.floatHint")}
           </Span>
         </Div>

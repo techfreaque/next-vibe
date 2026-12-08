@@ -6,7 +6,7 @@
 
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import type { ReactElement } from "react";
 import type { z } from "zod";
 
@@ -64,9 +64,9 @@ export default function CodeQualityFilesWidget<
 
   return (
     <Div className="mt-4 space-y-2">
-      <H3 className="text-sm font-semibold">
+      <H2 className="border-0 pb-0 text-sm font-semibold">
         {t("widgets.codeQualityFiles.affectedFiles")}
-      </H3>
+      </H2>
       <Div className="space-y-1">
         {value.map((fileEntry, idx) => {
           const { file, errors, warnings, total } = fileEntry;

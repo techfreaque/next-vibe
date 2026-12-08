@@ -9,7 +9,7 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -186,7 +186,7 @@ export function MonthlyProfitWidget({
       {report && (
         <>
           <Div className="flex flex-wrap justify-between gap-2">
-            <H3>{report.companyName}</H3>
+            <H2 className="border-0 pb-0 text-2xl">{report.companyName}</H2>
             <P className="text-sm text-muted-foreground">
               {report.periodFrom && report.periodTo
                 ? `${formatDocDate(report.periodFrom, locale)} – ${formatDocDate(report.periodTo, locale)}`
@@ -237,7 +237,9 @@ export function MonthlyProfitWidget({
               </P>
               {row.expenseAreas.length > 0 && (
                 <Div className="max-w-xl space-y-2">
-                  <H3 className="text-base font-medium">{t("profit.areas")}</H3>
+                  <H2 className="border-0 pb-0 text-base font-medium">
+                    {t("profit.areas")}
+                  </H2>
                   {row.expenseAreas.some(
                     ({ expense }) => Number(expense) < 0,
                   ) && (

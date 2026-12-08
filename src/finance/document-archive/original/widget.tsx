@@ -4,7 +4,7 @@ import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ExternalLink } from "next-vibe/ui/components/link";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -58,16 +58,26 @@ export function ArchiveOriginalWidget({
       <FormAlertWidget field={{}} />
       {interactive && !row && (
         <>
-          <EntityPickerFieldWidget fieldName="companyId" field={field.children.companyId} />
-          <EntityPickerFieldWidget fieldName="billId" field={field.children.billId} />
+          <EntityPickerFieldWidget
+            fieldName="companyId"
+            field={field.children.companyId}
+          />
+          <EntityPickerFieldWidget
+            fieldName="billId"
+            field={field.children.billId}
+          />
           <TextFieldWidget fieldName="id" field={field.children.id} />
-          <SubmitButtonWidget<typeof definition.POST> field={{ text: "original.title" }} />
+          <SubmitButtonWidget<typeof definition.POST>
+            field={{ text: "original.title" }}
+          />
         </>
       )}
       {row && data && (
         <>
           <Div className="flex flex-col gap-1 rounded-lg border p-3">
-            <H3>{t("original.provenance")}</H3>
+            <H2 className="border-0 pb-0 text-2xl">
+              {t("original.provenance")}
+            </H2>
             {[
               [t("fields.id"), row.id],
               [t("fields.company"), row.companyId],
@@ -109,13 +119,19 @@ export function ArchiveOriginalWidget({
             </Div>
           )}
           <Div className="flex flex-col items-start gap-2 rounded-lg border p-3">
-            <H3>{t("hold.title")}</H3>
+            <H2 className="border-0 pb-0 text-2xl">{t("hold.title")}</H2>
             <P>{t(row.held ? "fields.held" : "hold.clear")}</P>
             <P>{t(row.reviewReason)}</P>
-            {row.minimumThrough && <P>{`${t("fields.minimumThrough")} · ${row.minimumThrough}`}</P>}
+            {row.minimumThrough && (
+              <P>{`${t("fields.minimumThrough")} · ${row.minimumThrough}`}</P>
+            )}
             {row.profile && <P>{`${t("fields.profile")} · ${row.profile}`}</P>}
             {row.sourceUrl && (
-              <ExternalLink href={row.sourceUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink
+                href={row.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {row.act}
               </ExternalLink>
             )}
@@ -133,16 +149,17 @@ export function ArchiveOriginalWidget({
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  void import("../hold/definition").then(({ default: endpoint }) =>
-                    navigation.push(endpoint.POST, {
-                      data: {
-                        id: row.id,
-                        companyId: row.companyId,
-                        billId: row.recordId,
-                        active: !row.held,
-                        previousSequence: data.currentHold,
-                      },
-                    }),
+                  void import("../hold/definition").then(
+                    ({ default: endpoint }) =>
+                      navigation.push(endpoint.POST, {
+                        data: {
+                          id: row.id,
+                          companyId: row.companyId,
+                          billId: row.recordId,
+                          active: !row.held,
+                          previousSequence: data.currentHold,
+                        },
+                      }),
                   );
                 }}
               >
@@ -150,7 +167,10 @@ export function ArchiveOriginalWidget({
               </Button>
             )}
             {data.events.map((event) => (
-              <Div key={event.sequence} className="flex flex-col gap-0.5 border-t pt-2">
+              <Div
+                key={event.sequence}
+                className="flex flex-col gap-0.5 border-t pt-2"
+              >
                 <P>{`${t(event.active ? "fields.held" : "hold.clear")} · ${event.recordedAt}`}</P>
                 <P>{event.reason}</P>
                 <P>{`${event.recordedBy} · ${event.platform}`}</P>

@@ -238,6 +238,7 @@ export const translations: typeof enTranslations = {
     widget: {
       start: "Mulai pengujian",
       manageQuestions: "Kelola pertanyaan",
+      refresh: "Muat ulang run",
       resume: "Lanjutkan",
       newQuestions: "{{generated}} dari {{requested}} pertanyaan baru",
       open: "Hasil",

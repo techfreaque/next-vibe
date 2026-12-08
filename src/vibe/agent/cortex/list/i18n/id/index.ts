@@ -6,6 +6,9 @@ export const translations: typeof enTranslations = {
     titleShort: "Lihat berkas",
     description: "Lihat isi folder.",
     dynamicTitle: "Isi {{path}} ditampilkan",
+    widget: {
+      rootFolder: "Buka folder utama",
+    },
     status: {
       loading: "Memuat isi folder…",
       done: "Daftar tersedia",

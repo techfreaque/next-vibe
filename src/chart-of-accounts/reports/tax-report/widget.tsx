@@ -152,7 +152,10 @@ export function TaxReportWidget({
       {showInputs && hasCompany && (
         <Accordion collapsible className="rounded-md border bg-card px-3">
           <AccordionItem value="filters" className="border-0">
-            <AccordionTrigger className="min-h-10 py-2 text-sm">
+            <AccordionTrigger
+              headingLevel={2}
+              className="min-h-10 py-2 text-sm"
+            >
               {t("taxReport.widget.filters")}
             </AccordionTrigger>
             <AccordionContent>

@@ -3,7 +3,7 @@
 import { Badge } from "next-vibe/ui/components/badge";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
-import { H3, H4 } from "next-vibe/ui/components/typography";
+import { H2, H3 } from "next-vibe/ui/components/typography";
 import {
   useWidgetLocale,
   useWidgetValue,
@@ -48,9 +48,9 @@ export function ModelPricesWidget(): JSX.Element {
 
       {/* Provider results */}
       <Div>
-        <H4 className="mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        <H3 className="mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           {t("get.response.providerResults.title")}
-        </H4>
+        </H3>
         <Div className="space-y-1">
           {providerResults.map((r) => (
             <Div key={r.provider} className="flex gap-3 items-center text-sm">
@@ -81,9 +81,9 @@ export function ModelPricesWidget(): JSX.Element {
       {/* Failures */}
       {failures.length > 0 && (
         <Div>
-          <H3 className="mb-2 text-sm font-semibold text-destructive">
+          <H2 className="border-0 pb-0 mb-2 text-sm font-semibold text-destructive">
             {t("get.response.failures.title")} ({failures.length})
-          </H3>
+          </H2>
           <Div className="space-y-2">
             {failures.map((f) => (
               <Div
@@ -108,9 +108,9 @@ export function ModelPricesWidget(): JSX.Element {
       {/* Updates */}
       {updates.length > 0 && (
         <Div>
-          <H4 className="mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <H3 className="mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             {t("get.response.updates.title")} ({updates.length})
-          </H4>
+          </H3>
           <Div className="space-y-1">
             {updates.map((u) => (
               <Div

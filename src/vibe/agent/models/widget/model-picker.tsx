@@ -712,7 +712,7 @@ export function ModelPicker({
             </ChipRow>
             {voiceLanguages.length > 0 && (
               <Div className="flex items-center gap-2">
-                <Span className="min-w-12 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:w-[5.5rem]">
+                <Span className="min-w-12 shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:w-[5.5rem]">
                   {t("picker.voice.language")}
                 </Span>
                 <Select
@@ -794,7 +794,7 @@ export function ModelPicker({
 
           {/* List */}
           <Div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <Div className="px-3 pt-2 text-[11px] tabular-nums text-muted-foreground">
+            <Div className="px-3 pt-2 text-xs tabular-nums text-muted-foreground">
               {shown === items.length
                 ? t(
                     voiceLanguages.length > 0
@@ -833,7 +833,7 @@ export function ModelPicker({
                           />
                         ) : null}
                         <Span className="text-xs font-semibold">{g.label}</Span>
-                        <Span className="text-[11px] tabular-nums text-muted-foreground">
+                        <Span className="text-xs tabular-nums text-muted-foreground">
                           {g.items.length}
                         </Span>
                       </Div>
@@ -915,7 +915,7 @@ function ChipRow({
 }): JSX.Element {
   return (
     <Div className="flex items-start gap-2">
-      <Span className="mt-1.5 min-w-12 shrink-0 sm:w-[5.5rem] text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <Span className="mt-1.5 min-w-12 shrink-0 sm:w-[5.5rem] text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </Span>
       <Div className="flex min-w-0 flex-wrap gap-1">{children}</Div>

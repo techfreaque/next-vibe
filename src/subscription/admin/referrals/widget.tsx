@@ -31,6 +31,9 @@ import {
   StatusPill,
   type StatusPillVariant,
 } from "next-vibe/ui/components/status-pill";
+import { H2 } from "next-vibe/ui/components/typography";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetContext,
   useWidgetForm,
@@ -338,38 +341,41 @@ export function ReferralsContainer({
   }
 
   return (
-    <Div className="flex flex-col gap-0">
-      {/* Header */}
-      <Div className="flex items-center gap-2 p-4 border-b">
-        {canGoBack && (
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("get.title")}
+        backButton={
+          canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                goBack();
+              }}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+          ) : undefined
+        }
+        actions={
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => {
-              goBack();
-            }}
+            onClick={handleRefresh}
+            title={t("widget.refresh")}
+            aria-label={t("widget.refresh")}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" />
           </Button>
-        )}
-        <Span className="font-semibold text-base mr-auto">
-          {t("get.title")}
-        </Span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleRefresh}
-          title={t("widget.refresh")}
-        >
-          <RefreshCw className="h-4 w-4" />
-        </Button>
-      </Div>
+        }
+      />
 
       {/* Summary Stats */}
       {summary ? (
-        <Div className="grid grid-cols-2 @md:grid-cols-5 gap-2 p-4 border-b">
+        <Div className="grid grid-cols-2 @md:grid-cols-5 gap-2">
           <StatCard
             label={t("get.response.summary.totalCodes.label")}
             value={summary.totalCodes}
@@ -399,76 +405,76 @@ export function ReferralsContainer({
       ) : null}
 
       {/* Search & Filters */}
-      <Div className="px-4 pt-3 pb-1">
+      <Div className="flex flex-col gap-2">
         <TextFieldWidget
           fieldName={"searchFilters.search"}
           field={children.searchFilters.children.search}
         />
-      </Div>
-      <Div className="px-4 pb-2 grid grid-cols-1 @md:grid-cols-3 gap-2">
-        <SelectFieldWidget
-          fieldName="acquisitionCurrency"
-          field={children.acquisitionCurrency}
-        />
-        <SelectFieldWidget
-          fieldName="searchFilters.payoutStatus"
-          field={children.searchFilters.children.payoutStatus}
-        />
-        <SelectFieldWidget
-          fieldName="sortingOptions.sortBy"
-          field={children.sortingOptions.children.sortBy}
-        />
+        <Div className="grid grid-cols-1 @md:grid-cols-3 gap-2">
+          <SelectFieldWidget
+            fieldName="acquisitionCurrency"
+            field={children.acquisitionCurrency}
+          />
+          <SelectFieldWidget
+            fieldName="searchFilters.payoutStatus"
+            field={children.searchFilters.children.payoutStatus}
+          />
+          <SelectFieldWidget
+            fieldName="sortingOptions.sortBy"
+            field={children.sortingOptions.children.sortBy}
+          />
+        </Div>
       </Div>
 
       {/* Referral Codes Section */}
-      <Div className="px-4 pt-2">
-        <Span className="font-semibold text-sm">
+      <Div className="flex flex-col gap-1">
+        <H2 className="border-0 pb-0 text-sm font-semibold tracking-normal">
           {t("widget.sectionCodes")}
-        </Span>
-      </Div>
-      <Div className="px-4 pb-2 overflow-y-auto max-h-[min(400px,calc(50dvh-200px))]">
-        {codes.length > 0 ? (
-          <Div className="divide-y">
-            {codes.map((code) => (
-              <CodeRow key={code.code} code={code} locale={locale} t={t} />
-            ))}
-          </Div>
-        ) : (
-          <Div className="text-center text-muted-foreground py-6 text-sm">
-            {t("widget.noReferrals")}
-          </Div>
-        )}
+        </H2>
+        <Div className="overflow-y-auto max-h-[min(400px,calc(50dvh-200px))]">
+          {codes.length > 0 ? (
+            <Div className="divide-y">
+              {codes.map((code) => (
+                <CodeRow key={code.code} code={code} locale={locale} t={t} />
+              ))}
+            </Div>
+          ) : (
+            <Div className="text-center text-muted-foreground py-6 text-sm">
+              {t("widget.noReferrals")}
+            </Div>
+          )}
+        </Div>
       </Div>
 
       {/* Payout Requests Section */}
-      <Div className="px-4 pt-2 border-t">
-        <Span className="font-semibold text-sm">
+      <Div className="flex flex-col gap-1 border-t pt-3">
+        <H2 className="border-0 pb-0 text-sm font-semibold tracking-normal">
           {t("widget.sectionPayouts")}
-        </Span>
-      </Div>
-      <Div className="px-4 pb-2 overflow-y-auto max-h-[min(400px,calc(50dvh-200px))]">
-        {payoutRequests.length > 0 ? (
-          <Div className="divide-y">
-            {payoutRequests.map((payout) => (
-              <PayoutRow
-                key={payout.id}
-                payout={payout}
-                locale={locale}
-                t={t}
-                onAction={handlePayoutAction}
-              />
-            ))}
-          </Div>
-        ) : (
-          <Div className="text-center text-muted-foreground py-6 text-sm">
-            {t("widget.noPayouts")}
-          </Div>
-        )}
+        </H2>
+        <Div className="overflow-y-auto max-h-[min(400px,calc(50dvh-200px))]">
+          {payoutRequests.length > 0 ? (
+            <Div className="divide-y">
+              {payoutRequests.map((payout) => (
+                <PayoutRow
+                  key={payout.id}
+                  payout={payout}
+                  locale={locale}
+                  t={t}
+                  onAction={handlePayoutAction}
+                />
+              ))}
+            </Div>
+          ) : (
+            <Div className="text-center text-muted-foreground py-6 text-sm">
+              {t("widget.noPayouts")}
+            </Div>
+          )}
+        </Div>
       </Div>
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <Div className="flex items-center justify-between px-4 py-3 border-t text-sm text-muted-foreground">
+        <Div className="flex items-center justify-between border-t pt-3 text-sm text-muted-foreground">
           <Span>
             {currentPage} / {totalPages}
           </Span>
@@ -515,6 +521,6 @@ export function ReferralsContainer({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Div>
+    </WidgetShell>
   );
 }

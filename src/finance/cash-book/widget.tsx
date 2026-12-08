@@ -105,8 +105,11 @@ function Voucher({
   const platform = useWidgetPlatform();
   const canOpenJournal =
     interactive &&
-    permissionsRegistry.validateEndpointAccess(journalDetail.GET, user, platform)
-      .allowed;
+    permissionsRegistry.validateEndpointAccess(
+      journalDetail.GET,
+      user,
+      platform,
+    ).allowed;
   const journal = canOpenJournal ? (
     <Button
       type="button"
@@ -272,6 +275,7 @@ export function CashBookWidget({
   return (
     <WidgetShell layout="page">
       <WidgetHeader
+        size="page"
         title={t("title")}
         subtitle={t("description")}
         actions={
@@ -524,7 +528,7 @@ export function CashBookRecordWidget({
         </>
       )}
       {interactive && !receipt && (
-        <Div className="flex flex-col gap-3 @lg:max-w-xl">
+        <Div className="grid gap-3 rounded-xl border bg-card p-4 @lg:grid-cols-3 @lg:items-end">
           {!workspaceCompany && (
             <EntityPickerFieldWidget
               fieldName="companyId"

@@ -24,7 +24,7 @@ import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -71,7 +71,7 @@ function SectionTitle({
 }): JSX.Element {
   return (
     <Div className="flex items-center gap-2">
-      <H3 className="text-sm font-semibold">{title}</H3>
+      <H2 className="border-0 pb-0 text-sm font-semibold">{title}</H2>
       <Badge variant={count > 0 ? "secondary" : "outline"}>{count}</Badge>
     </Div>
   );

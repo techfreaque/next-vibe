@@ -142,7 +142,7 @@ function VoiceRow({
           <Span className="block text-xs text-muted-foreground">
             {`${t("widget.seconds", { seconds: voice.sampleSeconds.toLocaleString(locale) })} · ${t("widget.created", { date: new Date(voice.createdAt).toLocaleDateString(locale) })}`}
           </Span>
-          <Span className="block truncate font-mono text-[10px] text-muted-foreground">
+          <Span className="block truncate font-mono text-xs text-muted-foreground">
             {t("widget.voiceId", { id: voice.id })}
           </Span>
           {voice.blocked && (
@@ -334,7 +334,7 @@ export function MyVoicesWidget(): JSX.Element {
   return (
     <WidgetShell className="gap-4">
       {header}
-      <Div className="flex flex-wrap items-center justify-between gap-2 px-1">
+      <Div className="flex flex-wrap items-center justify-between gap-2">
         <Div className="flex flex-col">
           <Span className="text-sm text-muted-foreground">
             {t("widget.count", {
@@ -397,7 +397,7 @@ export function MyVoicesWidget(): JSX.Element {
       )}
 
       {data.consent.acceptedAt && (
-        <Span className="px-1 text-xs text-muted-foreground">
+        <Span className="text-xs text-muted-foreground">
           {t("widget.consentAccepted", {
             date: new Date(data.consent.acceptedAt).toLocaleDateString(locale),
           })}

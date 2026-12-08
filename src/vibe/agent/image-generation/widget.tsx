@@ -17,7 +17,7 @@ import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { AdminRecordContext } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -393,7 +393,9 @@ export function ImageGenerationContainer({
                 <Div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10">
                   <Sparkles className="size-3.5 text-primary" />
                 </Div>
-                <H3 className="text-sm font-semibold">{t("post.title")}</H3>
+                <H2 className="border-0 pb-0 text-sm font-semibold">
+                  {t("post.title")}
+                </H2>
               </Div>
             )}
             <FormAlertWidget field={{}} />
@@ -435,7 +437,7 @@ export function ImageGenerationContainer({
                         <Span>{t(preset.labelKey)}</Span>
                         <Span
                           className={cn(
-                            "tabular-nums text-[11px]",
+                            "tabular-nums text-xs",
                             selected
                               ? "text-primary-foreground/80"
                               : "text-muted-foreground",

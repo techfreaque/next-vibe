@@ -217,6 +217,8 @@ export function CortexListWidget(): React.JSX.Element {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigateToFolder("/")}
+                aria-label={t("get.widget.rootFolder")}
+                title={t("get.widget.rootFolder")}
                 className="h-auto p-0 text-muted-foreground hover:text-foreground hover:bg-transparent"
               >
                 <Home className="h-3.5 w-3.5" />

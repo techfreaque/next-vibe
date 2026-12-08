@@ -81,8 +81,9 @@ export function UserAddressesContainer(): JSX.Element {
   const { addresses } = data;
 
   return (
-    <WidgetShell>
+    <WidgetShell layout="page">
       <WidgetHeader
+        size="page"
         title={t("list.title")}
         backButton={
           canGoBack ? (

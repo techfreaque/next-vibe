@@ -448,11 +448,16 @@ export function ControlPanelView({
       )}
     >
       <Div className="flex min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-2 @4xl/cp:flex-nowrap">
-        <Div className="flex min-w-[min(100%,11rem)] flex-1 flex-row items-center gap-2 @4xl/cp:min-w-0 @4xl/cp:basis-0">
+        <Div className="flex min-w-[min(100%,11rem)] flex-1 flex-row flex-wrap items-center gap-2 @4xl/cp:min-w-0 @4xl/cp:basis-0 @4xl/cp:flex-nowrap">
           {primary}
-          <ControlPanelBreadcrumbs locale={locale} current={title} />
+          {/* The title keeps room on phones; the buttons wrap below it. */}
+          <ControlPanelBreadcrumbs
+            locale={locale}
+            current={title}
+            className="min-w-[min(100%,9rem)] flex-1 @4xl/cp:min-w-0 @4xl/cp:flex-initial"
+          />
           {(actions || hostActions) && (
-            <Div className="flex shrink-0 flex-row flex-wrap items-center gap-1 [&:not(:has(>:not([data-slot-host]:empty)))]:hidden">
+            <Div className="flex min-w-0 flex-row flex-wrap items-center gap-1 [&:not(:has(>:not([data-slot-host]:empty)))]:hidden">
               {actions}
               {hostActions}
             </Div>

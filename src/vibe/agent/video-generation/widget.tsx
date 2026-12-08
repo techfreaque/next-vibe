@@ -9,7 +9,7 @@ import { Video as VideoIcon } from "next-vibe/ui/components/icons/Video";
 import { Input } from "next-vibe/ui/components/input";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import { Video } from "next-vibe/ui/components/video";
 import {
   useWidgetDisabled,
@@ -326,7 +326,9 @@ export function VideoGenerationContainer({
         <Div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
           <VideoIcon className="h-3.5 w-3.5 text-primary" />
         </Div>
-        <H3 className="text-sm font-semibold">{t("post.title")}</H3>
+        <H2 className="border-0 pb-0 text-sm font-semibold">
+          {t("post.title")}
+        </H2>
       </Div>
 
       <Div className="flex flex-col gap-4 px-4 pb-4">
@@ -377,7 +379,7 @@ export function VideoGenerationContainer({
                     onChange={(e) => setFrameByRole("last", e.target.value)}
                   />
                 )}
-                <Span className="text-[10px] text-muted-foreground/70">
+                <Span className="text-xs text-muted-foreground/70">
                   {t("post.frameReferences.description")}
                 </Span>
               </Div>
@@ -408,7 +410,7 @@ export function VideoGenerationContainer({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-6 px-2 text-[10px] rounded-full"
+                    className="h-6 px-2 text-xs rounded-full"
                     disabled={isDisabled}
                     onClick={() => appendStyle(style)}
                   >
@@ -437,7 +439,7 @@ export function VideoGenerationContainer({
                     onClick={() => form?.setValue("duration", preset.seconds)}
                   >
                     <Span className="text-xs font-medium">{preset.label}</Span>
-                    <Span className="text-[10px] opacity-70">
+                    <Span className="text-xs opacity-70">
                       {preset.sublabel}
                     </Span>
                   </Button>
@@ -505,10 +507,7 @@ export function VideoGenerationContainer({
                     {t("post.model.label")}
                   </Span>
                   {isI2VModel && (
-                    <Badge
-                      variant="secondary"
-                      className="text-[10px] h-4 px-1.5"
-                    >
+                    <Badge variant="secondary" className="text-xs h-4 px-1.5">
                       Image-to-Video
                     </Badge>
                   )}
@@ -518,7 +517,7 @@ export function VideoGenerationContainer({
                     modelId={resolvedModelId}
                     variant="badge"
                     badgeVariant="secondary"
-                    className="text-[10px] h-5"
+                    className="text-xs h-5"
                     locale={locale}
                   />
                 )}
@@ -600,27 +599,27 @@ export function VideoGenerationContainer({
             {/* Meta row */}
             <Div className="flex items-center gap-2 flex-wrap">
               {resolvedModel && (
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" className="text-xs">
                   {resolvedModel.name}
                 </Badge>
               )}
               {result.durationSeconds !== undefined && (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {result.durationSeconds}s
                 </Badge>
               )}
               {currentAspectRatio && (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {currentAspectRatio}
                 </Badge>
               )}
               {(result.outputResolution ?? requestedResolution) && (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {result.outputResolution ?? requestedResolution}
                 </Badge>
               )}
               {result.creditCost !== undefined && (
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {t("post.response.creditCost")}:{" "}
                   {result.creditCost.toLocaleString(locale, {
                     maximumFractionDigits: 20,

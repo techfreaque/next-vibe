@@ -267,7 +267,7 @@ function SettingRow({
             {setting.key}
           </Span>
           {setting.onboardingRequired && (
-            <Span className="text-[10px] px-1 py-0.5 rounded bg-warning/10 text-warning shrink-0">
+            <Span className="text-xs px-1 py-0.5 rounded bg-warning/10 text-warning shrink-0">
               {t("widget.required")}
             </Span>
           )}
@@ -297,7 +297,7 @@ function SettingRow({
       </Div>
 
       {setting.comment && (
-        <Span className="text-[11px] text-muted-foreground pl-0 leading-tight">
+        <Span className="text-xs text-muted-foreground pl-0 leading-tight">
           {setting.comment}
         </Span>
       )}

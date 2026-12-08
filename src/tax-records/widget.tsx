@@ -8,7 +8,7 @@ import { Label } from "next-vibe/ui/components/label";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
@@ -233,7 +233,7 @@ export function TaxRecordsWidget(): JSX.Element {
           {(data.totals.length > 0 || data.estimate) && (
             <Div className="flex flex-col gap-3">
               {data.totals.length > 0 && (
-                <H3 className="text-base">{t("list.summary")}</H3>
+                <H2 className="border-0 pb-0 text-base">{t("list.summary")}</H2>
               )}
               <Div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {data.totals.map(
@@ -296,7 +296,9 @@ export function TaxRecordsWidget(): JSX.Element {
               </Div>
               {data.estimate && (
                 <Div className="flex flex-col gap-1 rounded-lg border p-4">
-                  <H3 className="text-base">{t("list.estimate")}</H3>
+                  <H2 className="border-0 pb-0 text-base">
+                    {t("list.estimate")}
+                  </H2>
                   <P className="text-sm text-muted-foreground">
                     {t("list.estimateScope")}
                   </P>

@@ -271,21 +271,19 @@ export function EmailsListContainer({
   ) : undefined;
 
   return (
-    <WidgetShell padding="none">
-      {/* Header */}
-      <Div className="px-4 pt-4">
-        <WidgetHeader
-          title={`${t("title")}${total > 0 ? ` (${total})` : ""}`}
-          actions={headerActions}
-          border={false}
-        />
-      </Div>
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={`${t("title")}${total > 0 ? ` (${total})` : ""}`}
+        actions={headerActions}
+        border={false}
+      />
 
       {/* Status/type/channel filter tabs + search + sort — full mode only */}
       {!isPickerMode && (
         <>
           {/* Status filter tabs - scrollable */}
-          <Div className="flex items-center gap-1 px-4 pt-3 pb-1 overflow-x-auto scrollbar-none">
+          <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
             {STATUS_TABS.map((tab) => {
               const isActive = activeStatus === tab.value;
               const count =
@@ -310,7 +308,7 @@ export function EmailsListContainer({
                   {count > 0 && (
                     <Span
                       className={cn(
-                        "inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-[10px] font-semibold",
+                        "inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-xs font-semibold",
                         isActive
                           ? "bg-primary-foreground/20 text-primary-foreground"
                           : "bg-muted text-muted-foreground",
@@ -325,7 +323,7 @@ export function EmailsListContainer({
           </Div>
 
           {/* Type filter chips - scrollable */}
-          <Div className="flex items-center gap-1 px-4 pb-1 overflow-x-auto scrollbar-none">
+          <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
             {MessageTypeFilterOptions.map((tab) => {
               const isActive = activeType === tab.value;
               return (
@@ -349,7 +347,7 @@ export function EmailsListContainer({
           </Div>
 
           {/* Channel filter chips - scrollable */}
-          <Div className="flex items-center gap-1 px-4 pb-1 overflow-x-auto scrollbar-none">
+          <Div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
             {MessengerChannelFilterOptions.map((tab) => {
               const isActive = activeChannel === tab.value;
               return (
@@ -373,7 +371,7 @@ export function EmailsListContainer({
           </Div>
 
           {/* Search + sort */}
-          <Div className="px-4 pt-2 pb-2 grid grid-cols-1 @sm:grid-cols-3 gap-2 border-b">
+          <Div className="grid grid-cols-1 @sm:grid-cols-3 gap-2 border-b pb-3">
             <TextFieldWidget
               fieldName="filters.search"
               field={field.children.filters.children.search}
@@ -391,7 +389,7 @@ export function EmailsListContainer({
       )}
 
       {/* Email list */}
-      <Div className="px-4 pb-2">
+      <Div>
         {isLoading ? (
           <LoadingBlock />
         ) : emails.length > 0 ? (
@@ -462,7 +460,7 @@ export function EmailsListContainer({
 
       {/* Pagination — full mode only */}
       {!isPickerMode && totalPages > 1 && (
-        <Div className="flex items-center justify-between px-4 py-3 border-t text-sm text-muted-foreground">
+        <Div className="flex items-center justify-between border-t pt-3 text-sm text-muted-foreground">
           <Span>
             {t("widget.page")} {currentPage} / {totalPages}
           </Span>

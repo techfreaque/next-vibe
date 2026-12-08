@@ -24,6 +24,8 @@ const clean: ToolPageMeasure = {
   textSizes: [12, 14, 16],
   buttonHeights: [32, 36],
   unavailable: false,
+  unnamedButtons: [],
+  unlabelledFields: [],
 };
 
 test("content may start at the page inset or the centred sheet edge", () => {

@@ -159,7 +159,10 @@ export function LeadsExportContainer({
           className="rounded-lg border bg-card"
         >
           <AccordionItem value="filters" className="border-0">
-            <AccordionTrigger className="min-h-11 gap-3 px-4 py-3 text-start">
+            <AccordionTrigger
+              headingLevel={2}
+              className="min-h-11 gap-3 px-4 py-3 text-start"
+            >
               <Span>{t("widget.advancedFilters")}</Span>
               {filters > 0 && (
                 <Span className="ms-auto text-xs text-muted-foreground">

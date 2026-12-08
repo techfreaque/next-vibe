@@ -120,7 +120,10 @@ const ordinaryIncome = new Map<number, StatutoryStatementsTranslationKey>([
   [61, "lines.pl38"],
 ]);
 
-function labelMap(code: FormCode, side: Side): ReadonlyMap<number, StatutoryStatementsTranslationKey> {
+function labelMap(
+  code: FormCode,
+  side: Side,
+): ReadonlyMap<number, StatutoryStatementsTranslationKey> {
   if (code === "UZMUJv14") {
     return side === "balance" ? microBalance : microIncome;
   }
@@ -251,7 +254,10 @@ function Sources({
   );
 }
 
-function amountFormatter(locale: CountryLanguage, t: StatementsT): (value: string | null) => string {
+function amountFormatter(
+  locale: CountryLanguage,
+  t: StatementsT,
+): (value: string | null) => string {
   const format = new Intl.NumberFormat(toIntlLocale(locale), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,
@@ -508,11 +514,15 @@ export function WorksheetWidget({
   return (
     <WidgetShell>
       {!responseOnly && (
-        <WidgetHeader title={t("title")} subtitle={t("description")} />
+        <WidgetHeader
+          size="page"
+          title={t("title")}
+          subtitle={t("description")}
+        />
       )}
       <FormAlertWidget field={{}} />
       {showForm && (
-        <Div className="flex max-w-xl flex-col gap-3">
+        <Div className="grid gap-3 rounded-xl border bg-card p-4 @lg:grid-cols-3 @lg:items-end">
           {!activeCompany && (
             <EntityPickerFieldWidget
               fieldName="companyId"
@@ -571,14 +581,30 @@ export function ExportWidget({
   const interactive = useWidgetIsInteractive();
   const activeCompany = useToolCompanyId();
   const companyId = form?.watch("companyId");
-  const matchesCompany = !activeCompany || !companyId || activeCompany === companyId;
-  const output = matchesCompany && (!activeCompany || result?.reportCompany === activeCompany) ? result : undefined;
-  const canOperate = interactive && !responseOnly && !user.isPublic && matchesCompany &&
-    permissionsRegistry.validateEndpointAccess(definition.POST, user, platform).allowed;
+  const matchesCompany =
+    !activeCompany || !companyId || activeCompany === companyId;
+  const output =
+    matchesCompany &&
+    (!activeCompany || result?.reportCompany === activeCompany)
+      ? result
+      : undefined;
+  const canOperate =
+    interactive &&
+    !responseOnly &&
+    !user.isPublic &&
+    matchesCompany &&
+    permissionsRegistry.validateEndpointAccess(definition.POST, user, platform)
+      .allowed;
   const showForm = canOperate && !output?.xml;
   const token = form?.watch("token");
   const size = form?.watch("size");
-  const canFile = canOperate && permissionsRegistry.validateEndpointAccess(filingDefinition.POST, user, platform).allowed;
+  const canFile =
+    canOperate &&
+    permissionsRegistry.validateEndpointAccess(
+      filingDefinition.POST,
+      user,
+      platform,
+    ).allowed;
 
   const openRegister = (): void => {
     if (!canFile || !output?.xml || !output.current || !output.form) {
@@ -599,13 +625,17 @@ export function ExportWidget({
   return (
     <WidgetShell>
       {!responseOnly && (
-        <WidgetHeader title={t("export")} subtitle={t("exportDescription")} />
+        <WidgetHeader
+          size="page"
+          title={t("export")}
+          subtitle={t("exportDescription")}
+        />
       )}
       <FormAlertWidget field={{}} />
       {output && <Blockers blockers={output.blockers} />}
       {showForm && !token && <P>{t("blocker.changed")}</P>}
       {showForm && token && (
-        <Div className="flex max-w-xl flex-col gap-3">
+        <Div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
           <P>{t("checklist")}</P>
           <TextFieldWidget fieldName="review" field={children.review} />
           <TextFieldWidget fieldName="notes" field={children.notes} />

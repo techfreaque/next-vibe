@@ -48,7 +48,7 @@ const TYPE_ORDER = [
 
 function FlagBadge({ label }: { label: string }): JSX.Element {
   return (
-    <Span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-muted text-muted-foreground shrink-0">
+    <Span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-medium bg-muted text-muted-foreground shrink-0">
       {label}
     </Span>
   );

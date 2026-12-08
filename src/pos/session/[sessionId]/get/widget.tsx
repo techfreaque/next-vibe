@@ -247,7 +247,7 @@ export function PosSessionGetWidget(
       </Div>
 
       <Div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
-        <Span className="px-4 py-3 text-[15px] font-semibold">
+        <Span className="px-4 py-3 text-base font-semibold">
           {t("sessionGet.get.widget.drawerTitle")}
         </Span>
         <CashRow

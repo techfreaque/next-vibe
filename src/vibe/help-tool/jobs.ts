@@ -9,7 +9,10 @@ import { Methods } from "../core/definition/enums";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { permissionsRegistry } from "../core/permissions/registry";
 import type { JwtPayloadType } from "../identity/auth/types";
-import { UserPermissionRole } from "../identity/roles/enum";
+import {
+  filterUserPermissionRoles,
+  UserPermissionRole,
+} from "../identity/roles/enum";
 import { Platform } from "../platforms/platforms";
 import type { IconKey } from "../unified-ui/widgets/form-fields/icon-field/icons";
 import { getAdminToolRole, hasUiPathParameter } from "./admin-classification";
@@ -103,6 +106,12 @@ export function isPublicPlatformRead(
   );
 }
 
+/** Only the PUBLIC permission role: the endpoint serves signed-out visitors. */
+function isSignedOutOnly(entry: EndpointMeta): boolean {
+  const roles = filterUserPermissionRoles(entry.allowedRoles);
+  return roles.length === 1 && roles[0] === UserPermissionRole.PUBLIC;
+}
+
 /** Scope the Tools page before applying its pinned, hidden and detail filters. */
 export function scopeToolsPageCatalog(
   entries: EndpointMeta[],
@@ -112,10 +121,13 @@ export function scopeToolsPageCatalog(
   if (user.isPublic || !user.id) {
     return [];
   }
+  // Signed-out flows (sign in, sign-up options) answer a signed-in user as a
+  // guest, so they never belong in a signed-in user's menus.
+  const signedIn = entries.filter((entry) => !isSignedOutOnly(entry));
   if (!isSelfCatalogActor(user)) {
-    return entries;
+    return signedIn;
   }
-  return entries.filter((entry) => {
+  return signedIn.filter((entry) => {
     const { scope } = resolveUiMeta(entry);
     return (
       scope === "self" ||

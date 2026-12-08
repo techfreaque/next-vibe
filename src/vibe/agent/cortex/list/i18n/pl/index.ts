@@ -5,6 +5,9 @@ export const translations: typeof enTranslations = {
     titleShort: "Lista plików",
     description: "Zobacz co jest w folderze.",
     dynamicTitle: "Wylistowano: {{path}}",
+    widget: {
+      rootFolder: "Przejdź do folderu głównego",
+    },
     status: {
       loading: "Listowanie...",
       done: "Wylistowano",

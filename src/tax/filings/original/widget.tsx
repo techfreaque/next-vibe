@@ -26,11 +26,16 @@ export function FilingOriginalWidget(): JSX.Element {
   return (
     <WidgetShell layout="page">
       <WidgetHeader
+        size="page"
         title={t("original.title")}
         subtitle={t("original.description")}
         backButton={
           navigation.canGoBack && (
-            <Button type="button" variant="ghost" onClick={() => navigation.pop()}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => navigation.pop()}
+            >
               {t("back")}
             </Button>
           )
@@ -44,7 +49,10 @@ export function FilingOriginalWidget(): JSX.Element {
             {t("fields.sha256")} {data.sha256}
           </P>
           {interactive && !responseOnly && (
-            <FilingDownloadButton original={data} label={t("actions.saveOriginal")} />
+            <FilingDownloadButton
+              original={data}
+              label={t("actions.saveOriginal")}
+            />
           )}
         </>
       )}

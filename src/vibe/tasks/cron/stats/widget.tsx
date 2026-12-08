@@ -1245,7 +1245,7 @@ function TaskTable({
                           {task.durationTrend.length > 1 ? (
                             <Span
                               aria-hidden
-                              className="font-mono text-[10px] leading-none tracking-tighter text-muted-foreground"
+                              className="font-mono text-xs leading-none tracking-tighter text-muted-foreground"
                             >
                               {sparkline(task.durationTrend, 10)}
                             </Span>

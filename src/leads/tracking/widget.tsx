@@ -17,6 +17,8 @@ import { MousePointerClick } from "next-vibe/ui/components/icons/MousePointerCli
 import { User } from "next-vibe/ui/components/icons/User";
 import { XCircle } from "next-vibe/ui/components/icons/XCircle";
 import { Span } from "next-vibe/ui/components/span";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { openInNewTab } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
@@ -111,28 +113,25 @@ export function LeadEngagementTrackingContainer({
     : null;
 
   return (
-    <Div className="flex flex-col gap-4 p-4">
-      {/* Header */}
-      <Div className="flex items-center gap-2 pb-2 border-b">
-        <NavigateButtonWidget field={children.backButton} />
-        <Div className="flex items-center gap-2 mr-auto">
-          <Activity className="h-5 w-5 text-muted-foreground" />
-          <Span className="font-semibold text-base">
-            {t("widget.post.headerTitle")}
-          </Span>
-        </Div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleViewStats}
-          className="gap-1 text-xs"
-          title={t("widget.post.viewStatsTitle")}
-        >
-          <BarChart2 className="h-4 w-4" />
-          {t("widget.post.statsButton")}
-        </Button>
-      </Div>
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("widget.post.headerTitle")}
+        backButton={<NavigateButtonWidget field={children.backButton} />}
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleViewStats}
+            className="gap-1"
+            title={t("widget.post.viewStatsTitle")}
+          >
+            <BarChart2 className="h-4 w-4" />
+            {t("widget.post.statsButton")}
+          </Button>
+        }
+      />
 
       {/* Loading state */}
       {isLoading && (
@@ -291,7 +290,7 @@ export function LeadEngagementTrackingContainer({
           />
         </Div>
       )}
-    </Div>
+    </WidgetShell>
   );
 }
 
@@ -345,28 +344,25 @@ export function LeadClickTrackingContainer({
   }, [redirectUrl, logger]);
 
   return (
-    <Div className="flex flex-col gap-4 p-4">
-      {/* Header */}
-      <Div className="flex items-center gap-2 pb-2 border-b">
-        <NavigateButtonWidget field={children.backButton} />
-        <Div className="flex items-center gap-2 mr-auto">
-          <MousePointerClick className="h-5 w-5 text-muted-foreground" />
-          <Span className="font-semibold text-base">
-            {t("widget.get.headerTitle")}
-          </Span>
-        </Div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleViewStats}
-          className="gap-1 text-xs"
-          title={t("widget.get.viewStatsTitle")}
-        >
-          <BarChart2 className="h-4 w-4" />
-          {t("widget.get.statsButton")}
-        </Button>
-      </Div>
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("widget.get.headerTitle")}
+        backButton={<NavigateButtonWidget field={children.backButton} />}
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleViewStats}
+            className="gap-1"
+            title={t("widget.get.viewStatsTitle")}
+          >
+            <BarChart2 className="h-4 w-4" />
+            {t("widget.get.statsButton")}
+          </Button>
+        }
+      />
 
       {/* Click parameters — the same query a tracked email link carries */}
       <Div className="flex flex-col gap-3">
@@ -558,6 +554,6 @@ export function LeadClickTrackingContainer({
           </Div>
         </Div>
       )}
-    </Div>
+    </WidgetShell>
   );
 }

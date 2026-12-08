@@ -8,6 +8,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Download } from "next-vibe/ui/components/icons/Download";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { downloadFile } from "next-vibe/ui/lib/download";
 import type { JSX } from "react";
 
@@ -26,7 +27,7 @@ export function ExportMyDataWidget(): JSX.Element {
   }
 
   return (
-    <Div className="flex flex-col gap-3 p-4">
+    <WidgetShell layout="page" className="gap-3">
       <Div className="text-xs text-muted-foreground">
         {t("get.widget.intro")}
       </Div>
@@ -56,6 +57,6 @@ export function ExportMyDataWidget(): JSX.Element {
           {t("get.widget.downloadMarkdown")}
         </Button>
       </Div>
-    </Div>
+    </WidgetShell>
   );
 }

@@ -117,7 +117,7 @@ function StepIndicator({
               </Div>
               <Span
                 className={cn(
-                  "text-[10px] text-center hidden sm:block",
+                  "text-xs text-center hidden sm:block",
                   isActive
                     ? "text-primary font-medium"
                     : "text-muted-foreground",
@@ -338,7 +338,7 @@ function UnbottledLoginField({
         <Span className="text-sm font-medium">
           {t("wizard.ai.unbottledTitle")}
         </Span>
-        <Span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
+        <Span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
           {t("wizard.ai.recommended")}
         </Span>
       </Div>
@@ -513,7 +513,7 @@ function WizardField({
           )}
           <Span className="text-sm font-medium">{setting.key}</Span>
           {setting.onboardingRequired && !hideRequired && (
-            <Span className="text-[10px] px-1 py-0.5 rounded bg-warning/10 text-warning">
+            <Span className="text-xs px-1 py-0.5 rounded bg-warning/10 text-warning">
               {t("widget.required")}
             </Span>
           )}

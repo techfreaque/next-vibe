@@ -70,7 +70,11 @@ export function PosOrderGetWidget({
   if (!order) {
     return (
       <WidgetShell layout="page" className="mx-auto max-w-3xl">
-        <WidgetHeader title={t("orderGet.get.title")} backButton={back} />
+        <WidgetHeader
+          size="page"
+          title={t("orderGet.get.title")}
+          backButton={back}
+        />
         <EntityPickerFieldWidget
           fieldName="orderId"
           field={field.children.orderId}

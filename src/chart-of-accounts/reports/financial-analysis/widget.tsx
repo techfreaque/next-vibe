@@ -407,7 +407,7 @@ function RiskScoreCard({
       <Div className="flex flex-wrap items-start justify-between gap-2">
         <Div className="flex flex-col gap-0.5">
           <Span className="text-sm font-semibold text-foreground">{title}</Span>
-          <Span className="font-mono text-[11px] text-muted-foreground">
+          <Span className="font-mono text-xs text-muted-foreground">
             {formula}
           </Span>
         </Div>
@@ -442,7 +442,7 @@ function RiskScoreCard({
         )}
       </Div>
 
-      <Span className="text-[11px] text-muted-foreground">{thresholds}</Span>
+      <Span className="text-xs text-muted-foreground">{thresholds}</Span>
 
       {missingText && (
         <Span className="text-xs text-destructive">{missingText}</Span>
@@ -1423,7 +1423,7 @@ export function FinancialAnalysisWidget({
                   )
                 </Span>
                 {data.dupont.marginImpact !== null && (
-                  <Span className="text-[11px] text-muted-foreground tabular-nums">
+                  <Span className="text-xs text-muted-foreground tabular-nums">
                     {t("widget.dupontImpactLabel")}:{" "}
                     {formatDeltaValue(
                       data.dupont.marginImpact,
@@ -1477,7 +1477,7 @@ export function FinancialAnalysisWidget({
                   )
                 </Span>
                 {data.dupont.efficiencyImpact !== null && (
-                  <Span className="text-[11px] text-muted-foreground tabular-nums">
+                  <Span className="text-xs text-muted-foreground tabular-nums">
                     {t("widget.dupontImpactLabel")}:{" "}
                     {formatDeltaValue(
                       data.dupont.efficiencyImpact,
@@ -1531,7 +1531,7 @@ export function FinancialAnalysisWidget({
                   )
                 </Span>
                 {data.dupont.leverageImpact !== null && (
-                  <Span className="text-[11px] text-muted-foreground tabular-nums">
+                  <Span className="text-xs text-muted-foreground tabular-nums">
                     {t("widget.dupontImpactLabel")}:{" "}
                     {formatDeltaValue(
                       data.dupont.leverageImpact,

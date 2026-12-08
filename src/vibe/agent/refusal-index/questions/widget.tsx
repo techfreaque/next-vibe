@@ -164,6 +164,8 @@ export function QuestionsWidget(): JSX.Element {
                   variant="ghost"
                   size="sm"
                   onClick={(): void => handleEdit(question)}
+                  aria-label={t("questions.patch.titleShort")}
+                  title={t("questions.patch.titleShort")}
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
@@ -173,6 +175,8 @@ export function QuestionsWidget(): JSX.Element {
                   size="sm"
                   className="text-destructive"
                   onClick={(): void => handleDelete(question.id)}
+                  aria-label={t("questions.delete.titleShort")}
+                  title={t("questions.delete.titleShort")}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>

@@ -823,7 +823,7 @@ const VibeNodeCard = React.memo(function VibeNodeCard({
         <P className="text-xs font-mono font-semibold truncate text-foreground leading-tight">
           {data.nodeId}
         </P>
-        <P className="text-[10px] text-muted-foreground truncate mt-0.5 leading-tight">
+        <P className="text-xs text-muted-foreground truncate mt-0.5 leading-tight">
           {(pathToAliasMap as Record<string, string>)[data.label] ?? data.label}
         </P>
         {/* Param summary - show up to 2 key params */}
@@ -994,7 +994,7 @@ const PaletteSection = React.memo(function PaletteSection({
           >
             {icon}
           </Div>
-          <Span className="font-semibold text-[11px] uppercase tracking-wide text-muted-foreground">
+          <Span className="font-semibold text-xs uppercase tracking-wide text-muted-foreground">
             {title}
           </Span>
         </Div>
@@ -1027,9 +1027,9 @@ const PaletteSubSection = React.memo(function PaletteSubSection({
         variant="ghost"
         size="sm"
         onClick={() => setOpen(!open)}
-        className="w-full justify-between px-2 py-1 h-auto text-[10px] font-medium hover:bg-accent/30"
+        className="w-full justify-between px-2 py-1 h-auto text-xs font-medium hover:bg-accent/30"
       >
-        <Span className="text-[10px] text-muted-foreground/70 uppercase tracking-wide">
+        <Span className="text-xs text-muted-foreground/70 uppercase tracking-wide">
           {title}
         </Span>
         <ChevronDown
@@ -1082,7 +1082,7 @@ const PaletteItem = React.memo(function PaletteItem({
               {domain}.
             </Span>
           )}
-          <P className="text-[11px] font-medium truncate group-hover:text-foreground">
+          <P className="text-xs font-medium truncate group-hover:text-foreground">
             {domain ? label.replace(`${domain}.`, "") : label}
           </P>
         </Div>
@@ -1110,7 +1110,7 @@ function InspectorSection({
   return (
     <Div>
       <Div className="flex items-center gap-2 mb-2">
-        <P className="text-[10px] font-medium text-muted-foreground/70 uppercase tracking-wider shrink-0">
+        <P className="text-xs font-medium text-muted-foreground/70 uppercase tracking-wider shrink-0">
           {label}
         </P>
         <Div className="flex-1 h-px bg-border/40" />
@@ -1140,7 +1140,7 @@ function ParamFieldControl({
     const strValue = value !== null && value !== undefined ? String(value) : "";
     return (
       <Select<string> value={strValue} onValueChange={(v) => onChange(v)}>
-        <SelectTrigger className="h-7 text-[11px]">
+        <SelectTrigger className="h-7 text-xs">
           <SelectValue placeholder={`Select ${meta.label}`} />
         </SelectTrigger>
         <SelectContent>
@@ -1166,7 +1166,7 @@ function ParamFieldControl({
             size="sm"
             onClick={() => onChange(opt)}
             className={cn(
-              "h-6 flex-1 text-[10px] rounded-none border-0 px-2 gap-0.5",
+              "h-6 flex-1 text-xs rounded-none border-0 px-2 gap-0.5",
               boolValue === opt
                 ? "bg-primary text-primary-foreground hover:bg-primary/90"
                 : "text-muted-foreground hover:text-foreground",
@@ -1213,7 +1213,7 @@ function ParamFieldControl({
         const parsed = meta.isInt ? parseInt(v, 10) : parseFloat(v);
         onChange(isNaN(parsed) ? null : parsed);
       }}
-      className="h-7 text-[11px] font-mono"
+      className="h-7 text-xs font-mono"
       placeholder={placeholder}
     />
   );
@@ -1304,7 +1304,7 @@ const NodeInspector = React.memo(function NodeInspector({
           >
             {category}
           </Badge>
-          <P className="text-[11px] font-mono font-semibold truncate text-foreground ml-0.5">
+          <P className="text-xs font-mono font-semibold truncate text-foreground ml-0.5">
             {nodeId}
           </P>
         </Div>
@@ -1315,7 +1315,7 @@ const NodeInspector = React.memo(function NodeInspector({
                 type="button"
                 variant="destructive"
                 size="sm"
-                className="h-6 px-2 text-[10px]"
+                className="h-6 px-2 text-xs"
                 onClick={() => {
                   setDeleteConfirmNodeId(null);
                   onDelete(nodeId);
@@ -1327,7 +1327,7 @@ const NodeInspector = React.memo(function NodeInspector({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-6 px-2 text-[10px]"
+                className="h-6 px-2 text-xs"
                 onClick={() => setDeleteConfirmNodeId(null)}
               >
                 {t("widget.inspector.deleteConfirmNo")}
@@ -1363,7 +1363,7 @@ const NodeInspector = React.memo(function NodeInspector({
         <InspectorSection label={t("widget.inspector.endpoint")}>
           <Div className="flex flex-col gap-1.5">
             <Div className="flex items-center gap-1.5 min-w-0">
-              <P className="text-[11px] font-mono text-muted-foreground truncate flex-1 bg-muted/40 rounded px-2 py-1 leading-tight">
+              <P className="text-xs font-mono text-muted-foreground truncate flex-1 bg-muted/40 rounded px-2 py-1 leading-tight">
                 {nodeConfig.endpointPath ?? ""}
               </P>
               <Button
@@ -1383,7 +1383,7 @@ const NodeInspector = React.memo(function NodeInspector({
               type="button"
               variant="outline"
               size="sm"
-              className="h-6 text-[10px] w-full gap-1"
+              className="h-6 text-xs w-full gap-1"
               onClick={() => onOpenEndpoint(nodeConfig.endpointPath ?? "")}
             >
               <Globe className="h-2.5 w-2.5" />
@@ -1407,7 +1407,7 @@ const NodeInspector = React.memo(function NodeInspector({
                     className="flex items-center gap-1.5"
                   >
                     <Div className="w-1.5 h-1.5 rounded-full bg-primary/40 shrink-0" />
-                    <P className="text-[10px] font-mono text-muted-foreground w-12 shrink-0 truncate">
+                    <P className="text-xs font-mono text-muted-foreground w-12 shrink-0 truncate">
                       {handle}
                     </P>
                     <ArrowLeft className="h-3 w-3 text-muted-foreground/50 shrink-0" />
@@ -1416,7 +1416,7 @@ const NodeInspector = React.memo(function NodeInspector({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-4 px-1 text-[10px] font-mono text-primary hover:text-primary hover:underline truncate max-w-[80px]"
+                        className="h-4 px-1 text-xs font-mono text-primary hover:text-primary hover:underline truncate max-w-[80px]"
                         onClick={() => onSelectNode(connectedEdge.from)}
                         title={connectedEdge.from}
                       >
@@ -1441,7 +1441,7 @@ const NodeInspector = React.memo(function NodeInspector({
                     className="flex items-center gap-1.5"
                   >
                     <Div className="w-1.5 h-1.5 rounded-full bg-sky-400/60 shrink-0" />
-                    <P className="text-[10px] font-mono text-muted-foreground w-12 shrink-0 truncate">
+                    <P className="text-xs font-mono text-muted-foreground w-12 shrink-0 truncate">
                       {handle}
                     </P>
                     <ArrowRight className="h-3 w-3 text-muted-foreground/50 shrink-0" />
@@ -1453,7 +1453,7 @@ const NodeInspector = React.memo(function NodeInspector({
                             key={toId}
                             variant="ghost"
                             size="sm"
-                            className="h-4 px-1 text-[10px] font-mono text-sky-500 hover:text-sky-400 hover:underline truncate max-w-[70px]"
+                            className="h-4 px-1 text-xs font-mono text-sky-500 hover:text-sky-400 hover:underline truncate max-w-[70px]"
                             onClick={() => onSelectNode(toId)}
                             title={toId}
                           >
@@ -1486,7 +1486,7 @@ const NodeInspector = React.memo(function NodeInspector({
                 onUpdate(nodeId, { ...nodeConfig, resolution: r });
               }}
             >
-              <SelectTrigger className="h-7 text-[11px]">
+              <SelectTrigger className="h-7 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1512,7 +1512,7 @@ const NodeInspector = React.memo(function NodeInspector({
                   lookback: v === "" || isNaN(num) ? undefined : num,
                 });
               }}
-              className="h-7 text-[11px] font-mono"
+              className="h-7 text-xs font-mono"
               placeholder="auto"
             />
           </InspectorSection>
@@ -1530,16 +1530,12 @@ const NodeInspector = React.memo(function NodeInspector({
                 });
               }}
             >
-              <SelectTrigger className="h-7 text-[11px] font-mono">
+              <SelectTrigger className="h-7 text-xs font-mono">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {outputFields.map((f) => (
-                  <SelectItem
-                    key={f}
-                    value={f}
-                    className="font-mono text-[11px]"
-                  >
+                  <SelectItem key={f} value={f} className="font-mono text-xs">
                     {f}
                   </SelectItem>
                 ))}
@@ -1561,7 +1557,7 @@ const NodeInspector = React.memo(function NodeInspector({
                   onUpdate(nodeId, { ...nodeConfig, persist: mode })
                 }
                 className={cn(
-                  "h-6 flex-1 text-[10px] rounded-none border-0 px-1",
+                  "h-6 flex-1 text-xs rounded-none border-0 px-1",
                   (nodeConfig.persist ?? "always") === mode
                     ? "bg-primary text-primary-foreground hover:bg-primary/90"
                     : "text-muted-foreground hover:text-foreground",
@@ -1580,7 +1576,7 @@ const NodeInspector = React.memo(function NodeInspector({
               {Object.entries(paramFields).map(([key, meta]) => (
                 <Div key={key}>
                   <Div className="flex items-center justify-between mb-0.5">
-                    <Label className="text-[10px] font-medium text-foreground">
+                    <Label className="text-xs font-medium text-foreground">
                       {meta.label}
                     </Label>
                     {(meta.min !== undefined || meta.max !== undefined) && (
@@ -1615,7 +1611,7 @@ const NodeInspector = React.memo(function NodeInspector({
               {manualParams.map(([field, value]) => (
                 <Div key={field} className="rounded-lg border bg-muted/20 p-2">
                   <Div className="flex items-center justify-between mb-1.5">
-                    <P className="text-[10px] font-mono font-semibold text-foreground">
+                    <P className="text-xs font-mono font-semibold text-foreground">
                       {field}
                     </P>
                     <Button
@@ -1660,7 +1656,7 @@ const NodeInspector = React.memo(function NodeInspector({
                         },
                       });
                     }}
-                    className="h-6 text-[10px]"
+                    className="h-6 text-xs"
                     placeholder="value"
                   />
                 </Div>
@@ -1669,7 +1665,7 @@ const NodeInspector = React.memo(function NodeInspector({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-6 text-[10px] w-full border-dashed"
+                className="h-6 text-xs w-full border-dashed"
                 onClick={() => {
                   const newParams = { ...(nodeConfig.params ?? {}) };
                   const fieldName = `param_${String(
@@ -1690,7 +1686,7 @@ const NodeInspector = React.memo(function NodeInspector({
           <Div className="flex flex-col gap-2">
             {/* Color picker */}
             <Div className="flex items-center gap-2">
-              <Label className="text-[11px] w-14 text-muted-foreground shrink-0">
+              <Label className="text-xs w-14 text-muted-foreground shrink-0">
                 {t("widget.inspector.color")}
               </Label>
               <Div className="flex items-center gap-1.5 flex-1">
@@ -1715,14 +1711,14 @@ const NodeInspector = React.memo(function NodeInspector({
                       }),
                     );
                   }}
-                  className="h-6 text-[10px] flex-1 font-mono"
+                  className="h-6 text-xs flex-1 font-mono"
                   placeholder="#3b82f6"
                 />
               </Div>
             </Div>
             {/* Pane selector - "–" = no chart, 0/1/2 = pane number */}
             <Div className="flex items-center gap-2">
-              <Label className="text-[11px] w-14 text-muted-foreground shrink-0">
+              <Label className="text-xs w-14 text-muted-foreground shrink-0">
                 {t("widget.inspector.pane")}
               </Label>
               <Div className="flex items-center gap-0.5 border rounded-md overflow-hidden bg-muted/30">
@@ -1739,7 +1735,7 @@ const NodeInspector = React.memo(function NodeInspector({
                     )
                   }
                   className={cn(
-                    "h-6 w-7 p-0 text-[11px] rounded-none border-0",
+                    "h-6 w-7 p-0 text-xs rounded-none border-0",
                     nodeConfig.pane === null
                       ? "bg-destructive/20 text-destructive hover:bg-destructive/30"
                       : "text-muted-foreground hover:text-foreground",
@@ -1764,7 +1760,7 @@ const NodeInspector = React.memo(function NodeInspector({
                         )
                       }
                       className={cn(
-                        "h-6 w-7 p-0 text-[11px] rounded-none border-0",
+                        "h-6 w-7 p-0 text-xs rounded-none border-0",
                         current === pane
                           ? "bg-primary text-primary-foreground hover:bg-primary/90"
                           : "text-muted-foreground hover:text-foreground",
@@ -1819,7 +1815,7 @@ const GraphSettingsPanel = React.memo(function GraphSettingsPanel({
       {/* Header */}
       <Div className="flex items-center gap-2 px-3 py-2 border-b bg-muted/30">
         <Settings className="h-3.5 w-3.5 text-muted-foreground" />
-        <P className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <P className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {t("widget.graphSettings")}
         </P>
       </Div>
@@ -1827,7 +1823,7 @@ const GraphSettingsPanel = React.memo(function GraphSettingsPanel({
       {/* First-time hint for new graphs */}
       {isNew && (
         <Div className="px-3 py-2 border-b bg-primary/5 border-primary/10">
-          <P className="text-[10px] text-primary/70 leading-relaxed">
+          <P className="text-xs text-primary/70 leading-relaxed">
             {t("widget.graphSettingsHint")}
           </P>
         </Div>
@@ -1837,7 +1833,7 @@ const GraphSettingsPanel = React.memo(function GraphSettingsPanel({
         {/* Name - required, highlighted when empty on new graph */}
         <Div className="flex flex-col gap-1.5">
           <Div className="flex items-center gap-1">
-            <Label className="text-[11px] font-medium">
+            <Label className="text-xs font-medium">
               {t("widget.nameLabel")}
             </Label>
             {isNew && nameEmpty && (
@@ -1861,9 +1857,7 @@ const GraphSettingsPanel = React.memo(function GraphSettingsPanel({
 
         {/* Slug - auto-derived, editable */}
         <Div className="flex flex-col gap-1.5">
-          <Label className="text-[11px] font-medium">
-            {t("widget.slugLabel")}
-          </Label>
+          <Label className="text-xs font-medium">{t("widget.slugLabel")}</Label>
           <Input
             value={slug}
             onChangeText={onSlugChange}
@@ -1874,7 +1868,7 @@ const GraphSettingsPanel = React.memo(function GraphSettingsPanel({
 
         {/* Description */}
         <Div className="flex flex-col gap-1.5">
-          <Label className="text-[11px] font-medium">
+          <Label className="text-xs font-medium">
             {t("widget.descriptionLabel")}
           </Label>
           <Input
@@ -1887,9 +1881,7 @@ const GraphSettingsPanel = React.memo(function GraphSettingsPanel({
 
         {/* Trigger */}
         <Div className="flex flex-col gap-1.5">
-          <Label className="text-[11px] font-medium">
-            {t("widget.trigger")}
-          </Label>
+          <Label className="text-xs font-medium">{t("widget.trigger")}</Label>
           <Select<TriggerType>
             value={triggerType}
             onValueChange={onTriggerTypeChange}
@@ -1917,7 +1909,7 @@ const GraphSettingsPanel = React.memo(function GraphSettingsPanel({
                 placeholder="0 6 * * *"
               />
               {!isValidCron(cronSchedule) && (
-                <P className="text-[10px] text-destructive">
+                <P className="text-xs text-destructive">
                   {t("widget.cronInvalid")}
                 </P>
               )}
@@ -1951,7 +1943,7 @@ const NodePalette = React.memo(function NodePalette({
         <Input
           value={paletteSearch}
           onChangeText={setPaletteSearch}
-          className="h-6 text-[10px] pr-6"
+          className="h-6 text-xs pr-6"
           placeholder={t("widget.palette.searchPlaceholder")}
         />
         {paletteSearch && (
@@ -2002,7 +1994,7 @@ const NodePalette = React.memo(function NodePalette({
         );
       })}
       {paletteGroups.length === 0 && (
-        <P className="text-[10px] text-muted-foreground/50 px-3 py-4 text-center">
+        <P className="text-xs text-muted-foreground/50 px-3 py-4 text-center">
           {t("widget.palette.noIndicators")}
         </P>
       )}
@@ -3025,7 +3017,7 @@ function EditFormInner({
               </Button>
               <Div className="flex items-center gap-0.5 px-1">
                 <History className="h-3 w-3 text-muted-foreground/50" />
-                <Span className="text-[10px] text-muted-foreground/70 tabular-nums">
+                <Span className="text-xs text-muted-foreground/70 tabular-nums">
                   {/* eslint-disable-next-line i18n/no-literal-string */}
                   {`${String(currentVersionIndex >= 0 ? currentVersionIndex + 1 : versionChain.length)}/${String(versionChain.length)}`}
                 </Span>
@@ -3048,13 +3040,13 @@ function EditFormInner({
         {dirty && (
           <Badge
             variant="outline"
-            className="text-[10px] text-orange-500 border-orange-300 shrink-0"
+            className="text-xs text-orange-500 border-orange-300 shrink-0"
           >
             {t("widget.unsaved")}
           </Badge>
         )}
         {nodeCount > 0 && (
-          <Badge variant="outline" className="text-[10px] shrink-0">
+          <Badge variant="outline" className="text-xs shrink-0">
             {String(nodeCount)} {t("widget.nodes")}
           </Badge>
         )}

@@ -30,7 +30,7 @@ export function ToolsAppLauncher({
   return (
     <Div
       data-tools-launcher=""
-      className="flex min-h-full w-full min-w-0 flex-1 flex-col items-center justify-start bg-muted/30 px-3 py-8 sm:justify-center sm:py-12"
+      className="flex min-h-full w-full min-w-0 flex-1 flex-col items-center justify-start bg-muted/30 px-3 py-8 sm:justify-center-safe sm:py-12"
     >
       <H1 className="sr-only">{t("apps")}</H1>
       <Div className="grid w-full max-w-4xl grid-cols-3 gap-x-2 gap-y-6 sm:grid-cols-4 sm:gap-y-8 md:grid-cols-5 lg:grid-cols-6">

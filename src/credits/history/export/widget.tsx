@@ -13,6 +13,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { Span } from "next-vibe/ui/components/span";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { downloadFile } from "next-vibe/ui/lib/download";
 import {
   useWidgetContext,
@@ -99,7 +100,7 @@ export function CreditHistoryExportContainer(): JSX.Element {
   const canSubmit = interactive && !responseOnly && Boolean(onSubmit);
 
   return (
-    <Div className="flex flex-col gap-4 p-4">
+    <WidgetShell layout="page">
       <Span className="text-sm text-muted-foreground">
         {t("get.widget.intro")}
       </Span>
@@ -159,6 +160,6 @@ export function CreditHistoryExportContainer(): JSX.Element {
           </Button>
         </Div>
       )}
-    </Div>
+    </WidgetShell>
   );
 }

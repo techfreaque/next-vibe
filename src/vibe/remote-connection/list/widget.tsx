@@ -40,7 +40,7 @@ import {
   StatusPill,
   type StatusPillVariant,
 } from "next-vibe/ui/components/status-pill";
-import { H3, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { usePathname } from "next-vibe/ui/hooks/use-pathname";
@@ -292,8 +292,10 @@ function EditButton({
 
 function RenameSelfButton({
   navigate,
+  label,
 }: {
   navigate: ReturnType<typeof useWidgetNavigation>["push"];
+  label: string;
 }): JSX.Element {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -318,6 +320,8 @@ function RenameSelfButton({
       size="sm"
       onClick={handleClick}
       disabled={isLoading}
+      aria-label={label}
+      title={label}
     >
       {isLoading ? (
         <Loader2 className="h-4 w-4 animate-spin" />
@@ -623,9 +627,9 @@ function CloudView({
       {!isPickerMode && (!foldGuide || guideOpen) && (
         <>
           <Div className="flex flex-col gap-2">
-            <H3 className="text-xl font-bold tracking-tight">
+            <H2 className="border-0 pb-0 text-xl font-bold tracking-tight">
               {t("widget.cloud.heroTitle")}
-            </H3>
+            </H2>
             <P className="m-0 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               {t("widget.cloud.heroSubtitle")}
             </P>
@@ -837,7 +841,7 @@ function LocalView({
                   <CardTitle className="text-sm">
                     {t("widget.selfIdentity.title")}
                   </CardTitle>
-                  <Badge variant="secondary" className="font-mono text-[10px]">
+                  <Badge variant="secondary" className="font-mono text-xs">
                     {selfInstanceId}
                   </Badge>
                 </Div>
@@ -845,7 +849,12 @@ function LocalView({
                   {t("widget.selfIdentity.description")}
                 </CardDescription>
               </Div>
-              {!isPickerMode && <RenameSelfButton navigate={navigate} />}
+              {!isPickerMode && (
+                <RenameSelfButton
+                  navigate={navigate}
+                  label={t("widget.editButton")}
+                />
+              )}
             </Div>
           </CardHeader>
         </Card>

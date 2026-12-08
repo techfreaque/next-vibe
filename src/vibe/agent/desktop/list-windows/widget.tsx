@@ -71,18 +71,18 @@ function WindowRow({
           {truncate(w.title, 55)}
         </Span>
         <Div className="mt-0.5 flex flex-wrap items-center gap-2">
-          <Span className="text-[11px] text-muted-foreground font-mono">
+          <Span className="text-xs text-muted-foreground font-mono">
             {w.windowId}
           </Span>
           {w.monitor ? (
             <Badge
               variant="outline"
-              className="text-[10px] py-0 px-1 h-4 font-normal"
+              className="text-xs py-0 px-1 h-4 font-normal"
             >
               {w.monitor}
             </Badge>
           ) : null}
-          <Span className="text-[11px] text-muted-foreground">
+          <Span className="text-xs text-muted-foreground">
             {/* eslint-disable-next-line i18n/no-literal-string */}
             {w.width}×{w.height}
           </Span>

@@ -1234,7 +1234,7 @@ function PaneLegend({
                 </Div>
                 <Span
                   className={cn(
-                    "text-[11px] font-mono",
+                    "text-xs font-mono",
                     isHidden
                       ? "line-through text-muted-foreground"
                       : "text-foreground",
@@ -1243,7 +1243,7 @@ function PaneLegend({
                   {humanizeNodeId(s.nodeId)}
                 </Span>
                 {displayValue !== undefined && !isHidden && (
-                  <Span className="text-[11px] font-semibold tabular-nums text-foreground shrink-0 ml-1">
+                  <Span className="text-xs font-semibold tabular-nums text-foreground shrink-0 ml-1">
                     {formatValue(displayValue)}
                   </Span>
                 )}
@@ -1407,11 +1407,11 @@ function CollapsedPaneBar({
             flexShrink: 0,
           }}
         />
-        <Span className="text-[11px] font-mono text-muted-foreground/80 truncate">
+        <Span className="text-xs font-mono text-muted-foreground/80 truncate">
           {firstSeriesName}
         </Span>
         {seriesCount > 1 && (
-          <Span className="text-[11px] text-muted-foreground/50 shrink-0">
+          <Span className="text-xs text-muted-foreground/50 shrink-0">
             {/* eslint-disable-next-line i18n/no-literal-string -- UI label */}
             {`+${String(seriesCount - 1)}`}
           </Span>
@@ -1487,7 +1487,7 @@ function CrosshairTooltip({
       }}
     >
       <Div className="bg-popover/95 backdrop-blur-sm border border-border shadow-lg rounded-lg px-2.5 py-2">
-        <P className="text-[10px] text-muted-foreground mb-1 font-medium tabular-nums">
+        <P className="text-xs text-muted-foreground mb-1 font-medium tabular-nums">
           {crosshair.time}
         </P>
         <Div className="h-px bg-border/50 mb-1.5" />
@@ -1507,11 +1507,11 @@ function CrosshairTooltip({
                     flexShrink: 0,
                   }}
                 />
-                <Span className="text-[10px] font-mono truncate text-muted-foreground">
+                <Span className="text-xs font-mono truncate text-muted-foreground">
                   {humanizeNodeId(p.nodeId)}
                 </Span>
               </Div>
-              <Span className="text-[10px] font-semibold tabular-nums shrink-0">
+              <Span className="text-xs font-semibold tabular-nums shrink-0">
                 {formatValue(p.value)}
               </Span>
             </Div>
@@ -1734,7 +1734,7 @@ function ResolutionPicker({
             variant="outline"
             size="sm"
             onClick={() => setOverflowOpen((p) => !p)}
-            className="h-7 px-2 text-[11px] font-medium gap-1"
+            className="h-7 px-2 text-xs font-medium gap-1"
           >
             {selected?.label ?? value}
             <ChevronDown className="h-3 w-3 opacity-60" />
@@ -1751,7 +1751,7 @@ function ResolutionPicker({
                     setOverflowOpen(false);
                   }}
                   className={cn(
-                    "rounded-none h-8 px-3 text-[11px] justify-start font-medium",
+                    "rounded-none h-8 px-3 text-xs justify-start font-medium",
                     value === opt.value
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -1777,7 +1777,7 @@ function ResolutionPicker({
                 size="sm"
                 onClick={() => onChange(opt.value)}
                 className={cn(
-                  "h-7 px-2.5 text-[11px] font-medium rounded-none border-0 border-r last:border-0",
+                  "h-7 px-2.5 text-xs font-medium rounded-none border-0 border-r last:border-0",
                   value === opt.value
                     ? "bg-primary text-primary-foreground hover:bg-primary/90"
                     : "text-muted-foreground hover:text-foreground hover:bg-accent",
@@ -1812,7 +1812,7 @@ function ResolutionPicker({
                         setOverflowOpen(false);
                       }}
                       className={cn(
-                        "rounded-none h-8 px-3 text-[11px] justify-start font-medium",
+                        "rounded-none h-8 px-3 text-xs justify-start font-medium",
                         value === opt.value
                           ? "bg-primary text-primary-foreground"
                           : "text-muted-foreground hover:text-foreground",
@@ -2432,7 +2432,7 @@ export function GraphChartView(): React.JSX.Element {
               <Badge
                 variant={graph.isActive ? "default" : "secondary"}
                 className={cn(
-                  "text-[10px] px-1.5 py-0 h-5 shrink-0",
+                  "text-xs px-1.5 py-0 h-5 shrink-0",
                   graph.isActive &&
                     "bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 dark:text-emerald-400",
                 )}
@@ -2463,7 +2463,7 @@ export function GraphChartView(): React.JSX.Element {
                 </Button>
                 <Div className="flex items-center gap-0.5 px-1">
                   <History className="h-3 w-3 text-muted-foreground/50" />
-                  <Span className="text-[10px] text-muted-foreground/70 tabular-nums">
+                  <Span className="text-xs text-muted-foreground/70 tabular-nums">
                     {/* eslint-disable-next-line i18n/no-literal-string */}
                     {`${String(currentVersionIndex >= 0 ? currentVersionIndex + 1 : versionChain.length)}/${String(versionChain.length)}`}
                   </Span>

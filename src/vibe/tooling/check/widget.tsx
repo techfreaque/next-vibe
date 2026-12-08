@@ -40,7 +40,7 @@ import { Minus } from "next-vibe/ui/components/icons/Minus";
 import { XCircle } from "next-vibe/ui/components/icons/XCircle";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import { useMemo } from "react";
 
 import {
@@ -423,7 +423,7 @@ function CodeQualityFilesList({
 
   return (
     <Div className="mt-1">
-      <H3 className="font-bold">{"Affected files"}</H3>
+      <H2 className="border-0 pb-0 text-2xl font-bold">{"Affected files"}</H2>
       {files.map((fileEntry, idx) => (
         <Div key={idx} className="flex">
           {/* Indent outside the styled span so the underline covers only the
@@ -513,7 +513,7 @@ function CodeQualitySummary({
 
   return (
     <Div className="mt-1 px-1">
-      {/* Span, not H3: the heading sits inline beside its icon. A block-level
+      {/* Span, not H2: the heading sits inline beside its icon. A block-level
           heading would break the row onto two lines on CLI. */}
       <Div className="flex">
         <BarChart3 className={ICON_SIZE} />

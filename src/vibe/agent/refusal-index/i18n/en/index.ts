@@ -218,6 +218,7 @@ export const translations = {
     widget: {
       start: "Start run",
       manageQuestions: "Manage questions",
+      refresh: "Refresh runs",
       resume: "Resume",
       newQuestions: "{{generated}}/{{requested}} new questions",
       open: "Results",

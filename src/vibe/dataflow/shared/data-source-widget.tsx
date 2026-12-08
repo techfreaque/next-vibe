@@ -208,7 +208,7 @@ function ResolutionPicker({
           size="sm"
           onClick={() => onChange(opt.value)}
           className={cn(
-            "h-7 px-2.5 text-[11px] font-medium rounded-none border-0 border-r last:border-0",
+            "h-7 px-2.5 text-xs font-medium rounded-none border-0 border-r last:border-0",
             value === opt.value
               ? "bg-primary text-primary-foreground hover:bg-primary/90"
               : "text-muted-foreground hover:text-foreground hover:bg-accent",
@@ -240,7 +240,7 @@ function RangePresetPicker({
           size="sm"
           onClick={() => onChange(p.days)}
           className={cn(
-            "h-7 px-2.5 text-[11px] font-medium rounded-none border-0 border-r last:border-0",
+            "h-7 px-2.5 text-xs font-medium rounded-none border-0 border-r last:border-0",
             activeDays === p.days
               ? "bg-primary text-primary-foreground hover:bg-primary/90"
               : "text-muted-foreground hover:text-foreground hover:bg-accent",

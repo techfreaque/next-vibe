@@ -13,6 +13,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { Span } from "next-vibe/ui/components/span";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { downloadFile } from "next-vibe/ui/lib/download";
 import {
   useWidgetLocale,
@@ -42,9 +43,7 @@ export function SupportThreadWidget({
 
   if (!value?.json) {
     return (
-      <Div
-        className={isCli ? "flex flex-col gap-2" : "flex flex-col gap-3 p-4"}
-      >
+      <WidgetShell layout={isCli ? undefined : "page"} className="gap-3">
         <FormAlertWidget field={{}} />
         <UuidFieldWidget
           fieldName="contactId"
@@ -57,7 +56,7 @@ export function SupportThreadWidget({
             variant: "primary",
           }}
         />
-      </Div>
+      </WidgetShell>
     );
   }
 
@@ -80,7 +79,7 @@ export function SupportThreadWidget({
   }
 
   return (
-    <Div className="flex flex-col gap-3 p-4">
+    <WidgetShell layout="page" className="gap-3">
       <Div className="flex flex-col gap-1">
         <Span className="font-semibold text-base">{value.title}</Span>
         <Span className="text-xs text-muted-foreground">{summary}</Span>
@@ -119,6 +118,6 @@ export function SupportThreadWidget({
           {value.markdown}
         </Span>
       </Div>
-    </Div>
+    </WidgetShell>
   );
 }

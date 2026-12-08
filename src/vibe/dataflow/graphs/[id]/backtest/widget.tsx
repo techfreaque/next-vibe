@@ -149,7 +149,7 @@ export function BacktestWidget({
                   </Badge>
                 ))}
               </Div>
-              <P className="text-[10px] text-muted-foreground mt-1">
+              <P className="text-xs text-muted-foreground mt-1">
                 {t("post.widget.ineligibleNodesHint")}
               </P>
             </Div>

@@ -158,7 +158,7 @@ function ProductLine({ product }: { product: ProductRow }): JSX.Element {
       <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <Span className="truncate text-sm font-medium">{product.name}</Span>
         {secondary ? (
-          <Span className="truncate text-[13px] text-muted-foreground">
+          <Span className="truncate text-sm text-muted-foreground">
             {secondary}
           </Span>
         ) : null}

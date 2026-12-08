@@ -14,6 +14,8 @@ import { EyeOff } from "next-vibe/ui/components/icons/EyeOff";
 import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
 import { UserX } from "next-vibe/ui/components/icons/UserX";
 import { Span } from "next-vibe/ui/components/span";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetContext,
@@ -90,31 +92,31 @@ export function ChatModerationContainer({
   const totalCount = data?.totalCount ?? 0;
 
   return (
-    <Div className="flex flex-col gap-4 p-4" data-testid="chat-moderation">
-      <Div className="flex flex-row gap-2">
-        <NavigateButtonWidget field={children.backButton} />
-      </Div>
-
-      <Div className="flex items-center justify-between">
-        <Div className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-warning" />
-          <Span className="font-semibold text-base">{t("get.title")}</Span>
-        </Div>
-        <BadgeWidget
-          field={withValue(children.totalCount, totalCount, data ?? {})}
-          fieldName="totalCount"
-        />
-      </Div>
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("get.title")}
+        backButton={<NavigateButtonWidget field={children.backButton} />}
+        titleAccessory={
+          <BadgeWidget
+            field={withValue(children.totalCount, totalCount, data ?? {})}
+            fieldName="totalCount"
+          />
+        }
+      />
 
       {threads.length === 0 ? (
-        <Div className="rounded-lg border border-border bg-muted/30 p-8 text-center">
+        <Div
+          className="rounded-lg border border-border bg-muted/30 p-8 text-center"
+          data-testid="chat-moderation"
+        >
           <CheckCircle2 className="h-8 w-8 text-success mx-auto mb-2" />
           <Span className="text-sm text-muted-foreground">
             {t("get.empty")}
           </Span>
         </Div>
       ) : (
-        <Div className="flex flex-col gap-2">
+        <Div className="flex flex-col gap-2" data-testid="chat-moderation">
           {threads.map((thread) => {
             const status = statuses[thread.id] ?? thread.moderationStatus;
             const settled = statuses[thread.id] !== undefined;
@@ -216,6 +218,6 @@ export function ChatModerationContainer({
           })}
         </Div>
       )}
-    </Div>
+    </WidgetShell>
   );
 }

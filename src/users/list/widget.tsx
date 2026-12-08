@@ -2094,7 +2094,7 @@ export function UsersListContainer({
                             })}
                           </Span>
                           {user.creditsSpent30d > 0 && (
-                            <Span className="block text-[11px] font-normal text-muted-foreground">
+                            <Span className="block text-xs font-normal text-muted-foreground">
                               {t("widget.spent30d", {
                                 count: formatNumber(
                                   user.creditsSpent30d,

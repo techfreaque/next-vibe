@@ -34,7 +34,6 @@ import { Monitor } from "next-vibe/ui/components/icons/Monitor";
 import { Moon } from "next-vibe/ui/components/icons/Moon";
 import { Play } from "next-vibe/ui/components/icons/Play";
 import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
-import { Settings } from "next-vibe/ui/components/icons/Settings";
 import { Input } from "next-vibe/ui/components/input";
 import { Link } from "next-vibe/ui/components/link";
 import {
@@ -908,7 +907,11 @@ function PulseSectionDreaming({
       description={t("post.dreaming.description")}
     >
       <SettingsRow label={t("post.dreaming.toggle.label")}>
-        <Switch checked={enabled} onCheckedChange={onToggle} />
+        <Switch
+          checked={enabled}
+          onCheckedChange={onToggle}
+          aria-label={t("post.dreaming.toggle.label")}
+        />
       </SettingsRow>
       {(folderUrl ?? threadCount > 0) && (
         <Div className="flex items-center gap-2">
@@ -1038,7 +1041,11 @@ function PulseSectionAutopilot({
       description={t("post.autopilot.description")}
     >
       <SettingsRow label={t("post.autopilot.toggle.label")}>
-        <Switch checked={enabled} onCheckedChange={onToggle} />
+        <Switch
+          checked={enabled}
+          onCheckedChange={onToggle}
+          aria-label={t("post.autopilot.toggle.label")}
+        />
       </SettingsRow>
       {(folderUrl ?? threadCount > 0) && (
         <Div className="flex items-center gap-2">
@@ -1167,7 +1174,11 @@ function PulseSectionMama({
       description={t("post.mama.description")}
     >
       <SettingsRow label={t("post.mama.toggle.label")}>
-        <Switch checked={enabled} onCheckedChange={onToggle} />
+        <Switch
+          checked={enabled}
+          onCheckedChange={onToggle}
+          aria-label={t("post.mama.toggle.label")}
+        />
       </SettingsRow>
       <SettingsRow label={t("post.mama.schedule.label")} stacked>
         <ScheduleAutocomplete
@@ -1435,20 +1446,19 @@ export function ChatSettingsWidget({
   );
 
   return (
-    <Div className="flex flex-col gap-4 p-4">
-      {/* Header */}
-      <Div className="flex items-center gap-3 pb-1">
-        <NavigateButtonWidget field={children.backButton} />
-        <Settings className="h-5 w-5 text-primary" />
-        <Span className="text-lg font-bold">
-          {automationOnly
-            ? t("get.automationTitle")
-            : t("post.container.title")}
-        </Span>
-        {isSaving && (
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground ml-auto" />
-        )}
-      </Div>
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={
+          automationOnly ? t("get.automationTitle") : t("post.container.title")
+        }
+        backButton={<NavigateButtonWidget field={children.backButton} />}
+        titleAccessory={
+          isSaving ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+          ) : undefined
+        }
+      />
       {saveError && <ErrorNote message={saveError} />}
 
       {!automationOnly && (
@@ -1686,6 +1696,6 @@ export function ChatSettingsWidget({
           locale={locale}
         />
       )}
-    </Div>
+    </WidgetShell>
   );
 }

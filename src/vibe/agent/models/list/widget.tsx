@@ -161,7 +161,7 @@ function ModelCard({
         <Div className="truncate text-sm font-semibold" title={model.name}>
           {model.name}
         </Div>
-        <Div className="truncate text-[13px] text-muted-foreground">
+        <Div className="truncate text-sm text-muted-foreground">
           {`${model.provider} · ${intelligenceKey ? t(intelligenceKey) : model.intelligence}`}
         </Div>
       </Div>
@@ -191,14 +191,14 @@ function ModelCard({
             <Badge
               key={u}
               variant="outline"
-              className="h-5 px-1.5 text-[11px] font-normal text-muted-foreground"
+              className="h-5 px-1.5 text-xs font-normal text-muted-foreground"
             >
               {utilityLabel(u, tModels)}
             </Badge>
           ))}
           {tags.length > MAX_TAGS && (
             <Span
-              className="self-center text-[11px] text-muted-foreground"
+              className="self-center text-xs text-muted-foreground"
               title={tags
                 .slice(MAX_TAGS)
                 .map((u) => utilityLabel(u, tModels))
@@ -212,7 +212,7 @@ function ModelCard({
 
       <Div className="mt-auto flex min-w-0 items-center justify-between gap-3 pt-1">
         <Span
-          className="min-w-0 truncate font-mono text-[11px] text-muted-foreground/70"
+          className="min-w-0 truncate font-mono text-xs text-muted-foreground/70"
           title={model.id}
         >
           {model.id}
@@ -564,7 +564,7 @@ export function ModelsListWidget({
               </TabsList>
             </Div>
             <Div className="flex flex-wrap items-center gap-2">
-              <Span className="text-[13px] tabular-nums text-muted-foreground">
+              <Span className="text-sm tabular-nums text-muted-foreground">
                 {t("get.browser.statsLabel", {
                   matched: value.models.length,
                   total: value.totalCount,

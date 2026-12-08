@@ -941,7 +941,7 @@ export function UserViewContainer({
               >
                 {tab.label}
                 {tab.count !== undefined && tab.count > 0 && (
-                  <Span className="rounded-full bg-muted px-1.5 text-[10px] tabular-nums text-muted-foreground">
+                  <Span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
                     {tab.count}
                   </Span>
                 )}

@@ -30,6 +30,10 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  useToolPageFrame,
+  useToolPageNested,
+} from "next-vibe/unified-ui/templates/control-panel/context";
 import { MarkdownWidget } from "next-vibe/unified-ui/widgets/display-only/markdown/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
@@ -220,6 +224,9 @@ export function WebSearchResultsContainer({
   const value = useWidgetValue<typeof definition.GET>();
   const children = field.children;
   const locale = useWidgetLocale();
+  const frame = useToolPageFrame();
+  const nested = useToolPageNested();
+  const framed = frame !== null || nested;
   const t = useWidgetTranslation<typeof definition.GET>();
   const { t: widgetT } = scopedTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definition.GET>();
@@ -248,22 +255,36 @@ export function WebSearchResultsContainer({
   // ── Start page (no results yet) ─────────────────────────────────────────────
   if (!hasResults) {
     return (
-      <Div className="flex flex-col items-center justify-center min-h-[40vh] gap-6 px-4 py-8">
+      <Div
+        className={
+          framed
+            ? "flex flex-col gap-3"
+            : "flex flex-col items-center justify-center min-h-[40vh] gap-6 px-4 py-8"
+        }
+      >
         {/* Wordmark */}
-        <Div className="flex flex-col items-center gap-1">
-          <Div className="flex items-center gap-2">
-            <Search className="h-8 w-8 text-primary" />
-            <Span className="text-3xl font-bold tracking-tight">
-              {t("get.titleShort")}
+        {!framed && (
+          <Div className="flex flex-col items-center gap-1">
+            <Div className="flex items-center gap-2">
+              <Search className="h-8 w-8 text-primary" />
+              <Span className="text-3xl font-bold tracking-tight">
+                {t("get.titleShort")}
+              </Span>
+            </Div>
+            <Span className="text-sm text-muted-foreground">
+              {t("get.description")}
             </Span>
           </Div>
-          <Span className="text-sm text-muted-foreground">
-            {t("get.description")}
-          </Span>
-        </Div>
+        )}
 
         {/* Search box */}
-        <Div className="w-full max-w-xl flex flex-col gap-3">
+        <Div
+          className={
+            framed
+              ? "flex flex-col gap-3"
+              : "w-full max-w-xl flex flex-col gap-3"
+          }
+        >
           <SearchBarWidget<typeof definition.GET> field={children.query} />
           <FormAlertWidget field={{}} />
 

@@ -70,7 +70,14 @@ export function RunsWidget(): JSX.Element {
         title={t("runs.get.title")}
         actions={
           <>
-            <Button type="button" variant="ghost" size="sm" onClick={refresh}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={refresh}
+              aria-label={t("runs.widget.refresh")}
+              title={t("runs.widget.refresh")}
+            >
               <RefreshCw className="h-4 w-4" />
             </Button>
             <Button

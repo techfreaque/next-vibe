@@ -11,13 +11,14 @@ import { Card, CardContent } from "next-vibe/ui/components/card";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { Check } from "next-vibe/ui/components/icons/Check";
-import { GitBranch } from "next-vibe/ui/components/icons/GitBranch";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Input } from "next-vibe/ui/components/input";
 import { Span } from "next-vibe/ui/components/span";
 import { Switch } from "next-vibe/ui/components/switch";
 import { P } from "next-vibe/ui/components/typography";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetContext,
   useWidgetTranslation,
@@ -113,26 +114,28 @@ export function JourneyVariantsWidget(): React.JSX.Element {
   );
 
   return (
-    <Div className="flex flex-col gap-4 p-4">
-      {/* Header */}
-      <Div className="flex items-center gap-2">
-        <GitBranch className="h-5 w-5 text-muted-foreground" />
-        <Span className="font-semibold text-base mr-auto">
-          {t("widget.title")}
-        </Span>
-        <Span className="text-sm text-muted-foreground">
-          {data?.total ?? 0} {t("get.response.total")}
-        </Span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => endpointMutations?.read?.refetch?.()}
-          title={t("widget.refresh")}
-        >
-          <RefreshCw className="h-4 w-4" />
-        </Button>
-      </Div>
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("widget.title")}
+        titleAccessory={
+          <Span className="text-sm text-muted-foreground">
+            {data?.total ?? 0} {t("get.response.total")}
+          </Span>
+        }
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => endpointMutations?.read?.refetch?.()}
+            title={t("widget.refresh")}
+            aria-label={t("widget.refresh")}
+          >
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+        }
+      />
 
       {/* Empty state */}
       {items.length === 0 && (
@@ -238,6 +241,7 @@ export function JourneyVariantsWidget(): React.JSX.Element {
                         min={1}
                         max={100}
                         value={weight}
+                        aria-label={`${t("widget.weightLabel")}: ${item.displayName}`}
                         onChange={(e) => {
                           const num = Number(e.target.value);
                           if (!Number.isNaN(num) && num >= 1 && num <= 100) {
@@ -252,6 +256,7 @@ export function JourneyVariantsWidget(): React.JSX.Element {
                     <Div className="flex items-center gap-1.5">
                       <Switch
                         checked={isActive}
+                        aria-label={`${t("widget.activeLabel")}: ${item.displayName}`}
                         onCheckedChange={(checked) =>
                           setEdit(item.id, "active", checked)
                         }
@@ -317,6 +322,6 @@ export function JourneyVariantsWidget(): React.JSX.Element {
           </Button>
         </Div>
       )}
-    </Div>
+    </WidgetShell>
   );
 }

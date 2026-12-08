@@ -256,7 +256,7 @@ export function PosDashboardWidget(
       </MetricGrid>
 
       <Div className="flex items-center justify-between gap-3">
-        <Span className="text-[15px] font-semibold">
+        <Span className="text-base font-semibold">
           {t("dashboard.get.widget.tillsTitle")}
         </Span>
         {canAct && terminals.length > 0 ? (

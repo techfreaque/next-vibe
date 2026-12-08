@@ -168,7 +168,11 @@ import {
 } from "../unified-ui/hooks/use-url-nav-stack";
 import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
 import { ControlPanel } from "../unified-ui/templates/control-panel";
-import { ToolTrailContext } from "../unified-ui/templates/control-panel/context";
+import {
+  ToolTrailContext,
+  useToolPageFrame,
+  useToolPageNested,
+} from "../unified-ui/templates/control-panel/context";
 import { humanCategoryName, recentToolIds } from "./admin-catalog-model";
 import { getAdminTaskInputs } from "./admin-task-inputs";
 import type { AdminTask } from "./admin-task-types";
@@ -393,6 +397,10 @@ async function navigateToLocalTool(
 
 export function HelpToolsWidget(): JSX.Element {
   const { push: navigate } = useWidgetNavigation();
+  // Inside /tools the page frame owns the inset; the chat modal keeps its own.
+  const toolPageFrame = useToolPageFrame();
+  const toolPageNested = useToolPageNested();
+  const listInset = toolPageFrame !== null || toolPageNested ? "" : "px-4";
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
@@ -2398,7 +2406,7 @@ export function HelpToolsWidget(): JSX.Element {
                 }}
               >
                 <Span className="capitalize">{name}</Span>
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" className="text-xs">
                   {count}
                 </Badge>
               </Div>
@@ -2442,7 +2450,7 @@ export function HelpToolsWidget(): JSX.Element {
             )}
             {tool.platforms && tool.platforms.length > 0 && (
               <Div className="flex items-center gap-1 mt-2">
-                <Span className="text-[11px] text-muted-foreground/60 mr-1">
+                <Span className="text-xs text-muted-foreground/60 mr-1">
                   {t("get.fields.platforms.title")}:
                 </Span>
                 {tool.platforms.map((p) => (
@@ -2450,7 +2458,7 @@ export function HelpToolsWidget(): JSX.Element {
                     key={p}
                     variant="outline"
                     className={cn(
-                      "text-[10px] px-1.5 py-0 font-mono",
+                      "text-xs px-1.5 py-0 font-mono",
                       p === Platform.CLI &&
                         "border-amber-500/30 text-amber-600",
                       p === Platform.MCP &&
@@ -4022,11 +4030,11 @@ export function HelpToolsWidget(): JSX.Element {
     <Div className="flex flex-col gap-0">
       {/* Admin Env Info */}
       {isAdminUser && currentEnv && (
-        <Div className="px-4 pt-4 pb-2 flex items-center gap-2">
+        <Div className={cn(listInset, "pt-4 pb-2 flex items-center gap-2")}>
           <Badge
             variant={currentEnv === "production" ? "default" : "secondary"}
             className={cn(
-              "text-[10px] font-mono",
+              "text-xs font-mono",
               currentEnv === "production"
                 ? "bg-destructive/10 text-destructive border-destructive/20"
                 : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
@@ -4035,7 +4043,7 @@ export function HelpToolsWidget(): JSX.Element {
             {currentEnv === "production" ? "PROD" : "DEV"}
           </Badge>
           {currentPlatform && (
-            <Badge variant="outline" className="text-[10px] font-mono">
+            <Badge variant="outline" className="text-xs font-mono">
               {currentPlatform}
             </Badge>
           )}
@@ -4044,7 +4052,7 @@ export function HelpToolsWidget(): JSX.Element {
 
       {/* Instance Switcher - shows when remote instances are connected */}
       {connectedInstances.length > 0 && (
-        <Div className="flex items-center gap-1 px-4 pt-3">
+        <Div className={cn(listInset, "flex items-center gap-1 pt-3")}>
           <Button
             variant={activeInstanceId === undefined ? "default" : "outline"}
             size="sm"
@@ -4076,7 +4084,7 @@ export function HelpToolsWidget(): JSX.Element {
               <Badge
                 variant="outline"
                 className={cn(
-                  "text-[9px] px-1 py-0",
+                  "text-xs px-1 py-0",
                   conn.healthStatus === "healthy" &&
                     "border-emerald-500/30 text-emerald-600",
                   conn.healthStatus === "warning" &&
@@ -4097,7 +4105,7 @@ export function HelpToolsWidget(): JSX.Element {
       {/* Filter chips */}
       {filterChips}
 
-      <Div className="flex gap-3 flex-col px-4 pb-4 pt-3">
+      <Div className={cn(listInset, "flex gap-3 flex-col pb-4 pt-3")}>
         {/* Search + Controls */}
         <Div className="flex flex-col gap-2 shrink-0">
           <Div className="relative">
@@ -4233,25 +4241,27 @@ export function HelpToolsWidget(): JSX.Element {
                         </Span>
                         <Badge
                           variant="outline"
-                          className="text-[10px] px-1.5 py-0 gap-1"
+                          className="text-xs px-1.5 py-0 gap-1"
                         >
                           <Eye className="h-2.5 w-2.5" />
                           {activeCount}
                         </Badge>
                         <Badge
                           variant="secondary"
-                          className="text-[10px] px-1.5 py-0"
+                          className="text-xs px-1.5 py-0"
                         >
                           {enabledCount}/{tools.length}
                         </Badge>
                         {!disabled && (
                           <Div
+                            role="presentation"
                             onClick={(e) => e.stopPropagation()}
                             className="shrink-0"
                           >
                             <Switch
                               checked={allCategoryEnabled}
                               onCheckedChange={() => toggleCategoryTools(tools)}
+                              aria-label={category}
                               className="h-4 w-7"
                             />
                           </Div>
@@ -4265,7 +4275,7 @@ export function HelpToolsWidget(): JSX.Element {
                             sortedSubcategories.map(([subName, subTools]) => (
                               <Div key={subName}>
                                 <Div className="px-4 py-1.5 bg-muted/30 border-b">
-                                  <Span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+                                  <Span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                                     {subName} ({subTools.length})
                                   </Span>
                                 </Div>
@@ -4414,6 +4424,7 @@ function ToolRow({
           <Switch
             checked={isEnabled}
             onCheckedChange={() => onToggleEnabled(tool.id ?? tool.name)}
+            aria-label={getToolLabel(tool)}
             className="h-4 w-7 shrink-0"
           />
         )}
@@ -4423,14 +4434,14 @@ function ToolRow({
             {tool.aliases?.[0] && (
               <Badge
                 variant="secondary"
-                className="text-[10px] px-1 py-0 font-mono shrink-0"
+                className="text-xs px-1 py-0 font-mono shrink-0"
               >
                 {tool.aliases[0]}
               </Badge>
             )}
           </Div>
           <Div className="flex items-center gap-1 mt-0.5">
-            <P className="text-[11px] text-muted-foreground/70 truncate flex-1">
+            <P className="text-xs text-muted-foreground/70 truncate flex-1">
               {tool.description}
             </P>
             {tool.platforms && tool.platforms.length > 0 && (
@@ -4471,6 +4482,11 @@ function ToolRow({
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground",
                   )}
+                  aria-label={
+                    isActive
+                      ? t("aiTools.modal.activeOn")
+                      : t("aiTools.modal.activeOff")
+                  }
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleActive(tool.id ?? tool.name);
@@ -4506,6 +4522,11 @@ function ToolRow({
                       ? "text-warning bg-warning/10 hover:bg-warning/20"
                       : "text-muted-foreground/40 hover:text-muted-foreground",
                   )}
+                  aria-label={
+                    requiresConfirmation
+                      ? t("aiTools.modal.confirmOn")
+                      : t("aiTools.modal.confirmOff")
+                  }
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleConfirmation(tool.id ?? tool.name);
@@ -4537,6 +4558,9 @@ function ToolRow({
                       ? "text-amber-500 bg-amber-500/10 hover:bg-amber-500/20"
                       : "text-muted-foreground/40 hover:text-amber-500 hover:bg-amber-500/10",
                   )}
+                  aria-label={
+                    isWebPinned ? t("catalog.unpinWeb") : t("catalog.pinWeb")
+                  }
                   onClick={(e) => {
                     onToggleWebPin(tool.id ?? tool.name, e);
                   }}
@@ -4550,7 +4574,7 @@ function ToolRow({
               </TooltipTrigger>
               <TooltipContent side="left">
                 <P className="text-xs">
-                  {isWebPinned ? "Unpin from sidebar" : "Pin to sidebar"}
+                  {isWebPinned ? t("catalog.unpinWeb") : t("catalog.pinWeb")}
                 </P>
               </TooltipContent>
             </Tooltip>
@@ -4564,6 +4588,7 @@ function ToolRow({
                   variant="ghost"
                   size="sm"
                   className="h-7 w-7 p-0 shrink-0 text-muted-foreground/40 hover:text-primary hover:bg-primary/10"
+                  aria-label={t("get.fields.openTool.label")}
                   onClick={(e) => {
                     e.stopPropagation();
                     void onOpenTool(tool.id ?? tool.name);

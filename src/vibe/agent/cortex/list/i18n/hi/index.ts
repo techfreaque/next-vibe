@@ -6,6 +6,9 @@ export const translations: typeof enTranslations = {
     titleShort: "फ़ाइलें देखें",
     description: "देखें फ़ोल्डर में क्या है।",
     dynamicTitle: "{{path}} की लिस्ट",
+    widget: {
+      rootFolder: "मुख्य फ़ोल्डर पर जाएँ",
+    },
     status: {
       loading: "लिस्ट बन रही है...",
       done: "लिस्ट बन गई",

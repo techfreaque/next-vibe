@@ -12,7 +12,7 @@ import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { Span } from "next-vibe/ui/components/span";
-import { H4, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetLocale,
@@ -157,9 +157,9 @@ export function CreditsOverview({
       {/* How credits work */}
       <Div className="flex flex-col gap-3">
         <Div className="flex flex-col gap-0.5 px-1">
-          <H4 className="m-0 text-lg font-semibold tracking-tight">
+          <H2 className="m-0 border-0 pb-0 text-lg font-semibold tracking-tight">
             {tSub("subscription.overview.howItWorks.title")}
-          </H4>
+          </H2>
           <P className="m-0 text-sm text-muted-foreground">
             {tSub("subscription.overview.howItWorks.description", {
               subCredits: subscriptionProduct.credits,
@@ -199,9 +199,9 @@ export function CreditsOverview({
               <Coins className="h-4 w-4" />
             </Span>
             <Div className="flex flex-col gap-0.5">
-              <H4 className="m-0 text-lg font-semibold tracking-tight">
+              <H2 className="m-0 border-0 pb-0 text-lg font-semibold tracking-tight">
                 {tSub("subscription.overview.costs.title")}
-              </H4>
+              </H2>
               <P className="m-0 text-sm text-muted-foreground">
                 {tSub("subscription.overview.costs.description")}
               </P>

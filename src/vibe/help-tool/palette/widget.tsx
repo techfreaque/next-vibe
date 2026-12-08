@@ -834,7 +834,7 @@ function PaletteContents({
                 type="button"
                 variant={group === key ? "secondary" : "ghost"}
                 size="sm"
-                className="h-auto min-h-7 shrink-0 gap-1 rounded-md px-2 py-1 text-[11px] sm:min-h-8 sm:gap-1.5 sm:px-3 sm:text-xs"
+                className="h-auto min-h-7 shrink-0 gap-1 rounded-md px-2 py-1 text-xs sm:min-h-8 sm:gap-1.5 sm:px-3 sm:text-xs"
                 aria-pressed={group === key}
                 onClick={() => {
                   setGroup(key);
@@ -881,7 +881,7 @@ function PaletteContents({
                 >
                   <H3
                     id={`${listId}-${key}`}
-                    className={`px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide ${key === "answer" ? "text-primary" : "text-muted-foreground"}`}
+                    className={`px-2 py-1.5 text-xs font-semibold uppercase tracking-wide ${key === "answer" ? "text-primary" : "text-muted-foreground"}`}
                   >
                     {t(key)}
                   </H3>
@@ -961,7 +961,7 @@ function PaletteContents({
                 : "hidden lg:block",
             )}
           >
-            <Div className="hidden text-[11px] font-semibold uppercase tracking-wide text-muted-foreground lg:block">
+            <Div className="hidden text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:block">
               {t("preview")}
             </Div>
             <Div className="mt-2 hidden space-y-4 lg:block">
@@ -977,7 +977,7 @@ function PaletteContents({
                       key={step}
                       className="flex items-start gap-2 text-xs text-foreground"
                     >
-                      <Span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border bg-background text-[10px] font-semibold tabular-nums text-muted-foreground">
+                      <Span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border bg-background text-xs font-semibold tabular-nums text-muted-foreground">
                         {index + 1}
                       </Span>
                       <Span className="min-w-0 flex-1 leading-relaxed">
@@ -1022,7 +1022,7 @@ function PaletteContents({
                 </Div>
               )}
               {selectedEntry?.cliCommand && (
-                <Div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 font-mono text-[11px] text-muted-foreground">
+                <Div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 font-mono text-xs text-muted-foreground">
                   <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
                   <Span className="min-w-0 truncate">{`vibe ${formatCliHint(selectedEntry.cliCommand)}`}</Span>
                 </Div>
@@ -1030,7 +1030,7 @@ function PaletteContents({
             </Div>
             {previewActions.length > 0 && (
               <Div className="space-y-2 lg:mt-4 lg:border-t lg:pt-3">
-                <Div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <Div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {t("recordActions")}
                 </Div>
                 <Div className="flex flex-wrap gap-2">

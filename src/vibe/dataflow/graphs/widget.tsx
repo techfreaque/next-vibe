@@ -149,7 +149,7 @@ function GraphCard({
                 <Badge
                   variant={graph.isActive ? "default" : "secondary"}
                   className={cn(
-                    "text-[10px] px-1.5 py-0 h-4.5 flex-shrink-0 mt-0.5",
+                    "text-xs px-1.5 py-0 h-4.5 flex-shrink-0 mt-0.5",
                     graph.isActive &&
                       "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 dark:text-emerald-400",
                   )}

@@ -244,7 +244,7 @@ export function LeadCaptureForm({
         {headline ?? t("form.headline")}
       </Span>
       {fields}
-      <Span className="text-[11px] text-muted-foreground">
+      <Span className="text-xs text-muted-foreground">
         {t("form.finePrint")}
       </Span>
     </Div>
