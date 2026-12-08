@@ -11,6 +11,7 @@ import { getGuestLeadPool } from "../../database/client";
 import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
 import { Environment } from "../../env/env-util";
 import type { EndpointLogger } from "../../logger/types";
+import { matchDeclaredCrawler } from "../middleware/lead-id/verified-crawler";
 import {
   GuestLeadDatabaseDeadlineError,
   type LeadProvisionStep,
@@ -234,6 +235,13 @@ async function provisionAnonymousLead(
   const parsed = clientInfo.userAgent
     ? parseLeadUserAgent(clientInfo.userAgent)
     : null;
+  // A self-declared crawler (same named-token list that serves crawlers pages
+  // without a lead) is a bot lead: no free credits (claimGuestPool) and never
+  // a bridge in a guest pool walk (credits/pool-members.ts). Before this, no
+  // lead was ever flagged, so 19k HeadlessChrome leads behind one IP chained
+  // a 21k-lead guest pool whose walk hit the 15 s statement timeout
+  // (prod 2026-12-08 "Failed to get lead pool", credits 500 for that IP).
+  const isBot = matchDeclaredCrawler(clientInfo.userAgent) !== null;
 
   setStep?.("insert-guest");
   const [newLead] = await connection
@@ -252,6 +260,7 @@ async function provisionAnonymousLead(
       ipAddress: clientInfo.ipAddress ?? null,
       userAgent: clientInfo.userAgent ?? null,
       deviceType: parsed?.deviceType ?? null,
+      isBot,
       browser: parsed?.browser ?? null,
       os: parsed?.os ?? null,
       source: LeadSource.WEBSITE,
@@ -274,7 +283,8 @@ async function provisionAnonymousLead(
 
   // Credit wallet is created lazily on first balance check — no eager init needed here.
 
-  if (clientInfo.ipAddress) {
+  // A bot lead never joins a guest pool, so linking it would only add edges.
+  if (clientInfo.ipAddress && !isBot) {
     setStep?.("link-guest-pool");
     if (isExpired?.()) {
       return newLead.id;

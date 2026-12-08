@@ -67,9 +67,12 @@ async function linkedIds(leadId: string): Promise<string[]> {
   return rows.map((r) => (r.leadId1 === leadId ? r.leadId2 : r.leadId1));
 }
 
-async function visit(ip: string): Promise<string> {
+async function visit(
+  ip: string,
+  userAgent = `ip-link-visit-${String(Math.random())}`,
+): Promise<string> {
   const leadId = await createAnonymousLead(
-    { ipAddress: ip, userAgent: `ip-link-visit-${String(Math.random())}` },
+    { ipAddress: ip, userAgent },
     defaultLocale,
     logger,
     performance.now() + GUEST_LEAD_DB_BUDGET_MS,
@@ -129,5 +132,37 @@ describe("linkLeadsByIp", () => {
     expect(links).toContain(legacyGuest);
     expect(links).not.toContain(probe);
     expect(await linkedIds(probe)).toEqual([]);
+  });
+
+  it("flags a declared crawler lead as a bot and never links it into a guest pool", async () => {
+    // Prod 2026-12-08: 19k unflagged HeadlessChrome leads behind one IP chained
+    // a 21k-lead guest pool whose walk hit the 15 s statement timeout.
+    const ip = freshPublicIp();
+    const guest = await insertGuestLead(ip, {});
+    const headless = await visit(
+      ip,
+      `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36 run-${String(Math.random())}`,
+    );
+    const [row] = await db
+      .select({ isBot: leads.isBot })
+      .from(leads)
+      .where(eq(leads.id, headless));
+    expect(row?.isBot).toBe(true);
+    expect(await linkedIds(headless)).toEqual([]);
+
+    // A real browser behind the same IP still joins the guest pool, and the
+    // bot lead is not a link target either.
+    const browser = await visit(
+      ip,
+      `Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 run-${String(Math.random())}`,
+    );
+    const [browserRow] = await db
+      .select({ isBot: leads.isBot })
+      .from(leads)
+      .where(eq(leads.id, browser));
+    expect(browserRow?.isBot).toBe(false);
+    const links = await linkedIds(browser);
+    expect(links).toContain(guest);
+    expect(links).not.toContain(headless);
   });
 });
