@@ -69,6 +69,10 @@ import { TurnTiming } from "../core/turn-timing";
 import { StreamLoop } from "./loop";
 import { TokenAccumulator } from "./token-accumulator";
 import { onToolError, toolValidationCause } from "./tool-parts";
+import {
+  truncatedCallTarget,
+  truncatedToolCallNote,
+} from "./truncated-tool-calls";
 
 const locale = "en-US";
 const { t } = scopedTranslation.scopedT(locale);
@@ -106,6 +110,9 @@ function makeToolLoop(params: {
     answer?: string;
     toolName?: string;
     args: Record<string, WidgetData> | string;
+    /** Provider finish reason of this step ("length": output limit hit). */
+    finishReason?: "length";
+    completionTokens?: number;
   }>;
   finalAnswerAfter?: number;
   toolFinishReason?: "stop" | "tool_calls";
@@ -235,10 +242,15 @@ function makeToolLoop(params: {
               delta: {},
               finish_reason: finished
                 ? "stop"
-                : (params.toolFinishReason ?? "tool_calls"),
+                : (recorded?.finishReason ??
+                  params.toolFinishReason ??
+                  "tool_calls"),
             },
           ],
-          usage: { prompt_tokens: 200, completion_tokens: 2_500 },
+          usage: {
+            prompt_tokens: 200,
+            completion_tokens: recorded?.completionTokens ?? 2_500,
+          },
         },
       ];
       return new Response(
@@ -2878,6 +2890,86 @@ it("warns about and then pauses a repeated identical tool call", async () => {
   );
 });
 
+// A document cut at the output limit mid tool call (prod 2026-12-08: GLM 5.3
+// Uncensored steps of exactly 16,384 tokens re-sending the same cortex-write).
+const CUT_DOCUMENT = '{"content": "# Chapter One\\n\\nTHE-CUT-PAYLOAD rain fell on the';
+
+it("tells the model its tool call was cut at the output limit instead of a parse error", async () => {
+  const { loop, replay, execute, notice, requestBodies } = makeToolLoop({
+    turnStepLimit: 5,
+    creditBalance: 100_000,
+    recording: [
+      {
+        toolName: "fixture_tool",
+        args: CUT_DOCUMENT,
+        finishReason: "length",
+        completionTokens: 16_384,
+      },
+    ],
+  });
+
+  await loop.run();
+
+  // Step 2 is the model's answer after reading the note: no pause.
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(execute).not.toHaveBeenCalled();
+  const retry = requestBodies[1] ?? "";
+  expect(retry).toContain("was cut off");
+  expect(retry).toContain("output limit of 16,384 tokens");
+  expect(retry).toContain("Split the work into several smaller calls");
+  // Neither the cut arguments nor the SDK's parse error ride the next prompt.
+  expect(retry).not.toContain("THE-CUT-PAYLOAD");
+  expect(retry).not.toContain("Invalid input for tool");
+  expect(notice).not.toHaveBeenCalledWith(
+    expect.objectContaining({
+      errorType: StreamErrorType.TURN_TRUNCATED_TOOL_CALL,
+    }),
+  );
+});
+
+it("pauses the turn when the same tool call is cut at the output limit twice in a row", async () => {
+  const cut = {
+    toolName: "fixture_tool",
+    args: CUT_DOCUMENT,
+    finishReason: "length" as const,
+    completionTokens: 16_384,
+  };
+  const { loop, replay, execute, notice, deduction } = makeToolLoop({
+    turnStepLimit: 5,
+    creditBalance: 100_000,
+    recording: [cut, cut, cut, cut, cut],
+  });
+
+  await loop.run();
+
+  // Two cut steps, then the pause: not five full output limits.
+  expect(replay).toHaveBeenCalledTimes(2);
+  expect(execute).not.toHaveBeenCalled();
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice).toHaveBeenCalledWith(
+    expect.objectContaining({
+      errorType: StreamErrorType.TURN_TRUNCATED_TOOL_CALL,
+      content: t("info.truncatedToolCall", { tool: "fixture_tool" }),
+    }),
+  );
+  // The provider produced (and billed) both steps: they are charged, once.
+  expect(deduction).toHaveBeenCalledTimes(1);
+  expect(deduction.mock.calls[0][0].amount).toBeGreaterThan(0);
+});
+
+it("explains how to write a long cortex document in parts", () => {
+  const target = truncatedCallTarget(
+    "execute-tool",
+    '{"toolName": "cortex-write", "input": {"path": "/documents/a.md", "content": "# A',
+  );
+  expect(target).toBe("cortex-write");
+  const note = truncatedToolCallNote(target, 16_384);
+  expect(note).toContain("output limit of 16,384 tokens");
+  expect(note).toContain("cortex-edit");
+  expect(note).not.toContain("—");
+  expect(truncatedToolCallNote("web-search", null)).not.toContain("cortex");
+});
+
 it("validates the per-turn credit limit in settings and both relay modes", () => {
   const settings = settingsDefinition.POST.requestSchema;
   const executionContexts =
@@ -2936,7 +3028,11 @@ it.each([
       tool: "cortex-write",
       count: "4",
     });
-    for (const notice of [credit, repeat]) {
+    const truncated = streamT("info.truncatedToolCall", {
+      tool: "cortex-write",
+    });
+    expect(truncated).toContain("cortex-write");
+    for (const notice of [credit, repeat, truncated]) {
       expect(notice).toContain(continueWord);
       expect(notice).not.toContain("{{");
       expect(notice).not.toContain("—");

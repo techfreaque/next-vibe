@@ -358,6 +358,7 @@ export async function prepareStep(
       state.p.ctx.dbWriter.totalCreditsDeducted +
       TokenAccumulator.spentCredits(state.p.ctx, state.p.modelConfig);
     state.p.ctx.toolCallRepeats.clear();
+    state.truncatedToolCalls.resetTurn();
     state.p.ctx.sdkTurnHasAnswerText = false;
     state.p.ctx.turnHasAnswerText = false;
     state.p.ctx.forcedAnswerStepUsed = false;

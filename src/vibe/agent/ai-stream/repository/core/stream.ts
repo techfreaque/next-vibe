@@ -175,6 +175,12 @@ export class ToolExecutionContextImpl {
   /** stopWhen paused the loop: the same tool call returned the same outcome
    *  REPEATED_TOOL_CALL_STOP_AT times. */
   reachedRepeatedToolCall: { toolName: string; count: number } | null = null;
+  /** stopWhen paused the loop: the output limit cut the same tool's call in
+   *  two consecutive steps (truncated-tool-calls.ts). */
+  reachedTruncatedToolCall: {
+    toolName: string;
+    outputTokens: number | null;
+  } | null = null;
   /** Affordability calculation for the step that the budget stopped. */
   creditBudgetNextStep: {
     /** The locked pool snapshot when the turn estimate allowed another call. */

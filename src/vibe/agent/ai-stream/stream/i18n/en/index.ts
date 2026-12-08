@@ -570,6 +570,8 @@ export const translations = {
     raiseTurnCreditLimit: "Change the credit limit in Chat Settings",
     repeatedToolCall:
       "The AI paused: it ran “{{tool}}” {{count}} times with the same input and got the same result. Type “continue” to let it try another way, or tell it what to do.",
+    truncatedToolCall:
+      "The AI paused: its “{{tool}}” call hit the model's output limit twice in a row and was cut off, so nothing was saved. Type “continue” to let it write in smaller parts.",
   },
   errors: {
     toolExecutionError: "A tool failed to execute properly. Please try again.",

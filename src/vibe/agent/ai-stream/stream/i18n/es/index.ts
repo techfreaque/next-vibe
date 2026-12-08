@@ -579,6 +579,8 @@ export const translations: typeof enTranslations = {
       "Cambia el límite de créditos en los ajustes del chat",
     repeatedToolCall:
       "La IA hizo una pausa: llamó a «{{tool}}» {{count}} veces con los mismos datos y obtuvo siempre el mismo resultado. Escribe «Continúa» para que pruebe otro camino, o dile qué hacer.",
+    truncatedToolCall:
+      "La IA hizo una pausa: su llamada a «{{tool}}» chocó dos veces seguidas con el límite de salida del modelo y se cortó, así que no se guardó nada. Escribe «Continúa» y lo escribirá en partes más pequeñas.",
   },
   errors: {
     toolExecutionError:

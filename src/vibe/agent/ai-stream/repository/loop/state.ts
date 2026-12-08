@@ -27,6 +27,7 @@ import type { ToolExecutionContextImpl } from "../core/stream";
 import type { StreamingTTSHandler } from "../core/streaming-tts";
 import type { TurnTiming } from "../core/turn-timing";
 import type { FallbackToolOutputs } from "./fallback-tool-outputs";
+import type { TruncatedToolCalls } from "./truncated-tool-calls";
 
 /** Everything a StreamLoop needs, assembled by setup + the orchestrator. */
 export interface StreamLoopParams {
@@ -116,6 +117,8 @@ export interface StreamLoopState {
   readonly p: StreamLoopParams;
   /** Outcomes of discovered tools the loop runs itself (fallback-tool-outputs.ts). */
   readonly fallbackToolOutputs: FallbackToolOutputs;
+  /** Tool calls cut off at the output limit this run (truncated-tool-calls.ts). */
+  readonly truncatedToolCalls: TruncatedToolCalls;
   takeWireCharge?(): Promise<OpenUncensoredCharge | null>;
 
   advanceTip(

@@ -1060,6 +1060,10 @@ export async function complete(
         });
         errorType = StreamErrorType.TURN_REPEATED_TOOL_CALL;
         break;
+      case "truncated":
+        content = t("info.truncatedToolCall", { tool: pausedAt.toolName });
+        errorType = StreamErrorType.TURN_TRUNCATED_TOOL_CALL;
+        break;
     }
     await ctx.dbWriter.emitErrorMessage({
       threadId,

@@ -574,6 +574,8 @@ export const translations: typeof enTranslations = {
     raiseTurnCreditLimit: "Zmeň limit kreditov v nastaveniach četu",
     repeatedToolCall:
       "AI sa pozastavila: nástroj „{{tool}}“ zavolala {{count}}-krát s rovnakým vstupom a vždy dostala rovnaký výsledok. Napíš „pokračuj“, nech to skúsi inak, alebo jej povedz, čo má urobiť.",
+    truncatedToolCall:
+      "AI sa pozastavila: volanie „{{tool}}“ sa dvakrát po sebe odseklo na výstupnom limite modelu, takže sa nič neuložilo. Napíš „pokračuj“ a napíše to po menších častiach.",
   },
   errors: {
     toolExecutionError: "Nástroj sa nepodarilo spustiť. Skús znova.",

@@ -160,6 +160,7 @@ import {
   type RepeatedToolCall,
   repeatedToolCallNote,
 } from "./tool-repetition";
+import { TruncatedToolCalls } from "./truncated-tool-calls";
 
 interface PreparedStep {
   messages?: ModelMessage[];
@@ -241,6 +242,9 @@ export class StreamLoop implements StreamLoopState {
   /** Outcomes of discovered tools the loop runs itself (./fallback-tool-outputs.ts). */
   readonly fallbackToolOutputs = new FallbackToolOutputs();
 
+  /** Tool calls cut off at the output limit (./truncated-tool-calls.ts). */
+  readonly truncatedToolCalls = new TruncatedToolCalls();
+
   /**
    * Assistant state at the current step's start, restored when an
    * OpenRouter attempt is replaced by its retry.
@@ -316,6 +320,39 @@ export class StreamLoop implements StreamLoopState {
     }
     ctx.pendingRepeatedToolCallNote = repeatedToolCallNote(worst);
     return false;
+  }
+
+  /**
+   * The newest step's tool calls the output limit cut (truncated-tool-calls.ts):
+   * the next step reads why and how to split the work. Returns true when the
+   * same tool was cut in the step before as well: the turn pauses.
+   */
+  private noteTruncatedToolCalls(steps: Array<StepResult<ToolSet>>): boolean {
+    const step = steps.at(-1);
+    if (!step) {
+      return false;
+    }
+    const { truncated, pause } = this.truncatedToolCalls.recordStep(step);
+    if (truncated.length === 0) {
+      return false;
+    }
+    const { ctx, logger, modelConfig, threadId } = this.p;
+    logger.info("[AI Stream] Tool call cut off at the output limit", {
+      model: modelConfig.id,
+      apiProvider: modelConfig.apiProvider,
+      threadId,
+      steps: steps.length,
+      toolNames: truncated.map((call) => call.toolName),
+      outputTokens: step.usage.outputTokens ?? null,
+      reasoningTokens: step.usage.outputTokenDetails.reasoningTokens ?? null,
+      outputTokenCap: ctx.creditBudgetOutputTokens,
+      pauses: pause !== null,
+    });
+    if (pause === null) {
+      return false;
+    }
+    ctx.reachedTruncatedToolCall = pause;
+    return true;
   }
 
   /** Estimated input of a step that sends `messages` (system + tools included). */
@@ -400,7 +437,9 @@ export class StreamLoop implements StreamLoopState {
     // not the SDK's "unavailable tool" error.
     const nextMessages = [
       ...this.lastPromptMessages,
-      ...this.fallbackToolOutputs.apply(lastStep.response.messages),
+      ...this.truncatedToolCalls.apply(
+        this.fallbackToolOutputs.apply(lastStep.response.messages),
+      ),
     ];
     const budgetModel = this.wireBillingModel
       ? await getOpenUncensoredBudgetModel(
@@ -1109,6 +1148,11 @@ export class StreamLoop implements StreamLoopState {
                   return true;
                 }
                 ctx.forceAnswerNextStep = true;
+              }
+              // Tool arguments cut at the output limit: explain it to the
+              // model, pause when the same tool is cut twice in a row.
+              if (this.noteTruncatedToolCalls(steps)) {
+                return true;
               }
               // Same call, same outcome again: tell the model once, pause
               // the turn on the next repeat (tool-repetition.ts).

@@ -636,6 +636,8 @@ export const translations: typeof enTranslations = {
     raiseTurnCreditLimit: "Zmień limit kredytów w ustawieniach czatu",
     repeatedToolCall:
       "AI zrobiła przerwę: wywołała „{{tool}}” {{count}} razy z tymi samymi danymi i za każdym razem dostała ten sam wynik. Wpisz „Kontynuuj”, by spróbowała inaczej, albo napisz, co ma zrobić.",
+    truncatedToolCall:
+      "AI zrobiła przerwę: wywołanie „{{tool}}” dwa razy z rzędu urwało się na limicie odpowiedzi modelu, więc nic nie zapisano. Wpisz „Kontynuuj”, a napisze to w mniejszych częściach.",
   },
   modelRetiredNotice:
     "Model {{model}} został wycofany. Zastąpił go {{successor}}. Historia rozmowy pozostaje dostępna.",

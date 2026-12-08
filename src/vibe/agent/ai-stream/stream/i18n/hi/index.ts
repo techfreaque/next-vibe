@@ -564,6 +564,8 @@ export const translations: typeof enTranslations = {
     raiseTurnCreditLimit: "चैट सेटिंग्स में क्रेडिट सीमा बदलें",
     repeatedToolCall:
       "AI रुक गया: उसने “{{tool}}” को एक ही इनपुट के साथ {{count}} बार चलाया और हर बार वही नतीजा मिला। दूसरा तरीका आज़माने के लिए “continue” लिखें, या उसे बताएँ कि क्या करना है।",
+    truncatedToolCall:
+      "AI रुक गया: “{{tool}}” का कॉल लगातार दो बार मॉडल की आउटपुट सीमा पर कट गया, इसलिए कुछ भी सेव नहीं हुआ। “continue” लिखें, तो वह इसे छोटे हिस्सों में लिखेगा।",
   },
   errors: {
     toolExecutionError: "कोई टूल ठीक से नहीं चल सका। दोबारा कोशिश करें।",

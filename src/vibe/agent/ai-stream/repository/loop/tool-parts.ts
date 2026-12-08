@@ -72,6 +72,10 @@ import {
   sortObjectKeys,
 } from "./helpers";
 import type { StreamLoopState } from "./state";
+import {
+  truncatedCallTarget,
+  truncatedToolCallNote,
+} from "./truncated-tool-calls";
 
 function isPlainRecord(
   v: WidgetData | undefined,
@@ -320,9 +324,14 @@ async function logValidationFailure(
     call.toolCallId.split("::dup")[0] ?? "",
   );
   const invalidJson = wire?.repair === "unparsable";
-  const detail = invalidJson
-    ? "Tool arguments arrived as invalid JSON. Send one complete JSON object matching the tool argument schema."
-    : issues;
+  // The output limit cut the arguments: say so, not "invalid JSON", or the
+  // model re-sends the same long call (truncated-tool-calls.ts).
+  const cutAtOutputLimit = invalidJson && wire.streamBoundary === "length";
+  const detail = cutAtOutputLimit
+    ? truncatedToolCallNote(truncatedCallTarget(call.toolName, raw), null)
+    : invalidJson
+      ? "Tool arguments arrived as invalid JSON. Send one complete JSON object matching the tool argument schema."
+      : issues;
   const target = invalidJson
     ? undefined
     : modelDispatchControls(call.toolName, raw).wrappedToolName;
@@ -454,6 +463,16 @@ async function logValidationFailure(
     },
   };
   const { logger } = state.p;
+  if (cutAtOutputLimit) {
+    // A limit, not a model mistake: the loop already replaces the SDK's
+    // parse error with the note and pauses on a second cut (loop.ts
+    // noteTruncatedToolCalls), so no delivery receipt applies.
+    logger.info(
+      "[AI Stream] Tool arguments cut off at the output limit",
+      metadata,
+    );
+    return detail;
+  }
   // A clean call, or JSON the model left unfinished: either way the model gets
   // the exact error back (SDK message or tool result). Repaired arguments are
   // ours, not the model's. The silent rename counts the same way: a rejected
