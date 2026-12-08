@@ -361,6 +361,7 @@ async function syncSubscription(
   channel: string,
   since: number | undefined,
   logger: EndpointLogger,
+  subscribeFrame: { frameReceivedAt: number; authorizeMs: number },
 ): Promise<void> {
   const queues = (ws.data.replayQueues ??= new Map());
   if (queues.has(channel)) {
@@ -375,12 +376,17 @@ async function syncSubscription(
   let queuedFlushed = 0;
   let writes: Awaited<ReturnType<typeof writeSubscriptionReplay>>;
   let totalSentEvents = 0;
+  let relaySubscribeMs: number | null = null;
+  let replayReadMs: number | null = null;
   try {
     try {
       // The relay subscription must be live before the buffer is read, or an
       // event published in between is in neither.
+      const relayStartedAt = Date.now();
       await adapter.whenSubscribed(channel);
+      relaySubscribeMs = Date.now() - relayStartedAt;
       result = await adapter.prepareReplay(channel, since);
+      replayReadMs = Date.now() - relayStartedAt - relaySubscribeMs;
     } catch (err) {
       replayReadFailed = true;
       logger.warn("[WS] Replay read failed - client will refetch", {
@@ -469,6 +475,14 @@ async function syncSubscription(
       replayReadFailed,
       eventCount: totalSentEvents,
       ...writes,
+      // Where a slow ack spent its time (prod lAGDOf 2026-12-08: acks 18 s
+      // after the upgrade on a node 66 s after boot, others instant).
+      connectedForMsAtFrame:
+        subscribeFrame.frameReceivedAt - ws.data.connectedAt,
+      authorizeMs: subscribeFrame.authorizeMs,
+      relaySubscribeMs,
+      replayReadMs,
+      frameToAckMs: Date.now() - subscribeFrame.frameReceivedAt,
     });
   }
   if (since !== undefined) {
@@ -1203,6 +1217,7 @@ export function startWebSocketServer(
 
           if (msg.type === "subscribe") {
             recordWsSubscribe();
+            const frameReceivedAt = Date.now();
             const access = await authorizeWsChannel(
               ws.data.user,
               msg.channel,
@@ -1341,7 +1356,10 @@ export function startWebSocketServer(
               msg.channel,
             );
             if (msg.replay) {
-              await syncSubscription(ws, msg.channel, msg.since, logger);
+              await syncSubscription(ws, msg.channel, msg.since, logger, {
+                frameReceivedAt,
+                authorizeMs: Date.now() - frameReceivedAt,
+              });
             }
           } else if (msg.type === "unsubscribe") {
             unsubscribeFromChannel(
