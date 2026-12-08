@@ -128,6 +128,36 @@ describe("Cortex full paths", () => {
     TEST_TIMEOUT,
   );
 
+  it(
+    "names no cortex tool when the turn's tool set leaves out cortex-read",
+    async () => {
+      // Prod MwbIun (2026-12-08): a skill without cortex tools followed this
+      // section, called cortex-read and was denied by the permission cascade.
+      expect(user, "setup failed").toBeTruthy();
+      const toolExecutionContext = rootlessToolExecutionContext();
+      toolExecutionContext.availableToolsOverride = [
+        { toolId: "web-search", requiresConfirmation: false },
+      ];
+      const prompt = await cortexFragment.build({
+        toolExecutionContext,
+        user: user!,
+        logger: createEndpointLogger(false, "en-GLOBAL"),
+        locale: "en-GLOBAL",
+        rootFolderId: DefaultFolderId.PRIVATE,
+        subFolderId: null,
+        skillId: null,
+        isIncognito: false,
+        isExposedFolder: false,
+        subAgentDepth: 0,
+        threadId: undefined,
+      });
+      expect(prompt).toContain("Cortex tools are not enabled for this skill");
+      expect(prompt).not.toContain("cortex-read");
+      expect(prompt).not.toContain(NESTED_MEMORY);
+    },
+    TEST_TIMEOUT,
+  );
+
   async function read(path: string): ReturnType<typeof sendTestRequest> {
     return sendTestRequest({
       toolExecutionContext: undefined,
