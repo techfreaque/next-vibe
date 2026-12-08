@@ -37,6 +37,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
+  hasReportedHttpRefusal,
   httpCallerForLogger,
   markHttpRefusalReported,
   withHttpFailureSource,
@@ -326,6 +327,14 @@ export class LoginRepository {
           logger.info("Login signup confirmation link resent", {
             mailAccepted,
           });
+          markHttpRefusalReported(response);
+        } else if (
+          browser &&
+          !issued.success &&
+          hasReportedHttpRefusal(issued)
+        ) {
+          // The resend cooldown after an accepted mail: issueSignupChallenge
+          // recorded it with its retry evidence (same request).
           markHttpRefusalReported(response);
         }
         return response;

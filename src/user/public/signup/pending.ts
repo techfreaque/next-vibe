@@ -30,6 +30,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
+  httpCallerForLogger,
   markHttpRefusalReported,
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
@@ -244,17 +245,40 @@ export async function issueSignupChallenge(
           return { ...rejected, reminderRetryAt };
         }
       }
-      logger.warn("Signup confirmation send rate limited", {
-        ...rateLimitEvidence,
-        ...(previous ? { pendingId: previous.id } : {}),
-      });
-      return withHttpFailureSource(
+      // A person in the browser asked for another code less than a minute
+      // after the last one, which the mail server accepted: the per-address
+      // cooldown answers "wait before asking for another code" and the code
+      // already sent stays valid (prod 2026-12-08 i_KEJX + 5LWqJ6: mail
+      // accepted 09:42:04, resend 56 s later). That is the designed answer,
+      // not a fault. Hourly budgets, scripts and undelivered mail stay
+      // warnings: those can mean abuse or blocked mail.
+      const browserResendInCooldown =
+        rateLimitEvidence.limits.length === 1 &&
+        rateLimitEvidence.limits[0] === "email-cooldown" &&
+        previous !== null &&
+        previous.messageId !== null &&
+        !previous.bounced &&
+        !previous.deliveryFailed &&
+        httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+          "same-origin";
+      (browserResendInCooldown ? logger.info : logger.warn).bind(logger)(
+        "Signup confirmation send rate limited",
+        {
+          ...rateLimitEvidence,
+          ...(previous ? { pendingId: previous.id } : {}),
+        },
+      );
+      const refusal = withHttpFailureSource(
         logger,
         rejected,
         "handler-result",
         "signup-challenge-cooldown",
         rateLimitEvidence,
       );
+      if (browserResendInCooldown) {
+        markHttpRefusalReported(refusal);
+      }
+      return refusal;
     }
     const fields = {
       email: input.email,

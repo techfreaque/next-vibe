@@ -492,6 +492,92 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
   ).toBe(7);
 });
 
+it("counts a browser resend inside the cooldown after an accepted mail", async () => {
+  // Prod 2026-12-08 i_KEJX + 5LWqJ6: the code mail was accepted, the person
+  // asked for another one 56 s later and got "wait before asking for another
+  // code". The cooldown is the designed answer, not a fault.
+  const { issueSignupChallenge } = await import("./pending");
+  const { setHttpSecurityContext } = await import(
+    "next-vibe/logger/security-event"
+  );
+  const leadId = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+  const input = {
+    leadId,
+    email: `cooldown-${leadId}@example.invalid`,
+    passwordHash: "fixture",
+    privateName: "Fixture",
+    publicName: "Fixture",
+    subscribeToNewsletter: false,
+    locale: defaultLocale,
+  };
+  const deliver = mock(async () => "fixture");
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const first = await issueSignupChallenge(
+    input,
+    null,
+    null,
+    createEndpointLogger(false, defaultLocale),
+    t,
+    deliver,
+  );
+  expect(first.success).toBe(true);
+  if (!first.success) {
+    return;
+  }
+  const browserLogger = (): ReturnType<typeof createEndpointLogger> => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const request = new NextRequest(
+      "https://example.test/api/en-US/user/public/login",
+      { method: "POST", headers: { "sec-fetch-site": "same-origin" } },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    return logger;
+  };
+
+  const accepted = browserLogger();
+  const info = spyOn(accepted, "info").mockImplementation(() => undefined);
+  const warn = spyOn(accepted, "warn").mockImplementation(() => undefined);
+  const cooldown = await issueSignupChallenge(
+    input,
+    { ...first.data, messageId: "accepted-fixture" },
+    null,
+    accepted,
+    t,
+    deliver,
+  );
+  expect(cooldown.success).toBe(false);
+  expect(!cooldown.success && hasReportedHttpRefusal(cooldown)).toBe(true);
+  expect(info).toHaveBeenCalledWith(
+    "Signup confirmation send rate limited",
+    expect.objectContaining({ limits: ["email-cooldown"] }),
+  );
+  expect(warn).not.toHaveBeenCalled();
+
+  // The last mail never arrived: the refusal stays visible.
+  const undelivered = browserLogger();
+  const undeliveredWarn = spyOn(undelivered, "warn").mockImplementation(
+    () => undefined,
+  );
+  const failedMail = await issueSignupChallenge(
+    input,
+    { ...first.data, messageId: null, deliveryFailed: true },
+    null,
+    undelivered,
+    t,
+    deliver,
+  );
+  expect(failedMail.success).toBe(false);
+  expect(!failedMail.success && hasReportedHttpRefusal(failedMail)).toBe(
+    false,
+  );
+  expect(undeliveredWarn).toHaveBeenCalledWith(
+    "Signup confirmation send rate limited",
+    expect.objectContaining({ limits: ["email-cooldown"] }),
+  );
+  expect(deliver).toHaveBeenCalledTimes(1);
+});
+
 it("defers a due reminder without charging the budget and sends once when it clears", async () => {
   const { SignupReminderRepository } = await import(
     "../../signup-reminder/repository"
