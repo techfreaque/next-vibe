@@ -370,10 +370,8 @@ export function createNanoGPT(
           logFailedRequest(last, "retry-not-started");
         }
       }, RETRY_ARRIVAL_GRACE_MS);
-      // Bun/Node timers are objects with unref(); the DOM lib types a number.
-      if (typeof arrivalTimer === "object") {
-        arrivalTimer.unref();
-      }
+      // Never keep a process alive just to log a held failure.
+      unrefTimer(arrivalTimer);
       retryArrivalTimer = arrivalTimer;
       // A stop during the retry wait ends the request without another
       // attempt: the failure stays an error.
@@ -614,4 +612,15 @@ export function createNanoGPT(
         }),
       }),
   };
+}
+
+/**
+ * Node/Bun timers are objects with unref(). Taken as a parameter so the union
+ * survives (a typed const narrows to whichever setTimeout overload the active
+ * lib picked).
+ */
+function unrefTimer(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
+  }
 }
