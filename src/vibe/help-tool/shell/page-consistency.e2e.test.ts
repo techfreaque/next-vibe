@@ -13,11 +13,17 @@ import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import type { Page } from "playwright";
 import { describe, expect } from "vitest";
-import { z } from "zod";
 
 import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+import {
+  resolveWorkspaceCompany,
+  workspaceCompanyCookieName,
+} from "@/companies/_shared/workspace-company";
+import { listWorkspaceMemberships } from "@/companies/_shared/workspace-company.repository";
+import { DEMO_COMPANY_NAME } from "@/companies/demo-company";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 
 import definitions from "../definition";
@@ -37,31 +43,36 @@ const viewports = [
   { width: 390, height: 844 },
 ] as const;
 
-const catalogResponse = z.object({
-  success: z.literal(true),
-  data: definitions.GET.responseSchema,
-});
-
-/** Reads the shell's own catalog request, so the walk sees what the menus show. */
+/**
+ * Reads the catalog the menus are built from, with the shell's default state
+ * and the workspace company the page picks (saved cookie, else the demo
+ * company, else the first membership). `/tools` renders it from the server
+ * snapshot, so there is no client request to wait for.
+ */
 async function menuRoutes(page: Page): Promise<string[]> {
-  const response = await page.waitForResponse(
-    async (candidate) => {
-      if (
-        candidate.request().method() !== "GET" ||
-        !new URL(candidate.url()).pathname.endsWith("/vibe/help-tool") ||
-        candidate.status() !== 200
-      ) {
-        return false;
-      }
-      const parsed = catalogResponse.safeParse(
-        await candidate.json().catch(() => null),
-      );
-      return Boolean(parsed.success && parsed.data.data.libraryCatalog);
-    },
-    { timeout: 90_000 },
+  const admin = await resolveTestAdminUser();
+  const companies = await listWorkspaceMemberships(admin.id);
+  const saved = (await page.context().cookies()).find(
+    ({ name }) => name === workspaceCompanyCookieName(admin.id),
+  )?.value;
+  const company = resolveWorkspaceCompany(
+    companies,
+    saved ?? companies.find(({ name }) => name === DEMO_COMPANY_NAME)?.id,
   );
-  const parsed = catalogResponse.parse(await response.json());
-  const catalog = parsed.data.libraryCatalog;
+  const response = await sendTestRequest({
+    endpoint: definitions.GET,
+    data: {
+      catalogNavigation: true,
+      statsFilter: "webPinned",
+      catalogCompanyId: company?.id,
+      page: undefined,
+      pageSize: undefined,
+    },
+    user: admin,
+    toolExecutionContext: undefined,
+  });
+  expect(response.success).toBe(true);
+  const catalog = response.success ? response.data.libraryCatalog : undefined;
   if (!catalog) {
     return [];
   }
@@ -134,9 +145,8 @@ describe("tool pages share one page shell", () => {
           await authAtlas(fixtures, await resolveTestAdminUser());
           await page.setViewportSize({ width, height });
           await page.emulateMedia({ colorScheme: "light" });
-          const catalog = menuRoutes(page);
           await goto("/tools", locale);
-          const routes = await catalog;
+          const routes = await menuRoutes(page);
           expect(routes.length).toBeGreaterThan(0);
           await mkdir(outDir, { recursive: true });
           const log = `${outDir}/${width}-${cohort + 1}.jsonl`;
@@ -198,7 +208,14 @@ describe("tool pages share one page shell", () => {
             continue;
           }
           const frame = await page.evaluate(() => {
-            const panel = document.querySelector("[data-control-panel]");
+            // The visible panel outside dialogs, as the measure counts it.
+            const panel = [
+              ...document.querySelectorAll("[data-control-panel]"),
+            ].find(
+              (el) =>
+                el.getBoundingClientRect().height > 0 &&
+                !el.closest("[role=dialog]"),
+            );
             const title = panel?.querySelector("h1");
             return {
               panelTop: Math.round(panel?.getBoundingClientRect().height ?? 0),

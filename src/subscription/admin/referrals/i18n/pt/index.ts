@@ -211,6 +211,8 @@ export const translations: typeof enTranslations = {
     sectionCodes: "Códigos de indicação",
     sectionPayouts: "Solicitações de repasse",
     refresh: "Atualizar",
+    previousPage: "Página anterior",
+    nextPage: "Próxima página",
     codeActive: "Ativo",
     codeInactive: "Inativo",
     clicks: "cliques",

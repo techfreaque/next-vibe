@@ -8,7 +8,7 @@ import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { Span } from "next-vibe/ui/components/span";
-import { H3 } from "next-vibe/ui/components/typography";
+import { H2 } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
@@ -73,9 +73,9 @@ export function CrmPipelineReportWidget({
         <EmptyBlock title={t("errors.noCompany")} />
       ) : (
         <Div className="flex flex-col gap-4">
-          <H3 className="text-sm font-semibold">
+          <H2 className="border-0 pb-0 text-sm font-semibold">
             {t("pipelineReport.widget.openPipeline")}
-          </H3>
+          </H2>
           <MetricGrid columns={3}>
             <MetricCard
               label={t("response.openCount")}
@@ -139,9 +139,9 @@ export function CrmPipelineReportWidget({
               </Div>
             }
           />
-          <H3 className="text-sm font-semibold">
+          <H2 className="border-0 pb-0 text-sm font-semibold">
             {t("pipelineReport.widget.closed")}
-          </H3>
+          </H2>
           <MetricGrid columns={4}>
             <MetricCard
               label={t("response.wonCount")}

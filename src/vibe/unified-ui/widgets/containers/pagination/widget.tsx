@@ -165,6 +165,7 @@ export function PaginationWidget<
             size="sm"
             onClick={() => handlePageChange(page - 1)}
             disabled={!canGoPrevious}
+            aria-label={t("widgets.pagination.previousPage")}
           >
             <ChevronLeft className={iconSizeClass || "h-4 w-4"} />
           </Button>
@@ -181,6 +182,7 @@ export function PaginationWidget<
             size="sm"
             onClick={() => handlePageChange(page + 1)}
             disabled={!canGoNext}
+            aria-label={t("widgets.pagination.nextPage")}
           >
             <ChevronRight className={iconSizeClass || "h-4 w-4"} />
           </Button>

@@ -57,6 +57,37 @@ A complete collection returns every authorized row in a finite population. Decla
 
 For paged data, declare `totals` only if a real response field contains full-filter decimal amounts partitioned by currency. Use [Sense read and view foundations](sense-views.md) for scoped server evidence. Invoices return the signed invoice amount across all matching rows in `collectionTotals`, even when the response contains one page. The count, currency totals and page query reuse the authorized invoice selection. The invoice status badge and group use the derived `displayStatus` field. The `status` request retains its existing server filter semantics.
 
+### List footer totals
+
+`sums` adds a footer row to the list view, like Odoo's list sums. Each entry names a number or decimal-string column, the row field with that row's currency, and optionally a response field with full-filter amounts:
+
+```typescript
+sums: [
+  { field: "amount", currency: "currency", total: "collectionTotals" },
+  { field: "amountDue", currency: "currency" },
+],
+```
+
+Rules:
+
+- Sums never mix currencies. Each currency gets its own amount.
+- A declared `total` wins over the sum of the loaded page.
+- The footer says whether it shows the full total, the page total or the selected rows' total.
+- When a column covers only the loaded page, the footer marks it.
+- Columns declared as `{ kind: "sum" }` in `measures` are totalled too.
+- When a `total` duplicates `totals`, the list view shows only the footer, not the separate total line.
+
+### Bulk actions
+
+Selecting rows shows an Actions menu in the control panel and a "Select all N" link for the current page.
+
+- "Export to CSV" downloads the selected rows with their visible columns.
+- Every row action that needs no form is listed. It shows "3 of 5" when it applies to only some of the selection.
+- A run asks for confirmation, then calls the normal mutation path record by record and announces progress.
+- It ends with a done/failed summary that gives each failure's reason, then reloads the list. Failed rows stay selected for a retry.
+- With one row selected, the regular action buttons still open their forms.
+- Selection never spans pages: paged sources can't fetch every matching record cheaply.
+
 ## Keep specialized controls in slots
 
 A local `view.controls` component wraps its `children` in `CollectionSlots` from `next-vibe/unified-ui/templates/collection/slots`. It runs in the standard widget context. Share the existing helpers with the fallback widget. Override domain-specific cells, request field controls, heading actions and footer facts through the slots. Call `useWidgetOnSubmit()` after updating a custom picker or page-size field when it should apply immediately. Normal endpoint rendering remains available for picker, remote, embedded responses and specialized request modes.

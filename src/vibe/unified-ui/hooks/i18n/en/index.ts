@@ -80,6 +80,8 @@ export const translations = {
     pagination: {
       itemsPerPage: "Items per page",
       page: "Page {{current}} of {{total}}",
+      previousPage: "Previous page",
+      nextPage: "Next page",
       showing: "Showing {{start}} to {{end}} of {{total}}",
     },
     rangeSlider: {

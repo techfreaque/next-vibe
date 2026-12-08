@@ -208,6 +208,8 @@ export const translations: typeof enTranslations = {
     sectionCodes: "Kode rujukan",
     sectionPayouts: "Permintaan pencairan",
     refresh: "Muat ulang",
+    previousPage: "Halaman sebelumnya",
+    nextPage: "Halaman berikutnya",
     codeActive: "Aktif",
     codeInactive: "Nonaktif",
     clicks: "klik",

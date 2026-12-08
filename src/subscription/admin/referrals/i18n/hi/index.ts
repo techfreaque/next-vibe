@@ -208,6 +208,8 @@ export const translations: typeof enTranslations = {
     sectionCodes: "रेफ़रल कोड",
     sectionPayouts: "पेआउट रिक्वेस्ट",
     refresh: "रीफ़्रेश करें",
+    previousPage: "पिछला पेज",
+    nextPage: "अगला पेज",
     codeActive: "एक्टिव",
     codeInactive: "निष्क्रिय",
     clicks: "क्लिक",

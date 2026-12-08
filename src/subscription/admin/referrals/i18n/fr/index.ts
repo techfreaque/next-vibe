@@ -231,6 +231,8 @@ export const translations: typeof enTranslations = {
     sectionCodes: "Codes de parrainage",
     sectionPayouts: "Demandes de versement",
     refresh: "Actualiser",
+    previousPage: "Page précédente",
+    nextPage: "Page suivante",
     codeActive: "Actif",
     codeInactive: "Inactif",
     clicks: "clics",

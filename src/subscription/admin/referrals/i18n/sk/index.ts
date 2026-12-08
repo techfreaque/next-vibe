@@ -208,6 +208,8 @@ export const translations: typeof enTranslations = {
     sectionCodes: "Kódy odporúčaní",
     sectionPayouts: "Žiadosti o výplatu",
     refresh: "Obnoviť",
+    previousPage: "Predchádzajúca strana",
+    nextPage: "Ďalšia strana",
     codeActive: "Aktívne",
     codeInactive: "Neaktívne",
     clicks: "kliknutia",

@@ -232,8 +232,11 @@ export function measureToolPage(): ToolPageMeasure {
     if (box && !centredBox) {
       const right = Math.min(rect.right, clipRight(el));
       // Buttons size to their label: they extend a row's edge, never set it.
+      // A clickable card or row (a DIV, or taller than a button) is a surface.
       const control =
-        el.tagName === "BUTTON" || el.getAttribute("role") === "button";
+        (el.tagName === "BUTTON" || el.getAttribute("role") === "button") &&
+        el.tagName !== "DIV" &&
+        rect.height <= 48;
       if (rect.width > viewport / 3 && !control) {
         boxRight = Math.max(boxRight, right);
       } else if (inWideRow(el)) {

@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
     pagination: {
       itemsPerPage: "Elementów na stronę",
       page: "Strona {{current}} z {{total}}",
+      previousPage: "Poprzednia strona",
+      nextPage: "Następna strona",
       showing: "Pozycje od {{start}} do {{end}} z {{total}}",
     },
     rangeSlider: {

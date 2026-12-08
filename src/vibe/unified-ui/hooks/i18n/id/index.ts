@@ -83,6 +83,8 @@ export const translations: typeof enTranslations = {
     pagination: {
       itemsPerPage: "Item per halaman",
       page: "Halaman {{current}} dari {{total}}",
+      previousPage: "Halaman sebelumnya",
+      nextPage: "Halaman berikutnya",
       showing: "Menampilkan {{start}} sampai {{end}} dari {{total}}",
     },
     rangeSlider: {

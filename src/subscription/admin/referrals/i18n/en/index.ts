@@ -206,6 +206,8 @@ export const translations = {
     sectionCodes: "Referral codes",
     sectionPayouts: "Payout requests",
     refresh: "Refresh",
+    previousPage: "Previous page",
+    nextPage: "Next page",
     codeActive: "Active",
     codeInactive: "Inactive",
     clicks: "clicks",

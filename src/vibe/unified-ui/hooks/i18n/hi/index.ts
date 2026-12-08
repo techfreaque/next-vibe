@@ -81,6 +81,8 @@ export const translations: typeof enTranslations = {
     pagination: {
       itemsPerPage: "प्रति पेज आइटम",
       page: "कुल {{total}} पेजों में से पेज {{current}}",
+      previousPage: "पिछला पेज",
+      nextPage: "अगला पेज",
       showing: "कुल {{total}} में से {{start}} से {{end}} तक",
     },
     rangeSlider: {
