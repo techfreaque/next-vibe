@@ -17,7 +17,7 @@
  * page while a burst is running.
  */
 
-import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
+import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { sanitizeRoutePath } from "../../logger/request-diagnostics";
@@ -88,15 +88,28 @@ export function clientNetworkKey(ip: string): string | undefined {
   return groups ? `${groups.slice(0, 3).join(":")}::/48` : undefined;
 }
 
-function hasSessionCookie(cookieHeader: string | null): boolean {
+function hasCookie(cookieHeader: string | null, name: string): boolean {
   return (
     cookieHeader?.split(";").some((pair) => {
       const trimmed = pair.trimStart();
-      return (
-        trimmed.startsWith(`${AUTH_TOKEN_COOKIE_NAME}=`) &&
-        trimmed.length > AUTH_TOKEN_COOKIE_NAME.length + 1
-      );
+      return trimmed.startsWith(`${name}=`) && trimmed.length > name.length + 1;
     }) ?? false
+  );
+}
+
+/**
+ * A request from one of our own pages: the browser sends same-origin fetch
+ * metadata and the guest lead cookie our first response set. Router
+ * prefetches of every visible link arrive this way, several at once (prod
+ * 2026-12-08 09:01: a real Chrome loading the story pages on three edges
+ * from one address had its prefetches of /story/framework, /story/self-host,
+ * /story/earn ... shed by the network cap). The 06:20 scraper sent neither
+ * fetch metadata nor cookies. Such requests still count toward the node cap.
+ */
+function isInAppRequest(headers: Headers): boolean {
+  return (
+    headers.get("sec-fetch-site") === "same-origin" &&
+    hasCookie(headers.get("cookie"), LEAD_ID_COOKIE_NAME)
   );
 }
 
@@ -108,7 +121,7 @@ function hasSessionCookie(cookieHeader: string | null): boolean {
 export function admitAnonymousRender(
   headers: Headers,
 ): AnonymousRenderAdmission | undefined {
-  if (hasSessionCookie(headers.get("cookie"))) {
+  if (hasCookie(headers.get("cookie"), AUTH_TOKEN_COOKIE_NAME)) {
     return undefined;
   }
   const clientIp = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -116,20 +129,22 @@ export function admitAnonymousRender(
   if (!network) {
     return undefined;
   }
+  const countsForNetwork = !isInAppRequest(headers);
   const inNetwork = networkInFlight.get(network) ?? 0;
-  if (
-    inNetwork >= ANONYMOUS_RENDERS_PER_NETWORK ||
-    totalInFlight >= ANONYMOUS_RENDERS_TOTAL
-  ) {
+  const networkFull =
+    countsForNetwork && inNetwork >= ANONYMOUS_RENDERS_PER_NETWORK;
+  if (networkFull || totalInFlight >= ANONYMOUS_RENDERS_TOTAL) {
     return {
       admitted: false,
-      scope: inNetwork >= ANONYMOUS_RENDERS_PER_NETWORK ? "network" : "total",
+      scope: networkFull ? "network" : "total",
       network,
       networkInFlight: inNetwork,
       totalInFlight,
     };
   }
-  networkInFlight.set(network, inNetwork + 1);
+  if (countsForNetwork) {
+    networkInFlight.set(network, inNetwork + 1);
+  }
   totalInFlight++;
   let released = false;
   const slot: AnonymousRenderSlot = {
@@ -140,6 +155,9 @@ export function admitAnonymousRender(
       }
       released = true;
       totalInFlight--;
+      if (!countsForNetwork) {
+        return;
+      }
       const remaining = (networkInFlight.get(network) ?? 1) - 1;
       if (remaining > 0) {
         networkInFlight.set(network, remaining);

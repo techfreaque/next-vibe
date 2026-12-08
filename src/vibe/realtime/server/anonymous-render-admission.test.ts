@@ -6,7 +6,7 @@
 
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 
-import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
+import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { defaultLocale } from "../../core/i18n/core/config";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
@@ -97,6 +97,60 @@ describe("admitAnonymousRender", () => {
       slot.release();
     }
     expect(anonymousRendersInFlight()).toBe(0);
+  });
+
+  it("lets a page's own prefetches past the network cap but not the node cap", () => {
+    // Prod 2026-12-08 09:01: a real Chrome on the story pages had its link
+    // prefetches shed. Those carry same-origin fetch metadata and the lead
+    // cookie; the 06:20 scraper sent neither.
+    const inApp = (ip: string): Headers =>
+      new Headers({
+        "x-forwarded-for": ip,
+        "sec-fetch-site": "same-origin",
+        cookie: `${LEAD_ID_COOKIE_NAME}=lead-fixture`,
+      });
+    const slots = [];
+    for (let i = 0; i < ANONYMOUS_RENDERS_PER_NETWORK; i++) {
+      const admission = admitAnonymousRender(
+        new Headers({ "x-forwarded-for": `203.0.${String(i)}.9` }),
+      );
+      if (admission?.admitted) {
+        slots.push(admission.slot);
+      }
+    }
+    // The network is full for cookieless or cross-site requests ...
+    expect(
+      admitAnonymousRender(
+        new Headers({
+          "x-forwarded-for": "203.0.50.1",
+          cookie: `${LEAD_ID_COOKIE_NAME}=lead-fixture`,
+        }),
+      ),
+    ).toMatchObject({ admitted: false, scope: "network" });
+    // ... but in-app requests from it are admitted and hold a node slot.
+    for (let i = 0; anonymousRendersInFlight() < ANONYMOUS_RENDERS_TOTAL; i++) {
+      const admission = admitAnonymousRender(inApp(`203.0.60.${String(i)}`));
+      expect(admission?.admitted).toBe(true);
+      if (admission?.admitted) {
+        slots.push(admission.slot);
+      }
+    }
+    expect(admitAnonymousRender(inApp("203.0.61.1"))).toMatchObject({
+      admitted: false,
+      scope: "total",
+    });
+    for (const slot of slots) {
+      slot.release();
+    }
+    expect(anonymousRendersInFlight()).toBe(0);
+    // In-app releases never touched the network count: it is free again.
+    const after = admitAnonymousRender(
+      new Headers({ "x-forwarded-for": "203.0.70.1" }),
+    );
+    expect(after?.admitted).toBe(true);
+    if (after?.admitted) {
+      after.slot.release();
+    }
   });
 
   it("never caps signed-in visitors or requests without an edge address", () => {
