@@ -134,6 +134,6 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/terms-of-service": "0380f2a2",
   "/story/uncensored-ai": "a6b774da",
   "/story/uncensored-ai-faq": "7b6300cd",
-  "/subscription": "4cadb7d3",
-  "/subscription/overview": "59130ae2",
+  "/subscription": "7e1bd8fc",
+  "/subscription/overview": "31dae035",
 };
