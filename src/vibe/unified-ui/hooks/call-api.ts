@@ -1060,6 +1060,7 @@ function reportApiFailure(
     responseReceived: status !== null,
     responseTypeMissing: errorType === undefined,
     publicRoleDenial: response.publicRoleDenial === true,
+    gone: response.gone === true,
     redirected: diag.redirected ?? null,
     durationMs,
     requestBodyKind: diag.requestBody?.kind ?? null,

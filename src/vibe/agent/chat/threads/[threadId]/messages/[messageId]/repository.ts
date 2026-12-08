@@ -30,6 +30,7 @@ import {
   canReadMessage,
   canWriteMessage,
 } from "../../../../permissions/permissions";
+import { lookupThreadDeletion, threadGoneFlag } from "../thread-deletion";
 import type {
   MessageDeleteResponseOutput,
   MessageDeleteUrlVariablesOutput,
@@ -269,12 +270,18 @@ export class MessageRepository {
         .limit(1);
 
       if (!thread) {
+        // A DELETE names no root folder, so the request cannot show the
+        // thread was the requester's own private one: it stays a warning.
+        const deletionEvidence = await lookupThreadDeletion(
+          urlPathParams.threadId,
+        );
         logger.warn("[Chat] Thread missing for message request", {
           operation: "delete-message",
           actor,
           refusalDetail: {
             threadId: urlPathParams.threadId,
             messageId: urlPathParams.messageId,
+            ...deletionEvidence,
           },
         });
         return withHttpFailureSource(
@@ -282,9 +289,11 @@ export class MessageRepository {
           fail({
             message: t("delete.errors.threadNotFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
+            gone: threadGoneFlag(deletionEvidence),
           }),
           "handler-result",
           "chat-delete-thread-missing",
+          { ...deletionEvidence },
         );
       }
 

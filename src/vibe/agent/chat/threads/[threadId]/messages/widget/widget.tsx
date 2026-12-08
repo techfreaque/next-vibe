@@ -14,19 +14,25 @@ import { Div } from "next-vibe/ui/components/div";
 import {
   useWidgetLocale,
   useWidgetLogger,
+  useWidgetResponse,
   useWidgetSelector,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { LAYOUT, useInputHeight } from "@/_pages/chat/lib/config/constants";
 import { buildMessagePath } from "@/_pages/chat/lib/utils/thread-builder";
 
 import type { ChatMessage } from "../../../../db";
+import { NEW_MESSAGE_ID } from "../../../../enum";
 import { ChatBootContext } from "../../../../hooks/context";
-import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
+import {
+  useChatNavigationStore,
+  useChatNavigationStoreApi,
+} from "../../../../hooks/use-chat-navigation-store";
 import type definition from "../definition";
 import messagesDefinition from "../definition";
+import { isGoneThreadResponse, leaveGoneThread } from "./gone-thread";
 import { LinearMessageView } from "./linear-view/view";
 import { ChatMessages } from "./messages";
 
@@ -59,7 +65,44 @@ export const MessagesWidget = React.memo(
  * Reads settings and messages from scoped stores directly.
  */
 function InteractiveMessages(): React.JSX.Element {
+  useLeaveGoneThread();
   return <ChatMessages showBranding />;
+}
+
+/**
+ * The list query this widget renders answered `gone`: the thread was deleted
+ * (e.g. from another device while this tab slept). Leave it once instead of
+ * showing an empty thread that every resume and reconnect asks for again.
+ */
+function useLeaveGoneThread(): void {
+  const response = useWidgetResponse();
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const navigationStore = useChatNavigationStoreApi();
+  const leftThreadIdRef = useRef<string | null>(null);
+  const gone = isGoneThreadResponse(response);
+
+  useEffect(() => {
+    const navigation = navigationStore.getState();
+    const threadId = navigation.activeThreadId;
+    if (
+      !gone ||
+      !threadId ||
+      threadId === NEW_MESSAGE_ID ||
+      leftThreadIdRef.current === threadId
+    ) {
+      return;
+    }
+    leftThreadIdRef.current = threadId;
+    void leaveGoneThread({
+      threadId,
+      rootFolderId: navigation.currentRootFolderId,
+      subFolderId: navigation.currentSubFolderId,
+      locale,
+      logger,
+      navigation,
+    });
+  }, [gone, navigationStore, locale, logger]);
 }
 
 /**

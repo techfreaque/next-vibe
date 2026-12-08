@@ -10,6 +10,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { PAGE_BUILD_HEADER_NAME } from "next-vibe/logger/page-build-header";
 import {
+  hasReportedHttpRefusal,
   httpFailureSource,
   setHttpSecurityContext,
 } from "next-vibe/logger/security-event";
@@ -106,7 +107,9 @@ it("records the same owner-only gate for the HTTP and WS reads and keeps it serv
   }
 });
 
-it("reports missing threads for HTTP reads and writes without logging request values", async () => {
+it("answers a tombstoned thread as gone and counts the owner's stale private read as an outcome", async () => {
+  // Prod K4LG7X / 7uIh9G / Nd5A0V: a resumed phone tab kept asking for a
+  // private thread its owner had deleted 20-40 minutes earlier.
   const { MessagesRepository } = await import("./repository");
   const user: JwtPrivatePayloadType = {
     isPublic: false,
@@ -116,14 +119,18 @@ it("reports missing threads for HTTP reads and writes without logging request va
   };
   const logger = createEndpointLogger(false, defaultLocale);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const params = { threadId: crypto.randomUUID() };
   const request = new NextRequest("https://example.test/api/en-US/messages");
   setHttpSecurityContext(logger, request.headers, undefined, request);
+  const tombstone = { deletedAt: new Date(Date.now() - 5_000) };
+  // list: thread, tombstone; create: thread, tombstone
   limit
     .mockResolvedValueOnce([])
-    .mockResolvedValueOnce([{ deletedAt: new Date(Date.now() - 5_000) }])
-    .mockResolvedValueOnce([]);
+    .mockResolvedValueOnce([tombstone])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([tombstone]);
 
   try {
     const read = await MessagesRepository.listMessages(
@@ -154,6 +161,7 @@ it("reports missing threads for HTTP reads and writes without logging request va
       expect(result).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.NOT_FOUND,
+        gone: true,
       });
     }
     expect(read.success ? null : httpFailureSource(read)).toEqual({
@@ -164,12 +172,12 @@ it("reports missing threads for HTTP reads and writes without logging request va
         deletionAgeMs: expect.any(Number),
       },
     });
-    expect(warn.mock.calls).toEqual([
+    // The owner's read is counted and the route skips its generic warn row.
+    expect(info.mock.calls).toEqual([
       [
-        "[Chat] Thread missing for message request",
+        OperationalOutcome.OWN_DELETED_THREAD_REQUESTED,
         {
           operation: "list-messages",
-          actor: "authenticated",
           refusalDetail: {
             requestedRootFolder: DefaultFolderId.PRIVATE,
             threadId: params.threadId,
@@ -180,6 +188,10 @@ it("reports missing threads for HTTP reads and writes without logging request va
           },
         },
       ],
+    ]);
+    expect(read.success ? null : hasReportedHttpRefusal(read)).toBe(true);
+    // A guest cannot own a private thread: still a warning, still gone.
+    expect(warn.mock.calls).toEqual([
       [
         "[Chat] Thread missing for message request",
         {
@@ -188,13 +200,125 @@ it("reports missing threads for HTTP reads and writes without logging request va
           refusalDetail: {
             requestedRootFolder: DefaultFolderId.PRIVATE,
             threadId: params.threadId,
+            threadDeletion: "deleted-on-this-instance",
+            deletionAgeMs: expect.any(Number),
           },
         },
       ],
     ]);
-    expect(JSON.stringify(warn.mock.calls)).not.toContain("Private fixture text");
+    expect(write.success ? null : hasReportedHttpRefusal(write)).toBe(false);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(
+      "Private fixture text",
+    );
+    expect(JSON.stringify(info.mock.calls)).not.toContain(
+      "Private fixture text",
+    );
   } finally {
     warn.mockRestore();
+    info.mockRestore();
+  }
+});
+
+it("keeps the warning for a tombstoned thread outside the private root folder", async () => {
+  const { MessagesRepository } = await import("./repository");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const request = new NextRequest("https://example.test/api/en-US/messages");
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  limit
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([{ deletedAt: new Date(Date.now() - 5_000) }]);
+  try {
+    const result = await MessagesRepository.listMessages(
+      { threadId: crypto.randomUUID(), rootFolderId: DefaultFolderId.SHARED },
+      {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [],
+      },
+      scopedTranslation.scopedT(defaultLocale).t,
+      logger,
+      defaultLocale,
+      { platform: Platform.NEXT_API, request },
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+      gone: true,
+    });
+    expect(info).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      "[Chat] Thread missing for message request",
+      expect.objectContaining({ operation: "list-messages" }),
+    );
+    expect(result.success ? null : hasReportedHttpRefusal(result)).toBe(false);
+  } finally {
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});
+
+it("answers the owner's deleted private thread as gone on the branch path read", async () => {
+  const { pathRepository } = await import("./path/repository");
+  const { scopedTranslation: pathTranslation } = await import("./path/i18n");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const threadId = crypto.randomUUID();
+  limit
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([{ deletedAt: new Date(Date.now() - 5_000) }])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([]);
+  const user: JwtPrivatePayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [],
+  };
+  const { t } = pathTranslation.scopedT(defaultLocale);
+  try {
+    const gone = await pathRepository.getPath(
+      { threadId },
+      { rootFolderId: DefaultFolderId.PRIVATE },
+      user,
+      t,
+      logger,
+      defaultLocale,
+    );
+    const notYetWritten = await pathRepository.getPath(
+      { threadId },
+      { rootFolderId: DefaultFolderId.PRIVATE },
+      user,
+      t,
+      logger,
+      defaultLocale,
+    );
+    expect(gone).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+      gone: true,
+    });
+    expect(gone.success ? null : hasReportedHttpRefusal(gone)).toBe(true);
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.OWN_DELETED_THREAD_REQUESTED,
+      expect.objectContaining({ operation: "get-path" }),
+    );
+    expect(notYetWritten).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    expect(notYetWritten).not.toHaveProperty("gone");
+    expect(
+      notYetWritten.success ? null : hasReportedHttpRefusal(notYetWritten),
+    ).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+    info.mockRestore();
   }
 });
 
@@ -221,6 +345,7 @@ it.each([
   };
   const logger = createEndpointLogger(false, defaultLocale);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const request = new NextRequest("https://example.test/api/en-US/messages");
   setHttpSecurityContext(logger, request.headers, undefined, request);
@@ -256,8 +381,13 @@ it.each([
         refusalDetail: expect.objectContaining(deletionEvidence),
       }),
     );
+    // Not persisted yet (or unknown): the client keeps waiting for it.
+    expect(result).not.toHaveProperty("gone");
+    expect(info).not.toHaveBeenCalled();
+    expect(result.success ? null : hasReportedHttpRefusal(result)).toBe(false);
   } finally {
     warn.mockRestore();
+    info.mockRestore();
   }
 });
 
@@ -404,7 +534,10 @@ it("counts a denied thread read from curl and keeps the warning for our clients"
     );
     expect(curl.info).toHaveBeenCalledWith(
       "API request from an HTTP tool like curl rejected",
-      expect.objectContaining({ operation: "list-messages", gate: "owner-only" }),
+      expect.objectContaining({
+        operation: "list-messages",
+        gate: "owner-only",
+      }),
     );
 
     const ourPage = await read({

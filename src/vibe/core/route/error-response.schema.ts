@@ -23,6 +23,7 @@ export const errorResponseSchema = z.object({
   message: z.string() as z.ZodType<TranslatedKeyType>,
   publicRoleDenial: z.literal(true).optional(),
   allowance: allowanceRefusalSchema.optional(),
+  gone: z.literal(true).optional(),
   errorType: z.object({
     errorKey: z.custom<VibeTranslationKey>(
       (value) => typeof value === "string" && errorKeys.has(value),

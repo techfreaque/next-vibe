@@ -25,6 +25,7 @@ export function fail({
   expected,
   publicRoleDenial,
   allowance,
+  gone,
 }: {
   message: TranslatedKeyType;
   errorType: ErrorResponseTypesElements[keyof ErrorResponseTypesElements];
@@ -41,6 +42,8 @@ export function fail({
   publicRoleDenial?: true;
   /** A daily allowance refused the request (see AllowanceRefusal). */
   allowance?: AllowanceRefusal;
+  /** The resource was deleted for good (see ErrorResponseType.gone). */
+  gone?: true;
 }): ErrorResponseType {
   return {
     success: false,
@@ -50,6 +53,7 @@ export function fail({
     ...(expected ? { expected: true } : {}),
     ...(publicRoleDenial ? { publicRoleDenial } : {}),
     ...(allowance ? { allowance } : {}),
+    ...(gone ? { gone } : {}),
   };
 }
 
@@ -351,6 +355,12 @@ export type ErrorResponseType<
   publicRoleDenial?: true;
   /** A daily allowance refused the request: what is left and when it resets. */
   allowance?: AllowanceRefusal;
+  /**
+   * The 404 names something this server deleted for good, not something that
+   * may still appear (a new thread the stream has not written yet). Clients
+   * leave the view instead of waiting or refetching.
+   */
+  gone?: true;
   /**
    * Set by the browser's callApi only: the network lost this request before
    * any HTTP response arrived. Query hooks treat such a cached result as

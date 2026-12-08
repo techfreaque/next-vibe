@@ -58,7 +58,10 @@ import type { TtsModelId } from "../../../../../text-to-speech/models";
 import type { ChatMessage, MessageMetadata } from "../../../../db";
 import { ChatMessageRole, NEW_MESSAGE_ID, ViewMode } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
-import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
+import {
+  useChatNavigationStore,
+  useChatNavigationStoreApi,
+} from "../../../../hooks/use-chat-navigation-store";
 import { useChatSettings } from "../../../../settings/hooks";
 import { ChatSettingsRepositoryClient } from "../../../../settings/repository-client";
 import messagesDefinition from "../definition";
@@ -73,6 +76,7 @@ import pathDefinitions from "../path/definition";
 import { DetailsDisplayContext, withDetailsDisplay } from "./details-display";
 import { ErrorRetryContext } from "./error-retry-context";
 import { FlatMessageView } from "./flat-view/view";
+import { isGoneThreadResponse, leaveGoneThread } from "./gone-thread";
 import { LinearMessageView } from "./linear-view/view";
 import { DebugLinearMessageView } from "./linear-view/view-debug";
 import { LoadingIndicator } from "./loading-indicator";
@@ -150,6 +154,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   } = useChatBootContext();
 
   // Navigation state from Zustand store
+  const navigationStore = useChatNavigationStoreApi();
   const activeThreadId = useChatNavigationStore((s) => s.activeThreadId);
   const currentRootFolderId = useChatNavigationStore(
     (s) => s.currentRootFolderId,
@@ -395,6 +400,18 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
             }
             setLeafMessageId(resolvedLeaf);
           }
+        } else if (isGoneThreadResponse(response)) {
+          // Deleted (tombstoned) on the server, e.g. from another device
+          // while this tab slept: leave it instead of waiting for messages.
+          const navigation = navigationStore.getState();
+          void leaveGoneThread({
+            threadId: activeThreadId,
+            rootFolderId: currentRootFolderId,
+            subFolderId: navigation.currentSubFolderId,
+            locale,
+            logger,
+            navigation,
+          });
         } else if (!response.success && response.errorType?.errorCode === 404) {
           // Thread not yet persisted (new thread just created) - skip silently.
           // Messages will arrive via WS events as they are created.
@@ -430,6 +447,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     user,
     setLeafMessageId,
     messagesData,
+    navigationStore,
   ]);
 
   // Abort in-flight history requests when thread changes

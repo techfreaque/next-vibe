@@ -20,7 +20,7 @@ const thread = {
   streamingRunId: "run-fixture",
   updatedAt: new Date(Date.now() - 2_000),
 };
-const limit = mock<() => Promise<(typeof thread)[]>>();
+const limit = mock<() => Promise<(typeof thread | { deletedAt: Date })[]>>();
 const where = (): { limit: typeof limit } => ({ limit });
 const from = (): { where: typeof where } => ({ where });
 const select = (): { from: typeof from } => ({ from });
@@ -54,7 +54,11 @@ it("distinguishes a missing thread from a missing message during delete", async 
   );
   setHttpSecurityContext(logger, request.headers, undefined, request);
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  limit.mockResolvedValueOnce([]).mockResolvedValueOnce([thread]);
+  // Thread, then its tombstone (deleted on this instance), then the thread.
+  limit
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([{ deletedAt: new Date(Date.now() - 5_000) }])
+    .mockResolvedValueOnce([thread]);
   // Message lookup in the thread, then the id across all threads.
   limit.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
 
@@ -77,7 +81,9 @@ it("distinguishes a missing thread from a missing message during delete", async 
     success: false,
     errorType: ErrorResponseTypes.NOT_FOUND,
     message: t("delete.errors.threadNotFound.title"),
+    gone: true,
   });
+  expect(missingMessage).not.toHaveProperty("gone");
   expect(missingMessage).toMatchObject({
     success: false,
     errorType: ErrorResponseTypes.NOT_FOUND,
@@ -88,6 +94,10 @@ it("distinguishes a missing thread from a missing message during delete", async 
   ).toEqual({
     stage: "handler-result",
     denialCode: "chat-delete-thread-missing",
+    evidence: {
+      threadDeletion: "deleted-on-this-instance",
+      deletionAgeMs: expect.any(Number),
+    },
   });
   expect(
     missingMessage.success ? null : httpFailureSource(missingMessage),
@@ -102,7 +112,11 @@ it("distinguishes a missing thread from a missing message during delete", async 
       {
         operation: "delete-message",
         actor: "authenticated",
-        refusalDetail: params,
+        refusalDetail: {
+          ...params,
+          threadDeletion: "deleted-on-this-instance",
+          deletionAgeMs: expect.any(Number),
+        },
       },
     ],
     [

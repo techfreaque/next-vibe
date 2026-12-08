@@ -33,7 +33,10 @@ import {
   readPageBuildId,
 } from "next-vibe/logger/page-build-header";
 import { userAgentFamily } from "next-vibe/logger/request-diagnostics";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { cronTasks } from "next-vibe/tasks/cron/db";
@@ -65,7 +68,6 @@ import {
   canPostInThread,
   canViewThread,
 } from "../../../permissions/permissions";
-import { deletedThreadNamespaces } from "../../../storage/storage-purge/db";
 import { canReadThread } from "../read-access";
 import type definitions from "./definition";
 import {
@@ -81,6 +83,11 @@ import {
   type MessagePageRequest,
   messagePageSize,
 } from "./pagination";
+import {
+  isOwnDeletedPrivateThread,
+  lookupThreadDeletion,
+  threadGoneFlag,
+} from "./thread-deletion";
 
 /**
  * Sentinel createdAt for a mirror STUB row (a message materialized by a relayed
@@ -1105,48 +1112,48 @@ export class MessagesRepository {
       if (!thread) {
         // The thread delete transaction records this tombstone. A failed
         // diagnostic lookup still returns the original 404.
-        const checkedAt = Date.now();
-        const tombstones = await db
-          .select({ deletedAt: deletedThreadNamespaces.deletedAt })
-          .from(deletedThreadNamespaces)
-          .where(eq(deletedThreadNamespaces.threadId, data.threadId))
-          .limit(1)
-          .catch(() => null);
-        const deletedAt = tombstones?.[0]?.deletedAt;
-        const deletionEvidence = {
-          threadDeletion:
-            tombstones === null
-              ? "lookup-failed"
-              : deletedAt
-                ? "deleted-on-this-instance"
-                : "no-local-tombstone",
-          deletionAgeMs: deletedAt
-            ? Math.max(0, checkedAt - deletedAt.getTime())
-            : null,
+        const deletionEvidence = await lookupThreadDeletion(data.threadId);
+        const ownDeleted = isOwnDeletedPrivateThread(
+          deletionEvidence,
+          user,
+          data.rootFolderId,
+        );
+        const refusalDetail = {
+          requestedRootFolder: data.rootFolderId ?? null,
+          threadId: data.threadId,
+          platform: caller?.platform ?? null,
+          reportedPageBuildId: readPageBuildId(
+            caller?.request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
+          ),
+          ...deletionEvidence,
         };
-        refusalLog("[Chat] Thread missing for message request", {
-          operation: "list-messages",
-          actor: user.isPublic ? "guest" : "authenticated",
-          refusalDetail: {
-            requestedRootFolder: data.rootFolderId ?? null,
-            threadId: data.threadId,
-            platform: caller?.platform ?? null,
-            reportedPageBuildId: readPageBuildId(
-              caller?.request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
-            ),
-            ...deletionEvidence,
-          },
-        });
-        return withHttpFailureSource(
+        if (ownDeleted) {
+          logger.info(OperationalOutcome.OWN_DELETED_THREAD_REQUESTED, {
+            operation: "list-messages",
+            refusalDetail,
+          });
+        } else {
+          refusalLog("[Chat] Thread missing for message request", {
+            operation: "list-messages",
+            actor: user.isPublic ? "guest" : "authenticated",
+            refusalDetail,
+          });
+        }
+        const failure = withHttpFailureSource(
           logger,
           fail({
             message: t("get.errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
+            gone: threadGoneFlag(deletionEvidence),
           }),
           "handler-result",
           "chat-list-thread-missing",
-          deletionEvidence,
+          { ...deletionEvidence },
         );
+        if (ownDeleted) {
+          markHttpRefusalReported(failure);
+        }
+        return failure;
       }
 
       // Reject incognito threads - they should never be accessed on server
@@ -1335,18 +1342,38 @@ export class MessagesRepository {
         .limit(1);
 
       if (!thread) {
-        logger.warn("[Chat] Thread missing for message request", {
-          operation: "create-message",
-          actor: user.isPublic ? "guest" : "authenticated",
-          refusalDetail: {
-            requestedRootFolder: data.rootFolderId,
-            threadId: data.threadId,
-          },
-        });
-        return fail({
+        const deletionEvidence = await lookupThreadDeletion(data.threadId);
+        const ownDeleted = isOwnDeletedPrivateThread(
+          deletionEvidence,
+          user,
+          data.rootFolderId,
+        );
+        const refusalDetail = {
+          requestedRootFolder: data.rootFolderId,
+          threadId: data.threadId,
+          ...deletionEvidence,
+        };
+        if (ownDeleted) {
+          logger.info(OperationalOutcome.OWN_DELETED_THREAD_REQUESTED, {
+            operation: "create-message",
+            refusalDetail,
+          });
+        } else {
+          logger.warn("[Chat] Thread missing for message request", {
+            operation: "create-message",
+            actor: user.isPublic ? "guest" : "authenticated",
+            refusalDetail,
+          });
+        }
+        const failure = fail({
           message: t("post.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
+          gone: threadGoneFlag(deletionEvidence),
         });
+        if (ownDeleted) {
+          markHttpRefusalReported(failure);
+        }
+        return failure;
       }
 
       // Reject incognito threads - they should never be accessed on server

@@ -1,0 +1,94 @@
+"use client";
+
+import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
+import { success } from "next-vibe/core/route/response.schema";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { silentReplaceState } from "next-vibe/ui/lib/location";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+
+import { NEW_MESSAGE_ID } from "../../../../enum";
+import { useChatStore } from "../../../../hooks/store";
+import type { ChatNavigationState } from "../../../../hooks/use-chat-navigation-store";
+
+/**
+ * The server answered that this thread was deleted for good (`gone: true`
+ * on a 404). Only a tombstoned thread gets it; a 404 without it is still a
+ * new thread the stream has not written yet.
+ */
+export function isGoneThreadResponse<TData>(
+  response: ResponseType<TData> | undefined,
+): boolean {
+  return response?.success === false && response.gone === true;
+}
+
+/**
+ * Leave a thread the server deleted: drop it from the sidebar lists and the
+ * thread store, then open a new chat in the same root folder, the same place
+ * deleting the open thread from the sidebar lands. Navigating away unmounts
+ * the thread's message query, so resume and reconnect stop asking for it.
+ * A tab already showing another thread only drops the rows.
+ */
+export async function leaveGoneThread(params: {
+  threadId: string;
+  rootFolderId: DefaultFolderId;
+  subFolderId: string | null;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+  navigation: Pick<ChatNavigationState, "activeThreadId" | "setNavigation">;
+}): Promise<void> {
+  const { threadId, rootFolderId, subFolderId, locale, logger, navigation } =
+    params;
+  const wasActive = navigation.activeThreadId === threadId;
+  logger.debug("Chat: Leaving a thread the server deleted", {
+    threadId,
+    wasActive,
+  });
+  if (wasActive) {
+    navigation.setNavigation({
+      activeThreadId: NEW_MESSAGE_ID,
+      currentRootFolderId: rootFolderId,
+      currentSubFolderId: null,
+    });
+    silentReplaceState(`/${locale}/threads/${rootFolderId}/${NEW_MESSAGE_ID}`);
+  }
+  useChatStore.getState().deleteThread(threadId, logger);
+
+  const [folderContents, threads] = await Promise.all([
+    import("../../../../folder-contents/[rootFolderId]/definition"),
+    import("../../../definition"),
+  ]);
+  apiClient.updateEndpointData(
+    folderContents.default.GET,
+    logger,
+    (old) => {
+      if (!old?.success || !old.data.items.some((i) => i.id === threadId)) {
+        return old;
+      }
+      return success({
+        ...old.data,
+        items: old.data.items.filter((i) => i.id !== threadId),
+      });
+    },
+    {
+      urlPathParams: { rootFolderId },
+      requestData: { subFolderId, threadIds: null },
+    },
+  );
+  apiClient.updateEndpointData(
+    threads.default.GET,
+    logger,
+    (old) => {
+      if (!old?.success || !old.data.threads.some((r) => r.id === threadId)) {
+        return old;
+      }
+      return success({
+        ...old.data,
+        threads: old.data.threads.filter((r) => r.id !== threadId),
+        totalCount: Math.max(0, old.data.totalCount - 1),
+      });
+    },
+    { requestData: { rootFolderId, subFolderId } },
+  );
+}

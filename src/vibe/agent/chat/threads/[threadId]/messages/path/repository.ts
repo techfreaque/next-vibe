@@ -25,6 +25,8 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { markHttpRefusalReported } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResult, QueryResultRow } from "pg";
 
@@ -37,6 +39,11 @@ import {
   chatThreads,
 } from "../../../../db";
 import { canViewThread } from "../../../../permissions/permissions";
+import {
+  isOwnDeletedPrivateThread,
+  lookupThreadDeletion,
+  threadGoneFlag,
+} from "../thread-deletion";
 import type {
   PathGetRequestOutput,
   PathGetResponseOutput,
@@ -274,10 +281,30 @@ export class pathRepository {
         .limit(1);
 
       if (!thread) {
-        return fail({
+        // Same rule as the message list: a tombstoned thread is gone for
+        // good, and its owner's stale tab asking again is an outcome.
+        const deletionEvidence = await lookupThreadDeletion(
+          urlPathParams.threadId,
+        );
+        const failure = fail({
           message: t("get.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
+          gone: threadGoneFlag(deletionEvidence),
         });
+        if (
+          isOwnDeletedPrivateThread(deletionEvidence, user, data.rootFolderId)
+        ) {
+          logger.info(OperationalOutcome.OWN_DELETED_THREAD_REQUESTED, {
+            operation: "get-path",
+            refusalDetail: {
+              requestedRootFolder: data.rootFolderId,
+              threadId: urlPathParams.threadId,
+              ...deletionEvidence,
+            },
+          });
+          markHttpRefusalReported(failure);
+        }
+        return failure;
       }
 
       if (thread.rootFolderId === "incognito") {
