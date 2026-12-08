@@ -3,6 +3,8 @@
  * Handles file conversion to base64 for storage in message metadata
  */
 
+import { downscaleIncognitoImage } from "./downscale-image";
+
 export interface IncognitoAttachment {
   id: string;
   url: string;
@@ -58,9 +60,9 @@ export function isAllowedFileType(mimeType: string): boolean {
 }
 
 /**
- * Convert File to base64 string
+ * Convert a File (or a re-encoded Blob) to a base64 string
  */
-export async function fileToBase64(file: File): Promise<string> {
+export async function fileToBase64(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.addEventListener("load", () => {
@@ -87,14 +89,18 @@ export async function convertFilesToIncognitoAttachments(
       continue;
     }
 
-    const base64Data = await fileToBase64(file);
+    // The stored copy is resent with every later turn of the thread
+    // (see downscale-image.ts), so oversized photos are stored at model size.
+    const downscaled = await downscaleIncognitoImage(file);
+    const stored = downscaled?.blob ?? file;
+    const base64Data = await fileToBase64(stored);
 
     attachments.push({
       id: crypto.randomUUID(),
       url: "", // Will be generated from base64 when displaying
       filename: file.name,
-      mimeType: file.type,
-      size: file.size,
+      mimeType: downscaled?.mimeType ?? file.type,
+      size: stored.size,
       data: base64Data,
     });
   }

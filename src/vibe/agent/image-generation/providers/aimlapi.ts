@@ -363,11 +363,18 @@ export async function generateWithAimlapi(params: {
         });
       }
       const detail = `${errorMessage} (HTTP ${String(response.status)})`;
+      // providerJobId is the id AI/ML API support traces a failed job by.
+      // Prod 2026-12-08 (VmQfwh): two Nano Banana 2.1 edits answered HTTP
+      // 500 "failed to parse response" while edits around them succeeded;
+      // without the id the provider could not be asked which side failed.
       logger.error("[AIMLAPI Images] API error", {
         status: response.status,
         error: detail.slice(0, 300),
         model: providerModel,
         size: submittedSize,
+        providerJobId: providerJobId ?? null,
+        hasReference: Boolean(inputMediaUrl),
+        promptLength: prompt.length,
       });
       return fail({
         message: t("post.errors.externalServiceError", { message: detail }),
