@@ -112,6 +112,8 @@ export const OperationalOutcome = {
   ENDPOINT_CREDIT_REFUSED: "Insufficient credits for endpoint",
   AI_STEADY_LONG_GENERATION:
     "[AI Stream] Long provider generation streamed at a steady rate",
+  AI_TEXT_REPLY_ENDED_BY_DONE:
+    "[AI Stream] Text reply ended by [DONE] without a finish reason",
   PROVIDER_ATTEMPT_RECOVERED_ON_RETRY:
     "[AI Stream] Provider attempt failed and the SDK retry succeeded",
   UPSTREAM_COST_FROM_REPORTED_USAGE:

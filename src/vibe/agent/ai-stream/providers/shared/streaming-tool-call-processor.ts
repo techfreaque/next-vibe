@@ -8,6 +8,7 @@
 import "server-only";
 
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { isStreamAbort } from "../../repository/core/constants";
@@ -764,9 +765,16 @@ export async function processStreamingResponseWithToolCalls(
                 forwardedUpTo === accumulatedContent.length &&
                 !hasDetectedToolCalls;
               const closedAt = performance.now();
-              logger.warn(
-                `[${providerName}] Upstream stream closed without a finish reason`,
+              // A recovered reply is complete: the provider ended it with
+              // [DONE], nothing followed, and every character reached the SDK
+              // before the final chunks below (prod CWLzAY, FreedomGPT
+              // "liberty", 47 chars). Count it; anything else stays a warning.
+              (recoveredTextOnly ? logger.info : logger.warn).bind(logger)(
+                recoveredTextOnly
+                  ? OperationalOutcome.AI_TEXT_REPLY_ENDED_BY_DONE
+                  : `[${providerName}] Upstream stream closed without a finish reason`,
                 {
+                  providerName,
                   model,
                   accumulatedChars: accumulatedContent.length,
                   forwardedChars: forwardedUpTo,

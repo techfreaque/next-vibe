@@ -9,6 +9,7 @@
 import { streamText } from "ai";
 import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { createPromptEngineeredProvider } from "./openai-compatible-provider";
@@ -246,8 +247,9 @@ describe("processStreamingResponseWithToolCalls", () => {
       ),
     );
     const warn = mock(() => undefined);
+    const info = mock(() => undefined);
     const provider = createPromptEngineeredProvider(
-      { ...logger, warn },
+      { ...logger, warn, info },
       Object.assign(send, { preconnect: fetch.preconnect }),
       {
         label: "FreedomGPT",
@@ -266,9 +268,15 @@ describe("processStreamingResponseWithToolCalls", () => {
     expect(await result.text).toBe(refusal);
     expect(await result.finishReason).toBe("stop");
     expect(send).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(
+    // The complete reply is a counted outcome, not a warning (prod CWLzAY).
+    expect(warn).not.toHaveBeenCalledWith(
       "[FreedomGPT] Upstream stream closed without a finish reason",
+      expect.anything(),
+    );
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.AI_TEXT_REPLY_ENDED_BY_DONE,
       expect.objectContaining({
+        providerName: "FreedomGPT",
         streamFailureEvidence: expect.objectContaining({
           missingChoiceIndexEvents: 1,
           providerModelReported: false,
