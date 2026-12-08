@@ -320,6 +320,52 @@ describe("NanoGPT upstream errors", () => {
     },
   );
 
+  it("counts a content-policy refusal and returns it to the caller", async () => {
+    const reporter = createEndpointLogger(false, "en-US");
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const info = spyOn(reporter, "info").mockImplementation(() => undefined);
+    // Prod 2026-12-08 14:18 (9zjBx4), openai/gpt-6.1-terra.
+    const body = JSON.stringify({
+      error: {
+        message:
+          "Your prompt was blocked by safety filters. Please revise and try again.",
+        status: 400,
+        type: "content_policy_violation",
+        param: null,
+        code: "content_policy_violation",
+      },
+    });
+    const request = mock(
+      async () =>
+        new Response(body, {
+          status: 400,
+          headers: {
+            "content-type": "application/json",
+            "x-request-id": "nano-content-policy-fixture",
+          },
+        }),
+    );
+    const model = createNanoGPT(
+      reporter,
+      Object.assign(request, { preconnect: fetch.preconnect }),
+    ).chat("openai/gpt-6.1-terra");
+
+    await expect(
+      generateText({ model, prompt: "Offline fixture" }),
+    ).rejects.toMatchObject({ statusCode: 400, responseBody: body });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.PROVIDER_CONTENT_POLICY_REFUSAL,
+      expect.objectContaining({
+        provider: "NanoGPT",
+        model: "openai/gpt-6.1-terra",
+        providerRequestId: "nano-content-policy-fixture",
+      }),
+    );
+    expect(JSON.stringify(info.mock.calls)).not.toContain("Offline fixture");
+  });
+
   it("records the rejected inline image shape without its contents", async () => {
     const reporter = createEndpointLogger(false, "en-US");
     const error = spyOn(reporter, "error").mockImplementation(() => undefined);

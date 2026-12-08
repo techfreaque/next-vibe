@@ -124,6 +124,16 @@ const nanoGptModelUnavailableSchema = z.object({
   }),
 });
 
+/**
+ * NanoGPT's upstream refused the prompt under its content rules
+ * ("Your prompt was blocked by safety filters", 400 content_policy_violation).
+ */
+const nanoGptContentPolicySchema = z.object({
+  error: z.object({
+    code: z.literal("content_policy_violation"),
+  }),
+});
+
 const nanoGptInvalidRequestSchema = z.object({
   error: z.object({
     type: z.literal("invalid_request_error"),
@@ -475,6 +485,32 @@ export function createNanoGPT(
             ),
             init?.signal,
           );
+          return upstreamErrorResponse(response, upstreamError);
+        }
+        const contentPolicyRefusal =
+          response.status === 400 &&
+          !upstreamError.isHtmlPage &&
+          heldFailures.length === 0
+            ? await safeParseJSON({
+                text: upstreamError.body,
+                schema: nanoGptContentPolicySchema,
+              })
+            : undefined;
+        if (contentPolicyRefusal?.success) {
+          // The 400 is never retried and reaches the caller as the provider's
+          // refusal text: the chat turn maps it to the content-filter bubble
+          // (UNBILLED_CONTENT_FILTER_REFUSAL before any output, an error once
+          // a step was billed), compaction and the bridges log their own
+          // failure. Prod 2026-12-08 14:18 (9zjBx4): GPT-6.1 Terra refused an
+          // image prompt and this attempt row was a second, generic error.
+          logger.info(OperationalOutcome.PROVIDER_CONTENT_POLICY_REFUSAL, {
+            provider: "NanoGPT",
+            status: response.status,
+            model: requestEvidence.model,
+            providerRequestId: response.headers.get("x-request-id"),
+            requestShape: requestEvidence.requestShape,
+            imageTransportCounts: requestEvidence.imageTransportCounts,
+          });
           return upstreamErrorResponse(response, upstreamError);
         }
         const rateLimited = response.status === 429;
