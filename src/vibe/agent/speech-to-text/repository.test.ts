@@ -350,3 +350,101 @@ describe("STT NanoGPT rate limit", () => {
     expect(deduction).not.toHaveBeenCalled();
   });
 });
+
+describe("STT wallet refusal", () => {
+  afterEach(() => {
+    mock.restore();
+  });
+
+  it("counts the browser recorder's credit refusal and keeps the warning for other callers", async () => {
+    // Prod 12-08 09:25 (wz5pRA + RidXqc): a guest at 0 credits recorded in
+    // the chat; the recorder kept the audio and offered a top-up
+    // ("STT: Recording kept after a credit refusal"), yet the server logged
+    // the same correct refusal twice as a warning.
+    const { coreEnv } = await import("next-vibe/core/env");
+    const { hasReportedHttpRefusal, setHttpSecurityContext } =
+      await import("next-vibe/logger/security-event");
+    const { createEndpointLogger } = await import("next-vibe/logger/server");
+    const { NextRequest } = await import("next-vibe/ui/lib/request");
+    spyOn(providers, "getEnvAvailability").mockResolvedValue(availability);
+    spyOn(spending, "protectedBalance").mockResolvedValue(success(0));
+    spyOn(CreditRepository, "getBalance").mockResolvedValue(
+      success({
+        total: 0,
+        free: 0,
+        permanent: 0,
+        expiring: 0,
+        earned: 0,
+        capacity: 7,
+        expiresAt: null,
+      }),
+    );
+    const provider = mock(() => Promise.resolve(Response.json({})));
+    spyOn(fixtures, "createFixtureFetch").mockReturnValue(
+      Object.assign(provider, { preconnect: globalThis.fetch.preconnect }),
+    );
+    const submitWith = (
+      logger: EndpointLogger,
+    ): Promise<ResponseType<SpeechToTextPostResponseOutput>> =>
+      SpeechToTextRepository.submit(
+        sttEndpoints.POST.requestSchema.parse({
+          fileUpload: {
+            files: [
+              new File(
+                [new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)],
+                "speech.webm",
+                { type: "audio/webm" },
+              ),
+            ],
+          },
+          modelId: SttModelId.WHISPER_LARGE_V3,
+          language: "en",
+        }),
+        user,
+        locale,
+        logger,
+        rootlessToolExecutionContext(),
+      );
+
+    const browserLogger = createEndpointLogger(false, locale);
+    const browserInfo = spyOn(browserLogger, "info").mockImplementation(
+      () => undefined,
+    );
+    const browserWarn = spyOn(browserLogger, "warn").mockImplementation(
+      () => undefined,
+    );
+    const request = new NextRequest(
+      new URL("/api/en-US/vibe/agent/speech-to-text", coreEnv.NEXT_PUBLIC_APP_URL),
+      { method: "POST", headers: { "sec-fetch-site": "same-origin" } },
+    );
+    setHttpSecurityContext(browserLogger, request.headers, undefined, request);
+    const browserRefusal = await submitWith(browserLogger);
+    expect(browserRefusal.success).toBe(false);
+    expect(
+      !browserRefusal.success && hasReportedHttpRefusal(browserRefusal),
+    ).toBe(true);
+    expect(browserInfo).toHaveBeenCalledWith(
+      "[STT] Insufficient credits",
+      expect.objectContaining({ balance: 0 }),
+    );
+    expect(browserWarn).not.toHaveBeenCalledWith(
+      "[STT] Insufficient credits",
+      expect.anything(),
+    );
+
+    const scriptLogger = createEndpointLogger(false, locale);
+    const scriptWarn = spyOn(scriptLogger, "warn").mockImplementation(
+      () => undefined,
+    );
+    const scriptRefusal = await submitWith(scriptLogger);
+    expect(scriptRefusal.success).toBe(false);
+    expect(
+      !scriptRefusal.success && hasReportedHttpRefusal(scriptRefusal),
+    ).toBe(false);
+    expect(scriptWarn).toHaveBeenCalledWith(
+      "[STT] Insufficient credits",
+      expect.objectContaining({ balance: 0 }),
+    );
+    expect(provider).not.toHaveBeenCalled();
+  });
+});

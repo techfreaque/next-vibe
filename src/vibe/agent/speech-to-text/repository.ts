@@ -19,7 +19,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpCallerForLogger,
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -540,13 +544,27 @@ export class SpeechToTextRepository {
         return eligible;
       }
       if (balanceResult.data.total < minimumCredits) {
-        logger.warn("[STT] Insufficient credits", {
-          balance: balanceResult.data.total,
-          minimum: minimumCredits,
-          sttModelId: modelOption.id,
-          apiProvider: modelOption.apiProvider,
-        });
-        return withHttpFailureSource(
+        // The browser recorder keeps the audio, shows the top-up card and
+        // retries the same file (81919b0ba8), and reports that handled path
+        // as "STT: Recording kept after a credit refusal". The refusal there
+        // is the correct answer, not a fault (prod 12-08 09:25: guest at 0
+        // credits, the client counted the outcome for the same request).
+        // Tools, scripts and alternate routes keep the warning.
+        const browserRecorder =
+          modelOption === primary &&
+          toolExecutionContext.callerToolCallId === undefined &&
+          httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+            "same-origin";
+        (browserRecorder ? logger.info : logger.warn).bind(logger)(
+          "[STT] Insufficient credits",
+          {
+            balance: balanceResult.data.total,
+            minimum: minimumCredits,
+            sttModelId: modelOption.id,
+            apiProvider: modelOption.apiProvider,
+          },
+        );
+        const refusal = withHttpFailureSource(
           logger,
           fail({
             message: t("post.errors.insufficientCredits", {
@@ -565,6 +583,10 @@ export class SpeechToTextRepository {
             minimumClipSeconds: SpeechToTextRepository.MINIMUM_BALANCE_SECONDS,
           },
         );
+        if (browserRecorder) {
+          markHttpRefusalReported(refusal);
+        }
+        return refusal;
       }
 
       return undefined;
