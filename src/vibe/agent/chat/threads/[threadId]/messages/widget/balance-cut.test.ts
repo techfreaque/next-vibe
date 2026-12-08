@@ -7,6 +7,7 @@ describe("isBalanceCutStreamError", () => {
   it("recognizes the budget-cut row finalize writes (plain text, 402 in streamError)", () => {
     expect(
       isBalanceCutStreamError({
+        errorCode: null,
         metadata: {
           streamError: {
             key: ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
@@ -20,6 +21,7 @@ describe("isBalanceCutStreamError", () => {
   it("leaves provider failures and rows without stream errors alone", () => {
     expect(
       isBalanceCutStreamError({
+        errorCode: null,
         metadata: {
           streamError: {
             key: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
@@ -28,6 +30,17 @@ describe("isBalanceCutStreamError", () => {
         },
       }),
     ).toBe(false);
-    expect(isBalanceCutStreamError({ metadata: {} })).toBe(false);
+    expect(isBalanceCutStreamError({ metadata: {}, errorCode: null })).toBe(
+      false,
+    );
+    expect(isBalanceCutStreamError({ metadata: {}, errorCode: "500" })).toBe(
+      false,
+    );
+  });
+
+  it("recognizes a live stream error event with a 402 code (compacting the wallet cannot pay for)", () => {
+    expect(isBalanceCutStreamError({ metadata: null, errorCode: "402" })).toBe(
+      true,
+    );
   });
 });

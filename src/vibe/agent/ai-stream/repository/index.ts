@@ -1999,22 +1999,35 @@ export class AiStreamRepository {
               capturedProviderErrorText = aiStreamT(
                 "errors.compactingStreamError",
               );
-              logger.error("[AI Stream] Compacting failed, stopping stream", {
-                failureCause: compactingResult.failureCause,
-                apiProvider: modelConfig.apiProvider,
-                compactingMessageId: compactingResult.compactingMessageId,
-                threadId: threadResultThreadId,
-                model: data.model,
-                streamFailureEvidence: {
-                  parentAborted: streamAbortController.signal.aborted,
-                  parentAbortReason,
-                  mainModelDispatched: false,
-                  modelContextWindow: compactingCheck.modelContextWindow,
-                  inputMessageCount: preFilledHistoryMessages?.length ?? null,
-                  latestUserTokens,
-                  availableCredits: creditBalance,
+              // The summary's input costs more than the wallet holds: the
+              // summarizer counted COMPACTING_INPUT_UNAFFORDABLE before any
+              // provider call and the client shows the top-up card for the
+              // 402 event. The history is past the compact trigger, so the
+              // turn cannot run without that summary: stopping is the correct
+              // answer (prod 2026-12-08 COCDYk, 3.61 credits).
+              const unaffordable =
+                compactingResult.failureCause === "input-unaffordable";
+              (unaffordable ? logger.info : logger.error).bind(logger)(
+                unaffordable
+                  ? "[AI Stream] Compacting refused for credits, stopping stream"
+                  : "[AI Stream] Compacting failed, stopping stream",
+                {
+                  failureCause: compactingResult.failureCause,
+                  apiProvider: modelConfig.apiProvider,
+                  compactingMessageId: compactingResult.compactingMessageId,
+                  threadId: threadResultThreadId,
+                  model: data.model,
+                  streamFailureEvidence: {
+                    parentAborted: streamAbortController.signal.aborted,
+                    parentAbortReason,
+                    mainModelDispatched: false,
+                    modelContextWindow: compactingCheck.modelContextWindow,
+                    inputMessageCount: preFilledHistoryMessages?.length ?? null,
+                    latestUserTokens,
+                    availableCredits: creditBalance,
+                  },
                 },
-              });
+              );
 
               // STOP - don't continue with broken state
               ctx.cleanup();
