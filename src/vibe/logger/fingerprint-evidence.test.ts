@@ -1015,3 +1015,65 @@ it("groups classified upstream failures across models, requests and stream phase
     ]),
   ).toBeUndefined();
 });
+
+it("groups renderer-unreachable proxy rows of one restart by message and transport error", () => {
+  const unreachable = (path: string, elapsedMs: number): string | undefined =>
+    fingerprintFromEvidence("error", null, "[Proxy] Server unreachable", [
+      { locale: "en-GLOBAL" },
+      {
+        path,
+        error:
+          "ECONNRESET: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()",
+        method: "GET",
+        elapsedMs,
+        errorCode: "UNKNOWN",
+        requestId: crypto.randomUUID(),
+      },
+    ]);
+  const first = unreachable("/en-US/story", 4019);
+  expect(first).toBeDefined();
+  expect(unreachable("/en-US/models/:id", 6825)).toBe(first);
+  expect(
+    fingerprintFromEvidence("error", null, "[Proxy] Server unreachable", [
+      { path: "/en-US/story", error: "EPIPE: broken pipe", errorCode: "UNKNOWN" },
+    ]),
+  ).not.toBe(first);
+
+  const retry = (path: string, uptime: number): string | undefined =>
+    fingerprintFromEvidence("warn", null, "[Proxy] Server not ready, retrying", [
+      {
+        path,
+        uptime,
+        attempt: 1,
+        delayMs: 500,
+        elapsedMs: uptime,
+        lastErrorCode: "ECONNREFUSED",
+        nextEverResponded: true,
+      },
+    ]);
+  expect(retry("/en-US/story", 1587)).toBe(retry("/en-GLOBAL/models/:id", 1588));
+  expect(retry("/en-US/story", 1587)).not.toBe(first);
+});
+
+it("groups late guest geo lookups by driver failure and refresh phase", () => {
+  const geo = (path: string, phase: string): string | undefined =>
+    fingerprintFromEvidence(
+      "warn",
+      "Error",
+      "Guest geo lookup did not finish before lead provisioning",
+      [
+        {
+          path,
+          method: "GET",
+          budgetMs: 150,
+          elapsedMs: 10457,
+          driverFailure: "Guest lead database deadline exceeded",
+          requestAborted: false,
+          geoRefreshPhase: phase,
+          remainingLeadBudgetMs: 1346,
+        },
+      ],
+    );
+  expect(geo("/en-US/story", "decode")).toBe(geo("/en-US/create/speech", "decode"));
+  expect(geo("/en-US/story", "decode")).not.toBe(geo("/en-US/story", "table-query"));
+});

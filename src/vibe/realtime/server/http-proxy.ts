@@ -51,6 +51,12 @@ import {
   readLeadFailureTimingHeader,
   readProxyTimingHeader,
 } from "../core/proxy-timing";
+import {
+  admitAnonymousRender,
+  ANONYMOUS_RENDER_RETRY_AFTER_S,
+  type AnonymousRenderSlot,
+  recordAnonymousRenderShed,
+} from "./anonymous-render-admission";
 import { databaseAdmission, databaseUnavailable } from "./database-admission";
 import { PROXY_LOADING_HTML } from "./proxy-loading-page";
 
@@ -71,6 +77,8 @@ interface RecentRequest {
    * declared length, not a count (the proxy never touches the chunks).
    */
   passthrough?: boolean;
+  /** Runs once when the request leaves tracking (body ended or failed). */
+  onEnd?: () => void;
 }
 
 /**
@@ -217,6 +225,25 @@ export function summarizeRecentRequests(): string {
  */
 let lastUpstreamOkAt = 0;
 
+/**
+ * Renderer process the proxy currently forwards to. Rows written while it is
+ * down or restarting carry its pid, so one restart reads as one incident.
+ */
+let currentRendererPid: number | undefined;
+
+export function noteRendererProcess(pid: number | undefined): void {
+  currentRendererPid = pid;
+}
+
+function rendererIncident(): { rendererPid: number | undefined } {
+  return { rendererPid: currentRendererPid };
+}
+
+/** Wall clock of the last renderer response headers (0 = none yet). */
+export function lastUpstreamResponseAt(): number {
+  return lastUpstreamOkAt;
+}
+
 const inFlightRequests = new Map<symbol, RecentRequest>();
 
 export function summarizeInFlightRequests(): string {
@@ -321,7 +348,31 @@ export async function handleHttpProxy(
   ctx: HttpProxyContext,
 ): Promise<Response> {
   const url = new URL(req.url);
-  const response = await forwardHttpRequest(req, url, ctx);
+  const isSourceScript =
+    url.pathname.startsWith("/src/") &&
+    req.headers.get("sec-fetch-dest") === "script";
+  const admission =
+    !isSourceScript && isPageRender(req, url.pathname)
+      ? admitAnonymousRender(req.headers)
+      : undefined;
+  if (admission?.admitted === false) {
+    recordAnonymousRenderShed(admission, url.pathname, ctx.logger);
+    return anonymousRenderShedResponse(req);
+  }
+  const renderSlot = admission?.slot;
+  // A client that leaves mid-body frees its slot even if no read is pending.
+  if (renderSlot) {
+    req.signal.addEventListener("abort", renderSlot.release, { once: true });
+  }
+  let response: Response;
+  try {
+    response = await forwardHttpRequest(req, url, ctx, renderSlot);
+  } finally {
+    // A streaming page body releases its slot when the body ends.
+    if (renderSlot && !renderSlot.bodyBound) {
+      renderSlot.release();
+    }
+  }
   if (
     response.status < 500 ||
     !isToolsDocument(req, url.pathname) ||
@@ -351,9 +402,23 @@ export async function handleHttpProxy(
   );
 }
 
+/** Over the anonymous render caps: the auto-retrying page, no render. */
+function anonymousRenderShedResponse(req: Request): Response {
+  return new Response(req.method === "HEAD" ? null : PROXY_LOADING_HTML, {
+    status: 503,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "retry-after": String(ANONYMOUS_RENDER_RETRY_AFTER_S),
+      "cache-control": "no-store",
+      "server-timing": proxyTimingHeader("anonymous-render-capacity"),
+    },
+  });
+}
+
 function endTracking(inFlight: symbol): void {
   const entry = inFlightRequests.get(inFlight);
   inFlightRequests.delete(inFlight);
+  entry?.onEnd?.();
   if (entry && (entry.bytes ?? 0) >= LARGE_RESPONSE_BYTES) {
     const endedAt = Date.now();
     finishedLargeResponses.push({ ...entry, endedAt });
@@ -391,6 +456,7 @@ function logFirstRefusal(
     });
   } else {
     logger.error("[Proxy] Next.js went down before crash", {
+      ...rendererIncident(),
       requestId,
       path,
       method,
@@ -533,6 +599,8 @@ interface FetchUpstreamArgs {
   clientClosed: () => Response;
   /** Called with the error code when the connection was refused (retry). */
   onRefused: (code: string) => void;
+  /** Anonymous render capacity held until the response body ends. */
+  renderSlot: AnonymousRenderSlot | undefined;
 }
 
 function isConnectionRefused(error: Error): boolean {
@@ -628,6 +696,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     }
     if (!shuttingDown) {
       logger.error("[Proxy] Server unreachable", {
+        ...rendererIncident(),
         requestId,
         errorCode: refused ? "ECONNREFUSED" : "UNKNOWN",
         error: err.message,
@@ -655,6 +724,10 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
 
   const status = upstream.status;
   const tracked = inFlightRequests.get(inFlight);
+  if (tracked && a.renderSlot) {
+    a.renderSlot.bodyBound = true;
+    tracked.onEnd = a.renderSlot.release;
+  }
   const declaredLength = Number(upstream.headers.get("content-length"));
   if (tracked) {
     tracked.bytes = 0;
@@ -761,6 +834,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
           // resource), so the proxy must say why.
           const err = parseError(error);
           logger.error("[Proxy] Upstream response failed mid-body", {
+            ...rendererIncident(),
             requestId,
             path: url.pathname,
             method: req.method,
@@ -822,6 +896,7 @@ async function forwardHttpRequest(
   req: Request,
   url: URL,
   ctx: HttpProxyContext,
+  renderSlot: AnonymousRenderSlot | undefined,
 ): Promise<Response> {
   const { nextPort, logger, isShuttingDown } = ctx;
   const isApi = url.pathname.startsWith("/api/");
@@ -1113,6 +1188,7 @@ async function forwardHttpRequest(
           isSourceScript,
           upstreamTimeout,
           clientClosed,
+          renderSlot,
           onRefused: (code): void => {
             lastProxyError = code;
             if (attempt === 0) {
@@ -1279,6 +1355,7 @@ async function forwardHttpRequest(
                       logger.error(
                         "[Proxy] Upstream response failed mid-body",
                         {
+                          ...rendererIncident(),
                           requestId,
                           path: url.pathname,
                           method: req.method,
@@ -1366,6 +1443,7 @@ async function forwardHttpRequest(
                 logger.warn(
                   "[Proxy] Upstream unavailable for a non-retriable request",
                   {
+                    ...rendererIncident(),
                     requestId,
                     path: sanitizeRoutePath(url.pathname),
                     method: req.method,
@@ -1389,6 +1467,7 @@ async function forwardHttpRequest(
               }
               if (!shuttingDown) {
                 logger.error("[Proxy] Server unreachable", {
+                  ...rendererIncident(),
                   requestId,
                   errorCode: errorCode ?? "UNKNOWN",
                   error: err.message,
@@ -1469,6 +1548,7 @@ async function forwardHttpRequest(
     );
     const mem = process.memoryUsage();
     logger.warn("[Proxy] Server not ready, retrying", {
+      ...rendererIncident(),
       requestId: retryRequestId,
       path: url.pathname,
       method: req.method,

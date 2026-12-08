@@ -152,6 +152,8 @@ export const OperationalOutcome = {
     "[thread-delete] Deleted streaming thread after local abort",
   PROXY_CLIENT_DISCONNECTED_BODY:
     "[Proxy] Client disconnected while sending request body",
+  ANONYMOUS_RENDER_SHED:
+    "[Proxy] Anonymous page render over the network or node cap answered with retry",
   MODELSLAB_VIDEO_POLICY_REFUSED:
     "[ModelsLab Video] Provider refused generation under its content policy",
   AIMLAPI_IMAGE_POLICY_REFUSED:

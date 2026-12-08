@@ -45,6 +45,21 @@ const GUEST_LEAD_DEADLINE_REPORTS = new Set([
   GUEST_LEAD_ATTRIBUTION_REPORT,
 ]);
 const GUEST_LEAD_DB_DEADLINE = "Guest lead database deadline exceeded";
+const GUEST_GEO_LOOKUP_LATE =
+  "Guest geo lookup did not finish before lead provisioning";
+/**
+ * The proxy's reports that the renderer process itself could not be reached.
+ * Path, timing and the recent-request summary vary per request: one renderer
+ * restart (S2 2026-12-08 06:20) split into 51 rows per message. Group by the
+ * message and the transport error; the stored sample keeps the request.
+ */
+const PROXY_RENDERER_UNREACHABLE = new Set([
+  "[Proxy] Next.js went down before crash",
+  "[Proxy] Server not ready, retrying",
+  "[Proxy] Server unreachable",
+  "[Proxy] Upstream unavailable for a non-retriable request",
+  "[Proxy] Upstream response failed mid-body",
+]);
 const UPSTREAM_HTTP_FAILURE = "[Proxy] Upstream returned an HTTP failure";
 const INVALID_MODEL_TOOL_ARGS = "[AI Stream] Invalid model tool arguments";
 const TOOL_CALLS_JSON_FAILURE = "Failed to parse tool calls JSON";
@@ -566,6 +581,28 @@ function getEvidence(
         ? field("attributionPhase")
         : field("databaseDeadlinePhase");
     return [GUEST_LEAD_DB_DEADLINE, phase ?? field("stage")];
+  }
+
+  if (message === GUEST_GEO_LOOKUP_LATE) {
+    const driverFailure = field("driverFailure");
+    return typeof driverFailure === "string"
+      ? [driverFailure, field("geoRefreshPhase")]
+      : undefined;
+  }
+
+  if (PROXY_RENDERER_UNREACHABLE.has(message)) {
+    const error = field("error");
+    // "UNKNOWN" codes carry the native code in the error text (ECONNRESET).
+    const nativeCode =
+      typeof error === "string"
+        ? (/^([A-Z][A-Z_]{2,})\b/.exec(error)?.[1] ?? null)
+        : null;
+    return [
+      field("errorCode") ?? field("lastErrorCode"),
+      nativeCode,
+      field("transport"),
+      field("nextEverResponded"),
+    ];
   }
 
   if (message === UPSTREAM_HTTP_FAILURE) {
@@ -1292,6 +1329,8 @@ export function fingerprintFromEvidence(
     message !== TOOL_CALLS_JSON_FAILURE &&
     !TOOL_MARKUP_UNPARSED.test(message) &&
     !GUEST_LEAD_DEADLINE_REPORTS.has(message) &&
+    message !== GUEST_GEO_LOOKUP_LATE &&
+    !PROXY_RENDERER_UNREACHABLE.has(message) &&
     message !== UPSTREAM_HTTP_FAILURE &&
     message !== TOOL_PERMISSION_REFUSAL &&
     message !== MODEL_CHARGE_SHORTFALL &&

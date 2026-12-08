@@ -23,6 +23,7 @@ export function readLeadFailureTimingHeader(
 }
 
 export type ProxyTimingStage =
+  | "anonymous-render-capacity"
   | "database-unavailable"
   | "request-body-read-failed"
   | "upstream-response"
@@ -36,7 +37,8 @@ export function proxyTimingHeader(stage: ProxyTimingStage): string {
 export function readProxyTimingStage(
   value: string | undefined,
 ): ProxyTimingStage | null {
-  return value === "database-unavailable" ||
+  return value === "anonymous-render-capacity" ||
+    value === "database-unavailable" ||
     value === "request-body-read-failed" ||
     value === "upstream-response" ||
     value === "upstream-timeout" ||

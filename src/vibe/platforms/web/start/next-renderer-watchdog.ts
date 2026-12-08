@@ -15,6 +15,13 @@ interface NextRendererWatchdogOptions {
   startupGraceMs: number;
   isCurrent: () => boolean;
   summarizeInFlight: () => string;
+  /**
+   * Wall clock of the renderer's last answer to any proxied request. A probe
+   * that times out while other requests are still being answered measures
+   * load, not a hung renderer: killing it would drop every in-flight render
+   * and the AI turns it runs (S2 2026-12-08 06:20:16, 362 requests in flight).
+   */
+  lastUpstreamResponseAt: () => number;
   logger: EndpointLogger;
   intervalMs?: number;
   probeTimeoutMs?: number;
@@ -52,6 +59,7 @@ export class NextRendererWatchdog {
   private ready: boolean | undefined;
   private stopped = false;
   private misses = 0;
+  private slowUnderLoadReported = false;
   private killedByWatchdog = false;
 
   constructor(private readonly options: NextRendererWatchdogOptions) {
@@ -99,6 +107,7 @@ export class NextRendererWatchdog {
     }
 
     this.probing = true;
+    const probeStartedAt = Date.now();
     const ready = await probeRenderer(
       this.options.nextPort,
       this.probeTimeoutMs,
@@ -117,18 +126,41 @@ export class NextRendererWatchdog {
     }
 
     this.ready = ready;
+    const { child, logger, nextPort } = this.options;
+    const lastAnswerAt = this.options.lastUpstreamResponseAt();
+    if (!ready && lastAnswerAt >= probeStartedAt) {
+      // Alive but saturated: the probe queued behind other renders.
+      this.misses = 0;
+      if (!this.slowUnderLoadReported) {
+        this.slowUnderLoadReported = true;
+        logger.warn(
+          "[Start] Next.js renderer probe timed out while it kept answering requests",
+          {
+            pid: child.pid,
+            nextPort,
+            probeTimeoutMs: this.probeTimeoutMs,
+            lastAnswerAfterProbeStartMs: lastAnswerAt - probeStartedAt,
+            inFlightPaths: this.options.summarizeInFlight(),
+          },
+        );
+      }
+      return;
+    }
+    if (ready) {
+      this.slowUnderLoadReported = false;
+    }
     this.misses = ready ? 0 : this.misses + 1;
     if (this.misses < MISSES_BEFORE_RESTART) {
       return;
     }
 
-    const { child, logger, nextPort } = this.options;
     logger.error(
       "[Start] Next.js renderer missed three probes. Restarting child.",
       {
         pid: child.pid,
         nextPort,
         inFlightPaths: this.options.summarizeInFlight(),
+        lastAnswerAgoMs: lastAnswerAt > 0 ? Date.now() - lastAnswerAt : null,
       },
     );
     try {

@@ -42,6 +42,7 @@ it("honors startup grace, clears misses on recovery, then kills a child after th
     startupGraceMs,
     isCurrent: () => true,
     summarizeInFlight: () => "GET /en-US/story (18ms)",
+    lastUpstreamResponseAt: () => 0,
     logger: { ...logger, error },
     intervalMs: 60,
     probeTimeoutMs: 45,
@@ -88,6 +89,7 @@ it("times out a renderer that accepts requests but stalls before answering", asy
     startupGraceMs: 0,
     isCurrent: () => true,
     summarizeInFlight: () => "none",
+    lastUpstreamResponseAt: () => 0,
     logger: { ...logger, error: mock(() => undefined) },
     intervalMs: 60,
     probeTimeoutMs: 40,
@@ -125,6 +127,7 @@ it("ignores a pending miss from a replaced child", async () => {
     startupGraceMs: 0,
     isCurrent: () => current,
     summarizeInFlight: () => "none",
+    lastUpstreamResponseAt: () => 0,
     logger,
     intervalMs: 60,
     probeTimeoutMs: 45,
@@ -134,6 +137,49 @@ it("ignores a pending miss from a replaced child", async () => {
     await Bun.sleep(70);
     expect(kill).not.toHaveBeenCalled();
     expect(watchdog.isReady()).toBe(false);
+  } finally {
+    watchdog.stop();
+    await renderer.stop(true);
+  }
+});
+
+it("keeps a renderer that answers other requests while its probe queues behind them", async () => {
+  const kill = mock((_signal?: NodeJS.Signals | number) => true);
+  const warn = mock((_message: string, ..._metadata: LoggerMetadata[]) => {});
+  let probes = 0;
+  const renderer = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: async () => {
+      probes++;
+      await Bun.sleep(500);
+      return new Response("too late");
+    },
+  });
+  const watchdog = new NextRendererWatchdog({
+    child: { killed: false, pid: 123 },
+    signalChild: kill,
+    nextPort: renderer.port ?? 0,
+    startupGraceMs: 0,
+    isCurrent: () => true,
+    summarizeInFlight: () => "GET /en-US/story (900ms), +361 more",
+    // The proxy keeps receiving renderer answers during every probe.
+    lastUpstreamResponseAt: () => Date.now(),
+    logger: { ...logger, warn, error: mock(() => undefined) },
+    intervalMs: 60,
+    probeTimeoutMs: 40,
+  });
+  try {
+    watchdog.markStarted();
+    await waitFor(() => probes >= 5);
+    await Bun.sleep(60);
+    expect(kill).not.toHaveBeenCalled();
+    expect(watchdog.wasKilled()).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[Start] Next.js renderer probe timed out while it kept answering requests",
+      expect.objectContaining({ pid: 123, inFlightPaths: "GET /en-US/story (900ms), +361 more" }),
+    );
   } finally {
     watchdog.stop();
     await renderer.stop(true);

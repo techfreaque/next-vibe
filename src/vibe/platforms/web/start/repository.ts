@@ -64,6 +64,8 @@ import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../../logger/types";
 import { takeWsActivitySummary } from "../../../realtime/server/activity";
 import {
+  lastUpstreamResponseAt,
+  noteRendererProcess,
   summarizeInFlightRequests,
   summarizeLargeResponses,
   summarizeNativeBodyReads,
@@ -2424,9 +2426,11 @@ export class ServerStartRepository {
             !ServerStartRepository.nextServerShuttingDown &&
             !ServerStartRepository.nextServerRestarting,
           summarizeInFlight: summarizeInFlightRequests,
+          lastUpstreamResponseAt,
           logger,
         });
         rendererWatchdog = watchdog;
+        noteRendererProcess(proc.pid);
 
         // Last output lines go into the exit log: the reason Next.js died
         // must reach the error log, not only docker stdout.
