@@ -172,6 +172,8 @@ export const OperationalOutcome = {
     "[AIMLAPI Images] Provider refused generation under its content policy",
   V1_CONTENT_FILTER_REFUSED:
     "[v1] Provider blocked the request and returned no answer",
+  V1_MEDIA_JOB_CREDITS_REFUSED:
+    "[v1] Media job refused for credits before provider dispatch, not billed",
   V1_IMAGE_INPUT_UNSUPPORTED:
     "[v1] Image input sent to a model whose listed inputs exclude images refused",
   MODEL_THREAD_READ_REFUSED:

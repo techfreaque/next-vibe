@@ -60,6 +60,7 @@ import type {
 } from "next-vibe/identity/auth/types";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -908,6 +909,53 @@ describe("OpenAI-compatible media API", () => {
         id: queued.id,
       });
       expect(content.response.status).toBe(409);
+    });
+
+    it("a credit refusal inside the job is a counted outcome, not a warning", async () => {
+      const jobLogger = createEndpointLogger(false, defaultLocale);
+      const warn = vi
+        .spyOn(jobLogger, "warn")
+        .mockImplementation(() => undefined);
+      const info = vi
+        .spyOn(jobLogger, "info")
+        .mockImplementation(() => undefined);
+      const created = await V1MusicRepository.create({
+        ...(await call("/music", aliceKey)),
+        logger: jobLogger,
+        data: { model: MusicGenModelId.LYRIA_3_CLIP_PREVIEW, prompt: "x" },
+        generate: () =>
+          Promise.resolve(
+            // A parallel job of the same caller holds the credits first.
+            failInline({
+              message: "Not enough credits",
+              errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+            }),
+          ),
+      });
+      expect(created.response.status, await created.response.clone().text()).toBe(200);
+      const queued = jobSchema.parse(await created.response.json());
+      const job = await waitForJob(
+        async () =>
+          (await V1MusicRepository.get({ ...(await call(`/music/${queued.id}`, aliceKey)), id: queued.id })).response,
+        10_000,
+      );
+      expect(job.status).toBe("failed");
+      expect(job.error?.code).toBe("insufficient_credits");
+      expect(job.credits_charged).toBe(0);
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.V1_MEDIA_JOB_CREDITS_REFUSED,
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({
+            jobId: queued.id,
+            status: 402,
+            errorCode: "insufficient_credits",
+          }),
+        }),
+      );
+      expect(warn).not.toHaveBeenCalledWith(
+        "[v1/media-jobs] Generation failed",
+        expect.anything(),
+      );
     });
 
     it("a job whose process died is closed as interrupted", async () => {

@@ -12,9 +12,13 @@ import "server-only";
 
 import { and, eq, inArray, lt } from "drizzle-orm";
 import { trackActiveRun } from "next-vibe/agent/ai-stream/repository/loop/active-loops";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { recordKeySpend } from "@/api-keys/spend";
@@ -117,7 +121,7 @@ export function startMediaJob(
       }
       const error = v1ErrorFromToolFailure(result);
       const errorCode = error.code ?? error.type;
-      logger.warn("[v1/media-jobs] Generation failed", {
+      const failureDetail = {
         jobId: job.id,
         kind: job.kind,
         model: job.model,
@@ -130,7 +134,24 @@ export function startMediaJob(
           providerJobId: recordedProviderJobId ?? null,
           providerJobIdRecorded: recordedProviderJobId !== undefined,
         },
-      });
+      };
+      // The create call checked the balance, but a parallel job of the same
+      // caller can hold those credits first. The tool then refuses before
+      // the provider call, bills nothing, and the job reports
+      // insufficient_credits to the caller's poll: a handled outcome. A
+      // provider job id means a provider was reached, so that stays a warning.
+      if (
+        error.status === 402 &&
+        result.errorType.errorKey ===
+          ErrorResponseTypes.PAYMENT_REQUIRED.errorKey &&
+        recordedProviderJobId === undefined
+      ) {
+        logger.info(OperationalOutcome.V1_MEDIA_JOB_CREDITS_REFUSED, {
+          refusalDetail: failureDetail,
+        });
+      } else {
+        logger.warn("[v1/media-jobs] Generation failed", failureDetail);
+      }
       await markFailed(errorCode, error.message);
     } catch (error) {
       const message = parseError(error).message;
