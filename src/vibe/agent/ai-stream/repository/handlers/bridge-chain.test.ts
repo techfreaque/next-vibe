@@ -15,8 +15,16 @@ import {
   type BridgeAttemptRecord,
   describeBridgeResponse,
   resolveVideoBridgeModel,
+  retriesSameModel,
   runBridgeChain,
 } from "./bridge-call";
+
+test("a deadline falls back to the next model, a request error retries once (prod 7BhWFW)", () => {
+  expect(retriesSameModel(0, "provider-or-sdk")).toBe(true);
+  expect(retriesSameModel(0, "attempt-deadline")).toBe(false);
+  expect(retriesSameModel(1, "provider-or-sdk")).toBe(false);
+  expect(retriesSameModel(0, "parent-stream")).toBe(false);
+});
 
 test("records a markup response rejected by the JSON decoder without its content", () => {
   const body = "<html>Fixture gateway response</html>";

@@ -224,7 +224,7 @@ type BridgeAttemptStage =
 export interface BridgeAttemptRecord {
   modelId: string;
   apiProvider: string;
-  /** 1 or 2: the same model gets one retry after a provider error. */
+  /** 1 or 2: the same model gets one retry after a request error (never after a deadline). */
   attempt: number;
   stage: BridgeAttemptStage;
   durationMs: number;
@@ -287,7 +287,7 @@ export function describeBridgeResponse(error: APICallError): {
   };
 }
 
-/** Outcome of running ONE model (with its single provider-error retry). */
+/** Outcome of running ONE model (with its single request-error retry). */
 export type BridgeAttemptOutcome =
   | {
       kind: "ok";
@@ -323,6 +323,21 @@ function abortReasonOf(signal: AbortSignal): string {
 }
 
 /**
+ * Whether a failed bridge attempt gets a second call on the same model.
+ * Only a transient request error on the first attempt does. A deadline means
+ * this payload needs longer than the attempt budget on this model: re-sending
+ * it waits a second full deadline for the same result (12-08: a 17.5 MB video
+ * hit 150 s twice on GLM 5.3 Flash, then Qwen described it), so the chain
+ * falls back to the next model instead.
+ */
+export function retriesSameModel(
+  attemptIndex: number,
+  endedBy: "parent-stream" | "attempt-deadline" | "provider-or-sdk",
+): boolean {
+  return attemptIndex === 0 && endedBy === "provider-or-sdk";
+}
+
+/**
  * Run one bridge model: bounded attempts, moderation/refusal detection.
  * Refusals are deterministic, so they are never retried on the same model.
  * Every call lands in `attempts`; only debug lines are logged here, the
@@ -353,7 +368,8 @@ async function attemptBridgeModel(params: {
   // Bridge calls are auxiliary (a description, not the turn itself) and
   // upload large inline payloads (base64 video/audio) - a hung provider
   // connection must never stall the whole stream for the 15-min stream
-  // budget. Bound each attempt and retry once.
+  // budget. Bound each attempt; retry once after a request error, fall back
+  // to the next model after a deadline.
   const BRIDGE_ATTEMPT_TIMEOUT_MS = 150_000;
   for (let attempt = 0; attempt < 2; attempt++) {
     const requestStartedAt = Date.now();
@@ -504,7 +520,7 @@ async function attemptBridgeModel(params: {
         attempt: attempt + 1,
         error: parsedAttemptErr.message,
       });
-      if (attempt === 1) {
+      if (!retriesSameModel(attempt, endedBy)) {
         return {
           kind: "fail",
           reason: parsedAttemptErr.message,
