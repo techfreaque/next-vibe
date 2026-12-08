@@ -158,8 +158,13 @@ export class LoginRepository {
       const isLocked = await this.isAccountLockedDb(email, ipAddress);
       if (isLocked) {
         logger.debug("Login failed: Account locked", { email });
-        await this.recordAttemptDb(email, ipAddress, false, true);
-        return withHttpFailureSource(
+        const auditRecorded = await this.recordAttemptDb(
+          email,
+          ipAddress,
+          false,
+          true,
+        );
+        const response = withHttpFailureSource(
           logger,
           fail({
             message: t("errors.account_locked"),
@@ -168,6 +173,21 @@ export class LoginRepository {
           "handler-result",
           "login-account-locked",
         );
+        // The lockout is the designed answer to repeated wrong passwords for
+        // this email or from this address (prod 2026-12-08 asGDx9: four wrong
+        // passwords on a phone, then three tries while locked). The form shows
+        // errors.account_locked (wait or reset the password) and the attempt
+        // is audited. Scripts and failed audit writes keep the warning.
+        if (
+          auditRecorded &&
+          platform === Platform.NEXT_API &&
+          request?.headers.get("sec-fetch-site") === "same-origin" &&
+          (request.headers.get("accept")?.includes("application/json") ?? false)
+        ) {
+          logger.info(OperationalOutcome.LOGIN_ACCOUNT_LOCKED_REFUSED);
+          markHttpRefusalReported(response);
+        }
+        return response;
       }
 
       // Fetch user + password hash in one query.

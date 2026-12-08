@@ -89,6 +89,8 @@ export const OperationalOutcome = {
   LOGIN_CREDENTIALS_REFUSED: "Login form refused invalid credentials",
   LOGIN_ACCOUNT_SUSPENDED_REFUSED:
     "Login form refused a suspended or deactivated account",
+  LOGIN_ACCOUNT_LOCKED_REFUSED:
+    "Login form refused a sign-in during the failed-attempt lockout",
   PASSWORD_RESET_MISMATCH: "Password reset form refused mismatched passwords",
   INVALID_SKILL_LANDING_LINK: "Public skill landing rejected a null link",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",

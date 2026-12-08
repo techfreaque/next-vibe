@@ -260,3 +260,73 @@ it("counts a script posing as Chrome guessing credentials and keeps other caller
     await guest.remove();
   }
 });
+
+it("counts a browser sign-in during the failed-attempt lockout and keeps other callers' warning", async () => {
+  // Prod 2026-12-08 asGDx9: four wrong passwords from a phone, then three
+  // tries while locked. The form shows errors.account_locked.
+  const guest = await createE2EFreeGuest("login-locked-refusal");
+  const lockedEmail = `locked-${crypto.randomUUID()}@example.invalid`;
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const attempt = async (headers: Record<string, string>) => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const request = new NextRequest("https://example.test/api/en-US/user/public/login", {
+      method: "POST",
+      headers,
+    });
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const response = await LoginRepository.login(
+      { email: lockedEmail, password: "WrongFixturePassword123", rememberMe: false },
+      { isPublic: true, leadId: guest.leadId, roles: [UserPermissionRole.PUBLIC] },
+      defaultLocale,
+      request,
+      logger,
+      Platform.NEXT_API,
+      t,
+    );
+    return { response, info };
+  };
+  try {
+    await db.insert(loginAttempts).values(
+      Array.from({ length: 5 }, () => ({
+        email: lockedEmail,
+        ipAddress: "203.0.113.7",
+        success: false,
+        isBlocked: false,
+        failureCount: 1,
+      })),
+    );
+    const browser = await attempt({
+      accept: "application/json",
+      "sec-fetch-site": "same-origin",
+    });
+    expect(browser.response.success).toBe(false);
+    if (!browser.response.success) {
+      expect(browser.response.errorType).toEqual(ErrorResponseTypes.FORBIDDEN);
+      expect(browser.response.message).toBe(t("errors.account_locked"));
+      expect(hasReportedHttpRefusal(browser.response)).toBe(true);
+    }
+    expect(browser.info).toHaveBeenCalledWith(
+      OperationalOutcome.LOGIN_ACCOUNT_LOCKED_REFUSED,
+    );
+
+    const script = await attempt({ accept: "*/*" });
+    expect(script.response.success).toBe(false);
+    if (!script.response.success) {
+      expect(script.response.message).toBe(t("errors.account_locked"));
+      expect(hasReportedHttpRefusal(script.response)).toBe(false);
+    }
+    expect(script.info).not.toHaveBeenCalledWith(
+      OperationalOutcome.LOGIN_ACCOUNT_LOCKED_REFUSED,
+    );
+    const blocked = await db
+      .select()
+      .from(loginAttempts)
+      .where(eq(loginAttempts.email, lockedEmail));
+    expect(blocked.filter((row) => row.isBlocked)).toHaveLength(2);
+  } finally {
+    mock.restore();
+    await clearLoginAttempts(lockedEmail);
+    await guest.remove();
+  }
+});
