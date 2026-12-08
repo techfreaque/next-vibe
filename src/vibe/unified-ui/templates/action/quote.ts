@@ -12,7 +12,9 @@ import { identityEnv } from "../../../identity/env";
 import { RemoteConnectionRepository } from "../../../remote-connection/repository";
 import type { ActionReviewRequest } from "./quote-schema";
 
-export function actionScope(actorId?: string): UiActionRequest["selection"]["scope"] {
+export function actionScope(
+  actorId?: string,
+): UiActionRequest["selection"]["scope"] {
   const instanceId = RemoteConnectionRepository.deriveDefaultSelfInstanceId();
   return actorId === undefined
     ? { kind: "platform", instanceId }
@@ -25,7 +27,9 @@ function canonicalInput(input: WidgetData): WidgetData {
   }
   if (input && typeof input === "object" && !(input instanceof Date)) {
     return Object.fromEntries(
-      Object.keys(input).toSorted().map((key) => [key, canonicalInput(input[key])]),
+      Object.keys(input)
+        .toSorted()
+        .map((key) => [key, canonicalInput(input[key])]),
     );
   }
   return input;
@@ -37,7 +41,14 @@ export function signActionQuote(
   input: WidgetData,
 ): string {
   return createHmac("sha256", identityEnv.JWT_SECRET_KEY)
-    .update(JSON.stringify(["ui-action-v1", actorId, canonicalInput(binding), canonicalInput(input)]))
+    .update(
+      JSON.stringify([
+        "ui-action-v1",
+        actorId,
+        canonicalInput(binding),
+        canonicalInput(input),
+      ]),
+    )
     .digest("hex");
 }
 
@@ -45,9 +56,11 @@ export function matchesActionQuote(
   quote: ActionReviewRequest,
   expected: string,
 ): boolean {
-  return quote.quoteId !== undefined &&
+  return (
+    quote.quoteId !== undefined &&
     quote.quoteId.length === expected.length &&
-    timingSafeEqual(Buffer.from(quote.quoteId), Buffer.from(expected));
+    timingSafeEqual(Buffer.from(quote.quoteId), Buffer.from(expected))
+  );
 }
 
 /** Stable version-8 UUID derived from the signed quote for a preassigned row ID. */

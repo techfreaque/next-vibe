@@ -1,21 +1,29 @@
 "use client";
 
 import { addWindowListener } from "next-vibe/ui/lib/dom";
-import { getSessionItem, removeSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
+import {
+  getSessionItem,
+  removeSessionItem,
+  setSessionItem,
+} from "next-vibe/ui/lib/storage";
 import { useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 
 import {
   type UiActionEvaluation,
+  uiActionEvaluationSchema,
   type UiActionRequest,
   type UiActionResult,
-  uiActionEvaluationSchema,
   uiActionResultSchema,
 } from "../../../core/definition/ui-action-result";
 import type { ResponseType } from "../../../core/route/response.schema";
 import type { EndpointLogger } from "../../../logger/types";
-import { type ActionReview, resolveActionEvaluation, resolveActionResult } from "./model";
+import {
+  type ActionReview,
+  resolveActionEvaluation,
+  resolveActionResult,
+} from "./model";
 import type { ActionReviewRequest } from "./quote-schema";
 
 type Review<T> = { input: T; review: ActionReview };
@@ -39,8 +47,14 @@ interface ActionOptions<T> {
   action: UiActionRequest["action"];
   records: UiActionRequest["selection"]["records"];
   scope: { kind: "platform" } | { kind: "self"; userId: string };
-  evaluate: (input: T, review: ActionReviewRequest) => Promise<ResponseType<UiActionEvaluation>>;
-  execute: (input: T, review: Required<ActionReviewRequest>) => Promise<ResponseType<Execution>>;
+  evaluate: (
+    input: T,
+    review: ActionReviewRequest,
+  ) => Promise<ResponseType<UiActionEvaluation>>;
+  execute: (
+    input: T,
+    review: Required<ActionReviewRequest>,
+  ) => Promise<ResponseType<Execution>>;
   onResult?: (result: UiActionResult) => void;
 }
 
@@ -68,7 +82,11 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
     setSecret(undefined);
   };
 
-  function showResult(input: T, result: UiActionResult, oneTimeSecret?: string): void {
+  function showResult(
+    input: T,
+    result: UiActionResult,
+    oneTimeSecret?: string,
+  ): void {
     setState({ kind: "result", input, result });
     setSecret(oneTimeSecret);
     current.current.onResult?.(result);
@@ -84,31 +102,62 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
       version: 1,
       action: review.action,
       selection: review.selection,
-      outcome: { status: "eligible", quoteId: review.quoteId, effects: review.effects },
+      outcome: {
+        status: "eligible",
+        quoteId: review.quoteId,
+        effects: review.effects,
+      },
     };
-    setSessionItem(storageKey, JSON.stringify({ input: parsedInput.data, evaluation }), logger);
+    setSessionItem(
+      storageKey,
+      JSON.stringify({ input: parsedInput.data, evaluation }),
+      logger,
+    );
   }
 
-  async function evaluate(input: T, quote: ActionReviewRequest, previous?: ActionReview): Promise<void> {
+  async function evaluate(
+    input: T,
+    quote: ActionReviewRequest,
+    previous?: ActionReview,
+  ): Promise<void> {
     if (busy.current) {
       return;
     }
-    const { action, records, scope, evaluate: load, logger, storageKey } = current.current;
+    const {
+      action,
+      records,
+      scope,
+      evaluate: load,
+      logger,
+      storageKey,
+    } = current.current;
     busy.current = true;
-    setState(previous ? { kind: "checking", recovering: true } : { kind: "checking" });
+    setState(
+      previous ? { kind: "checking", recovering: true } : { kind: "checking" },
+    );
     try {
       const response = await load(input, quote);
       if (!mounted.current) {
         return;
       }
-      const parsed = response.success && uiActionEvaluationSchema.safeParse(response.data);
-      const reportedScope = parsed && parsed.success ? parsed.data.selection.scope : undefined;
-      if (!parsed || !parsed.success || !reportedScope ||
-          reportedScope.kind !== scope.kind ||
-          (scope.kind === "self" && reportedScope.kind === "self" && scope.userId !== reportedScope.userId)) {
-        setState(previous
-          ? { kind: "uncertain", input, review: previous }
-          : { kind: "editing", input, error: "unavailable" });
+      const parsed =
+        response.success && uiActionEvaluationSchema.safeParse(response.data);
+      const reportedScope =
+        parsed && parsed.success ? parsed.data.selection.scope : undefined;
+      if (
+        !parsed ||
+        !parsed.success ||
+        !reportedScope ||
+        reportedScope.kind !== scope.kind ||
+        (scope.kind === "self" &&
+          reportedScope.kind === "self" &&
+          scope.userId !== reportedScope.userId)
+      ) {
+        setState(
+          previous
+            ? { kind: "uncertain", input, review: previous }
+            : { kind: "editing", input, error: "unavailable" },
+        );
         return;
       }
       const request: UiActionRequest = {
@@ -134,16 +183,20 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
           setState({ kind: "editing", input, error: next.reason });
           break;
         case "invalid":
-          setState(previous
-            ? { kind: "uncertain", input, review: previous }
-            : { kind: "editing", input, error: "invalidSelection" });
+          setState(
+            previous
+              ? { kind: "uncertain", input, review: previous }
+              : { kind: "editing", input, error: "invalidSelection" },
+          );
           break;
       }
     } catch {
       if (mounted.current) {
-        setState(previous
-          ? { kind: "uncertain", input, review: previous }
-          : { kind: "editing", input, error: "unavailable" });
+        setState(
+          previous
+            ? { kind: "uncertain", input, review: previous }
+            : { kind: "editing", input, error: "unavailable" },
+        );
       }
     } finally {
       busy.current = false;
@@ -173,10 +226,14 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
               effects: outcome.data.effects,
             };
             restoring = true;
-            void evaluate(input, {
-              requestRevision: review.selection.requestRevision,
-              quoteId: review.quoteId,
-            }, review);
+            void evaluate(
+              input,
+              {
+                requestRevision: review.selection.requestRevision,
+                quoteId: review.quoteId,
+              },
+              review,
+            );
           }
         }
       } catch {
@@ -200,8 +257,8 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
       historyChange();
       pageShow();
     };
-  // Each panel is keyed by its authenticated viewer and bound target.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- Mount restores the saved quote, ordinary renders do not.
+    // Each panel is keyed by its authenticated viewer and bound target.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Mount restores the saved quote, ordinary renders do not.
   }, []);
 
   function check(input: T): void {
@@ -233,10 +290,13 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
         if (!mounted.current) {
           return;
         }
-        const parsed = response.success && uiActionResultSchema.safeParse(response.data.result);
-        const result = parsed && parsed.success
-          ? resolveActionResult(review, parsed.data)
-          : undefined;
+        const parsed =
+          response.success &&
+          uiActionResultSchema.safeParse(response.data.result);
+        const result =
+          parsed && parsed.success
+            ? resolveActionResult(review, parsed.data)
+            : undefined;
         if (result && response.success) {
           showResult(
             input,
@@ -261,10 +321,14 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
   function recover(): void {
     if (state.kind === "uncertain") {
       const { input, review } = state;
-      void evaluate(input, {
-        requestRevision: review.selection.requestRevision,
-        quoteId: review.quoteId,
-      }, review);
+      void evaluate(
+        input,
+        {
+          requestRevision: review.selection.requestRevision,
+          quoteId: review.quoteId,
+        },
+        review,
+      );
     }
   }
 
@@ -275,9 +339,11 @@ export function useReviewedAction<T>(options: ActionOptions<T>): {
     const { logger, storageKey } = current.current;
     removeSessionItem(storageKey, logger);
     clearSecret();
-    setState(state.kind === "review"
-      ? { kind: "editing", input: state.input }
-      : { kind: "editing" });
+    setState(
+      state.kind === "review"
+        ? { kind: "editing", input: state.input }
+        : { kind: "editing" },
+    );
   }
 
   return { state, secret, check, confirm, recover, edit, clearSecret };

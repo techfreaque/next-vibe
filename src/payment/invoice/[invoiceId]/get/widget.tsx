@@ -11,7 +11,10 @@ import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
-import { formatDocDate, formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
   useWidgetForm,
@@ -62,7 +65,11 @@ export function InvoiceGetWidget({
 }): JSX.Element {
   const recordResponse = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
-  const record = readBoundRecord("invoice", recordResponse?.id, form.watch("invoiceId"));
+  const record = readBoundRecord(
+    "invoice",
+    recordResponse?.id,
+    form.watch("invoiceId"),
+  );
   const data = record ? recordResponse : undefined;
   const { push: navigate, pop, canGoBack } = useWidgetNavigation();
   const openRelated = useRelatedEntityNavigation();
@@ -86,18 +93,27 @@ export function InvoiceGetWidget({
             {t("widget.back")}
           </Button>
         )}
-        <EntityPickerFieldWidget fieldName="invoiceId" field={field.children.invoiceId} />
+        <EntityPickerFieldWidget
+          fieldName="invoiceId"
+          field={field.children.invoiceId}
+        />
         <FormAlertWidget field={{}} />
-        <SubmitButtonWidget<typeof definition.GET> field={{ text: "widget.submit" as const }} />
+        <SubmitButtonWidget<typeof definition.GET>
+          field={{ text: "widget.submit" as const }}
+        />
       </WidgetShell>
     );
   }
 
-  const money = (amount: number): string => formatMoney(amount, data.currency, locale);
+  const money = (amount: number): string =>
+    formatMoney(amount, data.currency, locale);
   const totalAmount = Number(data.amount);
   const taxTotal =
     Math.round(
-      data.lines.reduce((sum, line) => sum + Math.round(line.taxAmount * 10_000), 0) / 100,
+      data.lines.reduce(
+        (sum, line) => sum + Math.round(line.taxAmount * 10_000),
+        0,
+      ) / 100,
     ) / 100;
   const subtotal = totalAmount - taxTotal;
   const isDraft = data.status === InvoiceStatus.DRAFT;
@@ -114,9 +130,12 @@ export function InvoiceGetWidget({
         ? t("widget.invoiceNumber")
         : `INV-${data.invoiceSequenceNumber}`);
   const canRecord = Boolean(
-    isInteractive && hasBalance && (data.companyId ? data.canCreateCreditNote : data.canManage),
+    isInteractive &&
+    hasBalance &&
+    (data.companyId ? data.canCreateCreditNote : data.canManage),
   );
-  const canIssue = isInteractive && data.canManage && isDraft && totalAmount > 0;
+  const canIssue =
+    isInteractive && data.canManage && isDraft && totalAmount > 0;
   const isOverdue =
     data.status === InvoiceStatus.OPEN &&
     data.dueDate !== null &&
@@ -180,7 +199,8 @@ export function InvoiceGetWidget({
 
   const openSourceQuote = (estimateId: string): void => {
     void (async (): Promise<void> => {
-      const { default: estimate } = await import("@/payment/estimate/[estimateId]/get/definition");
+      const { default: estimate } =
+        await import("@/payment/estimate/[estimateId]/get/definition");
       navigate(estimate.GET, { urlPathParams: { estimateId } });
     })();
   };
@@ -204,9 +224,13 @@ export function InvoiceGetWidget({
     ));
 
   const openInvoiceList = (): void => {
-    openRelated(() => import("../../list/definition").then((module) => module.default.GET), {
-      data: { companyId: data.companyId ?? undefined },
-    });
+    openRelated(
+      () =>
+        import("../../list/definition").then((module) => module.default.GET),
+      {
+        data: { companyId: data.companyId ?? undefined },
+      },
+    );
   };
 
   function getStatusLabel(status: string): string {
@@ -226,12 +250,18 @@ export function InvoiceGetWidget({
     }
   }
 
-  const eInvoiceT = invoiceEInvoiceDefinitions.GET.scopedTranslation.scopedT(locale).t;
-  const { t: shareT } = invoiceSendDefinitions.GET.scopedTranslation.scopedT(locale);
-  const { t: duplicateT } = invoiceDuplicateDefinitions.POST.scopedTranslation.scopedT(locale);
-  const { t: removeLineT } = invoiceLineRemoveDefinitions.POST.scopedTranslation.scopedT(locale);
-  const { t: deliveryT } = invoicePdfDefinitions.GET.scopedTranslation.scopedT(locale);
-  const { t: checkoutT } = invoiceCheckoutDefinitions.POST.scopedTranslation.scopedT(locale);
+  const eInvoiceT =
+    invoiceEInvoiceDefinitions.GET.scopedTranslation.scopedT(locale).t;
+  const { t: shareT } =
+    invoiceSendDefinitions.GET.scopedTranslation.scopedT(locale);
+  const { t: duplicateT } =
+    invoiceDuplicateDefinitions.POST.scopedTranslation.scopedT(locale);
+  const { t: removeLineT } =
+    invoiceLineRemoveDefinitions.POST.scopedTranslation.scopedT(locale);
+  const { t: deliveryT } =
+    invoicePdfDefinitions.GET.scopedTranslation.scopedT(locale);
+  const { t: checkoutT } =
+    invoiceCheckoutDefinitions.POST.scopedTranslation.scopedT(locale);
   const openPdf = (): void => {
     navigate(invoicePdfDefinitions.GET, {
       urlPathParams: { invoiceId: data.id },
@@ -274,7 +304,11 @@ export function InvoiceGetWidget({
       }),
     );
   };
-  const handleRemoveLine = (line: { id: string; description: string; lineTotal: number }): void => {
+  const handleRemoveLine = (line: {
+    id: string;
+    description: string;
+    lineTotal: number;
+  }): void => {
     documentLineContext.set(line.id, {
       number: documentNumber,
       party: data.customerName,
@@ -288,11 +322,16 @@ export function InvoiceGetWidget({
     });
   };
   const canShare =
-    data.canManage && (data.status === InvoiceStatus.OPEN || data.status === InvoiceStatus.PAID);
+    data.canManage &&
+    (data.status === InvoiceStatus.OPEN || data.status === InvoiceStatus.PAID);
   const secondaryActions = isInteractive && (
     <Div className="flex min-w-0 flex-wrap gap-2">
       {isDraft && data.canManage && (
-        <Button type="button" variant={canIssue ? "outline" : "default"} onClick={handleAddLine}>
+        <Button
+          type="button"
+          variant={canIssue ? "outline" : "default"}
+          onClick={handleAddLine}
+        >
           {t("widget.addLine")}
         </Button>
       )}
@@ -327,7 +366,12 @@ export function InvoiceGetWidget({
         </Button>
       )}
       {data.canManage && hasBalance && data.amountDue === totalAmount && (
-        <Button type="button" variant="ghost" onClick={handleVoid} className="text-destructive">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={handleVoid}
+          className="text-destructive"
+        >
           {t("widget.void")}
         </Button>
       )}
@@ -341,13 +385,15 @@ export function InvoiceGetWidget({
             onClick={() => {
               const companyId = data.companyId;
               if (companyId) {
-                void import("@/payment/credit-note/create/definition").then((module) => {
-                  navigate(module.default.POST, {
-                    data: { companyId, invoiceId: data.id },
-                    renderInModal: true,
-                  });
-                  return undefined;
-                });
+                void import("@/payment/credit-note/create/definition").then(
+                  (module) => {
+                    navigate(module.default.POST, {
+                      data: { companyId, invoiceId: data.id },
+                      renderInModal: true,
+                    });
+                    return undefined;
+                  },
+                );
               }
             }}
           >
@@ -389,7 +435,10 @@ export function InvoiceGetWidget({
                   {
                     id: "void",
                     label: getStatusLabel(InvoiceStatus.VOID),
-                    date: formatDocDate(data.voidReversal.effectiveDate, locale),
+                    date: formatDocDate(
+                      data.voidReversal.effectiveDate,
+                      locale,
+                    ),
                   },
                 ]
               : []),
@@ -419,7 +468,9 @@ export function InvoiceGetWidget({
                   ? t("widget.partlyPaid")
                   : getStatusLabel(data.status)
             }
-            className={isVoid ? "border border-border text-foreground" : undefined}
+            className={
+              isVoid ? "border border-border text-foreground" : undefined
+            }
             variant={documentStatusVariant(data.status, {
               overdue: isOverdue,
               partialPayment: hasBalance && data.amountPaid > 0,
@@ -430,12 +481,20 @@ export function InvoiceGetWidget({
       actions={
         <>
           {canIssue && (
-            <Button type="button" className="w-full @sm:w-auto" onClick={handleSend}>
+            <Button
+              type="button"
+              className="w-full @sm:w-auto"
+              onClick={handleSend}
+            >
               {t("widget.issueInvoice")}
             </Button>
           )}
           {canRecord && (
-            <Button type="button" className="w-full @sm:w-auto" onClick={handleRecordPayment}>
+            <Button
+              type="button"
+              className="w-full @sm:w-auto"
+              onClick={handleRecordPayment}
+            >
               {t("widget.recordPayment")}
             </Button>
           )}
@@ -482,19 +541,32 @@ export function InvoiceGetWidget({
           <SectionGroup title={t("widget.details")}>
             <DetailGrid columns={2}>
               {sourceEstimate && (
-                <DetailField label={t("widget.sourceQuote")} value={sourceQuoteLink} />
+                <DetailField
+                  label={t("widget.sourceQuote")}
+                  value={sourceQuoteLink}
+                />
               )}
               {data.companyName && (
-                <DetailField label={t("get.response.companyName")} value={data.companyName} />
+                <DetailField
+                  label={t("get.response.companyName")}
+                  value={data.companyName}
+                />
               )}
               {data.customerName && (
-                <DetailField label={t("widget.customer")} value={data.customerName} />
+                <DetailField
+                  label={t("widget.customer")}
+                  value={data.customerName}
+                />
               )}
               {data.dueDate && (
                 <DetailField
                   label={t("widget.due")}
                   value={
-                    <Span className={isOverdue ? "font-medium text-destructive" : undefined}>
+                    <Span
+                      className={
+                        isOverdue ? "font-medium text-destructive" : undefined
+                      }
+                    >
                       {formatDocDate(data.dueDate, locale)}
                       {isOverdue && ` · ${t("widget.overdue")}`}
                     </Span>
@@ -503,7 +575,9 @@ export function InvoiceGetWidget({
               )}
             </DetailGrid>
             {data.notes && (
-              <P className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{data.notes}</P>
+              <P className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                {data.notes}
+              </P>
             )}
           </SectionGroup>
 
@@ -553,10 +627,14 @@ export function InvoiceGetWidget({
                   >
                     <Div className="flex flex-wrap items-center justify-between gap-2">
                       <Div className="flex items-center gap-2">
-                        <Span className="text-sm font-semibold">{receipt.entryNumber}</Span>
+                        <Span className="text-sm font-semibold">
+                          {receipt.entryNumber}
+                        </Span>
                         <StatusPill
                           status={t(
-                            receipt.reversed ? "widget.receiptReversed" : "widget.receiptRecorded",
+                            receipt.reversed
+                              ? "widget.receiptReversed"
+                              : "widget.receiptRecorded",
                           )}
                           variant={receipt.reversed ? "muted" : "success"}
                         />
@@ -632,7 +710,11 @@ export function InvoiceGetWidget({
                     <Div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
                       <Span>{formatDocDate(reminder.preparedAt, locale)}</Span>
                       <Span className="tabular-nums">
-                        {formatMoney(reminder.amount, reminder.currency, locale)}
+                        {formatMoney(
+                          reminder.amount,
+                          reminder.currency,
+                          locale,
+                        )}
                       </Span>
                     </Div>
                     {reminder.note && (
@@ -653,7 +735,9 @@ export function InvoiceGetWidget({
                 variant="outline"
                 size="sm"
                 className="self-start"
-                onClick={() => data.journalEntryId && openJournal(data.journalEntryId)}
+                onClick={() =>
+                  data.journalEntryId && openJournal(data.journalEntryId)
+                }
               >
                 <ExternalLink className="h-4 w-4" />
                 {t("widget.viewJournalEntry")}
@@ -680,76 +764,107 @@ export function InvoiceGetWidget({
                   : "text-2xl font-semibold tracking-tight tabular-nums"
               }
             >
-              {money(isVoid || (isOpen && totalAmount > 0) ? data.amountDue : totalAmount)}
+              {money(
+                isVoid || (isOpen && totalAmount > 0)
+                  ? data.amountDue
+                  : totalAmount,
+              )}
             </Span>
             {isVoid && (
               <Div className="flex flex-col gap-3 border-t pt-3">
                 <DetailGrid columns={2}>
-                  <DetailField label={t("widget.originalTotal")} value={money(totalAmount)} />
+                  <DetailField
+                    label={t("widget.originalTotal")}
+                    value={money(totalAmount)}
+                  />
                   {data.voidReversal && (
                     <DetailField
                       label={t("widget.voidReversalDate")}
-                      value={formatDocDate(data.voidReversal.effectiveDate, locale)}
+                      value={formatDocDate(
+                        data.voidReversal.effectiveDate,
+                        locale,
+                      )}
                     />
                   )}
                 </DetailGrid>
-                {isInteractive && (data.journalEntryId || data.voidReversal) && (
-                  <Div className="grid min-w-0 gap-2">
-                    {data.journalEntryId && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        type="button"
-                        className="h-auto min-h-10 w-full flex-wrap justify-between gap-x-2 gap-y-0.5 whitespace-normal text-start"
-                        onClick={() => data.journalEntryId && openJournal(data.journalEntryId)}
-                      >
-                        <Span>{t("widget.viewOriginalJournal")}</Span>
-                        {data.voidReversal?.originalEntryNumber && (
+                {isInteractive &&
+                  (data.journalEntryId || data.voidReversal) && (
+                    <Div className="grid min-w-0 gap-2">
+                      {data.journalEntryId && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          type="button"
+                          className="h-auto min-h-10 w-full flex-wrap justify-between gap-x-2 gap-y-0.5 whitespace-normal text-start"
+                          onClick={() =>
+                            data.journalEntryId &&
+                            openJournal(data.journalEntryId)
+                          }
+                        >
+                          <Span>{t("widget.viewOriginalJournal")}</Span>
+                          {data.voidReversal?.originalEntryNumber && (
+                            <Span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                              {data.voidReversal.originalEntryNumber}
+                            </Span>
+                          )}
+                        </Button>
+                      )}
+                      {data.voidReversal && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          type="button"
+                          className="h-auto min-h-10 w-full flex-wrap justify-between gap-x-2 gap-y-0.5 whitespace-normal text-start"
+                          onClick={() =>
+                            data.voidReversal &&
+                            openJournal(data.voidReversal.entryId)
+                          }
+                        >
+                          <Span>{t("widget.viewVoidReversal")}</Span>
                           <Span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                            {data.voidReversal.originalEntryNumber}
+                            {data.voidReversal.entryNumber}
                           </Span>
-                        )}
-                      </Button>
-                    )}
-                    {data.voidReversal && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        type="button"
-                        className="h-auto min-h-10 w-full flex-wrap justify-between gap-x-2 gap-y-0.5 whitespace-normal text-start"
-                        onClick={() => data.voidReversal && openJournal(data.voidReversal.entryId)}
-                      >
-                        <Span>{t("widget.viewVoidReversal")}</Span>
-                        <Span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                          {data.voidReversal.entryNumber}
-                        </Span>
-                      </Button>
-                    )}
-                  </Div>
-                )}
+                        </Button>
+                      )}
+                    </Div>
+                  )}
               </Div>
             )}
             {data.lines.length > 0 && (
               <Div className="flex flex-col gap-2 border-t pt-3 text-sm">
                 <Div className="flex justify-between gap-2">
-                  <Span className="text-muted-foreground">{t("widget.subtotal")}</Span>
-                  <Span className="whitespace-nowrap tabular-nums">{money(subtotal)}</Span>
+                  <Span className="text-muted-foreground">
+                    {t("widget.subtotal")}
+                  </Span>
+                  <Span className="whitespace-nowrap tabular-nums">
+                    {money(subtotal)}
+                  </Span>
                 </Div>
                 <Div className="flex justify-between gap-2">
-                  <Span className="text-muted-foreground">{t("widget.tax")}</Span>
-                  <Span className="whitespace-nowrap tabular-nums">{money(taxTotal)}</Span>
+                  <Span className="text-muted-foreground">
+                    {t("widget.tax")}
+                  </Span>
+                  <Span className="whitespace-nowrap tabular-nums">
+                    {money(taxTotal)}
+                  </Span>
                 </Div>
                 {isOpen && totalAmount > 0 && (
                   <Div className="flex justify-between gap-2">
-                    <Span className="text-muted-foreground">{t("widget.total")}</Span>
-                    <Span className="whitespace-nowrap tabular-nums">{money(totalAmount)}</Span>
+                    <Span className="text-muted-foreground">
+                      {t("widget.total")}
+                    </Span>
+                    <Span className="whitespace-nowrap tabular-nums">
+                      {money(totalAmount)}
+                    </Span>
                   </Div>
                 )}
               </Div>
             )}
             {data.amountPaid > 0 && (
               <Div className="flex justify-between gap-2 text-sm">
-                <Span className="text-muted-foreground">{t("get.response.amountPaid")}</Span>
+                <Span className="text-muted-foreground">
+                  {t("get.response.amountPaid")}
+                </Span>
                 <Span className="whitespace-nowrap tabular-nums text-success">
                   {money(-data.amountPaid)}
                 </Span>
@@ -758,7 +873,9 @@ export function InvoiceGetWidget({
             {isOpen && data.amountPaid > 0 && (
               <Div className="flex justify-between gap-2 border-t pt-2 text-sm font-semibold">
                 <Span>{t("get.response.amountDue")}</Span>
-                <Span className="whitespace-nowrap tabular-nums">{money(data.amountDue)}</Span>
+                <Span className="whitespace-nowrap tabular-nums">
+                  {money(data.amountDue)}
+                </Span>
               </Div>
             )}
           </Div>

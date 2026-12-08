@@ -5,8 +5,8 @@ import {
   type UiActionRequest,
   type UiActionResult,
 } from "../../../core/definition/ui-action-result";
-import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 
 export type ActionReview = UiActionRequest & {
   quoteId: string;
@@ -35,7 +35,11 @@ export function resolveActionEvaluation(
     case "eligible":
       return {
         kind: "review",
-        review: { ...request, quoteId: outcome.quoteId, effects: outcome.effects },
+        review: {
+          ...request,
+          quoteId: outcome.quoteId,
+          effects: outcome.effects,
+        },
       };
   }
 }
