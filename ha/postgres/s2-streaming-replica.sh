@@ -46,7 +46,7 @@ init)
         -X stream -R -C -S $SLOT --checkpoint=spread --max-rate=5M -P -v
       chown -R postgres:postgres /var/lib/postgresql/data
       chmod 700 /var/lib/postgresql/data"
-  docker run -d --name "$NAME" --restart unless-stopped \
+  docker run -d --name "$NAME" --restart unless-stopped --shm-size=512m \
     --network "$NET" --network-alias pg-replica \
     -p 127.0.0.1:5434:5432 \
     --log-opt max-size=20m --log-opt max-file=5 \
