@@ -80,6 +80,7 @@ import {
 import {
   authenticateWsRequest,
   authorizeWsChannel,
+  describeCookieNames,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
   describeWsUpgradeCredentials,
@@ -918,6 +919,7 @@ export function startWebSocketServer(
               // client's reconnect loop) versus its first attempt.
               clientRetry,
               hasCookieHeader: cookieHeader.length > 0,
+              cookieNames: describeCookieNames(cookieHeader),
               hasQueryToken: url.searchParams.has("token"),
               hasQueryLeadId: url.searchParams.has("leadId"),
             },

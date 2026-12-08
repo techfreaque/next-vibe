@@ -38,6 +38,7 @@ import { buildUserWsChannel, buildWsChannel } from "../core/channel";
 import {
   authenticateWsRequest,
   authorizeWsChannel,
+  describeCookieNames,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
   describeWsUpgradeCredentials,
@@ -109,6 +110,17 @@ describe("WebSocket upgrade origin evidence", () => {
       originRelation: "opaque",
       originHostMatchesUpgradeHost: null,
     });
+  });
+});
+
+describe("describeCookieNames", () => {
+  it("lists cookie names without values and skips malformed names", () => {
+    expect(
+      describeCookieNames(
+        "theme=dark; NEXT_LOCALE=en-GLOBAL; bad name=x; =y; _ga=GA1.2.3",
+      ),
+    ).toEqual(["theme", "NEXT_LOCALE", "_ga"]);
+    expect(describeCookieNames("")).toEqual([]);
   });
 });
 

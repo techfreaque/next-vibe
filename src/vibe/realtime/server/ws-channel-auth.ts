@@ -158,6 +158,22 @@ function credentialState(
       : "present";
 }
 
+/**
+ * Names (never values) of the cookies a refused upgrade did carry, at most 8,
+ * identifier-shaped only. Prod Kbwum2 (2026-12-08 15:07): a same-origin page
+ * upgrade sent a Cookie header with none of our three cookies while its IP
+ * and user agent created 7 leads in 5 s (every Set-Cookie dropped). The names
+ * tell a browser that keeps only script-set cookies from one that never
+ * received ours.
+ */
+export function describeCookieNames(cookieHeader: string): string[] {
+  return cookieHeader
+    .split(";")
+    .map((pair) => pair.split("=", 1)[0]?.trim() ?? "")
+    .filter((name) => /^[A-Za-z0-9_.-]{1,40}$/.test(name))
+    .slice(0, 8);
+}
+
 /** Mirror the authentication parser and record only credential presence. */
 export function describeWsUpgradeCredentials(
   cookieHeader: string,
