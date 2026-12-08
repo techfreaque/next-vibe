@@ -849,13 +849,18 @@ function reportDrop(
   if (
     dropReportTrigger === "pagehide" &&
     pendingDrop?.hiddenAtClose &&
-    (pendingDrop.backgroundNetworkBlocked || pendingDrop.hiddenTimersStarved) &&
+    (pendingDrop.backgroundNetworkBlocked ||
+      pendingDrop.hiddenTimersStarved ||
+      reconnectHeldForVisibility) &&
     currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS
   ) {
-    // The socket closed in the background, the browser held every retry, and
-    // the page left before anyone saw the outage (prod `VU0sKgSl7Ak0Lh7s`:
-    // two 26 ms local handshake aborts while hidden, 39 ms visible, page left
-    // hidden 42 s later). The next page load opens a fresh socket.
+    // The socket closed in the background, the browser (or our own policy:
+    // reconnect held until the tab is visible) held every retry, and the page
+    // left before anyone saw the outage (prod `VU0sKgSl7Ak0Lh7s`: two 26 ms
+    // local handshake aborts while hidden, 39 ms visible, page left hidden
+    // 42 s later; 12-08 03:57: one hidden stream retry timed out, reconnect
+    // held for visibility, page left hidden 19 min later with 0 ms visible
+    // downtime). The next page load opens a fresh socket.
     logger.info(OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN, evidence);
     return;
   }

@@ -1053,6 +1053,48 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         noticeableDownMs: 0,
       },
     });
+
+    // An idle hidden socket drops and the client holds the reconnect until
+    // the tab is visible; the page leaves while still hidden (12-08 03:57).
+    fakeWindow.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: true }),
+    );
+    show();
+    jest.advanceTimersByTime(1_000);
+    const heldSocket = WrappedSocket.sockets.at(-1);
+    heldSocket?.open();
+    heldSocket?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 26,
+        complete: true,
+      }),
+    );
+    hide();
+    jest.advanceTimersByTime(1_000);
+    heldSocket?.drop(1006, "");
+    for (let i = 0; i < 6; i++) {
+      jest.advanceTimersByTime(5_000);
+      const retry = WrappedSocket.sockets.at(-1);
+      if (retry !== heldSocket) {
+        retry?.failHandshake();
+      }
+    }
+    const socketsBeforeLeave = WrappedSocket.sockets.length;
+    jest.advanceTimersByTime(600_000);
+    expect(WrappedSocket.sockets).toHaveLength(socketsBeforeLeave);
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    expect(errors).toHaveLength(errorsBeforeHiddenLeave);
+    expect(infos.at(-1)).toMatchObject({
+      message:
+        "[WS Client] Page left during a background outage the browser held",
+      context: {
+        dropReportTrigger: "pagehide",
+        reconnectHeldForVisibility: true,
+        noticeableDownMs: 0,
+      },
+    });
   } finally {
     dateNowSpy.mockRestore();
     jest.useRealTimers();
