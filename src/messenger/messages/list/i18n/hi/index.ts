@@ -204,6 +204,8 @@ export const translations: typeof enTranslations = {
     emptyState: "कोई ईमेल नहीं मिला",
     emptyFiltered: "कोई ईमेल आपके फ़िल्टर से मेल नहीं खाता",
     page: "पेज",
+    previousPage: "पिछला पेज",
+    nextPage: "अगला पेज",
     tabs: {
       all: "सभी",
       sent: "भेजे गए",

@@ -92,6 +92,9 @@ export const translations: typeof enTranslations = {
         subtitle:
           "Qui nous avons démarché, qui a répondu, ce que l'argent a rapporté.",
         refresh: "Actualiser",
+        back: "Retour",
+        previousPage: "Page précédente",
+        nextPage: "Page suivante",
         addContact: "Consigner un contact",
         addDeal: "Ajouter un accord",
         import: "Importer le journal",

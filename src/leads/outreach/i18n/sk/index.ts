@@ -92,6 +92,9 @@ export const translations: typeof enTranslations = {
         subtitle:
           "Koho sme oslovili, kto odpovedal a aké výsledky priniesli výdavky.",
         refresh: "Obnoviť",
+        back: "Späť",
+        previousPage: "Predchádzajúca strana",
+        nextPage: "Ďalšia strana",
         addContact: "Zaznamenať kontakt",
         addDeal: "Pridať dohodu",
         import: "Importovať záznam",

@@ -92,6 +92,9 @@ export const translations: typeof enTranslations = {
         subtitle:
           "Wen wir angeschrieben haben, wer geantwortet hat, was das Geld gebracht hat.",
         refresh: "Aktualisieren",
+        back: "Zurück",
+        previousPage: "Vorherige Seite",
+        nextPage: "Nächste Seite",
         addContact: "Kontakt erfassen",
         addDeal: "Deal anlegen",
         import: "Log importieren",

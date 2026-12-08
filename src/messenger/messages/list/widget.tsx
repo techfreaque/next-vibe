@@ -471,6 +471,7 @@ export function EmailsListContainer({
               size="sm"
               disabled={currentPage <= 1}
               onClick={() => handlePageChange(currentPage - 1)}
+              aria-label={t("widget.previousPage")}
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -480,6 +481,7 @@ export function EmailsListContainer({
               size="sm"
               disabled={currentPage >= totalPages}
               onClick={() => handlePageChange(currentPage + 1)}
+              aria-label={t("widget.nextPage")}
             >
               <ChevronRight className="h-4 w-4" />
             </Button>

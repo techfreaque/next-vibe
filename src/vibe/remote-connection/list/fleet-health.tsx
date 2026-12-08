@@ -625,7 +625,7 @@ function ConnectionHealthRow({
     : denialText(row, t, locale);
   const denial = history ? t("fleet.earlier", { text: history }) : null;
 
-  const chip = "px-1.5 py-0 text-[11px] font-normal";
+  const chip = "px-1.5 py-0 text-xs font-normal";
 
   return (
     <Div className="relative flex min-w-0 flex-col gap-1.5 py-2.5 pl-4 pr-3">
@@ -858,7 +858,7 @@ const TABLE_COLS =
 function FleetTableHeader({ t }: { t: FleetT }): JSX.Element {
   return (
     <Div
-      className={`${TABLE_COLS} border-b bg-muted/40 px-4 py-2 text-[11px] font-medium text-muted-foreground`}
+      className={`${TABLE_COLS} border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground`}
     >
       <Span>{t("fleet.table.instance")}</Span>
       <Span>{t("fleet.detail.lastContact")}</Span>
@@ -903,7 +903,7 @@ function FleetTableRow({
               status={t(`fleet.status.${row.status}`)}
               variant={STATUS_VARIANT[row.status]}
             />
-            <Span className="min-w-0 truncate font-mono text-[13px] font-semibold">
+            <Span className="min-w-0 truncate font-mono text-sm font-semibold">
               {row.instanceId}
             </Span>
           </Div>

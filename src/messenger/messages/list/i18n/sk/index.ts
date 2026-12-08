@@ -205,6 +205,8 @@ export const translations: typeof enTranslations = {
     emptyState: "Nenašli sa žiadne e-maily",
     emptyFiltered: "Žiadne e-maily nezodpovedajú filtrom",
     page: "Stránka",
+    previousPage: "Predchádzajúca strana",
+    nextPage: "Ďalšia strana",
     tabs: {
       all: "Všetky",
       sent: "Odoslané",

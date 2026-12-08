@@ -95,6 +95,9 @@ export const translations: typeof enTranslations = {
         subtitle:
           "Siapa yang dihubungi, siapa yang membalas, dan apa hasil setiap pengeluaran.",
         refresh: "Muat ulang",
+        back: "Kembali",
+        previousPage: "Halaman sebelumnya",
+        nextPage: "Halaman berikutnya",
         addContact: "Catat kontak",
         addDeal: "Tambah kesepakatan",
         import: "Impor log",

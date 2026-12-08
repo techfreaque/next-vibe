@@ -4062,6 +4062,8 @@ export function HelpToolsWidget(): JSX.Element {
                 "bg-primary text-primary-foreground",
             )}
             onClick={() => handleInstanceChange(undefined)}
+            aria-label={t("catalog.localInstance")}
+            aria-pressed={activeInstanceId === undefined}
           >
             <Monitor className="h-3 w-3" />
           </Button>

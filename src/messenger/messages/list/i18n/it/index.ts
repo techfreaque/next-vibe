@@ -206,6 +206,8 @@ export const translations: typeof enTranslations = {
     emptyState: "Nessuna email trovata",
     emptyFiltered: "Nessun email corrisponde ai tuoi filtri",
     page: "Pagina",
+    previousPage: "Pagina precedente",
+    nextPage: "Pagina successiva",
     tabs: {
       all: "Tutti",
       sent: "Inviato",

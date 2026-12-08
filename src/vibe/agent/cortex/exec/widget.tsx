@@ -280,6 +280,7 @@ function FileBrowser({
           variant="ghost"
           size="sm"
           onClick={onChangeMachine}
+          aria-label={t("widget.back")}
           className="h-auto p-0 pr-2 text-xs text-muted-foreground hover:text-foreground hover:bg-transparent shrink-0 gap-1"
         >
           <ChevronLeft className="h-3 w-3" />

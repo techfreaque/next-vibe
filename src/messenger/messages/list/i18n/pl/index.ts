@@ -253,6 +253,8 @@ export const translations: typeof enTranslations = {
     emptyState: "Brak e-maili",
     emptyFiltered: "Żadne e-maile nie pasują do filtrów",
     page: "Strona",
+    previousPage: "Poprzednia strona",
+    nextPage: "Następna strona",
     tabs: {
       all: "Wszystkie",
       sent: "Wysłane",

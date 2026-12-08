@@ -510,6 +510,7 @@ export function OutreachCrmWidget({
               size="sm"
               onClick={() => pop()}
               className="-ml-1"
+              aria-label={t("crm.get.widget.back")}
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -960,6 +961,7 @@ export function OutreachCrmWidget({
                         size="sm"
                         disabled={page <= 1}
                         onClick={() => changePage(page - 1)}
+                        aria-label={t("crm.get.widget.previousPage")}
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </Button>
@@ -972,6 +974,7 @@ export function OutreachCrmWidget({
                         size="sm"
                         disabled={page >= pageCount}
                         onClick={() => changePage(page + 1)}
+                        aria-label={t("crm.get.widget.nextPage")}
                       >
                         <ChevronRight className="h-4 w-4" />
                       </Button>

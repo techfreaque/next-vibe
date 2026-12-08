@@ -140,7 +140,7 @@ function FeedThreadRow({ item }: { item: PublicFeedItem }): React.JSX.Element {
             <Span title={t("get.feed.aiStartedTitle")}>
               <Badge
                 variant="outline"
-                className="text-[10px] px-1 py-0 font-semibold border-primary/40 text-primary"
+                className="text-xs px-1 py-0 font-semibold border-primary/40 text-primary"
               >
                 {t("get.feed.aiStarted")}
               </Badge>

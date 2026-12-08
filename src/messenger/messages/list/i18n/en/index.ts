@@ -203,6 +203,8 @@ export const translations = {
     emptyState: "No emails found",
     emptyFiltered: "No emails match your filters",
     page: "Page",
+    previousPage: "Previous page",
+    nextPage: "Next page",
     tabs: {
       all: "All",
       sent: "Sent",

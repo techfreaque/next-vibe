@@ -91,6 +91,9 @@ export const translations: typeof enTranslations = {
         subtitle:
           "Quem recebeu a proposta, quem respondeu e o que cada acordo pago entregou.",
         refresh: "Atualizar",
+        back: "Voltar",
+        previousPage: "Página anterior",
+        nextPage: "Próxima página",
         addContact: "Registrar contato",
         addDeal: "Adicionar acordo",
         import: "Importar histórico",

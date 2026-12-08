@@ -204,6 +204,8 @@ export const translations: typeof enTranslations = {
     emptyState: "Tidak ada email",
     emptyFiltered: "Tidak ada email yang cocok dengan filter",
     page: "Halaman",
+    previousPage: "Halaman sebelumnya",
+    nextPage: "Halaman berikutnya",
     tabs: {
       all: "Semua",
       sent: "Terkirim",
