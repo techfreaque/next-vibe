@@ -57,6 +57,8 @@ export const OperationalOutcome = {
     "API read from a script replaying a session cookie that does not verify refused",
   API_SESSION_COOKIES_CLEARED:
     "API read from the app after the browser cleared its cookies refused",
+  WS_UPGRADE_SESSION_COOKIES_CLEARED:
+    "[WS] Upgrade from the app after the browser cleared its cookies refused",
   VERIFIED_CRAWLER_API_READ: "API read from a verified search crawler refused",
   DECLARED_CRAWLER_API_READ:
     "API read from a self-declared crawler page refused",

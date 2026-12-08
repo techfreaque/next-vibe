@@ -42,6 +42,7 @@ import {
   describeSubscribeIdentity,
   describeWsUpgradeCredentials,
   describeWsUpgradeOrigin,
+  isAppUpgradeWithoutCookies,
 } from "./ws-channel-auth";
 
 const pg = new PGlite();
@@ -108,6 +109,49 @@ describe("WebSocket upgrade origin evidence", () => {
       originRelation: "opaque",
       originHostMatchesUpgradeHost: null,
     });
+  });
+});
+
+describe("isAppUpgradeWithoutCookies", () => {
+  // Prod Kbwum2 (2026-12-08 06:07): our Firefox page retried its socket with
+  // no Cookie header after the browser dropped this site's cookies.
+  const appUpgrade = {
+    documentBuildId: "9e01750374035a20e540c0bf51f8a80e009bf379",
+    verifiedCrawler: false,
+    cookieHeader: "",
+    searchParams: new URLSearchParams("retry=1"),
+    fetchSite: "same-origin",
+    originRelation: "public-app",
+    originHostMatchesUpgradeHost: true,
+  };
+  it("names our own page that lost every cookie", () => {
+    expect(isAppUpgradeWithoutCookies(appUpgrade)).toBe(true);
+  });
+  it("keeps every other refused upgrade a warning", () => {
+    expect(
+      isAppUpgradeWithoutCookies({ ...appUpgrade, documentBuildId: null }),
+    ).toBe(false);
+    expect(
+      isAppUpgradeWithoutCookies({ ...appUpgrade, cookieHeader: "theme=dark" }),
+    ).toBe(false);
+    expect(
+      isAppUpgradeWithoutCookies({
+        ...appUpgrade,
+        searchParams: new URLSearchParams("leadId=x"),
+      }),
+    ).toBe(false);
+    expect(
+      isAppUpgradeWithoutCookies({ ...appUpgrade, fetchSite: "cross-site" }),
+    ).toBe(false);
+    expect(
+      isAppUpgradeWithoutCookies({
+        ...appUpgrade,
+        originRelation: "other-web-origin",
+      }),
+    ).toBe(false);
+    expect(
+      isAppUpgradeWithoutCookies({ ...appUpgrade, verifiedCrawler: true }),
+    ).toBe(false);
   });
 });
 

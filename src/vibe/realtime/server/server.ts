@@ -84,6 +84,7 @@ import {
   describeSubscribeIdentity,
   describeWsUpgradeCredentials,
   describeWsUpgradeOrigin,
+  isAppUpgradeWithoutCookies,
   isRequestedUidLinkedLead,
 } from "./ws-channel-auth";
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
@@ -863,40 +864,64 @@ export function startWebSocketServer(
           // KeyedRemoteSignal's openHubWs). Log which was even attempted so a
           // rejection is unambiguous: a self-connection that reaches here lost
           // its leadId query param, a browser one lost its cookies.
-          logger.warn("[WS] Rejected upgrade - no lead id (cookie or query)", {
-            endpoint: "/ws",
-            status: 401,
-            requestId,
-            firstDropRequestId,
+          const upgradeOrigin = describeWsUpgradeOrigin(
+            req.headers,
+            url,
+            coreEnv.NEXT_PUBLIC_APP_URL,
+          );
+          const fetchSite = req.headers.get("sec-fetch-site");
+          // Our own page (it stamps its build id on the upgrade URL, same
+          // origin, our public app) sending NO Cookie header at all: the
+          // browser cleared or blocks this site's storage. The document that
+          // booted the page always set the lead cookie, so there is no
+          // identity to recover server-side. Same proof as the HTTP path
+          // (API_SESSION_COOKIES_CLEARED, middleware). Prod Kbwum2
+          // (2026-12-08 06:07): a Firefox tab whose socket was authenticated
+          // for 72 s, closed 1001 as the browser dropped its cookies, then
+          // retried cookieless while its credits reads got the same refusal.
+          const cookiesClearedByBrowser = isAppUpgradeWithoutCookies({
             documentBuildId,
-            ingressRequestId,
-            requestedChannel: channel !== null,
-            browserHandshake: req.headers.has("origin"),
-            authElapsedMs,
-            clientAborted: req.signal.aborted,
-            identityMode: verifiedCrawler
-              ? "verified-crawler"
-              : req.headers.has("origin")
-                ? "browser"
-                : "non-browser",
-            fetchSite: req.headers.get("sec-fetch-site"),
-            hasLeadCookie: credentials.leadCookieState !== "absent",
-            ...credentials,
-            userAgent,
-            ...describeWsUpgradeOrigin(
-              req.headers,
-              url,
-              coreEnv.NEXT_PUBLIC_APP_URL,
-            ),
-            ip,
-            verifiedCrawler: verifiedCrawler?.id ?? null,
-            // A retry of an earlier upgrade from the same tab (the browser
-            // client's reconnect loop) versus its first attempt.
-            clientRetry,
-            hasCookieHeader: cookieHeader.length > 0,
-            hasQueryToken: url.searchParams.has("token"),
-            hasQueryLeadId: url.searchParams.has("leadId"),
+            verifiedCrawler: verifiedCrawler !== null,
+            cookieHeader,
+            searchParams: url.searchParams,
+            fetchSite,
+            ...upgradeOrigin,
           });
+          (cookiesClearedByBrowser ? logger.info : logger.warn).bind(logger)(
+            cookiesClearedByBrowser
+              ? OperationalOutcome.WS_UPGRADE_SESSION_COOKIES_CLEARED
+              : "[WS] Rejected upgrade - no lead id (cookie or query)",
+            {
+              endpoint: "/ws",
+              status: 401,
+              requestId,
+              firstDropRequestId,
+              documentBuildId,
+              ingressRequestId,
+              requestedChannel: channel !== null,
+              browserHandshake: req.headers.has("origin"),
+              authElapsedMs,
+              clientAborted: req.signal.aborted,
+              identityMode: verifiedCrawler
+                ? "verified-crawler"
+                : req.headers.has("origin")
+                  ? "browser"
+                  : "non-browser",
+              fetchSite,
+              hasLeadCookie: credentials.leadCookieState !== "absent",
+              ...credentials,
+              userAgent,
+              ...upgradeOrigin,
+              ip,
+              verifiedCrawler: verifiedCrawler?.id ?? null,
+              // A retry of an earlier upgrade from the same tab (the browser
+              // client's reconnect loop) versus its first attempt.
+              clientRetry,
+              hasCookieHeader: cookieHeader.length > 0,
+              hasQueryToken: url.searchParams.has("token"),
+              hasQueryLeadId: url.searchParams.has("leadId"),
+            },
+          );
           return new Response("Missing lead id", { status: 401 });
         }
         const { user, source: socketAuthSource } = auth;

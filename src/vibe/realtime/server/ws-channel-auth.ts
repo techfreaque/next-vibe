@@ -67,6 +67,33 @@ async function getEndpointChannels(): Promise<IndexedChannelEntry[]> {
 
 // ─── Cookie auth ──────────────────────────────────────────────────────────────
 
+/**
+ * A refused upgrade from our own page (build id on the URL, same origin, our
+ * public app) that carries NO Cookie header and no query credential: the
+ * browser cleared or blocks this site's storage after the document set the
+ * lead cookie. Classification only; the upgrade is refused either way.
+ */
+export function isAppUpgradeWithoutCookies(input: {
+  documentBuildId: string | null;
+  verifiedCrawler: boolean;
+  cookieHeader: string;
+  searchParams: URLSearchParams;
+  fetchSite: string | null;
+  originRelation: string;
+  originHostMatchesUpgradeHost: boolean | null;
+}): boolean {
+  return (
+    input.documentBuildId !== null &&
+    !input.verifiedCrawler &&
+    input.cookieHeader.length === 0 &&
+    !input.searchParams.has("token") &&
+    !input.searchParams.has("leadId") &&
+    input.fetchSite === "same-origin" &&
+    input.originRelation === "public-app" &&
+    input.originHostMatchesUpgradeHost === true
+  );
+}
+
 /** Host comparisons are diagnostic only. They never participate in admission. */
 export function describeWsUpgradeOrigin(
   headers: Headers,
