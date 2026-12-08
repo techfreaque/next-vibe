@@ -49007,7 +49007,7 @@ const chunk5: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          remoteUrl: "https://unbottled.ai",
+          remoteUrl: "http://localhost:3000",
           email: "you@example.com",
           password: "your-password",
           syncScope: {
