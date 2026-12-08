@@ -524,6 +524,58 @@ it("frames a buffered request using its byte count and forwards a request id", a
   });
 });
 
+it("suspends the listener idle timer only while a request body is read", async () => {
+  const events: string[] = [];
+  const suspendIdleTimeout = (): (() => void) => {
+    events.push("suspend");
+    return (): void => {
+      events.push("resume");
+    };
+  };
+  const body = JSON.stringify({ text: "x".repeat(2048) });
+  const response = await handleHttpProxy(
+    new Request("http://127.0.0.1:3000/api/en-US/upload", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    }),
+    { nextPort, logger, isShuttingDown: () => false, suspendIdleTimeout },
+  );
+  expect(await response.json()).toMatchObject({ bytes: body.length });
+  expect(events).toEqual(["suspend", "resume"]);
+
+  // A failed read restores the timer too.
+  events.length = 0;
+  const failing = new ReadableStream<Uint8Array>({
+    pull(controller): void {
+      controller.error(new Error("Fixture upload interrupted"));
+    },
+  });
+  const failed = await handleHttpProxy(
+    new Request("http://127.0.0.1:3000/api/en-US/upload", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: failing,
+    }),
+    {
+      nextPort,
+      logger: { ...logger, error: mock<EndpointLogger["error"]>() },
+      isShuttingDown: () => false,
+      suspendIdleTimeout,
+    },
+  );
+  expect(failed.status).toBe(400);
+  expect(events).toEqual(["suspend", "resume"]);
+
+  // Reads carry no body: the timer is never touched.
+  events.length = 0;
+  await handleHttpProxy(
+    new Request("http://127.0.0.1:3000/api/en-US/upload", { method: "GET" }),
+    { nextPort, logger, isShuttingDown: () => false, suspendIdleTimeout },
+  );
+  expect(events).toEqual([]);
+});
+
 it("reports truncated buffered requests before opening the upstream connection", async () => {
   const error = mock<EndpointLogger["error"]>();
   const response = await handleHttpProxy(

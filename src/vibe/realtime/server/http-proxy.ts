@@ -315,6 +315,14 @@ interface HttpProxyContext {
   logger: EndpointLogger;
   /** True once the server is stopping — suppresses retries and expected errors. */
   isShuttingDown: () => boolean;
+  /**
+   * Turn the listener's per-request idle timer off while the request body is
+   * read; the returned function turns it back on. Bun's idle timer does not
+   * see inbound body bytes: it cut a phone upload that was still arriving at
+   * 255 s and the read then looked like a client disconnect (prod 12-06
+   * IAO0_m 1.1 MB, 12-08 zcPRNO 15.7 MB, both 503 after 256-262 s).
+   */
+  suspendIdleTimeout?: () => () => void;
 }
 
 const EDGE_PEER_REFRESH_MS = 15_000;
@@ -1130,6 +1138,9 @@ async function forwardHttpRequest(
         },
       }),
     );
+    // The browser (behind the edge) is still sending: no idle deadline while
+    // bytes arrive. A browser that leaves aborts req.signal via the edge.
+    const resumeIdleTimeout = ctx.suspendIdleTimeout?.();
     try {
       bufferedBody = Buffer.from(await new Response(countedBody).arrayBuffer());
     } catch (error) {
@@ -1160,6 +1171,8 @@ async function forwardHttpRequest(
         logger.error("[Proxy] Failed to read request body", bodyMetadata);
       }
       return bodyReadFailed(clientDisconnected);
+    } finally {
+      resumeIdleTimeout?.();
     }
     const advertisedLength = req.headers.get("content-length");
     if (

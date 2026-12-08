@@ -650,9 +650,10 @@ export function startWebSocketServer(
     idleTimeout: 255,
 
     async fetch(req, bunServer): Promise<Response> {
-      // Bun 1.3.x ignores timeout(req, 0) (same bug as idleTimeout: 0 being
-      // ignored at the server level). Use 255 — the uWS max — to keep slow
-      // SSR cold-starts and long-running SSE streams alive.
+      // 255 s (the uWS max) keeps slow SSR cold-starts and long-running SSE
+      // streams alive. Early Bun 1.3.x ignored timeout(req, 0); 1.3.14 and
+      // 1.4.4 honour it, which suspendIdleTimeout below relies on. The idle
+      // timer ignores inbound body bytes, so body reads switch it off.
       bunServer.timeout(req, 255);
 
       const url = new URL(req.url);
@@ -1106,6 +1107,15 @@ export function startWebSocketServer(
         nextPort,
         peerAddress: bunServer.requestIP(req)?.address,
         logger,
+        // Bun 1.3.14 and 1.4.4 honour timeout(req, 0) (verified 12-09: a
+        // 12 s trickled body and a 13 s silent response both pass a 4 s
+        // idle timer). The edge closes our socket when the browser leaves.
+        suspendIdleTimeout: (): (() => void) => {
+          bunServer.timeout(req, 0);
+          return (): void => {
+            bunServer.timeout(req, 255);
+          };
+        },
         isRendererReady: options.isRendererReady,
         isDevSsrPriming: options.isDevSsrPriming,
         isShuttingDown: () => shuttingDown,
