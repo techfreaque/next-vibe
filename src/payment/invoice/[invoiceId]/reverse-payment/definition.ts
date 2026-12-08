@@ -37,7 +37,12 @@ const { POST } = createEndpoint({
   subCategory: "Transactions",
   icon: "refresh-cw",
   tags: ["tags.payment", "tags.invoice"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ],
   options: {
     mutationOptions: {
       onSuccess: async (data) => {

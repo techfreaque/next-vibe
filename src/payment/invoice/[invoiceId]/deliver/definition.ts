@@ -104,7 +104,12 @@ const { GET } = createEndpoint({
   subCategory: "Transactions",
   icon: "mail" as const,
   tags: ["tags.payment" as const, "tags.email" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
   fields: customWidgetObject({
     render: DeliveryLogWidgetLazy,
     usage: { request: "urlPathParams", response: true },
@@ -164,7 +169,12 @@ const { POST } = createEndpoint({
   subCategory: "Transactions",
   icon: "send" as const,
   tags: ["tags.payment" as const, "tags.email" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
   fields: customWidgetObject({
     render: DeliverySendWidgetLazy,
     usage: { request: "data&urlPathParams", response: true },

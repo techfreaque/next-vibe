@@ -44,7 +44,12 @@ const { PATCH } = createEndpoint({
   subCategory: "Contacts: Partners",
   icon: "pencil" as const,
   tags: ["tags.contacts" as const, "tags.partner" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   fields: customWidgetObject({
     render: PartnerUpdateWidgetLazy,

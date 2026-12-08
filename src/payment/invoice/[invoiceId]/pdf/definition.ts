@@ -71,7 +71,12 @@ const { GET } = createEndpoint({
   subCategory: "Transactions",
   icon: "file-text" as const,
   tags: ["tags.payment" as const, "tags.pdf" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
   fields: customWidgetObject({
     render: InvoicePdfWidgetLazy,
     usage: { request: "urlPathParams", response: true },

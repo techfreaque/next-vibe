@@ -246,41 +246,31 @@ it("allows a corrected posting configuration to retry the same key after a failu
   });
 });
 
-it("preserves full-settlement behavior for owner-only legacy invoices and scopes keys per invoice", async () => {
+it("takes no manual payment on a company-less checkout invoice, not even from its user", async () => {
   const { InvoiceRecordPaymentRepository } = await import("./repository");
-  const firstId = await insertOpenInvoice(null);
-  const secondId = await insertOpenInvoice(null);
-  const pay = (invoiceId: string, amount: number, userId = ownerId) =>
+  const invoiceId = await insertOpenInvoice(null);
+  const pay = (userId: string) =>
     InvoiceRecordPaymentRepository.recordPayment(
       userId,
       { invoiceId },
       {
-        amount,
+        amount: 100,
         receiptKey: "legacy",
         method: ManualPaymentMethod.BANK_TRANSFER,
       },
       logger,
     );
 
-  expect((await pay(firstId, 10)).success).toBe(false);
-  const first = await pay(firstId, 100);
-  expect(first.success).toBe(true);
-  expect(await pay(firstId, 100)).toEqual(first);
-  expect(await pay(firstId, 100, accountantId)).toMatchObject({
-    success: false,
-    errorType: ErrorResponseTypes.FORBIDDEN,
-  });
-  expect((await pay(secondId, 100)).success).toBe(true);
-  expect(await receiptState(firstId)).toEqual({
-    status: InvoiceStatus.PAID,
+  for (const userId of [ownerId, accountantId]) {
+    expect(await pay(userId)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+  }
+  expect(await receiptState(invoiceId)).toEqual({
+    status: InvoiceStatus.OPEN,
     payments: 0,
-    receipts: 1,
-    linked: 0,
-  });
-  expect(await receiptState(secondId)).toEqual({
-    status: InvoiceStatus.PAID,
-    payments: 0,
-    receipts: 1,
+    receipts: 0,
     linked: 0,
   });
 });

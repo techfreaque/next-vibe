@@ -549,9 +549,9 @@ it("uses active company roles for invoice reads and writes regardless of the cre
     "UPDATE payment_invoices SET metadata = jsonb_build_object('customerName', '  Saved customer  ') WHERE id = $1",
     [personalId],
   );
-  expect(await add(revokedCreatorId, personalId)).toMatchObject({
-    success: true,
-  });
+  // A company-less invoice is the platform's checkout record: its user reads
+  // it, nobody edits it here.
+  expect(await add(revokedCreatorId, personalId)).toMatchObject(forbidden);
   expect(await add(accountantId, personalId)).toMatchObject(forbidden);
   expect(
     await InvoiceGetRepository.getInvoice(
@@ -564,7 +564,7 @@ it("uses active company roles for invoice reads and writes regardless of the cre
     data: {
       companyId: null,
       customerName: "Saved customer",
-      canManage: true,
+      canManage: false,
       canCreateCreditNote: false,
     },
   });

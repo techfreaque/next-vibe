@@ -35,7 +35,12 @@ const { POST } = createEndpoint({
   subCategory: "Transactions",
   icon: "x" as const,
   tags: ["tags.payment" as const, "tags.estimate" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   options: {
     mutationOptions: {

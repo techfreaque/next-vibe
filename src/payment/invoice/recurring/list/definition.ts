@@ -90,7 +90,12 @@ const { GET } = createEndpoint({
   subCategory: "Transactions",
   icon: "repeat" as const,
   tags: ["tags.payment" as const, "tags.recurring" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
   fields: customWidgetObject({
     render: RecurringListWidgetLazy,
     usage: { request: "data", response: true },

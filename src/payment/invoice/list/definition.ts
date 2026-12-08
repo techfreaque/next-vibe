@@ -334,7 +334,12 @@ const { GET } = createEndpoint({
   subCategory: "Transactions",
   icon: "list" as const,
   tags: ["tags.payment" as const, "tags.invoice" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
   defaultWebPinned: [UserRole.ADMIN] as const,
 
   fields,

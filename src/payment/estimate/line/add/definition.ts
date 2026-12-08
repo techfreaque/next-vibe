@@ -43,7 +43,12 @@ const { POST } = createEndpoint({
     "tags.estimate" as const,
     "tags.lines" as const,
   ],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   options: {
     mutationOptions: {

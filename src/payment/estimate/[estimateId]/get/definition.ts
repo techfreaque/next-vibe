@@ -44,7 +44,12 @@ const { GET } = createEndpoint({
   subCategory: "Transactions",
   icon: "file-text" as const,
   tags: ["tags.payment" as const, "tags.estimate" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   fields: customWidgetObject({
     render: EstimateGetWidgetLazy,

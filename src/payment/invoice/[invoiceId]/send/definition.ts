@@ -77,7 +77,12 @@ const { POST } = createEndpoint({
   subCategory: "Transactions",
   icon: "send" as const,
   tags: ["tags.payment" as const, "tags.invoice" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
 
   options: {
     mutationOptions: {
@@ -171,6 +176,9 @@ const deliveryRoute = {
   tags: ["tags.payment", "tags.invoice"],
   allowedRoles: [
     UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
     UserRole.AI_TOOL_OFF,
     UserRole.MCP_OFF,
     UserRole.SKILL_OFF,

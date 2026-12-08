@@ -571,17 +571,23 @@ export class DocumentDeliveryService {
     }
 
     const doc = pdfResult.data;
-    if (doc.companyId) {
-      const auth = await CompanyAuthRepository.requireMember(
-        params.userId,
-        doc.companyId,
-        CompanyMemberRole.ACCOUNTANT,
-        params.logger,
-        params.locale,
-      );
-      if (!auth.success) {
-        return auth;
-      }
+    // Only a company sends its documents by mail; the platform's own checkout
+    // invoices (no company) are never mailed from here.
+    if (!doc.companyId) {
+      return fail({
+        message: t("errors.forbidden.title"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    const auth = await CompanyAuthRepository.requireMember(
+      params.userId,
+      doc.companyId,
+      CompanyMemberRole.ACCOUNTANT,
+      params.logger,
+      params.locale,
+    );
+    if (!auth.success) {
+      return auth;
     }
 
     const subject =

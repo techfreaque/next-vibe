@@ -83,7 +83,12 @@ const { POST } = createEndpoint({
   subCategory: "Transactions",
   icon: "play" as const,
   tags: ["tags.payment" as const, "tags.recurring" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CUSTOMER,
+    UserRole.PARTNER_ADMIN,
+    UserRole.PARTNER_EMPLOYEE,
+  ] as const,
   fields: customWidgetObject({
     render: RecurringRunWidgetLazy,
     usage: { request: "data", response: true },

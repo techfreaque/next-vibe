@@ -35,9 +35,11 @@ export async function getDocumentAccess(
   scope: { companyId: string | null; userId?: string | null },
   tx?: Pick<typeof db, "select">,
 ): Promise<{ companyName: string | null; canManage: boolean } | null> {
+  // A document without a company is the platform's own record for that user
+  // (a checkout invoice): its user reads it, nobody edits, pays or voids it here.
   if (!scope.companyId) {
     return scope.userId === userId
-      ? { companyName: null, canManage: true }
+      ? { companyName: null, canManage: false }
       : null;
   }
 

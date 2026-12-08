@@ -11,6 +11,6 @@ export const { POST, tools } = endpointsHandler({
   [Methods.POST]: {
     email: undefined,
     handler: ({ data, user, logger, locale }) =>
-      RecurringRunRepository.runDue(user.id, data, logger, locale),
+      RecurringRunRepository.runDue(user, data, logger, locale),
   },
 });
