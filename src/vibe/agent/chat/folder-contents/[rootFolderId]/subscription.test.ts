@@ -6,7 +6,10 @@ import type {
 } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { folderIdToChannelKind } from "./subscription";
+import {
+  folderIdToChannelDecision,
+  folderIdToChannelKind,
+} from "./subscription";
 
 const guest: JWTPublicPayloadType = {
   isPublic: true,
@@ -53,5 +56,18 @@ describe("folder contents subscription policy", () => {
     expect(
       folderIdToChannelKind({ ...guest, leadId: "" }, DefaultFolderId.PUBLIC),
     ).toBe("deny");
+  });
+
+  it("tells a guest that account-only roots need a sign-in (e9xH9o)", () => {
+    expect(folderIdToChannelDecision(guest, DefaultFolderId.PRIVATE)).toEqual({
+      kind: "deny",
+      denial: "sign-in-required",
+    });
+    expect(folderIdToChannelDecision(account, DefaultFolderId.PRIVATE)).toEqual({
+      kind: "user",
+    });
+    expect(
+      folderIdToChannelDecision({ ...guest, leadId: "" }, DefaultFolderId.PUBLIC),
+    ).toEqual({ kind: "deny" });
   });
 });

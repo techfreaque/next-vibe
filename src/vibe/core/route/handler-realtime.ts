@@ -52,7 +52,20 @@ export type ChannelKind = "user" | "resource" | "deny";
 /** A channel decision. A discriminated object so future kinds can carry data. */
 export interface ChannelDecision {
   readonly kind: ChannelKind;
+  /**
+   * Deny only: the subscriber is a guest and the resource exists only for a
+   * signed-in account. The socket server answers a page that still replays
+   * such a listener (rendered while signed in, session since ended) with the
+   * identity-refresh notice instead of a bare denial.
+   */
+  readonly denial?: "sign-in-required";
 }
+
+/** Deny a guest a channel that only a signed-in account can join. */
+export const SIGN_IN_REQUIRED_CHANNEL: ChannelDecision = {
+  kind: "deny",
+  denial: "sign-in-required",
+};
 
 /**
  * Context handed to `resolveChannel`. Carries the exact tuple the channel is

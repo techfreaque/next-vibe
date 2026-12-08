@@ -418,7 +418,8 @@ type WsChannelAccess =
         | "channel-format"
         | "descriptor-missing"
         | "resolver-missing"
-        | "resource-denied";
+        | "resource-denied"
+        | "sign-in-required";
     }
   | {
       allowed: false;
@@ -591,7 +592,14 @@ export async function authorizeWsChannel(
       : logger,
     locale,
   });
-  return decision.kind === "deny"
-    ? { allowed: false, reason: "resource-denied" }
-    : { allowed: true };
+  if (decision.kind !== "deny") {
+    return { allowed: true };
+  }
+  return {
+    allowed: false,
+    reason:
+      decision.denial === "sign-in-required" && user.isPublic
+        ? "sign-in-required"
+        : "resource-denied",
+  };
 }

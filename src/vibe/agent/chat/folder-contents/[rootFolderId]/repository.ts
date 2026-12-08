@@ -48,7 +48,7 @@ import type {
 } from "./definition";
 import definitions from "./definition";
 import type { FolderContentsT } from "./i18n";
-import { folderIdToChannelKind } from "./subscription";
+import { folderIdToChannelDecision } from "./subscription";
 
 export class FolderContentsRepository {
   /**
@@ -86,9 +86,10 @@ export class FolderContentsRepository {
   }): Promise<ChannelDecision> {
     const { user, urlPathParams, requestData, logger, locale } = ctx;
     const { rootFolderId } = urlPathParams;
-    const kind = folderIdToChannelKind(user, rootFolderId);
+    const rootDecision = folderIdToChannelDecision(user, rootFolderId);
+    const { kind } = rootDecision;
     if (kind === "deny" || !requestData.subFolderId) {
-      return { kind };
+      return rootDecision;
     }
 
     const folderMap = await loadFolderPermissionMap([requestData.subFolderId]);

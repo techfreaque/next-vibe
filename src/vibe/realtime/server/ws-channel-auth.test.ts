@@ -421,6 +421,11 @@ describe("WebSocket browser session authorization", () => {
         ),
       ),
     ).toBe("[true,false,true,false,true,false,true,false]");
+    // A guest replaying an account-only root learns sign-in is required (e9xH9o).
+    expect(decisions[7]).toEqual({
+      allowed: false,
+      reason: "sign-in-required",
+    });
   });
 
   it("describes a guest socket whose lead differs from the rendered one without logging the IP", async () => {
@@ -482,7 +487,7 @@ describe("WebSocket browser session authorization", () => {
         logger,
         defaultLocale,
       ),
-    ).toEqual({ allowed: false, reason: "resource-denied" });
+    ).toEqual({ allowed: false, reason: "sign-in-required" });
   });
 
   it("correlates the private message denial with the socket request", async () => {

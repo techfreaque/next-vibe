@@ -1248,10 +1248,18 @@ export function startWebSocketServer(
                 msg.replay === true &&
                 ws.data.upgradeEvidence?.originRelation === "public-app" &&
                 ws.data.upgradeEvidence.documentBuildId !== null;
+              // A page rendered while signed in whose session has since ended
+              // reconnects as a guest and replays its account-only listeners
+              // (e.g. the private folder list): the resolver answers
+              // sign-in-required, and the page needs the same identity reload
+              // (prod e9xH9o: folder-contents/private, then user/{uid} 50 ms on).
+              const signInRequiredReplay =
+                access.reason === "sign-in-required" && renderedBrowserListener;
               const shouldRefreshGuestIdentity =
                 ws.data.socketAuthSource === "guest" &&
-                identity.identityMismatch === "socket-guest-other-uid" &&
-                (staleRenderedGuestLead || renderedBrowserListener);
+                ((identity.identityMismatch === "socket-guest-other-uid" &&
+                  (staleRenderedGuestLead || renderedBrowserListener)) ||
+                  signInRequiredReplay);
               let guestIdentityRefreshNotice = shouldRefreshGuestIdentity
                 ? "already-sent"
                 : "not-applicable";
