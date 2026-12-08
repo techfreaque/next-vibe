@@ -7,6 +7,7 @@ import { Pool } from "pg";
 
 import {
   GuestLeadDatabaseDeadlineError,
+  guestLeadCheckoutDelayMs,
   withLeadDatabaseDeadline,
   withLeadLookupDeadline,
 } from "./database-deadline";
@@ -59,6 +60,35 @@ describe("guest lead database deadline (local Postgres)", () => {
       expect(started).toBe(false);
       expect(pool.idleCount).toBe(1);
       expect(pool.waitingCount).toBe(0);
+    } finally {
+      if (!fixtureReleased) {
+        held.release();
+      }
+      await pool.end();
+    }
+  });
+
+  it("reports the queued checkout delay, then the recent wait, then nothing", async () => {
+    // The Bun proxy sizes anonymous render admission from this delay.
+    const pool = new Pool({ connectionString, max: 1 });
+    const held = await pool.connect();
+    let fixtureReleased = false;
+    try {
+      const lookup = withLeadLookupDeadline(
+        pool,
+        performance.now() + 1500,
+        () => Promise.resolve(true),
+      );
+      await Bun.sleep(120);
+      expect(guestLeadCheckoutDelayMs()).toBeGreaterThanOrEqual(100);
+      held.release();
+      fixtureReleased = true;
+      expect(await lookup).toBe(true);
+      const afterCheckout = performance.now();
+      expect(guestLeadCheckoutDelayMs(afterCheckout)).toBeGreaterThanOrEqual(
+        100,
+      );
+      expect(guestLeadCheckoutDelayMs(afterCheckout + 1100)).toBe(0);
     } finally {
       if (!fixtureReleased) {
         held.release();

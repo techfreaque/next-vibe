@@ -47,7 +47,9 @@ import {
   toolsDocumentLocale,
 } from "../../platforms/web/middleware/tools-document";
 import {
+  LEAD_CHECKOUT_DELAY_HEADER,
   proxyTimingHeader,
+  readLeadCheckoutDelayHeader,
   readLeadFailureTimingHeader,
   readProxyTimingHeader,
 } from "../core/proxy-timing";
@@ -56,6 +58,7 @@ import {
   ANONYMOUS_RENDER_RETRY_AFTER_S,
   type AnonymousRenderSlot,
   recordAnonymousRenderShed,
+  reportAnonymousRenderLeadDelay,
 } from "./anonymous-render-admission";
 import { databaseAdmission, databaseUnavailable } from "./database-admission";
 import { PROXY_LOADING_HTML } from "./proxy-loading-page";
@@ -491,6 +494,14 @@ interface UpstreamHeadersReport {
  */
 function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
   const { logger, req, url, requestId, status, headers } = r;
+  // Internal renderer signal: never forwarded to the client.
+  const leadCheckoutDelayMs = readLeadCheckoutDelayHeader(
+    headers.get(LEAD_CHECKOUT_DELAY_HEADER),
+  );
+  headers.delete(LEAD_CHECKOUT_DELAY_HEADER);
+  if (leadCheckoutDelayMs !== null) {
+    reportAnonymousRenderLeadDelay(leadCheckoutDelayMs);
+  }
   const responseContentType = headers.get("content-type") ?? undefined;
   const unexpectedApiNotFound =
     status === 404 &&

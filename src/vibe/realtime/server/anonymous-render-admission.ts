@@ -15,6 +15,18 @@
  * are never capped. The caps sit far above normal traffic (single digits of
  * concurrent anonymous renders per node), so a visitor only meets the retry
  * page while a burst is running.
+ *
+ * The fixed caps alone did not protect the database: 2026-12-08 11:32-11:34
+ * the same cohort came back from three /16s. The network cap shed 7,939
+ * renders, yet the 24 it admitted (8 per /16, far under the node cap of 48)
+ * kept S2's 8-connection pool busy, and guest lead checkouts queued past
+ * their 1,500 ms budget by the hundred (lead failures, API 503s for real
+ * visitors). The node limit therefore follows the renderer's guest-lead
+ * checkout delay (AIMD, like TCP congestion control): a delay at or above a
+ * quarter of the lead budget halves the limit from the renders in flight,
+ * at most once per lead budget; every page answered below that delay raises
+ * it by 1/limit, back up to the fixed cap. The per-network limit shrinks
+ * with it, so one network keeps at most a quarter of the reduced capacity.
  */
 
 import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
@@ -22,6 +34,7 @@ import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { sanitizeRoutePath } from "../../logger/request-diagnostics";
 import type { EndpointLogger } from "../../logger/types";
+import { GUEST_LEAD_DB_BUDGET_MS } from "../core/proxy-timing";
 
 /** Concurrent anonymous renders one IPv4 /16 or IPv6 /48 may hold. */
 export const ANONYMOUS_RENDERS_PER_NETWORK = 8;
@@ -29,6 +42,10 @@ export const ANONYMOUS_RENDERS_PER_NETWORK = 8;
 export const ANONYMOUS_RENDERS_TOTAL = 48;
 /** Seconds the shed response asks the client to wait. */
 export const ANONYMOUS_RENDER_RETRY_AFTER_S = 5;
+/** Floor of the adaptive node limit: anonymous pages never stop entirely. */
+export const ANONYMOUS_RENDERS_MIN_TOTAL = 4;
+/** Guest-lead checkout delay that marks the lead pool as congested. */
+export const LEAD_CONGESTION_DELAY_MS = GUEST_LEAD_DB_BUDGET_MS / 4;
 
 const SHED_REPORT_BATCH_MS = 1000;
 
@@ -50,6 +67,54 @@ export type AnonymousRenderAdmission =
 
 const networkInFlight = new Map<string, number>();
 let totalInFlight = 0;
+/** Adaptive node limit (fractional so additive increase can be 1/limit). */
+let totalLimit = ANONYMOUS_RENDERS_TOTAL;
+let lastDecreaseAt = Number.NEGATIVE_INFINITY;
+
+function currentTotalLimit(): number {
+  return Math.floor(totalLimit);
+}
+
+function currentNetworkLimit(): number {
+  return Math.min(
+    ANONYMOUS_RENDERS_PER_NETWORK,
+    Math.max(1, Math.floor(totalLimit / 4)),
+  );
+}
+
+/**
+ * Feed the renderer's guest-lead checkout delay (from a page response) into
+ * the node limit. Responses that left the renderer before an earlier
+ * decrease took effect still report the old load, so the limit is halved at
+ * most once per lead budget.
+ */
+export function reportAnonymousRenderLeadDelay(
+  delayMs: number,
+  now = performance.now(),
+): void {
+  if (delayMs >= LEAD_CONGESTION_DELAY_MS) {
+    if (now - lastDecreaseAt >= GUEST_LEAD_DB_BUDGET_MS) {
+      totalLimit = Math.max(
+        ANONYMOUS_RENDERS_MIN_TOTAL,
+        Math.min(totalLimit, totalInFlight) / 2,
+      );
+      lastDecreaseAt = now;
+    }
+    return;
+  }
+  totalLimit = Math.min(ANONYMOUS_RENDERS_TOTAL, totalLimit + 1 / totalLimit);
+}
+
+/** Current admission limits (for shed reports and tests). */
+export function anonymousRenderLimits(): { total: number; network: number } {
+  return { total: currentTotalLimit(), network: currentNetworkLimit() };
+}
+
+/** Test hook: restore the fixed caps. */
+export function resetAnonymousRenderLimit(): void {
+  totalLimit = ANONYMOUS_RENDERS_TOTAL;
+  lastDecreaseAt = Number.NEGATIVE_INFINITY;
+}
 
 function expandIpv6(address: string): string[] | undefined {
   const [head = "", tail, extra] = address.split("::");
@@ -131,9 +196,8 @@ export function admitAnonymousRender(
   }
   const countsForNetwork = !isInAppRequest(headers);
   const inNetwork = networkInFlight.get(network) ?? 0;
-  const networkFull =
-    countsForNetwork && inNetwork >= ANONYMOUS_RENDERS_PER_NETWORK;
-  if (networkFull || totalInFlight >= ANONYMOUS_RENDERS_TOTAL) {
+  const networkFull = countsForNetwork && inNetwork >= currentNetworkLimit();
+  if (networkFull || totalInFlight >= currentTotalLimit()) {
     return {
       admitted: false,
       scope: networkFull ? "network" : "total",
@@ -216,8 +280,10 @@ export function recordAnonymousRenderShed(
         networkCapShed: batch.byScope.network,
         totalCapShed: batch.byScope.total,
         maxTotalInFlight: batch.maxTotalInFlight,
-        perNetworkLimit: ANONYMOUS_RENDERS_PER_NETWORK,
-        totalLimit: ANONYMOUS_RENDERS_TOTAL,
+        perNetworkLimit: currentNetworkLimit(),
+        totalLimit: currentTotalLimit(),
+        fixedPerNetworkLimit: ANONYMOUS_RENDERS_PER_NETWORK,
+        fixedTotalLimit: ANONYMOUS_RENDERS_TOTAL,
         topNetworks: topEntries(batch.networks, 5),
         topPaths: topEntries(batch.paths, 5),
       });

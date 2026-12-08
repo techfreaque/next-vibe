@@ -10,6 +10,7 @@ import { NextResponse as NextResponseClass } from "next-vibe/ui/lib/request";
 import { LEAD_ID_COOKIE_NAME } from "./env/constants";
 import { languageConfig, type languageDefaults } from "./vibe/core/i18n";
 import type { CountryLanguage } from "./vibe/core/i18n/core/config";
+import { guestLeadCheckoutDelayMs } from "./vibe/identity/lead/database-deadline";
 import { DOCUMENT_LEAD_TIMING_METRIC } from "./vibe/logger/document-lead-timing";
 // we have to use relative paths as vercel cant resolve import aliases from here
 import { middleware } from "./vibe/platforms/web/middleware";
@@ -20,6 +21,7 @@ import {
   markVerifiedCrawlerDocument,
 } from "./vibe/platforms/web/middleware/public-document";
 import { applyResponseIdentityCookies } from "./vibe/platforms/web/middleware/utils";
+import { LEAD_CHECKOUT_DELAY_HEADER } from "./vibe/realtime/core/proxy-timing";
 
 const defaultLocale: `${typeof languageDefaults.language}-${typeof languageDefaults.country}` =
   "en-GLOBAL";
@@ -79,6 +81,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     });
     if (degraded) {
       markDegradedPublicDocument(withPathname);
+    }
+    if (!/^\/api(?:\/|$)/.test(request.nextUrl.pathname)) {
+      // The Bun proxy sizes anonymous render admission from this and strips it.
+      withPathname.headers.set(
+        LEAD_CHECKOUT_DELAY_HEADER,
+        String(guestLeadCheckoutDelayMs()),
+      );
     }
     if (verifiedCrawler) {
       markVerifiedCrawlerDocument(withPathname);

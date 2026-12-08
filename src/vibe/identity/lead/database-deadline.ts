@@ -5,8 +5,7 @@ import type { Pool, PoolClient } from "pg";
 
 import { pgDiagnosticQueryLogger } from "../../database/pg-result-diagnostics";
 import { describePgPoolCheckouts } from "../../database/pool";
-
-export const GUEST_LEAD_DB_BUDGET_MS = 1500;
+import { GUEST_LEAD_DB_BUDGET_MS } from "../../realtime/core/proxy-timing";
 
 type LeadDatabasePhase =
   | "pool-unavailable"
@@ -38,6 +37,7 @@ type LeadDatabaseDeadlineEvidence = {
 
 interface LeadCheckout {
   deadline: number;
+  startedAt: number;
   resolve: (client: PoolClient | undefined) => void;
   reject: (error: Error) => void;
 }
@@ -52,6 +52,48 @@ declare global {
   var __vibeGuestLeadCheckoutQueues:
     | WeakMap<Pool, LeadCheckoutQueue>
     | undefined;
+  var __vibeGuestLeadCheckoutQueueList: Set<LeadCheckoutQueue> | undefined;
+  var __vibeGuestLeadCheckoutWaitWindow:
+    | { startedAt: number; maxWaitMs: number }
+    | undefined;
+}
+
+/** Window over which completed checkout waits count as current delay. */
+const CHECKOUT_WAIT_WINDOW_MS = 1000;
+
+function recordGuestLeadCheckoutWait(waitMs: number, now: number): void {
+  const waitWindow = globalThis.__vibeGuestLeadCheckoutWaitWindow;
+  if (!waitWindow || now - waitWindow.startedAt > CHECKOUT_WAIT_WINDOW_MS) {
+    globalThis.__vibeGuestLeadCheckoutWaitWindow = {
+      startedAt: now,
+      maxWaitMs: waitMs,
+    };
+    return;
+  }
+  waitWindow.maxWaitMs = Math.max(waitWindow.maxWaitMs, waitMs);
+}
+
+/**
+ * Current guest-lead checkout delay in ms: the age of the oldest queued
+ * checkout, or the longest wait a checkout finished within the last second.
+ * The Bun proxy sizes its anonymous render admission from this value
+ * (S2 2026-12-08 11:33: 25 admitted anonymous renders kept the 8-connection
+ * pool busy, lead checkouts queued past the 1,500 ms budget by the hundred).
+ */
+export function guestLeadCheckoutDelayMs(now = performance.now()): number {
+  const waitWindow = globalThis.__vibeGuestLeadCheckoutWaitWindow;
+  let delay =
+    waitWindow && now - waitWindow.startedAt <= CHECKOUT_WAIT_WINDOW_MS
+      ? waitWindow.maxWaitMs
+      : 0;
+  for (const queue of globalThis.__vibeGuestLeadCheckoutQueueList ?? []) {
+    // Set iteration follows insertion order: the first waiter is the oldest.
+    const oldest = queue.waiters.values().next();
+    if (!oldest.done) {
+      delay = Math.max(delay, now - oldest.value.startedAt);
+    }
+  }
+  return Math.max(0, Math.round(delay));
 }
 
 function takeLiveCheckout(queue: LeadCheckoutQueue): LeadCheckout | undefined {
@@ -129,6 +171,7 @@ function checkoutLeadClient(
     };
     queue = newQueue;
     queues.set(pool, newQueue);
+    (globalThis.__vibeGuestLeadCheckoutQueueList ??= new Set()).add(newQueue);
     pool.on("release", () => {
       if (newQueue.waiters.size > newQueue.pending) {
         // pg marks the returned client idle after emitting release.
@@ -139,6 +182,7 @@ function checkoutLeadClient(
   const result = Promise.withResolvers<PoolClient | undefined>();
   const waiter: LeadCheckout = {
     deadline,
+    startedAt: performance.now(),
     resolve: result.resolve,
     reject: result.reject,
   };
@@ -279,7 +323,9 @@ async function withBoundedCheckout<T>(
 
   const run = async (): Promise<T> => {
     const client = await checkoutLeadClient(pool, deadline, checkout.signal);
-    if (!client || expired || performance.now() >= deadline) {
+    const checkedOutAt = performance.now();
+    recordGuestLeadCheckoutWait(checkedOutAt - now, checkedOutAt);
+    if (!client || expired || checkedOutAt >= deadline) {
       const failure = deadlineFailure();
       client?.release();
       return Promise.reject(failure);

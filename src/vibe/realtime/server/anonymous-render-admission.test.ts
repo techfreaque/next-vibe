@@ -13,11 +13,20 @@ import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { LoggerMetadata } from "../../logger/types";
 import {
+  GUEST_LEAD_DB_BUDGET_MS,
+  LEAD_CHECKOUT_DELAY_HEADER,
+} from "../core/proxy-timing";
+import {
   admitAnonymousRender,
+  ANONYMOUS_RENDERS_MIN_TOTAL,
   ANONYMOUS_RENDERS_PER_NETWORK,
   ANONYMOUS_RENDERS_TOTAL,
+  anonymousRenderLimits,
   anonymousRendersInFlight,
   clientNetworkKey,
+  LEAD_CONGESTION_DELAY_MS,
+  reportAnonymousRenderLeadDelay,
+  resetAnonymousRenderLimit,
 } from "./anonymous-render-admission";
 import { handleHttpProxy } from "./http-proxy";
 
@@ -153,6 +162,79 @@ describe("admitAnonymousRender", () => {
     }
   });
 
+  it("halves the node limit while guest lead checkouts queue and regrows it on fast pages", () => {
+    // Prod S2 2026-12-08 11:33: three scraper /16s held 8 renders each (24,
+    // far under the fixed node cap of 48) and still queued guest lead
+    // checkouts past their budget. The limit must follow the lead pool.
+    resetAnonymousRenderLimit();
+    const slots = [];
+    for (const network of ["198.18", "198.19", "203.0"]) {
+      for (let i = 0; i < ANONYMOUS_RENDERS_PER_NETWORK; i++) {
+        const admission = admitAnonymousRender(
+          new Headers({ "x-forwarded-for": `${network}.${String(i)}.9` }),
+        );
+        expect(admission?.admitted).toBe(true);
+        if (admission?.admitted) {
+          slots.push(admission.slot);
+        }
+      }
+    }
+    expect(anonymousRendersInFlight()).toBe(24);
+
+    const congestedAt = 10_000;
+    reportAnonymousRenderLeadDelay(LEAD_CONGESTION_DELAY_MS, congestedAt);
+    expect(anonymousRenderLimits()).toEqual({ total: 12, network: 3 });
+    // Responses rendered before the cut still report the old load.
+    reportAnonymousRenderLeadDelay(GUEST_LEAD_DB_BUDGET_MS, congestedAt + 10);
+    expect(anonymousRenderLimits().total).toBe(12);
+    expect(
+      admitAnonymousRender(new Headers({ "x-forwarded-for": "192.0.2.1" })),
+    ).toMatchObject({ admitted: false, scope: "total" });
+
+    reportAnonymousRenderLeadDelay(
+      GUEST_LEAD_DB_BUDGET_MS,
+      congestedAt + GUEST_LEAD_DB_BUDGET_MS,
+    );
+    expect(anonymousRenderLimits()).toEqual({ total: 6, network: 1 });
+    reportAnonymousRenderLeadDelay(
+      GUEST_LEAD_DB_BUDGET_MS,
+      congestedAt + 2 * GUEST_LEAD_DB_BUDGET_MS,
+    );
+    expect(anonymousRenderLimits().total).toBe(ANONYMOUS_RENDERS_MIN_TOTAL);
+
+    for (const slot of slots) {
+      slot.release();
+    }
+    // One network now holds a single slot of the reduced capacity.
+    const first = admitAnonymousRender(
+      new Headers({ "x-forwarded-for": "198.19.1.1" }),
+    );
+    expect(first?.admitted).toBe(true);
+    expect(
+      admitAnonymousRender(new Headers({ "x-forwarded-for": "198.19.2.2" })),
+    ).toMatchObject({ admitted: false, scope: "network" });
+    const other = admitAnonymousRender(
+      new Headers({ "x-forwarded-for": "198.51.100.1" }),
+    );
+    expect(other?.admitted).toBe(true);
+    if (first?.admitted) {
+      first.slot.release();
+    }
+    if (other?.admitted) {
+      other.slot.release();
+    }
+
+    for (let i = 0; i < 2000; i++) {
+      reportAnonymousRenderLeadDelay(LEAD_CONGESTION_DELAY_MS - 1);
+    }
+    expect(anonymousRenderLimits()).toEqual({
+      total: ANONYMOUS_RENDERS_TOTAL,
+      network: ANONYMOUS_RENDERS_PER_NETWORK,
+    });
+    expect(anonymousRendersInFlight()).toBe(0);
+    resetAnonymousRenderLimit();
+  });
+
   it("never caps signed-in visitors or requests without an edge address", () => {
     expect(
       admitAnonymousRender(
@@ -178,7 +260,10 @@ describe("proxy admission", () => {
         renders++;
         await finishRenders.promise;
         return new Response("<html>page</html>", {
-          headers: { "content-type": "text/html" },
+          headers: {
+            "content-type": "text/html",
+            [LEAD_CHECKOUT_DELAY_HEADER]: "0",
+          },
         });
       },
     });
@@ -229,6 +314,8 @@ describe("proxy admission", () => {
     finishRenders.resolve();
     for (const response of await Promise.all([...admitted, signedIn])) {
       expect(response.status).toBe(200);
+      // The renderer's lead pool signal never reaches the client.
+      expect(response.headers.has(LEAD_CHECKOUT_DELAY_HEADER)).toBe(false);
       expect(await response.text()).toBe("<html>page</html>");
     }
     expect(anonymousRendersInFlight()).toBe(0);

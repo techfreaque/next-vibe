@@ -11,7 +11,7 @@ import { eq, inArray, or } from "drizzle-orm";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { db } from "../../database";
 import { createEndpointLogger } from "../../logger/server";
-import { GUEST_LEAD_DB_BUDGET_MS } from "./database-deadline";
+import { GUEST_LEAD_DB_BUDGET_MS } from "../../realtime/core/proxy-timing";
 import { leadLeadLinks, leads } from "./db";
 import { LeadSource, LeadStatus } from "./enum";
 import { IP_LINK_EXEMPT_METADATA_KEY, ipPoolKey } from "./ip-key";

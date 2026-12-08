@@ -4,6 +4,23 @@ export const EDGE_REQUEST_TIMING_METRIC = "vibe-edge-request";
 export const DOCUMENT_EDGE_REQUEST_HEADER = "x-vibe-document-edge-request";
 const LEAD_TIMING_METRIC = "vibe-lead";
 
+/** Time the middleware may spend on a guest lead's database work. */
+export const GUEST_LEAD_DB_BUDGET_MS = 1500;
+
+/**
+ * Internal response header from the renderer to the Bun proxy: the current
+ * guest-lead pool checkout delay in ms (oldest queued checkout, or the
+ * longest checkout wait in the last second). The proxy reads it to size its
+ * anonymous render admission and strips it before the response leaves.
+ */
+export const LEAD_CHECKOUT_DELAY_HEADER = "x-vibe-lead-checkout-delay";
+
+export function readLeadCheckoutDelayHeader(
+  value: string | null,
+): number | null {
+  return value && /^\d{1,6}$/.test(value) ? Number(value) : null;
+}
+
 type LeadFailurePhase = "lookup" | "crawler-policy" | "geo" | "provision";
 
 export function leadFailureTimingHeader(phase: LeadFailurePhase): string {

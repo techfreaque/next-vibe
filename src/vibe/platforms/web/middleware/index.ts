@@ -50,7 +50,6 @@ import { ErrorResponseTypes, fail } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { Environment, VibeMode } from "../../../env/env-util";
 import { SetupStatusRepository } from "../../../env/settings/setup-status";
-import { GUEST_LEAD_DB_BUDGET_MS } from "../../../identity/lead/database-deadline";
 import { isGoogleUserTriggeredFetcher } from "../../../identity/middleware/lead-id/crawler-ranges";
 import {
   checkLeadId,
@@ -91,6 +90,7 @@ import {
 import { createEndpointLogger } from "../../../logger/server";
 import {
   DOCUMENT_EDGE_REQUEST_HEADER,
+  GUEST_LEAD_DB_BUDGET_MS,
   readEdgeRequestId,
 } from "../../../realtime/core/proxy-timing";
 import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";

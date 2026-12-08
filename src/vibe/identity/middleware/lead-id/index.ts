@@ -54,14 +54,12 @@ import {
 } from "../../../platforms/web/middleware/tools-document";
 import { shouldSkipPath } from "../../../platforms/web/middleware/utils";
 import {
+  GUEST_LEAD_DB_BUDGET_MS,
   leadFailureTimingHeader,
   readEdgeRequestId,
 } from "../../../realtime/core/proxy-timing";
 import { parseAcceptLanguage } from "../../lead/accept-language";
-import {
-  GUEST_LEAD_DB_BUDGET_MS,
-  GuestLeadDatabaseDeadlineError,
-} from "../../lead/database-deadline";
+import { GuestLeadDatabaseDeadlineError } from "../../lead/database-deadline";
 import { leads } from "../../lead/db";
 import {
   createAnonymousLead,
