@@ -92,7 +92,7 @@ export function StudioMusic({
       models={models}
       model={model}
       cost={model?.rate}
-      ready={!!prompt.trim()}
+      ready={!!prompt.trim() && prompt.length <= getMusicPromptLimit(id)}
       onModel={(value) => {
         const next = Object.values(MusicGenModelId).find((v) => v === value);
         if (!next) {

@@ -184,8 +184,13 @@ export function ImageGenerationContainer({
   const balanceLoadingProps = { "data-balance-ready": "false" as const };
 
   const promptValue = form?.watch("prompt") ?? "";
-  const hasPrompt = promptValue.trim().length > 0;
   const currentModelId = form?.watch("model");
+  // An over-limit prompt is refused by the model: keep the button off while
+  // the counter under the prompt shows the overrun.
+  const hasPrompt = promptValue.trim().length > 0;
+  const promptFits =
+    promptValue.length <=
+    getImagePromptLimit(currentModelId, Boolean(form?.watch("inputMediaUrl")));
   const currentSize = form?.watch("size") ?? ImageSize.SQUARE_1024;
   const currentQuality = form?.watch("quality") ?? "post.quality.standard";
   const currentAspectRatio = form?.watch("aspectRatio");
@@ -493,7 +498,9 @@ export function ImageGenerationContainer({
                 <Button
                   type="submit"
                   data-testid="endpoint-submit"
-                  disabled={isDisabled || isSubmitting || !hasPrompt}
+                  disabled={
+                    isDisabled || isSubmitting || !hasPrompt || !promptFits
+                  }
                   className="min-h-11 w-full gap-2 @md:w-auto"
                 >
                   {isSubmitting ? (

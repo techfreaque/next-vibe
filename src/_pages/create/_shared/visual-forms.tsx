@@ -145,6 +145,8 @@ export function StudioImage({
       }
       ready={
         !!prompt.trim() &&
+        // The counter under the prompt turns red; the model refuses longer.
+        prompt.length <= getImagePromptLimit(id, Boolean(ref)) &&
         (mode === "edit" || model?.requiresImage ? !!ref : true)
       }
       leading={<ImageModeSwitch mode={mode} />}
@@ -343,6 +345,7 @@ export function StudioVideo({
       ready={
         !!quote &&
         !!prompt.trim() &&
+        prompt.length <= getVideoPromptLimit(id) &&
         (!model?.requiresImage || !!frames?.some((f) => f.role === "first"))
       }
       onModel={(value) => {
