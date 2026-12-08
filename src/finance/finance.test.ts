@@ -2143,7 +2143,9 @@ describe("finance ingest (mocked externals)", () => {
       const debit = {
         walletId,
         type: CreditTransactionType.USAGE,
-        modelId: VideoGenModelId.VEO_3_1_LITE,
+        // A model whose primary route is OpenRouter: an old row without an
+        // apiProvider is attributed through it.
+        modelId: VideoGenModelId.WAN_3_0,
         balanceAfter: 0,
       };
       await db.insert(creditTransactions).values([

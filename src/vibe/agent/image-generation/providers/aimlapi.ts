@@ -18,15 +18,70 @@ import { scopedTranslation } from "../i18n";
 /**
  * AI/ML API (aimlapi.com) image generation, OpenAI format:
  * POST /v1/images/generations -> { data: [{ url }], meta.usage.usd_spent }.
- *
- * Their default size is "2K", billed $0.042; every size up to 2,601,123 px is
- * $0.024 (docs.aimlapi.com, 2026-12-06). So an explicit width x height under
- * that limit is always sent, picked from the requested aspect ratio.
  * `meta.usage.usd_spent` is the real charge (matched the balance delta on
  * every trial image) and goes to the repository as the upstream cost.
+ *
+ * Each model family takes its own request shape (docs-json per model):
+ * - Seedream: `size` { width, height }. Their default "2K" is billed $0.042;
+ *   every size up to 2,601,123 px is $0.024 (docs.aimlapi.com, 2026-12-06), so
+ *   an explicit size under that limit is always sent.
+ * - Google Gemini image (Nano Banana): `aspect_ratio` + `resolution` "1K"
+ *   (token-billed, 1K is the cheapest output); a reference goes in
+ *   `image_urls` on the same endpoint. Without a ratio or reference their
+ *   default is 16:9, so a square is sent explicitly.
+ * - OpenAI GPT Image: `size` "WxH" (min 655,360 px, multiples of 16) at their
+ *   default quality; a reference goes to POST /v1/images/edits as multipart.
  */
 
 const AIMLAPI_IMAGES_URL = "https://api.aimlapi.com/v1/images/generations";
+const AIMLAPI_IMAGE_EDITS_URL = "https://api.aimlapi.com/v1/images/edits";
+
+type AimlapiImageFamily = "gemini" | "gptImage" | "sized";
+
+/** Request shape of a providerModel (see the family notes above). */
+export function aimlapiImageFamily(providerModel: string): AimlapiImageFamily {
+  if (providerModel.startsWith("google/gemini-")) {
+    return "gemini";
+  }
+  if (providerModel.startsWith("openai/gpt-image-")) {
+    return "gptImage";
+  }
+  return "sized";
+}
+
+/** Aspect ratios every Gemini image model on AI/ML API accepts. */
+export const AIMLAPI_GEMINI_ASPECT_RATIOS = [
+  "1:1",
+  "16:9",
+  "9:16",
+  "4:3",
+  "3:4",
+] as const;
+
+/** GPT Image sizes per ratio: ~1 MP, multiples of 16, >= 655,360 px. */
+const GPT_IMAGE_SIZE_BY_ASPECT_RATIO: Readonly<Record<string, string>> = {
+  "1:1": "1024x1024",
+  "3:2": "1536x1024",
+  "2:3": "1024x1536",
+  "16:9": "1536x864",
+  "9:16": "864x1536",
+  "4:3": "1280x960",
+  "3:4": "960x1280",
+  "21:9": "1792x768",
+};
+
+/** Aspect ratios the GPT Image routes offer (keys of the size table). */
+export const AIMLAPI_GPT_IMAGE_ASPECT_RATIOS = Object.keys(
+  GPT_IMAGE_SIZE_BY_ASPECT_RATIO,
+);
+
+/** "WxH" for a GPT Image ratio; unknown ratios fall back to square. */
+export function aimlapiGptImageSize(aspectRatio: string | undefined): string {
+  return (
+    (aspectRatio ? GPT_IMAGE_SIZE_BY_ASPECT_RATIO[aspectRatio] : undefined) ??
+    "1024x1024"
+  );
+}
 
 /** ~2.1 MP per ratio, below the 2,601,123 px price step; multiples of 16. */
 const SIZE_BY_ASPECT_RATIO: Readonly<
@@ -101,10 +156,98 @@ const AIMLAPI_POLICY_REFUSALS = [
   },
 ] as const;
 
+/** The reference as a multipart file part (data URI or https URL). */
+async function referenceFile(
+  inputMediaUrl: string,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<File | null> {
+  const response = await fetchImpl(inputMediaUrl);
+  if (!response.ok) {
+    return null;
+  }
+  const type = response.headers.get("content-type")?.split(";")[0] ?? "";
+  const extension =
+    type === "image/jpeg" ? "jpg" : type === "image/webp" ? "webp" : "png";
+  return new File([await response.arrayBuffer()], `reference.${extension}`, {
+    type: type || "image/png",
+  });
+}
+
+/** One request for the model family: JSON generation or multipart edit. */
+async function buildAimlapiImageRequest(params: {
+  providerModel: string;
+  prompt: string;
+  aspectRatio?: string;
+  inputMediaUrl?: string;
+  fetchImpl: typeof globalThis.fetch;
+}): Promise<{
+  url: string;
+  body: string | FormData;
+  submittedSize: string;
+} | null> {
+  const { providerModel, prompt, aspectRatio, inputMediaUrl, fetchImpl } =
+    params;
+  const family = aimlapiImageFamily(providerModel);
+  if (family === "gemini") {
+    // No ratio and no reference: their default is 16:9, never what was asked.
+    const ratio = aspectRatio ?? (inputMediaUrl ? undefined : "1:1");
+    return {
+      url: AIMLAPI_IMAGES_URL,
+      body: JSON.stringify({
+        model: providerModel,
+        prompt,
+        resolution: "1K",
+        ...(ratio ? { aspect_ratio: ratio } : {}),
+        ...(inputMediaUrl ? { image_urls: [inputMediaUrl] } : {}),
+      }),
+      submittedSize: `1K ${ratio ?? "reference"}`,
+    };
+  }
+  if (family === "gptImage") {
+    const size = aimlapiGptImageSize(aspectRatio);
+    if (!inputMediaUrl) {
+      return {
+        url: AIMLAPI_IMAGES_URL,
+        body: JSON.stringify({
+          model: providerModel,
+          prompt,
+          size,
+          response_format: "url",
+        }),
+        submittedSize: size,
+      };
+    }
+    const file = await referenceFile(inputMediaUrl, fetchImpl);
+    if (!file) {
+      return null;
+    }
+    const form = new FormData();
+    form.append("model", providerModel);
+    form.append("prompt", prompt);
+    form.append("size", size);
+    form.append("response_format", "url");
+    form.append("image", file);
+    return { url: AIMLAPI_IMAGE_EDITS_URL, body: form, submittedSize: size };
+  }
+  const size = aimlapiImageSize(aspectRatio);
+  return {
+    url: AIMLAPI_IMAGES_URL,
+    body: JSON.stringify({
+      model: providerModel,
+      prompt,
+      size,
+      response_format: "url",
+    }),
+    submittedSize: `${String(size.width)}x${String(size.height)}`,
+  };
+}
+
 export async function generateWithAimlapi(params: {
   providerModel: string;
   prompt: string;
   aspectRatio?: string;
+  /** Reference image (data URI or URL); Gemini and GPT Image families only. */
+  inputMediaUrl?: string;
   onProviderJobId?: (providerJobId: string) => void;
   logger: EndpointLogger;
   locale: CountryLanguage;
@@ -123,6 +266,7 @@ export async function generateWithAimlapi(params: {
     providerModel,
     prompt,
     aspectRatio,
+    inputMediaUrl,
     onProviderJobId,
     logger,
     locale,
@@ -141,28 +285,42 @@ export async function generateWithAimlapi(params: {
     });
   }
 
-  const size = aimlapiImageSize(aspectRatio);
-  const submittedSize = `${String(size.width)}x${String(size.height)}`;
-  logger.debug("[AIMLAPI Images] Generating image", {
-    model: providerModel,
-    size: submittedSize,
-    promptLength: prompt.length,
-  });
-
   try {
-    const response = await fetchImpl(AIMLAPI_IMAGES_URL, {
-      method: "POST",
-      headers: {
-        // eslint-disable-next-line i18next/no-literal-string
-        Authorization: `Bearer ${agentEnv.AIMLAPI_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+    const request = await buildAimlapiImageRequest({
+      providerModel,
+      prompt,
+      aspectRatio,
+      inputMediaUrl,
+      fetchImpl,
+    });
+    if (!request) {
+      logger.warn("[AIMLAPI Images] Reference image could not be read", {
         model: providerModel,
-        prompt,
-        size,
-        response_format: "url",
-      }),
+      });
+      return fail({
+        message: t("post.errors.referenceUnavailable"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+    const { submittedSize } = request;
+    logger.debug("[AIMLAPI Images] Generating image", {
+      model: providerModel,
+      size: submittedSize,
+      hasReference: Boolean(inputMediaUrl),
+      promptLength: prompt.length,
+    });
+    const headers: Record<string, string> = {
+      // eslint-disable-next-line i18next/no-literal-string
+      Authorization: `Bearer ${agentEnv.AIMLAPI_API_KEY}`,
+    };
+    // Multipart (an edit): fetch sets the boundary content type itself.
+    if (typeof request.body === "string") {
+      headers["Content-Type"] = "application/json";
+    }
+    const response = await fetchImpl(request.url, {
+      method: "POST",
+      headers,
+      body: request.body,
     });
     const text = await response.text();
     let data: AimlapiImageResponse | null = null;

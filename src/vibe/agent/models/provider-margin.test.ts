@@ -123,13 +123,13 @@ describe("media model net margin guard", () => {
         option.apiProvider === ApiProvider.OPENROUTER,
     );
     expect(lite && getRouteFailedJobFactor(lite)).toBe(1.5);
-    // Veo rejections are not billed by OpenRouter: no surcharge.
-    const veo = videoGenModelOptions.find(
+    // Seedance rejections are not billed by OpenRouter: no surcharge.
+    const seedance = videoGenModelOptions.find(
       (option) =>
-        option.id === "veo-3-1-fast" &&
+        option.providerModel === "bytedance/seedance-2.0" &&
         option.apiProvider === ApiProvider.OPENROUTER,
     );
-    expect(veo && getRouteFailedJobFactor(veo)).toBe(1);
+    expect(seedance && getRouteFailedJobFactor(seedance)).toBe(1);
   });
 
   it("shows the Grok surcharge in the listed price, not only in the charge", () => {

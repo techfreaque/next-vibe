@@ -240,10 +240,10 @@ it("keeps the generation and poll receipts when a terminal job has no reason", a
 it.each([Platform.AI, Platform.NEXT_API])(
   "returns a visible no-charge Veo refusal to %s before probing or billing",
   async (platform) => {
-    const model = models.videoGenModelOptions.find(
-      ({ id, apiProvider }) =>
-        id === models.VideoGenModelId.VEO_3_1_FAST && apiProvider === ApiProvider.OPENROUTER,
-    );
+    // OpenRouter's Veo route (served when AI/ML API is not set up).
+    const model = models
+      .getVideoGenRoutes(models.VideoGenModelId.VEO_3_1_FAST)
+      .find(({ apiProvider }) => apiProvider === ApiProvider.OPENROUTER);
     if (!model) {
       expect.unreachable("missing Veo OpenRouter route");
     }

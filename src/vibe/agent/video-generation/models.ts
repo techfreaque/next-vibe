@@ -352,6 +352,28 @@ export const videoGenModelDefinitions: Record<
     inputs: ["text", "image"], // updated: 2026-11-13 from video-gen-provider-routes
     outputs: ["video"], // updated: 2026-04-03 from video-gen-deterministic
     providers: [
+      // OpenRouter refuses Google models for this account since 2026-12-08:
+      // AI/ML API lists the same or a lower price, so it sorts first.
+      {
+        id: VideoGenModelId.VEO_3_1,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/veo-3.1-t2v",
+        // Hand-kept: AI/ML API's /v1/models lists no price (aimlapi.com shows
+        // "from $0.2/s", audio off). With audio Google's list rate, which AI/ML
+        // API passes through on Veo 3.1 Lite (trial 2026-12-08: 4 s 720p with
+        // audio $0.20). Not trialled here (one clip > $0.50); billing uses the
+        // job's real meta.usage.usd_spent.
+        creditCostPerSecond: 40,
+        pricingByResolution: { "720p": 40, "1080p": 40, "4K": 60 },
+        supportedResolutions: ["720p", "1080p", "4K"],
+        generateAudio: true,
+        supportedFrameImages: ["first_frame", "last_frame"],
+        supportedAspectRatios: ["16:9", "9:16"],
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 4,
+        maxDurationSeconds: 8,
+        supportedDurations: ["4", "6", "8"],
+      },
       {
         id: VideoGenModelId.VEO_3_1,
         apiProvider: ApiProvider.OPENROUTER,
@@ -429,6 +451,26 @@ export const videoGenModelDefinitions: Record<
     inputs: ["text", "image"], // updated: 2026-11-13 from video-gen-provider-routes
     outputs: ["video"], // updated: 2026-04-03 from video-gen-deterministic
     providers: [
+      // OpenRouter refuses Google models for this account since 2026-12-08:
+      // AI/ML API lists the same or a lower price, so it sorts first.
+      {
+        id: VideoGenModelId.VEO_3_1_FAST,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/veo-3.1-t2v-fast",
+        // Hand-kept: AI/ML API's /v1/models lists no price. Real
+        // meta.usage.usd_spent, 2026-12-08: 4 s 720p with audio $0.40
+        // ($0.10/s, Google's list rate). 1080p / 4K at Google's list rate.
+        creditCostPerSecond: 10,
+        pricingByResolution: { "720p": 10, "1080p": 12, "4K": 30 },
+        supportedResolutions: ["720p", "1080p", "4K"],
+        generateAudio: true,
+        supportedFrameImages: ["first_frame", "last_frame"],
+        supportedAspectRatios: ["16:9", "9:16"],
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 4,
+        maxDurationSeconds: 8,
+        supportedDurations: ["4", "6", "8"],
+      },
       {
         id: VideoGenModelId.VEO_3_1_FAST,
         apiProvider: ApiProvider.OPENROUTER,
@@ -1481,6 +1523,26 @@ export const videoGenModelDefinitions: Record<
     inputs: ["text", "image"], // updated: 2026-11-13 from video-gen-provider-routes
     outputs: ["video"], // updated: 2026-07-10 from video-gen-deterministic
     providers: [
+      // OpenRouter refuses Google models for this account since 2026-12-08:
+      // AI/ML API lists the same or a lower price, so it sorts first.
+      {
+        id: VideoGenModelId.VEO_3_1_LITE,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/veo-3.1-lite-generate-001",
+        // Hand-kept: AI/ML API's /v1/models lists no price. Real
+        // meta.usage.usd_spent, 2026-12-08: 4 s 720p with audio $0.20
+        // ($0.05/s, Google's list rate). 1080p at Google's list rate ($0.08/s).
+        creditCostPerSecond: 5,
+        pricingByResolution: { "720p": 5, "1080p": 8 },
+        supportedResolutions: ["720p", "1080p"],
+        generateAudio: true,
+        supportedFrameImages: ["first_frame", "last_frame"],
+        supportedAspectRatios: ["16:9", "9:16"],
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 4,
+        maxDurationSeconds: 8,
+        supportedDurations: ["4", "6", "8"],
+      },
       {
         id: VideoGenModelId.VEO_3_1_LITE,
         apiProvider: ApiProvider.OPENROUTER,
@@ -2442,6 +2504,9 @@ export const videoGenModelDefinitions: Record<
   // ── Media refresh 2026-11-13 ──────────────────────────────────────────────
 
   [VideoGenModelId.GEMINI_OMNI_1_2_FLASH]: {
+    // AI/ML API publishes no machine-readable price: the rates below are
+    // hand-kept, so the price updater must not auto-disable the model.
+    enabledWithoutPrice: true,
     name: "Gemini Omni 1.2 Flash",
     commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
     by: "google",
@@ -2452,6 +2517,46 @@ export const videoGenModelDefinitions: Record<
     inputs: ["text", "image"], // updated: 2026-11-13 from video-gen-provider-routes
     outputs: ["video"], // updated: 2026-11-13 from openrouter.ai
     providers: [
+      // OpenRouter refuses Google models for this account since 2026-12-08:
+      // AI/ML API lists the same or a lower price, so it sorts first.
+      {
+        id: VideoGenModelId.GEMINI_OMNI_1_2_FLASH,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-omni-1.2-flash",
+        // Hand-kept: AI/ML API's /v1/models lists no price (aimlapi.com:
+        // $0.069504/s). Real meta.usage.usd_spent, 2026-12-08: 3 s 720p
+        // $0.2124915 ($0.0708/s incl. the prompt tokens). Other resolutions:
+        // Google's list rate x the same 1.019. Audio is always on.
+        creditCostPerSecond: 7.0831,
+        pricingByResolution: {
+          "720p": 7.0831,
+          "360p": 2.3614,
+          "1080p": 10.6247,
+          "4K": 21.2494,
+        },
+        generateAudio: true,
+        supportedFrameImages: ["first_frame", "last_frame"],
+        supportedResolutions: ["720p", "1080p", "4K", "360p"],
+        supportedAspectRatios: ["16:9", "9:16"],
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 3,
+        maxDurationSeconds: 15,
+        supportedDurations: [
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+        ],
+      },
       {
         id: VideoGenModelId.GEMINI_OMNI_1_2_FLASH,
         apiProvider: ApiProvider.OPENROUTER,
@@ -3223,6 +3328,16 @@ export const videoGenModelOptions: VideoGenModelOption[] = Object.values(
   videoGenModelOptionsIndex,
 ).filter((m): m is VideoGenModelOption => m !== undefined);
 
+/**
+ * Every sellable route of one model, cheapest first (the first is the one
+ * {@link getVideoGenModelById} resolves; the rest serve when it is not set up).
+ */
+export function getVideoGenRoutes(
+  modelId: VideoGenModelId,
+): VideoGenModelOption[] {
+  return videoGenModelOptionsPool.filter((m) => m.id === modelId);
+}
+
 export function getVideoGenModelById(
   modelId: VideoGenModelId,
 ): VideoGenModelOption | undefined {
@@ -3414,14 +3529,17 @@ export function resolveVideoRequest(
 } {
   const requiresEightSeconds =
     route.apiProvider === ApiProvider.OPENROUTER &&
-    (route.providerModel === "google/veo-3.1-fast" || route.providerModel === "google/veo-3.1") &&
+    (route.providerModel === "google/veo-3.1-fast" ||
+      route.providerModel === "google/veo-3.1") &&
     (request.frameReferences?.some(
       (frame) => frame.role === undefined || frame.role === "reference",
     ) ??
       false);
   const durationSeconds = resolveVideoClipSeconds(
     route,
-    requiresEightSeconds ? 8 : (request.duration ?? DEFAULT_VIDEO_DURATION_SECONDS),
+    requiresEightSeconds
+      ? 8
+      : (request.duration ?? DEFAULT_VIDEO_DURATION_SECONDS),
   );
   const resolution =
     request.resolution ??

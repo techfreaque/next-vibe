@@ -1,0 +1,13 @@
+{
+  "url": "https://modelslab.com/api/v7/voice/music-gen",
+  "method": "POST",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "key": "[redacted]",
+    "model_id": "lyria-3",
+    "prompt": "Short calm piano melody",
+    "duration": 30
+  }
+}

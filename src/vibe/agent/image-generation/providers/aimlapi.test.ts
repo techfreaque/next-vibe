@@ -4,14 +4,20 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../../env";
-import { calculateCreditCost } from "../../models/models";
+import { ApiProvider, calculateCreditCost } from "../../models/models";
 import { ContentLevel } from "../../skills/enum";
 import {
   getImageGenModelById,
   imageGenModelDefinitions,
   ImageGenModelId,
 } from "../models";
-import { aimlapiImageSize, generateWithAimlapi } from "./aimlapi";
+import {
+  AIMLAPI_GEMINI_ASPECT_RATIOS,
+  AIMLAPI_GPT_IMAGE_ASPECT_RATIOS,
+  aimlapiGptImageSize,
+  aimlapiImageSize,
+  generateWithAimlapi,
+} from "./aimlapi";
 
 /** Above this pixel count AI/ML API bills $0.042 instead of $0.024. */
 const PRICE_STEP_PIXELS = 2_601_123;
@@ -19,6 +25,7 @@ const PRICE_STEP_PIXELS = 2_601_123;
 interface RecordedCall {
   url: string;
   body: string | undefined;
+  form: FormData | undefined;
 }
 
 function scriptedFetch(responses: Response[]): {
@@ -34,6 +41,7 @@ function scriptedFetch(responses: Response[]): {
     calls.push({
       url: String(input),
       body: typeof init?.body === "string" ? init.body : undefined,
+      form: init?.body instanceof FormData ? init.body : undefined,
     });
     return queue.shift() ?? new Response("{}", { status: 500 });
   };
@@ -195,6 +203,109 @@ describe("generateWithAimlapi", () => {
     }
   });
 
+  test("Gemini image: 1K at the asked ratio, a square when none, reference in image_urls", async () => {
+    const reply = (): Response =>
+      json({
+        data: [{ url: "https://files.aimlapi.com/files/b.png" }],
+        meta: { usage: { credits_used: 1, usd_spent: 0.067203 } },
+      });
+    const { fetchImpl, calls } = scriptedFetch([reply(), reply(), reply()]);
+    const run = (
+      aspectRatio: string | undefined,
+      inputMediaUrl: string | undefined,
+    ): ReturnType<typeof generateWithAimlapi> =>
+      generateWithAimlapi({
+        providerModel: "google/gemini-3.1-flash-image-preview",
+        prompt: "a red apple",
+        aspectRatio,
+        inputMediaUrl,
+        logger,
+        locale: "en-GLOBAL",
+        fetchImpl,
+      });
+    const first = await run("16:9", undefined);
+    expect(first.success && first.data.upstreamCostUsd).toBe(0.067203);
+    await run(undefined, undefined);
+    await run(undefined, "data:image/png;base64,AAAA");
+    expect(calls.map((call) => JSON.parse(call.body ?? "{}"))).toEqual([
+      {
+        model: "google/gemini-3.1-flash-image-preview",
+        prompt: "a red apple",
+        resolution: "1K",
+        aspect_ratio: "16:9",
+      },
+      {
+        model: "google/gemini-3.1-flash-image-preview",
+        prompt: "a red apple",
+        resolution: "1K",
+        aspect_ratio: "1:1",
+      },
+      {
+        model: "google/gemini-3.1-flash-image-preview",
+        prompt: "a red apple",
+        resolution: "1K",
+        image_urls: ["data:image/png;base64,AAAA"],
+      },
+    ]);
+    expect(
+      calls.every(
+        (call) => call.url === "https://api.aimlapi.com/v1/images/generations",
+      ),
+    ).toBe(true);
+  });
+
+  test("GPT Image: WxH size on generations, the reference as a multipart edit", async () => {
+    const reply = (): Response =>
+      json({
+        data: [{ url: "https://files.aimlapi.com/files/c.png" }],
+        meta: { usage: { credits_used: 1, usd_spent: 0.030492 } },
+      });
+    const { fetchImpl, calls } = scriptedFetch([
+      reply(),
+      new Response(new Uint8Array([137, 80, 78, 71]), {
+        headers: { "content-type": "image/png" },
+      }),
+      reply(),
+    ]);
+    const generated = await generateWithAimlapi({
+      providerModel: "openai/gpt-image-2.6-flare",
+      prompt: "a red apple",
+      aspectRatio: "3:2",
+      logger,
+      locale: "en-GLOBAL",
+      fetchImpl,
+    });
+    expect(generated.success && generated.data.submittedSize).toBe(
+      "1536x1024",
+    );
+    expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({
+      model: "openai/gpt-image-2.6-flare",
+      prompt: "a red apple",
+      size: "1536x1024",
+      response_format: "url",
+    });
+
+    const edited = await generateWithAimlapi({
+      providerModel: "openai/gpt-image-2.6-flare",
+      prompt: "make it green",
+      inputMediaUrl: "https://example.com/apple.png",
+      logger,
+      locale: "en-GLOBAL",
+      fetchImpl,
+    });
+    expect(edited.success && edited.data.imageUrl).toBe(
+      "https://files.aimlapi.com/files/c.png",
+    );
+    expect(calls[1]?.url).toBe("https://example.com/apple.png");
+    expect(calls[2]?.url).toBe("https://api.aimlapi.com/v1/images/edits");
+    const form = calls[2]?.form;
+    expect(form?.get("model")).toBe("openai/gpt-image-2.6-flare");
+    expect(form?.get("prompt")).toBe("make it green");
+    expect(form?.get("size")).toBe("1024x1024");
+    const image = form?.get("image");
+    expect(image instanceof File && image.type).toBe("image/png");
+  });
+
   test("names the env key when AIMLAPI_API_KEY is missing", async () => {
     agentEnv.AIMLAPI_API_KEY = undefined;
     const { fetchImpl, calls } = scriptedFetch([]);
@@ -220,5 +331,52 @@ describe("Seedream 5.5 Uncensored catalogue entry", () => {
     expect(
       imageGenModelDefinitions[ImageGenModelId.SEEDREAM_5_5_UNCENSORED].content,
     ).toBe(ContentLevel.UNCENSORED);
+  });
+});
+
+describe("Google and OpenAI image routes on AI/ML API", () => {
+  test("every offered ratio is one the provider accepts", () => {
+    const routeRatios = (id: ImageGenModelId): readonly string[] => {
+      const option = getImageGenModelById(id);
+      return option && "supportedAspectRatios" in option
+        ? (option.supportedAspectRatios ?? [])
+        : [];
+    };
+    for (const id of [
+      ImageGenModelId.GEMINI_3_1_FLASH_IMAGE_PREVIEW,
+      ImageGenModelId.GEMINI_NANO_BANANA_2_1,
+    ]) {
+      expect(getImageGenModelById(id)?.apiProvider).toBe(ApiProvider.AIMLAPI);
+      expect(routeRatios(id)).toEqual([...AIMLAPI_GEMINI_ASPECT_RATIOS]);
+    }
+    for (const id of [
+      ImageGenModelId.GPT_IMAGE_2_6_FLARE,
+      ImageGenModelId.GPT_IMAGE_2_6_SUNBURST,
+    ]) {
+      expect(getImageGenModelById(id)?.apiProvider).toBe(ApiProvider.AIMLAPI);
+      expect(routeRatios(id)).toEqual(AIMLAPI_GPT_IMAGE_ASPECT_RATIOS);
+    }
+    for (const ratio of AIMLAPI_GPT_IMAGE_ASPECT_RATIOS) {
+      const [width = 0, height = 0] = aimlapiGptImageSize(ratio)
+        .split("x")
+        .map(Number);
+      expect(width % 16).toBe(0);
+      expect(height % 16).toBe(0);
+      expect(width * height).toBeGreaterThanOrEqual(655_360);
+    }
+  });
+
+  test("Google and OpenAI image models resolve to a route OpenRouter does not refuse", () => {
+    for (const id of [
+      ImageGenModelId.GEMINI_3_1_FLASH_IMAGE_PREVIEW,
+      ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
+      ImageGenModelId.GEMINI_NANO_BANANA_2_1,
+      ImageGenModelId.GPT_IMAGE_2_6_FLARE,
+      ImageGenModelId.GPT_IMAGE_2_6_SUNBURST,
+    ]) {
+      expect(getImageGenModelById(id)?.apiProvider).not.toBe(
+        ApiProvider.OPENROUTER,
+      );
+    }
   });
 });

@@ -75,7 +75,8 @@ it("preserves credit refusals, stops and policy decisions on the headless image 
     ImageGenerationRepository.submit(
       {
         prompt: "A small red circle",
-        model: ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
+        // A token-priced image model (Nano Banana Pro moved to a per-image route).
+        model: ImageGenModelId.GPT_5_IMAGE_MINI,
         size: ImageSize.SQUARE_1024,
         quality: ImageQuality.STANDARD,
       },

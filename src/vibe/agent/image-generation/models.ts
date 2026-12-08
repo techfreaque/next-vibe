@@ -1394,8 +1394,10 @@ export const imageGenModelDefinitions: Record<
   },
 
   [ImageGenModelId.GPT_IMAGE_2_6_FLARE]: {
-    // Token-priced upstream: the per-image price updater cannot verify a flat
-    // price, so keep it enabled with the probed estimate below.
+    // AI/ML API publishes no machine-readable price: the price below is
+    // hand-kept, so the price updater must not auto-disable the model.
+    // OpenRouter refuses OpenAI models for this account since 2026-12-08:
+    // AI/ML API lists a lower price, so it sorts first.
     enabledWithoutPrice: true,
     name: "GPT Image 2.6 Flare",
     commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
@@ -1407,6 +1409,30 @@ export const imageGenModelDefinitions: Record<
     inputs: ["text", "image"], // updated: 2026-11-13 from openrouter-api
     outputs: ["image"], // updated: 2026-11-13 from openrouter-api
     providers: [
+      {
+        id: ImageGenModelId.GPT_IMAGE_2_6_FLARE,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-image-2.6-flare",
+        // Hand-kept: AI/ML API's /v1/models lists no price ($3.5 in / $21 out
+        // per 1M tokens on aimlapi.com, a 30% discount on OpenAI's rate).
+        // Real meta.usage.usd_spent, 2026-12-08, default (medium) quality
+        // 1024x1024: $0.030492 (Flare and Sunburst alike), Flare edit
+        // $0.0362. Wider sizes bill more tokens; billing uses usd_spent.
+        creditCostPerImage: 3.05,
+        // Sizes per ratio: aimlapiGptImageSize (providers/aimlapi.ts).
+        supportedAspectRatios: [
+          "1:1",
+          "3:2",
+          "2:3",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "21:9",
+        ],
+        supportedSizes: [],
+        supportedQualities: [],
+      },
       {
         id: ImageGenModelId.GPT_IMAGE_2_6_FLARE,
         apiProvider: ApiProvider.OPENROUTER,
@@ -1433,8 +1459,7 @@ export const imageGenModelDefinitions: Record<
   },
 
   [ImageGenModelId.GPT_IMAGE_2_6_SUNBURST]: {
-    // Token-priced upstream: the per-image price updater cannot verify a flat
-    // price, so keep it enabled with the probed estimate below.
+    // Hand-kept AI/ML API price (see GPT_IMAGE_2_6_FLARE).
     enabledWithoutPrice: true,
     name: "GPT Image 2.6 Sunburst",
     commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
@@ -1446,6 +1471,30 @@ export const imageGenModelDefinitions: Record<
     inputs: ["text", "image"], // updated: 2026-11-13 from openrouter-api
     outputs: ["image"], // updated: 2026-11-13 from openrouter-api
     providers: [
+      {
+        id: ImageGenModelId.GPT_IMAGE_2_6_SUNBURST,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-image-2.6-sunburst",
+        // Hand-kept: AI/ML API's /v1/models lists no price ($3.5 in / $21 out
+        // per 1M tokens on aimlapi.com, a 30% discount on OpenAI's rate).
+        // Real meta.usage.usd_spent, 2026-12-08, default (medium) quality
+        // 1024x1024: $0.030492 (Flare and Sunburst alike), Flare edit
+        // $0.0362. Wider sizes bill more tokens; billing uses usd_spent.
+        creditCostPerImage: 3.05,
+        // Sizes per ratio: aimlapiGptImageSize (providers/aimlapi.ts).
+        supportedAspectRatios: [
+          "1:1",
+          "3:2",
+          "2:3",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "21:9",
+        ],
+        supportedSizes: [],
+        supportedQualities: [],
+      },
       {
         id: ImageGenModelId.GPT_IMAGE_2_6_SUNBURST,
         apiProvider: ApiProvider.OPENROUTER,
@@ -1902,6 +1951,10 @@ function chatModelToImageGenOption(
 }
 
 // BEGIN:llm-image-defs - LLM multimodal models that output images; definitions derived from chat models
+// OpenRouter refuses Google models for this account since 2026-12-08 (403
+// "violation of provider Terms Of Service"): the Gemini image models run on
+// AI/ML API or ModelsLab. A token-priced route always sorts first here, so a
+// dead OpenRouter route must not stay next to a working per-image one.
 const llmImageGenModelOptions: ImageGenModelOption[] = (
   [
     chatModelToImageGenOption(
@@ -1910,13 +1963,17 @@ const llmImageGenModelOptions: ImageGenModelOption[] = (
       [
         {
           id: ImageGenModelId.GEMINI_3_1_FLASH_IMAGE_PREVIEW,
-          apiProvider: ApiProvider.OPENROUTER,
+          apiProvider: ApiProvider.AIMLAPI,
           providerModel: "google/gemini-3.1-flash-image-preview",
-          creditCost: calculateCreditCost,
-          inputTokenCost: 0.5, // updated: 2026-03-31 from openrouter-api
-          outputTokenCost: 3, // updated: 2026-03-31 from openrouter-api
-          imageOutputTokenCost: 60, // updated: 2026-11-15 from openrouter-api
-        } satisfies ModelProviderConfigTokenBased,
+          // Hand-kept: AI/ML API's /v1/models lists no price ($0.25 in / $60
+          // out per 1M tokens on aimlapi.com). Real meta.usage.usd_spent of a
+          // 1K 1:1 image, 2026-12-08: $0.067203. Billing uses usd_spent.
+          creditCostPerImage: 6.73,
+          // Ratios every Gemini image model on AI/ML API accepts.
+          supportedAspectRatios: ["1:1", "16:9", "9:16", "4:3", "3:4"],
+          supportedSizes: [],
+          supportedQualities: [],
+        } satisfies ModelProviderConfigImageBased,
         {
           id: ImageGenModelId.GEMINI_3_1_FLASH_IMAGE_PREVIEW,
           apiProvider: ApiProvider.MODELSLAB,
@@ -1931,17 +1988,8 @@ const llmImageGenModelOptions: ImageGenModelOption[] = (
       ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
       ChatModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
       [
-        {
-          id: ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
-          apiProvider: ApiProvider.OPENROUTER,
-          providerModel: "google/gemini-3-pro-image-preview",
-          creditCost: calculateCreditCost,
-          inputTokenCost: 2, // updated: 2026-03-31 from openrouter-api
-          outputTokenCost: 12, // updated: 2026-03-31 from openrouter-api
-          imageOutputTokenCost: 120, // updated: 2026-11-15 from openrouter-api
-          cacheReadTokenCost: 0.2, // updated: 2026-03-31 from openrouter-api
-          cacheWriteTokenCost: 0.38, // updated: 2026-03-31 from openrouter-api
-        } satisfies ModelProviderConfigTokenBased,
+        // OpenRouter refuses Google models for this account since 2026-12-08;
+        // ModelsLab ($0.18) beats AI/ML API's $0.25 per image.
         {
           id: ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
           apiProvider: ApiProvider.MODELSLAB,
@@ -2017,13 +2065,18 @@ const llmImageGenModelOptions: ImageGenModelOption[] = (
       [
         {
           id: ImageGenModelId.GEMINI_NANO_BANANA_2_1,
-          apiProvider: ApiProvider.OPENROUTER,
+          apiProvider: ApiProvider.AIMLAPI,
           providerModel: "google/gemini-nano-banana-2.1",
-          creditCost: calculateCreditCost,
-          inputTokenCost: 1.5, // updated: 2026-11-13 from openrouter-api
-          outputTokenCost: 7.5, // updated: 2026-11-13 from openrouter-api (image tokens $30/M, probe 1K image = $0.035)
-          imageOutputTokenCost: 30, // updated: 2026-11-15 from openrouter-api
-        } satisfies ModelProviderConfigTokenBased,
+          // Hand-kept: AI/ML API's /v1/models lists no price ($1.05 in / $21
+          // out per 1M tokens on aimlapi.com, a 30% discount on Google's
+          // rate). Real meta.usage.usd_spent, 2026-12-08: 1K 1:1 $0.024769,
+          // 1K edit $0.0247025. Billing uses usd_spent.
+          creditCostPerImage: 2.48,
+          // Ratios every Gemini image model on AI/ML API accepts.
+          supportedAspectRatios: ["1:1", "16:9", "9:16", "4:3", "3:4"],
+          supportedSizes: [],
+          supportedQualities: [],
+        } satisfies ModelProviderConfigImageBased,
       ],
     ),
   ] as const

@@ -67,6 +67,7 @@ const availability: providers.AgentEnvAvailability = {
   replicate: true,
   falAi: true,
   modelsLab: true,
+  aimlApi: true,
   edenAiStt: true,
   deepgram: true,
   openAiTts: true,

@@ -88,11 +88,10 @@ it.each([models.VideoGenModelId.SORA_2, models.VideoGenModelId.SORA_2_PRO])(
 );
 
 it("prices omitted Veo guide durations at eight seconds, snaps an AI four and rejects a typed four before billing", async () => {
-  const model = models.videoGenModelOptions.find(
-    (option) =>
-      option.id === models.VideoGenModelId.VEO_3_1_FAST &&
-      option.apiProvider === ApiProvider.OPENROUTER,
-  );
+  // OpenRouter's Veo route (served when AI/ML API is not set up).
+  const model = models
+    .getVideoGenRoutes(models.VideoGenModelId.VEO_3_1_FAST)
+    .find((option) => option.apiProvider === ApiProvider.OPENROUTER);
   if (!model) return expect(model).toBeDefined();
   spyOn(models, "getVideoGenModelById").mockReturnValue(model);
   const { t } = scopedTranslation.scopedT("en-US");

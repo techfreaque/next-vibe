@@ -17,7 +17,11 @@ import {
   videoGenModelDefinitions,
   videoGenModelOptions,
 } from "../models";
-import { generateVideoWithAimlapi } from "./aimlapi";
+import {
+  aimlapiVideoMediaFields,
+  aimlapiVideoResolution,
+  generateVideoWithAimlapi,
+} from "./aimlapi";
 
 interface RecordedCall {
   url: string;
@@ -245,5 +249,54 @@ describe("AI/ML API uncensored video catalogue", () => {
       expect(videoGenModelDefinitions[id].content).toBe(ContentLevel.UNCENSORED);
       expect(route(id).generateAudio).toBe(false);
     }
+  });
+});
+
+describe("Google video on AI/ML API", () => {
+  test("Veo and Omni resolve to AI/ML API first, at Google's list rate", () => {
+    const primary = (id: VideoGenModelId): (typeof videoGenModelOptions)[number] | undefined =>
+      videoGenModelOptions.find((option) => option.id === id);
+    const expected: ReadonlyArray<readonly [VideoGenModelId, string, number]> = [
+      [VideoGenModelId.VEO_3_1, "google/veo-3.1-t2v", 40],
+      [VideoGenModelId.VEO_3_1_FAST, "google/veo-3.1-t2v-fast", 10],
+      [VideoGenModelId.VEO_3_1_LITE, "google/veo-3.1-lite-generate-001", 5],
+      [VideoGenModelId.GEMINI_OMNI_1_2_FLASH, "google/gemini-omni-1.2-flash", 7.0831],
+    ];
+    for (const [id, providerModel, perSecond] of expected) {
+      const route = primary(id);
+      expect(route?.apiProvider).toBe(ApiProvider.AIMLAPI);
+      expect(route?.providerModel).toBe(providerModel);
+      expect(route?.creditCostPerSecond).toBe(perSecond);
+      // The default this route sends (supportedResolutions[0]) is its 720p price.
+      expect(route?.supportedResolutions?.[0]).toBe("720p");
+      expect(route?.pricingByResolution?.["720p"]).toBe(perSecond);
+    }
+  });
+
+  test("Veo: uppercase resolution, first/last frames, a reference animates as the first frame", () => {
+    expect(aimlapiVideoResolution("google/veo-3.1-t2v", "720p")).toBe("720P");
+    expect(aimlapiVideoResolution("google/gemini-omni-1.2-flash", "4K")).toBe("4k");
+    expect(aimlapiVideoResolution("aimlapi/seedance-2.5-uncensored", "480p")).toBe("480p");
+    expect(
+      aimlapiVideoMediaFields("google/veo-3.1-t2v-fast", "9:16", [
+        { role: "first", url: "data:image/png;base64,AA" },
+        { role: "last", url: "https://example.test/end.png" },
+      ]),
+    ).toEqual({
+      aspect_ratio: "9:16",
+      image_url: "data:image/png;base64,AA",
+      last_image_url: "https://example.test/end.png",
+    });
+    expect(
+      aimlapiVideoMediaFields("google/veo-3.1-t2v", undefined, [
+        { url: "https://example.test/ref.png" },
+      ]),
+    ).toEqual({ image_url: "https://example.test/ref.png" });
+    expect(
+      aimlapiVideoMediaFields("google/gemini-omni-1.2-flash", "16:9", [
+        { role: "reference", url: "https://example.test/ref.png" },
+      ]),
+    ).toEqual({ aspect_ratio: "16:9", image_urls: ["https://example.test/ref.png"] });
+    expect(aimlapiVideoMediaFields("aimlapi/seedance-2.5-uncensored", "16:9", undefined)).toEqual({});
   });
 });

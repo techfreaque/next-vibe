@@ -676,6 +676,8 @@ export class VideoGenerationRepository {
             durationSeconds,
             resolution,
             generateAudio: videoModel.generateAudio ?? false,
+            aspectRatio,
+            frameReferences: resolvedFrameReferences,
             onProviderJobId,
             logger,
             locale,

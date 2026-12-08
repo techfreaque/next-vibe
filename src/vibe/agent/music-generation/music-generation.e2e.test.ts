@@ -14,7 +14,7 @@ import musicGenerationEndpoints from "./definition";
 import { MusicGenModelId } from "./models";
 
 const endpoint = musicGenerationEndpoints.POST;
-/** Cheapest OpenRouter music model (Lyria clip, flat ~4 credits). */
+/** Cheapest music model (Lyria 3 Clip on ModelsLab, flat 5 provider credits). */
 const CHEAP_MODEL = MusicGenModelId.LYRIA_3_CLIP_PREVIEW;
 const PROMPT = "Short calm piano melody";
 

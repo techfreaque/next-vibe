@@ -557,6 +557,7 @@ export class ImageGenerationRepository {
             providerModel: imageModel.providerModel,
             prompt: data.prompt,
             aspectRatio,
+            inputMediaUrl,
             onProviderJobId,
             logger,
             locale,

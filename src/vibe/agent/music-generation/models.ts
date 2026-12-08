@@ -351,13 +351,17 @@ export const musicGenModelDefinitions: Record<
     inputs: ["text"],
     outputs: ["audio"],
     providers: [
+      // OpenRouter refuses Google models for this account since 2026-12-08.
+      // ModelsLab's "lyria-3" runs this model (its catalog names base_model
+      // lyria-3-clip-preview) and always renders a ~30 s clip; trial
+      // 2026-12-08: 25.7 s.
       {
         id: MusicGenModelId.LYRIA_3_CLIP_PREVIEW,
-        apiProvider: ApiProvider.OPENROUTER,
-        providerModel: "google/lyria-3-clip-preview",
-        creditCostPerClip: 4, // updated: 2026-08-16 from openrouter-api ($0.04/clip → 4 credits)
-        defaultDurationSeconds: 15,
-        supportedDurations: [MusicDuration.SHORT, MusicDuration.MEDIUM],
+        apiProvider: ApiProvider.MODELSLAB,
+        providerModel: "lyria-3",
+        creditCostPerClip: 5, // updated: 2026-12-08 from modelslab.com ($0.05/generation)
+        defaultDurationSeconds: 30,
+        supportedDurations: [MusicDuration.LONG],
       },
       {
         id: MusicGenModelId.LYRIA_3_CLIP_PREVIEW,

@@ -32,6 +32,11 @@ import { scopedTranslation, type VideoGenerationT } from "../i18n";
  * output video may be related to copyright restrictions" is its refusal (not
  * charged, trial 2026-12-06). It is reported as a content policy rejection so
  * the shared classifier answers with the refusal message, never as an outage.
+ *
+ * Google Veo / Gemini Omni (docs-json per model): `aspect_ratio`, a first
+ * frame in `image_url`, a last frame in `last_image_url` (data URIs accepted).
+ * Veo spells resolutions "720P"/"1080P"/"4K", Omni "720p"/"4k". Omni also
+ * takes guiding references in `image_urls`; Veo animates the first one.
  */
 
 const AIMLAPI_VIDEO_URL = "https://api.aimlapi.com/v2/video/generations";
@@ -57,7 +62,77 @@ interface AimlapiVideoBody {
   prompt: string;
   duration: number;
   resolution?: string;
-  generate_audio: boolean;
+  generate_audio?: boolean;
+  aspect_ratio?: string;
+  image_url?: string;
+  last_image_url?: string;
+  image_urls?: string[];
+}
+
+/** A frame the caller attached; role undefined = guiding reference. */
+interface AimlapiVideoFrame {
+  url: string;
+  role?: "first" | "last" | "reference";
+}
+
+const isGoogleVeo = (providerModel: string): boolean =>
+  providerModel.startsWith("google/veo-");
+const isGeminiOmni = (providerModel: string): boolean =>
+  providerModel.startsWith("google/gemini-omni-");
+
+/** The resolution spelling each model family expects (see header). */
+export function aimlapiVideoResolution(
+  providerModel: string,
+  resolution: string,
+): string {
+  if (isGoogleVeo(providerModel)) {
+    return resolution.toUpperCase();
+  }
+  if (isGeminiOmni(providerModel)) {
+    return resolution.toLowerCase();
+  }
+  return resolution;
+}
+
+/** Aspect ratio + frame fields for the Google families; {} for the rest. */
+export function aimlapiVideoMediaFields(
+  providerModel: string,
+  aspectRatio: string | undefined,
+  frames: readonly AimlapiVideoFrame[] | undefined,
+): Pick<
+  AimlapiVideoBody,
+  "aspect_ratio" | "image_url" | "last_image_url" | "image_urls"
+> {
+  const veo = isGoogleVeo(providerModel);
+  const omni = isGeminiOmni(providerModel);
+  if (!veo && !omni) {
+    return {};
+  }
+  const first = frames?.find((frame) => frame.role === "first")?.url;
+  const last = frames?.find((frame) => frame.role === "last")?.url;
+  const references = (frames ?? [])
+    .filter((frame) => frame.role !== "first" && frame.role !== "last")
+    .map((frame) => frame.url);
+  const fields: Pick<
+    AimlapiVideoBody,
+    "aspect_ratio" | "image_url" | "last_image_url" | "image_urls"
+  > = {};
+  if (aspectRatio) {
+    fields.aspect_ratio = aspectRatio;
+  }
+  // Veo has no guiding references on this route: the first one is animated,
+  // as on every other single-image route.
+  const firstFrame = first ?? (veo ? references[0] : undefined);
+  if (firstFrame) {
+    fields.image_url = firstFrame;
+  }
+  if (last) {
+    fields.last_image_url = last;
+  }
+  if (omni && references.length > 0) {
+    fields.image_urls = references.slice(0, 6);
+  }
+  return fields;
 }
 
 interface AimlapiVideoFile {
@@ -151,6 +226,9 @@ export async function generateVideoWithAimlapi(params: {
   durationSeconds: number;
   resolution?: string;
   generateAudio?: boolean;
+  aspectRatio?: string;
+  /** Resolved frames (data URIs for own files); Google families only. */
+  frameReferences?: readonly AimlapiVideoFrame[];
   onProviderJobId?: (providerJobId: string) => void;
   logger: EndpointLogger;
   locale: CountryLanguage;
@@ -169,6 +247,8 @@ export async function generateVideoWithAimlapi(params: {
     durationSeconds,
     resolution,
     generateAudio,
+    aspectRatio,
+    frameReferences,
     onProviderJobId,
     logger,
     locale,
@@ -197,18 +277,24 @@ export async function generateVideoWithAimlapi(params: {
     model: providerModel,
     prompt,
     duration: durationSeconds,
-    // Their docs: audio is what most often trips the BytePlus copyright
-    // filter, and every listed price was measured with audio off.
-    generate_audio: generateAudio ?? false,
+    ...aimlapiVideoMediaFields(providerModel, aspectRatio, frameReferences),
   };
+  // Omni has no audio switch (its audio is always on and not billed apart).
+  if (!isGeminiOmni(providerModel)) {
+    // Their docs: audio is what most often trips the BytePlus copyright
+    // filter, and every Seedance price was measured with audio off.
+    body.generate_audio = generateAudio ?? false;
+  }
   if (resolution) {
-    body.resolution = resolution;
+    body.resolution = aimlapiVideoResolution(providerModel, resolution);
   }
 
   logger.debug("[AIMLAPI Video] Submitting generation job", {
     model: providerModel,
     duration: durationSeconds,
-    resolution: resolution ?? null,
+    resolution: body.resolution ?? null,
+    aspectRatio: body.aspect_ratio ?? null,
+    frameCount: frameReferences?.length ?? 0,
   });
 
   try {

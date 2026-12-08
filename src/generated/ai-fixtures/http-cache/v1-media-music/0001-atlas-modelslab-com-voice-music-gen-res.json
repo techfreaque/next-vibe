@@ -1,0 +1,44 @@
+{
+  "type": "json",
+  "url": "https://modelslab.com/api/v7/voice/music-gen",
+  "status": 200,
+  "headers": {
+    "access-control-allow-methods": "GET, POST",
+    "access-control-allow-origin": "*",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cache-control": "no-cache, private",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "a66b2eb5aafbd375-FRA",
+    "connection": "keep-alive",
+    "content-encoding": "br",
+    "content-type": "application/json",
+    "date": "Tue, 08 Dec 2026 10:45:56 GMT",
+    "link": "<https://modelslab.com/api-deprecation-policy>; rel=\"deprecation\"; type=\"text/html\"",
+    "modelslab-api-lifecycle": "supported",
+    "modelslab-api-version": "v7",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=k3rf4gWZCdfJTBp1hPUXOPGNXLYOkQh29srTQapoj6Nbr6qGIwTIq8wR6pdJ%2B3g1CEjh13DQrQbh4hPcXwl0%2BLLai0GgaucKrzNcpkQl1dl3QSofhsI%2FmlFoRDCeYoU%3D\"}]}",
+    "server": "cloudflare",
+    "transfer-encoding": "chunked",
+    "x-cloud-trace-context": "59f87ffe1c0f9bf74d378f0d8d4782a5",
+    "x-request-time": "9.379",
+    "x-served-by": "octane-api",
+    "x-upstream-connect": "0.001",
+    "x-upstream-time": "-"
+  },
+  "body": {
+    "status": "success",
+    "generationTime": 10,
+    "id": 5160827,
+    "output": [
+      "https://pub-3626123a908346a7a8be8d9295f44e26.r2.dev/generations/7bc39ef5-e0dc-46fd-92b1-fafad8e67175.mp3"
+    ],
+    "proxy_links": [
+      "https://cdn2.sdapi.co/generations/7bc39ef5-e0dc-46fd-92b1-fafad8e67175.mp3"
+    ],
+    "meta": {
+      "prompt": "Short calm piano melody",
+      "model_id": "lyria-3"
+    }
+  }
+}
