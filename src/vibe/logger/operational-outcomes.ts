@@ -214,6 +214,8 @@ export const OperationalOutcome = {
   // suppliers' own "no matches", nothing filtered by us); the tool returns an
   // empty result list and the model says so.
   WEB_SEARCH_NO_MATCHES: "Web search found no matches at any supplier",
+  QUEUED_MESSAGE_CREDIT_REFUSED:
+    "[Queue] Queued message refused for credits; the thread showed the refusal",
   PROVIDER_HOLD_BUBBLE_SHOWN:
     "Chat: Provider-unavailable bubble shown during a provider account hold",
 } as const;

@@ -16,6 +16,7 @@ import {
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRepository } from "next-vibe/identity/user/repository";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
@@ -404,8 +405,24 @@ export async function processNextQueuedMessage(
     // "Setup failed" and shown to the user as its error event; only server
     // failures are errors of the queue itself.
     const errorCode = streamResult.errorType?.errorCode ?? 500;
-    (errorCode >= 500 ? logger.error : logger.warn).bind(logger)(
-      "[Queue] Failed to start stream for queued message",
+    // A signed-in user's queued message refused for credits: setup logged
+    // the refusal with its amounts and emitSetupError delivered it to the
+    // thread (no request, so the composer never saw it). The message stays
+    // as a plain user message the next send continues. Prod 2026-12-08
+    // (BINGPh): balance 2.1 < 2.3 after 46 s queued. Guests get no thread
+    // event from emitSetupError, so their refusal keeps the warn.
+    const creditRefusalShown =
+      errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode &&
+      !user.isPublic;
+    const logFn = creditRefusalShown
+      ? logger.info
+      : errorCode >= 500
+        ? logger.error
+        : logger.warn;
+    logFn.bind(logger)(
+      creditRefusalShown
+        ? OperationalOutcome.QUEUED_MESSAGE_CREDIT_REFUSED
+        : "[Queue] Failed to start stream for queued message",
       {
         messageId: queuedMessage.id,
         error: streamResult.message,
