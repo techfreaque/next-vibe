@@ -20,7 +20,10 @@ import {
   CallbackMode,
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
-import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  OperationalOutcome,
+  type OperationalOutcomeName,
+} from "next-vibe/logger/operational-outcomes";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import type { LoggerMetadata } from "next-vibe/logger/types";
 import {
@@ -500,6 +503,7 @@ function reportOnDelivery(
   receipt: string,
   warning: string,
   metadata: LoggerMetadata,
+  outcome: OperationalOutcomeName = OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
 ): boolean {
   const { logger, timing, ctx, streamAbortController } = state.p;
   if (!timing) {
@@ -507,7 +511,7 @@ function reportOnDelivery(
   }
   timing.reportToolValidation(receipt, (delivered, requests) => {
     if (delivered) {
-      logger.info(OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED, metadata);
+      logger.info(outcome, metadata);
       return;
     }
     logger.warn(warning, metadata, {
@@ -1572,6 +1576,9 @@ async function executeFallbackTool(
           allowanceScope: result.allowance?.scope ?? null,
           publicRoleDenial: result.publicRoleDenial ?? false,
           callbackMode,
+          // The deciding layer's numbers (credit hold: required, available,
+          // reserved), so a refusal row shows whether it was correct.
+          evidence: failureSource?.evidence ?? null,
         },
         fallbackToolOffer: {
           included: Object.hasOwn(state.p.tools ?? {}, toolName),
@@ -1625,14 +1632,24 @@ async function executeFallbackTool(
         result.errorType.errorKey === ErrorResponseTypes.BAD_REQUEST.errorKey ||
         result.errorType.errorKey ===
           ErrorResponseTypes.VALIDATION_ERROR.errorKey;
+      // A credit refusal its endpoint decided and recorded (route credit
+      // precheck, media hold: the turn's own model hold stays reserved for
+      // its next step) reaches the model the same way. Prod NfGuLa
+      // (2026-12-08): an image call at 1.7 credits next to the turn's hold.
+      const creditRefusal =
+        result.errorType.errorKey ===
+        ErrorResponseTypes.PAYMENT_REQUIRED.errorKey;
       if (
-        !argumentRefusal ||
+        !(argumentRefusal || creditRefusal) ||
         toolCallId.includes("::dup") ||
         !reportOnDelivery(
           state,
           toolValidationReceipt(toolCallId, "result", result.message),
           "[AI Stream] Fallback tool execution failed",
           failure,
+          creditRefusal
+            ? OperationalOutcome.MODEL_TOOL_CREDIT_REFUSAL_DELIVERED
+            : OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
         )
       ) {
         (isServerFailure ? logger.error : logger.warn).bind(logger)(

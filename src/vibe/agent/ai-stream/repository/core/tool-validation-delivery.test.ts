@@ -48,7 +48,9 @@ it("reads native tool results and the user text of prompt-engineered tools", () 
   ]);
 });
 
-it("ignores results that are not argument refusals", () => {
+it("records a paid tool call's credit refusal", () => {
+  // Prod NfGuLa (2026-12-08): the turn's image call was refused for credits.
+  const message = t("errors.toolExecutionError");
   expect(
     wireToolValidationReceipts({
       model: "glm-5.3-uncensored",
@@ -57,9 +59,26 @@ it("ignores results that are not argument refusals", () => {
           role: "tool",
           tool_call_id: "call-paid",
           content: JSON.stringify(
+            fail({ message, errorType: ErrorResponseTypes.PAYMENT_REQUIRED }),
+          ),
+        },
+      ],
+    }),
+  ).toEqual([toolValidationReceipt("call-paid", "result", message)]);
+});
+
+it("ignores results that are not argument or credit refusals", () => {
+  expect(
+    wireToolValidationReceipts({
+      model: "glm-5.3-uncensored",
+      messages: [
+        {
+          role: "tool",
+          tool_call_id: "call-failed",
+          content: JSON.stringify(
             fail({
               message: t("errors.toolExecutionError"),
-              errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
             }),
           ),
         },

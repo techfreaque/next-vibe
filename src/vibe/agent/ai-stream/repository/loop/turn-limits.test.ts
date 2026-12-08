@@ -745,6 +745,38 @@ it("counts a discovered tool's refusal once the model's next request carried it"
   );
 });
 
+it("counts a discovered tool's credit refusal once the model's next request carried it", async () => {
+  // Prod NfGuLa (2026-12-08): the model's image call needed 1.7 credits while
+  // the turn's own model hold kept the rest for its next step. The 402 is the
+  // credits layer's decision and reaches the model as its tool result.
+  const timing = new TurnTiming(performance.now());
+  const { loop } = makeToolLoop({
+    creditBalance: 100_000,
+    timing,
+    recording: [
+      { toolName: "generate_image", args: { prompt: "Draw a goldfinch." } },
+    ],
+  });
+  spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    fail({
+      message: t("errors.toolExecutionError"),
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    }),
+  );
+  const warn = spyOn(loop.p.logger, "warn");
+  const info = spyOn(loop.p.logger, "info");
+  await loop.run();
+  timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Fallback tool execution failed",
+    expect.anything(),
+  );
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.MODEL_TOOL_CREDIT_REFUSAL_DELIVERED,
+    expect.objectContaining({ toolName: "generate_image", errorCode: 402 }),
+  );
+});
+
 it("records the allowance scope of a discovered tool refusal", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
   const warn = spyOn(loop.p.logger, "warn").mockImplementation(() => undefined);
@@ -793,6 +825,7 @@ it("records the allowance scope of a discovered tool refusal", async () => {
         allowanceScope: "inFlight",
         publicRoleDenial: false,
         callbackMode: "wait",
+        evidence: null,
       },
     }),
   );
