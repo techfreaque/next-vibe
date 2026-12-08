@@ -11,20 +11,31 @@
 import type { AiStreamTranslationKey } from "../../stream/i18n";
 import { isContextOverflowText } from "../loop/prompt-size";
 
+// "The request is prohibited due to a violation of provider Terms Of Service"
+// (OpenRouter 403, prod 12-08: Anthropic/Google refused the request content
+// while other models on the same account answered): a content refusal, not
+// an unavailable model. Checked before UNAVAILABLE_PATTERN, which matches 403.
 const CONTENT_FILTER_PATTERN =
-  /inappropriate content|\bprohibited[ _-]content\b|content.?filter|content.?policy|moderation|flagged/i;
+  /inappropriate content|\bprohibited[ _-]content\b|content.?filter|content.?policy|moderation|flagged|violation of (?:the )?provider terms of service/i;
 
 const BUSY_PATTERN =
   /\b(429|502|503|504|529)\b|overloaded|rate.?limit|temporarily unavailable|service unavailable|timed? ?out|provider_unavailable|try again (later|after)/i;
 
-export function explicitUpstreamHttpStatus(text: string | null): number | undefined {
+export function explicitUpstreamHttpStatus(
+  text: string | null,
+): number | undefined {
   const match = /\bHTTP\s+([45]\d{2})\b/i.exec(text ?? "")?.[1];
   return match ? Number(match) : undefined;
 }
 
 export function upstreamHttpFailureClass(
   status: number | null | undefined,
-): "rate-limit" | "upstream-overload" | "upstream-timeout" | "upstream-server-failure" | null {
+):
+  | "rate-limit"
+  | "upstream-overload"
+  | "upstream-timeout"
+  | "upstream-server-failure"
+  | null {
   if (status === 429) {
     return "rate-limit";
   }
@@ -34,7 +45,10 @@ export function upstreamHttpFailureClass(
   if (status === 504) {
     return "upstream-timeout";
   }
-  return status !== null && status !== undefined && status >= 500 && status < 600
+  return status !== null &&
+    status !== undefined &&
+    status >= 500 &&
+    status < 600
     ? "upstream-server-failure"
     : null;
 }

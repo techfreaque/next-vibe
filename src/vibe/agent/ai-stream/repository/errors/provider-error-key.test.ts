@@ -86,6 +86,14 @@ describe("providerErrorTranslationKey", () => {
     expect(
       providerErrorTranslationKey("Gemini finished with PROHIBITED_CONTENT"),
     ).toBe("errors.contentFiltered");
+    // OpenRouter 403 for a request the upstream refused (prod 12-08), not
+    // an account/edge 403.
+    expect(
+      providerErrorTranslationKey(
+        'The request is prohibited due to a violation of provider Terms Of Service. HTTP 403 {"error":{"code":403}}',
+        403,
+      ),
+    ).toBe("errors.contentFiltered");
   });
 
   it("an upstream account / edge refusal reads as model unavailable", () => {

@@ -6,7 +6,12 @@
 
 import "server-only";
 
-import { APICallError, type JSONValue, type ModelMessage, RetryError } from "ai";
+import {
+  APICallError,
+  type JSONValue,
+  type ModelMessage,
+  RetryError,
+} from "ai";
 import { DrizzleQueryError, eq } from "drizzle-orm";
 import {
   type ErrorResponseType,
@@ -16,6 +21,7 @@ import {
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
@@ -340,7 +346,8 @@ export class StreamErrorCatchHandler {
           ...(emitErr instanceof DrizzleQueryError
             ? { databaseFailure: databaseFailureDiagnostics(emitErr) }
             : {
-                error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+                error:
+                  emitErr instanceof Error ? emitErr.message : String(emitErr),
               }),
           threadId,
         },
@@ -1144,7 +1151,10 @@ export class StreamErrorHandler {
           upstreamError.responseBody ?? upstreamError.message,
           upstreamError.statusCode,
         )) ??
-      providerErrorTranslationKey(errorMessage, explicitUpstreamHttpStatus(errorMessage));
+      providerErrorTranslationKey(
+        errorMessage,
+        explicitUpstreamHttpStatus(errorMessage),
+      );
     const disconnectCode =
       upstreamDisconnectCode(upstreamError) ?? upstreamDisconnectCode(error);
 
@@ -1214,7 +1224,17 @@ export class StreamErrorHandler {
       errorType,
     });
     const errorMessageId = crypto.randomUUID();
-    logger.error("Stream error", databaseError ? undefined : error, {
+    // The provider refused the request under its content rules before any
+    // output (prod 12-08 03:02-03:20: OpenRouter 403 "prohibited due to a
+    // violation of provider Terms Of Service" on Claude Sonnet and Nano
+    // Banana while Kimi answered 200 on the same account). No step completed,
+    // so nothing was billed; the user gets the content-filter bubble with
+    // Retry / Try another model, same as a finish_reason content_filter.
+    const unbilledContentRefusal =
+      providerKey === "errors.contentFiltered" &&
+      params.streamFailureEvidence.streamedChars === 0 &&
+      params.streamFailureEvidence.completedSteps === 0;
+    const streamErrorMeta = {
       errorType: errorName,
       ...(databaseError && {
         databaseFailure: databaseFailureDiagnostics(databaseError),
@@ -1239,7 +1259,19 @@ export class StreamErrorHandler {
       threadId,
       userId: user.isPublic ? null : user.id,
       leadId: user.leadId,
-    });
+    };
+    if (unbilledContentRefusal) {
+      logger.info(OperationalOutcome.UNBILLED_CONTENT_FILTER_REFUSAL, {
+        source: "provider-error-part",
+        ...streamErrorMeta,
+      });
+    } else {
+      logger.error(
+        "Stream error",
+        databaseError ? undefined : error,
+        streamErrorMeta,
+      );
+    }
 
     // Emit MESSAGE_CREATED SSE + save to DB + emit ERROR SSE
     await dbWriter.emitErrorMessage({
@@ -1248,7 +1280,9 @@ export class StreamErrorHandler {
       errorType:
         providerKey === "mediaCompatibility.providerMediaUnsupported"
           ? StreamErrorType.MEDIA_ROUTE_UNAVAILABLE
-          : StreamErrorType.STREAM_ERROR,
+          : unbilledContentRefusal
+            ? StreamErrorType.CONTENT_FILTERED
+            : StreamErrorType.STREAM_ERROR,
       error: structuredError,
       parentId: lastParentId,
       sequenceId: lastSequenceId,

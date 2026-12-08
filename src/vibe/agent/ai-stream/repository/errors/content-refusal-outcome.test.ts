@@ -1,0 +1,97 @@
+import { expect, it, spyOn } from "bun:test";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+
+import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
+import { ApiProvider } from "../../../models/models";
+import { ChatModelId } from "../../models";
+import { scopedTranslation } from "../../stream/i18n";
+import { StreamErrorType } from "../core/constants";
+import { MessageDbWriter } from "../core/message-db-writer";
+import { StreamErrorHandler } from "./errors";
+
+const THREAD_ID = "00000000-0000-4000-8000-0000000000c1";
+const user = {
+  isPublic: true as const,
+  leadId: "00000000-0000-4000-8000-0000000000c2",
+  roles: [],
+};
+const TOS_REFUSAL =
+  'The request is prohibited due to a violation of provider Terms Of Service. HTTP 403 {"error":{"code":403}}';
+
+function makeWriter(): MessageDbWriter {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const ctx = rootlessToolExecutionContext();
+  ctx.threadId = THREAD_ID;
+  return new MessageDbWriter(
+    false,
+    logger,
+    creditsScopedTranslation.scopedT(defaultLocale).t,
+    defaultLocale,
+    createMessagesEmitter(logger, user, {
+      threadId: THREAD_ID,
+      rootFolderId: DefaultFolderId.INCOGNITO,
+    }),
+    () => undefined,
+    ctx,
+  );
+}
+
+// Prod 12-08 03:02: OpenRouter refused Claude Sonnet / Nano Banana requests
+// with a ToS 403 before any output while Kimi answered on the same account.
+it("counts an unbilled provider content refusal and keeps a billed one an error", async () => {
+  for (const completedSteps of [0, 1]) {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const dbWriter = makeWriter();
+    const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(
+      undefined,
+    );
+    await StreamErrorHandler.handleStreamError({
+      error: new Error("No output generated. Check the stream for errors."),
+      model: ChatModelId.CLAUDE_SONNET_5_5,
+      modelConfig: {
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "anthropic/claude-sonnet-5.5",
+      },
+      providerErrorText: TOS_REFUSAL,
+      streamFailureEvidence: {
+        streamRunId: null,
+        providerRequestIds: [],
+        streamedChars: 0,
+        completedSteps,
+        finishFailure: null,
+      },
+      threadId: THREAD_ID,
+      user,
+      lastParentId: null,
+      lastSequenceId: null,
+      dbWriter,
+      logger,
+      t: scopedTranslation.scopedT(defaultLocale).t,
+    });
+    const emitted = emit.mock.calls[0]?.[0];
+    if (completedSteps === 0) {
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.UNBILLED_CONTENT_FILTER_REFUSAL,
+        expect.objectContaining({
+          source: "provider-error-part",
+          providerErrorKey: "errors.contentFiltered",
+        }),
+      );
+      expect(emitted?.errorType).toBe(StreamErrorType.CONTENT_FILTERED);
+    } else {
+      expect(error).toHaveBeenCalled();
+      expect(emitted?.errorType).toBe(StreamErrorType.STREAM_ERROR);
+    }
+  }
+});

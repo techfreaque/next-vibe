@@ -1894,6 +1894,18 @@ export class StreamLoop implements StreamLoopState {
           "[AI Stream] Provider emitted transient error part",
           errorMeta,
         );
+      } else if (
+        upstreamReason === "errors.contentFiltered" &&
+        errorMeta.errorPartPhase === "before-output" &&
+        this.p.ctx.tokenStepCount === 0
+      ) {
+        // A content refusal before any output: StreamErrorHandler counts it
+        // (UNBILLED_CONTENT_FILTER_REFUSAL) and shows the content-filter
+        // bubble; this line keeps the provider detail next to it.
+        logger.info(
+          "[AI Stream] Provider refused the request under its content rules",
+          errorMeta,
+        );
       } else {
         logger.error("[AI Stream] Provider emitted error part", errorMeta);
       }
