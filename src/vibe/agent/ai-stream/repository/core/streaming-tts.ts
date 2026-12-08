@@ -15,6 +15,7 @@ import {
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
@@ -40,6 +41,7 @@ import { ModelSelectionType } from "../../../skills/enum";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
 import {
   TtsChargeMeter,
+  ttsModelDefinitions,
   type TtsModelOption,
   type VoiceModelSelection,
 } from "../../../text-to-speech/models";
@@ -542,7 +544,38 @@ export class StreamingTTSHandler {
       });
       this.resolvedTtsModel = primary;
 
-      if (!primary) {
+      const selection = this.voiceModelSelection;
+      if (
+        !primary &&
+        failureReason === "unsupported-language" &&
+        selection.selectionType === ModelSelectionType.MANUAL &&
+        this.requestedLanguage
+      ) {
+        // The user's own voice choice has no voice in its content level that
+        // speaks the requested language (prod 12-08: the uncensored Kokoro
+        // voice "Bella" with German; no uncensored voice speaks German). Name
+        // the voice and the language so they can pick another voice, instead
+        // of "No configured voice supports this language".
+        const { t } = ttsTranslation.scopedT(this.locale);
+        this.logger.info(OperationalOutcome.TTS_VOICE_LANGUAGE_UNSUPPORTED, {
+          voiceId: selection.manualModelId,
+          requestedLanguage: this.requestedLanguage,
+          languageSource: this.languageOverride
+            ? "request"
+            : languagePreference
+              ? "preference"
+              : "locale",
+        });
+        this.emitVoiceError(
+          t("post.errors.voiceLanguageMismatch", {
+            voice: ttsModelDefinitions[selection.manualModelId].name,
+            language: this.requestedLanguage,
+          }),
+          ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+        );
+        // Disable TTS for this session to avoid per-chunk error spam
+        this.isEnabled = false;
+      } else if (!primary) {
         const { t } = ttsTranslation.scopedT(this.locale);
         const message =
           failureReason === "unsupported-language"
