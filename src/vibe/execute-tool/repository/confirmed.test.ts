@@ -1,0 +1,111 @@
+import { describe, expect, mock, spyOn, test } from "bun:test";
+import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { markHttpRefusalReported } from "next-vibe/logger/security-event";
+
+import type { ChatMessage } from "../../agent/chat/db";
+import { ChatMessageRole } from "../../agent/chat/enum";
+import { scopedTranslation } from "../../agent/video-generation/i18n";
+
+const { t } = scopedTranslation.scopedT(defaultLocale);
+
+const reported = fail({
+  message: t("post.errors.providerPolicyRefusedTool"),
+  errorType: ErrorResponseTypes.BAD_REQUEST,
+});
+markHttpRefusalReported(reported);
+const unreported = fail({
+  message: t("post.errors.providerPolicyRefused"),
+  errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+});
+let nextResult = reported;
+
+void mock.module("./run-endpoint-by-name", () => ({
+  runEndpointByName: async () => nextResult,
+}));
+
+const user: JwtPayloadType = {
+  isPublic: false,
+  id: crypto.randomUUID(),
+  leadId: crypto.randomUUID(),
+  roles: [UserPermissionRole.CUSTOMER],
+};
+
+function toolMessage(): ChatMessage {
+  const now = new Date();
+  return {
+    id: crypto.randomUUID(),
+    threadId: crypto.randomUUID(),
+    role: ChatMessageRole.TOOL,
+    content: "",
+    parentId: null,
+    sequenceId: null,
+    authorId: null,
+    authorName: null,
+    isAI: true,
+    model: null,
+    skill: null,
+    errorType: null,
+    errorMessage: null,
+    errorCode: null,
+    metadata: {},
+    upvotes: 0,
+    downvotes: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+async function confirm(): Promise<{
+  info: ReturnType<typeof spyOn>;
+  error: ReturnType<typeof spyOn>;
+}> {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const message = toolMessage();
+  const { ConfirmedExecution } = await import("./confirmed");
+  await ConfirmedExecution.run({
+    toolCall: {
+      toolCallId: "call_test",
+      toolName: "generate_video",
+      args: { prompt: "a cat" },
+    },
+    toolMessage: message,
+    toolMessageId: message.id,
+    isIncognito: true,
+    user,
+    locale: defaultLocale,
+    logger,
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+  });
+  return { info, error };
+}
+
+describe("ConfirmedExecution failure logging", () => {
+  test("a refusal its handler already counted is not a second error row (prod eZW6zD)", async () => {
+    nextResult = reported;
+    const { info, error } = await confirm();
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "[ConfirmedExecution] Confirmed tool call refused by its handler",
+      expect.objectContaining({ targetToolName: "generate_video" }),
+    );
+  });
+
+  test("an uncounted tool failure keeps its error row", async () => {
+    nextResult = unreported;
+    const { error } = await confirm();
+    expect(error).toHaveBeenCalledWith(
+      "[ConfirmedExecution] Tool execution failed",
+      expect.objectContaining({ targetToolName: "generate_video" }),
+    );
+  });
+});

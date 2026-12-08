@@ -17,6 +17,7 @@ import {
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
 
@@ -183,7 +184,9 @@ export class WebSearchRepository {
         data.query,
         {
           ...options,
-          observeSupplier: (evidence) => { supplier = evidence; },
+          observeSupplier: (evidence) => {
+            supplier = evidence;
+          },
         },
         logger,
         locale,
@@ -239,8 +242,19 @@ export class WebSearchRepository {
           hasAnswer,
         },
       };
+      // Each supplier answered 200 with zero candidates (not filtered to zero
+      // by us, not failed): the query has no matches. Prod aPjKxA/nS7A-u
+      // (12-08): Brave without a web section, Mojeek an empty list, same query.
+      const suppliersFoundNothing = unsuccessfulAttempts.every(
+        (attempt) =>
+          attempt.outcome === "empty" &&
+          attempt.supplier?.status === 200 &&
+          attempt.supplier.suppliedCount === 0,
+      );
       if (resultCount > 0 || hasAnswer) {
         logger.info("Web search recovered through provider fallback", evidence);
+      } else if (suppliersFoundNothing) {
+        logger.info(OperationalOutcome.WEB_SEARCH_NO_MATCHES, evidence);
       } else {
         logger.error(
           "Web search exhausted providers without results",

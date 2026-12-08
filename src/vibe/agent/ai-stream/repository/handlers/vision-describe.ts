@@ -20,8 +20,15 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { ApiProvider, type ModelOptionTokenBased } from "../../../models/models";
+import {
+  ApiProvider,
+  type ModelOptionTokenBased,
+} from "../../../models/models";
 import type { FixtureDownloadEvidence } from "../../../shared/fixture-download";
+import {
+  activeProviderAccountHold,
+  type ProviderAccountHold,
+} from "../../providers/route-stall-breaker";
 import { AbortReason, isStreamAbort } from "../core/constants";
 import { detectVisionRefusal, isModerationError } from "./vision-refusal";
 
@@ -46,7 +53,12 @@ export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
       result: VisionGenerateResult;
       text: string;
     }
-  | { ok: false; reason: string; creditRefusal?: ErrorResponseType; cancelledByUser?: true };
+  | {
+      ok: false;
+      reason: string;
+      creditRefusal?: ErrorResponseType;
+      cancelledByUser?: true;
+    };
 
 export async function describeWithVisionFallback<
   TOption extends ModelOptionTokenBased,
@@ -91,6 +103,32 @@ export async function describeWithVisionFallback<
   while (current) {
     if (attemptBudget?.callerSignal.aborted) {
       return { ok: false, reason: "Vision description cancelled" };
+    }
+    // Our provider account refuses every request (spend cap or balance hold,
+    // route-stall-breaker.ts): the provider wrapper would answer from the
+    // recorded refusal. Skip to the fallback model instead of a failed
+    // attempt plus a retry warning per image (prod 12-08 JpRS50/O3VCLx).
+    const hold: ProviderAccountHold | undefined = isFallback
+      ? undefined
+      : activeProviderAccountHold(current.apiProvider);
+    const holdFallback: TOption | null = hold
+      ? resolveFallback(current.id)
+      : null;
+    if (hold && holdFallback) {
+      logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+        source: "vision-describe",
+        logTag,
+        heldProvider: current.apiProvider,
+        holdReason: hold.reason,
+        skippedModelId: current.id,
+        fallbackModelId: holdFallback.id,
+        mediaSource,
+      });
+      reasons.push(`${current.id}: provider account held (${hold.reason})`);
+      attemptedModels.push(current.id);
+      isFallback = true;
+      current = holdFallback;
+      continue;
     }
     const gate = await params.checkCredits?.(current);
     if (gate && !gate.success) {
@@ -147,7 +185,8 @@ export async function describeWithVisionFallback<
     } catch (error) {
       const callerSignal = attemptBudget?.callerSignal;
       const cancelled =
-        callerSignal?.aborted === true && signal?.reason === callerSignal.reason;
+        callerSignal?.aborted === true &&
+        signal?.reason === callerSignal.reason;
       const timedOut =
         deadline?.aborted === true && signal?.reason === deadline.reason;
       reason = cancelled

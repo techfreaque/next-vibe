@@ -109,8 +109,40 @@ export function hasVisibleExternalImageFallback(failure: Event): boolean {
   return isVisibleFallbackElement(externalImageFallbacks.get(failure));
 }
 
+/** A thrown value as engines deliver it, whatever the static type says. */
+export type ThrownValue =
+  | Error
+  | string
+  | number
+  | boolean
+  | bigint
+  | symbol
+  | null
+  | undefined;
+
+/**
+ * Turn a thrown primitive into an Error so reporters can read message/stack.
+ * React and DOM handlers type caught values as Error, but engines throw
+ * primitives too: Firefox raises the bare string "out of memory" on OOM.
+ */
+export function toThrownError(thrown: ThrownValue): Error {
+  if (typeof thrown === "object" && thrown !== null) {
+    return thrown;
+  }
+  const error = new Error(String(thrown));
+  error.name = `Thrown${typeof thrown === "string" ? "String" : "Primitive"}`;
+  return error;
+}
+
 /** Returns true the first time it sees `error`, false on every repeat. */
-export function claimErrorReport(error: Error): boolean {
+export function claimErrorReport(error: ThrownValue): boolean {
+  // A WeakSet rejects primitives (prod 8pMEIh 12-08: Firefox threw the string
+  // "out of memory", `add` raised a TypeError inside componentDidCatch and
+  // the boundary crashed instead of showing its fallback). Primitives cannot
+  // be deduped by identity; report each.
+  if (typeof error !== "object" || error === null) {
+    return true;
+  }
   if (reportedErrors.has(error)) {
     return false;
   }

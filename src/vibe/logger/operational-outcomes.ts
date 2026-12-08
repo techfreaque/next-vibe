@@ -208,6 +208,10 @@ export const OperationalOutcome = {
   // request it answered (chat, /v1, proxy) is counted here.
   PROVIDER_ACCOUNT_HOLD_REFUSAL:
     "[Provider] Request refused while our provider account is held",
+  // Every search engine answered 200 with zero candidates for the query (the
+  // suppliers' own "no matches", nothing filtered by us); the tool returns an
+  // empty result list and the model says so.
+  WEB_SEARCH_NO_MATCHES: "Web search found no matches at any supplier",
   PROVIDER_HOLD_BUBBLE_SHOWN:
     "Chat: Provider-unavailable bubble shown during a provider account hold",
 } as const;

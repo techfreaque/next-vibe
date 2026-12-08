@@ -9,6 +9,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -184,6 +185,59 @@ describe("web search settlement", () => {
         }),
       ],
     ]);
+  });
+
+  it("counts a search every supplier answered with zero candidates as no matches, not an error (prod aPjKxA)", async () => {
+    const braveSupplier = { status: 200, resultSectionPresent: false, suppliedCount: 0, acceptedCount: 0 };
+    const mojeekSupplier = { status: 200, resultSectionPresent: true, suppliedCount: 0, acceptedCount: 0 };
+    stubEngine(SearchProvider.BRAVE, [], braveSupplier);
+    stubEngine(SearchProvider.MOJEEK, [], mojeekSupplier);
+    disableEngine(SearchProvider.YEP);
+    disableEngine(SearchProvider.KAGI);
+    const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    restores.push(
+      () => warning.mockRestore(),
+      () => error.mockRestore(),
+      () => info.mockRestore(),
+    );
+
+    const result = await run({}, Platform.AI);
+
+    expect(result).toMatchObject({ success: true, data: { results: [] } });
+    expect(warning).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.WEB_SEARCH_NO_MATCHES,
+      expect.objectContaining({
+        phases: expect.objectContaining({
+          attempts: [
+            { provider: SearchProvider.BRAVE, outcome: "empty", supplier: braveSupplier },
+            { provider: SearchProvider.MOJEEK, outcome: "empty", supplier: mojeekSupplier },
+          ],
+          resultCount: 0,
+        }),
+      }),
+    );
+  });
+
+  it("keeps the error when we filtered supplied candidates down to zero", async () => {
+    const supplier = { status: 200, resultSectionPresent: true, suppliedCount: 4, acceptedCount: 0 };
+    stubEngine(SearchProvider.BRAVE, [], supplier);
+    stubEngine(SearchProvider.MOJEEK, [], { ...supplier, suppliedCount: 0 });
+    disableEngine(SearchProvider.YEP);
+    disableEngine(SearchProvider.KAGI);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    restores.push(() => error.mockRestore());
+
+    await run({}, Platform.AI);
+
+    expect(error).toHaveBeenCalledWith(
+      "Web search exhausted providers without results",
+      undefined,
+      expect.anything(),
+    );
   });
 
   it("records when an empty search recovered through a fallback provider", async () => {

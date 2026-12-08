@@ -142,3 +142,22 @@ it("keeps a proxied render crash reportable and adds script attribution", () => 
     );
   }
 });
+
+it("reports a thrown primitive instead of crashing the boundary (prod 8pMEIh: Firefox OOM string)", () => {
+  const logError = mock<EndpointLogger["error"]>(noop);
+  const logger: EndpointLogger = {
+    info: noop,
+    warn: noop,
+    error: logError,
+    debug: noop,
+    vibe: noop,
+    isDebugEnabled: false,
+  };
+  expect(() =>
+    reportRenderError({ logger, boundary: "ErrorBoundary", error: "out of memory" }),
+  ).not.toThrow();
+  expect(logError).toHaveBeenCalledTimes(1);
+  const [message, , meta] = logError.mock.calls[0] ?? [];
+  expect(message).toBe("React render error (ErrorBoundary): out of memory");
+  expect(meta).toEqual(expect.objectContaining({ thrownType: "string" }));
+});

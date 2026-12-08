@@ -37,6 +37,7 @@ import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
+import { activeProviderAccountHold } from "../../providers/route-stall-breaker";
 import {
   type AudioVisionModelId,
   filterAudioVisionModels,
@@ -694,6 +695,31 @@ export async function runBridgeChain(params: {
 
   while (current) {
     tried.push(current);
+    // Our provider account refuses every request (spend cap, balance hold
+    // recorded by the provider wrapper, route-stall-breaker.ts): the wrapper
+    // would answer this attempt from the recorded refusal, so it cannot
+    // describe anything. Go straight to the next model; the hold itself was
+    // logged once per episode at warn by the wrapper (prod 12-08 21:24-21:58
+    // JpRS50/Xugv7W/ldtewC/1wundt: NanoGPT key cap, two failed attempts per
+    // image before the fallback served).
+    const hold = activeProviderAccountHold(current.apiProvider);
+    const next: BridgeModelOption | null = hold
+      ? resolveFallback({ tried, refused, failureClass: "provider-error" })
+      : null;
+    if (hold && next) {
+      logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+        source: "bridge-chain",
+        bridgeType,
+        modality,
+        heldProvider: current.apiProvider,
+        holdReason: hold.reason,
+        skippedModelId: current.id,
+        fallbackModelId: next.id,
+      });
+      reasons.push(`${current.id}: provider account held (${hold.reason})`);
+      current = next;
+      continue;
+    }
     const outcome = await params.attempt(current, attempts);
     if (outcome.kind === "aborted") {
       const lastAttempt = attempts.at(-1);

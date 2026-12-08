@@ -29,7 +29,10 @@ import {
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
-import { httpFailureSource } from "../../logger/security-event";
+import {
+  hasReportedHttpRefusal,
+  httpFailureSource,
+} from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { CallbackMode, EXECUTE_TOOL_ALIAS } from "../constants";
@@ -205,7 +208,7 @@ export class ConfirmedExecution {
               .catch(() => undefined)
           : undefined;
       const failureSource = httpFailureSource(execResult);
-      logger.error("[ConfirmedExecution] Tool execution failed", {
+      const failureMeta = {
         toolName: toolCall.toolName,
         targetToolName: execToolName,
         errorKey: execResult.errorType.errorKey,
@@ -223,7 +226,20 @@ export class ConfirmedExecution {
           unwrapTarget: shouldUnwrapExecuteTool,
           inputKeyCount: Object.keys(execInput ?? {}).length,
         },
-      });
+      };
+      // The handler already counted this refusal as its operational outcome
+      // (e.g. a video provider's structured content-policy decision, prod
+      // eZW6zD 12-08: OPENROUTER/MODELSLAB_VIDEO_POLICY_REFUSED) and the model
+      // gets the refusal as the tool result. One decision, one count: never a
+      // second row at error level for it.
+      if (hasReportedHttpRefusal(execResult)) {
+        logger.info(
+          "[ConfirmedExecution] Confirmed tool call refused by its handler",
+          failureMeta,
+        );
+      } else {
+        logger.error("[ConfirmedExecution] Tool execution failed", failureMeta);
+      }
       toolError = execResult;
     }
 

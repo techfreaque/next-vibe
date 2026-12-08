@@ -9,6 +9,10 @@ import {
   type ImageVisionModelOption,
   imageVisionModelOptions,
 } from "../../vision-models";
+import {
+  clearRouteStalls,
+  recordProviderAccountHold,
+} from "../../providers/route-stall-breaker";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import { describeWithVisionFallback } from "./vision-describe";
 
@@ -260,5 +264,41 @@ describe("describeWithVisionFallback", () => {
         visionAttempt: expect.objectContaining({ endReason: "caller-cancelled" }),
       }),
     );
+  });
+});
+
+describe("describeWithVisionFallback during a provider account hold", () => {
+  test("the held primary is skipped to the fallback without a failed attempt (prod JpRS50/O3VCLx 12-08)", async () => {
+    clearRouteStalls();
+    recordProviderAccountHold(primary!.apiProvider, {
+      reason: "insufficient-balance",
+      until: Date.now() + 60_000,
+      refusal: { status: 402, statusText: "Payment Required", body: "{}", contentType: "application/json" },
+    });
+    try {
+      const calls: string[] = [];
+      const warn = mock(logger.warn);
+      const info = mock(logger.info);
+      const outcome = await describeWithVisionFallback<ImageVisionModelOption>({
+        model: primary!,
+        mediaSource: "storage-file",
+        resolveFallback: () => fallback!,
+        run: async (model) => {
+          calls.push(model.id);
+          return fakeResult("A red bicycle leaning on a brick wall.", "stop");
+        },
+        logger: { ...logger, warn, info },
+        logTag: "[Test]",
+      });
+      expect(calls).toEqual([fallback!.id]);
+      expect(outcome.ok && outcome.model.id).toBe(fallback!.id);
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL,
+        expect.objectContaining({ source: "vision-describe", skippedModelId: primary!.id, holdReason: "insufficient-balance" }),
+      );
+    } finally {
+      clearRouteStalls();
+    }
   });
 });

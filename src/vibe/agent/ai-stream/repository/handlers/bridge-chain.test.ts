@@ -8,6 +8,10 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { getEnvAvailability } from "../../../env-availability";
+import {
+  clearRouteStalls,
+  recordProviderAccountHold,
+} from "../../providers/route-stall-breaker";
 import { ContentLevel } from "../../../skills/enum";
 import { VideoVisionModelId, videoVisionModelOptions } from "../../vision-models";
 import {
@@ -491,5 +495,41 @@ describe("resolveVideoBridgeModel", () => {
         availability,
       )?.id,
     ).toBe(glm.id);
+  });
+});
+
+describe("runBridgeChain during a provider account hold", () => {
+  test("a held provider is skipped to the fallback without an attempt or warning (prod 1wundt 12-08)", async () => {
+    clearRouteStalls();
+    recordProviderAccountHold(gemini.apiProvider, {
+      reason: "spend-cap",
+      until: Date.now() + 60_000,
+      refusal: { status: 429, statusText: "Too Many Requests", body: "{}", contentType: "application/json" },
+    });
+    try {
+      const { logger, info, warn, error } = loggerSpies();
+      const attempted: string[] = [];
+      const chain = await runBridgeChain({
+        ...base,
+        logger,
+        model: gemini,
+        resolveFallback: ({ tried }) => (tried.some((m) => m.id === mimo.id) ? null : mimo),
+        attempt: async (m, attempts) => {
+          attempted.push(m.id);
+          attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "ok", durationMs: 5, deadlineMs: 150_000 });
+          return okOutcome();
+        },
+      });
+      expect(chain.kind === "ok" && chain.model.id).toBe(mimo.id);
+      expect(attempted).toEqual([mimo.id]);
+      expect(warn).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL,
+        expect.objectContaining({ source: "bridge-chain", skippedModelId: gemini.id, fallbackModelId: mimo.id, holdReason: "spend-cap" }),
+      );
+    } finally {
+      clearRouteStalls();
+    }
   });
 });
