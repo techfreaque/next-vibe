@@ -12,6 +12,10 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId } from "../../models";
+import {
+  clearRouteStalls,
+  isRouteStalled,
+} from "../../providers/route-stall-breaker";
 import { scopedTranslation } from "../../stream/i18n";
 import { StreamErrorType } from "../core/constants";
 import { MessageDbWriter } from "../core/message-db-writer";
@@ -47,7 +51,12 @@ function makeWriter(): MessageDbWriter {
 // Prod 12-08 03:02: OpenRouter refused Claude Sonnet / Nano Banana requests
 // with a ToS 403 before any output while Kimi answered on the same account.
 it("counts an unbilled provider content refusal and keeps a billed one an error", async () => {
+  const route = {
+    apiProvider: ApiProvider.OPENROUTER,
+    providerModel: "anthropic/claude-sonnet-5.5",
+  };
   for (const completedSteps of [0, 1]) {
+    clearRouteStalls();
     const logger = createEndpointLogger(false, defaultLocale);
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
@@ -58,10 +67,7 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
     await StreamErrorHandler.handleStreamError({
       error: new Error("No output generated. Check the stream for errors."),
       model: ChatModelId.CLAUDE_SONNET_5_5,
-      modelConfig: {
-        apiProvider: ApiProvider.OPENROUTER,
-        providerModel: "anthropic/claude-sonnet-5.5",
-      },
+      modelConfig: route,
       providerErrorText: TOS_REFUSAL,
       streamFailureEvidence: {
         streamRunId: null,
@@ -89,9 +95,14 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
         }),
       );
       expect(emitted?.errorType).toBe(StreamErrorType.CONTENT_FILTERED);
+      // Prod 12-08: OpenRouter refuses every Anthropic/Google/OpenAI request
+      // of the account, so the next turn must take the model's next route.
+      expect(isRouteStalled(route)).toBe(true);
     } else {
       expect(error).toHaveBeenCalled();
       expect(emitted?.errorType).toBe(StreamErrorType.STREAM_ERROR);
+      expect(isRouteStalled(route)).toBe(false);
     }
   }
+  clearRouteStalls();
 });

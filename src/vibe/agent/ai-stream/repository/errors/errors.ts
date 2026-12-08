@@ -35,6 +35,7 @@ import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
 import type { ChatModelId, ChatModelOption } from "../../models";
+import { recordRouteStall } from "../../providers/route-stall-breaker";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
 import {
@@ -66,6 +67,7 @@ import {
 import { serializeError, upstreamDisconnectCode } from "./error-utils";
 import {
   explicitUpstreamHttpStatus,
+  isProviderTermsRefusalText,
   providerErrorTranslationKey,
 } from "./provider-error-key";
 
@@ -1265,6 +1267,15 @@ export class StreamErrorHandler {
         source: "provider-error-part",
         ...streamErrorMeta,
       });
+      // A router's Terms of Service refusal refuses the route, not this
+      // prompt: new turns of the model take its next route while it is held.
+      if (isProviderTermsRefusalText(providerErrorText)) {
+        recordRouteStall(modelConfig.apiProvider, modelConfig.providerModel, {
+          kind: "provider-terms-refused",
+          providerRequestId:
+            params.streamFailureEvidence.providerRequestIds.at(-1) ?? null,
+        });
+      }
     } else {
       logger.error(
         "Stream error",

@@ -15,8 +15,22 @@ import { isContextOverflowText } from "../loop/prompt-size";
 // (OpenRouter 403, prod 12-08: Anthropic/Google refused the request content
 // while other models on the same account answered): a content refusal, not
 // an unavailable model. Checked before UNAVAILABLE_PATTERN, which matches 403.
+const PROVIDER_TERMS_REFUSAL_PATTERN =
+  /violation of (?:the )?provider terms of service/i;
+
 const CONTENT_FILTER_PATTERN =
-  /inappropriate content|\bprohibited[ _-]content\b|content.?filter|content.?policy|moderation|flagged|violation of (?:the )?provider terms of service/i;
+  /inappropriate content|\bprohibited[ _-]content\b|content.?filter|content.?policy|moderation|flagged/i;
+
+/**
+ * The router refused the request under its upstream's Terms of Service
+ * (OpenRouter 403). Since 2026-12-08 OpenRouter refuses every Anthropic,
+ * Google and OpenAI request of our account this way, so the route itself is
+ * refused, not this one prompt: the turn setup skips it for the model's next
+ * route (route-stall-breaker.ts).
+ */
+export function isProviderTermsRefusalText(text: string | null): boolean {
+  return PROVIDER_TERMS_REFUSAL_PATTERN.test(text ?? "");
+}
 
 const BUSY_PATTERN =
   /\b(429|502|503|504|529)\b|overloaded|rate.?limit|temporarily unavailable|service unavailable|timed? ?out|provider_unavailable|try again (later|after)/i;
@@ -112,7 +126,10 @@ export function providerErrorTranslationKey(
   if (MALFORMED_TOOL_CALL_PATTERN.test(providerErrorText)) {
     return "errors.malformedToolCall";
   }
-  if (CONTENT_FILTER_PATTERN.test(providerErrorText)) {
+  if (
+    CONTENT_FILTER_PATTERN.test(providerErrorText) ||
+    isProviderTermsRefusalText(providerErrorText)
+  ) {
     return "errors.contentFiltered";
   }
   if (API_CREDITS_PATTERN.test(providerErrorText)) {

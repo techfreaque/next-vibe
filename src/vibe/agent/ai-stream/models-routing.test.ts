@@ -34,6 +34,11 @@ import {
   PROVIDER_SETTLEMENT_FACTORS,
 } from "./models";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./providers/openuncensored-pricing";
+import {
+  clearRouteStalls,
+  isRouteStalled,
+  recordRouteStall,
+} from "./providers/route-stall-breaker";
 
 type Route = ModelDefinition["providers"][number];
 
@@ -234,6 +239,55 @@ describe("cheapest route per model", () => {
     for (const { id, provider } of expected) {
       expect(getChatModelForUser(id, publicUser, withOpenUncensoredAndRefuseless).apiProvider).toBe(provider);
     }
+  });
+});
+
+// OpenRouter refuses every Anthropic / Google / OpenAI request of our account
+// since 2026-12-08 (403 Terms of Service). NanoGPT serves the same upstream
+// models at the same or a lower list price without OpenRouter's funding fee.
+describe("frontier models off OpenRouter", () => {
+  const frontierIds = Object.values(ChatModelId).filter((id) =>
+    chatModelDefinitions[id]?.providers.some(
+      (p) =>
+        p.apiProvider === ApiProvider.OPENROUTER &&
+        /^(anthropic|google|openai)\//.test(p.providerModel),
+    ),
+  );
+  const withNano = frontierIds.filter((id) =>
+    chatModelDefinitions[id]?.providers.some(
+      (p) => p.apiProvider === ApiProvider.NANO_GPT,
+    ),
+  );
+
+  it("serves every frontier model that has a NanoGPT route on NanoGPT", () => {
+    expect(withNano.length).toBeGreaterThan(40);
+    for (const id of withNano) {
+      expect(getChatModelForUser(id, publicUser, directOnly).apiProvider).toBe(
+        ApiProvider.NANO_GPT,
+      );
+      expect(chatModelOptionsIndex[id]?.apiProvider).toBe(ApiProvider.NANO_GPT);
+    }
+  });
+
+  it("goes back to NanoGPT once the OpenRouter failover refused under its Terms of Service", () => {
+    clearRouteStalls();
+    const id = ChatModelId.CLAUDE_SONNET_5_5;
+    const skipStalled = (option: { apiProvider: string; providerModel: string }): boolean =>
+      isRouteStalled(option);
+    const nano = getChatModelForUser(id, publicUser, directOnly);
+    expect(nano.apiProvider).toBe(ApiProvider.NANO_GPT);
+    // NanoGPT stalled: the next turn fails over to OpenRouter ...
+    recordRouteStall(nano.apiProvider, nano.providerModel, { kind: "busy-on-retry" });
+    const failover = getChatModelForUser(id, publicUser, directOnly, skipStalled);
+    expect(failover.apiProvider).toBe(ApiProvider.OPENROUTER);
+    // ... which refuses with a 403 ToS: with both held the cheapest serves again.
+    recordRouteStall(failover.apiProvider, failover.providerModel, {
+      kind: "provider-terms-refused",
+    });
+    expect(getChatModelForUser(id, publicUser, directOnly, skipStalled).apiProvider).toBe(
+      ApiProvider.NANO_GPT,
+    );
+    clearRouteStalls();
   });
 });
 

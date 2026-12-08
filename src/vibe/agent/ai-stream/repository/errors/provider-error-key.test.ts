@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   explicitUpstreamHttpStatus,
+  isProviderTermsRefusalText,
   providerErrorTranslationKey,
   upstreamHttpFailureClass,
 } from "./provider-error-key";
@@ -94,6 +95,18 @@ describe("providerErrorTranslationKey", () => {
         403,
       ),
     ).toBe("errors.contentFiltered");
+  });
+
+  it("tells a router's Terms of Service refusal apart from a model's own content filter", () => {
+    expect(
+      isProviderTermsRefusalText(
+        'The request is prohibited due to a violation of provider Terms Of Service. HTTP 403 {"error":{"code":403}}',
+      ),
+    ).toBe(true);
+    expect(
+      isProviderTermsRefusalText("Gemini finished with PROHIBITED_CONTENT"),
+    ).toBe(false);
+    expect(isProviderTermsRefusalText(null)).toBe(false);
   });
 
   it("an upstream account / edge refusal reads as model unavailable", () => {

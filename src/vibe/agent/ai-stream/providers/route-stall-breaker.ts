@@ -11,8 +11,8 @@
  * repetition guard) never count. Exceptions: an OpenUncensored key-check
  * throttle or empty-body front-proxy 503 on every SDK retry of a request, and
  * a busy answer on the busy retry, because that route served nothing for the
- * whole turn, and an in-band upstream timeout part after the stream opened
- * (see `kind`).
+ * whole turn, an in-band upstream timeout part after the stream opened, and a
+ * router's Terms of Service refusal before any output (see `kind`).
  *
  * Effect: turn setup (model-credit-phase) skips the stalled route while the
  * model has another configured route, so the next turn runs on the next
@@ -48,7 +48,11 @@ export interface RouteStallEvidence {
     | "upstream-timeout"
     // The busy retry of a busy attempt answered busy again (prod 2026-12-07
     // 22:34-22:49): the route served nothing for the whole request.
-    | "busy-on-retry";
+    | "busy-on-retry"
+    // The router refused the request under its upstream's Terms of Service
+    // before any output (OpenRouter 403 for every Anthropic/Google/OpenAI
+    // request of our account since 2026-12-08): nothing was served or billed.
+    | "provider-terms-refused";
   readonly providerRequestId?: string | null;
   readonly attemptElapsedMs?: number;
   readonly lastEventAgeMs?: number | null;
