@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "पाथ",
         description:
-          "कौन-सी फ़ाइल। अपनी भाषा का रूट इस्तेमाल करें (जैसे DE के लिए /erinnerungen/, PL के लिए /wspomnienia/)। उदाहरण: /documents/notes/ideas.md",
+          "कौन-सी फ़ाइल। अपनी भाषा का रूट इस्तेमाल करें (जैसे DE के लिए /erinnerungen/, PL के लिए /wspomnienia/)। उदाहरण: /documents/notes/ideas.md। हमेशा रूट से पूरा पाथ दें, सिर्फ़ फ़ाइल का नाम नहीं।",
       },
       startLine: {
         label: "शुरुआती लाइन",
@@ -47,6 +47,8 @@ export const translations: typeof enTranslations = {
       openCortex: "Cortex खोलें",
     },
     emptyFile: "यह फ़ाइल खाली है।",
+    resolvedByName:
+      "{{requested}} पर कोई फ़ाइल नहीं है। इस नाम की अकेली फ़ाइल {{path}} है, वही यहाँ दिख रही है। आगे से यही पूरा पाथ इस्तेमाल करें।",
     response: {
       path: { content: "पाथ" },
       content: { content: "कंटेंट" },
@@ -56,13 +58,19 @@ export const translations: typeof enTranslations = {
       nodeType: { text: "टाइप" },
       updatedAt: { content: "अपडेट हुआ" },
       downloadUrl: { content: "डाउनलोड लिंक" },
+      note: { content: "नोट" },
     },
     errors: {
       validation: { title: "गलत इनपुट", description: "पाथ जाँचें" },
       network: { title: "ऑफ़लाइन", description: "सर्वर तक नहीं पहुँच पा रहे" },
       unauthorized: { title: "लॉग इन नहीं हैं", description: "पहले लॉग इन करें" },
       forbidden: { title: "एक्सेस नहीं है", description: "आप इसे नहीं पढ़ सकते" },
-      notFound: { title: "नहीं मिला", description: "इस पाथ पर कुछ नहीं है" },
+      notFound: {
+        title: "नहीं मिला",
+        description: "इस पाथ पर कुछ नहीं है",
+        candidates:
+          "{{path}} पर कोई फ़ाइल नहीं है। {{name}} नाम की फ़ाइलें: {{candidates}}। जिस फ़ाइल की ज़रूरत है, उसका पूरा पाथ देकर दोबारा पढ़ें।",
+      },
       server: { title: "सर्वर एरर", description: "कुछ टूट गया" },
       unknown: { title: "एरर", description: "कुछ गड़बड़ हो गई" },
       unsavedChanges: {

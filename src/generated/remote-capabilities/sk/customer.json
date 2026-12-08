@@ -242319,7 +242319,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cesta",
-          "description": "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /pamäte/ alebo /dokumenty/. Príklad: /dokumenty/notes/ideas.md.",
+          "description": "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /pamäte/ alebo /dokumenty/. Príklad: /dokumenty/notes/ideas.md. Vždy celá cesta od koreňa, nikdy len názov súboru.",
           "columns": 12,
           "schema": {
             "def": {
@@ -242518,6 +242518,26 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Poznámka",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

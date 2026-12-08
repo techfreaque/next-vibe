@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Pfad",
         description:
-          "Welche Datei. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md",
+          "Welche Datei. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md. Immer der volle Pfad ab der Wurzel, nie nur der Dateiname.",
       },
       startLine: {
         label: "Erste Zeile",
@@ -47,6 +47,8 @@ export const translations: typeof enTranslations = {
       openCortex: "Cortex öffnen",
     },
     emptyFile: "Diese Datei ist leer.",
+    resolvedByName:
+      "Unter {{requested}} liegt keine Datei. Die einzige Datei mit diesem Namen ist {{path}}, sie wird hier gezeigt. Nutze ab jetzt diesen vollen Pfad.",
     response: {
       path: { content: "Pfad" },
       content: { content: "Inhalt" },
@@ -56,6 +58,7 @@ export const translations: typeof enTranslations = {
       nodeType: { text: "Typ" },
       updatedAt: { content: "Aktualisiert" },
       downloadUrl: { content: "Download-Link" },
+      note: { content: "Hinweis" },
     },
     errors: {
       validation: { title: "Ungültige Eingabe", description: "Pfad prüfen" },
@@ -68,6 +71,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nicht gefunden",
         description: "Nichts unter diesem Pfad",
+        candidates:
+          "Unter {{path}} liegt keine Datei. Dateien mit dem Namen {{name}}: {{candidates}}. Lies erneut mit dem vollen Pfad der gemeinten Datei.",
       },
       server: {
         title: "Serverfehler",

@@ -603,6 +603,68 @@ export async function getVirtualTemplateEntries(
 }
 
 /**
+ * Every file named `fileName` under the given native roots (canonical
+ * /memories, /documents): stored files plus platform templates that are
+ * still virtual for this user. Canonical paths, sorted. Lets a read that
+ * names only a filename find the one file it means, or list the candidates.
+ */
+export async function findFilesByName(
+  userId: string,
+  locale: CountryLanguage,
+  fileName: string,
+  roots: readonly string[],
+): Promise<string[]> {
+  if (!fileName || fileName.includes("/") || roots.length === 0) {
+    return [];
+  }
+  const suffix = `/${fileName}`;
+  const underRoots = (candidate: string): boolean =>
+    roots.some((root) => candidate.startsWith(`${root}/`));
+  const stored = await db
+    .select({ path: cortexNodes.path })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.nodeType, CortexNodeType.FILE),
+        eq(cortexNodes.isDeleted, false),
+        sql`right(${cortexNodes.path}, ${suffix.length}) = ${suffix}`,
+        sql`(${sql.join(
+          roots.map(
+            (root) =>
+              sql`${cortexNodes.path} LIKE ${`${escapeLikePattern(root)}/%`} ESCAPE ${"\\"}`,
+          ),
+          sql` OR `,
+        )})`,
+      ),
+    );
+  const found = new Set(stored.map((row) => row.path));
+  const { getAllTemplates } = await import("./seeds/templates");
+  const templatePaths = getAllTemplates(locale)
+    .map((item) => item.path)
+    .filter((path) => path.endsWith(suffix) && underRoots(path));
+  if (templatePaths.length > 0) {
+    // A row at a template path (written, moved away or deleted) replaces it.
+    const rows = await db
+      .select({ path: cortexNodes.path })
+      .from(cortexNodes)
+      .where(
+        and(
+          eq(cortexNodes.userId, userId),
+          inArray(cortexNodes.path, templatePaths),
+        ),
+      );
+    const taken = new Set(rows.map((row) => row.path));
+    for (const path of templatePaths) {
+      if (!taken.has(path)) {
+        found.add(path);
+      }
+    }
+  }
+  return [...found].toSorted();
+}
+
+/**
  * Hide platform template entries by writing tombstones at their paths.
  * Returns the number of entries hidden.
  */

@@ -613806,7 +613806,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Pfad",
-          "description": "Welche Datei. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md",
+          "description": "Welche Datei. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md. Immer der volle Pfad ab der Wurzel, nie nur der Dateiname.",
           "columns": 12,
           "schema": {
             "def": {
@@ -614005,6 +614005,26 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Hinweis",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

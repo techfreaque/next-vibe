@@ -30,6 +30,9 @@ import {
 } from "../_shared/document-download";
 import { CortexNodeType } from "../enum";
 import {
+  basename,
+  DOCUMENTS_PREFIX,
+  findFilesByName,
   getMountPrefix,
   getNode,
   getPathValidationError,
@@ -37,6 +40,7 @@ import {
   isVirtualWritable,
   isWritablePath,
   listChildren,
+  MEMORIES_PREFIX,
   normalizePath,
   normalizeToCanonicalPath,
   parentPath,
@@ -168,6 +172,7 @@ export class CortexReadRepository {
     maxLines,
     logger,
     t,
+    resolveByName = true,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
@@ -175,6 +180,8 @@ export class CortexReadRepository {
     path: string;
     logger: EndpointLogger;
     t: CortexReadT;
+    /** Look a missing path up by its filename (off for the resolved retry). */
+    resolveByName?: boolean;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
     const range = { startLine, maxLines };
@@ -255,6 +262,19 @@ export class CortexReadRepository {
           });
         }
       }
+      if (resolveByName) {
+        return CortexReadRepository.readByFileName({
+          userId,
+          user,
+          locale,
+          path,
+          mountPrefix,
+          startLine,
+          maxLines,
+          logger,
+          t,
+        });
+      }
       return fail({
         message: t("get.errors.notFound.title"),
         errorType: ErrorResponseTypes.NOT_FOUND,
@@ -278,6 +298,97 @@ export class CortexReadRepository {
       readonly: false,
       nodeType: "file",
       updatedAt: node.updatedAt,
+    });
+  }
+
+  /**
+   * A path that names no file, looked up by its filename. Models often call
+   * a file by its bare name ("preferences.md") or straight under the mount
+   * ("/memories/preferences.md") when it lives in a subfolder. Exactly one
+   * file of that name under the meant roots: read it and say which full path
+   * was read. Several: refuse and list them all, never pick one. None:
+   * the plain not-found.
+   */
+  private static async readByFileName({
+    userId,
+    user,
+    locale,
+    path,
+    mountPrefix,
+    startLine,
+    maxLines,
+    logger,
+    t,
+  }: {
+    userId: string;
+    user: JwtPrivatePayloadType;
+    locale: CountryLanguage;
+    path: string;
+    mountPrefix: string | null;
+    logger: EndpointLogger;
+    t: CortexReadT;
+  } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
+    const notFound = fail({
+      message: t("get.errors.notFound.title"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    const roots =
+      mountPrefix === null
+        ? [MEMORIES_PREFIX, DOCUMENTS_PREFIX]
+        : mountPrefix === MEMORIES_PREFIX || mountPrefix === DOCUMENTS_PREFIX
+          ? [mountPrefix]
+          : [];
+    const name = basename(path);
+    const candidates = await findFilesByName(userId, locale, name, roots).catch(
+      (error: Error) => {
+        logger.warn("Cortex read filename lookup failed", parseError(error), {
+          endpoint: "cortex-read",
+        });
+        return [];
+      },
+    );
+    // Only a bare name, or a name right under the mount root, is a call by
+    // filename. A wrong folder deeper down gets the candidates, not a pick.
+    const byName = parentPath(path) === (mountPrefix ?? "/");
+    logger.info("Cortex read missed, looked up by filename", {
+      endpoint: "cortex-read",
+      refusalDetail: {
+        byName,
+        mountPrefix,
+        candidateCount: candidates.length,
+      },
+    });
+    const only = candidates.length === 1 ? candidates[0] : undefined;
+    if (byName && only !== undefined) {
+      const resolved = await CortexReadRepository.readFile({
+        userId,
+        user,
+        locale,
+        path: only,
+        startLine,
+        maxLines,
+        logger,
+        t,
+        resolveByName: false,
+      });
+      if (!resolved.success) {
+        return resolved;
+      }
+      return success({
+        ...resolved.data,
+        note: t("get.resolvedByName", { requested: path, path: only }),
+      });
+    }
+    if (candidates.length === 0) {
+      return notFound;
+    }
+    return fail({
+      message: t("get.errors.notFound.candidates", {
+        path,
+        name,
+        candidates: candidates.join(", "),
+      }),
+      errorType: ErrorResponseTypes.NOT_FOUND,
     });
   }
 

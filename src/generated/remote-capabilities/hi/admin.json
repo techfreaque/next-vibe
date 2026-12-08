@@ -613794,7 +613794,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "पाथ",
-          "description": "कौन-सी फ़ाइल। अपनी भाषा का रूट इस्तेमाल करें (जैसे DE के लिए /erinnerungen/, PL के लिए /wspomnienia/)। उदाहरण: /documents/notes/ideas.md",
+          "description": "कौन-सी फ़ाइल। अपनी भाषा का रूट इस्तेमाल करें (जैसे DE के लिए /erinnerungen/, PL के लिए /wspomnienia/)। उदाहरण: /documents/notes/ideas.md। हमेशा रूट से पूरा पाथ दें, सिर्फ़ फ़ाइल का नाम नहीं।",
           "columns": 12,
           "schema": {
             "def": {
@@ -613993,6 +613993,26 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "नोट",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

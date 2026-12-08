@@ -16,9 +16,9 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       path: {
-        label: "Camino",
+        label: "Ruta",
         description:
-          "Que archivo. Utilice la raíz de su local (por ejemplo /erinnerungen/ para DE, /wspomnienia/ para PL). Ejemplo: /documentos/notas/ideas.md",
+          "Qué archivo. Usa la raíz de tu idioma (por ejemplo /erinnerungen/ para DE, /wspomnienia/ para PL). Ejemplo: /documentos/notas/ideas.md. Siempre la ruta completa desde la raíz, nunca solo el nombre del archivo.",
       },
       startLine: {
         label: "Línea inicial",
@@ -48,8 +48,10 @@ export const translations: typeof enTranslations = {
       openCortex: "Abrir Cortex",
     },
     emptyFile: "Este archivo está vacío.",
+    resolvedByName:
+      "No hay ningún archivo en {{requested}}. El único archivo con ese nombre es {{path}} y es el que se muestra. Usa esta ruta completa a partir de ahora.",
     response: {
-      path: { content: "Camino" },
+      path: { content: "Ruta" },
       content: { content: "Contenido" },
       size: { text: "Tamaño" },
       truncated: { text: "Corto corto" },
@@ -57,9 +59,10 @@ export const translations: typeof enTranslations = {
       nodeType: { text: "Tipo" },
       updatedAt: { content: "Actualizado" },
       downloadUrl: { content: "Enlace de descarga" },
+      note: { content: "Nota" },
     },
     errors: {
-      validation: { title: "Mala entrada", description: "Compruebe el camino" },
+      validation: { title: "Mala entrada", description: "Revisa la ruta" },
       network: {
         title: "Sin conexión",
         description: "No puede llegar al servidor",
@@ -72,7 +75,12 @@ export const translations: typeof enTranslations = {
         title: "No hay acceso",
         description: "No puedes leer esto.",
       },
-      notFound: { title: "No encontrado", description: "Nada en este camino" },
+      notFound: {
+        title: "No encontrado",
+        description: "No hay nada en esta ruta",
+        candidates:
+          "No hay ningún archivo en {{path}}. Archivos llamados {{name}}: {{candidates}}. Vuelve a leer con la ruta completa del que buscas.",
+      },
       server: { title: "Error del servidor", description: "Algo rompió." },
       unknown: { title: "Error", description: "Algo salió mal" },
       unsavedChanges: {

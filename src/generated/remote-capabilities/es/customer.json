@@ -242344,8 +242344,8 @@
         "path": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Camino",
-          "description": "Que archivo. Utilice la raíz de su local (por ejemplo /erinnerungen/ para DE, /wspomnienia/ para PL). Ejemplo: /documentos/notas/ideas.md",
+          "label": "Ruta",
+          "description": "Qué archivo. Usa la raíz de tu idioma (por ejemplo /erinnerungen/ para DE, /wspomnienia/ para PL). Ejemplo: /documentos/notas/ideas.md. Siempre la ruta completa desde la raíz, nunca solo el nombre del archivo.",
           "columns": 12,
           "schema": {
             "def": {
@@ -242465,7 +242465,7 @@
         },
         "responsePath": {
           "type": "text",
-          "label": "Camino",
+          "label": "Ruta",
           "schema": {
             "def": {
               "type": "string"
@@ -242544,6 +242544,26 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Nota",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

@@ -613794,7 +613794,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Path",
-          "description": "Which file. Use your locale's root (e.g. /erinnerungen/ for DE, /wspomnienia/ for PL). Example: /documents/notes/ideas.md",
+          "description": "Which file. Use your locale's root (e.g. /erinnerungen/ for DE, /wspomnienia/ for PL). Example: /documents/notes/ideas.md. Always the full path from the root, never the bare filename.",
           "columns": 12,
           "schema": {
             "def": {
@@ -613993,6 +613993,26 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Note",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

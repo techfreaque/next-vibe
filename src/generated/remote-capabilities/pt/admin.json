@@ -613821,7 +613821,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Caminho",
-          "description": "Qual arquivo abrir. Use a raiz do seu idioma (ex.: /erinnerungen/ para DE, /wspomnienia/ para PL). Exemplo: /documents/notes/ideas.md",
+          "description": "Qual arquivo abrir. Use a raiz do seu idioma (ex.: /erinnerungen/ para DE, /wspomnienia/ para PL). Exemplo: /documents/notes/ideas.md. Sempre o caminho completo desde a raiz, nunca só o nome do arquivo.",
           "columns": 12,
           "schema": {
             "def": {
@@ -614020,6 +614020,26 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Observação",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

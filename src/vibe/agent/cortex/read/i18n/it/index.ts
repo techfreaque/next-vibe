@@ -16,9 +16,9 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       path: {
-        label: "Sentiero",
+        label: "Percorso",
         description:
-          "Quale fascicolo. Usa la radice della tua localitÃ (ad esempio /erinnerungen/ per DE, /wspomnienia/ per PL). Esempio: /documents/notes/ideas.md",
+          "Quale file. Usa la radice della tua lingua (ad esempio /erinnerungen/ per DE, /wspomnienia/ per PL). Esempio: /documents/notes/ideas.md. Sempre il percorso completo dalla radice, mai solo il nome del file.",
       },
       startLine: {
         label: "Riga iniziale",
@@ -49,8 +49,10 @@ export const translations: typeof enTranslations = {
       openCortex: "Apri Cortex",
     },
     emptyFile: "Questo file è vuoto.",
+    resolvedByName:
+      "Nessun file in {{requested}}. L'unico file con questo nome è {{path}}, mostrato qui. D'ora in poi usa questo percorso completo.",
     response: {
-      path: { content: "Sentiero" },
+      path: { content: "Percorso" },
       content: { content: "Contenuti" },
       size: { text: "Dimensione" },
       truncated: { text: "Taglio corto" },
@@ -58,6 +60,7 @@ export const translations: typeof enTranslations = {
       nodeType: { text: "Tipologia" },
       updatedAt: { content: "Aggiornato" },
       downloadUrl: { content: "Link per scaricare" },
+      note: { content: "Nota" },
     },
     errors: {
       validation: {
@@ -78,7 +81,9 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "Non trovato",
-        description: "Niente su questo sentiero",
+        description: "Niente in questo percorso",
+        candidates:
+          "Nessun file in {{path}}. File con il nome {{name}}: {{candidates}}. Rileggi con il percorso completo del file che intendi.",
       },
       server: { title: "Errore del server", description: "Qualcosa di rotto" },
       unknown: { title: "Errore", description: "Qualcosa è andato storto" },

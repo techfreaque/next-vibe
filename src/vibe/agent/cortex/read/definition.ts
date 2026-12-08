@@ -155,6 +155,13 @@ const { GET } = createEndpoint({
         text: "get.response.nodeType.text" as const,
         schema: z.string(),
       }),
+      // Set when the requested path named no file and its filename matched
+      // exactly one: tells the caller which full path it got.
+      note: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.note.content" as const,
+        schema: z.string().optional(),
+      }),
       downloadUrl: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.downloadUrl.content" as const,

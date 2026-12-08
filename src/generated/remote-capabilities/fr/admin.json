@@ -613835,7 +613835,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Chemin",
-          "description": "Quel fichier. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md",
+          "description": "Quel fichier. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md. Toujours le chemin complet depuis la racine, jamais le seul nom du fichier.",
           "columns": 12,
           "schema": {
             "def": {
@@ -614034,6 +614034,26 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Remarque",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

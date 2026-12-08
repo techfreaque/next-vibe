@@ -243,13 +243,15 @@ export const cortexFragment: SystemPromptFragment = {
           })(),
         ),
         getCortexPromptMountCounts(userId, trackQuery),
+        // cortex_nodes stores canonical English roots; the locale roots are
+        // display only (the tree renders them, every tool maps them back).
         trackQuery(
           "memory-context",
-          loadMemoryContext(userId, localeRoots.memories, locale),
+          loadMemoryContext(userId, CANONICAL_MEMORIES_ROOT, locale),
         ),
         trackQuery(
           "document-tree",
-          buildTrimmedDocTree(userId, localeRoots.documents, locale),
+          buildTrimmedDocTree(userId, CANONICAL_DOCUMENTS_ROOT, locale),
         ),
         trackQuery("pinned-threads", loadPinnedThreads(userId)),
         trackQuery("favorited-skills", loadFavedSkills(userId)),
@@ -433,7 +435,7 @@ ${treeStr}
 **Tools:** \`${CORTEX_WRITE_ALIAS}\` (create/overwrite) · \`cortex-edit\` (targeted edits — prefer over write) · \`${CORTEX_READ_ALIAS}\` · \`${CORTEX_SEARCH_ALIAS}\` · \`${CORTEX_LIST_ALIAS}\` (+ move/delete/mkdir/tree - \`tool-help query="cortex"\`)
 **Write proactively:** After learning something new about the user, write it. After completing a task, document it. After spotting a stale memory, update it. Use \`cortex-edit\` to update existing files, \`${CORTEX_WRITE_ALIAS}\` only for new files or full rewrites.
 **Read arguments:** Use \`${CORTEX_READ_ALIAS}\` with \`{"path":"${documentsPath}/notes.md","maxLines":100}\`. Omit \`maxLines\` for the whole file. Use \`startLine\` only for line replacement with \`cortex-edit\`.
-**File arguments:** Use the full path from the tree, starting with the mount and ending with the filename. For a full write send \`{"path":"${documentsPath}/notes.md","content":"New file text"}\`. For a text edit send \`{"path":"${documentsPath}/notes.md","find":"old text","replace":"new text"}\`. For line replacement, send \`path\`, \`startLine\`, \`endLine\`, and \`newContent\` together. For one line, make both line numbers equal, for example \`{"path":"${documentsPath}/notes.md","startLine":8,"endLine":8,"newContent":"New line text"}\`. Use one edit form per call. When using \`execute-tool\`, put the complete file arguments in \`input\`.
+**File arguments:** The tree names every file by its full path. Copy that path exactly: a bare filename is not a path. For a full write send \`{"path":"${documentsPath}/notes.md","content":"New file text"}\`. For a text edit send \`{"path":"${documentsPath}/notes.md","find":"old text","replace":"new text"}\`. For line replacement, send \`path\`, \`startLine\`, \`endLine\`, and \`newContent\` together. For one line, make both line numbers equal, for example \`{"path":"${documentsPath}/notes.md","startLine":8,"endLine":8,"newContent":"New line text"}\`. Use one edit form per call. When using \`execute-tool\`, put the complete file arguments in \`input\`.
 **Rules:** One idea per file. <200 words. Names: \`specific-kebab-case.md\`. Consolidate duplicates. Archive (\`archived: true\` frontmatter) over deleting. Pin critical files (\`pinned: true\`) - always shown.
 **Writable:** ${memoriesPath}/ (knowledge) · ${documentsPath}/ (working files) · /skills/ (custom skills)
 **Read-only:** /threads/ · /uploads/ · /searches/ · /gens/ · /favorites/ · /tasks/${data.machineAccess ? " · /ssh/" : ""} - use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_LIST_ALIAS}\` only${data.machineAccess ? machineAccessLine : ""}`;
@@ -1536,7 +1538,11 @@ function buildMemoriesDir(
     children.push({
       kind: "file",
       path: item.path,
-      displayName: baseName(item.path),
+      displayName: toLocaleRootPath(
+        item.path,
+        CANONICAL_MEMORIES_ROOT,
+        memoriesPath,
+      ),
       excerpt,
       pinned: item.kind === "pinned" || undefined,
       score: relevantByPath.get(item.path)?.score,
@@ -1581,13 +1587,16 @@ function buildDocumentsDir(
     if (dir.fileCount === 0 && dir.shownFiles.length === 0) {
       continue; // Don't show empty subdirs - clutter
     }
-    const dirName = dir.path.split("/").pop() ?? dir.path;
     const subChildren: CortexFileEntry[] = dir.shownFiles.map((filePath) => {
       const hit = contentMap.get(filePath);
       return {
         kind: "file",
         path: filePath,
-        displayName: baseName(filePath),
+        displayName: toLocaleRootPath(
+          filePath,
+          CANONICAL_DOCUMENTS_ROOT,
+          documentsPath,
+        ),
         excerpt: hit?.excerpt ?? "",
         score: hit?.score,
       };
@@ -1596,7 +1605,7 @@ function buildDocumentsDir(
     children.push({
       kind: "dir",
       path: dir.path,
-      displayName: `${dirName}/`,
+      displayName: `${toLocaleRootPath(dir.path, CANONICAL_DOCUMENTS_ROOT, documentsPath)}/`,
       totalCount: dir.fileCount,
       children: subChildren,
       hiddenCount: dir.hiddenCount,
@@ -1649,7 +1658,7 @@ function buildThreadsDir(
     children.push({
       kind: "file",
       path: `/threads/${t.rootFolderId}/${t.id}`,
-      displayName: t.title,
+      displayName: withPath(`/threads/${t.rootFolderId}/${t.id}`, t.title),
       excerpt,
       pinned: true,
     });
@@ -1668,7 +1677,7 @@ function buildThreadsDir(
     children.push({
       kind: "file",
       path: n.path,
-      displayName: slug,
+      displayName: n.path,
       excerpt,
       score: n.score,
     });
@@ -1709,7 +1718,7 @@ function buildSkillsDir(
     children.push({
       kind: "file",
       path: `/skills/${slug}`,
-      displayName: `${s.name} (${slug})`,
+      displayName: withPath(`/skills/${slug}`, s.name),
       excerpt,
       favored: true,
       created: createdIds.has(s.id),
@@ -1731,7 +1740,7 @@ function buildSkillsDir(
     children.push({
       kind: "file",
       path: `/skills/${slug}`,
-      displayName: `${s.name} (${slug})`,
+      displayName: withPath(`/skills/${slug}`, s.name),
       excerpt,
       created: true,
       favored: favedIds.has(s.id),
@@ -1751,13 +1760,11 @@ function buildSkillsDir(
     if (usedChars >= budgetChars) {
       break;
     }
-    const skillBasename =
-      n.path.split("/").pop()?.replace(/\.md$/, "") ?? n.path;
     const excerpt = cleanExcerpt(n.excerpt).slice(0, 100);
     children.push({
       kind: "file",
       path: n.path,
-      displayName: skillBasename,
+      displayName: n.path,
       excerpt,
       score: n.score,
     });
@@ -1828,7 +1835,7 @@ function buildTasksDir(tasks: {
     return {
       kind: "file",
       path: `/tasks/${t.shortId}`,
-      displayName: `${shortName}`,
+      displayName: withPath(`/tasks/${t.shortId}`, shortName),
       excerpt,
     };
   });
@@ -1859,7 +1866,7 @@ function buildFavoritesDir(
     return {
       kind: "file",
       path: `/favorites/${f.id}`,
-      displayName: f.name,
+      displayName: withPath(`/favorites/${f.id}`, f.name),
       excerpt,
     };
   });
@@ -1880,8 +1887,33 @@ function buildFavoritesDir(
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function baseName(path: string): string {
-  return path.split("/").pop() ?? path;
+/** cortex_nodes roots: always canonical English, whatever the locale. */
+const CANONICAL_MEMORIES_ROOT = "/memories";
+const CANONICAL_DOCUMENTS_ROOT = "/documents";
+
+/**
+ * The full path a tool call should use, under the locale's root
+ * (/memories/context/projects.md -> /erinnerungen/context/projects.md).
+ * Listing a bare filename made models call /memories/projects.md for a file
+ * that lives in a subfolder; the tree always names complete paths.
+ */
+function toLocaleRootPath(
+  path: string,
+  canonicalRoot: string,
+  localeRoot: string,
+): string {
+  if (path === canonicalRoot) {
+    return localeRoot;
+  }
+  if (path.startsWith(`${canonicalRoot}/`)) {
+    return localeRoot + path.slice(canonicalRoot.length);
+  }
+  return path;
+}
+
+/** A tree label that also carries the path to call tools with. */
+function withPath(path: string, label: string): string {
+  return label ? `${path} · ${label}` : path;
 }
 
 /** Extract a short excerpt from a skill system prompt, stripping "You are X," opener */

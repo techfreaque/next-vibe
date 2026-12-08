@@ -242359,8 +242359,8 @@
         "path": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Sentiero",
-          "description": "Quale fascicolo. Usa la radice della tua localitÃ (ad esempio /erinnerungen/ per DE, /wspomnienia/ per PL). Esempio: /documents/notes/ideas.md",
+          "label": "Percorso",
+          "description": "Quale file. Usa la radice della tua lingua (ad esempio /erinnerungen/ per DE, /wspomnienia/ per PL). Esempio: /documents/notes/ideas.md. Sempre il percorso completo dalla radice, mai solo il nome del file.",
           "columns": 12,
           "schema": {
             "def": {
@@ -242480,7 +242480,7 @@
         },
         "responsePath": {
           "type": "text",
-          "label": "Sentiero",
+          "label": "Percorso",
           "schema": {
             "def": {
               "type": "string"
@@ -242559,6 +242559,26 @@
               "type": "string"
             },
             "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Nota",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Cesta",
         description:
-          "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /pamäte/ alebo /dokumenty/. Príklad: /dokumenty/notes/ideas.md.",
+          "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /pamäte/ alebo /dokumenty/. Príklad: /dokumenty/notes/ideas.md. Vždy celá cesta od koreňa, nikdy len názov súboru.",
       },
       startLine: {
         label: "Začiatočný riadok",
@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
       openCortex: "Otvoriť Cortex",
     },
     emptyFile: "Tento súbor je prázdny.",
+    resolvedByName:
+      "Na ceste {{requested}} nie je žiadny súbor. Jediný súbor s týmto názvom je {{path}} a zobrazuje sa tu. Odteraz používaj túto celú cestu.",
     response: {
       path: { content: "Cesta" },
       content: { content: "Obsah" },
@@ -58,6 +60,7 @@ export const translations: typeof enTranslations = {
       nodeType: { text: "Typ" },
       updatedAt: { content: "Aktualizované" },
       downloadUrl: { content: "Odkaz na stiahnutie" },
+      note: { content: "Poznámka" },
     },
     errors: {
       validation: { title: "Neplatný vstup", description: "Skontroluj cestu." },
@@ -73,6 +76,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nenašlo sa",
         description: "Na tejto ceste sa nič nenašlo.",
+        candidates:
+          "Na ceste {{path}} nie je žiadny súbor. Súbory s názvom {{name}}: {{candidates}}. Načítaj znova s celou cestou k správnemu súboru.",
       },
       server: { title: "Chyba servera", description: "Niečo sa pokazilo." },
       unknown: { title: "Chyba", description: "Niečo sa pokazilo." },

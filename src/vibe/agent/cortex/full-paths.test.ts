@@ -1,0 +1,221 @@
+/**
+ * Cortex files are always named by their full path.
+ *
+ * Customer report 2026-12-08: models called cortex-read with bare filenames
+ * ("preferences.md", "/memories/projects.md") for files that live in
+ * subfolders, then needed a second call. Cause: the system-prompt tree listed
+ * memory and document files by basename only. Now every listed file shows its
+ * full path, and cortex-read resolves a filename that matches exactly one file
+ * (saying which path it read) or lists the candidates when several match.
+ *
+ * Runs on a disposable user. Test descriptions are for developers.
+ */
+
+import "server-only";
+
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { cortexNodes } from "./db";
+import { CortexNodeType } from "./enum";
+import readEndpoint from "./read/definition";
+import { cortexFragment } from "./system-prompt";
+
+const TEST_TIMEOUT = 60_000;
+
+const NESTED_MEMORY = "/memories/protected/zq-preferences.md";
+const NESTED_DOCUMENT = "/documents/notes/zq-plan.md";
+const TWIN_A = "/memories/protected/zq-twin.md";
+const TWIN_B = "/documents/notes/zq-twin.md";
+
+describe("Cortex full paths", () => {
+  let user: JwtPrivatePayloadType | undefined;
+
+  beforeAll(async () => {
+    const account = await createTestUser(
+      `cortex-paths-${Date.now()}@example.com`,
+    );
+    expect(account.success, account.message).toBe(true);
+    if (!account.success) {
+      return;
+    }
+    user = account.data.user;
+    const userId = user.id;
+
+    const dirs = [
+      "/memories",
+      "/memories/protected",
+      "/documents",
+      "/documents/notes",
+    ];
+    const files = [NESTED_MEMORY, NESTED_DOCUMENT, TWIN_A, TWIN_B];
+    await db.insert(cortexNodes).values([
+      ...dirs.map((path) => ({
+        userId,
+        path,
+        nodeType: CortexNodeType.DIR,
+        content: null,
+        size: 0,
+      })),
+      ...files.map((path) => ({
+        userId,
+        path,
+        nodeType: CortexNodeType.FILE,
+        content: `# Note\n\nContent of ${path}`,
+        size: 32,
+      })),
+    ]);
+  }, TEST_TIMEOUT);
+
+  afterAll(async () => {
+    if (user) {
+      await deleteTestUser(user.id);
+    }
+  }, TEST_TIMEOUT);
+
+  async function buildPrompt(locale: CountryLanguage): Promise<string> {
+    const prompt = await cortexFragment.build({
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user: user!,
+      logger: createEndpointLogger(false, locale),
+      locale,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      subFolderId: null,
+      skillId: null,
+      isIncognito: false,
+      isExposedFolder: false,
+      subAgentDepth: 0,
+      threadId: undefined,
+    });
+    return prompt ?? "";
+  }
+
+  it(
+    "lists memory and document files by full path, never by bare name",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const prompt = await buildPrompt("en-GLOBAL");
+      expect(prompt).toContain(NESTED_MEMORY);
+      expect(prompt).toContain(NESTED_DOCUMENT);
+      // Templates live in subfolders too.
+      expect(prompt).toContain("/memories/context/projects.md");
+      // No tree line names a file without its folders.
+      expect(prompt).not.toMatch(/[├└]── (\[📌\] )?[\w.-]+\.md/);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "shows the user's stored memories under the locale root",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const prompt = await buildPrompt("de-DE");
+      expect(prompt).toContain("/erinnerungen/protected/zq-preferences.md");
+      expect(prompt).toContain("/dokumente/notes/zq-plan.md");
+    },
+    TEST_TIMEOUT,
+  );
+
+  async function read(path: string): ReturnType<typeof sendTestRequest> {
+    return sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: readEndpoint.GET,
+      data: { path },
+      user: user!,
+    });
+  }
+
+  it(
+    "resolves a bare filename that matches exactly one file",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const res = await read("zq-preferences.md");
+      expect(res.success, res.success ? "" : res.message).toBe(true);
+      if (!res.success) {
+        return;
+      }
+      expect(res.data.responsePath).toBe(NESTED_MEMORY);
+      expect(res.data.content).toContain(`Content of ${NESTED_MEMORY}`);
+      expect(res.data.note).toContain(NESTED_MEMORY);
+      expect(res.data.note).toContain("/zq-preferences.md");
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "resolves a name read straight under the mount, including templates",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const doc = await read("/documents/zq-plan.md");
+      expect(doc.success).toBe(true);
+      if (doc.success) {
+        expect(doc.data.responsePath).toBe(NESTED_DOCUMENT);
+      }
+      // The prod miss: /memories/projects.md for the template in context/.
+      const template = await read("/memories/projects.md");
+      expect(template.success).toBe(true);
+      if (template.success) {
+        expect(template.data.responsePath).toBe(
+          "/memories/context/projects.md",
+        );
+        expect(template.data.note).toContain("/memories/context/projects.md");
+      }
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "refuses an ambiguous filename and lists every candidate",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const res = await read("zq-twin.md");
+      expect(res.success).toBe(false);
+      if (res.success) {
+        return;
+      }
+      expect(res.message).toContain(TWIN_A);
+      expect(res.message).toContain(TWIN_B);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "does not pick a file for a wrong deeper folder, but names it",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const res = await read("/memories/other/zq-preferences.md");
+      expect(res.success).toBe(false);
+      if (res.success) {
+        return;
+      }
+      expect(res.message).toContain(NESTED_MEMORY);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "keeps the plain not-found when no file has that name",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const res = await read("zq-missing-anywhere.md");
+      expect(res.success).toBe(false);
+      if (res.success) {
+        return;
+      }
+      expect(res.message).not.toContain("/memories/");
+    },
+    TEST_TIMEOUT,
+  );
+});

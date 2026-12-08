@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Jalur",
         description:
-          "File yang ingin dibuka. Gunakan root bahasa Anda (mis. /erinnerungen/ untuk DE, /wspomnienia/ untuk PL). Contoh: /documents/notes/ideas.md",
+          "File yang ingin dibuka. Gunakan root bahasa Anda (mis. /erinnerungen/ untuk DE, /wspomnienia/ untuk PL). Contoh: /documents/notes/ideas.md. Selalu jalur lengkap dari root, jangan hanya nama file.",
       },
       startLine: {
         label: "Baris awal",
@@ -48,6 +48,8 @@ export const translations: typeof enTranslations = {
       openCortex: "Buka Cortex",
     },
     emptyFile: "File ini kosong.",
+    resolvedByName:
+      "Tidak ada file di {{requested}}. Satu-satunya file dengan nama itu adalah {{path}}, yang ditampilkan di sini. Mulai sekarang gunakan jalur lengkap ini.",
     response: {
       path: { content: "Jalur" },
       content: { content: "Isi" },
@@ -57,6 +59,7 @@ export const translations: typeof enTranslations = {
       nodeType: { text: "Jenis" },
       updatedAt: { content: "Diperbarui" },
       downloadUrl: { content: "Tautan unduhan" },
+      note: { content: "Catatan" },
     },
     errors: {
       validation: {
@@ -75,6 +78,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Tidak ditemukan",
         description: "Tidak ada file di jalur ini",
+        candidates:
+          "Tidak ada file di {{path}}. File bernama {{name}}: {{candidates}}. Baca lagi dengan jalur lengkap file yang dimaksud.",
       },
       server: {
         title: "Kesalahan server",

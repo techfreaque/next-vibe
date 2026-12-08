@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Chemin",
         description:
-          "Quel fichier. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md",
+          "Quel fichier. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md. Toujours le chemin complet depuis la racine, jamais le seul nom du fichier.",
       },
       startLine: {
         label: "Ligne de départ",
@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
       openCortex: "Ouvrir Cortex",
     },
     emptyFile: "Ce fichier est vide.",
+    resolvedByName:
+      "Aucun fichier à {{requested}}. Le seul fichier de ce nom est {{path}}, affiché ici. Utilise désormais ce chemin complet.",
     response: {
       path: { content: "Chemin" },
       content: { content: "Contenu" },
@@ -58,6 +60,7 @@ export const translations: typeof enTranslations = {
       nodeType: { text: "Type" },
       updatedAt: { content: "Mis à jour" },
       downloadUrl: { content: "Lien de téléchargement" },
+      note: { content: "Remarque" },
     },
     errors: {
       validation: {
@@ -73,7 +76,12 @@ export const translations: typeof enTranslations = {
         title: "Accès refusé",
         description: "Vous ne pouvez pas lire ceci",
       },
-      notFound: { title: "Introuvable", description: "Rien à ce chemin" },
+      notFound: {
+        title: "Introuvable",
+        description: "Rien à ce chemin",
+        candidates:
+          "Aucun fichier à {{path}}. Fichiers nommés {{name}} : {{candidates}}. Relis avec le chemin complet du fichier voulu.",
+      },
       server: {
         title: "Erreur serveur",
         description: "Quelque chose a planté",

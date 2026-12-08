@@ -16,7 +16,7 @@ export const translations = {
       path: {
         label: "Path",
         description:
-          "Which file. Use your locale's root (e.g. /erinnerungen/ for DE, /wspomnienia/ for PL). Example: /documents/notes/ideas.md",
+          "Which file. Use your locale's root (e.g. /erinnerungen/ for DE, /wspomnienia/ for PL). Example: /documents/notes/ideas.md. Always the full path from the root, never the bare filename.",
       },
       startLine: {
         label: "Start line",
@@ -46,6 +46,8 @@ export const translations = {
       openCortex: "Open Cortex",
     },
     emptyFile: "This file is empty.",
+    resolvedByName:
+      "There is no file at {{requested}}. The only file with that name is {{path}}, shown here. Use this full path from now on.",
     response: {
       path: { content: "Path" },
       content: { content: "Content" },
@@ -55,13 +57,19 @@ export const translations = {
       nodeType: { text: "Type" },
       updatedAt: { content: "Updated" },
       downloadUrl: { content: "Download link" },
+      note: { content: "Note" },
     },
     errors: {
       validation: { title: "Bad Input", description: "Check the path" },
       network: { title: "Offline", description: "Can't reach server" },
       unauthorized: { title: "Not Logged In", description: "Log in first" },
       forbidden: { title: "No Access", description: "You can't read this" },
-      notFound: { title: "Not Found", description: "Nothing at this path" },
+      notFound: {
+        title: "Not Found",
+        description: "Nothing at this path",
+        candidates:
+          "There is no file at {{path}}. Files named {{name}}: {{candidates}}. Read again with the full path you mean.",
+      },
       server: { title: "Server Error", description: "Something broke" },
       unknown: { title: "Error", description: "Something went wrong" },
       unsavedChanges: {

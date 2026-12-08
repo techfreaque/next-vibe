@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Caminho",
         description:
-          "Qual arquivo abrir. Use a raiz do seu idioma (ex.: /erinnerungen/ para DE, /wspomnienia/ para PL). Exemplo: /documents/notes/ideas.md",
+          "Qual arquivo abrir. Use a raiz do seu idioma (ex.: /erinnerungen/ para DE, /wspomnienia/ para PL). Exemplo: /documents/notes/ideas.md. Sempre o caminho completo desde a raiz, nunca só o nome do arquivo.",
       },
       startLine: {
         label: "Linha inicial",
@@ -48,6 +48,8 @@ export const translations: typeof enTranslations = {
       openCortex: "Abrir o Cortex",
     },
     emptyFile: "Este arquivo está vazio.",
+    resolvedByName:
+      "Não há arquivo em {{requested}}. O único arquivo com esse nome é {{path}}, mostrado aqui. Use este caminho completo daqui em diante.",
     response: {
       path: { content: "Caminho" },
       content: { content: "Conteúdo" },
@@ -57,6 +59,7 @@ export const translations: typeof enTranslations = {
       nodeType: { text: "Tipo" },
       updatedAt: { content: "Atualizado" },
       downloadUrl: { content: "Link para baixar" },
+      note: { content: "Observação" },
     },
     errors: {
       validation: {
@@ -78,6 +81,8 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Não encontrado",
         description: "Nada neste caminho",
+        candidates:
+          "Não há arquivo em {{path}}. Arquivos com o nome {{name}}: {{candidates}}. Leia de novo com o caminho completo do arquivo certo.",
       },
       server: { title: "Erro no servidor", description: "Algo falhou" },
       unknown: { title: "Erro", description: "Algo deu errado" },

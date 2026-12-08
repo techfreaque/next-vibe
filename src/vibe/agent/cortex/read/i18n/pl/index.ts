@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Ścieżka",
         description:
-          "Który plik. Polskie korzenie: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md",
+          "Który plik. Polskie korzenie: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md. Zawsze pełna ścieżka od korzenia, nigdy sama nazwa pliku.",
       },
       startLine: {
         label: "Wiersz początkowy",
@@ -48,6 +48,8 @@ export const translations: typeof enTranslations = {
       openCortex: "Otwórz Cortex",
     },
     emptyFile: "Ten plik jest pusty.",
+    resolvedByName:
+      "Pod {{requested}} nie ma pliku. Jedyny plik o tej nazwie to {{path}} i to on jest tutaj. Od teraz używaj tej pełnej ścieżki.",
     response: {
       path: { content: "Ścieżka" },
       content: { content: "Treść" },
@@ -57,6 +59,7 @@ export const translations: typeof enTranslations = {
       nodeType: { text: "Typ" },
       updatedAt: { content: "Zaktualizowano" },
       downloadUrl: { content: "Link do pobrania" },
+      note: { content: "Uwaga" },
     },
     errors: {
       validation: { title: "Błędne dane", description: "Sprawdź ścieżkę" },
@@ -69,7 +72,12 @@ export const translations: typeof enTranslations = {
         title: "Brak dostępu",
         description: "Nie możesz tego czytać",
       },
-      notFound: { title: "Nie znaleziono", description: "Nic pod tą ścieżką" },
+      notFound: {
+        title: "Nie znaleziono",
+        description: "Nic pod tą ścieżką",
+        candidates:
+          "Pod {{path}} nie ma pliku. Pliki o nazwie {{name}}: {{candidates}}. Odczytaj ponownie, podając pełną ścieżkę właściwego pliku.",
+      },
       server: { title: "Błąd serwera", description: "Coś poszło nie tak" },
       unknown: { title: "Błąd", description: "Coś poszło nie tak" },
       unsavedChanges: {
