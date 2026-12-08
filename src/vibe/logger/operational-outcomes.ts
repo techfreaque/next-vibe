@@ -182,6 +182,8 @@ export const OperationalOutcome = {
     "[Streaming TTS] Selected voice does not speak the requested language",
   COMPACTING_INPUT_UNAFFORDABLE:
     "[Compacting] Input exceeded available credits before inference",
+  COMPACTING_OVERSIZED_TEXT_CAPPED:
+    "[Compacting] Cut texts too large to summarize to head and tail",
   COMPACTING_USER_CANCELLED: "[Compacting] Summarization stopped by user",
   PUBLIC_CAP_SIGNED_IN_LEAD_REFUSED:
     "[PublicCap] lead-cap: signed-in free user request refused",

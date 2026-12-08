@@ -148,11 +148,21 @@ it.each([
       }
       const result = await runCompactingLLM({
         compactingMessages: [
+          // Many texts that are each under the per-text cap: cutting the
+          // largest ones cannot bring this input under the window.
+          ...(outcome === "input-context-exceeded"
+            ? Array.from(
+                { length: 40 },
+                (): ModelMessage => ({
+                  role: "user",
+                  content: "fixture ".repeat(5_000),
+                }),
+              )
+            : []),
           {
             role: "user",
             content:
-              outcome === "input-unaffordable" ||
-              outcome === "input-context-exceeded"
+              outcome === "input-unaffordable"
                 ? "fixture ".repeat(140_000)
                 : "Summarize the fixture.",
           },
@@ -407,6 +417,132 @@ it("records apiProvider and upstreamCost when billing a completed compaction str
     });
     expect(call?.[7]).toBe(ApiProvider.OPENROUTER);
   } finally {
+    deductSpy.mockRestore();
+  }
+});
+
+it("summarizes a thread whose single attachment text is larger than the summarizer window", async () => {
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const infoSpy = spyOn(logger, "info");
+  const ctx = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): ReturnType<ToolExecutionContextImpl["wsEmit"]> => ({
+      delivered: false,
+      relayed: false,
+      dropped: true,
+    }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const deductSpy = spyOn(
+    CreditRepository,
+    "deductCreditsForModelUsage",
+  ).mockResolvedValue(success({ deducted: 0.5 }));
+  const emitDone = spyOn(ctx.dbWriter, "emitCompactingDone").mockResolvedValue(
+    undefined,
+  );
+  const modelConfig = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.KIMI_K3 &&
+      option.apiProvider === ApiProvider.OPENROUTER,
+  );
+  if (!modelConfig) {
+    expect.unreachable("OpenRouter Kimi K3 route is required by the fixture");
+  }
+  const providerModel = new MockLanguageModelV4({
+    doStream: async (): Promise<LanguageModelV4StreamResult> => ({
+      stream: new ReadableStream<LanguageModelV4StreamPart>({
+        start(controller): void {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          controller.enqueue({ type: "text-start", id: "t1" });
+          controller.enqueue({
+            type: "text-delta",
+            id: "t1",
+            delta: "The user attached a very large document.",
+          });
+          controller.enqueue({ type: "text-end", id: "t1" });
+          controller.enqueue({
+            type: "finish",
+            finishReason: { unified: "stop", raw: "stop" },
+            usage: {
+              inputTokens: {
+                total: 40_000,
+                noCache: 40_000,
+                cacheRead: 0,
+                cacheWrite: 0,
+              },
+              outputTokens: { total: 20, text: 20, reasoning: 0 },
+            },
+          });
+          controller.close();
+        },
+      }),
+    }),
+  });
+  // Prod 2026-12-08 (D16LfF): the attachment alone was ~3x the 1M window.
+  const attachment = `HEAD-MARKER ${"x".repeat(modelConfig.contextWindow * 4)} TAIL-MARKER`;
+
+  try {
+    const result = await runCompactingLLM({
+      compactingMessages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Analyse this file." },
+            { type: "text", text: attachment },
+          ],
+        },
+        { role: "assistant", content: "The request was too large." },
+        { role: "user", content: "Summarize this thread." },
+      ],
+      providerModel,
+      modelConfig,
+      remainingCredits: 10_000,
+      model: modelConfig.id,
+      compactingMessageId: crypto.randomUUID(),
+      threadId: crypto.randomUUID(),
+      isIncognito: true,
+      messagesToCompact: [],
+      user: {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      abortSignal: new AbortController().signal,
+      ctx,
+      logger,
+    });
+
+    expect(result).toEqual({
+      status: "done",
+      compactedSummary: "The user attached a very large document.",
+    });
+    expect(providerModel.doStreamCalls).toHaveLength(1);
+    const requestPrompt = JSON.stringify(
+      providerModel.doStreamCalls[0]?.prompt,
+    );
+    expect(requestPrompt).toContain("HEAD-MARKER");
+    expect(requestPrompt).toContain("TAIL-MARKER");
+    expect(requestPrompt).toContain("Analyse this file.");
+    expect(requestPrompt).toContain("too large to summarize in full");
+    expect(requestPrompt.length).toBeLessThan(100_000);
+    expect(infoSpy).toHaveBeenCalledWith(
+      OperationalOutcome.COMPACTING_OVERSIZED_TEXT_CAPPED,
+      expect.objectContaining({
+        cappedTexts: 1,
+        omittedChars: attachment.length - 80_000,
+      }),
+    );
+  } finally {
+    emitDone.mockRestore();
     deductSpy.mockRestore();
   }
 });

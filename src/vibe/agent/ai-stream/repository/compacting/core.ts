@@ -50,6 +50,64 @@ const COMPACTING_LLM_TIMEOUT_MS = 600_000;
 /** Match the main stream's tolerance for approximate prompt estimates. */
 const COMPACTING_CONTEXT_REFUSAL_FACTOR = 1.5;
 
+/** Upper bound for one text kept whole in a summarizer input that is over budget. */
+const COMPACTING_TEXT_CHAR_CAP = 80_000;
+
+/**
+ * Cut every text longer than `charCap` to its head and tail. A summary cannot
+ * carry a text larger than the window anyway, and without the cut one such
+ * message makes every later compaction of the thread refuse: prod 2026-12-08
+ * 15:38 (D16LfF) a 2.9M-token attachment the main turn had already refused
+ * kept a Kimi K3.1 thread (1M window) failing on each new short message.
+ */
+export function capOversizedCompactingText(
+  messages: ModelMessage[],
+  charCap: number,
+): { messages: ModelMessage[]; cappedTexts: number; omittedChars: number } {
+  let cappedTexts = 0;
+  let omittedChars = 0;
+  const cap = (text: string): string => {
+    if (text.length <= charCap) {
+      return text;
+    }
+    const headChars = Math.floor((charCap * 2) / 3);
+    const tailChars = charCap - headChars;
+    const omitted = text.length - headChars - tailChars;
+    cappedTexts += 1;
+    omittedChars += omitted;
+    return `${text.slice(0, headChars)}\n\n[... ${omitted} characters omitted: this text was too large to summarize in full ...]\n\n${text.slice(-tailChars)}`;
+  };
+  const capped = messages.map((message): ModelMessage => {
+    if (message.role === "system") {
+      return { ...message, content: cap(message.content) };
+    }
+    if (message.role === "user") {
+      if (typeof message.content === "string") {
+        return { ...message, content: cap(message.content) };
+      }
+      return {
+        ...message,
+        content: message.content.map((part) =>
+          part.type === "text" ? { ...part, text: cap(part.text) } : part,
+        ),
+      };
+    }
+    if (message.role === "assistant") {
+      if (typeof message.content === "string") {
+        return { ...message, content: cap(message.content) };
+      }
+      return {
+        ...message,
+        content: message.content.map((part) =>
+          part.type === "text" ? { ...part, text: cap(part.text) } : part,
+        ),
+      };
+    }
+    return message;
+  });
+  return { messages: capped, cappedTexts, omittedChars };
+}
+
 /**
  * Build compacting instructions (without conversation text)
  */
@@ -170,29 +228,55 @@ export async function runCompactingLLM(params: {
   } = params;
   // The summary preserves decisions, answers and tool results. The model's
   // private reasoning may be long and is irrelevant to that handoff.
-  const compactingMessages = sourceMessages.flatMap(
-    (message): ModelMessage[] => {
-      if (message.role !== "assistant" || !Array.isArray(message.content)) {
-        return [message];
-      }
-      const content = message.content.filter(
-        (part) => part.type !== "reasoning",
-      );
-      return content.length > 0 ? [{ ...message, content }] : [];
-    },
-  );
+  let compactingMessages = sourceMessages.flatMap((message): ModelMessage[] => {
+    if (message.role !== "assistant" || !Array.isArray(message.content)) {
+      return [message];
+    }
+    const content = message.content.filter((part) => part.type !== "reasoning");
+    return content.length > 0 ? [{ ...message, content }] : [];
+  });
 
-  const estimatedInputTokens = estimateInputTokens(
+  let estimatedInputTokens = estimateInputTokens(
     compactingMessages,
     "",
     undefined,
   );
+  const refusalTokens =
+    modelConfig.contextWindow * COMPACTING_CONTEXT_REFUSAL_FACTOR;
+  if (estimatedInputTokens > refusalTokens) {
+    // ~2.5 characters per estimated token; a quarter of the window per text
+    // leaves room for the rest of the thread and the summary.
+    const capped = capOversizedCompactingText(
+      compactingMessages,
+      Math.min(
+        COMPACTING_TEXT_CHAR_CAP,
+        Math.floor((modelConfig.contextWindow * 2.5) / 4),
+      ),
+    );
+    if (capped.cappedTexts > 0) {
+      const uncappedInputTokens = estimatedInputTokens;
+      compactingMessages = capped.messages;
+      estimatedInputTokens = estimateInputTokens(
+        compactingMessages,
+        "",
+        undefined,
+      );
+      logger.info(OperationalOutcome.COMPACTING_OVERSIZED_TEXT_CAPPED, {
+        model,
+        apiProvider: modelConfig.apiProvider,
+        modelContextWindow: modelConfig.contextWindow,
+        uncappedInputTokens,
+        inputTokens: estimatedInputTokens,
+        cappedTexts: capped.cappedTexts,
+        omittedChars: capped.omittedChars,
+        threadId,
+        compactingMessageId,
+      });
+    }
+  }
   // The summarizer runs before the main conversation's context guard. It
   // needs its own admission check after conversion and reasoning removal.
-  if (
-    estimatedInputTokens >
-    modelConfig.contextWindow * COMPACTING_CONTEXT_REFUSAL_FACTOR
-  ) {
+  if (estimatedInputTokens > refusalTokens) {
     return {
       status: "input-context-exceeded",
       inputTokens: estimatedInputTokens,
