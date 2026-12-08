@@ -46,8 +46,13 @@ var translations2;
 var init_de = __esm(() => {
   translations2 = {
     errorTypes: {
+      too_many_requests: "Zu viele Anfragen. Warte kurz und versuche es erneut.",
       auth_error: "Authentifizierungsfehler",
       bad_request: "Ungültige Anfrage",
+      conflict: "Konflikt",
+      purchased_model_required: "Dieses Modell braucht gekaufte Credits. Wähle ein kostenloses Modell oder lade Credits auf.",
+      shared_allowance_reached: "Das gemeinsame Gratisguthaben ist aufgebraucht. Lade Credits auf oder warte auf die nächste Gutschrift.",
+      consent_required: "Einwilligung erforderlich",
       database_error: "Datenbankfehler",
       email_error: "E-Mail-Fehler",
       external_service_error: "Fehler eines externen Dienstes",
@@ -77,6 +82,7 @@ var init_de = __esm(() => {
       permission_error: "Berechtigungsfehler",
       sms_error: "SMS-Fehler",
       token_expired_error: "Token abgelaufen",
+      email_confirmation_required: "Bestätigungscode per E-Mail",
       two_factor_required: "Zwei-Faktor-Authentifizierung erforderlich",
       unauthorized: "Nicht autorisiert",
       unknown_error: "Unbekannter Fehler",
@@ -122,10 +128,13 @@ var init_de = __esm(() => {
       invalidErrorResponseDetail: "Fehlerhafte Fehlerantwort: {{error}}",
       csrfFailedDetail: "Anfrage vom CSRF-Schutz blockiert: {{reason}}",
       csrfReasonUnknown: "CSRF-Token-Prüfung fehlgeschlagen",
+      uploadTooLargeDetail: "Upload zu groß: {{size}} MB. Pro Nachricht sind bis zu {{limit}} MB an Dateien möglich. Datei entfernen oder verkleinern und erneut senden.",
+      streamBodyTooLargeDetail: "Diese Chat-Anfrage ist {{size}} MB groß. Das Limit liegt bei {{limit}} MB. Kürze deine Nachricht, entferne einen Anhang oder starte einen neuen Chat.",
       internalDetail: "Interner Fehler: {{error}}",
       authenticationFailed: "Benutzer-Authentifizierung fehlgeschlagen"
     },
     validation: {
+      invalidEmail: "Gib eine gültige E-Mail-Adresse ein.",
       missingFields: "Pflichtfelder fehlen ({{count}}):",
       failedOne: "Validierung fehlgeschlagen (1 Fehler):",
       failedMany: "Validierung fehlgeschlagen ({{count}} Fehler):",
@@ -184,8 +193,13 @@ var translations3;
 var init_pl = __esm(() => {
   translations3 = {
     errorTypes: {
+      too_many_requests: "Zbyt wiele żądań. Odczekaj chwilę i spróbuj ponownie.",
       auth_error: "Błąd uwierzytelniania",
       bad_request: "Nieprawidłowe żądanie",
+      conflict: "Konflikt",
+      purchased_model_required: "Ten model wymaga kupionych kredytów. Wybierz darmowy model lub doładuj konto.",
+      shared_allowance_reached: "Wspólna pula darmowych kredytów jest wyczerpana. Doładuj konto lub poczekaj na odnowienie puli.",
+      consent_required: "Wymagana zgoda",
       database_error: "Błąd bazy danych",
       email_error: "Błąd e-mail",
       external_service_error: "Błąd usługi zewnętrznej",
@@ -215,6 +229,7 @@ var init_pl = __esm(() => {
       permission_error: "Błąd uprawnień",
       sms_error: "Błąd SMS",
       token_expired_error: "Token wygasł",
+      email_confirmation_required: "Kod potwierdzający z e-maila",
       two_factor_required: "Wymagane uwierzytelnianie dwuskładnikowe",
       unauthorized: "Nieautoryzowany",
       unknown_error: "Nieznany błąd",
@@ -260,10 +275,13 @@ var init_pl = __esm(() => {
       invalidErrorResponseDetail: "Błędna odpowiedź błędu: {{error}}",
       csrfFailedDetail: "Żądanie zablokowane przez ochronę CSRF: {{reason}}",
       csrfReasonUnknown: "Weryfikacja tokenu CSRF nie powiodła się",
+      uploadTooLargeDetail: "Za duży plik: {{size}} MB. Jedna wiadomość mieści do {{limit}} MB plików. Usuń lub zmniejsz plik i wyślij ponownie.",
+      streamBodyTooLargeDetail: "Dane tego czatu zajmują {{size}} MB. Limit to {{limit}} MB. Skróć wiadomość, usuń załącznik lub rozpocznij nowy czat.",
       internalDetail: "Błąd wewnętrzny: {{error}}",
       authenticationFailed: "Uwierzytelnianie użytkownika nie powiodło się"
     },
     validation: {
+      invalidEmail: "Wpisz poprawny adres e-mail.",
       missingFields: "Brakuje wymaganych pól ({{count}}):",
       failedOne: "Walidacja nie powiodła się (1 błąd):",
       failedMany: "Walidacja nie powiodła się (błędów: {{count}}):",
@@ -313,6 +331,1035 @@ Więcej informacji:
   };
 });
 
+// src/vibe/core/i18n/shared/fr/index.ts
+var exports_fr = {};
+__export(exports_fr, {
+  translations: () => translations4
+});
+var translations4;
+var init_fr = __esm(() => {
+  translations4 = {
+    errorTypes: {
+      too_many_requests: "Trop de requêtes. Patientez un instant, puis réessayez.",
+      auth_error: "Erreur d'authentification",
+      bad_request: "Requête incorrecte",
+      conflict: "Conflit",
+      purchased_model_required: "Ce modèle nécessite des crédits payants. Choisissez un modèle gratuit ou achetez des crédits.",
+      shared_allowance_reached: "Les crédits gratuits partagés sont épuisés. Achetez des crédits ou attendez le renouvellement du quota.",
+      consent_required: "Consentement requis",
+      database_error: "Erreur de base de données",
+      email_error: "Erreur d'e-mail",
+      external_service_error: "Erreur d'un service externe",
+      forbidden: "Accès interdit",
+      http_error: "Erreur HTTP",
+      internal_error: "Erreur interne",
+      invalid_credentials_error: "Identifiants invalides",
+      invalid_data_error: "Données invalides",
+      invalid_format_error: "Format invalide",
+      invalid_input_error: "Saisie invalide",
+      invalid_method_error: "Méthode invalide",
+      invalid_parameter_error: "Paramètre invalide",
+      invalid_path_error: "Chemin invalide",
+      invalid_payload_error: "Contenu de requête invalide",
+      invalid_query_error: "Requête de recherche invalide",
+      invalid_request_error: "Requête invalide",
+      invalid_response_error: "Réponse invalide",
+      invalid_status_error: "Statut invalide",
+      invalid_token_error: "Jeton invalide",
+      invalid_url_error: "URL invalide",
+      no_response_data: "Aucune donnée de réponse",
+      not_found: "Introuvable",
+      partial_failure: "Échec partiel",
+      payment_failed: "Échec du paiement",
+      payment_required: "Paiement requis",
+      permission_denied: "Autorisation refusée",
+      permission_error: "Erreur d'autorisation",
+      sms_error: "Erreur SMS",
+      token_expired_error: "Jeton expiré",
+      email_confirmation_required: "Code reçu par e-mail",
+      two_factor_required: "Authentification à deux facteurs requise",
+      unauthorized: "Non autorisé",
+      unknown_error: "Erreur inconnue",
+      validation_error: "Erreur de validation"
+    },
+    stats: {
+      chartType: {
+        area: "Aires",
+        bar: "Barres",
+        donut: "Anneau",
+        line: "Courbe",
+        pie: "Secteurs"
+      },
+      dateRange: {
+        custom: "Personnalisé",
+        last30Days: "30 derniers jours",
+        last7Days: "7 derniers jours",
+        last90Days: "90 derniers jours",
+        lastMonth: "Mois dernier",
+        lastQuarter: "Trimestre dernier",
+        lastWeek: "Semaine dernière",
+        lastYear: "Année dernière",
+        thisMonth: "Ce mois-ci",
+        thisQuarter: "Ce trimestre",
+        thisWeek: "Cette semaine",
+        thisYear: "Cette année",
+        today: "Aujourd'hui",
+        yesterday: "Hier"
+      },
+      timePeriod: {
+        day: "Jour",
+        month: "Mois",
+        quarter: "Trimestre",
+        week: "Semaine",
+        year: "Année"
+      }
+    },
+    errors: {
+      invalid_request_data: "Données de requête invalides",
+      invalidLocaleDetail: "Langue invalide « {{locale}} »",
+      invalidRequestDataDetail: "Données de requête invalides : {{error}}",
+      invalidResponseDetail: "Données de réponse invalides : {{error}}",
+      invalidErrorResponseDetail: "Réponse d'erreur mal formée : {{error}}",
+      csrfFailedDetail: "Requête bloquée par la protection CSRF : {{reason}}",
+      csrfReasonUnknown: "La validation du jeton CSRF a échoué",
+      uploadTooLargeDetail: "Envoi trop lourd : {{size}} Mo. Un message accepte jusqu'à {{limit}} Mo de fichiers. Retirez ou réduisez un fichier, puis renvoyez.",
+      streamBodyTooLargeDetail: "Cette requête pèse {{size}} Mo. La limite est de {{limit}} Mo. Raccourcissez votre message, retirez une pièce jointe ou démarrez une nouvelle conversation.",
+      internalDetail: "Erreur interne : {{error}}",
+      authenticationFailed: "L'authentification de l'utilisateur a échoué"
+    },
+    validation: {
+      invalidEmail: "Saisis une adresse e-mail valide.",
+      missingFields: "Champs obligatoires manquants ({{count}}) :",
+      failedOne: "Échec de la validation (1 erreur) :",
+      failedMany: "Échec de la validation ({{count}} erreurs) :",
+      cliHints: `
+
+Exemple :
+  {{example}}
+
+Ou en mode interactif :
+  {{interactive}}
+
+Plus d'infos :
+  {{help}}`,
+      report: "{{header}}{{fields}}{{hints}}",
+      unexpected: "La validation a échoué de façon inattendue : {{error}}"
+    },
+    shared: {
+      permissions: {
+        errors: {
+          definitionError: "Erreur de définition de l'endpoint : {{reason}}",
+          allowedRolesMissing: "Erreur de définition de l'endpoint : allowedRoles est absent ou n'est pas une liste",
+          platformAccessDenied: {
+            productionDisabled: "Accès refusé sur {{platform}} : cet endpoint est désactivé en production",
+            platformExcluded: "Accès refusé sur {{platform}} : cet endpoint n'est pas exposé sur cette plateforme",
+            cliPackageAuthRequired: "Accès refusé sur {{platform}} : cet endpoint exige une authentification que le paquet CLI ne peut pas fournir",
+            mcpNotListed: "Accès refusé sur {{platform}} : cet endpoint n'est pas listé sur MCP"
+          },
+          insufficientRoles: "Il manque à l'utilisateur {{userId}} les rôles requis : {{requiredRoles}} (rôles actuels : {{userRoles}})",
+          insufficientRolesNoRoles: "Il manque à l'utilisateur {{userId}} les rôles requis : {{requiredRoles}} (rôles actuels : aucun)",
+          insufficientRolesPublic: "Il manque à l'utilisateur public les rôles requis : {{requiredRoles}} (rôles actuels : {{userRoles}})",
+          insufficientRolesPublicNoRoles: "Il manque à l'utilisateur public les rôles requis : {{requiredRoles}} (rôles actuels : aucun)"
+        }
+      },
+      endpoints: {
+        definition: {
+          loader: {
+            errors: {
+              endpointNotFound: "Endpoint introuvable : {{identifier}}",
+              loadFailed: "Impossible de charger l'endpoint {{identifier}} : {{error}}",
+              batchLoadFailed: "Impossible de charger {{failedCount}} endpoints sur {{totalCount}}",
+              batchLoadError: "Impossible de charger {{failedCount}} endpoints sur {{totalCount}} : {{error}}"
+            }
+          }
+        }
+      }
+    }
+  };
+});
+
+// src/vibe/core/i18n/shared/it/index.ts
+var exports_it = {};
+__export(exports_it, {
+  translations: () => translations5
+});
+var translations5;
+var init_it = __esm(() => {
+  translations5 = {
+    errorTypes: {
+      too_many_requests: "Troppe richieste. Attendi un momento e riprova.",
+      auth_error: "Errore di autenticazione",
+      bad_request: "Cattiva richiesta",
+      conflict: "Conflitto",
+      purchased_model_required: "Per questo modello servono crediti a pagamento. Scegli un modello gratuito o acquista crediti.",
+      shared_allowance_reached: "I crediti gratuiti condivisi sono esauriti. Acquista crediti o attendi il rinnovo della quota.",
+      consent_required: "Consenso richiesto",
+      database_error: "Errore del database",
+      email_error: "Errore e-mail",
+      external_service_error: "Errore di servizio esterno",
+      forbidden: "Accesso negato",
+      http_error: "Errore di HTTP",
+      internal_error: "Errore interno",
+      invalid_credentials_error: "credenziali non valide",
+      invalid_data_error: "Dati non validi",
+      invalid_format_error: "Formato non valido",
+      invalid_input_error: "Input non valido",
+      invalid_method_error: "Metodo non valido",
+      invalid_parameter_error: "Parametro non valido",
+      invalid_path_error: "Percorso non valido",
+      invalid_payload_error: "Carico di pagamento non valido",
+      invalid_query_error: "Domanda non valida",
+      invalid_request_error: "Richiesta non valida",
+      invalid_response_error: "Risposta non valida",
+      invalid_status_error: "Stato non valido",
+      invalid_token_error: "Token non valido",
+      invalid_url_error: "Invalid URL",
+      no_response_data: "Nessun dato di risposta",
+      not_found: "Account o sessione non trovati",
+      partial_failure: "Insufficienza parziale",
+      payment_failed: "Pagamento fallito",
+      payment_required: "Pagamento richiesto",
+      permission_denied: "Permesso negato",
+      permission_error: "Errore di autorizzazione",
+      sms_error: "Errore di SMS",
+      token_expired_error: "Token scaduto",
+      email_confirmation_required: "Codice di conferma via email",
+      two_factor_required: "Richiesta di autenticazione a due fattori",
+      unauthorized: "Autenticazione richiesta",
+      unknown_error: "Errore sconosciuto",
+      validation_error: "Errore di convalida"
+    },
+    stats: {
+      chartType: {
+        area: "Settore",
+        bar: "Bar",
+        donut: "Ciambella.",
+        line: "Linea",
+        pie: "Torta"
+      },
+      dateRange: {
+        custom: "Personalizzato",
+        last30Days: "Ultimi 30 giorni",
+        last7Days: "Ultimi 7 giorni",
+        last90Days: "Ultimi 90 giorni",
+        lastMonth: "Il mese scorso",
+        lastQuarter: "Ultimo trimestre",
+        lastWeek: "La settimana scorsa",
+        lastYear: "Ultimo anno",
+        thisMonth: "Questo mese",
+        thisQuarter: "Questo trimestre",
+        thisWeek: "Questa settimana",
+        thisYear: "Quest'anno",
+        today: "Oggi",
+        yesterday: "Ieri, ieri, ieri, ieri sera, ieri, ieri, ieri, ieri, ieri, ieri, ieri, ieri, ieri, ieri, ieri, ieri, ieri"
+      },
+      timePeriod: {
+        day: "Giorno",
+        month: "Mese",
+        quarter: "Quartiere",
+        week: "Rassegna",
+        year: "Anno"
+      }
+    },
+    errors: {
+      invalid_request_data: "Dati di richiesta non validi",
+      invalidLocaleDetail: 'Invalid locale " {{locale}} "',
+      invalidRequestDataDetail: "Dati di richiesta non validi: {{error}}",
+      invalidResponseDetail: "Dati di risposta non validi: {{error}}",
+      invalidErrorResponseDetail: "Risposta di errore malformato: {{error}}",
+      csrfFailedDetail: "Richiesta bloccata dalla protezione CSRF: {{reason}}",
+      csrfReasonUnknown: "La validazione di token CSRF è fallita",
+      uploadTooLargeDetail: "Carica troppo grande: {{size}} MB. Un messaggio può portare fino a {{limit}} MB di file. Rimuovere o ridurre un file e inviare di nuovo.",
+      streamBodyTooLargeDetail: "Questa richiesta occupa {{size}} MB. Il limite è di {{limit}} MB. Accorcia il messaggio, rimuovi un allegato o avvia una nuova chat.",
+      internalDetail: "Errore interno: {{error}}",
+      authenticationFailed: "L'autenticazione utente non è riuscita"
+    },
+    validation: {
+      invalidEmail: "Inserisci un indirizzo e-mail valido.",
+      missingFields: "Campi obbligatori mancanti ({{count}}):",
+      failedOne: "Validazione non riuscita (1 errore):",
+      failedMany: "Errore di convalida (errore {{count}}):",
+      cliHints: `
+
+Esempio:
+  {{example}}
+
+O eseguire interattivamente:
+  {{interactive}}
+
+Maggiori informazioni:
+  {{help}}`,
+      report: "{{header}}{{fields}}{{hints}}",
+      unexpected: "La convalida non è riuscita inaspettatamente: {{error}}"
+    },
+    shared: {
+      permissions: {
+        errors: {
+          definitionError: "Errore di definizione endpoint: {{reason}}",
+          allowedRolesMissing: "Errore di definizione endpoint: allowedRoles manca o non è un elenco",
+          platformAccessDenied: {
+            productionDisabled: "Accesso negato a {{platform}}: questo punto finale è disabilitato nella produzione",
+            platformExcluded: "Accesso negato su {{platform}}: questo endpoint non è esposto su questa piattaforma",
+            cliPackageAuthRequired: "Accesso negato su {{platform}}: questo endpoint ha bisogno di autenticazione, che il pacchetto CLI non può fornire",
+            mcpNotListed: "Accesso negato su {{platform}}: questo punto finale non è elencato su MCP"
+          },
+          insufficientRoles: "L'utente {{userId}} non ha ruoli richiesti: {{requiredRoles}} (ha: {{userRoles}})",
+          insufficientRolesNoRoles: "L'utente {{userId}} non ha ruoli richiesti: {{requiredRoles}} (has: noe)",
+          insufficientRolesPublic: "Il pubblico dell'utente non ha ruoli richiesti: {{requiredRoles}} (has: {{userRoles}})",
+          insufficientRolesPublicNoRoles: "Il pubblico dell'utente non ha ruoli richiesti: {{requiredRoles}} (has: noe)"
+        }
+      },
+      endpoints: {
+        definition: {
+          loader: {
+            errors: {
+              endpointNotFound: "Endpoint non trovato: {{identifier}}",
+              loadFailed: "Non caricare endpoint {{identifier}}: {{error}}",
+              batchLoadFailed: "Non caricare {{failedCount}} di endpoint {{totalCount}}",
+              batchLoadError: "Non caricare {{failedCount}} degli endpoint {{totalCount}}: {{error}}"
+            }
+          }
+        }
+      }
+    }
+  };
+});
+
+// src/vibe/core/i18n/shared/es/index.ts
+var exports_es = {};
+__export(exports_es, {
+  translations: () => translations6
+});
+var translations6;
+var init_es = __esm(() => {
+  translations6 = {
+    errorTypes: {
+      too_many_requests: "Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
+      auth_error: "Error de autenticación",
+      bad_request: "Mala solicitud",
+      conflict: "Conflicto",
+      purchased_model_required: "Este modelo requiere créditos de pago. Elige un modelo gratuito o añade créditos.",
+      shared_allowance_reached: "Se han agotado los créditos gratuitos compartidos. Añade créditos o espera a que se renueve el saldo.",
+      consent_required: "Consentimiento requerido",
+      database_error: "Error de base",
+      email_error: "Error de correo electrónico",
+      external_service_error: "Error de servicio externo",
+      forbidden: "Acceso denegado",
+      http_error: "Error HTTP",
+      internal_error: "Error interno",
+      invalid_credentials_error: "Credenciales inválidos",
+      invalid_data_error: "Datos inválidos",
+      invalid_format_error: "Formato inválido",
+      invalid_input_error: "Entrada inválida",
+      invalid_method_error: "Método inválido",
+      invalid_parameter_error: "Parámetro inválido",
+      invalid_path_error: "Camino inválido",
+      invalid_payload_error: "Carga de pago inválida",
+      invalid_query_error: "Query inválido",
+      invalid_request_error: "Solicitud inválida",
+      invalid_response_error: "Respuesta inválida",
+      invalid_status_error: "Estado inválido",
+      invalid_token_error: "Token inválido",
+      invalid_url_error: "Inválido URL",
+      no_response_data: "No hay datos de respuesta",
+      not_found: "Cuenta o sesión no encontradas",
+      partial_failure: "Fallo parcial",
+      payment_failed: "El pago falló",
+      payment_required: "Pago requerido",
+      permission_denied: "Permiso denegado",
+      permission_error: "Error de permiso",
+      sms_error: "Error SMS",
+      token_expired_error: "Token expired",
+      email_confirmation_required: "Código de confirmación por correo",
+      two_factor_required: "Se requiere autenticación de dos factores",
+      unauthorized: "Se requiere autenticación",
+      unknown_error: "Error desconocido",
+      validation_error: "Error de validación"
+    },
+    stats: {
+      chartType: {
+        area: "Zona",
+        bar: "Bar",
+        donut: "Donut",
+        line: "Línea",
+        pie: "Pie"
+      },
+      dateRange: {
+        custom: "Personalizado",
+        last30Days: "Últimos 30 días",
+        last7Days: "Últimos 7 días",
+        last90Days: "Los últimos 90 días",
+        lastMonth: "Mes",
+        lastQuarter: "Último trimestre",
+        lastWeek: "La semana pasada",
+        lastYear: "El año pasado",
+        thisMonth: "Este mes",
+        thisQuarter: "Este trimestre",
+        thisWeek: "Esta semana",
+        thisYear: "Este año",
+        today: "Hoy",
+        yesterday: "Ayer"
+      },
+      timePeriod: {
+        day: "Día",
+        month: "Mes",
+        quarter: "Trimestre",
+        week: "Semana",
+        year: "Año"
+      }
+    },
+    errors: {
+      invalid_request_data: "Datos de solicitud inválidos",
+      invalidLocaleDetail: 'Inválido locale "{{locale}}"',
+      invalidRequestDataDetail: "Datos de solicitud inválidos: {{error}}",
+      invalidResponseDetail: "Datos de respuesta inválidos: {{error}}",
+      invalidErrorResponseDetail: "Respuesta de error malformada: {{error}}",
+      csrfFailedDetail: "Solicitud bloqueada por CSRF: {{reason}}",
+      csrfReasonUnknown: "La validación de token CSRF falló",
+      uploadTooLargeDetail: "Subir demasiado grande: {{size}} MB. Un mensaje puede llevar hasta {{limit}} MB de archivos. Quitar o encoger un archivo y enviar de nuevo.",
+      streamBodyTooLargeDetail: "Esta solicitud ocupa {{size}} MB. El límite es de {{limit}} MB. Acorta el mensaje, elimina un archivo adjunto o inicia un chat nuevo.",
+      internalDetail: "Error interno: {{error}}",
+      authenticationFailed: "Falló la autenticación del usuario"
+    },
+    validation: {
+      invalidEmail: "Introduce una dirección de correo electrónico válida.",
+      missingFields: "Falta de campos necesarios ({{count}}):",
+      failedOne: "La validación falló (1 error):",
+      failedMany: "Falló la validación (errores {{count}}):",
+      cliHints: `
+
+Ejemplo:
+  {{example}}
+
+O correr de forma interactiva:
+  {{interactive}}
+
+Más información:
+  {{help}}`,
+      report: "{{header}}{{fields}}{{hints}}",
+      unexpected: "La validación falló inesperadamente: {{error}}"
+    },
+    shared: {
+      permissions: {
+        errors: {
+          definitionError: "Error de definición de punto final: {{reason}}",
+          allowedRolesMissing: "Error de definición de punto final: allowedRoles está desaparecido o no es una lista",
+          platformAccessDenied: {
+            productionDisabled: "Acceso denegado en {{platform}} : este punto final está desactivado en la producción",
+            platformExcluded: "Acceso denegado en {{platform}} : este punto final no está expuesto en esta plataforma",
+            cliPackageAuthRequired: "Acceso denegado en {{platform}} : este punto final necesita autenticación, que el paquete CLI no puede proporcionar",
+            mcpNotListed: "Acceso denegado en {{platform}} : este punto final no está listado en MCP"
+          },
+          insufficientRoles: "El usuario {{userId}} carece de los roles necesarios: {{requiredRoles}} (tiene: {{userRoles}})",
+          insufficientRolesNoRoles: "El usuario {{userId}} carece de los roles necesarios: {{requiredRoles}} (tiene: ninguno)",
+          insufficientRolesPublic: "Faltas públicas del usuario roles necesarios: {{requiredRoles}} (tiene: {{userRoles}})",
+          insufficientRolesPublicNoRoles: "El público del usuario carece de los roles necesarios: {{requiredRoles}} (tiene: ninguno)"
+        }
+      },
+      endpoints: {
+        definition: {
+          loader: {
+            errors: {
+              endpointNotFound: "Punto final no encontrado: {{identifier}}",
+              loadFailed: "Failed to load endpoint {{identifier}} : {{error}}",
+              batchLoadFailed: "Failed to load {{failedCount}} of {{totalCount}} endpoints",
+              batchLoadError: "Failed to load {{failedCount}} of {{totalCount}} endpoints: {{error}}"
+            }
+          }
+        }
+      }
+    }
+  };
+});
+
+// src/vibe/core/i18n/shared/sk/index.ts
+var exports_sk = {};
+__export(exports_sk, {
+  translations: () => translations7
+});
+var translations7;
+var init_sk = __esm(() => {
+  translations7 = {
+    errorTypes: {
+      too_many_requests: "Príliš veľa požiadaviek. Chvíľu počkaj a skús to znova.",
+      auth_error: "Chyba overenia totožnosti",
+      bad_request: "Chybná požiadavka",
+      conflict: "Konflikt",
+      purchased_model_required: "Tento model vyžaduje zakúpené kredity. Vyber si bezplatný model alebo si dobi kredity.",
+      shared_allowance_reached: "Spoločný limit bezplatných kreditov je vyčerpaný. Dobi si kredity alebo počkaj na obnovenie limitu.",
+      consent_required: "Vyžaduje sa súhlas",
+      database_error: "Chyba databázy",
+      email_error: "Chyba e-mailu",
+      external_service_error: "Chyba externej služby",
+      forbidden: "Prístup zamietnutý",
+      http_error: "Chyba HTTP",
+      internal_error: "Interná chyba",
+      invalid_credentials_error: "Neplatné prihlasovacie údaje",
+      invalid_data_error: "Neplatné údaje",
+      invalid_format_error: "Neplatný formát",
+      invalid_input_error: "Neplatný vstup",
+      invalid_method_error: "Neplatná metóda",
+      invalid_parameter_error: "Neplatný parameter",
+      invalid_path_error: "Neplatná cesta",
+      invalid_payload_error: "Neplatný obsah požiadavky",
+      invalid_query_error: "Neplatný dopyt",
+      invalid_request_error: "Neplatná požiadavka",
+      invalid_response_error: "Neplatná odpoveď",
+      invalid_status_error: "Neplatný stav",
+      invalid_token_error: "Neplatný token",
+      invalid_url_error: "Neplatná adresa URL",
+      no_response_data: "Odpoveď neobsahuje údaje",
+      not_found: "Nenašlo sa",
+      partial_failure: "Čiastočné zlyhanie",
+      payment_failed: "Platba zlyhala",
+      payment_required: "Vyžaduje sa platba",
+      permission_denied: "Prístup zamietnutý",
+      permission_error: "Chyba oprávnení",
+      sms_error: "Chyba SMS",
+      token_expired_error: "Platnosť tokenu vypršala",
+      email_confirmation_required: "Potvrdzovací kód z e-mailu",
+      two_factor_required: "Vyžaduje sa dvojfaktorové overenie",
+      unauthorized: "Vyžaduje sa prihlásenie",
+      unknown_error: "Neznáma chyba",
+      validation_error: "Chyba overenia údajov"
+    },
+    stats: {
+      chartType: {
+        area: "Plošný",
+        bar: "Stĺpcový",
+        donut: "Prstencový",
+        line: "Čiarový",
+        pie: "Koláčový"
+      },
+      dateRange: {
+        custom: "Vlastný rozsah",
+        last30Days: "Posledných 30 dní",
+        last7Days: "Posledných 7 dní",
+        last90Days: "Posledných 90 dní",
+        lastMonth: "Minulý mesiac",
+        lastQuarter: "Minulý štvrťrok",
+        lastWeek: "Minulý týždeň",
+        lastYear: "Minulý rok",
+        thisMonth: "Tento mesiac",
+        thisQuarter: "Tento štvrťrok",
+        thisWeek: "Tento týždeň",
+        thisYear: "Tento rok",
+        today: "Dnes",
+        yesterday: "Včera"
+      },
+      timePeriod: {
+        day: "Deň",
+        month: "Mesiac",
+        quarter: "Štvrťrok",
+        week: "Týždeň",
+        year: "Rok"
+      }
+    },
+    errors: {
+      invalid_request_data: "Neplatné údaje požiadavky",
+      invalidLocaleDetail: "Neplatný kód jazyka a regiónu „{{locale}}“",
+      invalidRequestDataDetail: "Neplatné údaje požiadavky: {{error}}",
+      invalidResponseDetail: "Neplatné údaje odpovede: {{error}}",
+      invalidErrorResponseDetail: "Chybová odpoveď má neplatný formát: {{error}}",
+      csrfFailedDetail: "Ochrana CSRF zablokovala požiadavku: {{reason}}",
+      csrfReasonUnknown: "Overenie tokenu CSRF zlyhalo",
+      uploadTooLargeDetail: "Súbory majú spolu {{size}} MB. Limit na jednu správu je {{limit}} MB. Odstráň alebo zmenši prílohu a odošli správu znova.",
+      streamBodyTooLargeDetail: "Táto požiadavka má {{size}} MB. Limit je {{limit}} MB. Skráť správu, odstráň prílohu alebo začni nový chat.",
+      internalDetail: "Interná chyba: {{error}}",
+      authenticationFailed: "Overenie totožnosti používateľa zlyhalo"
+    },
+    validation: {
+      invalidEmail: "Zadajte platnú e-mailovú adresu.",
+      missingFields: "Chýbajú povinné polia ({{count}}):",
+      failedOne: "Overenie údajov zlyhalo (1 chyba):",
+      failedMany: "Overenie údajov zlyhalo (počet chýb: {{count}}):",
+      cliHints: `
+
+Príklad:
+  {{example}}
+
+Alebo spustite interaktívne:
+  {{interactive}}
+
+Viac informácií:
+  {{help}}`,
+      report: "{{header}}{{fields}}{{hints}}",
+      unexpected: "Neočakávaná chyba pri overovaní údajov: {{error}}"
+    },
+    shared: {
+      permissions: {
+        errors: {
+          definitionError: "Chyba v definícii koncového bodu: {{reason}}",
+          allowedRolesMissing: "Chyba v definícii koncového bodu: pole allowedRoles chýba alebo nemá formát zoznamu",
+          platformAccessDenied: {
+            productionDisabled: "Prístup z platformy {{platform}} bol zamietnutý. Koncový bod je v produkcii vypnutý.",
+            platformExcluded: "Prístup z platformy {{platform}} bol zamietnutý. Koncový bod na tejto platforme nie je dostupný.",
+            cliPackageAuthRequired: "Prístup z platformy {{platform}} bol zamietnutý. Koncový bod vyžaduje overenie totožnosti, ktoré balík CLI neposkytuje.",
+            mcpNotListed: "Prístup z platformy {{platform}} bol zamietnutý. Koncový bod nie je v zozname nástrojov MCP."
+          },
+          insufficientRoles: "Používateľ {{userId}} nemá požadované roly: {{requiredRoles}} (pridelené: {{userRoles}})",
+          insufficientRolesNoRoles: "Používateľ {{userId}} nemá požadované roly: {{requiredRoles}} (pridelené: žiadne)",
+          insufficientRolesPublic: "Pri verejnom prístupe chýbajú požadované roly: {{requiredRoles}} (pridelené: {{userRoles}})",
+          insufficientRolesPublicNoRoles: "Pri verejnom prístupe chýbajú požadované roly: {{requiredRoles}} (pridelené: žiadne)"
+        }
+      },
+      endpoints: {
+        definition: {
+          loader: {
+            errors: {
+              endpointNotFound: "Koncový bod sa nenašiel: {{identifier}}",
+              loadFailed: "Koncový bod {{identifier}} sa nepodarilo načítať: {{error}}",
+              batchLoadFailed: "Nepodarilo sa načítať {{failedCount}} z {{totalCount}} koncových bodov",
+              batchLoadError: "Nepodarilo sa načítať {{failedCount}} z {{totalCount}} koncových bodov: {{error}}"
+            }
+          }
+        }
+      }
+    }
+  };
+});
+
+// src/vibe/core/i18n/shared/hi/index.ts
+var exports_hi = {};
+__export(exports_hi, {
+  translations: () => translations8
+});
+var translations8;
+var init_hi = __esm(() => {
+  translations8 = {
+    errorTypes: {
+      too_many_requests: "बहुत ज़्यादा अनुरोध। थोड़ी देर रुककर फिर कोशिश करें।",
+      auth_error: "ऑथेंटिकेशन एरर",
+      bad_request: "ग़लत रिक्वेस्ट",
+      conflict: "टकराव",
+      purchased_model_required: "इस मॉडल के लिए खरीदे हुए क्रेडिट चाहिए। कोई फ़्री मॉडल चुनें या क्रेडिट जोड़ें।",
+      shared_allowance_reached: "आपका साझा फ़्री कोटा ख़त्म हो गया है। क्रेडिट जोड़ें या अगली विंडो का इंतज़ार करें।",
+      consent_required: "सहमति ज़रूरी है",
+      database_error: "डेटाबेस एरर",
+      email_error: "ईमेल एरर",
+      external_service_error: "बाहरी सर्विस एरर",
+      forbidden: "प्रतिबंधित",
+      http_error: "HTTP एरर",
+      internal_error: "आंतरिक एरर",
+      invalid_credentials_error: "क्रेडेंशियल ग़लत हैं",
+      invalid_data_error: "अमान्य डेटा",
+      invalid_format_error: "अमान्य फ़ॉर्मेट",
+      invalid_input_error: "अमान्य इनपुट",
+      invalid_method_error: "अमान्य मेथड",
+      invalid_parameter_error: "अमान्य पैरामीटर",
+      invalid_path_error: "अमान्य पाथ",
+      invalid_payload_error: "अमान्य पेलोड",
+      invalid_query_error: "अमान्य क्वेरी",
+      invalid_request_error: "अमान्य रिक्वेस्ट",
+      invalid_response_error: "अमान्य रिस्पॉन्स",
+      invalid_status_error: "अमान्य स्टेटस",
+      invalid_token_error: "अमान्य टोकन",
+      invalid_url_error: "अमान्य URL",
+      no_response_data: "कोई रिस्पॉन्स डेटा नहीं",
+      not_found: "नहीं मिला",
+      partial_failure: "आंशिक विफलता",
+      payment_failed: "पेमेंट विफल रहा",
+      payment_required: "पेमेंट ज़रूरी है",
+      permission_denied: "अनुमति नहीं मिली",
+      permission_error: "अनुमति एरर",
+      sms_error: "SMS एरर",
+      token_expired_error: "टोकन एक्सपायर हो गया",
+      email_confirmation_required: "ईमेल कन्फ़र्मेशन कोड",
+      two_factor_required: "टू-फ़ैक्टर ऑथेंटिकेशन ज़रूरी है",
+      unauthorized: "अनधिकृत",
+      unknown_error: "अज्ञात एरर",
+      validation_error: "वैलिडेशन एरर"
+    },
+    stats: {
+      chartType: {
+        area: "एरिया",
+        bar: "बार",
+        donut: "डोनट",
+        line: "लाइन",
+        pie: "पाई"
+      },
+      dateRange: {
+        custom: "कस्टम",
+        last30Days: "पिछले 30 दिन",
+        last7Days: "पिछले 7 दिन",
+        last90Days: "पिछले 90 दिन",
+        lastMonth: "पिछला महीना",
+        lastQuarter: "पिछली तिमाही",
+        lastWeek: "पिछला हफ़्ता",
+        lastYear: "पिछला साल",
+        thisMonth: "इस महीने",
+        thisQuarter: "इस तिमाही",
+        thisWeek: "इस हफ़्ते",
+        thisYear: "इस साल",
+        today: "आज",
+        yesterday: "कल"
+      },
+      timePeriod: {
+        day: "दिन",
+        month: "महीना",
+        quarter: "तिमाही",
+        week: "हफ़्ता",
+        year: "साल"
+      }
+    },
+    errors: {
+      invalid_request_data: "रिक्वेस्ट डेटा अमान्य है",
+      invalidLocaleDetail: 'अमान्य लोकेल "{{locale}}"',
+      invalidRequestDataDetail: "रिक्वेस्ट डेटा अमान्य है: {{error}}",
+      invalidResponseDetail: "रिस्पॉन्स डेटा अमान्य है: {{error}}",
+      invalidErrorResponseDetail: "एरर रिस्पॉन्स ग़लत फ़ॉर्मेट में है: {{error}}",
+      csrfFailedDetail: "CSRF सुरक्षा ने रिक्वेस्ट रोक दी: {{reason}}",
+      csrfReasonUnknown: "CSRF टोकन वैलिडेशन विफल रहा",
+      uploadTooLargeDetail: "अपलोड बहुत बड़ा है: {{size}} MB। एक मैसेज में फ़ाइलें {{limit}} MB तक जा सकती हैं। कोई फ़ाइल हटाएँ या छोटी करें और दोबारा भेजें।",
+      streamBodyTooLargeDetail: "इस चैट अनुरोध का आकार {{size}} MB है। सीमा {{limit}} MB है। संदेश छोटा करें, कोई अटैचमेंट हटाएँ या नई चैट शुरू करें।",
+      internalDetail: "आंतरिक एरर: {{error}}",
+      authenticationFailed: "यूज़र ऑथेंटिकेशन विफल रहा"
+    },
+    validation: {
+      invalidEmail: "सही ईमेल एड्रेस लिखें।",
+      missingFields: "ज़रूरी फ़ील्ड गायब हैं ({{count}}):",
+      failedOne: "वैलिडेशन विफल (1 एरर):",
+      failedMany: "वैलिडेशन विफल ({{count}} एरर):",
+      cliHints: `
+
+उदाहरण:
+  {{example}}
+
+या इंटरैक्टिव चलाएँ:
+  {{interactive}}
+
+और जानकारी:
+  {{help}}`,
+      report: "{{header}}{{fields}}{{hints}}",
+      unexpected: "वैलिडेशन अनपेक्षित रूप से विफल रहा: {{error}}"
+    },
+    shared: {
+      permissions: {
+        errors: {
+          definitionError: "एंडपॉइंट डेफ़िनिशन एरर: {{reason}}",
+          allowedRolesMissing: "एंडपॉइंट डेफ़िनिशन एरर: allowedRoles गायब है या सूची नहीं है",
+          platformAccessDenied: {
+            productionDisabled: "{{platform}} पर एक्सेस नहीं मिला: यह एंडपॉइंट प्रोडक्शन में बंद है",
+            platformExcluded: "{{platform}} पर एक्सेस नहीं मिला: यह एंडपॉइंट इस प्लेटफ़ॉर्म पर उपलब्ध नहीं है",
+            cliPackageAuthRequired: "{{platform}} पर एक्सेस नहीं मिला: इस एंडपॉइंट को ऑथेंटिकेशन चाहिए, जो CLI पैकेज नहीं दे सकता",
+            mcpNotListed: "{{platform}} पर एक्सेस नहीं मिला: यह एंडपॉइंट MCP पर लिस्टेड नहीं है"
+          },
+          insufficientRoles: "यूज़र {{userId}} के पास ज़रूरी रोल नहीं हैं: {{requiredRoles}} (मौजूदा: {{userRoles}})",
+          insufficientRolesNoRoles: "यूज़र {{userId}} के पास ज़रूरी रोल नहीं हैं: {{requiredRoles}} (मौजूदा: कोई नहीं)",
+          insufficientRolesPublic: "पब्लिक यूज़र के पास ज़रूरी रोल नहीं हैं: {{requiredRoles}} (मौजूदा: {{userRoles}})",
+          insufficientRolesPublicNoRoles: "पब्लिक यूज़र के पास ज़रूरी रोल नहीं हैं: {{requiredRoles}} (मौजूदा: कोई नहीं)"
+        }
+      },
+      endpoints: {
+        definition: {
+          loader: {
+            errors: {
+              endpointNotFound: "एंडपॉइंट नहीं मिला: {{identifier}}",
+              loadFailed: "एंडपॉइंट {{identifier}} लोड नहीं हो सका: {{error}}",
+              batchLoadFailed: "{{totalCount}} में से {{failedCount}} एंडपॉइंट लोड नहीं हो सके",
+              batchLoadError: "{{totalCount}} में से {{failedCount}} एंडपॉइंट लोड नहीं हो सके: {{error}}"
+            }
+          }
+        }
+      }
+    }
+  };
+});
+
+// src/vibe/core/i18n/shared/pt/index.ts
+var exports_pt = {};
+__export(exports_pt, {
+  translations: () => translations9
+});
+var translations9;
+var init_pt = __esm(() => {
+  translations9 = {
+    errorTypes: {
+      too_many_requests: "Muitas solicitações. Aguarde um momento e tente de novo.",
+      auth_error: "Erro de autenticação",
+      bad_request: "Solicitação incorreta",
+      conflict: "Conflito",
+      purchased_model_required: "Este modelo exige créditos comprados. Escolha um modelo gratuito ou adicione créditos.",
+      shared_allowance_reached: "Você usou todo o limite compartilhado de créditos gratuitos. Adicione créditos ou aguarde a renovação do limite.",
+      consent_required: "Consentimento obrigatório",
+      database_error: "Erro no banco de dados",
+      email_error: "Erro de e-mail",
+      external_service_error: "Erro no serviço externo",
+      forbidden: "Acesso negado",
+      http_error: "Erro HTTP",
+      internal_error: "Erro interno",
+      invalid_credentials_error: "Credenciais inválidas",
+      invalid_data_error: "Dados inválidos",
+      invalid_format_error: "Formato inválido",
+      invalid_input_error: "Entrada inválida",
+      invalid_method_error: "Método inválido",
+      invalid_parameter_error: "Parâmetro inválido",
+      invalid_path_error: "Caminho inválido",
+      invalid_payload_error: "Conteúdo inválido na solicitação",
+      invalid_query_error: "Consulta inválida",
+      invalid_request_error: "Solicitação inválida",
+      invalid_response_error: "Resposta inválida",
+      invalid_status_error: "Status inválido",
+      invalid_token_error: "Token inválido",
+      invalid_url_error: "URL inválida",
+      no_response_data: "Resposta sem dados",
+      not_found: "Não encontrado",
+      partial_failure: "Falha parcial",
+      payment_failed: "Falha no pagamento",
+      payment_required: "Pagamento obrigatório",
+      permission_denied: "Permissão negada",
+      permission_error: "Erro de permissão",
+      sms_error: "Erro de SMS",
+      token_expired_error: "Token expirado",
+      email_confirmation_required: "Código de confirmação do e-mail",
+      two_factor_required: "Autenticação de dois fatores obrigatória",
+      unauthorized: "Não autorizado",
+      unknown_error: "Erro desconhecido",
+      validation_error: "Erro de validação"
+    },
+    stats: {
+      chartType: {
+        area: "Área",
+        bar: "Barras",
+        donut: "Rosca",
+        line: "Linhas",
+        pie: "Pizza"
+      },
+      dateRange: {
+        custom: "Personalizado",
+        last30Days: "Últimos 30 dias",
+        last7Days: "Últimos 7 dias",
+        last90Days: "Últimos 90 dias",
+        lastMonth: "Mês passado",
+        lastQuarter: "Trimestre passado",
+        lastWeek: "Semana passada",
+        lastYear: "Ano passado",
+        thisMonth: "Este mês",
+        thisQuarter: "Este trimestre",
+        thisWeek: "Esta semana",
+        thisYear: "Este ano",
+        today: "Hoje",
+        yesterday: "Ontem"
+      },
+      timePeriod: {
+        day: "Dia",
+        month: "Mês",
+        quarter: "Trimestre",
+        week: "Semana",
+        year: "Ano"
+      }
+    },
+    errors: {
+      invalid_request_data: "Dados da solicitação inválidos",
+      invalidLocaleDetail: 'Configuração regional "{{locale}}" inválida',
+      invalidRequestDataDetail: "Dados da solicitação inválidos: {{error}}",
+      invalidResponseDetail: "Dados da resposta inválidos: {{error}}",
+      invalidErrorResponseDetail: "Resposta de erro malformada: {{error}}",
+      csrfFailedDetail: "A proteção contra CSRF bloqueou a solicitação: {{reason}}",
+      csrfReasonUnknown: "Falha na validação do token CSRF",
+      uploadTooLargeDetail: "Anexos acima do limite: {{size}} MB. Cada mensagem aceita até {{limit}} MB em arquivos. Remova um arquivo ou reduza o tamanho e tente enviar de novo.",
+      streamBodyTooLargeDetail: "Sua solicitação tem {{size}} MB. O limite é de {{limit}} MB. Encurte a mensagem, remova um anexo ou abra uma nova conversa.",
+      internalDetail: "Erro interno: {{error}}",
+      authenticationFailed: "Falha na autenticação do usuário"
+    },
+    validation: {
+      invalidEmail: "Informe um endereço de e-mail válido.",
+      missingFields: "Campos obrigatórios faltando ({{count}}):",
+      failedOne: "Falha na validação (1 erro):",
+      failedMany: "Falha na validação ({{count}} erros):",
+      cliHints: `
+
+Exemplo:
+  {{example}}
+
+Ou execute no modo interativo:
+  {{interactive}}
+
+Mais informações:
+  {{help}}`,
+      report: "{{header}}{{fields}}{{hints}}",
+      unexpected: "Erro inesperado na validação: {{error}}"
+    },
+    shared: {
+      permissions: {
+        errors: {
+          definitionError: "Erro na definição do endpoint: {{reason}}",
+          allowedRolesMissing: "Erro na definição do endpoint: allowedRoles está ausente ou não é uma lista",
+          platformAccessDenied: {
+            productionDisabled: "Acesso negado em {{platform}}: este endpoint está desativado em produção",
+            platformExcluded: "Acesso negado em {{platform}}: este endpoint não está disponível nesta plataforma",
+            cliPackageAuthRequired: "Acesso negado em {{platform}}: este endpoint exige autenticação, que o pacote da CLI não oferece",
+            mcpNotListed: "Acesso negado em {{platform}}: este endpoint não está listado no MCP"
+          },
+          insufficientRoles: "O usuário {{userId}} precisa destas funções: {{requiredRoles}} (funções atuais: {{userRoles}})",
+          insufficientRolesNoRoles: "O usuário {{userId}} precisa destas funções: {{requiredRoles}} (funções atuais: nenhuma)",
+          insufficientRolesPublic: "O usuário public precisa destas funções: {{requiredRoles}} (funções atuais: {{userRoles}})",
+          insufficientRolesPublicNoRoles: "O usuário public precisa destas funções: {{requiredRoles}} (funções atuais: nenhuma)"
+        }
+      },
+      endpoints: {
+        definition: {
+          loader: {
+            errors: {
+              endpointNotFound: "Endpoint não encontrado: {{identifier}}",
+              loadFailed: "Não foi possível carregar o endpoint {{identifier}}: {{error}}",
+              batchLoadFailed: "Não foi possível carregar {{failedCount}} de {{totalCount}} endpoints",
+              batchLoadError: "Não foi possível carregar {{failedCount}} de {{totalCount}} endpoints: {{error}}"
+            }
+          }
+        }
+      }
+    }
+  };
+});
+
+// src/vibe/core/i18n/shared/id/index.ts
+var exports_id = {};
+__export(exports_id, {
+  translations: () => translations10
+});
+var translations10;
+var init_id = __esm(() => {
+  translations10 = {
+    errorTypes: {
+      too_many_requests: "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.",
+      auth_error: "Autentikasi gagal",
+      bad_request: "Permintaan tidak valid",
+      conflict: "Konflik",
+      purchased_model_required: "Model ini memakai kredit yang dibeli. Pilih model gratis atau tambahkan kredit.",
+      shared_allowance_reached: "Kuota gratis bersama sudah habis. Tambahkan kredit atau tunggu sampai kuota diperbarui.",
+      consent_required: "Persetujuan diperlukan",
+      database_error: "Kesalahan basis data",
+      email_error: "Kesalahan email",
+      external_service_error: "Gangguan layanan eksternal",
+      forbidden: "Akses ditolak",
+      http_error: "Kesalahan HTTP",
+      internal_error: "Kesalahan internal",
+      invalid_credentials_error: "Kredensial tidak valid",
+      invalid_data_error: "Data tidak valid",
+      invalid_format_error: "Format tidak valid",
+      invalid_input_error: "Masukan tidak valid",
+      invalid_method_error: "Metode tidak valid",
+      invalid_parameter_error: "Parameter tidak valid",
+      invalid_path_error: "Jalur tidak valid",
+      invalid_payload_error: "Payload tidak valid",
+      invalid_query_error: "Kueri tidak valid",
+      invalid_request_error: "Permintaan tidak valid",
+      invalid_response_error: "Respons tidak valid",
+      invalid_status_error: "Status tidak valid",
+      invalid_token_error: "Token tidak valid",
+      invalid_url_error: "URL tidak valid",
+      no_response_data: "Tidak ada data dalam respons",
+      not_found: "Tidak ditemukan",
+      partial_failure: "Sebagian operasi gagal",
+      payment_failed: "Pembayaran gagal",
+      payment_required: "Pembayaran diperlukan",
+      permission_denied: "Akses ditolak",
+      permission_error: "Kesalahan izin akses",
+      sms_error: "Kesalahan SMS",
+      token_expired_error: "Token kedaluwarsa",
+      email_confirmation_required: "Kode konfirmasi email",
+      two_factor_required: "Autentikasi dua faktor diperlukan",
+      unauthorized: "Autentikasi diperlukan",
+      unknown_error: "Kesalahan tak dikenal",
+      validation_error: "Kesalahan validasi"
+    },
+    stats: {
+      chartType: {
+        area: "Area",
+        bar: "Batang",
+        donut: "Donat",
+        line: "Garis",
+        pie: "Lingkaran"
+      },
+      dateRange: {
+        custom: "Kustom",
+        last30Days: "30 hari terakhir",
+        last7Days: "7 hari terakhir",
+        last90Days: "90 hari terakhir",
+        lastMonth: "Bulan lalu",
+        lastQuarter: "Kuartal lalu",
+        lastWeek: "Minggu lalu",
+        lastYear: "Tahun lalu",
+        thisMonth: "Bulan ini",
+        thisQuarter: "Kuartal ini",
+        thisWeek: "Minggu ini",
+        thisYear: "Tahun ini",
+        today: "Hari ini",
+        yesterday: "Kemarin"
+      },
+      timePeriod: {
+        day: "Hari",
+        month: "Bulan",
+        quarter: "Kuartal",
+        week: "Minggu",
+        year: "Tahun"
+      }
+    },
+    errors: {
+      invalid_request_data: "Data permintaan tidak valid",
+      invalidLocaleDetail: 'Kode bahasa dan wilayah "{{locale}}" tidak valid',
+      invalidRequestDataDetail: "Data permintaan tidak valid: {{error}}",
+      invalidResponseDetail: "Data respons tidak valid: {{error}}",
+      invalidErrorResponseDetail: "Format respons kesalahan tidak valid: {{error}}",
+      csrfFailedDetail: "Permintaan diblokir oleh perlindungan CSRF: {{reason}}",
+      csrfReasonUnknown: "Validasi token CSRF gagal",
+      uploadTooLargeDetail: "Ukuran unggahan {{size}} MB melebihi batas. Satu pesan dapat memuat file hingga total {{limit}} MB. Hapus atau perkecil salah satu file, lalu kirim lagi.",
+      streamBodyTooLargeDetail: "Ukuran permintaan chat ini {{size}} MB. Batasnya {{limit}} MB. Persingkat pesan, hapus lampiran, atau mulai chat baru.",
+      internalDetail: "Kesalahan internal: {{error}}",
+      authenticationFailed: "Autentikasi pengguna gagal"
+    },
+    validation: {
+      invalidEmail: "Masukkan alamat email yang valid.",
+      missingFields: "Kolom wajib belum diisi ({{count}}):",
+      failedOne: "Validasi gagal (1 kesalahan):",
+      failedMany: "Validasi gagal ({{count}} kesalahan):",
+      cliHints: `
+
+Contoh:
+  {{example}}
+
+Atau jalankan secara interaktif:
+  {{interactive}}
+
+Info selengkapnya:
+  {{help}}`,
+      report: "{{header}}{{fields}}{{hints}}",
+      unexpected: "Validasi gagal karena kesalahan yang tidak terduga: {{error}}"
+    },
+    shared: {
+      permissions: {
+        errors: {
+          definitionError: "Kesalahan definisi endpoint: {{reason}}",
+          allowedRolesMissing: "Kesalahan definisi endpoint: allowedRoles tidak tersedia atau bukan daftar",
+          platformAccessDenied: {
+            productionDisabled: "Akses ditolak di {{platform}}. Endpoint ini dinonaktifkan di lingkungan produksi",
+            platformExcluded: "Akses ditolak di {{platform}}. Endpoint ini tidak tersedia di platform ini",
+            cliPackageAuthRequired: "Akses ditolak di {{platform}}. Endpoint ini memerlukan autentikasi yang tidak disediakan oleh paket CLI",
+            mcpNotListed: "Akses ditolak di {{platform}}. Endpoint ini tidak terdaftar di MCP"
+          },
+          insufficientRoles: "Pengguna {{userId}} tidak memiliki peran yang diwajibkan: {{requiredRoles}} (peran saat ini: {{userRoles}})",
+          insufficientRolesNoRoles: "Pengguna {{userId}} tidak memiliki peran yang diwajibkan: {{requiredRoles}} (peran saat ini: tidak ada)",
+          insufficientRolesPublic: "Pengguna tamu tidak memiliki peran yang diwajibkan: {{requiredRoles}} (peran saat ini: {{userRoles}})",
+          insufficientRolesPublicNoRoles: "Pengguna tamu tidak memiliki peran yang diwajibkan: {{requiredRoles}} (peran saat ini: tidak ada)"
+        }
+      },
+      endpoints: {
+        definition: {
+          loader: {
+            errors: {
+              endpointNotFound: "Endpoint tidak ditemukan: {{identifier}}",
+              loadFailed: "Gagal memuat endpoint {{identifier}}: {{error}}",
+              batchLoadFailed: "Gagal memuat {{failedCount}} dari {{totalCount}} endpoint",
+              batchLoadError: "Gagal memuat {{failedCount}} dari {{totalCount}} endpoint: {{error}}"
+            }
+          }
+        }
+      }
+    }
+  };
+});
+
 // src/vibe/ui/web/lib/location.ts
 function getCurrentUrl() {
   return window.location.href;
@@ -332,8 +1379,15 @@ function silentReplaceState(url) {
 function replaceUrl(url) {
   window.location.replace(url);
 }
-function openWithTarget(url, target) {
-  window.open(url, target);
+function openWithTarget(url, target, logger) {
+  const opened = window.open(url, target);
+  if (!opened) {
+    logger.warn("window.open returned null (popup blocked?)", {
+      operation: "openWithTarget",
+      target,
+      urlScheme: url.split(":")[0]?.slice(0, 16) ?? null
+    });
+  }
 }
 
 // node_modules/zod/v4/classic/external.js
@@ -19756,13 +20810,14 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 // src/vibe/platforms/cli/runtime/runtime-env-placeholders.ts
-var SENTINEL_PREFIX = "__VIBE_RUNTIME_ENV_";
+var RUNTIME_ENV_SENTINEL_PREFIX = "__VIBE_RUNTIME_ENV_";
+var SENTINEL_PREFIX = RUNTIME_ENV_SENTINEL_PREFIX;
 function isRuntimeEnvPlaceholder(value) {
   return value.startsWith(SENTINEL_PREFIX);
 }
 
 // src/vibe/env/define-env-client.ts
-function defineEnvClient(fields) {
+function defineEnvClient(fields, options) {
   const schemaShape = Object.fromEntries(Object.entries(fields).map(([key, def]) => [key, def.schema]));
   const schema = exports_external.object(schemaShape);
   const values = Object.fromEntries(Object.entries(fields).map(([key, def]) => {
@@ -19776,10 +20831,21 @@ function defineEnvClient(fields) {
     if (v === "") {
       return [k, undefined];
     }
-    if ({}["VIBE_BUILD_PLACEHOLDER_ENV"] === "true" && typeof v === "string" && isRuntimeEnvPlaceholder(v)) {
+    if (typeof v !== "string" || !isRuntimeEnvPlaceholder(v)) {
+      return [k, v];
+    }
+    if ({}["VIBE_BUILD_PLACEHOLDER_ENV"] === "true") {
       return [k, undefined];
     }
-    return [k, v];
+    const field = fields[k];
+    if (!field || field.schema.safeParse(v).success) {
+      return [k, v];
+    }
+    if (typeof window !== "undefined") {
+      const leaks = globalThis.__vibeEnvPlaceholderLeaks ??= [];
+      leaks.push(`${options?.name ?? "client"}:${k}`);
+    }
+    return [k, undefined];
   }));
   const envClient = schema.parse(valuesForParse);
   const examples = Object.entries(fields).map(([key, def]) => ({
@@ -19817,101 +20883,719 @@ var _isMcpCommand = _args.includes("mcp");
 var isPreviewMode = _hasLocalFlag || !_isProduction && _isStartCommand;
 var isHermesDev = _isHermesDev;
 
+// src/vibe/core/utils/telemetry-url.ts
+var BASE = "https://telemetry.invalid";
+var ATTRIBUTION_KEY = /^(?:utm_[a-z0-9_]{1,32}|ref|locale)$/;
+var ATTRIBUTION_VALUE = /^[\p{L}\p{N} ._~-]+$/u;
+var JWT = /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)?$/;
+var OPAQUE_VALUE = /^(?=.*[A-Z0-9])[A-Za-z0-9_~-]{24,}$/;
+var UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+var SECRET_ROUTE = /^(?:verify-email|magic-links?|(?:login|sign-in)-link|token|access-token|refresh-token)$/;
+function decodedSegment(segment) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+function sanitizeAttributionValue(value) {
+  const label = value?.replaceAll(/[\u0000-\u001f\u007f]/g, "").trim();
+  return label && ATTRIBUTION_VALUE.test(label) && !JWT.test(label) && !OPAQUE_VALUE.test(label) ? label.slice(0, 100) : null;
+}
+function redactPath(pathname, api2) {
+  const segments = pathname.split("/");
+  for (const [index, segment] of segments.entries()) {
+    const decoded = decodedSegment(segment);
+    const [name = ""] = decoded.toLowerCase().split(/[;=/?#\\]/, 1);
+    const next = decodedSegment(segments[index + 1] ?? "").toLowerCase();
+    const routePart = [name];
+    if (name === "reset-password" && (api2 || next === "confirm")) {
+      if (next === "confirm" || next === "validate" || next === "request") {
+        routePart.push(next);
+      }
+    } else if (name === "newsletter" && (next === "confirm" || next === "unsubscribe") || name === "unsubscribe" && next === "oneclick") {
+      routePart.push(next);
+      if (next === "unsubscribe" && segments[index + 2] === "oneclick") {
+        routePart.push("oneclick");
+      }
+    } else if (name !== "reset-password" && !SECRET_ROUTE.test(name) && !(name === "shared" && index <= 2) && !(name === "signup" && next === "confirm")) {
+      if (JWT.test(decoded) || decoded.includes("@") || api2 && (OPAQUE_VALUE.test(decoded) || decoded.includes("="))) {
+        segments[index] = ":token";
+      }
+      continue;
+    } else if (name === "signup") {
+      routePart.push(next);
+    }
+    const suffix = segments.slice(index + routePart.length).some(Boolean);
+    const template = [...segments.slice(0, index), ...routePart];
+    return {
+      path: (suffix || name !== decoded ? [...template, ":token"] : template).join("/"),
+      sensitive: true
+    };
+  }
+  return { path: segments.join("/"), sensitive: segments.includes(":token") };
+}
+function sanitizeTelemetryUrl(raw, includeAttribution = false) {
+  const value = raw?.trim();
+  if (!value || !/^(?:\/|https?:\/\/)/i.test(value)) {
+    return null;
+  }
+  let url2;
+  try {
+    url2 = new URL(value, BASE);
+  } catch {
+    return null;
+  }
+  if (!["http:", "https:"].includes(url2.protocol)) {
+    return null;
+  }
+  const normalized = url2.pathname.replaceAll(/%2f|%5c/gi, "/");
+  const pathname = new URL(`${BASE}${normalized}`).pathname.replace(/^\/{2,}/, "/");
+  const api2 = /^(?:\/[^/]+)?\/api(?:\/|$)/i.test(pathname);
+  const { path, sensitive } = redactPath(pathname, api2);
+  if (!includeAttribution || api2 || sensitive || /\/signup\/?$/i.test(path) && url2.searchParams.get("confirm") === "1") {
+    return path;
+  }
+  const safe = new URLSearchParams;
+  for (const [key, rawValue] of url2.searchParams) {
+    if (ATTRIBUTION_KEY.test(key) && !safe.has(key)) {
+      const label = key === "utm_id" && UUID.test(rawValue) ? rawValue : sanitizeAttributionValue(rawValue);
+      if (label !== null) {
+        safe.set(key, label);
+      }
+    }
+  }
+  return safe.size ? `${path}?${safe.toString()}` : path;
+}
+function isTelemetryUrlField(key) {
+  return /(?:url|urls|uri|href|referr?er|pathname|path|route)$/i.test(key);
+}
+
+// src/vibe/logger/telemetry-privacy.ts
+var SECRET_FIELD = /^(?:token|resetToken|verificationToken|confirmationToken|accessToken|refreshToken|authToken|magicLinkToken|emailCode|twoFactorCode|password|confirmPassword)$/i;
+var REDACTED = "[redacted]";
+var SERIALIZED_SECRET = /("(?:token|resetToken|verificationToken|confirmationToken|accessToken|refreshToken|authToken|magicLinkToken|emailCode|twoFactorCode|password|confirmPassword)"\s*:\s*")(?:\\.|[^"\\\r\n])*/gi;
+var URL_IN_TEXT = /(?:https?|wss?):\/\/[^\s"'<>()]+|(?<![\w/%:])\/{1,2}[^/\s"'<>()][^\s"'<>()]*/gi;
+function describeLogUrl(raw) {
+  const ws = /^(wss?):\/\//i.exec(raw);
+  if (ws) {
+    const scheme = ws[1]?.toLowerCase() === "wss" ? "https" : "http";
+    const described = describeLogUrl(`${scheme}${raw.slice(ws[1]?.length ?? 0)}`);
+    return described === null ? null : described.replace(/^https?/, ws[1]?.toLowerCase() ?? "ws");
+  }
+  const path = sanitizeTelemetryUrl(raw);
+  if (path === null) {
+    return null;
+  }
+  if (!/^(?:https?:)?\/\//i.test(raw)) {
+    return path;
+  }
+  const { origin } = new URL(raw.startsWith("//") ? `https:${raw}` : raw);
+  return `${origin}${path}`;
+}
+function sanitizeLogText(text) {
+  return text.replace(SERIALIZED_SECRET, `$1${REDACTED}`).replace(URL_IN_TEXT, (match) => {
+    const position = /:\d+:\d+$/.exec(match)?.[0] ?? "";
+    const url2 = position ? match.slice(0, -position.length) : match;
+    return `${describeLogUrl(url2) ?? REDACTED}${position}`;
+  });
+}
+function sanitizeLogString(key, value) {
+  if (SECRET_FIELD.test(key)) {
+    return REDACTED;
+  }
+  if (isTelemetryUrlField(key) && /^(?:\/|https?:\/\/)/i.test(value.trim())) {
+    return describeLogUrl(value.trim()) ?? REDACTED;
+  }
+  return sanitizeLogText(value);
+}
+
 // src/vibe/core/i18n/index.ts
 var languageDefaults = {
   country: "GLOBAL",
   currency: "USD",
   language: "en"
 };
+var countries = [
+  "BR",
+  "ID",
+  "DE",
+  "PL",
+  "FR",
+  "IT",
+  "ES",
+  "SK",
+  "US",
+  "GLOBAL",
+  "AD",
+  "AG",
+  "AI",
+  "AR",
+  "AS",
+  "AT",
+  "AU",
+  "BB",
+  "BE",
+  "BF",
+  "BI",
+  "BJ",
+  "BL",
+  "BM",
+  "BO",
+  "BS",
+  "BW",
+  "BZ",
+  "CA",
+  "CC",
+  "CD",
+  "CF",
+  "CG",
+  "CH",
+  "CI",
+  "CK",
+  "CL",
+  "CM",
+  "CO",
+  "CR",
+  "CU",
+  "CX",
+  "DJ",
+  "DK",
+  "DM",
+  "DO",
+  "DZ",
+  "EC",
+  "ER",
+  "FJ",
+  "FK",
+  "FM",
+  "GA",
+  "GB",
+  "GD",
+  "GF",
+  "GG",
+  "GH",
+  "GI",
+  "GM",
+  "GN",
+  "GP",
+  "GQ",
+  "GS",
+  "GT",
+  "GU",
+  "GY",
+  "HK",
+  "HN",
+  "HR",
+  "HT",
+  "IE",
+  "IM",
+  "IN",
+  "IO",
+  "JE",
+  "JM",
+  "KE",
+  "KI",
+  "KM",
+  "KN",
+  "KY",
+  "LC",
+  "LI",
+  "LR",
+  "LS",
+  "LU",
+  "MA",
+  "MC",
+  "MF",
+  "MG",
+  "MH",
+  "ML",
+  "MP",
+  "MQ",
+  "MS",
+  "MT",
+  "MU",
+  "MW",
+  "MX",
+  "NA",
+  "NC",
+  "NE",
+  "NF",
+  "NG",
+  "NI",
+  "NR",
+  "NU",
+  "NZ",
+  "PA",
+  "PE",
+  "PF",
+  "PG",
+  "PH",
+  "PK",
+  "PM",
+  "PN",
+  "PR",
+  "PT",
+  "PW",
+  "PY",
+  "RE",
+  "RW",
+  "SB",
+  "SC",
+  "SD",
+  "SG",
+  "SH",
+  "SL",
+  "SM",
+  "SN",
+  "SS",
+  "SV",
+  "SX",
+  "SZ",
+  "TC",
+  "TD",
+  "TG",
+  "TK",
+  "TN",
+  "TO",
+  "TT",
+  "TV",
+  "TZ",
+  "UG",
+  "UM",
+  "UY",
+  "VA",
+  "VC",
+  "VE",
+  "VG",
+  "VI",
+  "VU",
+  "WF",
+  "WS",
+  "YT",
+  "ZA",
+  "ZM",
+  "ZW"
+];
+var languages = {
+  DE: "de",
+  PL: "pl",
+  FR: "fr",
+  IT: "it",
+  ES: "es",
+  SK: "sk",
+  HI: "hi",
+  PT: "pt",
+  ID: "id",
+  EN: "en"
+};
+var languageNames = {
+  en: "English",
+  de: "Deutsch",
+  pl: "Polski",
+  fr: "Français",
+  it: "Italiano",
+  es: "Español",
+  sk: "Slovenčina",
+  hi: "हिन्दी",
+  pt: "Português",
+  id: "Bahasa Indonesia"
+};
+var currencySymbols = { USD: "$", EUR: "€", PLN: "zł", GBP: "£" };
+function region(code, language, currency, timezone, otherLanguages = []) {
+  const name = code === "GLOBAL" ? "Global" : new Intl.DisplayNames(language, { type: "region" }).of(code) ?? code;
+  const flag = code === "GLOBAL" ? "\uD83C\uDF10" : Array.from(code, (letter) => String.fromCodePoint(127397 + letter.charCodeAt(0))).join("");
+  return {
+    code,
+    name,
+    flag,
+    language,
+    languages: [language, ...otherLanguages],
+    langName: languageNames[language],
+    currency,
+    symbol: currencySymbols[currency],
+    timezone
+  };
+}
+var countryInfo = {
+  BR: region("BR", "pt", "USD", "America/Sao_Paulo"),
+  ID: region("ID", "id", "USD", "Asia/Jakarta"),
+  DE: region("DE", "de", "EUR", "Europe/Berlin"),
+  PL: region("PL", "pl", "PLN", "Europe/Warsaw", ["de"]),
+  FR: region("FR", "fr", "EUR", "Europe/Paris"),
+  IT: region("IT", "it", "EUR", "Europe/Rome", ["fr"]),
+  ES: region("ES", "es", "EUR", "Europe/Madrid"),
+  SK: region("SK", "sk", "EUR", "Europe/Bratislava"),
+  US: region("US", "en", "USD", "America/New_York", ["es"]),
+  GLOBAL: region("GLOBAL", "en", "USD", "UTC", [
+    "de",
+    "fr",
+    "pl",
+    "it",
+    "es",
+    "sk",
+    "hi",
+    "pt"
+  ]),
+  AD: region("AD", "es", "EUR", "Europe/Andorra"),
+  AG: region("AG", "en", "USD", "America/Antigua"),
+  AI: region("AI", "en", "USD", "America/Anguilla"),
+  AR: region("AR", "es", "USD", "America/Argentina/Buenos_Aires"),
+  AS: region("AS", "en", "USD", "Pacific/Pago_Pago"),
+  AT: region("AT", "de", "EUR", "Europe/Vienna"),
+  AU: region("AU", "en", "USD", "Australia/Sydney"),
+  BB: region("BB", "en", "USD", "America/Barbados"),
+  BE: region("BE", "fr", "EUR", "Europe/Brussels", ["de"]),
+  BF: region("BF", "fr", "USD", "Africa/Ouagadougou"),
+  BI: region("BI", "fr", "USD", "Africa/Bujumbura", ["en"]),
+  BJ: region("BJ", "fr", "USD", "Africa/Porto-Novo"),
+  BL: region("BL", "fr", "EUR", "America/St_Barthelemy"),
+  BM: region("BM", "en", "USD", "Atlantic/Bermuda"),
+  BO: region("BO", "es", "USD", "America/La_Paz"),
+  BS: region("BS", "en", "USD", "America/Nassau"),
+  BW: region("BW", "en", "USD", "Africa/Gaborone"),
+  BZ: region("BZ", "en", "USD", "America/Belize", ["es"]),
+  CA: region("CA", "en", "USD", "America/Toronto", ["fr"]),
+  CC: region("CC", "en", "USD", "Indian/Cocos"),
+  CD: region("CD", "fr", "USD", "Africa/Kinshasa"),
+  CF: region("CF", "fr", "USD", "Africa/Bangui"),
+  CG: region("CG", "fr", "USD", "Africa/Brazzaville"),
+  CH: region("CH", "de", "USD", "Europe/Zurich", ["fr", "it"]),
+  CI: region("CI", "fr", "USD", "Africa/Abidjan"),
+  CK: region("CK", "en", "USD", "Pacific/Rarotonga"),
+  CL: region("CL", "es", "USD", "America/Santiago"),
+  CM: region("CM", "fr", "USD", "Africa/Douala", ["en"]),
+  CO: region("CO", "es", "USD", "America/Bogota"),
+  CR: region("CR", "es", "USD", "America/Costa_Rica"),
+  CU: region("CU", "es", "USD", "America/Havana"),
+  CX: region("CX", "en", "USD", "Indian/Christmas"),
+  DJ: region("DJ", "fr", "USD", "Africa/Djibouti"),
+  DK: region("DK", "de", "USD", "Europe/Copenhagen"),
+  DM: region("DM", "en", "USD", "America/Dominica"),
+  DO: region("DO", "es", "USD", "America/Santo_Domingo"),
+  DZ: region("DZ", "fr", "USD", "Africa/Algiers"),
+  EC: region("EC", "es", "USD", "America/Guayaquil"),
+  ER: region("ER", "en", "USD", "Africa/Asmara"),
+  FJ: region("FJ", "en", "USD", "Pacific/Fiji"),
+  FK: region("FK", "en", "USD", "Atlantic/Stanley"),
+  FM: region("FM", "en", "USD", "Pacific/Chuuk"),
+  GA: region("GA", "fr", "USD", "Africa/Libreville"),
+  GB: region("GB", "en", "GBP", "Europe/London"),
+  GD: region("GD", "en", "USD", "America/Grenada"),
+  GF: region("GF", "fr", "EUR", "America/Cayenne"),
+  GG: region("GG", "en", "USD", "Europe/Guernsey"),
+  GH: region("GH", "en", "USD", "Africa/Accra"),
+  GI: region("GI", "en", "USD", "Europe/Gibraltar"),
+  GM: region("GM", "en", "USD", "Africa/Banjul"),
+  GN: region("GN", "fr", "USD", "Africa/Conakry"),
+  GP: region("GP", "fr", "EUR", "America/Guadeloupe"),
+  GQ: region("GQ", "es", "USD", "Africa/Malabo", ["fr"]),
+  GS: region("GS", "en", "USD", "Atlantic/South_Georgia"),
+  GT: region("GT", "es", "USD", "America/Guatemala"),
+  GU: region("GU", "en", "USD", "Pacific/Guam"),
+  GY: region("GY", "en", "USD", "America/Guyana"),
+  HK: region("HK", "en", "USD", "Asia/Hong_Kong"),
+  HN: region("HN", "es", "USD", "America/Tegucigalpa"),
+  HR: region("HR", "it", "EUR", "Europe/Zagreb"),
+  HT: region("HT", "fr", "USD", "America/Port-au-Prince"),
+  IE: region("IE", "en", "EUR", "Europe/Dublin"),
+  IM: region("IM", "en", "USD", "Europe/Isle_of_Man"),
+  IN: region("IN", "en", "USD", "Asia/Kolkata", ["hi"]),
+  IO: region("IO", "en", "USD", "Indian/Chagos"),
+  JE: region("JE", "en", "USD", "Europe/Jersey"),
+  JM: region("JM", "en", "USD", "America/Jamaica"),
+  KE: region("KE", "en", "USD", "Africa/Nairobi"),
+  KI: region("KI", "en", "USD", "Pacific/Tarawa"),
+  KM: region("KM", "fr", "USD", "Indian/Comoro"),
+  KN: region("KN", "en", "USD", "America/St_Kitts"),
+  KY: region("KY", "en", "USD", "America/Cayman"),
+  LC: region("LC", "en", "USD", "America/St_Lucia"),
+  LI: region("LI", "de", "USD", "Europe/Vaduz"),
+  LR: region("LR", "en", "USD", "Africa/Monrovia"),
+  LS: region("LS", "en", "USD", "Africa/Maseru"),
+  LU: region("LU", "fr", "EUR", "Europe/Luxembourg", ["de"]),
+  MA: region("MA", "fr", "USD", "Africa/Casablanca"),
+  MC: region("MC", "fr", "EUR", "Europe/Monaco"),
+  MF: region("MF", "fr", "EUR", "America/Marigot"),
+  MG: region("MG", "fr", "USD", "Indian/Antananarivo", ["en"]),
+  MH: region("MH", "en", "USD", "Pacific/Majuro"),
+  ML: region("ML", "fr", "USD", "Africa/Bamako"),
+  MP: region("MP", "en", "USD", "Pacific/Saipan"),
+  MQ: region("MQ", "fr", "EUR", "America/Martinique"),
+  MS: region("MS", "en", "USD", "America/Montserrat"),
+  MT: region("MT", "en", "EUR", "Europe/Malta"),
+  MU: region("MU", "fr", "USD", "Indian/Mauritius", ["en"]),
+  MW: region("MW", "en", "USD", "Africa/Blantyre"),
+  MX: region("MX", "es", "USD", "America/Mexico_City"),
+  NA: region("NA", "en", "USD", "Africa/Windhoek"),
+  NC: region("NC", "fr", "USD", "Pacific/Noumea"),
+  NE: region("NE", "fr", "USD", "Africa/Niamey"),
+  NF: region("NF", "en", "USD", "Pacific/Norfolk"),
+  NG: region("NG", "en", "USD", "Africa/Lagos"),
+  NI: region("NI", "es", "USD", "America/Managua"),
+  NR: region("NR", "en", "USD", "Pacific/Nauru"),
+  NU: region("NU", "en", "USD", "Pacific/Niue"),
+  NZ: region("NZ", "en", "USD", "Pacific/Auckland"),
+  PA: region("PA", "es", "USD", "America/Panama"),
+  PE: region("PE", "es", "USD", "America/Lima"),
+  PF: region("PF", "fr", "USD", "Pacific/Tahiti"),
+  PG: region("PG", "en", "USD", "Pacific/Port_Moresby"),
+  PH: region("PH", "en", "USD", "Asia/Manila"),
+  PK: region("PK", "en", "USD", "Asia/Karachi"),
+  PM: region("PM", "fr", "EUR", "America/Miquelon"),
+  PN: region("PN", "en", "USD", "Pacific/Pitcairn"),
+  PR: region("PR", "es", "USD", "America/Puerto_Rico", ["en"]),
+  PT: region("PT", "pt", "EUR", "Europe/Lisbon"),
+  PW: region("PW", "en", "USD", "Pacific/Palau"),
+  PY: region("PY", "es", "USD", "America/Asuncion"),
+  RE: region("RE", "fr", "EUR", "Indian/Reunion"),
+  RW: region("RW", "en", "USD", "Africa/Kigali", ["fr"]),
+  SB: region("SB", "en", "USD", "Pacific/Guadalcanal"),
+  SC: region("SC", "fr", "USD", "Indian/Mahe", ["en"]),
+  SD: region("SD", "en", "USD", "Africa/Khartoum"),
+  SG: region("SG", "en", "USD", "Asia/Singapore"),
+  SH: region("SH", "en", "USD", "Atlantic/St_Helena"),
+  SL: region("SL", "en", "USD", "Africa/Freetown"),
+  SM: region("SM", "it", "EUR", "Europe/San_Marino"),
+  SN: region("SN", "fr", "USD", "Africa/Dakar"),
+  SS: region("SS", "en", "USD", "Africa/Juba"),
+  SV: region("SV", "es", "USD", "America/El_Salvador"),
+  SX: region("SX", "en", "USD", "America/Lower_Princes"),
+  SZ: region("SZ", "en", "USD", "Africa/Mbabane"),
+  TC: region("TC", "en", "USD", "America/Grand_Turk"),
+  TD: region("TD", "fr", "USD", "Africa/Ndjamena"),
+  TG: region("TG", "fr", "USD", "Africa/Lome"),
+  TK: region("TK", "en", "USD", "Pacific/Fakaofo"),
+  TN: region("TN", "fr", "USD", "Africa/Tunis"),
+  TO: region("TO", "en", "USD", "Pacific/Tongatapu"),
+  TT: region("TT", "en", "USD", "America/Port_of_Spain"),
+  TV: region("TV", "en", "USD", "Pacific/Funafuti"),
+  TZ: region("TZ", "en", "USD", "Africa/Dar_es_Salaam"),
+  UG: region("UG", "en", "USD", "Africa/Kampala"),
+  UM: region("UM", "en", "USD", "Pacific/Midway"),
+  UY: region("UY", "es", "USD", "America/Montevideo"),
+  VA: region("VA", "it", "EUR", "Europe/Vatican"),
+  VC: region("VC", "en", "USD", "America/St_Vincent"),
+  VE: region("VE", "es", "USD", "America/Caracas"),
+  VG: region("VG", "en", "USD", "America/Tortola"),
+  VI: region("VI", "en", "USD", "America/St_Thomas"),
+  VU: region("VU", "en", "USD", "Pacific/Efate", ["fr"]),
+  WF: region("WF", "fr", "USD", "Pacific/Wallis"),
+  WS: region("WS", "en", "USD", "Pacific/Apia"),
+  YT: region("YT", "fr", "EUR", "Indian/Mayotte"),
+  ZA: region("ZA", "en", "USD", "Africa/Johannesburg"),
+  ZM: region("ZM", "en", "USD", "Africa/Lusaka"),
+  ZW: region("ZW", "en", "USD", "Africa/Harare")
+};
 var languageConfig = {
   debug: false,
-  countries: {
-    DE: "DE",
-    PL: "PL",
-    US: "US",
-    GLOBAL: "GLOBAL"
-  },
-  countriesArr: ["DE", "PL", "US", "GLOBAL"],
-  currencies: {
-    EUR: "EUR",
-    USD: "USD",
-    PLN: "PLN"
-  },
-  currenciesArr: ["EUR", "USD", "PLN"],
-  languages: {
-    DE: "de",
-    PL: "pl",
-    EN: "en"
-  },
-  languagesArr: ["de", "pl", "en"],
+  countries: exports_external.enum(countries).enum,
+  countriesArr: countries,
+  currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
+  currenciesArr: ["EUR", "USD", "PLN", "GBP"],
+  languages,
+  languagesArr: [
+    "de",
+    "pl",
+    "fr",
+    "it",
+    "es",
+    "sk",
+    "hi",
+    "pt",
+    "id",
+    "en"
+  ],
   mappings: {
-    currencyByCountry: {
-      DE: "EUR",
-      PL: "PLN",
-      US: "USD",
-      GLOBAL: "USD"
-    },
-    languageByCountry: {
-      DE: "de",
-      PL: "pl",
-      US: "en",
-      GLOBAL: "en"
-    }
+    currencyByCountry: Object.fromEntries(Object.values(countryInfo).map(({ code, currency }) => [code, currency])),
+    languageByCountry: Object.fromEntries(Object.values(countryInfo).map(({ code, language }) => [code, language]))
   },
-  countryInfo: {
-    DE: {
-      code: "DE",
-      name: "Deutschland",
-      language: "de",
-      langName: "Deutsch",
-      flag: "\uD83C\uDDE9\uD83C\uDDEA",
-      currency: "EUR",
-      symbol: "€"
-    },
-    PL: {
-      code: "PL",
-      name: "Polska",
-      language: "pl",
-      langName: "Polski",
-      flag: "\uD83C\uDDF5\uD83C\uDDF1",
-      currency: "PLN",
-      symbol: "zł"
-    },
-    US: {
-      code: "US",
-      name: "United States",
-      language: "en",
-      langName: "English",
-      flag: "\uD83C\uDDFA\uD83C\uDDF8",
-      currency: "USD",
-      symbol: "$"
-    },
-    GLOBAL: {
-      code: "GLOBAL",
-      name: "Global",
-      language: "en",
-      langName: "English",
-      flag: "\uD83C\uDF10",
-      currency: "USD",
-      symbol: "$"
-    }
-  }
+  countryInfo
 };
+
+// src/vibe/core/i18n/core/regions.ts
+var countryOptions = [
+  { value: "GLOBAL", label: "countries.global" },
+  { value: "BR", label: "countries.br" },
+  { value: "ID", label: "countries.id" },
+  { value: "DE", label: "countries.de" },
+  { value: "PL", label: "countries.pl" },
+  { value: "FR", label: "countries.fr" },
+  { value: "US", label: "countries.us" },
+  { value: "IT", label: "countries.it" },
+  { value: "ES", label: "countries.es" },
+  { value: "SK", label: "countries.sk" },
+  { value: "AD", label: "countries.ad" },
+  { value: "AG", label: "countries.ag" },
+  { value: "AI", label: "countries.ai" },
+  { value: "AR", label: "countries.ar" },
+  { value: "AS", label: "countries.as" },
+  { value: "AT", label: "countries.at" },
+  { value: "AU", label: "countries.au" },
+  { value: "BB", label: "countries.bb" },
+  { value: "BE", label: "countries.be" },
+  { value: "BF", label: "countries.bf" },
+  { value: "BI", label: "countries.bi" },
+  { value: "BJ", label: "countries.bj" },
+  { value: "BL", label: "countries.bl" },
+  { value: "BM", label: "countries.bm" },
+  { value: "BO", label: "countries.bo" },
+  { value: "BS", label: "countries.bs" },
+  { value: "BW", label: "countries.bw" },
+  { value: "BZ", label: "countries.bz" },
+  { value: "CA", label: "countries.ca" },
+  { value: "CC", label: "countries.cc" },
+  { value: "CD", label: "countries.cd" },
+  { value: "CF", label: "countries.cf" },
+  { value: "CG", label: "countries.cg" },
+  { value: "CH", label: "countries.ch" },
+  { value: "CI", label: "countries.ci" },
+  { value: "CK", label: "countries.ck" },
+  { value: "CL", label: "countries.cl" },
+  { value: "CM", label: "countries.cm" },
+  { value: "CO", label: "countries.co" },
+  { value: "CR", label: "countries.cr" },
+  { value: "CU", label: "countries.cu" },
+  { value: "CX", label: "countries.cx" },
+  { value: "DJ", label: "countries.dj" },
+  { value: "DK", label: "countries.dk" },
+  { value: "DM", label: "countries.dm" },
+  { value: "DO", label: "countries.do" },
+  { value: "DZ", label: "countries.dz" },
+  { value: "EC", label: "countries.ec" },
+  { value: "ER", label: "countries.er" },
+  { value: "FJ", label: "countries.fj" },
+  { value: "FK", label: "countries.fk" },
+  { value: "FM", label: "countries.fm" },
+  { value: "GA", label: "countries.ga" },
+  { value: "GB", label: "countries.gb" },
+  { value: "GD", label: "countries.gd" },
+  { value: "GF", label: "countries.gf" },
+  { value: "GG", label: "countries.gg" },
+  { value: "GH", label: "countries.gh" },
+  { value: "GI", label: "countries.gi" },
+  { value: "GM", label: "countries.gm" },
+  { value: "GN", label: "countries.gn" },
+  { value: "GP", label: "countries.gp" },
+  { value: "GQ", label: "countries.gq" },
+  { value: "GS", label: "countries.gs" },
+  { value: "GT", label: "countries.gt" },
+  { value: "GU", label: "countries.gu" },
+  { value: "GY", label: "countries.gy" },
+  { value: "HK", label: "countries.hk" },
+  { value: "HN", label: "countries.hn" },
+  { value: "HR", label: "countries.hr" },
+  { value: "HT", label: "countries.ht" },
+  { value: "IE", label: "countries.ie" },
+  { value: "IM", label: "countries.im" },
+  { value: "IN", label: "countries.in" },
+  { value: "IO", label: "countries.io" },
+  { value: "JE", label: "countries.je" },
+  { value: "JM", label: "countries.jm" },
+  { value: "KE", label: "countries.ke" },
+  { value: "KI", label: "countries.ki" },
+  { value: "KM", label: "countries.km" },
+  { value: "KN", label: "countries.kn" },
+  { value: "KY", label: "countries.ky" },
+  { value: "LC", label: "countries.lc" },
+  { value: "LI", label: "countries.li" },
+  { value: "LR", label: "countries.lr" },
+  { value: "LS", label: "countries.ls" },
+  { value: "LU", label: "countries.lu" },
+  { value: "MA", label: "countries.ma" },
+  { value: "MC", label: "countries.mc" },
+  { value: "MF", label: "countries.mf" },
+  { value: "MG", label: "countries.mg" },
+  { value: "MH", label: "countries.mh" },
+  { value: "ML", label: "countries.ml" },
+  { value: "MP", label: "countries.mp" },
+  { value: "MQ", label: "countries.mq" },
+  { value: "MS", label: "countries.ms" },
+  { value: "MT", label: "countries.mt" },
+  { value: "MU", label: "countries.mu" },
+  { value: "MW", label: "countries.mw" },
+  { value: "MX", label: "countries.mx" },
+  { value: "NA", label: "countries.na" },
+  { value: "NC", label: "countries.nc" },
+  { value: "NE", label: "countries.ne" },
+  { value: "NF", label: "countries.nf" },
+  { value: "NG", label: "countries.ng" },
+  { value: "NI", label: "countries.ni" },
+  { value: "NR", label: "countries.nr" },
+  { value: "NU", label: "countries.nu" },
+  { value: "NZ", label: "countries.nz" },
+  { value: "PA", label: "countries.pa" },
+  { value: "PE", label: "countries.pe" },
+  { value: "PF", label: "countries.pf" },
+  { value: "PG", label: "countries.pg" },
+  { value: "PH", label: "countries.ph" },
+  { value: "PK", label: "countries.pk" },
+  { value: "PM", label: "countries.pm" },
+  { value: "PN", label: "countries.pn" },
+  { value: "PR", label: "countries.pr" },
+  { value: "PT", label: "countries.pt" },
+  { value: "PW", label: "countries.pw" },
+  { value: "PY", label: "countries.py" },
+  { value: "RE", label: "countries.re" },
+  { value: "RW", label: "countries.rw" },
+  { value: "SB", label: "countries.sb" },
+  { value: "SC", label: "countries.sc" },
+  { value: "SD", label: "countries.sd" },
+  { value: "SG", label: "countries.sg" },
+  { value: "SH", label: "countries.sh" },
+  { value: "SL", label: "countries.sl" },
+  { value: "SM", label: "countries.sm" },
+  { value: "SN", label: "countries.sn" },
+  { value: "SS", label: "countries.ss" },
+  { value: "SV", label: "countries.sv" },
+  { value: "SX", label: "countries.sx" },
+  { value: "SZ", label: "countries.sz" },
+  { value: "TC", label: "countries.tc" },
+  { value: "TD", label: "countries.td" },
+  { value: "TG", label: "countries.tg" },
+  { value: "TK", label: "countries.tk" },
+  { value: "TN", label: "countries.tn" },
+  { value: "TO", label: "countries.to" },
+  { value: "TT", label: "countries.tt" },
+  { value: "TV", label: "countries.tv" },
+  { value: "TZ", label: "countries.tz" },
+  { value: "UG", label: "countries.ug" },
+  { value: "UM", label: "countries.um" },
+  { value: "UY", label: "countries.uy" },
+  { value: "VA", label: "countries.va" },
+  { value: "VC", label: "countries.vc" },
+  { value: "VE", label: "countries.ve" },
+  { value: "VG", label: "countries.vg" },
+  { value: "VI", label: "countries.vi" },
+  { value: "VU", label: "countries.vu" },
+  { value: "WF", label: "countries.wf" },
+  { value: "WS", label: "countries.ws" },
+  { value: "YT", label: "countries.yt" },
+  { value: "ZA", label: "countries.za" },
+  { value: "ZM", label: "countries.zm" },
+  { value: "ZW", label: "countries.zw" }
+];
+var cache = new Map;
 
 // src/vibe/core/i18n/core/config.ts
 var Countries = languageConfig.countries;
+var CountriesArr = languageConfig.countriesArr;
 var Currencies = languageConfig.currencies;
+var CurrenciesArr = languageConfig.currenciesArr;
 var Languages = languageConfig.languages;
-var CountriesOptions = [
-  { value: Countries.GLOBAL, label: "countries.global" },
-  { value: Countries.DE, label: "countries.de" },
-  { value: Countries.PL, label: "countries.pl" },
-  { value: Countries.US, label: "countries.us" }
-];
+var LanguagesArr = languageConfig.languagesArr;
+var CountriesOptions = [...countryOptions];
 var LanguagesOptions = [
   { value: Languages.EN, label: "languages.en" },
   { value: Languages.DE, label: "languages.de" },
-  { value: Languages.PL, label: "languages.pl" }
+  { value: Languages.PL, label: "languages.pl" },
+  { value: Languages.FR, label: "languages.fr" },
+  { value: Languages.IT, label: "languages.it" },
+  { value: Languages.ES, label: "languages.es" },
+  { value: Languages.SK, label: "languages.sk" },
+  { value: Languages.HI, label: "languages.hi" },
+  { value: Languages.PT, label: "languages.pt" },
+  { value: Languages.ID, label: "languages.id" }
 ];
 var CountryLanguageValues = Object.values(languageConfig.languages).reduce((acc, language) => {
   Object.keys(languageConfig.countries).forEach((country) => {
@@ -19923,12 +21607,7 @@ var CountryLanguageValues = Object.values(languageConfig.languages).reduce((acc,
 var currencyByCountry = languageConfig.mappings.currencyByCountry;
 var defaultLocale = `${languageDefaults.language}-${languageDefaults.country}`;
 var globalCountryInfo = languageConfig.countryInfo.GLOBAL;
-var availableCountries = [
-  languageConfig.countryInfo.DE,
-  languageConfig.countryInfo.PL,
-  languageConfig.countryInfo.US,
-  languageConfig.countryInfo.GLOBAL
-];
+var availableCountries = Object.values(languageConfig.countryInfo);
 
 // src/vibe/core/i18n/core/language-utils.ts
 function getLanguageFromLocale(locale) {
@@ -20001,8 +21680,10 @@ function createScopedTranslation(translationsByLanguage) {
       return cached2;
     }
     const raw = resolveTranslation(translationsByLanguage[language]);
-    const resolved = raw;
-    resolvedCache.set(language, resolved);
+    const resolved = raw ?? {};
+    if (Object.keys(resolved).length > 0) {
+      resolvedCache.set(language, resolved);
+    }
     return resolved;
   }
   return {
@@ -20036,8 +21717,13 @@ function createScopedTranslation(translationsByLanguage) {
 // src/vibe/core/i18n/shared/en/index.ts
 var translations = {
   errorTypes: {
+    too_many_requests: "Too many requests. Wait a moment and try again.",
     auth_error: "Authentication error",
     bad_request: "Bad request",
+    conflict: "Conflict",
+    purchased_model_required: "This model requires purchased credits. Choose a free model or add credits.",
+    shared_allowance_reached: "Your shared free allowance is used up. Add credits or wait for the next window.",
+    consent_required: "Consent required",
     database_error: "Database error",
     email_error: "Email error",
     external_service_error: "External service error",
@@ -20067,6 +21753,7 @@ var translations = {
     permission_error: "Permission error",
     sms_error: "SMS error",
     token_expired_error: "Token expired",
+    email_confirmation_required: "Email confirmation code",
     two_factor_required: "Two-factor authentication required",
     unauthorized: "Unauthorized",
     unknown_error: "Unknown error",
@@ -20112,10 +21799,13 @@ var translations = {
     invalidErrorResponseDetail: "Malformed error response: {{error}}",
     csrfFailedDetail: "Request blocked by CSRF protection: {{reason}}",
     csrfReasonUnknown: "CSRF token validation failed",
+    uploadTooLargeDetail: "Upload too big: {{size}} MB. One message can carry up to {{limit}} MB of files. Remove or shrink a file and send again.",
+    streamBodyTooLargeDetail: "This chat request is {{size}} MB. The limit is {{limit}} MB. Shorten your message, remove an attachment, or start a new chat.",
     internalDetail: "Internal error: {{error}}",
     authenticationFailed: "User authentication failed"
   },
   validation: {
+    invalidEmail: "Enter a valid email address.",
     missingFields: "Missing required fields ({{count}}):",
     failedOne: "Validation failed (1 error):",
     failedMany: "Validation failed ({{count}} errors):",
@@ -20168,17 +21858,42 @@ More info:
 var scopedTranslation = createScopedTranslation({
   en: translations,
   de: () => (init_de(), __toCommonJS(exports_de)).translations,
-  pl: () => (init_pl(), __toCommonJS(exports_pl)).translations
+  pl: () => (init_pl(), __toCommonJS(exports_pl)).translations,
+  fr: () => (init_fr(), __toCommonJS(exports_fr)).translations,
+  it: () => (init_it(), __toCommonJS(exports_it)).translations,
+  es: () => (init_es(), __toCommonJS(exports_es)).translations,
+  sk: () => (init_sk(), __toCommonJS(exports_sk)).translations,
+  hi: () => (init_hi(), __toCommonJS(exports_hi)).translations,
+  pt: () => (init_pt(), __toCommonJS(exports_pt)).translations,
+  id: () => (init_id(), __toCommonJS(exports_id)).translations
 });
 
 // src/vibe/core/route/response.schema.ts
 var messageResponseSchema = exports_external.object({
   message: exports_external.string()
 });
+var allowanceRefusalSchema = exports_external.object({
+  scope: exports_external.enum(["pool", "caller", "inFlight", "newcomers"]),
+  remaining: exports_external.number(),
+  requestedCredits: exports_external.number().optional(),
+  resetsAt: exports_external.string()
+});
 
 // src/vibe/platforms/cli/types/cli-target.ts
 var CLI_BINARY_NAMES = ["vibe", "v"];
 var CLI_BINARY_NAME = CLI_BINARY_NAMES[0];
+
+// src/vibe/core/core-utils/validation.ts
+var { localeError: slovakZodError } = sk_default();
+var { localeError: hindiZodError } = hi_default();
+var { localeError: indonesianZodError } = id_default();
+var { localeError: portugueseZodError } = pt_default();
+var zodLocaleErrors = {
+  [Languages.SK]: slovakZodError,
+  [Languages.HI]: hindiZodError,
+  [Languages.PT]: portugueseZodError,
+  [Languages.ID]: indonesianZodError
+};
 
 // src/vibe/env/env-util.ts
 var Environment;
@@ -20229,10 +21944,10 @@ var {
     example: "http://localhost:3000"
   },
   NEXT_PUBLIC_PROJECT_URL: {
-    schema: exports_external.string().url().default("https://unbottled.ai"),
-    value: {}.NEXT_PUBLIC_PROJECT_URL,
-    example: "https://unbottled.ai",
-    comment: "Project URL - defaults to https://unbottled.ai. Override to use your own domain.",
+    schema: exports_external.string().url().default("http://localhost:3000"),
+    value: {}.NEXT_PUBLIC_PROJECT_URL ?? {}.NEXT_PUBLIC_APP_URL,
+    example: "https://example.com",
+    comment: "Public project URL. Set it if the project website uses a different origin from NEXT_PUBLIC_APP_URL.",
     commented: true
   },
   NEXT_PUBLIC_VIBE_MODE: {
@@ -20246,8 +21961,7 @@ var {
     value: {}.NEXT_PUBLIC_DEBUG_PRODUCTION,
     example: "false"
   }
-});
-
+}, { name: "core" });
 // src/env/constants.ts
 var ENDPOINT_PLATFORMS = [
   "webApi",
@@ -20266,7 +21980,7 @@ var ENDPOINT_PLATFORMS = [
 ];
 var PLATFORM_COUNT = ENDPOINT_PLATFORMS.length;
 function getPortSuffix() {
-  if (coreClientEnv.NODE_ENV === "production" /* PRODUCTION */ || isPreviewMode) {
+  if (coreClientEnv.NODE_ENV === "production" /* PRODUCTION */ || isPreviewMode && !isHermesDev) {
     return "";
   }
   try {
@@ -20287,6 +22001,222 @@ var AUTH_TOKEN_COOKIE_MAX_AGE_DAYS = 36500;
 var AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * AUTH_TOKEN_COOKIE_MAX_AGE_DAYS;
 var AUTH_TOKEN_COOKIE_NAME = `token${PORT_SUFFIX}`;
 var CSRF_TOKEN_COOKIE_NAME = `csrf_token${PORT_SUFFIX}`;
+
+// src/vibe/logger/operational-outcomes.ts
+var OperationalOutcome = {
+  CHUNK_RELOAD: "[chunk] Page started after reload",
+  CHUNK_LATER_NAVIGATION: "[chunk] Page started on a later navigation",
+  CHUNK_ABORTED_ON_PAGEHIDE: "[chunk] Load aborted during page unload",
+  CHUNK_RETRY_RECOVERED: "[chunk] Load recovered on retry",
+  EXTENSION_EXCEPTION: "[browser] Extension-only exception observed",
+  BRAVE_WALLET_EXCEPTION: "[browser] Brave Wallet injection exception observed",
+  IOS_BRAVE_OPAQUE_SCRIPT_ERROR: "[browser] iOS Brave opaque injected script error observed",
+  WEBVIEW_BRIDGE_EXCEPTION: "[browser] Host WebView bridge exception observed",
+  RESIZE_OBSERVER_SETTLED: "[browser] ResizeObserver deferred delivery settled within two frames",
+  DOM_ADJUSTED: "[dom-guard] Foreign DOM mutation repaired",
+  MARKDOWN_IMAGE_FALLBACK: "[Markdown] External image fallback rendered",
+  EXTERNAL_IMAGE_PREVIEW_FALLBACK: "[Studio] External reference image preview fallback rendered",
+  CRAWLER_IMAGE_SKIPPED: "[browser] Automated crawler skipped image fetch",
+  FOREIGN_SCRIPT_LOAD_FAILED: "[browser] Foreign cross-origin script failed to load",
+  CONTENT_FILTER_BUBBLE_SHOWN: "[chat] Provider content-filter refusal rendered",
+  WS_TRANSPORT_RESTORED: "[WS Client] Transport reopened after an outage",
+  WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
+  WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
+  WS_SESSION_COOKIES_CLEARED: "[WS Client] Reconnect paused after session cookies were cleared",
+  WS_BACKGROUND_OUTAGE_LEFT_UNSEEN: "[WS Client] Page left during a background outage the browser held",
+  WEB_STORAGE_DISABLED_BY_HOST_APP: "[storage] Host app WebView has no Web Storage, page uses in-memory storage",
+  WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
+  WS_ABANDONED_HANDSHAKE_REAPED: "[WS] Reaped an abandoned browser handshake before first frame",
+  WS_UPGRADE_CLIENT_ABORTED: "[WS] Browser closed the handshake before the upgrade completed",
+  WS_MALFORMED_HANDSHAKE_KEY: "[WS] Handshake without a valid 24-character key refused",
+  WS_STALE_GUEST_PAGE_REFRESHED: "[WS] Stale guest page denied its old lead channel and told to reload identity",
+  ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
+  DELETED_THREAD_ATTACHMENT_NAVIGATED: "Deleted thread attachment navigation returned not found",
+  CORTEX_LOGIN_REDIRECT: "Cortex download redirected to sign in",
+  CORTEX_MISSING_DOWNLOAD_NAVIGATED: "Cortex download opened by hand for a missing file listed its folder",
+  EXTERNAL_FETCHER_ATTACHMENT_REFUSED: "External fetcher thread attachment read refused",
+  CREDENTIALLESS_CREDITS_READ: "API credits read refused before identity bootstrap",
+  CREDENTIALLESS_SCRIPT_READ: "API read from an HTTP library without credentials refused",
+  UNVERIFIED_SESSION_SCRIPT_READ: "API read from a script replaying a session cookie that does not verify refused",
+  API_SESSION_COOKIES_CLEARED: "API read from the app after the browser cleared its cookies refused",
+  VERIFIED_CRAWLER_API_READ: "API read from a verified search crawler refused",
+  DECLARED_CRAWLER_API_READ: "API read from a self-declared crawler page refused",
+  PUBLIC_MODEL_CRAWL_WITHOUT_LEAD: "Public model crawl served without provisioning a guest lead",
+  UNREGISTERED_PROBE_READ: "API probe target returned not found",
+  UNSUPPORTED_METHOD_PROBE: "API probe used a method its route does not serve",
+  BROWSER_IMPERSONATING_SCRIPT_REJECTED: "API request from a script posing as a browser rejected",
+  HTTP_TOOL_REQUEST_REJECTED: "API request from an HTTP tool like curl rejected",
+  SCRIPT_REFUSAL_RATE_LIMITED: "API rate limited a script after repeated refusals",
+  UNREGISTERED_THREAD_FILES_LIST: "Thread attachment list returned not found",
+  UNREGISTERED_CREDITS_HISTORY_READ: "Unregistered credits history read returned not found",
+  SIGNUP_REMINDER_DEFERRED: "Signup reminder deferred to a later run",
+  SIGNUP_CHALLENGE_RESUMED: "Signup reopened an active confirmation challenge",
+  SIGNUP_REFERRAL_REFUSED: "Signup form refused a referral code",
+  SIGNUP_ADDRESS_REFUSED: "Signup form refused an email address",
+  SIGNUP_CODE_MISMATCH: "Signup confirmation refused a mismatched code",
+  SIGNUP_CODE_ALREADY_CONFIRMED: "Signup confirmation code submitted after the signup was confirmed",
+  SIGNUP_LINK_ALREADY_CONFIRMED: "Signup confirmation link reused after the signup was confirmed",
+  SIGNUP_PENDING_UNAVAILABLE: "Signup confirmation status poll hit an unavailable pending signup",
+  LOGIN_CREDENTIALS_REFUSED: "Login form refused invalid credentials",
+  LOGIN_ACCOUNT_SUSPENDED_REFUSED: "Login form refused a suspended or deactivated account",
+  PASSWORD_RESET_MISMATCH: "Password reset form refused mismatched passwords",
+  INVALID_SKILL_LANDING_LINK: "Public skill landing rejected a null link",
+  REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
+  REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
+  PDF_IMAGE_TOOL_REJECTED: "[AI Media] PDF sent to an image tool",
+  REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
+  REDIRECTED_IMAGE_MISSING: "[AI Media] App page image link redirected to a 404",
+  VENICE_IMAGE_PROMPT_REFUSED: "[Venice Images] Prompt rejected by provider policy",
+  VENICE_EDIT_WEB_PAGE_REFERENCE: "[Venice Images] Edit refused a web page link before dispatch",
+  CONCURRENT_CHAT_CREDIT_HOLD: "[AI Stream] Pool credits reserved by active replies",
+  MODEL_TOOL_VALIDATION_DELIVERED: "[AI Stream] Model received tool argument validation result",
+  ENDPOINT_CREDIT_REFUSED: "Insufficient credits for endpoint",
+  AI_STEADY_LONG_GENERATION: "[AI Stream] Long provider generation streamed at a steady rate",
+  PROVIDER_ATTEMPT_RECOVERED_ON_RETRY: "[AI Stream] Provider attempt failed and the SDK retry succeeded",
+  UPSTREAM_COST_FROM_REPORTED_USAGE: "[AI Stream] Step billed from provider-reported tokens at listed rates",
+  HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
+  UNBILLED_CONTENT_FILTER_REFUSAL: "[AI Stream] Provider refused the turn before any output or usage",
+  HEADLESS_USER_CANCELLED: "Headless child stopped before producing output",
+  VISION_DESCRIPTION_USER_CANCELLED: "Vision description stopped by user",
+  VENICE_IMAGE_USER_CANCELLED: "[Venice Images] Generation stopped by user",
+  VENICE_BLACK_IMAGE_REFUSED: "[Venice Images] Black image blocked by provider policy",
+  OPENROUTER_VIDEO_POLICY_REFUSED: "[OpenRouter Video] Provider refused generation under its content policy",
+  HTTP_RETRY: "Endpoint request completed on retry",
+  HTTP_READ_ABORTED_ON_PAGEHIDE: "Endpoint read aborted during page unload",
+  HTTP_WRITE_ADMITTED_RESPONSE_LOST: "Endpoint write stored by the server, browser lost the response",
+  HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD: "Hidden telemetry request dropped before page unload",
+  NETWORK_PORTAL_INTERCEPTED: "[network] Third-party HTML portal intercepted API request",
+  WEB_VITALS_BLOCKED: "[analytics] Web vitals telemetry intercepted by client content blocker",
+  MICROPHONE_PERMISSION_HANDLED: "STT: Browser microphone denial guidance shown",
+  STT_CREDIT_REFUSAL_HANDLED: "STT: Recording kept after a credit refusal",
+  INDEXED_DB_REMOVE_VERIFIED: "[storage] IndexedDB key already absent after interrupted removal",
+  INDEXED_DB_HIDDEN_WRITE_RECOVERED: "[storage] IndexedDB write recovered after hidden-tab transaction abort",
+  HTTP_ADMISSION_RETRY: "API request completed after edge admission retry",
+  FETCH_REQUEST: "Fetch URL recovered via scraper request mode",
+  FETCH_NO_CONTENT: "Fetch URL target returned no content",
+  FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
+  HOST_CPU_STEAL: "[EventLoop] Lag coincided with host CPU steal",
+  RELATED_POOL_BURST_NOTIFIED: "Anti-farming related-pool burst alert sent",
+  STREAMING_THREAD_DELETED_ABORTED: "[thread-delete] Deleted streaming thread after local abort",
+  PROXY_CLIENT_DISCONNECTED_BODY: "[Proxy] Client disconnected while sending request body",
+  MODELSLAB_VIDEO_POLICY_REFUSED: "[ModelsLab Video] Provider refused generation under its content policy",
+  AIMLAPI_IMAGE_POLICY_REFUSED: "[AIMLAPI Images] Provider refused generation under its content policy",
+  V1_CONTENT_FILTER_REFUSED: "[v1] Provider blocked the request and returned no answer",
+  V1_IMAGE_INPUT_UNSUPPORTED: "[v1] Image input sent to a model whose listed inputs exclude images refused",
+  MODEL_THREAD_READ_REFUSED: "[Chat] Model tool read of a thread the server does not hold refused",
+  TTS_VOICE_LANGUAGE_UNSUPPORTED: "[Streaming TTS] Selected voice does not speak the requested language",
+  COMPACTING_INPUT_UNAFFORDABLE: "[Compacting] Input exceeded available credits before inference",
+  COMPACTING_USER_CANCELLED: "[Compacting] Summarization stopped by user",
+  PUBLIC_CAP_SIGNED_IN_LEAD_REFUSED: "[PublicCap] lead-cap: signed-in free user request refused",
+  PUBLIC_CAP_SIGNED_IN_IP_REFUSED: "[PublicCap] ip-cap: signed-in free user request refused",
+  MEDIA_WALLET_BELOW_ESTIMATE: "[MediaGen] Wallet balance refused generation",
+  GAP_FILL_BRIDGE_USER_CANCELLED: "[GapFill] Bridge call stopped by user",
+  GAP_FILL_BRIDGE_REFUSAL_FALLBACK_RECOVERED: "[GapFill] Bridge recovered from provider content refusal via fallback",
+  GAP_FILL_BRIDGE_CONTENT_REFUSED: "[GapFill] Bridge refused by all tried providers under content policy",
+  API_LOCKED_ALLOWANCE_INSUFFICIENT: "Locked API account could not afford a /v1 request",
+  AI_STREAM_HEADLESS_CREDIT_REFUSED: "[AiStream] Headless run refused for insufficient credits"
+};
+var HOST_CPU_STEAL_DAILY_WARNING = "[EventLoop] Host CPU steal daily summary";
+var OUTCOMES = new Set(Object.values(OperationalOutcome));
+var CLIENT_OUTCOMES = new Set([
+  OperationalOutcome.CHUNK_RELOAD,
+  OperationalOutcome.CHUNK_LATER_NAVIGATION,
+  OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE,
+  OperationalOutcome.CHUNK_RETRY_RECOVERED,
+  OperationalOutcome.EXTENSION_EXCEPTION,
+  OperationalOutcome.BRAVE_WALLET_EXCEPTION,
+  OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
+  OperationalOutcome.WEBVIEW_BRIDGE_EXCEPTION,
+  OperationalOutcome.RESIZE_OBSERVER_SETTLED,
+  OperationalOutcome.DOM_ADJUSTED,
+  OperationalOutcome.MARKDOWN_IMAGE_FALLBACK,
+  OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK,
+  OperationalOutcome.CRAWLER_IMAGE_SKIPPED,
+  OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED,
+  OperationalOutcome.CONTENT_FILTER_BUBBLE_SHOWN,
+  OperationalOutcome.WS_TRANSPORT_RESTORED,
+  OperationalOutcome.WS_REPLAY_RESTORED,
+  OperationalOutcome.WS_CLOSED_ON_UNLOAD,
+  OperationalOutcome.WS_SESSION_COOKIES_CLEARED,
+  OperationalOutcome.WS_BACKGROUND_OUTAGE_LEFT_UNSEEN,
+  OperationalOutcome.WEB_STORAGE_DISABLED_BY_HOST_APP,
+  OperationalOutcome.HTTP_RETRY,
+  OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+  OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
+  OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
+  OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
+  OperationalOutcome.WEB_VITALS_BLOCKED,
+  OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+  OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,
+  OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
+  OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
+  OperationalOutcome.HTTP_ADMISSION_RETRY
+]);
+var MAX_OUTCOME_COUNT = 1000;
+function isOperationalOutcome(message) {
+  return OUTCOMES.has(message);
+}
+function boundedOutcomeCount(count) {
+  return Math.min(Math.max(1, count), MAX_OUTCOME_COUNT);
+}
+
+// src/vibe/logger/storage-failure.ts
+function errorName(error62) {
+  if (error62 instanceof Error) {
+    if ("code" in error62 && typeof error62.code === "string" && error62.code.length > 0) {
+      return `${error62.name}:${error62.code}`;
+    }
+    return error62.name;
+  }
+  return "UnknownError";
+}
+function errorMessage(error62) {
+  if (error62 instanceof Error) {
+    return error62.message.slice(0, 300);
+  }
+  return String(error62).slice(0, 300);
+}
+function reportStorageFailure(logger, failure2) {
+  try {
+    const name = errorName(failure2.error);
+    const context = {
+      platform: failure2.platform,
+      storageArea: failure2.area,
+      operation: failure2.operation,
+      key: failure2.key,
+      errorName: name,
+      errorMessage: errorMessage(failure2.error),
+      valueLength: failure2.valueLength ?? null,
+      ...failure2.usage,
+      quotaExceeded: /quota/i.test(name) || /quota/i.test(String(failure2.error)),
+      securityBlocked: name === "SecurityError",
+      ...failure2.extra
+    };
+    if (failure2.disabled) {
+      if (failure2.environment?.endsWith("-webview")) {
+        logger.info(OperationalOutcome.WEB_STORAGE_DISABLED_BY_HOST_APP, {
+          ...context,
+          disabled: true,
+          uaFamily: failure2.environment
+        });
+        return;
+      }
+      const environment = failure2.environment ? ` (${failure2.environment})` : "";
+      logger.error(`[storage] ${failure2.area} disabled by the browser${environment}, using in-memory storage for this page`, {
+        ...context,
+        disabled: true,
+        uaFamily: failure2.environment ?? null
+      });
+      return;
+    }
+    const message = `[storage] ${failure2.area}.${failure2.operation} failed`;
+    if (failure2.operation === "set") {
+      logger.error(message, context);
+      return;
+    }
+    logger.warn(message, context);
+  } catch {}
+}
 
 // src/vibe/ui/web/lib/cookies.ts
 function getRawCookieString() {
@@ -20321,9 +22251,9 @@ function addDocumentListener(event, handler) {
   document.addEventListener(event, handler);
   return () => document.removeEventListener(event, handler);
 }
-function addWindowListener(event, handler) {
-  window.addEventListener(event, handler);
-  return () => window.removeEventListener(event, handler);
+function addWindowListener(event, handler, options) {
+  window.addEventListener(event, handler, options);
+  return () => window.removeEventListener(event, handler, options);
 }
 function onDOMReady(fn) {
   if (document.readyState === "loading") {
@@ -20340,39 +22270,1306 @@ function appendToBody(el) {
 }
 
 // src/vibe/ui/web/lib/storage.ts
-function getLocalItem(key) {
+class MemoryWebStorage {
+  items = new Map;
+  get length() {
+    return this.items.size;
+  }
+  key(index) {
+    return [...this.items.keys()][index] ?? null;
+  }
+  getItem(key) {
+    return this.items.get(key) ?? null;
+  }
+  setItem(key, value) {
+    this.items.set(key, value);
+  }
+  removeItem(key) {
+    this.items.delete(key);
+  }
+}
+var memoryFallback = {
+  localStorage: null,
+  sessionStorage: null
+};
+function classifyWebStorageEnvironment(userAgent) {
+  if (!userAgent) {
+    return "unknown";
+  }
+  if (/Instagram/i.test(userAgent)) {
+    return "instagram-webview";
+  }
+  if (/FBAN|FBAV|FB_IAB|FBIOS|\[FB/.test(userAgent)) {
+    return "facebook-webview";
+  }
+  if (/musical_ly|BytedanceWebview|TikTok/i.test(userAgent)) {
+    return "tiktok-webview";
+  }
+  if (/Snapchat/i.test(userAgent)) {
+    return "snapchat-webview";
+  }
+  if (/\bLine\//.test(userAgent)) {
+    return "line-webview";
+  }
+  const isAndroid = /Android/i.test(userAgent);
+  if (isAndroid && /;\s*wv\)/.test(userAgent)) {
+    return "android-webview";
+  }
+  const isIos = /iPhone|iPad|iPod/.test(userAgent);
+  if (isIos && /AppleWebKit/.test(userAgent) && !/Safari\//.test(userAgent)) {
+    return "ios-webview";
+  }
+  if (/Firefox\/|FxiOS\//.test(userAgent)) {
+    return "firefox";
+  }
+  if (/Chrome\/|Chromium\/|CriOS\/|Edg\//.test(userAgent)) {
+    return "chromium";
+  }
+  if (/Safari\//.test(userAgent) && /Version\//.test(userAgent)) {
+    return "safari";
+  }
+  return "other";
+}
+function currentUserAgent() {
   try {
-    return localStorage.getItem(key);
+    return typeof navigator === "undefined" ? null : navigator.userAgent;
   } catch {
     return null;
   }
 }
-function setLocalItem(key, value) {
+function openWebStorageArea(area) {
   try {
-    localStorage.setItem(key, value);
-  } catch {}
+    const store = area === "localStorage" ? localStorage : sessionStorage;
+    if (store) {
+      return { store };
+    }
+    return {
+      disabledBy: `${area} is null (Web Storage disabled by the browser)`
+    };
+  } catch (error62) {
+    return { disabledBy: error62 instanceof Error ? error62 : String(error62) };
+  }
 }
-function removeLocalItem(key) {
-  try {
-    localStorage.removeItem(key);
-  } catch {}
+var disabledStorageReported = false;
+function resolveWebStorage(area, key, logger) {
+  const missing = area === "localStorage" ? typeof localStorage === "undefined" : typeof sessionStorage === "undefined";
+  if (missing) {
+    logger.debug(`[storage] ${area} unavailable (SSR/worker)`, { key });
+    return null;
+  }
+  const fallback = memoryFallback[area];
+  if (fallback) {
+    return fallback;
+  }
+  const opened = openWebStorageArea(area);
+  if ("store" in opened) {
+    return opened.store;
+  }
+  const memory = new MemoryWebStorage;
+  memoryFallback[area] = memory;
+  if (disabledStorageReported) {
+    return memory;
+  }
+  disabledStorageReported = true;
+  const otherArea = area === "localStorage" ? "sessionStorage" : "localStorage";
+  const otherMissing = otherArea === "localStorage" ? typeof localStorage === "undefined" : typeof sessionStorage === "undefined";
+  const other = otherMissing ? null : openWebStorageArea(otherArea);
+  const otherDisabled = other !== null && "disabledBy" in other;
+  if (otherDisabled) {
+    memoryFallback[otherArea] = new MemoryWebStorage;
+  }
+  const userAgent = currentUserAgent();
+  reportStorageFailure(logger, {
+    platform: "web",
+    area,
+    operation: "open",
+    key,
+    error: opened.disabledBy,
+    disabled: true,
+    environment: classifyWebStorageEnvironment(userAgent),
+    extra: {
+      disabledAreas: otherDisabled ? "localStorage+sessionStorage" : area,
+      otherAreaErrorName: other !== null && "disabledBy" in other ? other.disabledBy instanceof Error ? other.disabledBy.name : "UnknownError" : null,
+      cookieEnabled: typeof navigator === "undefined" ? null : navigator.cookieEnabled
+    }
+  });
+  return memory;
 }
-function getSessionItem(key) {
+var LARGE_VALUE_KEY = /^incognito_|^chat-draft:.+-attachments$/;
+var quotaOverflow = new Map;
+var quotaReported = new Set;
+var quotaCleanup = null;
+function isQuotaError(error62) {
+  const text = typeof error62 === "string" ? error62 : `${error62.name} ${error62.message}`;
+  return /quota/i.test(text);
+}
+function freeLocalQuota(store, logger) {
+  if (quotaCleanup) {
+    return quotaCleanup;
+  }
+  quotaCleanup = (async () => {
+    const backend = getIndexedDbBackend();
+    const candidates = [];
+    try {
+      for (let i = 0;i < store.length; i++) {
+        const storedKey = store.key(i);
+        if (storedKey !== null && LARGE_VALUE_KEY.test(storedKey)) {
+          candidates.push(storedKey);
+        }
+      }
+    } catch {}
+    const moved = [];
+    let freedChars = 0;
+    if (backend) {
+      for (const largeKey of candidates) {
+        const legacy = store.getItem(largeKey);
+        if (legacy === null) {
+          continue;
+        }
+        const existing = await backend.get(largeKey);
+        if (!(existing.ok && existing.value !== null)) {
+          const put = await backend.put(largeKey, legacy);
+          if (!put.ok) {
+            await reportIdb(backend, "migrate", largeKey, put, logger, legacy.length);
+            continue;
+          }
+        }
+        try {
+          store.removeItem(largeKey);
+          moved.push(largeKey);
+          freedChars += largeKey.length + legacy.length;
+        } catch {}
+      }
+    }
+    const restored = [];
+    for (const [overflowKey, value] of quotaOverflow) {
+      try {
+        store.setItem(overflowKey, value);
+        quotaOverflow.delete(overflowKey);
+        restored.push(overflowKey);
+      } catch {
+        break;
+      }
+    }
+    logger.info("[storage] localStorage quota cleanup", {
+      hasIndexedDb: backend !== null,
+      candidates: candidates.join(", ").slice(0, 300),
+      movedToIndexedDb: moved.join(", ").slice(0, 300),
+      freedChars,
+      restoredKeys: restored.length,
+      stillInMemory: quotaOverflow.size
+    });
+  })();
+  return quotaCleanup;
+}
+function getLocalItem(key, logger) {
+  const overflow = quotaOverflow.get(key);
+  if (overflow !== undefined) {
+    return overflow;
+  }
+  const store = resolveWebStorage("localStorage", key, logger);
+  if (!store) {
+    return null;
+  }
   try {
-    return sessionStorage.getItem(key);
-  } catch {
+    return store.getItem(key);
+  } catch (error62) {
+    reportStorageFailure(logger, {
+      platform: "web",
+      area: "localStorage",
+      operation: "get",
+      key,
+      error: error62 instanceof Error ? error62 : String(error62)
+    });
     return null;
   }
 }
-function setSessionItem(key, value) {
+function setLocalItem(key, value, logger) {
+  if (quotaOverflow.has(key)) {
+    quotaOverflow.set(key, value);
+    return;
+  }
+  const store = resolveWebStorage("localStorage", key, logger);
+  if (!store) {
+    return;
+  }
   try {
-    sessionStorage.setItem(key, value);
-  } catch {}
+    store.setItem(key, value);
+  } catch (error62) {
+    const failure2 = error62 instanceof Error ? error62 : String(error62);
+    if (!isQuotaError(failure2)) {
+      reportStorageFailure(logger, {
+        platform: "web",
+        area: "localStorage",
+        operation: "set",
+        key,
+        error: failure2,
+        valueLength: value.length,
+        usage: storageUsage(store)
+      });
+      return;
+    }
+    quotaOverflow.set(key, value);
+    const usage = storageUsage(store);
+    const firstForKey = !quotaReported.has(key);
+    quotaReported.add(key);
+    if (!firstForKey) {
+      freeLocalQuota(store, logger);
+      return;
+    }
+    freeLocalQuota(store, logger).then(() => {
+      reportStorageFailure(logger, {
+        platform: "web",
+        area: "localStorage",
+        operation: "set",
+        key,
+        error: failure2,
+        valueLength: value.length,
+        usage,
+        extra: {
+          fallback: "memory",
+          recoveredAfterCleanup: !quotaOverflow.has(key),
+          usedCharsAfterCleanup: storageUsage(store).usedChars ?? null
+        }
+      });
+      return;
+    });
+  }
 }
-function removeSessionItem(key) {
+function storageUsage(store) {
   try {
-    sessionStorage.removeItem(key);
-  } catch {}
+    let usedChars = 0;
+    let largestKey = null;
+    let largestChars = 0;
+    for (let i = 0;i < store.length; i++) {
+      const storedKey = store.key(i);
+      if (storedKey === null) {
+        continue;
+      }
+      const chars = storedKey.length + (store.getItem(storedKey)?.length ?? 0);
+      usedChars += chars;
+      if (chars > largestChars) {
+        largestChars = chars;
+        largestKey = storedKey;
+      }
+    }
+    return {
+      usedChars,
+      keyCount: store.length,
+      largestKey,
+      largestChars
+    };
+  } catch {
+    return {};
+  }
+}
+function removeLocalItem(key, logger) {
+  quotaOverflow.delete(key);
+  const store = resolveWebStorage("localStorage", key, logger);
+  if (!store) {
+    return;
+  }
+  try {
+    store.removeItem(key);
+  } catch (error62) {
+    reportStorageFailure(logger, {
+      platform: "web",
+      area: "localStorage",
+      operation: "remove",
+      key,
+      error: error62 instanceof Error ? error62 : String(error62)
+    });
+  }
+}
+function getSessionItem(key, logger) {
+  const store = resolveWebStorage("sessionStorage", key, logger);
+  if (!store) {
+    return null;
+  }
+  try {
+    return store.getItem(key);
+  } catch (error62) {
+    reportStorageFailure(logger, {
+      platform: "web",
+      area: "sessionStorage",
+      operation: "get",
+      key,
+      error: error62 instanceof Error ? error62 : String(error62)
+    });
+    return null;
+  }
+}
+function setSessionItem(key, value, logger) {
+  const store = resolveWebStorage("sessionStorage", key, logger);
+  if (!store) {
+    return;
+  }
+  try {
+    store.setItem(key, value);
+  } catch (error62) {
+    reportStorageFailure(logger, {
+      platform: "web",
+      area: "sessionStorage",
+      operation: "set",
+      key,
+      error: error62 instanceof Error ? error62 : String(error62),
+      valueLength: value.length
+    });
+  }
+}
+function removeSessionItem(key, logger) {
+  const store = resolveWebStorage("sessionStorage", key, logger);
+  if (!store) {
+    return;
+  }
+  try {
+    store.removeItem(key);
+  } catch (error62) {
+    reportStorageFailure(logger, {
+      platform: "web",
+      area: "sessionStorage",
+      operation: "remove",
+      key,
+      error: error62 instanceof Error ? error62 : String(error62)
+    });
+  }
+}
+function isInactiveIndexedDbTransaction(error62) {
+  return error62 instanceof Error && error62.name === "TransactionInactiveError" || /without an in-progress transaction/i.test(typeof error62 === "string" ? error62 : error62.message);
+}
+function isHiddenTabTransactionAbort(failure2) {
+  if (failure2.stage !== "transaction-abort" || failure2.transaction?.pageVisibility !== "hidden" || isQuotaError(failure2.error)) {
+    return false;
+  }
+  if (typeof failure2.error === "string") {
+    return failure2.error === "transaction aborted";
+  }
+  return failure2.error.name === "UnknownError" || failure2.error.name === "AbortError";
+}
+function isIndexedDbServerLostError(error62) {
+  const message = typeof error62 === "string" ? error62 : error62.message;
+  const isUnknownError = typeof error62 !== "string" && error62.name === "UnknownError";
+  return isUnknownError && /connection to indexed database server lost/i.test(message);
+}
+var DEFAULT_IDB_SERVER_LOST_RETRY_DELAYS_MS = [150, 350];
+function waitDelay(delayMs) {
+  if (delayMs <= 0) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    setTimeout(resolve, delayMs);
+  });
+}
+var IDB_NAME = "next-vibe-storage";
+var IDB_STORE = "kv";
+function domError(error62, fallback) {
+  return error62 ?? fallback;
+}
+function createIndexedDbBackend(options) {
+  if (typeof indexedDB === "undefined") {
+    return null;
+  }
+  const serverLostRetryDelaysMs = options?.serverLostRetryDelaysMs ?? DEFAULT_IDB_SERVER_LOST_RETRY_DELAYS_MS;
+  let dbPromise = null;
+  const openAt = (version2, healAttempts) => new Promise((resolve) => {
+    let request;
+    try {
+      request = version2 === undefined ? indexedDB.open(IDB_NAME) : indexedDB.open(IDB_NAME, version2);
+    } catch (error62) {
+      resolve({
+        ok: false,
+        error: error62 instanceof Error ? error62 : String(error62),
+        stage: "open-call"
+      });
+      return;
+    }
+    request.addEventListener("upgradeneeded", () => {
+      if (!request.result.objectStoreNames.contains(IDB_STORE)) {
+        request.result.createObjectStore(IDB_STORE);
+      }
+    });
+    request.addEventListener("success", () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        const nextVersion = db.version + 1;
+        db.close();
+        if (healAttempts <= 0) {
+          resolve({
+            ok: false,
+            error: "indexedDB store missing",
+            stage: "store-missing"
+          });
+          return;
+        }
+        openAt(nextVersion, healAttempts - 1).then(resolve);
+        return;
+      }
+      const connection = {
+        database: db,
+        openedAt: performance.now(),
+        state: "open"
+      };
+      db.addEventListener("versionchange", () => {
+        connection.state = "version-change";
+        db.close();
+        dbPromise = null;
+      });
+      db.addEventListener("close", () => {
+        connection.state = "closed";
+        dbPromise = null;
+      });
+      resolve({ ok: true, value: connection });
+    });
+    request.addEventListener("error", () => {
+      resolve({
+        ok: false,
+        error: domError(request.error, "indexedDB.open failed"),
+        stage: "open-request"
+      });
+    });
+    request.addEventListener("blocked", () => {
+      resolve({
+        ok: false,
+        error: "indexedDB.open blocked",
+        stage: "open-blocked"
+      });
+    });
+  });
+  const open2 = () => {
+    dbPromise ??= openAt(undefined, 1).then(async (first) => {
+      const isUnknownOpenError = !first.ok && first.stage === "open-request" && typeof first.error !== "string" && first.error.name === "UnknownError";
+      if (!isUnknownOpenError) {
+        if (!first.ok) {
+          dbPromise = null;
+        }
+        return first;
+      }
+      const delays = isIndexedDbServerLostError(first.error) ? serverLostRetryDelaysMs : [0];
+      let result = first;
+      let retryCount = 0;
+      for (const delayMs of delays) {
+        if (result.ok) {
+          break;
+        }
+        await waitDelay(delayMs);
+        retryCount += 1;
+        result = await openAt(undefined, 1);
+      }
+      if (!result.ok) {
+        dbPromise = null;
+        return retryCount > 0 ? { ...result, openRetried: true, openRetryCount: retryCount } : result;
+      }
+      return result;
+    });
+    return dbPromise;
+  };
+  const write = async (mode, key, value) => {
+    const db = await open2();
+    if (!db.ok) {
+      return db;
+    }
+    return new Promise((resolve) => {
+      try {
+        const transactionStartedAt = performance.now();
+        const { database, openedAt } = db.value;
+        const tx = database.transaction(IDB_STORE, "readwrite");
+        const store = tx.objectStore(IDB_STORE);
+        const request = mode === "put" ? store.put(value, key) : store.delete(key);
+        let requestSucceeded = false;
+        request.addEventListener("success", () => {
+          requestSucceeded = true;
+        });
+        request.addEventListener("error", () => resolve({
+          ok: false,
+          error: domError(request.error, "indexedDB write request failed"),
+          stage: "write-request"
+        }));
+        tx.addEventListener("complete", () => resolve({ ok: true, value: true }));
+        tx.addEventListener("abort", () => resolve({
+          ok: false,
+          error: domError(tx.error, "transaction aborted"),
+          stage: "transaction-abort",
+          transaction: {
+            requestSucceeded,
+            elapsedMs: Math.round(performance.now() - transactionStartedAt),
+            durability: tx.durability,
+            connectionAgeMs: Math.round(transactionStartedAt - openedAt),
+            connectionState: db.value.state,
+            databaseVersion: database.version,
+            pageVisibility: typeof document === "undefined" ? null : document.visibilityState
+          }
+        }));
+        tx.addEventListener("error", () => resolve({
+          ok: false,
+          error: domError(tx.error, "transaction error"),
+          stage: "transaction-error"
+        }));
+      } catch (error62) {
+        if (error62 instanceof Error && error62.name === "InvalidStateError") {
+          dbPromise = null;
+        }
+        resolve({
+          ok: false,
+          error: error62 instanceof Error ? error62 : String(error62),
+          stage: "transaction-setup"
+        });
+      }
+    });
+  };
+  return {
+    get: async (key) => {
+      const db = await open2();
+      if (!db.ok) {
+        return db;
+      }
+      return new Promise((resolve) => {
+        try {
+          const request = db.value.database.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).get(key);
+          request.addEventListener("success", () => {
+            const value = typeof request.result === "string" ? request.result : null;
+            resolve({ ok: true, value });
+          });
+          request.addEventListener("error", () => {
+            resolve({
+              ok: false,
+              error: domError(request.error, "get failed"),
+              stage: "read-request"
+            });
+          });
+        } catch (error62) {
+          resolve({
+            ok: false,
+            error: error62 instanceof Error ? error62 : String(error62),
+            stage: "transaction-setup"
+          });
+        }
+      });
+    },
+    put: (key, value) => write("put", key, value),
+    delete: (key) => write("delete", key, ""),
+    usage: async () => {
+      try {
+        if (typeof navigator === "undefined" || !navigator.storage?.estimate) {
+          return {};
+        }
+        const estimate = await navigator.storage.estimate();
+        return {
+          originUsageBytes: estimate.usage,
+          originQuotaBytes: estimate.quota
+        };
+      } catch {
+        return {};
+      }
+    }
+  };
+}
+async function reportIdb(backend, operation, key, failure2, logger, valueLength, fallbackValueFound) {
+  reportStorageFailure(logger, {
+    platform: "web",
+    area: "indexedDB",
+    operation,
+    key,
+    error: failure2.error,
+    valueLength,
+    usage: operation !== "get" || isQuotaError(failure2.error) ? await backend.usage() : undefined,
+    extra: {
+      indexedDbStage: failure2.stage ?? null,
+      ...failure2.openRetried && { indexedDbOpenRetried: true },
+      ...failure2.openRetryCount !== undefined && {
+        indexedDbOpenRetryCount: failure2.openRetryCount
+      },
+      ...failure2.removeVerification && {
+        indexedDbRemoveVerification: failure2.removeVerification
+      },
+      fallbackValueFound: fallbackValueFound ?? null,
+      ...failure2.transaction && {
+        indexedDbRequestSucceeded: failure2.transaction.requestSucceeded,
+        indexedDbTransactionElapsedMs: failure2.transaction.elapsedMs,
+        indexedDbDurability: failure2.transaction.durability,
+        indexedDbConnectionAgeMs: failure2.transaction.connectionAgeMs,
+        indexedDbConnectionState: failure2.transaction.connectionState,
+        indexedDbVersion: failure2.transaction.databaseVersion,
+        indexedDbPageVisibility: failure2.transaction.pageVisibility
+      }
+    }
+  });
+}
+function createLargeStorage(getBackend) {
+  const pendingHiddenWrites = new Map;
+  const writeVersions = new Map;
+  let resumeListenersAttached = false;
+  let flushRunning = false;
+  let flushRequested = false;
+  const bumpVersion = (key) => {
+    const next = (writeVersions.get(key) ?? 0) + 1;
+    writeVersions.set(key, next);
+    return next;
+  };
+  const detachResumeListeners = () => {
+    if (!resumeListenersAttached) {
+      return;
+    }
+    resumeListenersAttached = false;
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onPageResume);
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("pageshow", onPageResume);
+    }
+  };
+  const flushPendingHiddenWrites = async () => {
+    if (flushRunning) {
+      flushRequested = true;
+      return;
+    }
+    flushRunning = true;
+    try {
+      do {
+        flushRequested = false;
+        const snapshot = [...pendingHiddenWrites];
+        for (const [key, pending] of snapshot) {
+          if (writeVersions.get(key) !== pending.version) {
+            pendingHiddenWrites.delete(key);
+            continue;
+          }
+          if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+            break;
+          }
+          const backend = getBackend();
+          if (!backend) {
+            pendingHiddenWrites.delete(key);
+            setLocalItem(key, pending.value, pending.logger);
+            continue;
+          }
+          const retried = await backend.put(key, pending.value);
+          if (writeVersions.get(key) !== pending.version) {
+            continue;
+          }
+          if (retried.ok) {
+            pendingHiddenWrites.delete(key);
+            removeLocalItem(key, pending.logger);
+            pending.logger.info(OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED, {
+              key,
+              valueLength: pending.value.length
+            });
+          } else if (isHiddenTabTransactionAbort(retried)) {
+            break;
+          } else {
+            pendingHiddenWrites.delete(key);
+            await reportIdb(backend, "set", key, retried, pending.logger, pending.value.length);
+          }
+        }
+      } while (flushRequested && pendingHiddenWrites.size > 0 && (typeof document === "undefined" || document.visibilityState !== "hidden"));
+    } finally {
+      flushRunning = false;
+      if (pendingHiddenWrites.size === 0) {
+        detachResumeListeners();
+      }
+    }
+  };
+  function onPageResume() {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      return;
+    }
+    if (pendingHiddenWrites.size === 0) {
+      detachResumeListeners();
+      return;
+    }
+    flushPendingHiddenWrites();
+  }
+  const ensureResumeListeners = () => {
+    if (resumeListenersAttached) {
+      return;
+    }
+    resumeListenersAttached = true;
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onPageResume);
+    }
+    if (typeof window !== "undefined") {
+      window.addEventListener("pageshow", onPageResume);
+    }
+  };
+  return {
+    getItem: async (key, logger) => {
+      const pending = pendingHiddenWrites.get(key);
+      if (pending !== undefined) {
+        return pending.value;
+      }
+      const backend = getBackend();
+      if (!backend) {
+        return getLocalItem(key, logger);
+      }
+      let stored = await backend.get(key);
+      if (!stored.ok && stored.stage === "read-request" && isInactiveIndexedDbTransaction(stored.error)) {
+        stored = await backend.get(key);
+      }
+      if (!stored.ok) {
+        const fallback = getLocalItem(key, logger);
+        await reportIdb(backend, "get", key, stored, logger, undefined, fallback !== null);
+        return fallback;
+      }
+      if (stored.value !== null) {
+        return stored.value;
+      }
+      const legacy = getLocalItem(key, logger);
+      if (legacy === null) {
+        return null;
+      }
+      const moved = await backend.put(key, legacy);
+      if (moved.ok) {
+        removeLocalItem(key, logger);
+      } else {
+        await reportIdb(backend, "migrate", key, moved, logger, legacy.length);
+      }
+      return legacy;
+    },
+    setItem: async (key, value, logger) => {
+      const version2 = bumpVersion(key);
+      const backend = getBackend();
+      if (!backend) {
+        pendingHiddenWrites.delete(key);
+        if (pendingHiddenWrites.size === 0) {
+          detachResumeListeners();
+        }
+        setLocalItem(key, value, logger);
+        return;
+      }
+      const written = await backend.put(key, value);
+      if (written.ok) {
+        if (writeVersions.get(key) === version2) {
+          pendingHiddenWrites.delete(key);
+          if (pendingHiddenWrites.size === 0) {
+            detachResumeListeners();
+          }
+          removeLocalItem(key, logger);
+        }
+        return;
+      }
+      if (isHiddenTabTransactionAbort(written)) {
+        if (writeVersions.get(key) !== version2) {
+          return;
+        }
+        if (typeof document !== "undefined") {
+          pendingHiddenWrites.set(key, { value, logger, version: version2 });
+          ensureResumeListeners();
+          if (document.visibilityState === "visible") {
+            flushPendingHiddenWrites();
+          }
+          return;
+        }
+      }
+      if (writeVersions.get(key) === version2) {
+        pendingHiddenWrites.delete(key);
+        if (pendingHiddenWrites.size === 0) {
+          detachResumeListeners();
+        }
+      }
+      await reportIdb(backend, "set", key, written, logger, value.length);
+    },
+    removeItem: async (key, logger) => {
+      bumpVersion(key);
+      pendingHiddenWrites.delete(key);
+      if (pendingHiddenWrites.size === 0) {
+        detachResumeListeners();
+      }
+      const backend = getBackend();
+      if (backend) {
+        const removed = await backend.delete(key);
+        if (!removed.ok && removed.stage === "write-request" && isInactiveIndexedDbTransaction(removed.error)) {
+          const current = await backend.get(key);
+          if (current.ok && current.value === null) {
+            logger.info(OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED);
+          } else {
+            await reportIdb(backend, "remove", key, {
+              ...removed,
+              removeVerification: current.ok ? "present" : "unavailable"
+            }, logger);
+          }
+        } else if (!removed.ok) {
+          await reportIdb(backend, "remove", key, removed, logger);
+        }
+      }
+      removeLocalItem(key, logger);
+    }
+  };
+}
+var indexedDbBackend;
+var indexedDbBackendOverride;
+function getIndexedDbBackend() {
+  if (indexedDbBackendOverride !== undefined) {
+    return indexedDbBackendOverride;
+  }
+  if (indexedDbBackend === undefined) {
+    indexedDbBackend = createIndexedDbBackend();
+  }
+  return indexedDbBackend;
+}
+var largeStorage = createLargeStorage(getIndexedDbBackend);
+
+// src/vibe/logger/colors.ts
+var colors = {
+  reset: "\x1B[0m",
+  black: "\x1B[30m",
+  red: "\x1B[31m",
+  green: "\x1B[32m",
+  yellow: "\x1B[33m",
+  blue: "\x1B[34m",
+  magenta: "\x1B[35m",
+  cyan: "\x1B[36m",
+  white: "\x1B[37m",
+  gray: "\x1B[90m",
+  brightRed: "\x1B[91m",
+  brightGreen: "\x1B[92m",
+  brightYellow: "\x1B[93m",
+  brightBlue: "\x1B[94m",
+  brightMagenta: "\x1B[95m",
+  brightCyan: "\x1B[96m",
+  brightWhite: "\x1B[97m",
+  bold: "\x1B[1m",
+  boldOff: "\x1B[22m",
+  dim: "\x1B[2m",
+  italic: "\x1B[3m",
+  underline: "\x1B[4m"
+};
+var semantic = {
+  success: colors.green,
+  error: colors.red,
+  warning: colors.yellow,
+  info: colors.cyan,
+  debug: colors.gray,
+  server: colors.magenta,
+  database: colors.brightGreen,
+  task: colors.brightMagenta,
+  generator: colors.brightMagenta,
+  sense: colors.brightRed,
+  nextjs: colors.brightCyan,
+  webServer: colors.brightCyan,
+  connector: "\x1B[38;5;141m",
+  proxy: "\x1B[38;5;214m",
+  highlight: colors.white,
+  muted: colors.gray,
+  accent: colors.cyan
+};
+function colorize(text, color) {
+  return `${color}${text}${colors.reset}`;
+}
+function shouldUseColors() {
+  if ({}.NO_COLOR) {
+    return false;
+  }
+  const forceColor = {}.FORCE_COLOR;
+  if (forceColor !== undefined && forceColor !== "") {
+    return forceColor !== "0" && forceColor !== "false";
+  }
+  if ({}.TERM === "dumb") {
+    return false;
+  }
+  const proc = globalThis;
+  if (!proc.process?.stdout?.isTTY) {
+    return false;
+  }
+  return true;
+}
+function maybeColorize(text, color) {
+  return shouldUseColors() ? colorize(text, color) : text;
+}
+
+// src/vibe/logger/env-client.ts
+var {
+  envClient: loggerClientEnv,
+  schema: loggerClientEnvSchema,
+  examples: loggerClientEnvExamples
+} = defineEnvClient({
+  NEXT_PUBLIC_VIBE_DEBUG: {
+    schema: exports_external.string().optional().default("false").transform((v) => v === "true"),
+    value: {}.NEXT_PUBLIC_VIBE_DEBUG,
+    example: "false",
+    comment: "Enable verbose debug logging across the full stack, including the browser client. Two ways to activate: (1) pass -v or --verbose to any vibe command - detected at startup and baked into the build automatically; (2) set NEXT_PUBLIC_VIBE_DEBUG=true in .env for a persistent always-on debug build.",
+    commented: true
+  }
+});
+
+// src/vibe/logger/debug.ts
+var enableDebugLogger = loggerClientEnv.NEXT_PUBLIC_VIBE_DEBUG;
+var mcpSilentMode = false;
+
+// src/vibe/logger/uptime.ts
+function formatElapsed(totalSec) {
+  if (totalSec < 60) {
+    return `${totalSec.toFixed(3)}s`;
+  }
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor(totalSec % 86400 / 3600);
+  const minutes = Math.floor(totalSec % 3600 / 60);
+  const secs = Math.floor(totalSec % 60);
+  if (days > 0) {
+    return `${days}d${hours}h${minutes}m${secs}s`;
+  }
+  if (hours > 0) {
+    return `${hours}h${minutes}m${secs}s`;
+  }
+  return `${minutes}m${secs}s`;
+}
+
+// src/vibe/logger/formatters.ts
+var CONNECTOR_PREFIXES = [
+  "Connector",
+  "WsConnection",
+  "WsProvider",
+  "runReverseWsPulse"
+];
+var PROXY_PREFIXES = ["Proxy"];
+var LOG_PREFIX_RE = /^\s*\[([A-Za-z][\w-]*)\]/;
+function getLogCategoryColor(message) {
+  const match = LOG_PREFIX_RE.exec(message);
+  const tag = match?.[1] ?? "";
+  if (CONNECTOR_PREFIXES.includes(tag)) {
+    return semantic.connector;
+  }
+  if (PROXY_PREFIXES.includes(tag)) {
+    return semantic.proxy;
+  }
+  return;
+}
+function usesCompactMetadata(message) {
+  return getLogCategoryColor(message) !== undefined;
+}
+function colorizeLogMessage(message) {
+  const color = getLogCategoryColor(message);
+  if (!color) {
+    return message;
+  }
+  const match = LOG_PREFIX_RE.exec(message);
+  if (match) {
+    const tagLen = match[0].length;
+    const tag = message.slice(0, tagLen).trimStart();
+    const lead = message.slice(0, tagLen - tag.length);
+    return `${lead}${maybeColorize(tag, `${color}${colors.bold}`)}${maybeColorize(message.slice(tagLen), color)}`;
+  }
+  return maybeColorize(message, color);
+}
+function connectorValue(v) {
+  if (v === null || v === undefined) {
+    return String(v);
+  }
+  if (typeof v === "string") {
+    return /[\s,[\]{}]/.test(v) ? JSON.stringify(v) : v;
+  }
+  if (Array.isArray(v)) {
+    return `[${v.map((x) => connectorValue(x)).join(", ")}]`;
+  }
+  if (typeof v === "object" && !(v instanceof Date) && !(v instanceof Error)) {
+    return `{ ${Object.entries(v).map(([k, x]) => `${k}=${connectorValue(x)}`).join(" ")} }`;
+  }
+  return v instanceof Date ? v.toISOString() : String(v);
+}
+function formatConnectorMetadata(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value) || value instanceof Date || value instanceof Error) {
+    return formatMetadata(value);
+  }
+  const pairs = Object.entries(value).map(([k, v]) => [k, connectorValue(v)]);
+  const plain = pairs.map(([k, v]) => `${k}=${v}`).join("  ");
+  if (plain.length > 140) {
+    return formatMetadata(value);
+  }
+  return pairs.map(([k, v]) => `${maybeColorize(`${k}=`, semantic.muted)}${v}`).join("  ");
+}
+var PRETTY_INLINE_MAX = 100;
+var PRETTY_MAX_DEPTH = 6;
+var PRETTY_INDENT = "  ";
+function prettyKey(key) {
+  return maybeColorize(`${key}:`, semantic.muted);
+}
+function prettyValue(value, depth, seen) {
+  if (value === null || value === undefined) {
+    return { inline: String(value), multi: null };
+  }
+  if (typeof value === "string") {
+    return { inline: JSON.stringify(value), multi: null };
+  }
+  if (typeof value !== "object") {
+    return { inline: String(value), multi: null };
+  }
+  if (value instanceof Date) {
+    return { inline: value.toISOString(), multi: null };
+  }
+  if (value instanceof Error) {
+    return { inline: `${value.name}: ${value.message}`, multi: null };
+  }
+  if (seen.has(value) || depth >= PRETTY_MAX_DEPTH) {
+    return { inline: seen.has(value) ? "[Circular]" : "[…]", multi: null };
+  }
+  seen.add(value);
+  const entries = Array.isArray(value) ? value.map((v) => [
+    null,
+    prettyValue(v, depth + 1, seen)
+  ]) : Object.entries(value).map(([k, v]) => [
+    k,
+    prettyValue(v, depth + 1, seen)
+  ]);
+  seen.delete(value);
+  const open2 = Array.isArray(value) ? "[" : "{";
+  const close = Array.isArray(value) ? "]" : "}";
+  if (entries.length === 0) {
+    return { inline: `${open2}${close}`, multi: null };
+  }
+  const parts = entries.map(([k, v]) => k === null ? v.inline : `${prettyKey(k)} ${v.inline}`);
+  const plainLen = parts.join(", ").replace(/\u001B\[[0-9;]*m/g, "").length;
+  const anyMulti = entries.some(([, v]) => v.multi !== null);
+  const inline = `${open2}${parts.join(", ")}${close}`;
+  if (!anyMulti && plainLen <= PRETTY_INLINE_MAX) {
+    return { inline: `${open2} ${parts.join(", ")} ${close}`, multi: null };
+  }
+  const lines = entries.map(([k, v]) => {
+    const body = v.multi ? v.multi.join(`
+`) : v.inline;
+    return `${PRETTY_INDENT}${k === null ? "" : `${prettyKey(k)} `}${body.split(`
+`).join(`
+${PRETTY_INDENT}`)}`;
+  });
+  const multi = [open2, ...lines.map((l) => l), close];
+  return { inline, multi };
+}
+function formatMetadata(value) {
+  const result = prettyValue(value, 0, new Set);
+  return result.multi ? result.multi.join(`
+`) : result.inline;
+}
+
+// src/vibe/logger/serialize.ts
+var MAX_STRING_LENGTH = 2000;
+var MAX_STACK_LENGTH = 4000;
+var MAX_DEPTH = 8;
+var MAX_ARRAY_ITEMS = 50;
+var SKIPPED_ERROR_KEYS = new Set([
+  "stack",
+  "requestBodyValues",
+  "requestBody",
+  "responseHeaders"
+]);
+function truncate(value, maxLength) {
+  return value.length <= maxLength ? value : `${value.slice(0, maxLength)}... [truncated ${value.length - maxLength} chars]`;
+}
+function serializeError(error62, seen, depth) {
+  const out = {
+    name: error62.name,
+    message: truncate(sanitizeLogText(error62.message), MAX_STRING_LENGTH)
+  };
+  for (const [key, value] of Object.entries(error62)) {
+    if (key in out || SKIPPED_ERROR_KEYS.has(key)) {
+      continue;
+    }
+    out[key] = toLogValue(value, seen, depth + 1, key);
+  }
+  if (error62 instanceof AggregateError) {
+    out["errors"] = toLogValue(error62.errors, seen, depth + 1);
+  }
+  if (error62.cause !== undefined) {
+    out["cause"] = toLogValue(error62.cause, seen, depth + 1);
+  }
+  if (error62.stack) {
+    out["stack"] = truncate(sanitizeLogText(error62.stack), MAX_STACK_LENGTH);
+  }
+  return out;
+}
+function toLogValue(value, seen, depth, key = "") {
+  if (value === null || value === undefined) {
+    return value;
+  }
+  if (typeof value === "string") {
+    return truncate(sanitizeLogString(key, value), MAX_STRING_LENGTH);
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return value;
+  }
+  if (typeof value === "bigint") {
+    return value.toString();
+  }
+  if (typeof value === "function") {
+    return `[Function ${value.name || "anonymous"}]`;
+  }
+  if (typeof value === "symbol") {
+    return value.toString();
+  }
+  if (typeof value !== "object") {
+    return String(value);
+  }
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString();
+  }
+  if (seen.has(value)) {
+    return "[Circular]";
+  }
+  if (depth >= MAX_DEPTH) {
+    return "[Truncated: max depth]";
+  }
+  seen.add(value);
+  const result = serializeObject(value, seen, depth, key);
+  seen.delete(value);
+  return result;
+}
+function serializeObject(value, seen, depth, field) {
+  if (value instanceof Error) {
+    return serializeError(value, seen, depth);
+  }
+  if (Array.isArray(value)) {
+    const items = value.slice(0, MAX_ARRAY_ITEMS).map((item) => toLogValue(item, seen, depth + 1, field));
+    if (value.length > MAX_ARRAY_ITEMS) {
+      items.push(`[+${value.length - MAX_ARRAY_ITEMS} more]`);
+    }
+    return items;
+  }
+  if (value instanceof Map) {
+    const out2 = {};
+    for (const [key, entry] of value) {
+      out2[String(key)] = toLogValue(entry, seen, depth + 1, String(key));
+    }
+    return out2;
+  }
+  if (value instanceof Set) {
+    return [...value].slice(0, MAX_ARRAY_ITEMS).map((item) => toLogValue(item, seen, depth + 1, field));
+  }
+  const out = {};
+  for (const [key, entry] of Object.entries(value)) {
+    out[key] = toLogValue(entry, seen, depth + 1, key);
+  }
+  return out;
+}
+function serializeLogRecord(record2) {
+  const out = {};
+  const seen = new WeakSet;
+  for (const [key, value] of Object.entries(record2)) {
+    out[key] = toLogValue(value, seen, 0, key);
+  }
+  return out;
+}
+
+// src/vibe/logger/create-logger.ts
+function serializeDebugMeta(meta3, pretty) {
+  if (meta3.length === 0) {
+    return "";
+  }
+  return ` ${meta3.map((m) => {
+    if (m === null || m === undefined) {
+      return "";
+    }
+    if (typeof m === "string") {
+      return m;
+    }
+    if (typeof m === "number" || typeof m === "boolean") {
+      return String(m);
+    }
+    if (pretty) {
+      return m instanceof Error ? `${m.name}: ${m.message}` : formatMetadata(m);
+    }
+    try {
+      return JSON.stringify(m);
+    } catch {
+      return String(m);
+    }
+  }).filter(Boolean).join(" ")}`;
+}
+function prettyConsoleArgs(meta3, message = "") {
+  const compact = usesCompactMetadata(message);
+  return meta3.flatMap((m) => {
+    if (m === undefined || m === null) {
+      return [];
+    }
+    if (m instanceof Error || typeof m === "string") {
+      return [m];
+    }
+    return [
+      compact ? formatConnectorMetadata(m) : maybeColorize(formatMetadata(m), colors.dim)
+    ];
+  });
+}
+function withSerializedData(onFileLog) {
+  if (!onFileLog) {
+    return;
+  }
+  return (message, data) => onFileLog(message, data ? serializeLogRecord(data) : undefined);
+}
+function getTimePrefix() {
+  const startTime = Number({}["VIBE_START_TIME"]);
+  if ({}["VIBE_LOG_TIMESTAMP"] === "iso" || !Number.isFinite(startTime)) {
+    return new Date().toISOString().slice(11, 23);
+  }
+  return formatElapsed((Date.now() - startTime) / 1000);
+}
+function createLogger(debugEnabled = false, locale, onPersist, rawOnFileLog, onOutcome) {
+  const onFileLog = withSerializedData(rawOnFileLog);
+  const noTimePrefix = !!{}["NEXT_RUNTIME"];
+  const fmt = (message) => noTimePrefix ? message : `[${getTimePrefix()}] ${message}`;
+  const fmtC = (message) => noTimePrefix ? message : `${maybeColorize(`[${getTimePrefix()}]`, semantic.highlight)} ${message}`;
+  return {
+    info(message, ...metadata) {
+      if (onOutcome && isOperationalOutcome(message)) {
+        const sample = metadata[0];
+        const count = sample !== null && typeof sample === "object" && "outcomeCount" in sample && typeof sample.outcomeCount === "number" && Number.isInteger(sample.outcomeCount) ? boundedOutcomeCount(sample.outcomeCount) : 1;
+        onOutcome(message, count);
+      }
+      const metadataObj = metadata.length > 0 ? { metadata } : undefined;
+      if (mcpSilentMode) {
+        onFileLog?.(`[INFO] ${fmt(message)}`, metadataObj);
+        return;
+      }
+      console.log(fmtC(colorizeLogMessage(message)), ...prettyConsoleArgs(metadata, message));
+      onFileLog?.(fmt(message), metadataObj);
+    },
+    error(message, error62, ...metadata) {
+      onPersist?.("error", message, error62, metadata, locale);
+      const metadataObj = {
+        ...error62 !== undefined && error62 !== null && { error: error62 },
+        ...metadata.length > 0 && { metadata }
+      };
+      const hasMetadata = Object.keys(metadataObj).length > 0;
+      if (mcpSilentMode) {
+        onFileLog?.(`[ERROR] ${fmt(message)}`, hasMetadata ? metadataObj : undefined);
+        return;
+      }
+      console.error(fmtC(colorizeLogMessage(message)), ...error62 instanceof Error ? [error62] : prettyConsoleArgs(error62 === undefined ? [] : [error62]), ...prettyConsoleArgs(metadata, message));
+      onFileLog?.(fmt(message), hasMetadata ? metadataObj : undefined);
+    },
+    warn(message, ...metadata) {
+      if (message !== HOST_CPU_STEAL_DAILY_WARNING) {
+        onPersist?.("warn", message, undefined, metadata, locale);
+      }
+      const metadataObj = metadata.length > 0 ? { metadata } : undefined;
+      if (mcpSilentMode) {
+        onFileLog?.(`[WARN] ${fmt(message)}`, metadataObj);
+        return;
+      }
+      console.warn(fmtC(colorizeLogMessage(message)), ...prettyConsoleArgs(metadata, message));
+      onFileLog?.(fmt(message), metadataObj);
+    },
+    vibe(message, ...metadata) {
+      const metadataObj = metadata.length > 0 ? { metadata } : undefined;
+      const prefix = noTimePrefix ? "" : `[${getTimePrefix()}] `;
+      if (mcpSilentMode) {
+        onFileLog?.(`[VIBE] ${prefix}${message}`, metadataObj);
+        return;
+      }
+      console.log(`${noTimePrefix ? "" : `${maybeColorize(`[${getTimePrefix()}]`, semantic.highlight)} `}${colorizeLogMessage(message)}`, ...prettyConsoleArgs(metadata, message));
+      onFileLog?.(`${prefix}${message}`, metadataObj);
+    },
+    debug(message, ...metadata) {
+      if (!(debugEnabled || enableDebugLogger)) {
+        return;
+      }
+      const metadataObj = metadata.length > 0 ? { metadata } : undefined;
+      if (mcpSilentMode) {
+        onFileLog?.(`[DEBUG] ${fmt(message)}`, metadataObj);
+        return;
+      }
+      const meta3 = serializeDebugMeta(metadata, true);
+      const timeTag = noTimePrefix ? "" : `${colors.dim}[${getTimePrefix()}]${colors.reset} `;
+      console.log(`${timeTag}${maybeColorize(`${message}${meta3}`, semantic.debug)}`);
+      const meta22 = serializeDebugMeta(metadata, false);
+      const timeTag2 = noTimePrefix ? "" : `[${getTimePrefix()}] `;
+      onFileLog?.(`${timeTag2}${message}${meta22}`, metadataObj);
+    },
+    isDebugEnabled: debugEnabled || enableDebugLogger
+  };
 }
 
 // src/vibe/platforms/vibe-frame/types.ts
@@ -20394,6 +23591,7 @@ function isFrameMessage(msg) {
 }
 
 // src/vibe/platforms/vibe-frame/bridge.ts
+var bridgeLogger = createLogger(false, defaultLocale);
 function getCookieAction(payload) {
   try {
     const cookieStr = getRawCookieString();
@@ -20468,9 +23666,9 @@ function getAllCookiesAction() {
 function getStorageAction(payload) {
   try {
     if (payload.type === "session") {
-      return getSessionItem(payload.key);
+      return getSessionItem(payload.key, bridgeLogger);
     }
-    return getLocalItem(payload.key);
+    return getLocalItem(payload.key, bridgeLogger);
   } catch {
     return null;
   }
@@ -20478,9 +23676,9 @@ function getStorageAction(payload) {
 function setStorageAction(payload) {
   try {
     if (payload.type === "session") {
-      setSessionItem(payload.key, payload.value);
+      setSessionItem(payload.key, payload.value, bridgeLogger);
     } else {
-      setLocalItem(payload.key, payload.value);
+      setLocalItem(payload.key, payload.value, bridgeLogger);
     }
     return true;
   } catch {
@@ -20490,9 +23688,9 @@ function setStorageAction(payload) {
 function removeStorageAction(payload) {
   try {
     if (payload.type === "session") {
-      removeSessionItem(payload.key);
+      removeSessionItem(payload.key, bridgeLogger);
     } else {
-      removeLocalItem(payload.key);
+      removeLocalItem(payload.key, bridgeLogger);
     }
     return true;
   } catch {
@@ -20553,7 +23751,7 @@ function getUrlAction() {
 function navigateAction(payload) {
   try {
     if (payload.target) {
-      openWithTarget(payload.url, payload.target);
+      openWithTarget(payload.url, payload.target, bridgeLogger);
     } else if (payload.replace) {
       replaceUrl(payload.url);
     } else {
@@ -20711,21 +23909,21 @@ function checkDisplayFrequency(frameId, frequency) {
   switch (frequency) {
     case "once-per-session": {
       try {
-        return !getSessionItem(key);
+        return !getSessionItem(key, bridgeLogger);
       } catch {
         return true;
       }
     }
     case "once-per-user": {
       try {
-        return !getLocalItem(key);
+        return !getLocalItem(key, bridgeLogger);
       } catch {
         return true;
       }
     }
     case "once-per-day": {
       try {
-        const lastShown = getLocalItem(key);
+        const lastShown = getLocalItem(key, bridgeLogger);
         if (!lastShown) {
           return true;
         }
@@ -20736,7 +23934,7 @@ function checkDisplayFrequency(frameId, frequency) {
     }
     case "once-per-week": {
       try {
-        const lastShown = getLocalItem(key);
+        const lastShown = getLocalItem(key, bridgeLogger);
         if (!lastShown) {
           return true;
         }
@@ -20758,14 +23956,14 @@ function recordDisplay(frameId, frequency) {
   switch (frequency) {
     case "once-per-session":
       try {
-        setSessionItem(key, now);
+        setSessionItem(key, now, bridgeLogger);
       } catch {}
       break;
     case "once-per-user":
     case "once-per-day":
     case "once-per-week":
       try {
-        setLocalItem(key, now);
+        setLocalItem(key, now, bridgeLogger);
       } catch {}
       break;
     default:
@@ -21292,7 +24490,14 @@ function detectLocale() {
   const regionMap = {
     en: "en-US",
     de: "de-DE",
-    pl: "pl-PL"
+    pl: "pl-PL",
+    fr: "fr-FR",
+    it: "it-IT",
+    es: "es-ES",
+    sk: "sk-SK",
+    hi: "hi-IN",
+    pt: "pt-BR",
+    id: "id-ID"
   };
   return regionMap[lang] ?? "en-US";
 }
@@ -21402,4 +24607,4 @@ export {
   DEFAULT_SANDBOX
 };
 
-//# debugId=5959C1254D54814564756E2164756E21
+//# debugId=8AD9E27CDA596FC564756E2164756E21
