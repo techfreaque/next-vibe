@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 983
+ * events: 996
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,175 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "gpt-6.2-astra",
+    modelType: "text",
+    name: "GPT-6.2 Astra",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 14.5472, to: 12.8282 },
+      { metric: "output", from: 72.7358, to: 64.1409 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "gpt-6.2-sol",
+    modelType: "text",
+    name: "GPT-6.2 Sol",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 3.63679, to: 3.20705 },
+      { metric: "output", from: 18.184, to: 16.0352 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "gemini-4-carbon",
+    modelType: "text",
+    name: "Gemini 4 Carbon",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 7.27358, to: 6.41409 },
+      { metric: "output", from: 36.3679, to: 32.0705 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "gemini-4-hydrogen",
+    modelType: "text",
+    name: "Gemini 4 Hydrogen",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 2.72759, to: 2.40528 },
+      { metric: "output", from: 13.638, to: 12.0264 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "gemini-3.8-flash",
+    modelType: "text",
+    name: "Gemini 3.8 Flash",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 1.50018, to: 1.20264 },
+      { metric: "output", from: 7.50088, to: 6.01321 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "gemini-4-argon",
+    modelType: "text",
+    name: "Gemini 4 Argon",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 7.27358, to: 6.41409 },
+      { metric: "output", from: 36.3679, to: 32.0705 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "gpt-6-luna",
+    modelType: "text",
+    name: "GPT-6 Luna",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 0.18184, to: 0.160352 },
+      { metric: "output", from: 0.909198, to: 0.801762 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "gpt-6.1-terra",
+    modelType: "text",
+    name: "GPT-6.1 Terra",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 1.8184, to: 1.60352 },
+      { metric: "output", from: 9.09198, to: 8.01762 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "claude-fable-5.2",
+    modelType: "text",
+    name: "Claude Fable 5.2",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 14.5472, to: 12.8282 },
+      { metric: "output", from: 72.7358, to: 64.1409 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "claude-haiku-5.5",
+    modelType: "text",
+    name: "Claude Haiku 5.5",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 0.18184, to: 0.160352 },
+      { metric: "output", from: 0.909198, to: 0.801762 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "claude-sonnet-5.5",
+    modelType: "text",
+    name: "Claude Sonnet 5.5",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 3.63679, to: 3.20705 },
+      { metric: "output", from: 18.184, to: 16.0352 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "claude-opus-5.5",
+    modelType: "text",
+    name: "Claude Opus 5.5",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 7.27358, to: 6.41409 },
+      { metric: "output", from: 36.3679, to: 32.0705 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "c5b4c69f5c",
+    type: "repriced",
+    modelId: "gemini-3.5-flash-lite",
+    modelType: "text",
+    name: "Gemini 3.5 Flash Lite",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 0.545519, to: 0.481057 },
+      { metric: "output", from: 4.54599, to: 4.00881 },
+    ],
+  },
   {
     date: "2026-12-07",
     commit: "c894b87946",
