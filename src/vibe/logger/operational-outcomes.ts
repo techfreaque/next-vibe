@@ -203,6 +203,13 @@ export const OperationalOutcome = {
     "Locked API account could not afford a /v1 request",
   AI_STREAM_HEADLESS_CREDIT_REFUSED:
     "[AiStream] Headless run refused for insufficient credits",
+  // Our own provider account refuses every request (spend cap, balance):
+  // logged once per episode at warn by the provider wrapper, each further
+  // request it answered (chat, /v1, proxy) is counted here.
+  PROVIDER_ACCOUNT_HOLD_REFUSAL:
+    "[Provider] Request refused while our provider account is held",
+  PROVIDER_HOLD_BUBBLE_SHOWN:
+    "Chat: Provider-unavailable bubble shown during a provider account hold",
 } as const;
 
 /** The shared task runner reports closed-day infrastructure counts at warning level. */
@@ -248,6 +255,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
   OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
   OperationalOutcome.HTTP_ADMISSION_RETRY,
+  OperationalOutcome.PROVIDER_HOLD_BUBBLE_SHOWN,
 ]);
 
 // Keep the report envelope compatible with the error-log endpoint during

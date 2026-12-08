@@ -631,6 +631,8 @@ export const translations: typeof enTranslations = {
       "Model AI yang dipilih sedang tidak tersedia. Coba model lain.",
     providerCreditsUnavailable:
       "Kredit API penyedia model ini habis. Pilih model lain untuk melanjutkan.",
+    providerAccountHeld:
+      "{{model}} sedang tidak tersedia. Pilih model lain atau coba lagi nanti. Kamu tidak dikenai biaya.",
     rateLimitExceeded:
       "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.",
     insufficientCredits:

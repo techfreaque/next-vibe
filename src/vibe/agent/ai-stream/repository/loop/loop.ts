@@ -73,6 +73,7 @@ import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
+import { activeProviderAccountHold } from "../../providers/route-stall-breaker";
 import { openCancellableStreamReader } from "../../providers/shared/cancellable-reader";
 import { liveExecuteToolOutput } from "../context/tool-output";
 import {
@@ -1950,6 +1951,18 @@ export class StreamLoop implements StreamLoopState {
           "[AI Stream] Provider refused the request under its content rules",
           errorMeta,
         );
+      } else if (
+        errorMeta.errorPartPhase === "before-output" &&
+        this.p.ctx.tokenStepCount === 0 &&
+        activeProviderAccountHold(this.p.modelConfig.apiProvider)
+      ) {
+        // Our provider account refuses every request (spend cap, balance):
+        // the provider wrapper logged the episode once and holds the
+        // provider; StreamErrorHandler shows the unbilled "unavailable".
+        logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+          source: "chat-error-part",
+          ...errorMeta,
+        });
       } else {
         logger.error("[AI Stream] Provider emitted error part", errorMeta);
       }

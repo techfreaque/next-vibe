@@ -30,6 +30,7 @@ import { CreditTransactionType } from "@/credits/enum";
 import { isTheaQuotaAlertEnabled } from "@/credits/public-cap/alert/environment";
 import { notSignupCarryover } from "@/credits/usage-filter";
 import { listedCreditsToProviderCostUsd } from "@/finance/cost-providers";
+import { financeEnv } from "@/finance/env";
 import {
   PLATFORM_SENDER,
   sendViaPlatformMailer,
@@ -37,6 +38,7 @@ import {
 
 import { scopedTranslation } from "../i18n";
 import {
+  PROVIDER_BALANCE_EXHAUSTED_THRESHOLD,
   PROVIDER_CAP_EXHAUSTED_THRESHOLD,
   PROVIDER_CAP_THRESHOLDS,
   PROVIDER_DAILY_CAPS,
@@ -114,21 +116,29 @@ export class ProviderCapAlertRepository {
     subject: string,
     lines: string[],
     logger: EndpointLogger,
+    extraRecipients: readonly string[] = [],
   ): Promise<boolean> {
-    const sent = await sendViaPlatformMailer(
-      {
-        to: PLATFORM_SENDER,
-        ccEmail: OPS_CC,
-        subject,
-        text: lines.join("\n"),
-      },
-      logger,
-      OPS_LOCALE,
-    );
-    if (!sent.ok) {
-      logger.error("Provider cap alert mail failed", { subject });
+    let allSent = true;
+    for (const to of [PLATFORM_SENDER, ...extraRecipients]) {
+      const sent = await sendViaPlatformMailer(
+        {
+          to,
+          ...(to === PLATFORM_SENDER ? { ccEmail: OPS_CC } : {}),
+          subject,
+          text: lines.join("\n"),
+        },
+        logger,
+        OPS_LOCALE,
+      );
+      if (!sent.ok) {
+        logger.error("Provider cap alert mail failed", {
+          subject,
+          extraRecipient: to !== PLATFORM_SENDER,
+        });
+        allSent = false;
+      }
     }
-    return sent.ok;
+    return allSent;
   }
 
   private static consequenceLines(cap: number | undefined): string[] {
@@ -142,13 +152,16 @@ export class ProviderCapAlertRepository {
   }
 
   /**
-   * A request just hit the provider key's own cap. Never throws: called
-   * fire-and-forget from the /v1 outcome recorder.
+   * A request just hit the provider key's own cap ("spend-cap", /v1 outcome
+   * recorder or the provider wrapper) or our prepaid balance at the provider
+   * could not cover a request ("insufficient-balance", provider wrapper).
+   * Never throws: called fire-and-forget.
    */
   static async notifyExhausted(
     apiProvider: string,
     logger: EndpointLogger,
     now: Date = new Date(),
+    reason: "spend-cap" | "insufficient-balance" = "spend-cap",
   ): Promise<void> {
     if (!isTheaQuotaAlertEnabled()) {
       return;
@@ -158,7 +171,9 @@ export class ProviderCapAlertRepository {
       if (
         !(await this.claim(
           apiProvider,
-          PROVIDER_CAP_EXHAUSTED_THRESHOLD,
+          reason === "spend-cap"
+            ? PROVIDER_CAP_EXHAUSTED_THRESHOLD
+            : PROVIDER_BALANCE_EXHAUSTED_THRESHOLD,
           utcDay,
         ))
       ) {
@@ -168,18 +183,36 @@ export class ProviderCapAlertRepository {
         (entry) => entry.apiProvider === apiProvider,
       )?.capUsd;
       const label = providerLabel(apiProvider);
+      const spent = usd.format(await this.spentTodayUsd(apiProvider, now));
       await this.send(
-        `[unbottled] ${label} key hit its daily cap`,
-        [
-          `Seen at ${now.toISOString()} (UTC): a /v1 request got the provider's own spend-cap 429 (api_key_usd_limit).`,
-          `Ledger spend through ${label} today: ${usd.format(await this.spentTodayUsd(apiProvider, now))}.`,
-          ...this.consequenceLines(cap),
-        ],
+        reason === "spend-cap"
+          ? `[unbottled] ${label} key hit its daily cap`
+          : `[unbottled] ${label} balance could not cover a request`,
+        reason === "spend-cap"
+          ? [
+              `Seen at ${now.toISOString()} (UTC): a request got the provider's own spend-cap 429 (api_key_usd_limit).`,
+              `Ledger spend through ${label} today: ${spent}.`,
+              ...this.consequenceLines(cap),
+            ]
+          : [
+              `Seen at ${now.toISOString()} (UTC): the provider answered 402 insufficient_balance: our prepaid balance is below one request's reservation.`,
+              `Ledger spend through ${label} today: ${spent}.`,
+              "",
+              `New requests skip ${label} for a few minutes, then re-probe: models with another route fail over, models served only here answer "temporarily unavailable" unbilled.`,
+              "Raise the auto top-up threshold and amount above the largest single reservation, or top up now.",
+            ],
         logger,
+        // Low-balance warnings also reach the owner (LOW_BALANCE_ALERT_EXTRA_TO).
+        reason === "insufficient-balance"
+          ? financeEnv.LOW_BALANCE_ALERT_EXTRA_TO.split(",")
+              .map((address) => address.trim())
+              .filter(Boolean)
+          : [],
       );
     } catch (error) {
       logger.error("Provider cap exhausted alert failed", parseError(error), {
         apiProvider,
+        reason,
       });
     }
   }

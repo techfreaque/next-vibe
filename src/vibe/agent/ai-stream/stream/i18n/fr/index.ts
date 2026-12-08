@@ -627,6 +627,8 @@ export const translations: typeof enTranslations = {
       "Le modèle IA choisi est actuellement indisponible. Essayez un autre modèle.",
     providerCreditsUnavailable:
       "Le fournisseur de ce modèle a épuisé ses crédits API. Choisis un autre modèle pour continuer.",
+    providerAccountHeld:
+      "{{model}} est indisponible pour le moment. Choisis un autre modèle ou réessaie plus tard. Rien ne t'a été facturé.",
     rateLimitExceeded: "Trop de requêtes. Patientez un instant puis réessayez.",
     insufficientCredits: "Pas assez de crédits pour cette requête.",
     balanceStoppedBeforeAnswer:

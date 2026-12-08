@@ -20,8 +20,12 @@ import { ApiProvider } from "../../models/models";
 import { ChatModelId, getChatModelForUser } from "../models";
 import { AbortReason, StreamAbortError } from "../repository/core/constants";
 import {
+  activeProviderAccountHold,
   clearRouteStalls,
   isRouteStalled,
+  PROVIDER_BALANCE_REPROBE_MS,
+  PROVIDER_HOLD_EPISODE_MS,
+  recordProviderAccountHold,
   recordRouteStall,
   ROUTE_STALL_HOLD_MS,
   type RouteStallEvidence,
@@ -309,5 +313,63 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
       .catch(() => "");
     expect(seen).toEqual([]);
     expect(glmRoute().apiProvider).toBe(ApiProvider.OPENUNCENSORED);
+  });
+  it("holds every route of a provider whose account refuses, one episode", () => {
+    clearRouteStalls();
+    const now = Date.now();
+    const refusal = {
+      status: 402,
+      statusText: "Payment Required",
+      body: '{"code":"insufficient_balance"}',
+      contentType: "application/json",
+    };
+    const first = recordProviderAccountHold(
+      ApiProvider.NANO_GPT,
+      {
+        reason: "insufficient-balance",
+        until: now + PROVIDER_BALANCE_REPROBE_MS,
+        refusal,
+      },
+      now,
+    );
+    expect(first.opened).toBe(true);
+    expect(
+      isRouteStalled(
+        { apiProvider: ApiProvider.NANO_GPT, providerModel: "any-model" },
+        now + 1,
+      ),
+    ).toBe(true);
+    expect(
+      isRouteStalled(
+        { apiProvider: ApiProvider.OPENUNCENSORED, providerModel: "any-model" },
+        now + 1,
+      ),
+    ).toBe(false);
+    // The re-probe fails again a few minutes later: same episode, no warn.
+    const reprobe = now + PROVIDER_BALANCE_REPROBE_MS + 5_000;
+    expect(
+      activeProviderAccountHold(ApiProvider.NANO_GPT, reprobe),
+    ).toBeUndefined();
+    const again = recordProviderAccountHold(
+      ApiProvider.NANO_GPT,
+      {
+        reason: "insufficient-balance",
+        until: reprobe + PROVIDER_BALANCE_REPROBE_MS,
+        refusal,
+      },
+      reprobe,
+    );
+    expect(again.opened).toBe(false);
+    expect(again.hold.episodeStartedAt).toBe(now);
+    // A new day's refusal after a quiet hour is a new episode.
+    const later = reprobe + PROVIDER_HOLD_EPISODE_MS + PROVIDER_BALANCE_REPROBE_MS;
+    expect(
+      recordProviderAccountHold(
+        ApiProvider.NANO_GPT,
+        { reason: "insufficient-balance", until: later + 60_000, refusal },
+        later,
+      ).opened,
+    ).toBe(true);
+    clearRouteStalls();
   });
 });

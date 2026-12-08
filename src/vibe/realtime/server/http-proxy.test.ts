@@ -21,7 +21,11 @@ import { defaultLocale } from "../../core/i18n/core/config";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
-import { readProxyTimingHeader } from "../core/proxy-timing";
+import {
+  HANDLED_OUTCOME_HEADER,
+  HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
+  readProxyTimingHeader,
+} from "../core/proxy-timing";
 import {
   handleHttpProxy,
   summarizeInFlightRequests,
@@ -65,6 +69,18 @@ beforeAll(() => {
           {
             status: 500,
             headers: requestId ? { "x-request-id": requestId } : undefined,
+          },
+        );
+      }
+      if (path === "/api/en-GLOBAL/v1/chat/completions") {
+        return Response.json(
+          { error: { code: "model_overloaded" } },
+          {
+            status: 503,
+            headers: {
+              "Retry-After": "14536",
+              [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
+            },
           },
         );
       }
@@ -412,6 +428,33 @@ it("records a serving upstream's retry interval on a 503", async () => {
       upstreamFailureBoundary: "lead-middleware",
       previousUpstreamResponseAgeMs: expect.any(Number),
     }),
+  );
+});
+
+// Prod 2026-12-08 (ZkPp7r, 88 rows): every /v1 503 during the NanoGPT
+// spend-cap hold was also a proxy error row.
+it("counts a /v1 503 the app marked as a provider account hold", async () => {
+  const error = mock<EndpointLogger["error"]>();
+  const info = mock<EndpointLogger["info"]>();
+  const response = await handleHttpProxy(
+    new Request("http://127.0.0.1:3000/api/en-GLOBAL/v1/chat/completions", {
+      method: "POST",
+      body: "{}",
+    }),
+    {
+      nextPort,
+      logger: { ...logger, error, info },
+      isShuttingDown: (): boolean => false,
+    },
+  );
+  expect(response.status).toBe(503);
+  expect(response.headers.get("retry-after")).toBe("14536");
+  expect(response.headers.has(HANDLED_OUTCOME_HEADER)).toBe(false);
+  await response.text();
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL,
+    expect.objectContaining({ source: "proxy", status: 503 }),
   );
 });
 

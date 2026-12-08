@@ -593,6 +593,8 @@ export const translations: typeof enTranslations = {
       "Das ausgewählte KI-Modell ist derzeit nicht verfügbar. Bitte versuchen Sie ein anderes Modell.",
     providerCreditsUnavailable:
       "Das API-Guthaben beim Anbieter dieses Modells ist aufgebraucht. Wähle ein anderes Modell, um weiterzumachen.",
+    providerAccountHeld:
+      "{{model}} ist gerade nicht erreichbar. Nimm ein anderes Modell oder versuch es später noch mal. Dir wurde nichts berechnet.",
     rateLimitExceeded:
       "Zu viele Anfragen. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
     insufficientCredits: "Nicht genügend Credits für diese Anfrage.",

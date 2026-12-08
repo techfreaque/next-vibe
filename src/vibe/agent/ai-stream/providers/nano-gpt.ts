@@ -31,7 +31,14 @@ import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import { applyClientCache, isJsonRecord } from "./openrouter/routing";
-import { recordRouteStall } from "./route-stall-breaker";
+import {
+  activeProviderAccountHold,
+  PROVIDER_BALANCE_REPROBE_MS,
+  type ProviderAccountHold,
+  providerAccountHoldRetryAfterSeconds,
+  recordProviderAccountHold,
+  recordRouteStall,
+} from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
@@ -150,6 +157,68 @@ const nanoGptRateLimitCodeSchema = z.object({
     code: z.enum(["api_key_usd_limit", "rate_limit_exceeded"]),
   }),
 });
+
+/**
+ * Our API key's own daily spend cap (429 `api_key_usd_limit`, prod
+ * 2026-12-08 18:53 UTC: "$30.08 / $30.00 limit. Resets at midnight UTC").
+ * Every model on the key is refused until `resets_at`.
+ */
+const nanoGptSpendCapSchema = z.object({
+  error: z.object({
+    code: z.literal("api_key_usd_limit"),
+    budget: z
+      .object({
+        resets_at: z.string().nullish(),
+        limit: z.number().nullish(),
+        spent: z.number().nullish(),
+      })
+      .nullish()
+      .catch(null),
+  }),
+  resetAt: z.number().nullish().catch(null),
+});
+
+/**
+ * Our prepaid account balance cannot cover the request's reservation (402
+ * `insufficient_balance`, prod 2026-12-08 17:13: available $2.81, required
+ * $2.83 incl. 4000 reserved output tokens). Auto top-up refills it.
+ */
+const nanoGptInsufficientBalanceSchema = z.object({
+  code: z.literal("insufficient_balance"),
+  availableBalance: z.number().nullish().catch(null),
+  requiredBalance: z.number().nullish().catch(null),
+});
+
+/** When the provider said the spend cap resets (ms epoch), else NaN. */
+function spendCapResetAt(
+  cap: z.infer<typeof nanoGptSpendCapSchema>,
+  headers: Headers,
+): number {
+  const fromBudget = Date.parse(cap.error.budget?.resets_at ?? "");
+  if (Number.isFinite(fromBudget)) {
+    return fromBudget;
+  }
+  if (typeof cap.resetAt === "number" && Number.isFinite(cap.resetAt)) {
+    return cap.resetAt;
+  }
+  const delayMs = nanoGptRetryDelayMs(headers);
+  return Number.isFinite(delayMs) ? Date.now() + delayMs : NaN;
+}
+
+/** The recorded account refusal, answered locally while the hold runs. */
+function heldRefusalResponse(hold: ProviderAccountHold): Response {
+  const headers = new Headers({
+    "retry-after": String(providerAccountHoldRetryAfterSeconds(hold)),
+  });
+  if (hold.refusal.contentType) {
+    headers.set("content-type", hold.refusal.contentType);
+  }
+  return new Response(hold.refusal.body, {
+    status: hold.refusal.status,
+    statusText: hold.refusal.statusText,
+    headers,
+  });
+}
 
 const nanoGptRequestSchema = z.object({
   model: z.string(),
@@ -421,6 +490,22 @@ export function createNanoGPT(
           init = { ...init, headers: outgoing };
         }
       }
+      // Our account is refused for every model right now (spend cap until
+      // its reset, balance until the re-probe): answer from the recorded
+      // refusal instead of sending a request the provider will refuse.
+      const accountHold = activeProviderAccountHold(ApiProvider.NANO_GPT);
+      if (accountHold) {
+        clearTimeout(retryArrivalTimer);
+        heldFailures = [];
+        logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+          provider: "NanoGPT",
+          source: "provider-request",
+          model: requestModel,
+          holdReason: accountHold.reason,
+          retryAfterSeconds: providerAccountHoldRetryAfterSeconds(accountHold),
+        });
+        return heldRefusalResponse(accountHold);
+      }
       if (typeof init?.body === "string") {
         logProviderRequest("nano-gpt", init.body);
       }
@@ -485,6 +570,104 @@ export function createNanoGPT(
             ),
             init?.signal,
           );
+          return upstreamErrorResponse(response, upstreamError);
+        }
+        const spendCap =
+          response.status === 429 && !upstreamError.isHtmlPage
+            ? await safeParseJSON({
+                text: upstreamError.body,
+                schema: nanoGptSpendCapSchema,
+              })
+            : undefined;
+        const insufficientBalance =
+          response.status === 402 && !upstreamError.isHtmlPage
+            ? await safeParseJSON({
+                text: upstreamError.body,
+                schema: nanoGptInsufficientBalanceSchema,
+              })
+            : undefined;
+        const capResetAt = spendCap?.success
+          ? spendCapResetAt(spendCap.value, response.headers)
+          : NaN;
+        if (
+          (spendCap?.success && Number.isFinite(capResetAt)) ||
+          insufficientBalance?.success
+        ) {
+          // Our own account refuses every model on this provider: hold the
+          // provider (route-stall-breaker.ts) so new turns and /v1 calls take
+          // another route or get a clean unbilled "unavailable", and log the
+          // episode once instead of one error per request (prod 2026-12-08:
+          // 73 cap 429s in 7 min, each an API Error + proxy + v1 row).
+          const { hold, opened } = recordProviderAccountHold(
+            ApiProvider.NANO_GPT,
+            {
+              reason: insufficientBalance?.success
+                ? "insufficient-balance"
+                : "spend-cap",
+              until: insufficientBalance?.success
+                ? Date.now() + PROVIDER_BALANCE_REPROBE_MS
+                : capResetAt,
+              refusal: {
+                status: response.status,
+                statusText: response.statusText,
+                body: upstreamError.body,
+                contentType: response.headers.get("content-type"),
+              },
+            },
+          );
+          const accountEvidence = {
+            provider: "NanoGPT",
+            status: response.status,
+            holdReason: hold.reason,
+            heldUntil: new Date(hold.until).toISOString(),
+            model: requestEvidence.model,
+            providerRequestId: response.headers.get("x-request-id"),
+            earlierFailedAttempts: heldFailures.map(({ summary }) => ({
+              ...summary,
+            })),
+            accountEvidence: spendCap?.success
+              ? {
+                  capLimitUsd: spendCap.value.error.budget?.limit ?? null,
+                  capSpentUsd: spendCap.value.error.budget?.spent ?? null,
+                }
+              : insufficientBalance?.success
+                ? {
+                    availableUsd:
+                      insufficientBalance.value.availableBalance ?? null,
+                    requiredUsd:
+                      insufficientBalance.value.requiredBalance ?? null,
+                  }
+                : null,
+            requestShape: requestEvidence.requestShape,
+          };
+          clearTimeout(retryArrivalTimer);
+          heldFailures = [];
+          if (opened) {
+            logger.warn(
+              "[NanoGPT] Our provider account refused requests: provider held",
+              accountEvidence,
+            );
+            // Ops mail (hi@ + thea@, once per provider, reason and UTC day).
+            void import("@/analytics/api-reliability/provider-cap-alert/repository")
+              .then(({ ProviderCapAlertRepository }) =>
+                ProviderCapAlertRepository.notifyExhausted(
+                  ApiProvider.NANO_GPT,
+                  logger,
+                  new Date(),
+                  hold.reason,
+                ),
+              )
+              .catch((error: Error) => {
+                logger.error("[NanoGPT] Provider hold alert failed", {
+                  error: error.message,
+                });
+              });
+          } else {
+            logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+              source: "provider-response",
+              ...accountEvidence,
+            });
+          }
           return upstreamErrorResponse(response, upstreamError);
         }
         const contentPolicyRefusal =

@@ -3,7 +3,14 @@ import { describe, expect, it, jest, mock, spyOn } from "bun:test";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { ApiProvider } from "../../models/models";
 import { createNanoGPT } from "./nano-gpt";
+import {
+  activeProviderAccountHold,
+  clearRouteStalls,
+  isRouteStalled,
+  PROVIDER_BALANCE_REPROBE_MS,
+} from "./route-stall-breaker";
 
 const rateLimitBody = JSON.stringify({
   error: {
@@ -418,5 +425,141 @@ describe("NanoGPT upstream errors", () => {
       }),
     );
     expect(JSON.stringify(error.mock.calls)).not.toContain("Kiss");
+  });
+});
+
+/**
+ * Our own account refuses every model (prod 2026-12-08): the daily spend
+ * cap 429 from 18:53 UTC until midnight (73+ requests, each an API Error,
+ * /v1 and proxy row) and a 402 insufficient balance at 17:13. The provider
+ * is held, logged once, and held requests never reach NanoGPT.
+ */
+describe("NanoGPT provider account hold", () => {
+  const resetsAt = new Date(Date.now() + 5 * 3_600_000).toISOString();
+  const spendCapBody = JSON.stringify({
+    error: {
+      budget: { limit: 30, spent: 30.08, resets_at: resetsAt },
+      message: "API key daily spend limit exceeded",
+      type: "rate_limit_error",
+      code: "api_key_usd_limit",
+    },
+    retryAfter: 14536,
+  });
+  const balanceBody = JSON.stringify({
+    error: "Insufficient balance",
+    code: "insufficient_balance",
+    availableBalance: 2.809,
+    requiredBalance: 2.826,
+    status: 402,
+  });
+
+  it("holds every NanoGPT route until the cap resets and logs the episode once", async () => {
+    clearRouteStalls();
+    const reporter = createEndpointLogger(false, "en-US");
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const warn = spyOn(reporter, "warn").mockImplementation(() => undefined);
+    const info = spyOn(reporter, "info").mockImplementation(() => undefined);
+    const request = mock(
+      async () =>
+        new Response(spendCapBody, {
+          status: 429,
+          headers: { "content-type": "application/json", "retry-after": "14536" },
+        }),
+    );
+    const provider = createNanoGPT(
+      reporter,
+      Object.assign(request, { preconnect: fetch.preconnect }),
+    );
+
+    await expect(
+      generateText({
+        model: provider.chat("yetalabs/kimi-k3.1-pro-abliterated"),
+        prompt: "Offline fixture",
+      }),
+    ).rejects.toMatchObject({ statusCode: 429, isRetryable: false });
+    const hold = activeProviderAccountHold(ApiProvider.NANO_GPT);
+    expect(hold?.reason).toBe("spend-cap");
+    expect(hold?.until).toBe(Date.parse(resetsAt));
+    // Another model on the same key: answered from the hold, no request.
+    expect(
+      isRouteStalled({
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "deepseek-v4.1-flash-1017-abliterated-csf",
+      }),
+    ).toBe(true);
+    await expect(
+      generateText({
+        model: provider.chat("deepseek-v4.1-flash-1017-abliterated-csf"),
+        prompt: "Offline fixture",
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 429,
+      isRetryable: false,
+      responseBody: spendCapBody,
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[NanoGPT] Our provider account refused requests: provider held",
+      expect.objectContaining({
+        holdReason: "spend-cap",
+        accountEvidence: { capLimitUsd: 30, capSpentUsd: 30.08 },
+      }),
+    );
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL,
+      expect.objectContaining({ source: "provider-request" }),
+    );
+    clearRouteStalls();
+  });
+
+  it("holds the provider briefly on a balance refusal, then re-probes", async () => {
+    clearRouteStalls();
+    const reporter = createEndpointLogger(false, "en-US");
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const warn = spyOn(reporter, "warn").mockImplementation(() => undefined);
+    const request = mock(async () => completion()).mockImplementationOnce(
+      async () =>
+        new Response(balanceBody, {
+          status: 402,
+          statusText: "Payment Required",
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    const model = createNanoGPT(
+      reporter,
+      Object.assign(request, { preconnect: fetch.preconnect }),
+    ).chat("anthropic/claude-opus-5.5");
+
+    await expect(
+      generateText({ model, prompt: "Offline fixture" }),
+    ).rejects.toMatchObject({ statusCode: 402 });
+    const hold = activeProviderAccountHold(ApiProvider.NANO_GPT);
+    expect(hold?.reason).toBe("insufficient-balance");
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[NanoGPT] Our provider account refused requests: provider held",
+      expect.objectContaining({
+        accountEvidence: { availableUsd: 2.809, requiredUsd: 2.826 },
+      }),
+    );
+    // While held: answered locally.
+    await expect(
+      generateText({ model, prompt: "Offline fixture" }),
+    ).rejects.toMatchObject({ statusCode: 402 });
+    expect(request).toHaveBeenCalledTimes(1);
+    // After the re-probe window the next request goes upstream again.
+    expect(
+      activeProviderAccountHold(
+        ApiProvider.NANO_GPT,
+        Date.now() + PROVIDER_BALANCE_REPROBE_MS + 1,
+      ),
+    ).toBeUndefined();
+    clearRouteStalls();
+    const result = await generateText({ model, prompt: "Fresh fixture" });
+    expect(result.text).toBe("Complete");
+    expect(request).toHaveBeenCalledTimes(2);
   });
 });

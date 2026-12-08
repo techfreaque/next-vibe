@@ -15,6 +15,7 @@ import { ChatModelId } from "../../models";
 import {
   clearRouteStalls,
   isRouteStalled,
+  recordProviderAccountHold,
 } from "../../providers/route-stall-breaker";
 import { scopedTranslation } from "../../stream/i18n";
 import { StreamErrorType } from "../core/constants";
@@ -104,5 +105,62 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       expect(isRouteStalled(route)).toBe(false);
     }
   }
+  clearRouteStalls();
+});
+
+// Prod 12-08 17:13: NanoGPT 402 insufficient_balance on Claude Opus 5.5
+// (its only working route); each turn was 4 error rows plus the bubble.
+it("presents an unbilled turn on a held provider account as temporarily unavailable", async () => {
+  clearRouteStalls();
+  recordProviderAccountHold(ApiProvider.NANO_GPT, {
+    reason: "insufficient-balance",
+    until: Date.now() + 60_000,
+    refusal: {
+      status: 402,
+      statusText: "Payment Required",
+      body: '{"code":"insufficient_balance"}',
+      contentType: "application/json",
+    },
+  });
+  const logger = createEndpointLogger(false, defaultLocale);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const dbWriter = makeWriter();
+  const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(
+    undefined,
+  );
+  await StreamErrorHandler.handleStreamError({
+    error: new Error("No output generated. Check the stream for errors."),
+    model: ChatModelId.CLAUDE_OPUS_5_5,
+    modelConfig: {
+      apiProvider: ApiProvider.NANO_GPT,
+      providerModel: "anthropic/claude-opus-5.5",
+    },
+    providerErrorText:
+      'Payment Required HTTP 402 {"error":"Insufficient balance","code":"insufficient_balance"}',
+    streamFailureEvidence: {
+      streamRunId: null,
+      providerRequestIds: [],
+      streamedChars: 0,
+      completedSteps: 0,
+      finishFailure: null,
+    },
+    threadId: THREAD_ID,
+    user,
+    lastParentId: null,
+    lastSequenceId: null,
+    dbWriter,
+    logger,
+    t: scopedTranslation.scopedT(defaultLocale).t,
+  });
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL,
+    expect.objectContaining({ source: "chat-stream-error" }),
+  );
+  const emitted = emit.mock.calls[0]?.[0];
+  expect(emitted?.errorType).toBe(StreamErrorType.PROVIDER_ACCOUNT_HELD);
+  expect(emitted?.error.message).toContain("Claude Opus 5.5");
+  expect(emitted?.error.message).toContain("not charged");
   clearRouteStalls();
 });

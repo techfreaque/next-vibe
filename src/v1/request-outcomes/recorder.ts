@@ -229,7 +229,13 @@ export class V1Outcome {
         status: row.status,
       });
     }
-    if (row.status === "provider_budget" && row.apiProvider) {
+    // A balance hold (errorClass provider_balance) was already mailed by the
+    // provider wrapper with its own wording; this one is the spend cap.
+    if (
+      row.status === "provider_budget" &&
+      row.errorClass === "provider_budget" &&
+      row.apiProvider
+    ) {
       await ProviderCapAlertRepository.notifyExhausted(row.apiProvider, logger);
     }
   }

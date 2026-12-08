@@ -5,6 +5,10 @@ import {
 } from "next-vibe/agent/ai-stream/models";
 import { createOpenUncensored } from "next-vibe/agent/ai-stream/providers/openuncensored";
 import {
+  clearRouteStalls,
+  recordProviderAccountHold,
+} from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
+import {
   AbortReason,
   StreamAbortError,
 } from "next-vibe/agent/ai-stream/repository/core/constants";
@@ -17,12 +21,17 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  HANDLED_OUTCOME_HEADER,
+  HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
+} from "next-vibe/realtime/core/proxy-timing";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation } from "../i18n";
 import {
   prepareV1Call,
+  runV1Generate,
   runV1Stream,
   type V1Call,
   v1CallDeliveredOutput,
@@ -519,4 +528,101 @@ it("counts pre-output upstream content-filter refusals on /v1 streams without lo
       providerRequestId: "gen-content-filter-fixture",
     }),
   );
+});
+
+it("answers a /v1 call on a held provider account with 503 and never calls upstream", async () => {
+  const model = chatModelOptionsPool.find(
+    (route) => route.apiProvider === ApiProvider.NANO_GPT,
+  );
+  if (!model) {
+    expect.unreachable("missing NanoGPT chat model route");
+  }
+  clearRouteStalls();
+  recordProviderAccountHold(ApiProvider.NANO_GPT, {
+    reason: "spend-cap",
+    until: Date.now() + 3_600_000,
+    refusal: {
+      status: 429,
+      statusText: "Too Many Requests",
+      body: '{"error":{"code":"api_key_usd_limit"}}',
+      contentType: "application/json",
+    },
+  });
+  const error = mock<EndpointLogger["error"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  const logger = {
+    ...createEndpointLogger(false, defaultLocale),
+    error,
+    warn,
+    info,
+  };
+  const stream = mock<InferenceRunner["stream"]>();
+  const generate = mock<InferenceRunner["generate"]>();
+  const runner: InferenceRunner = { generate, stream };
+  const bill = mock<V1Call["bill"]>();
+  const call: V1Call = {
+    model,
+    inference: {
+      model,
+      messages: [{ role: "user", content: "fixture" }],
+      logger,
+      toolExecutionContext: rootlessToolExecutionContext(),
+      temperature: undefined,
+      topP: undefined,
+      maxOutputTokens: 128,
+      stopSequences: undefined,
+      abortSignal: undefined,
+      tools: undefined,
+      toolChoice: undefined,
+    },
+    estimatedInputTokens: 3,
+    logger,
+    logTag: "v1/fixture",
+    bill,
+  };
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  try {
+    const generated = await runV1Generate(call, runner, t);
+    expect(generated.ok).toBe(false);
+    if (!generated.ok) {
+      expect(generated.error.status).toBe(503);
+      expect(generated.error.code).toBe("model_overloaded");
+      expect(Number(generated.error.headers["Retry-After"])).toBeGreaterThan(
+        3_500,
+      );
+      expect(generated.error.headers[HANDLED_OUTCOME_HEADER]).toBe(
+        HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
+      );
+    }
+    const onDone = mock(() => undefined);
+    const streamed = await runV1Stream(
+      call,
+      runner,
+      {
+        start: () => "",
+        heartbeat: () => "",
+        event: () => "",
+        finish: () => "",
+        fail: () => "",
+      },
+      { renderError: openAiErrorResponse, t, onDone },
+    );
+    expect(streamed.response.status).toBe(503);
+    expect(streamed.response.headers.get(HANDLED_OUTCOME_HEADER)).toBe(
+      HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
+    );
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(generate).not.toHaveBeenCalled();
+    expect(stream).not.toHaveBeenCalled();
+    expect(bill).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL,
+      expect.objectContaining({ holdReason: "spend-cap" }),
+    );
+  } finally {
+    clearRouteStalls();
+  }
 });

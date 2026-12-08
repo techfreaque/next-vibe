@@ -132,4 +132,26 @@ describe("classifyErrorBubbleLog", () => {
       message: "Chat: Error message bubble shown to user",
     });
   });
+  it("counts a server-persisted provider account hold bubble only", () => {
+    expect(
+      classifyErrorBubbleLog({
+        errorType: StreamErrorType.PROVIDER_ACCOUNT_HELD,
+        isCreditRefusal: false,
+        isLocalOnly: false,
+      }),
+    ).toEqual({
+      level: "info",
+      message: OperationalOutcome.PROVIDER_HOLD_BUBBLE_SHOWN,
+    });
+    expect(
+      classifyErrorBubbleLog({
+        errorType: StreamErrorType.PROVIDER_ACCOUNT_HELD,
+        isCreditRefusal: false,
+        isLocalOnly: true,
+      }),
+    ).toEqual({
+      level: "error",
+      message: "Chat: Error message bubble shown to user",
+    });
+  });
 });

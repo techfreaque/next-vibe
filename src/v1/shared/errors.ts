@@ -6,6 +6,10 @@
 
 import { APICallError, RetryError } from "ai";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
+import {
+  HANDLED_OUTCOME_HEADER,
+  HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
+} from "next-vibe/realtime/core/proxy-timing";
 
 import { API_KEY_UPSTREAM_RATE_LIMIT_RETRY_AFTER_SECONDS } from "@/api-keys/constants";
 
@@ -150,10 +154,38 @@ export function upstreamErrorClass(error: Error | undefined): string {
   return `upstream_${name.slice(0, 48) || "Error"}`;
 }
 
-/** Format-neutral 429 error built from an upstream provider 429. */
+/**
+ * 503 for a call whose provider account is held (spend cap until its reset,
+ * balance until the re-probe, providers/route-stall-breaker.ts): nothing was
+ * sent upstream or billed. The provider wrapper logged the episode once; the
+ * marker header tells the proxy this 5xx is a counted outcome.
+ */
+export function providerAccountHoldError(
+  retryAfterSeconds: number,
+  t: V1T,
+): V1Error {
+  return v1Error(
+    503,
+    t("openai.upstreamRateLimited", { error: PROVIDER_CAPACITY_MESSAGE }),
+    "server_error",
+    "model_overloaded",
+    null,
+    {
+      "Retry-After": String(retryAfterSeconds),
+      [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
+    },
+  );
+}
+
+/**
+ * Format-neutral 429 error built from an upstream provider 429.
+ * `providerAccountHeld`: the provider wrapper recorded (and logged) the
+ * account refusal behind this 429, so the proxy only counts the 503.
+ */
 export function upstreamRateLimitError(
   rateLimit: UpstreamRateLimit,
   t: V1T,
+  providerAccountHeld = false,
 ): V1Error {
   if (rateLimit.providerBudgetExhausted) {
     // Our upstream credential hit its daily cap. A 429 tells the caller to slow
@@ -164,7 +196,14 @@ export function upstreamRateLimitError(
       "server_error",
       "model_overloaded",
       null,
-      { "Retry-After": rateLimit.retryAfter },
+      {
+        "Retry-After": rateLimit.retryAfter,
+        ...(providerAccountHeld
+          ? {
+              [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
+            }
+          : {}),
+      },
     );
   }
   return v1Error(

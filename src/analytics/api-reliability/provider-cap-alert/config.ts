@@ -20,3 +20,5 @@ export const PROVIDER_DAILY_CAPS: readonly ProviderDailyCap[] = [];
 /** Percent of the cap that triggers a mail; 100 also fires on a cap 429. */
 export const PROVIDER_CAP_THRESHOLDS = [80, 100] as const;
 export const PROVIDER_CAP_EXHAUSTED_THRESHOLD = 100;
+/** Claim key of the once-a-day "balance could not cover a request" mail. */
+export const PROVIDER_BALANCE_EXHAUSTED_THRESHOLD = 0;

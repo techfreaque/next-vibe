@@ -47,6 +47,15 @@ export function classifyErrorBubbleLog({
       message: "Chat: Error message bubble shown to user",
     };
   }
+  // The server counted it (PROVIDER_ACCOUNT_HOLD_REFUSAL) only while its
+  // provider account hold was recorded; the episode itself was logged once
+  // at warn by the provider wrapper. A local-only copy has no server proof.
+  if (errorType === StreamErrorType.PROVIDER_ACCOUNT_HELD && !isLocalOnly) {
+    return {
+      level: "info",
+      message: OperationalOutcome.PROVIDER_HOLD_BUBBLE_SHOWN,
+    };
+  }
   if (errorType === StreamErrorType.CONTENT_FILTERED) {
     if (!isLocalOnly) {
       return {

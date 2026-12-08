@@ -53,6 +53,13 @@ export enum StreamErrorType {
    * far. Shown as a neutral "stopped" notice, not a fault.
    */
   REPETITION_LOOP = "REPETITION_LOOP",
+  /**
+   * Our own account at the model's only provider refuses every request for
+   * now (spend cap, balance; providers/route-stall-breaker.ts). Nothing ran
+   * or was billed; the server counted it, the provider wrapper logged the
+   * episode once. Shown as "temporarily unavailable, pick another model".
+   */
+  PROVIDER_ACCOUNT_HELD = "PROVIDER_ACCOUNT_HELD",
 }
 
 /** Finish reason stored on an answer the repetition-loop guard stopped. */

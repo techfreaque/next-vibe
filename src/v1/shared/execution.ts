@@ -16,7 +16,11 @@ import {
   getChatModelForUser,
 } from "next-vibe/agent/ai-stream/models";
 import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
-import { isRouteStalled } from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
+import {
+  activeProviderAccountHold,
+  isRouteStalled,
+  providerAccountHoldRetryAfterSeconds,
+} from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
 import {
   AbortReason,
   StreamAbortError,
@@ -61,6 +65,7 @@ import {
 import { V1_MAX_OUTPUT_TOKENS } from "./constants";
 import {
   extractUpstreamRateLimit,
+  providerAccountHoldError,
   upstreamErrorClass,
   type UpstreamRateLimit,
   upstreamRateLimitError,
@@ -724,6 +729,75 @@ function contentFilterVerdict(httpStatus: number): V1OutcomeVerdict {
 }
 
 /** Non-streaming run: generate, bill, return the neutral result + totals. */
+/**
+ * The call's provider account is held (spend cap, balance: the provider
+ * wrapper recorded and logged the refusal once, route-stall-breaker.ts) and
+ * resolveV1Model found no other route: answer 503 + Retry-After without an
+ * upstream request. Nothing is billed.
+ */
+/** Upstream failure classes our provider account refusals arrive as. */
+const HELD_ACCOUNT_FAILURE_CLASSES: ReadonlySet<string> = new Set([
+  "upstream_http_402",
+  "upstream_http_429",
+]);
+
+function providerAccountHoldRefusal(call: V1Call, t: V1T): V1Error | undefined {
+  const hold = activeProviderAccountHold(call.inference.model.apiProvider);
+  if (!hold) {
+    return undefined;
+  }
+  const retryAfterSeconds = providerAccountHoldRetryAfterSeconds(hold);
+  call.logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+    source: call.logTag,
+    model: call.model.id,
+    apiProvider: call.inference.model.apiProvider,
+    holdReason: hold.reason,
+    retryAfterSeconds,
+  });
+  call.outcome?.settle({
+    status: "provider_budget",
+    errorClass:
+      hold.reason === "spend-cap" ? "provider_budget" : "provider_balance",
+    errorCode: "model_overloaded",
+    httpStatus: 503,
+  });
+  return providerAccountHoldError(retryAfterSeconds, t);
+}
+
+/**
+ * An upstream 429. Our provider key's spend cap while the provider wrapper
+ * holds the account was already logged there once per episode: count it.
+ * Any other 429 (a caller's or provider's rate limit) stays a warning.
+ */
+function logUpstreamRateLimit(
+  call: V1Call,
+  apiProvider: string,
+  rateLimit: UpstreamRateLimit,
+  rateLimitPhase: "completion" | "first-stream-event" | "opening-stream",
+): boolean {
+  const providerAccountHeld =
+    rateLimit.providerBudgetExhausted === true &&
+    activeProviderAccountHold(apiProvider) !== undefined;
+  const meta = {
+    model: call.model.id,
+    apiProvider,
+    retryAfter: rateLimit.retryAfter,
+    rateLimitPhase,
+    refusalDetail: {
+      providerBudgetExhausted: rateLimit.providerBudgetExhausted,
+    },
+  };
+  if (providerAccountHeld) {
+    call.logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+      source: call.logTag,
+      ...meta,
+    });
+  } else {
+    call.logger.warn(`[${call.logTag}] Upstream rate limited`, meta);
+  }
+  return providerAccountHeld;
+}
+
 export async function runV1Generate(
   call: V1Call,
   runner: InferenceRunner,
@@ -732,6 +806,10 @@ export async function runV1Generate(
   | { ok: true; result: InferenceResult; totals: V1Totals }
   | { ok: false; error: V1Error }
 > {
+  const heldRefusal = providerAccountHoldRefusal(call, t);
+  if (heldRefusal) {
+    return { ok: false, error: heldRefusal };
+  }
   try {
     const result = await runner.generate(call.inference);
     let finishReason = result.finishReason;
@@ -784,22 +862,31 @@ export async function runV1Generate(
       await call.bill(undefined, 0, undefined);
     }
     if (rateLimit) {
-      call.logger.warn(`[${call.logTag}] Upstream rate limited`, {
-        model: call.model.id,
-        apiProvider: call.inference.model.apiProvider,
-        retryAfter: rateLimit.retryAfter,
-        rateLimitPhase: "completion",
-        refusalDetail: {
-          providerBudgetExhausted: rateLimit.providerBudgetExhausted,
-        },
-      });
-      const rateLimitError = upstreamRateLimitError(rateLimit, t);
+      const providerAccountHeld = logUpstreamRateLimit(
+        call,
+        call.inference.model.apiProvider,
+        rateLimit,
+        "completion",
+      );
+      const rateLimitError = upstreamRateLimitError(
+        rateLimit,
+        t,
+        providerAccountHeld,
+      );
       call.outcome?.settle(rateLimitVerdict(rateLimit, rateLimitError.status));
       return { ok: false, error: rateLimitError };
     }
     const failureClass = aborted
       ? "client_disconnect"
       : upstreamErrorClass(error instanceof Error ? error : undefined);
+    // The request that opened a provider account hold (402 balance): the
+    // provider wrapper logged it; answer like every held call after it.
+    const openingHeldRefusal = HELD_ACCOUNT_FAILURE_CLASSES.has(failureClass)
+      ? providerAccountHoldRefusal(call, t)
+      : undefined;
+    if (openingHeldRefusal) {
+      return { ok: false, error: openingHeldRefusal };
+    }
     if (aborted) {
       call.outcome?.settle({
         status: "aborted",
@@ -910,6 +997,12 @@ export async function runV1Stream(
     abortSignal: abort.signal,
   };
 
+  const heldRefusal = providerAccountHoldRefusal(call, options.t);
+  if (heldRefusal) {
+    complete();
+    return options.renderError(heldRefusal);
+  }
+
   const iterator = runner.stream(run)[Symbol.asyncIterator]();
   let firstEvent: InferenceStreamEvent | undefined;
   let firstDone = false;
@@ -921,16 +1014,12 @@ export async function runV1Stream(
     if (first.done) {
       firstDone = true;
     } else if (first.value.type === "error" && first.value.upstreamRateLimit) {
-      call.logger.warn(`[${call.logTag}] Upstream rate limited`, {
-        model: call.model.id,
-        apiProvider: run.model.apiProvider,
-        retryAfter: first.value.upstreamRateLimit.retryAfter,
-        rateLimitPhase: "first-stream-event",
-        refusalDetail: {
-          providerBudgetExhausted:
-            first.value.upstreamRateLimit.providerBudgetExhausted,
-        },
-      });
+      const providerAccountHeld = logUpstreamRateLimit(
+        call,
+        run.model.apiProvider,
+        first.value.upstreamRateLimit,
+        "first-stream-event",
+      );
       void iterator.return?.().catch(() => undefined);
       if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
         await call.bill(undefined, 0, undefined);
@@ -939,33 +1028,62 @@ export async function runV1Stream(
       const rateLimitError = upstreamRateLimitError(
         first.value.upstreamRateLimit,
         options.t,
+        providerAccountHeld,
       );
       call.outcome?.settle(
         rateLimitVerdict(first.value.upstreamRateLimit, rateLimitError.status),
       );
       return options.renderError(rateLimitError);
+    } else if (
+      first.value.type === "error" &&
+      HELD_ACCOUNT_FAILURE_CLASSES.has(first.value.errorClass ?? "") &&
+      activeProviderAccountHold(run.model.apiProvider)
+    ) {
+      // The request that opened a provider account hold (402 balance).
+      const openingHeldRefusal = providerAccountHoldRefusal(call, options.t);
+      if (openingHeldRefusal) {
+        void iterator.return?.().catch(() => undefined);
+        complete();
+        return options.renderError(openingHeldRefusal);
+      }
+      firstEvent = first.value;
     } else {
       firstEvent = first.value;
     }
   } catch (error) {
+    const openingFailureClass = upstreamErrorClass(
+      error instanceof Error ? error : undefined,
+    );
+    const openingHeldRefusal =
+      !abort.signal.aborted &&
+      HELD_ACCOUNT_FAILURE_CLASSES.has(openingFailureClass) &&
+      extractUpstreamRateLimit(error instanceof Error ? error : undefined)
+        ?.providerBudgetExhausted !== true
+        ? providerAccountHoldRefusal(call, options.t)
+        : undefined;
+    if (openingHeldRefusal) {
+      complete();
+      return options.renderError(openingHeldRefusal);
+    }
     const rateLimit = extractUpstreamRateLimit(
       error instanceof Error ? error : undefined,
     );
     if (rateLimit) {
-      call.logger.warn(`[${call.logTag}] Upstream rate limited`, {
-        model: call.model.id,
-        apiProvider: run.model.apiProvider,
-        retryAfter: rateLimit.retryAfter,
-        rateLimitPhase: "opening-stream",
-        refusalDetail: {
-          providerBudgetExhausted: rateLimit.providerBudgetExhausted,
-        },
-      });
+      const providerAccountHeld = logUpstreamRateLimit(
+        call,
+        run.model.apiProvider,
+        rateLimit,
+        "opening-stream",
+      );
       if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
         await call.bill(undefined, 0, undefined);
       }
       complete();
-      const rateLimitError = upstreamRateLimitError(rateLimit, options.t);
+      const rateLimitError = upstreamRateLimitError(
+        rateLimit,
+        options.t,
+        providerAccountHeld,
+      );
       call.outcome?.settle(rateLimitVerdict(rateLimit, rateLimitError.status));
       return options.renderError(rateLimitError);
     }

@@ -47,6 +47,8 @@ import {
   toolsDocumentLocale,
 } from "../../platforms/web/middleware/tools-document";
 import {
+  HANDLED_OUTCOME_HEADER,
+  HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD,
   LEAD_CHECKOUT_DELAY_HEADER,
   proxyTimingHeader,
   readLeadCheckoutDelayHeader,
@@ -502,6 +504,9 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
   if (leadCheckoutDelayMs !== null) {
     reportAnonymousRenderLeadDelay(leadCheckoutDelayMs);
   }
+  // Internal app signal: this 5xx is an outcome the app logged and counted.
+  const handledOutcome = headers.get(HANDLED_OUTCOME_HEADER);
+  headers.delete(HANDLED_OUTCOME_HEADER);
   const responseContentType = headers.get("content-type") ?? undefined;
   const unexpectedApiNotFound =
     status === 404 &&
@@ -514,7 +519,26 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
       (status >= 200 &&
         status < 300 &&
         responseContentType?.includes("text/html")));
-  if (status >= 500 || unexpectedApiNotFound || unexpectedSourceResponse) {
+  if (
+    status === 503 &&
+    r.isApi &&
+    handledOutcome === HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD
+  ) {
+    // A /v1 call refused while our provider account is held (spend cap,
+    // balance): the provider wrapper logged the episode once, /v1 counted
+    // this request. Prod 2026-12-08 (ZkPp7r, 88 rows): each such 503 was
+    // also a proxy error row.
+    logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+      source: "proxy",
+      requestId,
+      path: sanitizeRoutePath(url.pathname),
+      status,
+    });
+  } else if (
+    status >= 500 ||
+    unexpectedApiNotFound ||
+    unexpectedSourceResponse
+  ) {
     const retryAfter = headers.get("retry-after");
     const leadFailurePhase = readLeadFailureTimingHeader(
       headers.get("server-timing"),

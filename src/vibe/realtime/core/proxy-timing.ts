@@ -15,6 +15,16 @@ export const GUEST_LEAD_DB_BUDGET_MS = 1500;
  */
 export const LEAD_CHECKOUT_DELAY_HEADER = "x-vibe-lead-checkout-delay";
 
+/**
+ * Internal response header from the app to the Bun proxy: this 5xx is an
+ * outcome the app already logged and counted (value names which one), so the
+ * proxy counts it instead of logging "[Proxy] Upstream returned an HTTP
+ * failure". Stripped before the response leaves.
+ */
+export const HANDLED_OUTCOME_HEADER = "x-vibe-handled-outcome";
+/** A /v1 call refused while our provider account is held (spend cap, balance). */
+export const HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD = "provider-account-hold";
+
 export function readLeadCheckoutDelayHeader(
   value: string | null,
 ): number | null {

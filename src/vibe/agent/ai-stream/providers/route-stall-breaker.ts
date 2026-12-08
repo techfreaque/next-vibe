@@ -96,11 +96,109 @@ export function recordRouteStall(
   return record;
 }
 
+/**
+ * Provider ACCOUNT hold: our own credential at one provider refuses every
+ * request, whatever the model (prod 2026-12-08: NanoGPT 429
+ * `api_key_usd_limit` "API key daily spend limit exceeded ... Resets at
+ * midnight UTC" from 18:53 to 00:00 UTC, 73+ requests; NanoGPT 402
+ * `insufficient_balance` at 17:13-17:15 when one turn's reservation exceeded
+ * the prepaid float). Every route of that provider is skipped like a stalled
+ * route until the hold ends: the spend cap until the provider's own reset,
+ * a balance refusal for PROVIDER_BALANCE_REPROBE_MS (auto top-up refills the
+ * float; the next request after the hold re-probes it).
+ *
+ * The provider wrapper that saw the refusal records the hold, logs it once
+ * per window (`opened`) and answers held requests from the recorded refusal
+ * without another upstream call. Downstream loggers (chat error part, stream
+ * error, /v1, proxy) count a refusal as an outcome only while the hold is
+ * recorded here, so the evidence gate is this module, never a text match.
+ */
+export type ProviderAccountHoldReason = "spend-cap" | "insufficient-balance";
+
+/** How long a balance refusal holds the provider before the next re-probe. */
+export const PROVIDER_BALANCE_REPROBE_MS = 2 * 60_000;
+/** A hold re-opened inside this window continues the same logged episode. */
+export const PROVIDER_HOLD_EPISODE_MS = 60 * 60_000;
+
+export interface ProviderAccountHold {
+  readonly reason: ProviderAccountHoldReason;
+  readonly heldAt: number;
+  readonly until: number;
+  /** Start of the logged episode (one warn per provider per episode). */
+  readonly episodeStartedAt: number;
+  /** The refusal as the provider sent it, replayed to held requests. */
+  readonly refusal: {
+    readonly status: number;
+    readonly statusText: string;
+    readonly body: string;
+    readonly contentType: string | null;
+  };
+}
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __vibeProviderAccountHolds: Map<string, ProviderAccountHold> | undefined;
+}
+
+const accountHolds = (globalThis.__vibeProviderAccountHolds ??= new Map());
+
+/**
+ * Record a provider account refusal. `opened` is true when no episode of the
+ * same reason was running: the caller logs that one at warn and alerts ops.
+ */
+export function recordProviderAccountHold(
+  apiProvider: string,
+  hold: {
+    readonly reason: ProviderAccountHoldReason;
+    readonly until: number;
+    readonly refusal: ProviderAccountHold["refusal"];
+  },
+  now: number = Date.now(),
+): { readonly hold: ProviderAccountHold; readonly opened: boolean } {
+  const previous = accountHolds.get(apiProvider);
+  const continues =
+    previous !== undefined &&
+    previous.reason === hold.reason &&
+    now - Math.max(previous.until, previous.heldAt) < PROVIDER_HOLD_EPISODE_MS;
+  const record: ProviderAccountHold = {
+    reason: hold.reason,
+    heldAt: now,
+    // Never before now: a reset time already past still holds this request.
+    until: Math.max(hold.until, now + 1_000),
+    episodeStartedAt: continues ? previous.episodeStartedAt : now,
+    refusal: hold.refusal,
+  };
+  accountHolds.set(apiProvider, record);
+  return { hold: record, opened: !continues };
+}
+
+/** The provider's active account hold, if any. */
+export function activeProviderAccountHold(
+  apiProvider: string,
+  now: number = Date.now(),
+): ProviderAccountHold | undefined {
+  const hold = accountHolds.get(apiProvider);
+  // An ended hold stays stored so a refusal right after it continues the
+  // same episode; it no longer holds requests.
+  return hold && now < hold.until ? hold : undefined;
+}
+
+/** Whole seconds until the hold ends (Retry-After). */
+export function providerAccountHoldRetryAfterSeconds(
+  hold: ProviderAccountHold,
+  now: number = Date.now(),
+): number {
+  return Math.max(1, Math.ceil((hold.until - now) / 1000));
+}
+
 /** True while the route's last evidenced stall is inside the hold. */
 export function isRouteStalled(
   route: { readonly apiProvider: string; readonly providerModel: string },
   now: number = Date.now(),
 ): boolean {
+  if (activeProviderAccountHold(route.apiProvider, now)) {
+    return true;
+  }
   const key = routeKey(route.apiProvider, route.providerModel);
   const record = stalls.get(key);
   if (!record) {
@@ -116,4 +214,5 @@ export function isRouteStalled(
 /** Test helper: forget every recorded stall. */
 export function clearRouteStalls(): void {
   stalls.clear();
+  accountHolds.clear();
 }

@@ -34,8 +34,15 @@ import { findDeletedThreadNamespaces } from "../../../chat/storage/storage-purge
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
-import type { ChatModelId, ChatModelOption } from "../../models";
-import { recordRouteStall } from "../../providers/route-stall-breaker";
+import {
+  type ChatModelId,
+  type ChatModelOption,
+  getChatModelById,
+} from "../../models";
+import {
+  activeProviderAccountHold,
+  recordRouteStall,
+} from "../../providers/route-stall-breaker";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
 import {
@@ -1221,8 +1228,25 @@ export class StreamErrorHandler {
       errorType = ErrorResponseTypes.UNKNOWN_ERROR;
     }
 
+    // Our own account at this provider refuses every request (spend cap,
+    // balance; route-stall-breaker.ts holds it) and nothing ran: no step
+    // completed, nothing was billed. The provider wrapper logged the episode
+    // once at warn and alerted ops; the user gets a clean "temporarily
+    // unavailable, pick another model" instead of a fault bubble.
+    const providerAccountHeld =
+      params.streamFailureEvidence.streamedChars === 0 &&
+      params.streamFailureEvidence.completedSteps === 0 &&
+      activeProviderAccountHold(modelConfig.apiProvider) !== undefined;
+    if (providerAccountHeld) {
+      translationKey = "errors.providerAccountHeld";
+      errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
+    }
     const structuredError = fail({
-      message: t(translationKey),
+      message: providerAccountHeld
+        ? t("errors.providerAccountHeld", {
+            model: getChatModelById(model).name,
+          })
+        : t(translationKey),
       errorType,
     });
     const errorMessageId = crypto.randomUUID();
@@ -1262,7 +1286,12 @@ export class StreamErrorHandler {
       userId: user.isPublic ? null : user.id,
       leadId: user.leadId,
     };
-    if (unbilledContentRefusal) {
+    if (providerAccountHeld) {
+      logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+        source: "chat-stream-error",
+        ...streamErrorMeta,
+      });
+    } else if (unbilledContentRefusal) {
       logger.info(OperationalOutcome.UNBILLED_CONTENT_FILTER_REFUSAL, {
         source: "provider-error-part",
         ...streamErrorMeta,
@@ -1291,9 +1320,11 @@ export class StreamErrorHandler {
       errorType:
         providerKey === "mediaCompatibility.providerMediaUnsupported"
           ? StreamErrorType.MEDIA_ROUTE_UNAVAILABLE
-          : unbilledContentRefusal
-            ? StreamErrorType.CONTENT_FILTERED
-            : StreamErrorType.STREAM_ERROR,
+          : providerAccountHeld
+            ? StreamErrorType.PROVIDER_ACCOUNT_HELD
+            : unbilledContentRefusal
+              ? StreamErrorType.CONTENT_FILTERED
+              : StreamErrorType.STREAM_ERROR,
       error: structuredError,
       parentId: lastParentId,
       sequenceId: lastSequenceId,
