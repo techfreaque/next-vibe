@@ -47,7 +47,7 @@ export const category: CategoryDefinition = {
     "id-ID": "Proyek, papan tugas, timesheet, dan penagihan jam kerja.",
   },
   group: "business",
-  icon: "briefcase",
+  icon: "folder-tree",
   order: 39,
   createActions: [
     "projects_project_create_POST",

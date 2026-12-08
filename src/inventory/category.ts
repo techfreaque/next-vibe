@@ -44,7 +44,7 @@ export const category: CategoryDefinition = {
     "en-GLOBAL": "Track physical stock, warehouse movements and transfers.",
   },
   group: "business",
-  icon: "box",
+  icon: "layers",
   order: 50,
   createActions: [
     "inventory_transfer_create_POST",

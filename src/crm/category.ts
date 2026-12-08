@@ -52,7 +52,7 @@ export const category: CategoryDefinition = {
       "Pantau setiap peluang dari kontak pertama sampai penawaran disetujui. Lihat tugas hari ini.",
   },
   group: "business",
-  icon: "target",
+  icon: "filter",
   order: 34,
   createActions: ["crm-opportunity-create"],
   landing: {

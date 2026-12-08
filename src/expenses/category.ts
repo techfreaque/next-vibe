@@ -50,7 +50,7 @@ export const category: CategoryDefinition = {
       "Struk karyawan, persetujuan atasan, pembukuan, dan penggantian biaya.",
   },
   group: "business",
-  icon: "receipt",
+  icon: "banknote",
   order: 39,
   createActions: ["expenses_report_create_POST"],
   landing: {

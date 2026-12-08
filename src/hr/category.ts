@@ -43,7 +43,7 @@ export const category: CategoryDefinition = {
     "id-ID": "Karyawan, departemen, dan cuti dengan persetujuan.",
   },
   group: "business",
-  icon: "users",
+  icon: "user-check",
   order: 38,
   createActions: [
     "hr_employee_create_POST",

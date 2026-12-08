@@ -5174,7 +5174,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID": "Inventaris",
     },
     group: "business",
-    icon: "box",
+    icon: "layers",
     order: 50,
     defaultEntryAlias: "inventory-dashboard",
     landing: {
