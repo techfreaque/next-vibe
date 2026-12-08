@@ -30,10 +30,7 @@ import type { EndpointLogger } from "../../logger/types";
 import { realtimeEnv } from "../../realtime/server/env";
 import { serverSystemEnv } from "./env";
 import { NEXT_PORT_OFFSET } from "./pid";
-import {
-  startStartupPhase,
-  trackStartupPhase,
-} from "./start/startup-phases";
+import { startStartupPhase, trackStartupPhase } from "./start/startup-phases";
 
 /**
  * Offset of the WebSocket sidecar in direct mode, where the app server already
@@ -183,7 +180,10 @@ export function warmRealtimeModules(logger: EndpointLogger): Promise<void> {
           const threadCpu = threadCpuStarted
             ? process.threadCpuUsage?.(threadCpuStarted)
             : undefined;
-          logger.warn("[Proxy] Redis warm-up step held the event loop", {
+          // Warm-up finishes before Bun.serve binds the port, so no request
+          // can wait on a slow step: it is boot time, kept for comparison
+          // (prod BtKfM5, 14 rows, one per restart at uptime 9 s).
+          logger.info("[Proxy] Redis warm-up step held the event loop", {
             step,
             elapsedMs,
             processCpuMs: Math.round((cpu.user + cpu.system) / 1000),
@@ -205,8 +205,9 @@ export function warmRealtimeModules(logger: EndpointLogger): Promise<void> {
         );
       }
     }
-    await trackStartupPhase("realtime-server-import", () =>
-      import("../../realtime/server/server"),
+    await trackStartupPhase(
+      "realtime-server-import",
+      () => import("../../realtime/server/server"),
     );
     await yieldToLoop();
   })();
