@@ -947384,6 +947384,20 @@
                                 },
                                 "type": "optional"
                               },
+                              "gone": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "literal",
+                                      "values": [true]
+                                    },
+                                    "type": "literal",
+                                    "values": {}
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "errorType": {
                                 "def": {
                                   "type": "object",
@@ -947711,6 +947725,20 @@
                                     }
                                   },
                                   "type": "object"
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "gone": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": [true]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
                                 }
                               },
                               "type": "optional"
