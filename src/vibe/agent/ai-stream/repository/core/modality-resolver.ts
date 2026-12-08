@@ -12,7 +12,8 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import { parseSkillId } from "../../../chat/slugify";
 import { type AgentEnvAvailability } from "../../../env-availability";
@@ -217,6 +218,9 @@ export async function resolveModelSkill(params: {
   locale: CountryLanguage;
   logger: EndpointLogger;
   t: AiStreamT;
+  /** A model's own tool call (ai-run via the AI loop) gets refusals back as
+   *  its tool result; only those refusals are model outcomes, not warnings. */
+  modelCaller?: boolean;
 }): Promise<
   ResponseType<{
     model: ChatModelId;
@@ -359,7 +363,17 @@ export async function resolveModelSkill(params: {
       // Unknown skill id (AI callers invent ones like "chatgpt"): say so, so
       // the caller can pick a real one instead of reading "model or skill
       // required" although it passed a skill.
-      logger.warn("[resolveModelSkill] Skill not found", {
+      // A model calling ai-run reads this refusal as its tool result and can
+      // pick a real skill (prod 12-08 02:14: GLM invented "manga-hunter").
+      const missingSkillLog = params.modelCaller
+        ? (message: string, metadata: Record<string, LoggerMetadata>): void =>
+            logger.info(OperationalOutcome.MODEL_SKILL_LOOKUP_REFUSED, {
+              reason: message,
+              ...metadata,
+            })
+        : (message: string, metadata: Record<string, LoggerMetadata>): void =>
+            logger.warn(message, metadata);
+      missingSkillLog("[resolveModelSkill] Skill not found", {
         skill,
         isPublic: user.isPublic,
         refusalDetail: {

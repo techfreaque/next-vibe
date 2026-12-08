@@ -95,6 +95,8 @@ export interface WidgetChatInputProps {
    * When absent, behavior is unchanged (global settings write).
    */
   onSelectFavorite?: (item: FavoriteCard) => void;
+  /** Passed to the Selector: the skill id is known not to exist. */
+  skipSkillLookup?: boolean;
 }
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -122,6 +124,7 @@ export function WidgetChatInput({
   hideTools = false,
   hideInputWhenSubmitting = false,
   onSelectFavorite,
+  skipSkillLookup = false,
 }: WidgetChatInputProps): JSX.Element {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { t } = aiStreamScopedTranslation.scopedT(locale);
@@ -252,6 +255,7 @@ export function WidgetChatInput({
               skillId={skillId}
               modelId={modelId}
               locale={locale}
+              skipSkillLookup={skipSkillLookup}
               buttonClassName={cn(
                 "px-1.5 @sm:px-2 @md:px-3 min-h-8 h-8 @sm:min-h-9 @sm:h-9",
                 disabled && "opacity-70",

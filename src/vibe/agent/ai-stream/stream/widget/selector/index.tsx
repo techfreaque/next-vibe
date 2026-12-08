@@ -46,6 +46,9 @@ interface SelectorProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   initialSkillData?: SkillGetResponseOutput | null;
+  /** The caller already knows this skill does not exist (e.g. the tool call
+   *  that named it was refused as not found): show the stored id, no lookup. */
+  skipSkillLookup?: boolean;
 }
 
 export function Selector({
@@ -56,6 +59,7 @@ export function Selector({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
   initialSkillData,
+  skipSkillLookup = false,
 }: SelectorProps): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
@@ -74,7 +78,8 @@ export function Selector({
   // Saved tool cards can carry a model-invented skill reference (display name
   // or path). Those can never match GET /skills/[id], so show the stored text
   // instead of issuing a lookup that 404s on every page load.
-  const shouldLookupSkill = !isModelOnly && isValidSkillLookupId(skillId);
+  const shouldLookupSkill =
+    !isModelOnly && !skipSkillLookup && isValidSkillLookupId(skillId);
   const currentCharaterHook = useSkill(
     shouldLookupSkill ? skillId : undefined,
     user,

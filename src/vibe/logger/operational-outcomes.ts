@@ -157,6 +157,8 @@ export const OperationalOutcome = {
     "[v1] Image input sent to a model whose listed inputs exclude images refused",
   MODEL_THREAD_READ_REFUSED:
     "[Chat] Model tool read of a thread the server does not hold refused",
+  MODEL_SKILL_LOOKUP_REFUSED:
+    "[AiStreamRun] Model tool call named a skill that does not exist",
   TTS_VOICE_LANGUAGE_UNSUPPORTED:
     "[Streaming TTS] Selected voice does not speak the requested language",
   COMPACTING_INPUT_UNAFFORDABLE:

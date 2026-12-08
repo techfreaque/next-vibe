@@ -12,6 +12,7 @@ import { getFullPath } from "next-vibe/core/core-utils/path";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { platform } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import helpDefinitions from "next-vibe/help-tool/definition";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { AutocompleteOption } from "next-vibe/ui/components/autocomplete-field";
@@ -78,6 +79,7 @@ import { ChatNavigationProvider } from "../../chat/hooks/chat-navigation-provide
 import type { EnabledTool } from "../../chat/hooks/store";
 import { useChatNavigationStore } from "../../chat/hooks/use-chat-navigation-store";
 import messagesDefinition from "../../chat/threads/[threadId]/messages/definition";
+import { useToolCallErrorKey } from "../../chat/threads/[threadId]/messages/widget/tool-call-outcome-context";
 import { CortexModal } from "../../cortex/widget/cortex-modal";
 import type { FavoriteCard } from "../../skills/favorites/definition";
 import { AIToolsModal } from "../../tools/widget/ai-tools-modal";
@@ -710,6 +712,12 @@ function AiRunFormView({ field }: CustomWidgetProps): JSX.Element {
   const favoriteIdValue = form.watch("favoriteId") ?? "";
 
   const hasSelection = !!(skillValue || favoriteIdValue);
+  // A refused run that answered "not found" named a skill that does not
+  // exist (models invent slugs): show the stored id instead of a lookup that
+  // can only 404 again on every render of this card.
+  const toolCallErrorKey = useToolCallErrorKey();
+  const skipSkillLookup =
+    isDisabled && toolCallErrorKey === ErrorResponseTypes.NOT_FOUND.errorKey;
 
   const handleContentChange = useCallback(
     (val: string) => form.setValue("prompt", val, { shouldDirty: true }),
@@ -922,6 +930,7 @@ function AiRunFormView({ field }: CustomWidgetProps): JSX.Element {
               onContentChange={handleContentChange}
               modelId={modelValue}
               skillId={skillValue}
+              skipSkillLookup={skipSkillLookup}
               onModelChange={handleModelChange}
               onSkillChange={handleSkillChange}
               locale={locale}

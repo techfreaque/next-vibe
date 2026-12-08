@@ -753,6 +753,7 @@ export class AiStreamRepository {
         locale,
         logger,
         t: aiStreamT,
+        modelCaller: Boolean(toolExecutionContext.callerToolCallId),
       });
       if (!resolvedForRun.success) {
         return resolvedForRun;

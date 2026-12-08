@@ -76,6 +76,7 @@ import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-st
 import { scopedTranslation as chatTranslation } from "../../../../i18n";
 import { isDeletedMediaResult } from "../../../../storage/deleted-media";
 import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
+import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
 import { getDefinitionOpenState } from "./tool-open-state";
 
 type ToolDecision =
@@ -1333,313 +1334,322 @@ export function ToolCallRenderer({
 
         {/* Content */}
         <CollapsibleContent>
-          <Div className="border-t border-border/50 bg-card">
-            {toolCall.error?.errorType.errorKey ===
-              ErrorResponseTypes.VALIDATION_ERROR.errorKey && (
-              <Pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words px-4 py-2 text-xs">
-                {JSON.stringify(toolCall.rawArgs ?? toolCall.args, null, 2)}
-              </Pre>
-            )}
-            {/* Deferred result notice */}
-            {isDeferred && (
-              <Div className="flex items-center gap-2 px-3 py-2 text-xs text-purple-500 bg-purple-500/5 border-b border-purple-500/10">
-                <Span>{t("widgets.toolCall.messages.deferredResult")}</Span>
-              </Div>
-            )}
-            {/* Loading State - show spinner, and endpoint with input data if available */}
-            {/* When isPartial with result data, skip this - definition-driven rendering below handles it */}
-            {isLoading && !isPartial && (
-              <>
-                <Div className="flex items-center gap-2 text-sm text-muted-foreground p-4">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <Span>{t("widgets.toolCall.messages.executingTool")}</Span>
-                </Div>
-                {definition &&
-                  toolCall.args &&
-                  typeof toolCall.args === "object" &&
-                  !Array.isArray(toolCall.args) && (
-                    <Div className="p-4 pt-0">
-                      <NavigationStackProvider>
-                        <EndpointRenderer
-                          user={user}
-                          endpoint={definition}
-                          locale={locale}
-                          data={toolCall.args}
-                          logger={logger}
-                          disabled={true}
-                          response={undefined}
-                          platform={loadPlatform}
-                        />
-                      </NavigationStackProvider>
-                    </Div>
-                  )}
-              </>
-            )}
-
-            {/* Error State - Check if it's a declined tool (has args) or a real error */}
-            {hasError &&
-              (!toolCall.args ||
-                typeof toolCall.args !== "object" ||
-                Array.isArray(toolCall.args)) && (
-                <Div className="p-4">
-                  <Div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">
-                    <Div className="flex items-start gap-2">
-                      <Span className="text-destructive text-sm font-medium">
-                        {t("widgets.toolCall.messages.errorLabel")}
-                      </Span>
-                      <Span className="text-destructive text-sm">
-                        {getErrorMessage()}
-                      </Span>
-                    </Div>
-                  </Div>
+          <ToolCallErrorKeyContext.Provider
+            value={toolCall.error?.errorType.errorKey ?? null}
+          >
+            <Div className="border-t border-border/50 bg-card">
+              {toolCall.error?.errorType.errorKey ===
+                ErrorResponseTypes.VALIDATION_ERROR.errorKey && (
+                <Pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words px-4 py-2 text-xs">
+                  {JSON.stringify(toolCall.rawArgs ?? toolCall.args, null, 2)}
+                </Pre>
+              )}
+              {/* Deferred result notice */}
+              {isDeferred && (
+                <Div className="flex items-center gap-2 px-3 py-2 text-xs text-purple-500 bg-purple-500/5 border-b border-purple-500/10">
+                  <Span>{t("widgets.toolCall.messages.deferredResult")}</Span>
                 </Div>
               )}
-
-            {/* Loading spinner: definition not yet loaded but confirmation needed */}
-            {!isLoading && isWaitingForConfirmation && !definition && (
-              <Div className="p-4 flex items-center gap-2 text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <Span className="text-sm">
-                  {t("widgets.toolCall.status.executing")}
-                </Span>
-              </Div>
-            )}
-
-            {/* Definition-Driven Rendering - handles waiting, completed, partial, and declined states */}
-            {(!isLoading || isPartial) &&
-              definition &&
-              (hasError
-                ? // Declined state - show form fields disabled with error message
-                  toolCall.args &&
-                  typeof toolCall.args === "object" &&
-                  !Array.isArray(toolCall.args)
-                : // Normal states - waiting or completed
-                  !hasError) &&
-              (() => {
-                // Safely merge args and result - only spread if they're objects
-                const argsObj =
-                  toolCall.args &&
-                  typeof toolCall.args === "object" &&
-                  !Array.isArray(toolCall.args)
-                    ? toolCall.args
-                    : {};
-                // Parse string results (backwards compat: old DB rows may have stringified results)
-                let resultObj: { [key: string]: WidgetData } = {};
-                if (toolCall.result) {
-                  if (
-                    typeof toolCall.result === "object" &&
-                    !Array.isArray(toolCall.result) &&
-                    !(toolCall.result instanceof Date)
-                  ) {
-                    resultObj = toolCall.result;
-                  } else if (typeof toolCall.result === "string") {
-                    try {
-                      const parsed = JSON.parse(toolCall.result) as WidgetData;
-                      if (
-                        parsed &&
-                        typeof parsed === "object" &&
-                        !Array.isArray(parsed) &&
-                        !(parsed instanceof Date)
-                      ) {
-                        resultObj = parsed;
-                      }
-                    } catch {
-                      // Not valid JSON string - leave empty
-                    }
-                  }
-                }
-                const mergedData = { ...argsObj, ...resultObj };
-
-                // Determine state:
-                // - Waiting for confirmation: editable form with confirm/cancel buttons
-                // - Declined: disabled form with error message, no buttons
-                // - Complete: read-only display
-                const isDeclined = Boolean(hasError && toolCall.args);
-                const needsConfirmation =
-                  isWaitingForConfirmation && !isDeclined;
-
-                // Determine if tool has a pending decision in batch mode
-                const isPendingConfirm = decision?.type === "confirmed";
-                const isPendingCancel = decision?.type === "declined";
-                const hasPendingDecision = isPendingConfirm || isPendingCancel;
-
-                // For GET endpoints in confirmation mode: use EndpointsPage so the endpoint
-                // can auto-fetch its data (respecting its own queryOptions defaults).
-                // We render our own Confirm/Cancel buttons - do NOT pass them to EndpointsPage
-                // to avoid triggering an actual API mutation on confirm.
-                const isGetConfirmation =
-                  needsConfirmation && definition.method === "GET";
-
-                // Build confirm handler from current confirmationForm values
-                const handleConfirmFromForm = (): void => {
-                  handleConfirm(confirmationForm.getValues());
-                };
-
-                return (
-                  <Div
-                    className="p-4 space-y-4"
-                    data-tool-editable={needsConfirmation}
-                  >
-                    {/* Show pending confirmation banner */}
-                    {isWaitingForConfirmation && isPendingConfirm && (
-                      <Div className="rounded-md bg-success/10 border border-success/20 p-3">
-                        <Span className="text-success dark:text-success text-sm font-medium">
-                          {t("widgets.toolCall.status.pendingConfirmation")}
-                        </Span>
+              {/* Loading State - show spinner, and endpoint with input data if available */}
+              {/* When isPartial with result data, skip this - definition-driven rendering below handles it */}
+              {isLoading && !isPartial && (
+                <>
+                  <Div className="flex items-center gap-2 text-sm text-muted-foreground p-4">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Span>{t("widgets.toolCall.messages.executingTool")}</Span>
+                  </Div>
+                  {definition &&
+                    toolCall.args &&
+                    typeof toolCall.args === "object" &&
+                    !Array.isArray(toolCall.args) && (
+                      <Div className="p-4 pt-0">
+                        <NavigationStackProvider>
+                          <EndpointRenderer
+                            user={user}
+                            endpoint={definition}
+                            locale={locale}
+                            data={toolCall.args}
+                            logger={logger}
+                            disabled={true}
+                            response={undefined}
+                            platform={loadPlatform}
+                          />
+                        </NavigationStackProvider>
                       </Div>
                     )}
+                </>
+              )}
 
-                    {/* Show pending cancellation banner */}
-                    {isWaitingForConfirmation && isPendingCancel && (
-                      <Div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">
-                        <Span className="text-destructive dark:text-destructive text-sm font-medium">
-                          {t("widgets.toolCall.status.pendingCancellation")}
-                        </Span>
-                      </Div>
-                    )}
-
-                    {/* Show waiting for confirmation banner (no decision yet) - includes Confirm/Cancel buttons */}
-                    {isWaitingForConfirmation &&
-                      !isDeclined &&
-                      !hasPendingDecision && (
-                        <Div className="rounded-md bg-warning/10 border border-warning/20 p-3 flex items-center justify-between gap-3 flex-wrap">
-                          <Span className="text-warning text-sm font-medium">
-                            {t(
-                              isWakeUpBackground
-                                ? "widgets.toolCall.messages.confirmationRequiredWakeUp"
-                                : "widgets.toolCall.messages.confirmationRequired",
-                            )}
-                          </Span>
-                          <Div className="flex gap-2 shrink-0">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="default"
-                              onClick={handleConfirmFromForm}
-                              data-testid="tool-confirm-button"
-                              aria-label={t("widgets.toolCall.actions.confirm")}
-                            >
-                              {t("widgets.toolCall.actions.confirm")}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={handleCancel}
-                              data-testid="tool-deny-button"
-                              aria-label={t("widgets.toolCall.actions.deny")}
-                            >
-                              {t("widgets.toolCall.actions.deny")}
-                            </Button>
-                          </Div>
-                        </Div>
-                      )}
-
-                    {/* Show error banner when tool was declined */}
-                    {isDeclined && (
-                      <Div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">
+              {/* Error State - Check if it's a declined tool (has args) or a real error */}
+              {hasError &&
+                (!toolCall.args ||
+                  typeof toolCall.args !== "object" ||
+                  Array.isArray(toolCall.args)) && (
+                  <Div className="p-4">
+                    <Div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">
+                      <Div className="flex items-start gap-2">
                         <Span className="text-destructive text-sm font-medium">
+                          {t("widgets.toolCall.messages.errorLabel")}
+                        </Span>
+                        <Span className="text-destructive text-sm">
                           {getErrorMessage()}
                         </Span>
                       </Div>
-                    )}
+                    </Div>
+                  </Div>
+                )}
 
-                    {/* GET endpoints: use EndpointsPage so auto-fetch works.
+              {/* Loading spinner: definition not yet loaded but confirmation needed */}
+              {!isLoading && isWaitingForConfirmation && !definition && (
+                <Div className="p-4 flex items-center gap-2 text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Span className="text-sm">
+                    {t("widgets.toolCall.status.executing")}
+                  </Span>
+                </Div>
+              )}
+
+              {/* Definition-Driven Rendering - handles waiting, completed, partial, and declined states */}
+              {(!isLoading || isPartial) &&
+                definition &&
+                (hasError
+                  ? // Declined state - show form fields disabled with error message
+                    toolCall.args &&
+                    typeof toolCall.args === "object" &&
+                    !Array.isArray(toolCall.args)
+                  : // Normal states - waiting or completed
+                    !hasError) &&
+                (() => {
+                  // Safely merge args and result - only spread if they're objects
+                  const argsObj =
+                    toolCall.args &&
+                    typeof toolCall.args === "object" &&
+                    !Array.isArray(toolCall.args)
+                      ? toolCall.args
+                      : {};
+                  // Parse string results (backwards compat: old DB rows may have stringified results)
+                  let resultObj: { [key: string]: WidgetData } = {};
+                  if (toolCall.result) {
+                    if (
+                      typeof toolCall.result === "object" &&
+                      !Array.isArray(toolCall.result) &&
+                      !(toolCall.result instanceof Date)
+                    ) {
+                      resultObj = toolCall.result;
+                    } else if (typeof toolCall.result === "string") {
+                      try {
+                        const parsed = JSON.parse(
+                          toolCall.result,
+                        ) as WidgetData;
+                        if (
+                          parsed &&
+                          typeof parsed === "object" &&
+                          !Array.isArray(parsed) &&
+                          !(parsed instanceof Date)
+                        ) {
+                          resultObj = parsed;
+                        }
+                      } catch {
+                        // Not valid JSON string - leave empty
+                      }
+                    }
+                  }
+                  const mergedData = { ...argsObj, ...resultObj };
+
+                  // Determine state:
+                  // - Waiting for confirmation: editable form with confirm/cancel buttons
+                  // - Declined: disabled form with error message, no buttons
+                  // - Complete: read-only display
+                  const isDeclined = Boolean(hasError && toolCall.args);
+                  const needsConfirmation =
+                    isWaitingForConfirmation && !isDeclined;
+
+                  // Determine if tool has a pending decision in batch mode
+                  const isPendingConfirm = decision?.type === "confirmed";
+                  const isPendingCancel = decision?.type === "declined";
+                  const hasPendingDecision =
+                    isPendingConfirm || isPendingCancel;
+
+                  // For GET endpoints in confirmation mode: use EndpointsPage so the endpoint
+                  // can auto-fetch its data (respecting its own queryOptions defaults).
+                  // We render our own Confirm/Cancel buttons - do NOT pass them to EndpointsPage
+                  // to avoid triggering an actual API mutation on confirm.
+                  const isGetConfirmation =
+                    needsConfirmation && definition.method === "GET";
+
+                  // Build confirm handler from current confirmationForm values
+                  const handleConfirmFromForm = (): void => {
+                    handleConfirm(confirmationForm.getValues());
+                  };
+
+                  return (
+                    <Div
+                      className="p-4 space-y-4"
+                      data-tool-editable={needsConfirmation}
+                    >
+                      {/* Show pending confirmation banner */}
+                      {isWaitingForConfirmation && isPendingConfirm && (
+                        <Div className="rounded-md bg-success/10 border border-success/20 p-3">
+                          <Span className="text-success dark:text-success text-sm font-medium">
+                            {t("widgets.toolCall.status.pendingConfirmation")}
+                          </Span>
+                        </Div>
+                      )}
+
+                      {/* Show pending cancellation banner */}
+                      {isWaitingForConfirmation && isPendingCancel && (
+                        <Div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">
+                          <Span className="text-destructive dark:text-destructive text-sm font-medium">
+                            {t("widgets.toolCall.status.pendingCancellation")}
+                          </Span>
+                        </Div>
+                      )}
+
+                      {/* Show waiting for confirmation banner (no decision yet) - includes Confirm/Cancel buttons */}
+                      {isWaitingForConfirmation &&
+                        !isDeclined &&
+                        !hasPendingDecision && (
+                          <Div className="rounded-md bg-warning/10 border border-warning/20 p-3 flex items-center justify-between gap-3 flex-wrap">
+                            <Span className="text-warning text-sm font-medium">
+                              {t(
+                                isWakeUpBackground
+                                  ? "widgets.toolCall.messages.confirmationRequiredWakeUp"
+                                  : "widgets.toolCall.messages.confirmationRequired",
+                              )}
+                            </Span>
+                            <Div className="flex gap-2 shrink-0">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="default"
+                                onClick={handleConfirmFromForm}
+                                data-testid="tool-confirm-button"
+                                aria-label={t(
+                                  "widgets.toolCall.actions.confirm",
+                                )}
+                              >
+                                {t("widgets.toolCall.actions.confirm")}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={handleCancel}
+                                data-testid="tool-deny-button"
+                                aria-label={t("widgets.toolCall.actions.deny")}
+                              >
+                                {t("widgets.toolCall.actions.deny")}
+                              </Button>
+                            </Div>
+                          </Div>
+                        )}
+
+                      {/* Show error banner when tool was declined */}
+                      {isDeclined && (
+                        <Div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">
+                          <Span className="text-destructive text-sm font-medium">
+                            {getErrorMessage()}
+                          </Span>
+                        </Div>
+                      )}
+
+                      {/* GET endpoints: use EndpointsPage so auto-fetch works.
                         Widget submit is also wired to handleConfirmFromForm via onSubmit override.
                         Real API is NOT called - confirm goes through sendMessage. */}
-                    {wrappedVideoDefinition &&
-                    innerToolRequest &&
-                    typeof innerToolRequest === "object" &&
-                    !Array.isArray(innerToolRequest) &&
-                    !(innerToolRequest instanceof Date) ? (
-                      <NavigationStackProvider>
-                        <EndpointRenderer
-                          key={wrappedVideoDefinition.path.join("/")}
-                          user={user}
-                          endpoint={wrappedVideoDefinition}
-                          locale={locale}
-                          data={innerToolRequest}
+                      {wrappedVideoDefinition &&
+                      innerToolRequest &&
+                      typeof innerToolRequest === "object" &&
+                      !Array.isArray(innerToolRequest) &&
+                      !(innerToolRequest instanceof Date) ? (
+                        <NavigationStackProvider>
+                          <EndpointRenderer
+                            key={wrappedVideoDefinition.path.join("/")}
+                            user={user}
+                            endpoint={wrappedVideoDefinition}
+                            locale={locale}
+                            data={innerToolRequest}
+                            logger={logger}
+                            platform={loadPlatform}
+                            disabled
+                            response={
+                              !isWaitingForConfirmation && innerToolResponse
+                                ? { success: true, data: innerToolResponse }
+                                : undefined
+                            }
+                          />
+                        </NavigationStackProvider>
+                      ) : isGetConfirmation ? (
+                        <EndpointsPage
                           logger={logger}
+                          endpoint={{ GET: definition }}
+                          locale={locale}
+                          user={user}
                           platform={loadPlatform}
-                          disabled
-                          response={
-                            !isWaitingForConfirmation && innerToolResponse
-                              ? { success: true, data: innerToolResponse }
-                              : undefined
-                          }
+                          endpointOptions={{
+                            read: {
+                              urlPathParams: argsObj as never,
+                            },
+                          }}
                         />
-                      </NavigationStackProvider>
-                    ) : isGetConfirmation ? (
-                      <EndpointsPage
-                        logger={logger}
-                        endpoint={{ GET: definition }}
-                        locale={locale}
-                        user={user}
-                        platform={loadPlatform}
-                        endpointOptions={{
-                          read: {
-                            urlPathParams: argsObj as never,
-                          },
-                        }}
-                      />
-                    ) : (
-                      /* POST/PATCH/PUT/DELETE and completed/declined: EndpointRenderer with
+                      ) : (
+                        /* POST/PATCH/PUT/DELETE and completed/declined: EndpointRenderer with
                          confirmationForm - submit calls handleConfirm (sendMessage), not real API */
-                      <NavigationStackProvider>
-                        <EndpointRenderer
-                          user={user}
-                          endpoint={definition}
-                          locale={locale}
-                          data={mergedData}
-                          logger={logger}
-                          platform={loadPlatform}
-                          disabled={!needsConfirmation || hasPendingDecision}
-                          form={
-                            needsConfirmation || isDeclined
-                              ? confirmationForm
-                              : undefined
-                          }
-                          onSubmit={
-                            needsConfirmation ? handleConfirm : undefined
-                          }
-                          onCancel={
-                            needsConfirmation ? handleCancel : undefined
-                          }
-                          submitButton={
-                            needsConfirmation
-                              ? {
-                                  text: "widgets.toolCall.actions.confirm" satisfies ReactHooksTranslationKey,
-                                  variant:
-                                    decision?.type === "confirmed"
-                                      ? "default"
-                                      : decision?.type === "declined"
-                                        ? "ghost"
-                                        : "default",
-                                }
-                              : undefined
-                          }
-                          cancelButton={
-                            needsConfirmation
-                              ? {
-                                  variant:
-                                    decision?.type === "declined"
-                                      ? "destructive"
-                                      : "outline",
-                                }
-                              : undefined
-                          }
-                          response={
-                            resultObj && Object.keys(resultObj).length > 0
-                              ? { success: true as const, data: resultObj }
-                              : undefined
-                          }
-                        />
-                      </NavigationStackProvider>
-                    )}
-                  </Div>
-                );
-              })()}
-          </Div>
+                        <NavigationStackProvider>
+                          <EndpointRenderer
+                            user={user}
+                            endpoint={definition}
+                            locale={locale}
+                            data={mergedData}
+                            logger={logger}
+                            platform={loadPlatform}
+                            disabled={!needsConfirmation || hasPendingDecision}
+                            form={
+                              needsConfirmation || isDeclined
+                                ? confirmationForm
+                                : undefined
+                            }
+                            onSubmit={
+                              needsConfirmation ? handleConfirm : undefined
+                            }
+                            onCancel={
+                              needsConfirmation ? handleCancel : undefined
+                            }
+                            submitButton={
+                              needsConfirmation
+                                ? {
+                                    text: "widgets.toolCall.actions.confirm" satisfies ReactHooksTranslationKey,
+                                    variant:
+                                      decision?.type === "confirmed"
+                                        ? "default"
+                                        : decision?.type === "declined"
+                                          ? "ghost"
+                                          : "default",
+                                  }
+                                : undefined
+                            }
+                            cancelButton={
+                              needsConfirmation
+                                ? {
+                                    variant:
+                                      decision?.type === "declined"
+                                        ? "destructive"
+                                        : "outline",
+                                  }
+                                : undefined
+                            }
+                            response={
+                              resultObj && Object.keys(resultObj).length > 0
+                                ? { success: true as const, data: resultObj }
+                                : undefined
+                            }
+                          />
+                        </NavigationStackProvider>
+                      )}
+                    </Div>
+                  );
+                })()}
+            </Div>
+          </ToolCallErrorKeyContext.Provider>
         </CollapsibleContent>
       </Collapsible>
     </Div>
