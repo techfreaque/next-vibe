@@ -2171,6 +2171,15 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
                 : Array.isArray(json.data)
                   ? "array"
                   : typeof json.data,
+            // Field names only (identifier-shaped, so no ids or emails), to
+            // tell an older response shape from a different body. Prod
+            // pfiRBu (2026-12-08 14:59): a 200 from the new build lacked a
+            // field that build always returns.
+            bodyKeys: isJsonObject(json.data)
+              ? Object.keys(json.data)
+                  .filter((key) => /^[A-Za-z_][A-Za-z0-9_]{0,40}$/.test(key))
+                  .slice(0, 16)
+              : null,
           };
           return { responseValidationDetail };
         },

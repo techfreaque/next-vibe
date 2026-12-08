@@ -461,6 +461,51 @@ describe("request id propagation", () => {
     }
   });
 
+  it("names the top-level fields of a rejected object body, never ids", async () => {
+    // Prod pfiRBu (2026-12-08): a 200 lacked a field its build always returns.
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    queuedResponses.push(
+      Response.json({
+        success: true,
+        data: {
+          total: "not-a-number",
+          "00000000-0000-4000-8000-000000000009": true,
+        },
+      }),
+    );
+
+    try {
+      await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          message: "callApi: response failed schema validation: credits/GET",
+          metadata: expect.arrayContaining([
+            expect.objectContaining({
+              responseValidationDetail: expect.objectContaining({
+                bodyKind: "object",
+                bodyKeys: ["total"],
+              }),
+            }),
+          ]),
+        }),
+      );
+    } finally {
+      queuedResponses.length = 0;
+    }
+  });
+
   it("reports an edge upload rejection with the request body size", async () => {
     const { callApi } = await import("./call-api");
     const rows: LogRow[] = [];
