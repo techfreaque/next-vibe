@@ -533,20 +533,41 @@ function reportOnDelivery(
       logger.info(outcome, metadata);
       return;
     }
-    logger.warn(warning, metadata, {
-      undeliveredValidation: {
-        ...requests,
-        turnEnd: {
-          aborted: streamAbortController.signal.aborted,
-          creditBudgetStopped: ctx.creditBudgetStopped,
-          turnCreditLimit: ctx.reachedTurnCreditLimit !== null,
-          turnStepLimit: ctx.reachedTurnStepLimit,
-          repeatedToolCall: ctx.reachedRepeatedToolCall !== null,
-          endLoop: ctx.shouldStopLoop,
-          renameRepairsExhausted: ctx.renameRepairsExhausted,
-          awaitingConfirmation: ctx.stepHasToolsAwaitingConfirmation,
+    const turnEnd = {
+      aborted: streamAbortController.signal.aborted,
+      creditBudgetStopped: ctx.creditBudgetStopped,
+      turnCreditLimit: ctx.reachedTurnCreditLimit !== null,
+      turnStepLimit: ctx.reachedTurnStepLimit,
+      repeatedToolCall: ctx.reachedRepeatedToolCall !== null,
+      endLoop: ctx.shouldStopLoop,
+      renameRepairsExhausted: ctx.renameRepairsExhausted,
+      awaitingConfirmation: ctx.stepHasToolsAwaitingConfirmation,
+    };
+    // No next request existed because the loop stopped before it on a limit
+    // the user is shown: the balance could not pay another step, or the
+    // user's own per-turn credit or step limit was reached. The rejection is
+    // stored as the tool result and rides the next turn's history. Prod
+    // 6rxeCp + kfk2vz (2026-12-08 13:51, UncensoredLM image call, 1 step,
+    // then "balance cannot pay another step"): the system behaved correctly.
+    const stoppedByUserLimit =
+      requests.laterProviderRequests === 0 &&
+      !turnEnd.aborted &&
+      (turnEnd.creditBudgetStopped ||
+        turnEnd.turnCreditLimit ||
+        turnEnd.turnStepLimit !== null);
+    if (stoppedByUserLimit) {
+      logger.info(
+        OperationalOutcome.MODEL_TOOL_VALIDATION_TURN_STOPPED,
+        metadata,
+        {
+          refusalOutcome: outcome,
+          turnEnd,
         },
-      },
+      );
+      return;
+    }
+    logger.warn(warning, metadata, {
+      undeliveredValidation: { ...requests, turnEnd },
     });
   });
   return true;

@@ -111,6 +111,8 @@ export const OperationalOutcome = {
     "[AI Stream] Model received tool argument validation result",
   MODEL_TOOL_CREDIT_REFUSAL_DELIVERED:
     "[AI Stream] Model received a tool credit refusal",
+  MODEL_TOOL_VALIDATION_TURN_STOPPED:
+    "[AI Stream] Tool refusal stored; the turn stopped at a user-visible limit",
   ENDPOINT_CREDIT_REFUSED: "Insufficient credits for endpoint",
   AI_STEADY_LONG_GENERATION:
     "[AI Stream] Long provider generation streamed at a steady rate",

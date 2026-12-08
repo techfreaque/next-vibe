@@ -2246,6 +2246,56 @@ it.each([
   },
 );
 
+it("counts a tool refusal the balance stop kept from the model as a stopped turn", async () => {
+  // Prod 6rxeCp + kfk2vz (2026-12-08 13:51): UncensoredLM sent generate_image
+  // a non-URL inputMediaUrl, the 400 was stored as the tool result, and the
+  // balance could not pay the step that would have carried it back.
+  const timing = new TurnTiming(performance.now());
+  const { loop, replay, notice } = makeToolLoop({
+    turnStepLimit: 5,
+    creditBalance: 7,
+    model: ChatModelId.UNCENSORED_LM_V1_2,
+    modelCost: 6.5,
+    timing,
+    recording: [
+      {
+        toolName: "generate_image",
+        args: { prompt: "Draw a goldfinch.", inputMediaUrl: "reference.png" },
+      },
+    ],
+  });
+  spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    fail({
+      message: t("errors.toolExecutionErrorDetail", {
+        error:
+          "inputMediaUrl: Expected an absolute URL, a storage file path or a Cortex upload path",
+      }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    }),
+  );
+  const warn = spyOn(loop.p.logger, "warn");
+  const info = spyOn(loop.p.logger, "info");
+
+  await loop.run();
+  timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
+
+  expect(replay).toHaveBeenCalledTimes(1);
+  expect(loop.p.ctx.creditBudgetStopped).toBe(true);
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Fallback tool execution failed",
+    expect.anything(),
+    expect.anything(),
+  );
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.MODEL_TOOL_VALIDATION_TURN_STOPPED,
+    expect.objectContaining({ toolName: "generate_image", errorCode: 400 }),
+    expect.objectContaining({
+      turnEnd: expect.objectContaining({ creditBudgetStopped: true }),
+    }),
+  );
+});
+
 it("prices the tool output sent to Kimi when the executor returns a large payload", async () => {
   const { loop, replay, requestBodies } = makeToolLoop({
     model: ChatModelId.KIMI_K3,
