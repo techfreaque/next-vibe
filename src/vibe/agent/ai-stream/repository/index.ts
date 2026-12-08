@@ -91,6 +91,9 @@ import { CompactingHandler } from "./compacting/pre-stream";
 import { rebuildWithCompactedHistory } from "./context/history";
 import {
   estimateLatestUserMessageTokens,
+  estimatePromptOverheadTokens,
+  promptFitsContextWindow,
+  RESERVED_OUTPUT_TOKENS,
   shouldTriggerCompacting,
   truncateToContextWindow,
 } from "./context/token-budget";
@@ -108,10 +111,7 @@ import {
   QueueRegistry,
   setStreamingStateWaiting,
 } from "./core/stream";
-import {
-  estimateModelMessageTokens,
-  estimateSystemPromptTokens,
-} from "./core/token-estimator";
+import { estimateModelMessageTokens } from "./core/token-estimator";
 import { findLatestThreadMessage, walkToLeafMessage } from "./core/tree-walk";
 import { TurnTiming } from "./core/turn-timing";
 import {
@@ -139,9 +139,6 @@ import {
   runHeadlessIntakePhase,
 } from "./setup/headless-intake-phase";
 import { type HeadlessAiStreamResult, setupAiStream } from "./setup/setup";
-
-/** Refuse a turn whose prompt estimate exceeds the window by this factor. */
-const CONTEXT_REFUSAL_FACTOR = 1.5;
 
 /**
  * The single source of truth for createAiStream's parameters. The overloads
@@ -1818,9 +1815,14 @@ export class AiStreamRepository {
           // user input. Skip the provider compaction call if that input alone
           // will still trigger the hard refusal below.
           const latestUserTokens = estimateLatestUserMessageTokens(messages);
-          const latestUserFarOverBudget =
-            latestUserTokens >
-            compactingCheck.modelContextWindow * CONTEXT_REFUSAL_FACTOR;
+          const promptOverheadTokens = estimatePromptOverheadTokens(
+            systemPrompt,
+            tools,
+          );
+          const latestUserFarOverBudget = !promptFitsContextWindow(
+            latestUserTokens + promptOverheadTokens,
+            compactingCheck.modelContextWindow,
+          );
           const currentUserCannotFit =
             compactingCheck.currentUserMessage?.role === ChatMessageRole.USER &&
             latestUserFarOverBudget;
@@ -2122,23 +2124,25 @@ export class AiStreamRepository {
             messages.push(...truncated);
           }
 
-          // Protected messages alone (system + the current user turn) far
-          // over the window: the provider can only reject it, after we paid
-          // for the attempt and showed a generic failure (prod 2026-11-27
-          // 19:42: a 3.5 MB text attachment, ~743k estimated tokens, to a
-          // 32k model). Refuse before any model call, nothing is charged.
-          // The estimate is approximate (script-aware chars/token), so only a
-          // clear overrun refuses.
+          // What is left after compaction and truncation (system + the
+          // current user turn at least) plus the output the provider reserves
+          // does not fit the window: the provider can only reject it, after
+          // we paid for the attempt and showed a generic failure (prod
+          // 2026-11-27 19:42: a 3.5 MB text attachment to a 32k model;
+          // 2026-12-08 01:10: 61,441 Spanish prompt tokens + 4,096 output on
+          // a 65,536 window). Refuse before any model call, nothing is
+          // charged. The estimate is script-aware and errs on the high side.
           const contextEstimate =
-            estimateModelMessageTokens(messages) +
-            estimateSystemPromptTokens(systemPrompt);
+            estimateModelMessageTokens(messages) + promptOverheadTokens;
           if (
             threadResultThreadId &&
-            contextEstimate >
-              compactingCheck.modelContextWindow * CONTEXT_REFUSAL_FACTOR
+            !promptFitsContextWindow(
+              contextEstimate,
+              compactingCheck.modelContextWindow,
+            )
           ) {
             logger.warn(
-              "[AI Stream] Refused before the provider call: prompt far exceeds the model's context window",
+              "[AI Stream] Refused before the provider call: prompt exceeds the model's context window",
               {
                 model: data.model,
                 modelContextWindow: compactingCheck.modelContextWindow,
@@ -2152,13 +2156,13 @@ export class AiStreamRepository {
                 streamFailureEvidence: {
                   configuredContextWindow: compactingCheck.modelContextWindow,
                   refusalAtTokens:
-                    compactingCheck.modelContextWindow * CONTEXT_REFUSAL_FACTOR,
+                    compactingCheck.modelContextWindow - RESERVED_OUTPUT_TOKENS,
                   systemPromptChars: systemPrompt.length,
                   messagesBeforeTruncation,
                   offeredToolCount: Object.keys(tools ?? {}).length,
                   latestUserFarOverBudget,
                 },
-                refusalFactor: CONTEXT_REFUSAL_FACTOR,
+                reservedOutputTokens: RESERVED_OUTPUT_TOKENS,
                 messageCount: messages.length,
               },
             );

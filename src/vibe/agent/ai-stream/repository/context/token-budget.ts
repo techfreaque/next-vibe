@@ -47,6 +47,36 @@ export function estimateLatestUserMessageTokens(
   return latestUser ? estimateModelMessageTokens([latestUser]) : 0;
 }
 
+/**
+ * Output tokens reserved on every call. Providers count the requested output
+ * against the window: Parasail rejected 61,441 prompt tokens on a 65,536
+ * UncensoredLM window because it adds its default 4,096 output tokens
+ * ("a total of at least 65537 tokens", prod 2026-12-08 01:10, kvbl1v).
+ */
+export const RESERVED_OUTPUT_TOKENS = 4096;
+
+/** Estimated tokens for the system prompt plus the tool schemas. */
+export function estimatePromptOverheadTokens(
+  systemPrompt: string,
+  tools: Parameters<typeof streamText>[0]["tools"],
+): number {
+  const toolsTokens = tools ? Math.ceil(JSON.stringify(tools).length / 2.5) : 0;
+  return estimateSystemPromptTokens(systemPrompt) + toolsTokens;
+}
+
+/**
+ * Whether `promptTokens` (messages + system prompt + tools) plus the reserved
+ * output can fit the model's window. A call that does not fit can only be
+ * rejected by the provider, so the stream refuses it before the call.
+ */
+export function promptFitsContextWindow(
+  promptTokens: number,
+  modelContextWindow: number,
+  reservedOutputTokens = RESERVED_OUTPUT_TOKENS,
+): boolean {
+  return promptTokens + reservedOutputTokens <= modelContextWindow;
+}
+
 // ─── Stage: budget (token estimate, compacting decision/partition, truncate) ───
 // Token estimation + compacting decision/partition live in shouldTriggerCompacting
 // (orchestrator below). This stage owns the last-resort hard truncation.
@@ -75,13 +105,12 @@ export function truncateToContextWindow(
   tools: Parameters<typeof streamText>[0]["tools"],
   /** Model id, logged so an over-budget call can be matched to its provider. */
   model: string,
-  /** Tokens to reserve for model output. Default 4096 leaves headroom for responses. */
-  reservedOutputTokens = 4096,
+  /** Tokens to reserve for model output (the providers' default request). */
+  reservedOutputTokens = RESERVED_OUTPUT_TOKENS,
 ): ModelMessage[] {
-  // Compute overhead tokens (system prompt + tool schemas) using same divisors
-  // as estimateChatMessageTokens so estimates are consistent across the codebase.
   const systemTokens = estimateSystemPromptTokens(systemPrompt);
-  const toolsTokens = tools ? Math.ceil(JSON.stringify(tools).length / 2.5) : 0;
+  const toolsTokens =
+    estimatePromptOverheadTokens(systemPrompt, tools) - systemTokens;
   const overhead = systemTokens + toolsTokens + reservedOutputTokens;
   const limit = Math.max(modelContextWindow - overhead, 0);
 
@@ -178,10 +207,9 @@ export function truncateToContextWindow(
       remainingCount: truncated.length,
       estimatedTokensAfter: tokens,
       // Only system messages + the last user message left (they are never
-      // dropped) and the estimate still exceeds the limit. The estimate is
-      // approximate (estimateTextTokens), so a small overrun can still succeed (prod 2026-11-14
-      // 21:26: 4 messages, 0 droppable, call fine); a following provider
-      // context-length error is the real failure.
+      // dropped) and the estimate still exceeds the limit. The stream's
+      // pre-call check refuses such a turn (promptFitsContextWindow); the
+      // mid-stream path still sends it and the provider decides.
       protectedCount: systemIndices.size,
       stillOverLimit,
       refusalDetail: {

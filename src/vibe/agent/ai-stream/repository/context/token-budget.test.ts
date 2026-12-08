@@ -3,8 +3,12 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { estimateModelMessageTokens } from "../core/token-estimator";
 import {
   estimateLatestUserMessageTokens,
+  estimatePromptOverheadTokens,
+  promptFitsContextWindow,
+  RESERVED_OUTPUT_TOKENS,
   truncateToContextWindow,
 } from "./token-budget";
 
@@ -76,5 +80,47 @@ describe("truncateToContextWindow", () => {
       droppedCount: 0,
       stillOverLimit: true,
     });
+  });
+});
+
+describe("promptFitsContextWindow", () => {
+  const spanish =
+    "El zorro marrón salta sobre el perro perezoso mientras el granjero mira. ¿Qué pasará mañana? ";
+  const english =
+    "The quick brown fox jumps over the lazy dog while the farmer watches. ";
+
+  it("refuses the prod 12-08 UncensoredLM prompt the provider rejected by one token", () => {
+    // Parasail: 61,441 prompt tokens + 4,096 requested output = 65,537 on a
+    // 65,536 window (151,688 chars of Spanish, 9,466-char system message,
+    // 16,393-char system prompt, one tool).
+    const user = spanish
+      .repeat(Math.ceil(151_688 / spanish.length))
+      .slice(0, 151_688);
+    const promptTokens =
+      estimateModelMessageTokens([
+        { role: "system", content: english.repeat(140).slice(0, 9_466) },
+        { role: "user", content: [{ type: "text", text: user }] },
+      ]) +
+      estimatePromptOverheadTokens(
+        english.repeat(240).slice(0, 16_393),
+        undefined,
+      );
+    expect(promptTokens).toBeGreaterThanOrEqual(61_441);
+    expect(promptTokens).toBeLessThan(65_536);
+    expect(promptFitsContextWindow(promptTokens, 65_536)).toBe(false);
+  });
+
+  it("counts the reserved output against the window", () => {
+    expect(RESERVED_OUTPUT_TOKENS).toBe(4096);
+    expect(promptFitsContextWindow(65_536 - 4096, 65_536)).toBe(true);
+    expect(promptFitsContextWindow(65_536 - 4095, 65_536)).toBe(false);
+  });
+
+  it("lets an English prompt well inside the window through", () => {
+    const promptTokens =
+      estimateModelMessageTokens([
+        { role: "user", content: english.repeat(2_000) },
+      ]) + estimatePromptOverheadTokens(english.repeat(200), undefined);
+    expect(promptFitsContextWindow(promptTokens, 65_536)).toBe(true);
   });
 });
