@@ -622,17 +622,32 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     href: "https://chatbots.org",
     rel: "noopener",
   },
-  // Free LaunchNest listing (claimed 2026-12-07): verify at launchnest.io/badges after deploy
+  // Free LaunchNest listing (claimed 2026-12-07): their verifier requires
+  // hotlinking launchnest.io's badge URLs (verify at launchnest.io/badges
+  // after deploy).
   {
     kind: "image",
     slug: "launchnest",
     name: "LaunchNest",
     href: "https://launchnest.io/p/unbottled-ai",
     rel: "noopener",
-    img: "/images/badges/launchnest-light.svg",
-    imgDark: "/images/badges/launchnest-dark.svg",
+    img: "https://launchnest.io/badge/unbottled-ai.svg?variant=featured&theme=light",
+    imgDark: "https://launchnest.io/badge/unbottled-ai.svg?variant=featured",
     alt: "unbottled.ai on LaunchNest",
     width: 590,
     height: 150,
+  },
+  // AI Platforms List listing (https://aiplatformslist.com/tools/unbottled-ai/badge)
+  {
+    kind: "image",
+    slug: "aiplatformslist",
+    name: "AI Platforms List",
+    href: "https://aiplatformslist.com/tools/unbottled-ai",
+    rel: "noopener",
+    img: "/images/badges/aiplatformslist-light.svg",
+    imgDark: "/images/badges/aiplatformslist-dark.svg",
+    alt: "unbottled.ai on AI Platforms List",
+    width: 214,
+    height: 56,
   },
 ];
