@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 996
+ * events: 1003
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,90 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-08",
+    commit: "561586b90a",
+    type: "repriced",
+    modelId: "lyria-3-clip-preview",
+    modelType: "audio",
+    name: "Lyria 3 Clip Preview",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "clip", from: 7.27358, to: 8.01762 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "561586b90a",
+    type: "repriced",
+    modelId: "gemini-omni-1.2-flash",
+    modelType: "video",
+    name: "Gemini Omni 1.2 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "second", from: 18.9579, to: 11.3579 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "561586b90a",
+    type: "repriced",
+    modelId: "veo-3-1-lite",
+    modelType: "video",
+    name: "Veo 3.1 Lite",
+    content: "open",
+    priceChanges: [
+      { metric: "second", from: 14.5472, to: 8.01762 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "561586b90a",
+    type: "repriced",
+    modelId: "veo-3-1-fast",
+    modelType: "video",
+    name: "Veo 3.1 Fast",
+    content: "open",
+    priceChanges: [
+      { metric: "second", from: 21.8207, to: 16.0352 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "561586b90a",
+    type: "repriced",
+    modelId: "veo-3-1",
+    modelType: "video",
+    name: "Veo 3.1",
+    content: "open",
+    priceChanges: [
+      { metric: "second", from: 72.7358, to: 64.1409 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "561586b90a",
+    type: "repriced",
+    modelId: "gpt-image-2.6-sunburst",
+    modelType: "image",
+    name: "GPT Image 2.6 Sunburst",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "image", from: 10.9104, to: 4.89075 },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    commit: "561586b90a",
+    type: "repriced",
+    modelId: "gpt-image-2.6-flare",
+    modelType: "image",
+    name: "GPT Image 2.6 Flare",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "image", from: 7.27358, to: 4.89075 },
+    ],
+  },
   {
     date: "2026-12-08",
     commit: "c5b4c69f5c",
