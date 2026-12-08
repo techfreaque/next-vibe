@@ -1,0 +1,27 @@
+{
+  "type": "json",
+  "url": "https://api.aimlapi.com/v2/video/generations?generation_id=o91e6s85DxV0hIhXeWDvj",
+  "status": 200,
+  "headers": {
+    "access-control-allow-credentials": "true",
+    "access-control-expose-headers": "x-inference-id",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "a664a33d3d95bbd9-FRA",
+    "connection": "keep-alive",
+    "content-length": "48",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Mon, 07 Dec 2026 15:41:59 GMT",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=FwhbTV9r8BpCT0JqmB6nDhNOdYkH4ElBln95dlo2BJhsaz6d0d88p4AhMauj4ATgZMmHiR%2BTR9Rc%2FqZ3MIoICWHLlKX%2BOqiMlo%2FYAcSE3YzGNzRB92Kaq833ahxgVg1YIoc%3D\"}]}",
+    "server": "cloudflare",
+    "vary": "Origin",
+    "x-inference-id": "o91e6s85DxV0hIhXeWDvj",
+    "x-powered-by": "Express",
+    "x-request-id": "It4O757oS2pjHXO0IuO7J"
+  },
+  "body": {
+    "id": "o91e6s85DxV0hIhXeWDvj",
+    "status": "queued"
+  }
+}

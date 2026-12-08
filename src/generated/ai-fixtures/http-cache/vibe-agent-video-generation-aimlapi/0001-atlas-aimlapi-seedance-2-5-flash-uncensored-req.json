@@ -1,0 +1,15 @@
+{
+  "url": "https://api.aimlapi.com/v2/video/generations",
+  "method": "POST",
+  "headers": {
+    "Authorization": "[redacted]",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "model": "aimlapi/seedance-2.5-flash-uncensored",
+    "prompt": "A red ball bouncing once on a white floor, soft daylight",
+    "duration": 5,
+    "generate_audio": false,
+    "resolution": "480p"
+  }
+}

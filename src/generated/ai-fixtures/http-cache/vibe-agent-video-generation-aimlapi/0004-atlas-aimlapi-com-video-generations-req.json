@@ -1,0 +1,9 @@
+{
+  "url": "https://api.aimlapi.com/v2/video/generations?generation_id=o91e6s85DxV0hIhXeWDvj",
+  "method": "GET",
+  "headers": {
+    "Authorization": "[redacted]",
+    "Content-Type": "application/json"
+  },
+  "body": ""
+}

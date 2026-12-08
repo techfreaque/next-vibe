@@ -1,0 +1,42 @@
+{
+  "type": "json",
+  "url": "https://api.aimlapi.com/v2/video/generations?generation_id=o91e6s85DxV0hIhXeWDvj",
+  "status": 200,
+  "headers": {
+    "access-control-allow-credentials": "true",
+    "access-control-expose-headers": "x-inference-id, x-aimlapi-credits-used, x-aimlapi-usd-spent",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cf-cache-status": "DYNAMIC",
+    "cf-ray": "a664a444fbcfbbd9-FRA",
+    "connection": "keep-alive",
+    "content-encoding": "zstd",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Mon, 07 Dec 2026 15:42:41 GMT",
+    "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+    "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=aG%2BCz8KMLEHcqRiQhyjeO6dYfTXNp6nura1rm%2Fuqq9%2BR%2Fbbu1yKImhxCRmNXYGSiVEh7QPe7ktrzD5mEt8%2BUUay0I2g9bgQ2ibDRydh4MIpPOC2Ooal6sXsW5prgm6ElHqg%3D\"}]}",
+    "server": "cloudflare",
+    "transfer-encoding": "chunked",
+    "vary": "Origin",
+    "x-aimlapi-credits-used": "840001",
+    "x-aimlapi-usd-spent": "0.420000500",
+    "x-inference-id": "o91e6s85DxV0hIhXeWDvj",
+    "x-powered-by": "Express",
+    "x-request-id": "1E0XRGoAuygejq7mTecsP"
+  },
+  "body": {
+    "id": "o91e6s85DxV0hIhXeWDvj",
+    "status": "completed",
+    "video": {
+      "url": "https://files.aimlapi.com/files/0ab741c3-6191-857c-9dff-b23156f118c6_EE8qaY1S-IKJIE1kXQpZ4UZdaPjcda7j.mp4"
+    },
+    "meta": {
+      "usage": {
+        "credits_used": 840001,
+        "usd_spent": 0.4200005
+      },
+      "metrics": {
+        "duration_ms": 45042
+      }
+    }
+  }
+}
