@@ -343,9 +343,11 @@ export function wrapErrorResponse(
     const speechAllowanceRefusal =
       classMeta.endpointPath === "vibe/agent/text-to-speech" &&
       source?.stage === "handler-result" &&
-      source.denialCode === "speech-wallet-below-text-estimate" &&
+      (source.denialCode === "speech-wallet-below-text-estimate" ||
+        source.denialCode === "speech-pool-credits-held") &&
       requestMeta?.fetchSite === "same-origin";
-    (classMeta.endpointPath === AI_STREAM_ENDPOINT_PATH || speechAllowanceRefusal
+    (classMeta.endpointPath === AI_STREAM_ENDPOINT_PATH ||
+    speechAllowanceRefusal
       ? logger.info
       : logger.warn
     ).bind(logger)(

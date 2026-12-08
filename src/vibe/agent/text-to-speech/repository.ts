@@ -23,6 +23,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
   httpCallerForLogger,
+  markHttpRefusalReported,
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -385,6 +386,71 @@ export class TextToSpeechRepository {
       return balanceError;
     }
 
+    // Hold this request's credits before paying the provider. The settlement
+    // below leaves other in-flight holds (a chat reply streaming in the same
+    // pool) untouched, so without our own hold a pool whose free credits were
+    // reserved elsewhere passed the balance check above, generated paid audio,
+    // and then failed the debit (prod 2026-12-08 "[TTS] Failed to deduct
+    // credits", Read Aloud next to a streaming incognito reply).
+    const estimatedPrimaryCredits = calculateTtsCreditCost(
+      primary,
+      characterCount,
+    );
+    const reservation = await CreditRepository.reserveModelRequest(
+      {
+        user,
+        model: primary.id,
+        desired: estimatedPrimaryCredits,
+        minimum: estimatedPrimaryCredits,
+      },
+      logger,
+      tCredits,
+      locale,
+    );
+    if (!reservation.success) {
+      return reservation;
+    }
+    const holdId = reservation.data.holdId;
+    if (!holdId) {
+      logger.info("[TTS] Pool credits held by another in-flight request", {
+        refusalDetail: {
+          voiceId: primary.id,
+          publicCaller: user.isPublic,
+          requiredCredits: estimatedPrimaryCredits,
+          spendableCredits: reservation.data.spendable,
+          reservedCredits: reservation.data.reserved,
+          availableCredits: reservation.data.available,
+          activeHolderCount: reservation.data.activeHolderCount ?? 0,
+          calledByTool: toolExecutionContext.callerToolCallId !== undefined,
+          stage: "before-provider-request",
+        },
+      });
+      const refusal = withHttpFailureSource(
+        logger,
+        fail({
+          message: t("post.errors.insufficientCredits", {
+            balance: formatCreditAmount(reservation.data.available, locale),
+            minimum: formatCreditAmount(estimatedPrimaryCredits, locale),
+          }),
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        }),
+        "handler-result",
+        "speech-pool-credits-held",
+        {
+          model: primary.id,
+          requiredCredits: estimatedPrimaryCredits,
+          availableCredits: reservation.data.available,
+          reservedCredits: reservation.data.reserved,
+        },
+      );
+      if (
+        httpCallerForLogger(logger)?.requestContext?.fetchSite === "same-origin"
+      ) {
+        markHttpRefusalReported(refusal);
+      }
+      return refusal;
+    }
+
     // One fixture-aware fetch per conversion - carries the repeat counter, so
     // it must not be recreated per call.
     const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
@@ -492,6 +558,7 @@ export class TextToSpeechRepository {
           providerJobId,
         },
         calculateTtsUpstreamCost(modelOption, characterCount, providerCostUsd),
+        holdId,
       );
 
       if (!deductResult.success) {
@@ -531,6 +598,10 @@ export class TextToSpeechRepository {
           : t("post.errors.conversionFailed", { error: errorMessage }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
+    } finally {
+      // A successful debit already deleted the hold in its own transaction;
+      // every other exit (provider failure, upload failure) frees it now.
+      await CreditRepository.releaseCreditHolds([holdId], logger);
     }
   }
 

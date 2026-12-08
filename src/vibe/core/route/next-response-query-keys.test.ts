@@ -833,6 +833,7 @@ it("records the same-origin speech allowance response at info", async () => {
 
   for (const [site, denialCode] of [
     ["same-origin", "speech-wallet-below-text-estimate"],
+    ["same-origin", "speech-pool-credits-held"],
     ["cross-site", "speech-wallet-below-text-estimate"],
     ["same-origin", "another-credit-refusal"],
   ]) {
@@ -858,7 +859,7 @@ it("records the same-origin speech allowance response at info", async () => {
     });
   }
 
-  expect(info).toHaveBeenCalledTimes(1);
+  expect(info).toHaveBeenCalledTimes(2);
   expect(warn).toHaveBeenCalledTimes(2);
 });
 
