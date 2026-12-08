@@ -61,6 +61,26 @@ describe("TanStack production build", () => {
     });
   });
 
+  it("defines the configured project origin and the public port for development", () => {
+    const defines = tanstackPublicDefines(
+      {
+        NODE_ENV: "development",
+        NEXT_PUBLIC_PROJECT_URL: "https://project.example",
+        OPENROUTER_API_KEY: "private",
+      },
+      {
+        nodeEnv: "development",
+        fallbackAppUrl: "http://localhost:3002",
+      },
+    );
+
+    expect(defines).toEqual({
+      "process.env.NODE_ENV": '"development"',
+      "process.env.NEXT_PUBLIC_PROJECT_URL": '"https://project.example"',
+      "process.env.NEXT_PUBLIC_APP_URL": '"http://localhost:3002"',
+    });
+  });
+
   it("keeps JSX imports and removes server-only page helpers and imports", () => {
     const source = `// Grüße
 import "./client.css";

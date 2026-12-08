@@ -76,19 +76,6 @@ import {
   transformTanstackProductionLocales,
 } from "./tanstack-production";
 
-/** Build Vite `define` entries for all NEXT_PUBLIC_AGENT_* flags.
- *  Reads from process.env (set by loadEnvironment() before Vite starts). */
-function publicEnvs(): Record<string, string> {
-  const keys = Object.keys(process.env).filter((k) =>
-    k.startsWith("NEXT_PUBLIC_AGENT_"),
-  );
-  const defines: Record<string, string> = {};
-  for (const key of keys) {
-    defines[`process.env.${key}`] = JSON.stringify(process.env[key]);
-  }
-  return defines;
-}
-
 type ModuleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
 
 // Package paths for the install-time patches below, resolved from the project
@@ -2647,15 +2634,12 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
             ),
           ],
         } as InlineConfig["resolve"],
-        // Inject runtime env constants so client bundles get the correct values.
-        // process.env has already been patched by patchPublicUrlPort() before createServer().
-        define: {
-          "process.env.NEXT_PUBLIC_APP_URL": JSON.stringify(
-            process.env["NEXT_PUBLIC_APP_URL"] ??
-              `http://localhost:${String(publicPort ?? port ?? 3001)}`,
-          ),
-          ...publicEnvs(),
-        },
+        // The browser and SSR worker need the same configured public values.
+        // The dev command has already set the local app URL before createServer().
+        define: tanstackPublicDefines(process.env, {
+          nodeEnv: "development",
+          fallbackAppUrl: `http://localhost:${String(publicPort ?? port ?? 3001)}`,
+        }),
         server: {
           port: port ?? 3001,
           strictPort: fixedPort || publicPort === undefined,

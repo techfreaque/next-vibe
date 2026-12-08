@@ -248,9 +248,10 @@ export const tanstackEndpointMetaChunkGroup = {
 
 export function tanstackPublicDefines(
   env: NodeJS.ProcessEnv,
+  options?: { nodeEnv: "development" | "production"; fallbackAppUrl: string },
 ): Record<string, string> {
   const defines: Record<string, string> = {
-    "process.env.NODE_ENV": JSON.stringify("production"),
+    "process.env.NODE_ENV": JSON.stringify(options?.nodeEnv ?? "production"),
   };
   for (const [key, value] of Object.entries(env)) {
     if (key.startsWith("NEXT_PUBLIC_") && value !== undefined) {
@@ -258,7 +259,7 @@ export function tanstackPublicDefines(
     }
   }
   defines["process.env.NEXT_PUBLIC_APP_URL"] ??= JSON.stringify(
-    "http://localhost:3000",
+    options?.fallbackAppUrl ?? "http://localhost:3000",
   );
   return defines;
 }
