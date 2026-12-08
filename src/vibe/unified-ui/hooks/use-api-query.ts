@@ -45,6 +45,13 @@ function hasRequiredPathParams(
   });
 }
 
+/** A cached result callApi marked as lost before any HTTP response. */
+export function isNoHttpResponseFailure<TData>(
+  data: ResponseType<TData> | undefined,
+): boolean {
+  return data?.success === false && data.noHttpResponse === true;
+}
+
 /**
  * React Query hook for API queries
  *
@@ -262,6 +269,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
         locale,
         user,
         signal,
+        refetchesOnReconnect: true,
         options: {
           onSuccess: async (context) => {
             // Call endpoint-defined onSuccess first (from endpoint.options.queryOptions.onSuccess)
@@ -310,7 +318,11 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
       return response;
     },
     enabled,
-    staleTime,
+    // A read the network lost before any response is stale at once, so
+    // TanStack's reconnect (online-manager.ts) and the next mount read it
+    // again instead of showing the failure for the whole staleTime.
+    staleTime: (cached) =>
+      isNoHttpResponseFailure(cached.state.data) ? 0 : staleTime,
     gcTime,
     refetchOnWindowFocus,
     refetchInterval,

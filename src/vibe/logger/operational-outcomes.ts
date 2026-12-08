@@ -122,6 +122,7 @@ export const OperationalOutcome = {
     "[OpenRouter Video] Provider refused generation under its content policy",
   HTTP_RETRY: "Endpoint request completed on retry",
   HTTP_READ_ABORTED_ON_PAGEHIDE: "Endpoint read aborted during page unload",
+  HTTP_READ_LOST_OFFLINE: "Endpoint read lost offline, refetched on reconnect",
   HTTP_WRITE_ADMITTED_RESPONSE_LOST:
     "Endpoint write stored by the server, browser lost the response",
   HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD:
@@ -212,6 +213,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WEB_STORAGE_DISABLED_BY_HOST_APP,
   OperationalOutcome.HTTP_RETRY,
   OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+  OperationalOutcome.HTTP_READ_LOST_OFFLINE,
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
   OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,

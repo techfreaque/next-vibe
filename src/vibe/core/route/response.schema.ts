@@ -351,6 +351,12 @@ export type ErrorResponseType<
   publicRoleDenial?: true;
   /** A daily allowance refused the request: what is left and when it resets. */
   allowance?: AllowanceRefusal;
+  /**
+   * Set by the browser's callApi only: the network lost this request before
+   * any HTTP response arrived. Query hooks treat such a cached result as
+   * stale, so the next reconnect or mount reads it again. Never on the wire.
+   */
+  noHttpResponse?: true;
 };
 
 /**

@@ -872,6 +872,41 @@ function classifyNetworkFailure(
   return "late-failure";
 }
 
+/** 2G-class Network Information API values (Chromium). */
+const SLOW_LINK_EFFECTIVE_TYPES: ReadonlySet<LoggerMetadata> = new Set([
+  "2g",
+  "slow-2g",
+]);
+
+/**
+ * A read the browser itself proved it could not send: it reported offline at
+ * the failure, went offline during the request, or never started the request
+ * on a 2G-class link. Our edge never saw it, so nothing on our side failed,
+ * and the query hook reads it again on the next reconnect or mount
+ * (`noHttpResponse` makes the cached failure stale). Prod _YWar9 / l7FXKK
+ * (2026-12-07/08): slow-2g cellular at 3 s RTT, and an offline event during a
+ * favorites read. A no-request-start on a faster link stays an error: it can
+ * also be our edge refusing connections.
+ */
+export function isOfflineReadLoss(evidence: {
+  online?: LoggerMetadata;
+  offlineEventDuringRequest?: LoggerMetadata;
+  preRequestFailure?: LoggerMetadata;
+  connectionEffectiveType?: LoggerMetadata;
+}): boolean {
+  if (
+    evidence.online === false ||
+    evidence.offlineEventDuringRequest === true
+  ) {
+    return true;
+  }
+  return (
+    typeof evidence.preRequestFailure === "string" &&
+    evidence.connectionEffectiveType !== undefined &&
+    SLOW_LINK_EFFECTIVE_TYPES.has(evidence.connectionEffectiveType)
+  );
+}
+
 /** Size of a request body without reading files (multipart = sum of parts). */
 function describeRequestBody(
   body: string | FormData | undefined,
@@ -924,6 +959,7 @@ function reportApiFailure(
   diag: CallDiagnostics,
   durationMs: number,
   onTransportFailureReported: ((requestId: string) => void) | undefined,
+  refetchesOnReconnect = false,
 ): void {
   const endpointPath = endpoint.path.join("/");
   if (diag.alreadyLogged || endpointPath === CLIENT_LOG_ENDPOINT_PATH) {
@@ -1004,6 +1040,11 @@ function reportApiFailure(
     (noHttpResponse ||
       (diag.phase === "response-body" &&
         isBrowserNetworkLossMessage(diag.thrown.message)));
+  const failureEvidence: Record<string, LoggerMetadata> =
+    diag.deferredFailureContext ?? {
+      ...requestProgress(diag),
+      ...(reportNetworkFailure ? networkFailureContext(diag, durationMs) : {}),
+    };
   const context = {
     endpoint: `${endpointPath}/${endpoint.method}`,
     alias: endpoint.aliases?.[0] ?? null,
@@ -1074,10 +1115,7 @@ function reportApiFailure(
           waitedForVisibleMs: diag.hiddenRecovery.waitedForVisibleMs,
         }
       : {}),
-    ...(diag.deferredFailureContext ?? {
-      ...requestProgress(diag),
-      ...(reportNetworkFailure ? networkFailureContext(diag, durationMs) : {}),
-    }),
+    ...failureEvidence,
   };
   if (diag.retryOutcome?.outcome === "succeeded") {
     logger.info(OperationalOutcome.HTTP_RETRY, context);
@@ -1112,6 +1150,17 @@ function reportApiFailure(
     })
   ) {
     logger.info(OperationalOutcome.WEB_VITALS_BLOCKED, context);
+    return;
+  }
+  if (
+    refetchesOnReconnect &&
+    endpoint.method === Methods.GET &&
+    noHttpResponse &&
+    diag.thrown !== undefined &&
+    isBrowserNetworkLossMessage(diag.thrown.message) &&
+    isOfflineReadLoss(failureEvidence)
+  ) {
+    logger.info(OperationalOutcome.HTTP_READ_LOST_OFFLINE, context);
     return;
   }
   if (isServerSide) {
@@ -1159,11 +1208,18 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     retryPreRequestTransport = false,
     onTransportFailureReported,
     confirmLostWrite,
+    refetchesOnReconnect = false,
     signal,
   }: {
     retryReadOnlyTransport?: boolean;
     retryPreRequestTransport?: boolean;
     onTransportFailureReported?: (requestId: string) => void;
+    /**
+     * The caller reads this GET again when the network returns (query hooks:
+     * a `noHttpResponse` failure is stale, so reconnect and mount refetch it).
+     * Lets a read the browser proved offline count as an outcome.
+     */
+    refetchesOnReconnect?: boolean;
     /**
      * Asked once when a write lost its response to a browser network error.
      * Resolve true only when the server provably stored the write; the caller
@@ -1187,6 +1243,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         diag,
         durationMs,
         onTransportFailureReported,
+        refetchesOnReconnect,
       );
     } catch {
       // Reporting must never turn a handled failure into a thrown one.
@@ -1574,7 +1631,13 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     }
     reportPrevious(false);
     reportFailure(result, diag, durationMs);
-    return result;
+    // The network lost it before any response: mark it so a query hook
+    // refetches on reconnect instead of keeping the failure for staleTime.
+    return interruptedResponse &&
+      diag.phase === "fetch" &&
+      (diag.status ?? null) === null
+      ? { ...result, noHttpResponse: true }
+      : result;
   }
 }
 

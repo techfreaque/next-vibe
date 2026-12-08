@@ -153,6 +153,7 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
   locale,
   user,
   signal,
+  refetchesOnReconnect = false,
   options = {},
 }: {
   endpoint: TEndpoint;
@@ -170,6 +171,11 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
    * the hidden-tab recovery that waits for the next visible return.
    */
   signal?: AbortSignal;
+  /**
+   * The caller is a query hook that reads again on reconnect when the result
+   * is a `noHttpResponse` failure (see callApi).
+   */
+  refetchesOnReconnect?: boolean;
   options?: QueryExecutorOptions<
     TEndpoint["types"]["RequestOutput"],
     TEndpoint["types"]["ResponseOutput"],
@@ -272,7 +278,7 @@ export async function executeQuery<TEndpoint extends CreateApiEndpointAny>({
       requestData,
       pathParams,
       undefined,
-      { signal },
+      { signal, refetchesOnReconnect },
     );
 
     if (!response.success) {

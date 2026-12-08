@@ -1,0 +1,263 @@
+/// <reference path="./jsdom.d.ts" />
+
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { JSDOM } from "jsdom";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import type { JSX } from "react";
+
+import { isOfflineReadLoss } from "./call-api";
+
+/**
+ * Prod _YWar9 / l7FXKK (2026-12-07/08): a query read the network lost before
+ * any response (cellular link down, offline event during the request) was
+ * cached as a failed ResponseType for the whole 60 s staleTime. React Query
+ * never retries it (the queryFn returns the failure, it does not throw) and
+ * `refetchOnReconnect` only refetches stale queries, so the page kept the
+ * failure after the network came back. callApi now marks such a result
+ * `noHttpResponse`, useApiQuery treats it as stale, and a read the browser
+ * proved offline is counted as an outcome instead of an error row.
+ */
+
+const dom = new JSDOM("<!doctype html><html><body></body></html>");
+let browserOnline = true;
+let networkUp = true;
+let failWithServerError = false;
+const originalFetch = globalThis.fetch;
+const fetchedUrls: string[] = [];
+const infoRows: string[] = [];
+const errorRows: string[] = [];
+
+beforeAll(() => {
+  Object.defineProperty(dom.window.document, "visibilityState", {
+    configurable: true,
+    get: () => "visible",
+  });
+  Object.defineProperty(dom.window.navigator, "onLine", {
+    configurable: true,
+    get: () => browserOnline,
+  });
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    navigator: dom.window.navigator,
+    HTMLElement: dom.window.HTMLElement,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  globalThis.fetch = Object.assign(
+    (input: string | URL | Request): Promise<Response> => {
+      fetchedUrls.push(String(input));
+      if (failWithServerError) {
+        return Promise.resolve(
+          Response.json(
+            {
+              success: false,
+              message: "Server failed",
+              errorType: {
+                errorKey: "errorTypes.internal_error",
+                errorCode: 500,
+              },
+            },
+            { status: 500 },
+          ),
+        );
+      }
+      if (!networkUp) {
+        return Promise.reject(new TypeError("Failed to fetch"));
+      }
+      return Promise.resolve(
+        Response.json({
+          success: true,
+          data: {
+            total: 1500,
+            expiring: 1000,
+            permanent: 500,
+            earned: 0,
+            free: 0,
+            expiresAt: "2026-12-31T00:00:00.000Z",
+            capacity: 1820,
+            freeStatus: "enums.freeStatus.active",
+          },
+        }),
+      );
+    },
+    { preconnect: originalFetch.preconnect },
+  );
+});
+
+afterAll(() => {
+  globalThis.fetch = originalFetch;
+  dom.window.close();
+});
+
+const user: JwtPayloadType = {
+  isPublic: false,
+  id: "00000000-0000-4000-8000-000000000001",
+  leadId: "00000000-0000-4000-8000-000000000002",
+  roles: [],
+};
+const logger: EndpointLogger = {
+  isDebugEnabled: false,
+  debug: () => undefined,
+  info: (message: string) => {
+    infoRows.push(message);
+  },
+  warn: () => undefined,
+  vibe: () => undefined,
+  error: (message: string) => {
+    errorRows.push(message);
+  },
+};
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
+describe("isOfflineReadLoss", () => {
+  it("counts only reads the browser proved it could not send", () => {
+    expect(isOfflineReadLoss({ online: false })).toBe(true);
+    expect(
+      isOfflineReadLoss({ online: true, offlineEventDuringRequest: true }),
+    ).toBe(true);
+    expect(
+      isOfflineReadLoss({
+        online: true,
+        preRequestFailure: "single-no-request-start",
+        connectionEffectiveType: "slow-2g",
+      }),
+    ).toBe(true);
+    // A faster link that never started the request can be our edge refusing
+    // connections: it stays an error.
+    expect(
+      isOfflineReadLoss({
+        online: true,
+        preRequestFailure: "single-no-request-start",
+        connectionEffectiveType: "3g",
+      }),
+    ).toBe(false);
+    expect(
+      isOfflineReadLoss({ online: true, connectionEffectiveType: "slow-2g" }),
+    ).toBe(false);
+  });
+});
+
+describe("useApiQuery read lost offline", () => {
+  it("is counted, then read again when the network returns", async () => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { QueryClientProvider, onlineManager } = await import(
+      "@tanstack/react-query"
+    );
+    const { useApiQuery } = await import("./use-api-query");
+    const { queryClient } = await import("./store");
+    const { default: creditsDefinition } = await import(
+      "../../../credits/definition"
+    );
+
+    let latestSuccess: boolean | undefined;
+    function Balance(): JSX.Element | null {
+      const query = useApiQuery({
+        endpoint: creditsDefinition.GET,
+        logger,
+        user,
+        options: {},
+      });
+      latestSuccess = query.response?.success;
+      return null;
+    }
+
+    browserOnline = false;
+    networkUp = false;
+    const root = createRoot(dom.window.document.createElement("div"));
+    try {
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={queryClient}>
+            <Balance />
+          </QueryClientProvider>,
+        );
+      });
+      await settle();
+      expect(fetchedUrls).toHaveLength(1);
+      expect(latestSuccess).toBe(false);
+      expect(infoRows).toContain(OperationalOutcome.HTTP_READ_LOST_OFFLINE);
+      expect(errorRows).toEqual([]);
+
+      // The network comes back: TanStack's reconnect reads it again although
+      // the default 60 s staleTime has not passed.
+      browserOnline = true;
+      networkUp = true;
+      await act(async () => {
+        onlineManager.setOnline(false);
+        onlineManager.setOnline(true);
+      });
+      await settle();
+      expect(fetchedUrls).toHaveLength(2);
+      expect(latestSuccess).toBe(true);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      queryClient.clear();
+    }
+  });
+
+  it("keeps a server failure for its staleTime and logs it", async () => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { QueryClientProvider, onlineManager } = await import(
+      "@tanstack/react-query"
+    );
+    const { useApiQuery } = await import("./use-api-query");
+    const { queryClient } = await import("./store");
+    const { default: creditsDefinition } = await import(
+      "../../../credits/definition"
+    );
+
+    function Balance(): JSX.Element | null {
+      useApiQuery({
+        endpoint: creditsDefinition.GET,
+        logger,
+        user,
+        options: {},
+      });
+      return null;
+    }
+
+    fetchedUrls.length = 0;
+    errorRows.length = 0;
+    browserOnline = true;
+    networkUp = true;
+    failWithServerError = true;
+    const root = createRoot(dom.window.document.createElement("div"));
+    try {
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={queryClient}>
+            <Balance />
+          </QueryClientProvider>,
+        );
+      });
+      await settle();
+      const firstCount = fetchedUrls.length;
+      expect(firstCount).toBeGreaterThanOrEqual(1);
+      expect(errorRows.length).toBeGreaterThan(0);
+
+      await act(async () => {
+        onlineManager.setOnline(false);
+        onlineManager.setOnline(true);
+      });
+      await settle();
+      expect(fetchedUrls).toHaveLength(firstCount);
+    } finally {
+      failWithServerError = false;
+      await act(async () => {
+        root.unmount();
+      });
+      queryClient.clear();
+    }
+  });
+});
