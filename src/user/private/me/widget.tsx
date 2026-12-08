@@ -22,7 +22,6 @@ import {
   SearchProviderOptions,
 } from "next-vibe/agent/web-search/enum";
 import { scopedTranslation as searchScopedTranslation } from "next-vibe/agent/web-search/i18n";
-import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { scopedTranslation as userRoleScopedTranslation } from "next-vibe/identity/roles/i18n";
@@ -1246,15 +1245,10 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
     [profile, liveAvatarUrl, displayName, profileLoadFailed],
   );
 
-  // Resolved slug for public profile links (null if no profile loaded yet)
-  const profileSlug = profile?.creatorSlug ?? null;
-  const profilePath = profileSlug
-    ? `/creator/${profileSlug}`
-    : user && !user.isPublic
-      ? `/creator/${user.id}`
-      : null;
-  const profileHref = profilePath
-    ? new URL(profilePath, envClient.NEXT_PUBLIC_APP_URL).href
+  const creatorId =
+    profile?.creatorSlug || (user?.isPublic === false ? user.id : null);
+  const profileHref = creatorId
+    ? `/${locale}/creator/${encodeURIComponent(creatorId)}`
     : null;
 
   const iconClass = "h-4 w-4";
