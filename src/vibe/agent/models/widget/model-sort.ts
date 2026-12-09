@@ -218,6 +218,21 @@ export function resolveInitialModelSort(
   return { ...DEFAULT_MODEL_SORT };
 }
 
+/**
+ * Sort to use when the selector switches from skill-based to Filter-Based.
+ * A NEW selection (create favorite, new skill variant) starts from
+ * DEFAULT_MODEL_SORT; editing an existing one keeps the current sort.
+ */
+export function resolveFiltersSwitchSort(params: {
+  current: ModelSortState;
+  newSelection: boolean;
+  fromSkillBased: boolean;
+}): ModelSortState {
+  return params.newSelection && params.fromSkillBased
+    ? { ...DEFAULT_MODEL_SORT }
+    : params.current;
+}
+
 export function sortStatesEqual(a: ModelSortState, b: ModelSortState): boolean {
   return (
     a.sortBy === b.sortBy &&

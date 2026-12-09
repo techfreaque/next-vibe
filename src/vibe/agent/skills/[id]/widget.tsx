@@ -123,6 +123,7 @@ import {
   ModelSelector,
   ModelSelectorTrigger,
 } from "../../models/widget/model-selector";
+import { DEFAULT_MODEL_SORT } from "../../models/widget/model-sort";
 import {
   getBestMusicGenModel,
   musicGenModelSelectionSchema,
@@ -2834,13 +2835,20 @@ export function VariantList({
           manualModelId: fallbackModel.id,
         }).data
       : undefined;
+    const inherited =
+      defaultVariant?.modelSelection ??
+      fallbackModelSelection ??
+      DEFAULT_CHAT_MODEL_SELECTION;
+    // A new variant keeps the inherited manual pick and filter ranges, but
+    // its sort is the platform default (Content, then Intelligence).
     const newVariant: SkillVariantData = {
       id: crypto.randomUUID(),
       isDefault: false,
       modelSelection:
-        defaultVariant?.modelSelection ??
-        fallbackModelSelection ??
-        DEFAULT_CHAT_MODEL_SELECTION,
+        chatModelSelectionSchema.safeParse({
+          ...inherited,
+          ...DEFAULT_MODEL_SORT,
+        }).data ?? inherited,
     };
     const next = [...variants, newVariant];
     onChange(next);

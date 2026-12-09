@@ -137,6 +137,7 @@ import {
   type ModelSortAction,
   modelSortReducer,
   type ModelSortState,
+  resolveFiltersSwitchSort,
   resolveInitialModelSort,
   selectionsMatch,
   type SortDirection,
@@ -820,6 +821,14 @@ export interface ModelSelectorProps {
   chatOnly?: boolean;
 
   /**
+   * The selector configures a NEW selection (create favorite, new skill
+   * variant): leaving skill-based mode for Filter-Based starts from
+   * DEFAULT_MODEL_SORT instead of the skill's own sort order
+   * (see resolveFiltersSwitchSort).
+   */
+  newSelection?: boolean;
+
+  /**
    * When set, show only models whose modelRole is in this array (bypasses LLM hard-filter).
    * Use for TTS, STT, image-gen, music-gen, vision-bridge selectors.
    * When undefined, defaults to LLM-only behavior.
@@ -924,6 +933,7 @@ export function ModelSelector({
   user,
   compact = false,
   chatOnly = false,
+  newSelection = false,
   allowedRoles,
   requiredInputs,
 }: ModelSelectorProps): JSX.Element {
@@ -1153,11 +1163,11 @@ export function ModelSelector({
   ]);
 
   // Helper to update value
-  const updateValue = (newSelection: AnyRoleModelSelection | null): void => {
+  const updateValue = (next: AnyRoleModelSelection | null): void => {
     if (readOnly || !onChange) {
       return;
     }
-    onChange(newSelection);
+    onChange(next);
   };
 
   // Mode change handlers
@@ -1176,6 +1186,20 @@ export function ModelSelector({
     } else {
       setUseSkillBased(false);
 
+      // A new selection leaving skill-based mode for Filter-Based starts from
+      // the platform default sort, not the skill's inherited one.
+      const nextSort =
+        newMode === ModelSelectionType.FILTERS
+          ? resolveFiltersSwitchSort({
+              current: sortState,
+              newSelection,
+              fromSkillBased: useSkillBased,
+            })
+          : sortState;
+      if (nextSort !== sortState) {
+        setSortState(nextSort);
+      }
+
       // Use current slider values and active sort state
       const baseProps = {
         intelligenceRange: getRangeFromIndices(
@@ -1184,10 +1208,10 @@ export function ModelSelector({
         ),
         priceRange: getRangeFromIndices(priceIndices, PRICE_DISPLAY),
         contentRange: getRangeFromIndices(contentIndices, CONTENT_DISPLAY),
-        sortBy,
-        sortDirection,
-        sortBy2,
-        sortDirection2,
+        sortBy: nextSort.sortBy,
+        sortDirection: nextSort.sortDirection,
+        sortBy2: nextSort.sortBy2,
+        sortDirection2: nextSort.sortDirection2,
       };
 
       if (newMode === ModelSelectionType.MANUAL) {

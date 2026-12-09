@@ -14,6 +14,7 @@ import {
   getSecondarySortOptions,
   modelSortReducer,
   type ModelSortState,
+  resolveFiltersSwitchSort,
   resolveInitialModelSort,
   selectionsMatch,
 } from "./model-sort";
@@ -258,5 +259,37 @@ describe("resolveInitialModelSort and selectionsMatch", () => {
         },
       }),
     ).toBe(false);
+  });
+
+  test("resolveFiltersSwitchSort starts a new selection's Filter-Based mode from the default sort", () => {
+    const skillSort: ModelSortState = {
+      sortBy: ModelSortField.INTELLIGENCE,
+      sortDirection: ModelSortDirection.ASC,
+      sortBy2: ModelSortField.PRICE,
+      sortDirection2: ModelSortDirection.ASC,
+    };
+    expect(
+      resolveFiltersSwitchSort({
+        current: skillSort,
+        newSelection: true,
+        fromSkillBased: true,
+      }),
+    ).toEqual(DEFAULT_MODEL_SORT);
+    // Editing an existing selection keeps the skill's sort.
+    expect(
+      resolveFiltersSwitchSort({
+        current: skillSort,
+        newSelection: false,
+        fromSkillBased: true,
+      }),
+    ).toBe(skillSort);
+    // Manual -> Filter-Based keeps whatever sort the user already set.
+    expect(
+      resolveFiltersSwitchSort({
+        current: skillSort,
+        newSelection: true,
+        fromSkillBased: false,
+      }),
+    ).toBe(skillSort);
   });
 });

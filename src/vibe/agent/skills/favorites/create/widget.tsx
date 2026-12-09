@@ -443,6 +443,7 @@ export function FavoriteCreateContainer({
             locale={locale}
             user={user}
             chatOnly
+            newSelection
           />
         ) : activeSelector === "voice" && form ? (
           <ModelSelector
