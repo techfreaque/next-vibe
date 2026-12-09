@@ -69,8 +69,11 @@ const chrome131Crawler = (noLeadChat: SQL): SQL => sql`(
 // countries, evidence in scratchpad/growth/india-2026-11-27.md): reduced
 // Chrome 133/142/150/158 Mac UAs with no referrer and no account, chat or
 // signup activity. Real users of these builds keep a referrer or act.
-const macChromeCrawler = (noLeadChat: SQL): SQL => sql`(
-  ident.ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN}
+const macChromeCrawler = (
+  noLeadChat: SQL,
+  agentMatches: SQL = sql`ident.ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN}`,
+): SQL => sql`(
+  ${agentMatches}
   AND l.created_at >= timestamp '2026-11-14'
   AND j.first_referrer_host IS NULL
   AND coalesce(nullif(btrim(l.metadata->>'referer'), ''), '') = ''
@@ -98,36 +101,34 @@ export function requestsBotTraffic(filters: LeadSegmentFilters): boolean {
  * `SELECT` of one row per lead with every derived dimension and funnel stamp.
  * `leadCondition` filters on the `l` (leads) alias, e.g. the creation window.
  */
-export function leadFactsSql(
-  leadCondition: SQL = sql`TRUE`,
-  classifyDistinctAgents = false,
-): SQL {
-  // Large bot-family breakdowns can classify the same agent thousands of
-  // times. The per-lead automation and persisted flags are applied below.
-  const agentCtes = classifyDistinctAgents
-    ? sql`WITH lead_agents AS MATERIALIZED (
+export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
+  // Every regex over the user agent runs once per distinct agent, never per
+  // lead: a 60-day cohort holds ~168k leads but ~2.7k distinct agents, and
+  // the Mac Chrome crawler shape alone cost 3.7 s per 168k leads (prod
+  // 2026-12-08 MXlfqH / LkeSII: funnel and abuse reports cancelled by the
+  // 30 s statement timeout; a synthetic cohort with prod's agent mix took
+  // 10.9 s per lead and 2.9 s per agent). The per-lead activity evidence and
+  // the persisted bot flag are applied below.
+  const agentCtes = sql`WITH lead_agents AS MATERIALIZED (
       SELECT l.id, ${leadUserAgentSql()} AS ua FROM leads l WHERE ${leadCondition}
     ), distinct_agents AS MATERIALIZED (
       SELECT DISTINCT ua FROM lead_agents WHERE ua IS NOT NULL
     ), agent_families AS MATERIALIZED (
-      SELECT ua, ${botFamilySql(sql`distinct_agents.ua`, sql`false`)} AS family
+      SELECT ua, ${botFamilySql(sql`distinct_agents.ua`, sql`false`)} AS family,
+        ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
       FROM distinct_agents
-    )`
-    : sql``;
-  const cohort = classifyDistinctAgents
-    ? sql`FROM lead_agents cohort JOIN leads l ON l.id = cohort.id`
-    : sql`FROM leads l`;
-  const agent = classifyDistinctAgents ? sql`cohort.ua` : leadUserAgentSql();
+    )`;
   const noLeadChat = sql`lead_chat.first_at IS NULL`;
-  const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${macChromeCrawler(noLeadChat)})`;
-  const family = classifyDistinctAgents
-    ? sql`(CASE
+  const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${macChromeCrawler(
+    noLeadChat,
+    sql`agent_families.mac_chrome_agent IS TRUE`,
+  )})`;
+  const family = sql`(CASE
         WHEN agent_families.family <> ${BotFamily.HUMAN} THEN agent_families.family
         WHEN ${automation} THEN ${BotFamily.AUTOMATION}
         WHEN l.is_bot THEN ${BotFamily.OTHER_BOT}
         ELSE coalesce(agent_families.family, ${BotFamily.NO_UA})
-      END)`
-    : botFamilySql(sql`ident.ua`, automation, sql`l.is_bot`);
+      END)`;
 
   return sql`
     ${agentCtes}
@@ -155,15 +156,11 @@ export function leadFactsSql(
       coalesce(j.first_chat_at, lead_chat.first_at, user_chat.first_at) AS first_chat_at,
       coalesce(j.first_chat_at, lead_chat.first_at) AS lead_first_chat_at,
       coalesce(j.first_paid_at, pay.first_at) AS first_paid_at
-    ${cohort}
+    FROM lead_agents cohort JOIN leads l ON l.id = cohort.id
     CROSS JOIN LATERAL (
-      SELECT ${agent} AS ua, ${leadIpSql("l")} AS ip
+      SELECT cohort.ua AS ua, ${leadIpSql("l")} AS ip
     ) ident
-    ${
-      classifyDistinctAgents
-        ? sql`LEFT JOIN agent_families ON agent_families.ua = ident.ua`
-        : sql``
-    }
+    LEFT JOIN agent_families ON agent_families.ua = ident.ua
     LEFT JOIN growth_journeys j ON j.lead_id = l.id
     LEFT JOIN users u ON u.id = coalesce(j.user_id, l.converted_user_id)
     LEFT JOIN (
@@ -181,7 +178,6 @@ export function leadFactsSql(
     CROSS JOIN LATERAL (
       SELECT ${family} AS bot_family
     ) fam
-    ${classifyDistinctAgents ? sql`` : sql`WHERE ${leadCondition}`}
   `;
 }
 
@@ -193,12 +189,14 @@ export function humanLeadCreationsSql(leadCondition: SQL): SQL {
   // Materialize distinct agents before applying the regexes. Without the
   // fence PostgreSQL can push the classifier below DISTINCT and run it per lead.
   const family = botFamilySql(sql`agents.ua`, sql`false`);
+  // The Mac Chrome shape is a regex: match it once per distinct agent and
+  // keep only the per-lead activity evidence per lead (see leadFactsSql).
   return sql`
     WITH cohort AS MATERIALIZED (
       SELECT l.created_at, ident.ua,
         CASE WHEN ident.ua = ${CHROME_131_CRAWLER_UA} THEN ${chrome131Crawler(noLeadChat)}
-             WHEN ident.ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} THEN ${macChromeCrawler(noLeadChat)}
-             ELSE false END AS automation
+             ELSE false END AS chrome_131_automation,
+        ${macChromeCrawler(noLeadChat, sql`true`)} AS mac_chrome_evidence
       FROM leads l
       CROSS JOIN LATERAL (SELECT ${leadUserAgentSql("l")} AS ua) ident
       LEFT JOIN growth_journeys j ON j.lead_id = l.id
@@ -206,13 +204,14 @@ export function humanLeadCreationsSql(leadCondition: SQL): SQL {
     ), agents AS MATERIALIZED (
       SELECT DISTINCT ua FROM cohort
     ), human_agents AS MATERIALIZED (
-      SELECT agents.ua
+      SELECT agents.ua, agents.ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
       FROM agents
       WHERE ${family} = ${BotFamily.HUMAN}
     )
     SELECT cohort.created_at
     FROM cohort INNER JOIN human_agents USING (ua)
-    WHERE cohort.automation IS NOT TRUE
+    WHERE cohort.chrome_131_automation IS NOT TRUE
+      AND NOT (human_agents.mac_chrome_agent AND cohort.mac_chrome_evidence IS TRUE)
   `;
 }
 

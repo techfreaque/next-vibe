@@ -143,10 +143,9 @@ function segmentCte(
   win: AnalyticsWindow,
   filters: LeadSegmentFilters,
   columns: SQL,
-  classifyDistinctAgents = false,
 ): SQL {
   return sql`seg AS (
-    SELECT ${columns} FROM (${leadFactsSql(relevantLeadsCondition(win), classifyDistinctAgents)}) f
+    SELECT ${columns} FROM (${leadFactsSql(relevantLeadsCondition(win))}) f
     WHERE ${andAll(segmentConditions(filters))}
   ),
   seg_users AS (
@@ -472,7 +471,6 @@ function acquisitionBreakdownSql(
     win,
     filters,
     sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family, f.channel`,
-    dimension === LeadDimension.BOT_FAMILY,
   );
   return sql`
     WITH ${segment},
@@ -1019,7 +1017,6 @@ async function computeSourceComparisonAndCoverage(
     win,
     filters,
     sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family, f.channel, f.channel_type, f.campaign, f.ref_code`,
-    dimension === LeadDimension.BOT_FAMILY,
   );
   const w = (column: SQL): SQL => inWindowSql(column, win);
   const p = (column: SQL): SQL => inPreviousWindowSql(column, win);
