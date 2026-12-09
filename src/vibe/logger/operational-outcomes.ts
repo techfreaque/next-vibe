@@ -59,6 +59,8 @@ export const OperationalOutcome = {
     "API read from an HTTP library without credentials refused",
   CREDENTIALLESS_HTTP_TOOL_REQUEST:
     "API request from an HTTP tool without credentials refused",
+  API_ADDRESS_OPENED_WITHOUT_IDENTITY:
+    "API address opened in a browser tab without credentials refused",
   UNVERIFIED_SESSION_SCRIPT_READ:
     "API read from a script replaying a session cookie that does not verify refused",
   API_SESSION_COOKIES_CLEARED:
@@ -177,6 +179,8 @@ export const OperationalOutcome = {
     "[ModelsLab Video] Provider refused generation under its content policy",
   AIMLAPI_IMAGE_POLICY_REFUSED:
     "[AIMLAPI Images] Provider refused generation under its content policy",
+  V1_CALLER_DISCONNECTED:
+    "[v1] Caller closed the connection before the model answered",
   V1_CONTENT_FILTER_REFUSED:
     "[v1] Provider blocked the request and returned no answer",
   V1_MEDIA_JOB_CREDITS_REFUSED:

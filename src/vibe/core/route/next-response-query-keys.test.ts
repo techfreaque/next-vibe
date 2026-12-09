@@ -919,3 +919,60 @@ it("leaves a model's missing path param to the AI loop instead of an error row",
     error.mock.calls.some(([message]) => message === "URL validation failed"),
   ).toBe(false);
 });
+
+it("counts a credit refusal of an HTTP tool script and keeps a browser's and an API customer's as warnings", () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  function refuse(headers: Record<string, string>): {
+    info: string[];
+    warn: string[];
+  } {
+    const base = serverLogger.createEndpointLogger(false, locale);
+    const info = mock<typeof base.info>();
+    const warn = mock<typeof base.warn>();
+    const request = new NextRequest(
+      "https://example.test/api/en-US/vibe/agent/ai-stream/run",
+      { method: "POST", headers },
+    );
+    const logger = { ...base, info, warn };
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const response = wrapErrorResponse(
+      fail({
+        message: t("errorTypes.payment_required"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+      logger,
+      locale,
+      summaryDefinitions.GET,
+      request,
+    );
+    expect(response.status).toBe(402);
+    return {
+      info: info.mock.calls.map(([message]) => message),
+      warn: warn.mock.calls.map(([message]) => message),
+    };
+  }
+  // Prod rmoNFF 2026-12-09: a script with a guest lead cookie, no credentials.
+  const script = refuse({
+    "user-agent": "python-requests/2.32.3",
+    cookie: "lead_id=fixture",
+  });
+  expect(script.info).toEqual([
+    "API request from an HTTP tool like curl rejected",
+  ]);
+  expect(script.warn).toEqual([]);
+  // Our web client sends the page build header: the refusal stays a warning.
+  expect(
+    refuse({
+      "user-agent": "python-requests/2.32.3",
+      [PAGE_BUILD_HEADER_NAME]: "1515ede70bf1a672784e5ccf531de25ac3122740",
+    }).warn,
+  ).toHaveLength(1);
+  // A customer's API key call from the same tool stays visible.
+  expect(
+    refuse({
+      "user-agent": "python-requests/2.32.3",
+      authorization: "Bearer sk-unb-fixture",
+    }).warn,
+  ).toHaveLength(1);
+});

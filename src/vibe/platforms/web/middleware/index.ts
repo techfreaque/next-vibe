@@ -881,7 +881,8 @@ export async function middleware(
         unverifiedSession = false,
         outcome:
           | typeof OperationalOutcome.CREDENTIALLESS_SCRIPT_READ
-          | typeof OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST = OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+          | typeof OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST
+          | typeof OperationalOutcome.API_ADDRESS_OPENED_WITHOUT_IDENTITY = OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
       ): NextResponse => {
         const guardEvidence = refusalGuardEvidence(guardIp, route);
         void recordHttpRefusal(guardIp, route, scriptCaller, logger, requestId);
@@ -1298,6 +1299,29 @@ export async function middleware(
           caller,
           false,
           OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST,
+        );
+      }
+      if (
+        request.method === "GET" &&
+        reason === "missing" &&
+        !isTelemetryEndpoint &&
+        !attachmentRequest &&
+        fetchMode === "navigate" &&
+        fetchDestination === "document" &&
+        authHeader === null &&
+        !request.headers.has("cookie")
+      ) {
+        // A person opened an API address in a browser tab (typed, bookmarked
+        // or followed from another site), with no cookie at all. The web
+        // client reads the API with fetch, never as a document, and a user
+        // with a session or lead cookie is never in this branch, so nothing
+        // of ours is failing. The JSON 401 is the answer the tab shows (prod
+        // kocpdB: Firefox opening /api/en-GLOBAL/credits 33 times from one
+        // address since 12-04). Counted by outcome, refusal guard in force.
+        return refuseCredentiallessScript(
+          caller,
+          false,
+          OperationalOutcome.API_ADDRESS_OPENED_WITHOUT_IDENTITY,
         );
       }
       logger.warn("API identity rejected in middleware", {

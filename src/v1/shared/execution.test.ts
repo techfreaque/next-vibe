@@ -626,3 +626,66 @@ it("answers a /v1 call on a held provider account with 503 and never calls upstr
     clearRouteStalls();
   }
 });
+
+it("hands the provider a client-disconnect reason when a /v1 caller hangs up and logs no error", async () => {
+  const model = chatModelOptionsPool.find(
+    (route) => route.apiProvider === ApiProvider.NANO_GPT,
+  );
+  if (!model) {
+    expect.unreachable("missing NanoGPT chat model route");
+  }
+  clearRouteStalls();
+  const error = mock<EndpointLogger["error"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  const logger = {
+    ...createEndpointLogger(false, defaultLocale),
+    error,
+    warn,
+    info,
+  };
+  const hangUp = new AbortController();
+  let reasonSeenByProvider: Error | undefined;
+  const generate = mock<InferenceRunner["generate"]>(async (request) => {
+    // The caller hangs up while the provider call is in flight.
+    hangUp.abort(new DOMException("The request was aborted", "AbortError"));
+    reasonSeenByProvider = request.abortSignal?.reason;
+    throw new Error("ResponseAborted");
+  });
+  const stream = mock<InferenceRunner["stream"]>();
+  const bill = mock<V1Call["bill"]>();
+  const call: V1Call = {
+    model,
+    inference: {
+      model,
+      messages: [{ role: "user", content: "fixture" }],
+      logger,
+      toolExecutionContext: rootlessToolExecutionContext(),
+      temperature: undefined,
+      topP: undefined,
+      maxOutputTokens: 128,
+      stopSequences: undefined,
+      abortSignal: hangUp.signal,
+      tools: undefined,
+      toolChoice: undefined,
+    },
+    estimatedInputTokens: 3,
+    logger,
+    logTag: "v1/fixture",
+    bill,
+  };
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const generated = await runV1Generate(call, { generate, stream }, t);
+  expect(generated.ok).toBe(false);
+  expect(reasonSeenByProvider).toBeInstanceOf(StreamAbortError);
+  expect(
+    reasonSeenByProvider instanceof StreamAbortError &&
+      reasonSeenByProvider.reason,
+  ).toBe(AbortReason.CLIENT_DISCONNECTED);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.V1_CALLER_DISCONNECTED,
+    expect.objectContaining({ source: "v1/fixture" }),
+  );
+  expect(error).not.toHaveBeenCalled();
+  expect(warn).not.toHaveBeenCalled();
+});

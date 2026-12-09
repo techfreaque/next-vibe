@@ -1577,6 +1577,64 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
   ]);
 });
 
+it("counts an API address opened in a browser tab without any cookie and still warns for a fetch", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const firefox =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0";
+  const open = (ip: string, headers: Record<string, string>): NextRequest => {
+    const base = apiRequestFromAddress("credits", ip);
+    base.headers.delete("cookie");
+    base.headers.set("user-agent", firefox);
+    for (const [name, value] of Object.entries(headers)) {
+      base.headers.set(name, value);
+    }
+    return base;
+  };
+  // Prod kocpdB: Firefox opening /api/en-GLOBAL/credits as a document.
+  const tab = await middleware(
+    open("198.51.100.241", {
+      "sec-fetch-site": "none",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-dest": "document",
+    }),
+    options,
+  );
+  expect(tab.status).toBe(401);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.API_ADDRESS_OPENED_WITHOUT_IDENTITY,
+    expect.objectContaining({
+      route: "credits",
+      method: "GET",
+      httpCaller: expect.objectContaining({ ip: "198.51.100.241" }),
+    }),
+  );
+  expect(warn).not.toHaveBeenCalled();
+  // The app's own fetch for the same address keeps its warning.
+  const fetched = await middleware(
+    open("198.51.100.242", {
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-dest": "empty",
+    }),
+    options,
+  );
+  expect(fetched.status).toBe(401);
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledWith(
+    "API identity rejected in middleware",
+    expect.objectContaining({
+      httpCaller: expect.objectContaining({ ip: "198.51.100.242" }),
+    }),
+  );
+});
+
 it("counts a browser-posing script replaying a session cookie that does not verify", async () => {
   useProxyAttestedCallers();
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);

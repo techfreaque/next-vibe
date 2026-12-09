@@ -120,6 +120,33 @@ const HTTP_TOOL_USER_AGENT =
   /^(?:curl|wget|python-requests|python-urllib|python-httpx|aiohttp|go-http-client|libwww-perl|httpie|postmanruntime|insomnia|apache-httpclient|java|scrapy|guzzlehttp|ruby)\//i;
 
 /**
+ * A caller that reports browser fetch metadata for a same-origin script
+ * request (`fetch()`/XHR: mode cors, destination empty) but lacks the page
+ * build header. Every own-endpoint call of the web client goes through
+ * `callApi` (raw `fetch()` is banned), and `callApi` adds that header to each
+ * same-origin request, so a request without it was not made by our client
+ * code: someone replays or forges the request from another tool with browser
+ * headers. Images, documents and beacons (no-cors / navigate) cannot carry
+ * custom headers and are not matched. Prod 2026-12-09 05:55 and 06:07: two
+ * ai-stream POSTs with `threadId: null` and with only `threadId` and
+ * `userMessageId`, same IP, a fresh lead per request (the first request of
+ * the context, no page load before it).
+ */
+export function isForgedBrowserScriptRequest(caller: HttpCaller): boolean {
+  const context = caller.requestContext;
+  return (
+    context !== undefined &&
+    FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily) &&
+    caller.reportedPageBuildId === null &&
+    context.fetchSite === "same-origin" &&
+    context.fetchMode === "cors" &&
+    context.fetchDestination === "empty" &&
+    context.origin === "app" &&
+    !context.electronUserAgent
+  );
+}
+
+/**
  * A caller whose user agent names curl, wget, python-requests or a similar
  * HTTP tool, without our page build header. A cookie or a session token does
  * not make it ours: such a script keeps the lead cookie we set on its first
@@ -154,7 +181,10 @@ export function foreignScriptRejectionOutcome(
   if (caller === undefined) {
     return null;
   }
-  if (isBrowserImpersonatingScript(caller)) {
+  if (
+    isBrowserImpersonatingScript(caller) ||
+    isForgedBrowserScriptRequest(caller)
+  ) {
     return OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED;
   }
   return isThirdPartyHttpToolCaller(caller)

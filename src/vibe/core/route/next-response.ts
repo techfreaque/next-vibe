@@ -15,6 +15,7 @@ import {
 
 import {
   describeHttpCaller,
+  foreignScriptRejectionOutcome,
   httpRefusalMetadata,
 } from "../../logger/http-refusal";
 import {
@@ -24,6 +25,7 @@ import {
 import { userAgentFamily } from "../../logger/request-diagnostics";
 import {
   hasReportedHttpRefusal,
+  httpCallerForLogger,
   httpFailureSource,
   httpRefusalForLogger,
   securityClientIp,
@@ -305,6 +307,12 @@ export function wrapErrorResponse(
       ...(source?.evidence ? { evidence: source.evidence } : {}),
     },
   };
+  const scriptedOutcome =
+    request && errorCode >= 400 && errorCode < 500
+      ? foreignScriptRejectionOutcome(
+          httpCallerForLogger(logger) ?? describeHttpCaller(request),
+        )
+      : null;
   const toolRefusal = getToolRefusalEvidence(error);
   const refusalDetail = {
     causeKeys,
@@ -330,6 +338,14 @@ export function wrapErrorResponse(
     // caller hitting a role-gated endpoint. Not a fault; kept at debug so real
     // auth drops (a logged-IN user wrongly seen as public) stay visible at warn.
     logger.debug(`API Error (expected):\n${logChain.join("\n")}`, logMeta);
+  } else if (scriptedOutcome !== null) {
+    // The 4xx answer (with its message and the numbers) is the whole outcome
+    // for a caller that is provably not one of our clients: curl, python or a
+    // script posing as a browser (prod rmoNFF 2026-12-09 05:19: 40 ai-run
+    // 402s in 27 s from one script holding a guest lead, yS2Kpf: its
+    // persistent-folder 403). Counted by its outcome name; our own clients
+    // keep the warn rows below, an API key customer's refusal stays visible.
+    logger.info(scriptedOutcome, logMeta);
   } else if (errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode) {
     // A credit refusal (empty wallet, daily free limit, allowance held by a
     // running reply). The deciding layer logged it with the numbers

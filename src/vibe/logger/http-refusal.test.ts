@@ -275,6 +275,30 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
   for (const headers of ownClients) {
     expect(foreignScriptRejectionOutcome(describe(headers))).toBeNull();
   }
+  // Prod 2026-12-09 ai-stream POSTs: browser fetch metadata and our origin,
+  // but not the page build header every callApi request carries. Not our
+  // client code. Images, navigations and beacons cannot carry custom headers
+  // and stay with their own classification.
+  const chrome =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
+  const forgedFetch = {
+    "user-agent": chrome,
+    origin: coreEnv.NEXT_PUBLIC_APP_URL,
+    "sec-fetch-site": "same-origin",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-dest": "empty",
+  };
+  expect(foreignScriptRejectionOutcome(describe(forgedFetch))).toBe(
+    OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+  );
+  for (const headers of [
+    { ...forgedFetch, "x-vibe-page-build": "1515ede70bf1a672784e5ccf531de25ac3122740" },
+    { ...forgedFetch, "sec-fetch-mode": "no-cors", "sec-fetch-dest": "image" },
+    { ...forgedFetch, "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" },
+    { ...forgedFetch, "sec-fetch-site": "cross-site" },
+  ]) {
+    expect(foreignScriptRejectionOutcome(describe(headers))).toBeNull();
+  }
   // Customers of the OpenAI/Anthropic compatible API call it from these same
   // tools with their API key: a rejected request of theirs stays visible.
   const apiCustomers: Record<string, string>[] = [

@@ -50,6 +50,7 @@ import {
   boundToolResultForModel,
   toolResultCharLimit,
 } from "../context/tool-result-bound";
+import { isStreamAbort } from "../core/constants";
 import type { PendingToolData } from "../core/stream";
 import {
   isSdkToolValidationMessage,
@@ -533,8 +534,17 @@ function reportOnDelivery(
       logger.info(outcome, metadata);
       return;
     }
+    const abortSignalReason: Error | undefined =
+      streamAbortController.signal.reason;
     const turnEnd = {
       aborted: streamAbortController.signal.aborted,
+      // Who ended the turn (user stop, tab closed, loop stop, timeout ...):
+      // prod ShKryx 12-09 05:41 had aborted + endLoop and no way to tell a
+      // user's stop from our own.
+      abortReason:
+        abortSignalReason !== undefined && isStreamAbort(abortSignalReason)
+          ? abortSignalReason.reason
+          : null,
       creditBudgetStopped: ctx.creditBudgetStopped,
       turnCreditLimit: ctx.reachedTurnCreditLimit !== null,
       turnStepLimit: ctx.reachedTurnStepLimit,

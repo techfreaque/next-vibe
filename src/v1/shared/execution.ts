@@ -810,8 +810,34 @@ export async function runV1Generate(
   if (heldRefusal) {
     return { ok: false, error: heldRefusal };
   }
+  // The provider needs to know WHY the call stopped: a bare request signal
+  // carries no reason, so a caller that hung up looked like a transport
+  // failure of the provider (prod 1ab51364 2026-12-09 05:48, "[OpenUncensored]
+  // Chat attempt has no charge evidence" at warn plus "Inference failed" at
+  // error for a request the caller abandoned after 17 s).
+  const requestSignal = call.inference.abortSignal;
+  const hangUp = new AbortController();
+  const onRequestAbort = (): void => {
+    if (!hangUp.signal.aborted) {
+      hangUp.abort(
+        new StreamAbortError(
+          AbortReason.CLIENT_DISCONNECTED,
+          undefined,
+          "request-signal",
+        ),
+      );
+    }
+  };
+  if (requestSignal?.aborted) {
+    onRequestAbort();
+  } else {
+    requestSignal?.addEventListener("abort", onRequestAbort, { once: true });
+  }
   try {
-    const result = await runner.generate(call.inference);
+    const result = await runner.generate({
+      ...call.inference,
+      abortSignal: hangUp.signal,
+    });
     let finishReason = result.finishReason;
     if (finishReason === "content_filter") {
       // Some providers attach this finish reason to a delivered answer.
@@ -894,6 +920,15 @@ export async function runV1Generate(
         errorCode: null,
         httpStatus: 502,
       });
+      // The caller closed the connection while the model was still working.
+      // Nobody is left to read an answer; what ran is billed above and the
+      // outcome row says "aborted". A fault of ours would not set the flag.
+      call.logger.info(OperationalOutcome.V1_CALLER_DISCONNECTED, {
+        source: call.logTag,
+        model: call.model.id,
+        apiProvider: call.inference.model.apiProvider,
+        refusalDetail: { failureClass },
+      });
     } else {
       call.outcome?.settle({
         status: "upstream_error",
@@ -901,12 +936,12 @@ export async function runV1Generate(
         errorCode: "upstream_error",
         httpStatus: 502,
       });
+      call.logger.error(`[${call.logTag}] Inference failed`, parsedError, {
+        model: call.model.id,
+        apiProvider: call.inference.model.apiProvider,
+        refusalDetail: { failureClass, aborted },
+      });
     }
-    call.logger.error(`[${call.logTag}] Inference failed`, parsedError, {
-      model: call.model.id,
-      apiProvider: call.inference.model.apiProvider,
-      refusalDetail: { failureClass, aborted },
-    });
     return {
       ok: false,
       error: v1Error(
@@ -916,6 +951,8 @@ export async function runV1Generate(
         "upstream_error",
       ),
     };
+  } finally {
+    requestSignal?.removeEventListener("abort", onRequestAbort);
   }
 }
 
