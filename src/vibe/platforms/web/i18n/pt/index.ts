@@ -614,7 +614,7 @@ export const translations: typeof enTranslations = {
         profile: {
           title: "Perfil de desempenho",
           description:
-            "Ativa o perfil de desempenho no servidor Next.js de produção com NEXT_CPU_PROF=1 (grava .cpuprofile ao encerrar)",
+            "Gera um perfil de CPU do servidor Next.js de produção com o --cpu-prof do Bun e grava .cpuprofile ao encerrar.",
         },
         framework: {
           title: "Framework",

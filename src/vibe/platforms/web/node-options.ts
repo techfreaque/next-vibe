@@ -12,6 +12,10 @@
  *    or v1 `/sys/fs/cgroup/memory/memory.limit_in_bytes`, plus any
  *    `/proc/self/cgroup` ancestors), falling back to the host default when
  *    unlimited or non-Linux.
+ *
+ * `vibe build` and `vibe dev` run Next.js on Node and get `NODE_OPTIONS`. The
+ * production renderer of `vibe start` runs on Bun, where the same start policy
+ * becomes `BUN_JSC_forceRAMSize` (see resolveStartBunRamSizeDetail).
  */
 
 import { readFileSync } from "node:fs";
@@ -626,4 +630,91 @@ export function formatHeapResolutionSummary(
     return `${heapLabel} (cgroup v1 limit ${String(resolved.cgroupLimitMb ?? 0)} MB)`;
   }
   return `${heapLabel} (default; cgroup unlimited)`;
+}
+
+/**
+ * JSC option Bun reads from the environment at startup: the RAM size, in
+ * bytes, that JavaScriptCore sizes its heap growth and GC pressure against.
+ * Bun exits at boot on a value it cannot parse.
+ */
+export const BUN_RAM_SIZE_ENV = "BUN_JSC_forceRAMSize";
+
+export interface ResolvedBunRamSize {
+  /** Value for `BUN_JSC_forceRAMSize`, in bytes. */
+  ramSizeBytes: number;
+  /** The same budget in MiB, for logging. */
+  heapMb: number;
+  /** Where the budget came from (`bun-env` = an explicit BUN_JSC_forceRAMSize). */
+  source: HeapSizeSource | "bun-env";
+  cgroupLimitMb: number | null;
+  /** An explicit BUN_JSC_forceRAMSize Bun would refuse, replaced by the derived budget. */
+  ignoredInvalid: string | null;
+}
+
+/**
+ * Memory budget for the production Next.js renderer, which runs on Bun
+ * (`vibe start`). V8's `--max-old-space-size` does not exist in JavaScriptCore,
+ * so the heap policy above maps to `BUN_JSC_forceRAMSize` instead: JSC treats
+ * that size as the machine's RAM, grows the heap in proportion to it and
+ * collects aggressively as the process nears it. That keeps the renderer's
+ * garbage well below the container limit and leaves the same headroom for the
+ * Bun proxy, task runner and supervisor in the container.
+ *
+ * Unlike V8 it is a GC budget, not a hard cap: live data beyond it is not
+ * refused. The hard backstop is the container memory limit: the kernel OOM
+ * killer ends the renderer (the largest process) and `vibe start` respawns it.
+ *
+ * Precedence: an explicit valid `BUN_JSC_forceRAMSize`, then an explicit
+ * numeric `--max-old-space-size` in `NODE_OPTIONS` (an operator who capped the
+ * Node renderer keeps that budget), then the cgroup-derived start policy.
+ */
+export function resolveStartBunRamSizeDetail(
+  env: { forceRamSize: string | undefined; nodeOptions: string | undefined },
+  readFile: CgroupFileReader = defaultReadCgroupFile,
+): ResolvedBunRamSize {
+  const explicit = env.forceRamSize?.trim();
+  if (explicit !== undefined && /^[1-9][0-9]{0,17}$/.test(explicit)) {
+    const ramSizeBytes = Number(explicit);
+    return {
+      ramSizeBytes,
+      heapMb: Math.max(1, Math.floor(ramSizeBytes / MIB_BYTES)),
+      source: "bun-env",
+      cgroupLimitMb: null,
+      ignoredInvalid: null,
+    };
+  }
+  const ignoredInvalid =
+    explicit === undefined || explicit === "" ? null : explicit;
+  const fromNodeOptions = resolveStartNodeOptionsDetail(
+    env.nodeOptions,
+    readFile,
+  );
+  const resolved =
+    fromNodeOptions.heapMb === null
+      ? resolveStartNodeOptionsDetail(
+          stripMaxOldSpaceSize(env.nodeOptions),
+          readFile,
+        )
+      : fromNodeOptions;
+  const heapMb = resolved.heapMb ?? START_HEAP_POLICY.fallbackHeapMb;
+  return {
+    ramSizeBytes: heapMb * MIB_BYTES,
+    heapMb,
+    source: resolved.source,
+    cgroupLimitMb: resolved.cgroupLimitMb,
+    ignoredInvalid,
+  };
+}
+
+/** Startup log line for {@link resolveStartBunRamSizeDetail}. */
+export function formatBunRamSizeSummary(resolved: ResolvedBunRamSize): string {
+  if (resolved.source === "bun-env") {
+    return `${String(resolved.heapMb)} MB (from ${BUN_RAM_SIZE_ENV})`;
+  }
+  return formatHeapResolutionSummary({
+    nodeOptions: "",
+    heapMb: resolved.heapMb,
+    source: resolved.source,
+    cgroupLimitMb: resolved.cgroupLimitMb,
+  });
 }

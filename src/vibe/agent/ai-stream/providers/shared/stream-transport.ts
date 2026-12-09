@@ -5,39 +5,22 @@ import { z } from "zod";
 import { extractHeaderRequestId } from "../../../shared/provider-job-id";
 import { wireToolValidationReceipts } from "../../repository/core/tool-validation-delivery";
 import type { TurnTiming } from "../../repository/core/turn-timing";
-import { loadUnlimitedNodeStreamFetch } from "./unlimited-node-fetch";
 
 const streamingRequest = z.looseObject({ stream: z.literal(true) });
 
 /**
  * A quiet chat connection can still be healthy. Leave its lifetime to the
- * transport, provider events and the run's abort signal. Keep the ordinary
- * idle deadline for catalog, polling and other non-streaming requests. Bun
- * honours `timeout: false`; Node needs the undici fetch above, and only when
- * the live global fetch is wrapped (record/replay fixtures keep their own).
+ * transport, provider events and the run's abort signal. Keep Bun's ordinary
+ * idle deadline for catalog, polling and other non-streaming requests.
+ * `timeout: false` is Bun's fetch option. Every production process that runs
+ * the AI loop (the `vibe start` Next.js renderer, TanStack, task runner, CLI)
+ * runs on Bun. Only `vibe dev --framework=next` renders on Node, whose fetch
+ * ignores the option and ends a stream after 300 s without a byte.
  */
 export function waitForProviderStream(
   fetchImpl: typeof globalThis.fetch,
   timing?: TurnTiming,
 ): typeof globalThis.fetch {
-  const sendStream = (
-    input: RequestInfo | URL,
-    init: BunFetchRequestInit,
-    body: string,
-  ): Promise<Response> => {
-    const method = init.method;
-    if (
-      typeof Bun !== "undefined" ||
-      fetchImpl !== globalThis.fetch ||
-      method === undefined ||
-      !(typeof input === "string" || input instanceof URL)
-    ) {
-      return fetchImpl(input, init);
-    }
-    return loadUnlimitedNodeStreamFetch().then((send) =>
-      send(input, { method, body, headers: init.headers, signal: init.signal }),
-    );
-  };
   return Object.assign(
     (
       input: RequestInfo | URL,
@@ -60,11 +43,7 @@ export function waitForProviderStream(
         return fetchImpl(input, init);
       }
       const attempt = timing?.startAttempt(receipts);
-      const response = sendStream(
-        input,
-        { ...init, timeout: false },
-        init.body,
-      );
+      const response = fetchImpl(input, { ...init, timeout: false });
       if (!attempt) {
         return response;
       }

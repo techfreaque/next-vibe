@@ -76,9 +76,10 @@ import { RunningTaskRegistry as SnapshotTaskRegistry } from "../../../tasks/watc
 import { ServerFramework } from "../enum";
 import {
   buildSupervisedChildEnv,
-  formatHeapResolutionSummary,
+  BUN_RAM_SIZE_ENV,
+  formatBunRamSizeSummary,
   replaceNodeOptionsHeap,
-  resolveStartNodeOptionsDetail,
+  resolveStartBunRamSizeDetail,
 } from "../node-options";
 import {
   addPidToFile,
@@ -121,6 +122,7 @@ import {
 import { writeHealthSnapshot } from "./health-snapshot";
 import type { ServerStartT } from "./i18n";
 import { scopedTranslation as serverStartScopedTranslation } from "./i18n";
+import { nextRendererArgs, resolveNextBin } from "./next-renderer-command";
 import { NextRendererWatchdog } from "./next-renderer-watchdog";
 import { findPortHolders } from "./port-holders";
 import { patchRuntimeEnvPlaceholders } from "./runtime-env-patch";
@@ -137,7 +139,7 @@ import { startupPhasesDuring, trackStartupPhase } from "./startup-phases";
 /**
  * Signal the direct children of a process on Linux. The supervisor uses this
  * to clear orphans re-parented to PID 1. The renderer watchdog uses it to kill
- * the Node renderer spawned by `bun run next` before killing its wrapper.
+ * anything the renderer started before killing the renderer itself.
  */
 function signalChildProcesses(
   parentPid: number,
@@ -354,7 +356,7 @@ export class ServerStartRepository {
   private static supervisedChild: ChildProcess | null = null;
   /** The server-process deploy drain watcher runs once per process. */
   private static drainWatcherStarted = false;
-  /** The resolved Next.js heap limit is logged once per process startup. */
+  /** The resolved Next.js memory budget is logged once per process startup. */
   private static nextHeapLogged = false;
   /** Handle for the health-snapshot interval (only set in the child/server process) */
   private static healthSnapshotInterval: ReturnType<typeof setInterval> | null =
@@ -593,8 +595,8 @@ export class ServerStartRepository {
 
         // Crash info already persisted via logger.error above (routes to VIBE_LOG_FILE)
 
-        // The dead child's Next.js wrapper / next-server were re-parented to
-        // us (container PID 1). SIGTERM now: next-server closes its listener
+        // The dead child's Next.js renderer (next-server on Bun) was
+        // re-parented to us (container PID 1). SIGTERM now: next-server closes its listener
         // at once (port free) and drains; survivors get SIGKILL before the
         // respawn below.
         const orphans = signalChildProcesses(process.pid, "SIGTERM");
@@ -2254,7 +2256,8 @@ export class ServerStartRepository {
   }
 
   /**
-   * Start Next.js production server as a child process
+   * Start the Next.js production server as a child process on the Bun runtime
+   * (next-renderer-command.ts), behind the Bun proxy.
    */
   private static async startNextServer(
     port: number,
@@ -2284,7 +2287,6 @@ export class ServerStartRepository {
         ServerStartRepository.killProcessOnPort(wsPort, logger);
       }
 
-      const profilingEnv = profile ? { NEXT_CPU_PROF: "1" } : {};
       if (profile) {
         // eslint-disable-next-line i18next/no-literal-string
         const profilingBanner = `
@@ -2369,35 +2371,41 @@ export class ServerStartRepository {
         }
       };
 
-      const resolvedNodeOptions = resolveStartNodeOptionsDetail(
-        process.env["NODE_OPTIONS"],
-      );
+      // The renderer runs on Bun: the start heap policy becomes JSC's RAM
+      // budget (node-options.ts resolveStartBunRamSizeDetail).
+      const rendererRam = resolveStartBunRamSizeDetail({
+        forceRamSize: process.env[BUN_RAM_SIZE_ENV],
+        nodeOptions: process.env["NODE_OPTIONS"],
+      });
       if (!ServerStartRepository.nextHeapLogged) {
         ServerStartRepository.nextHeapLogged = true;
         logger.info(
-          `Next.js heap limit: ${formatHeapResolutionSummary(resolvedNodeOptions)}`,
+          `Next.js memory budget (Bun): ${formatBunRamSizeSummary(rendererRam)}`,
           {
-            heapMb: resolvedNodeOptions.heapMb,
-            source: resolvedNodeOptions.source,
-            cgroupLimitMb: resolvedNodeOptions.cgroupLimitMb,
+            heapMb: rendererRam.heapMb,
+            source: rendererRam.source,
+            cgroupLimitMb: rendererRam.cgroupLimitMb,
           },
         );
+        if (rendererRam.ignoredInvalid !== null) {
+          logger.warn(
+            `Ignoring ${BUN_RAM_SIZE_ENV}: Bun accepts only a byte count and would not start`,
+            { value: rendererRam.ignoredInvalid.slice(0, 40) },
+          );
+        }
       }
+      const nextBin = resolveNextBin(process.cwd());
 
       /** Spawn Next.js, wire stdio, register exit→restart handler. Returns the child process. */
       const spawnNextProcess = (startupGraceMs: number): ChildProcess => {
         const proc = spawn(
           "bun",
-          [
-            "run",
-            "next",
-            "start",
-            "--port",
-            String(nextPort),
-            ...(process.env["VIBE_POD"] === "true"
-              ? ["--hostname", "127.0.0.1"]
-              : []),
-          ],
+          nextRendererArgs({
+            nextBin,
+            port: nextPort,
+            loopbackOnly: process.env["VIBE_POD"] === "true",
+            profile,
+          }),
           {
             stdio: "pipe",
             env: {
@@ -2415,10 +2423,9 @@ export class ServerStartRepository {
               // the request). src/instrumentation.ts owns shutdown instead:
               // stop accepting, drain the runs, then exit.
               NEXT_MANUAL_SIG_HANDLE: "true",
-              // Respect any operator/container --max-old-space-size in NODE_OPTIONS;
-              // otherwise use the cgroup-derived heap cap (capped at 8192 MB when unlimited).
-              NODE_OPTIONS: resolvedNodeOptions.nodeOptions,
-              ...profilingEnv,
+              // JSC GC budget from the cgroup-derived start policy (8192 MB
+              // when unlimited); an operator's explicit value wins.
+              [BUN_RAM_SIZE_ENV]: String(rendererRam.ramSizeBytes),
             } as NodeJS.ProcessEnv,
           },
         );

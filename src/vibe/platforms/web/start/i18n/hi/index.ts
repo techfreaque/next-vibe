@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       profile: {
         title: "प्रोफ़ाइल",
         description:
-          "प्रोफ़ाइलिंग चालू करें: प्रोडक्शन Next.js सर्वर के लिए NEXT_CPU_PROF=1 सेट करता है (बाहर निकलते समय .cpuprofile लिखता है)",
+          "प्रोफ़ाइलिंग चालू करें: प्रोडक्शन Next.js सर्वर को Bun के --cpu-prof के साथ चलाता है (बाहर निकलते समय .cpuprofile लिखता है)",
       },
       framework: {
         title: "फ़्रेमवर्क",

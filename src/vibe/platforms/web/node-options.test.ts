@@ -8,6 +8,7 @@ import { describe, expect, it } from "bun:test";
 import {
   BUILD_HEAP_POLICY,
   buildSupervisedChildEnv,
+  formatBunRamSizeSummary,
   type CgroupFileReader,
   DEFAULT_BUILD_HEAP_MB,
   DEFAULT_START_HEAP_MB,
@@ -22,6 +23,7 @@ import {
   replaceNodeOptionsHeap,
   resolveBuildNodeOptions,
   resolveBuildNodeOptionsDetail,
+  resolveStartBunRamSizeDetail,
   resolveStartNodeOptions,
   resolveStartNodeOptionsDetail,
   START_HEAP_POLICY,
@@ -432,5 +434,94 @@ describe("resolveStartNodeOptionsDetail & formatHeapResolutionSummary", () => {
       source: "cgroup-v2",
       cgroupLimitMb: 16384,
     });
+  });
+});
+
+describe("resolveStartBunRamSizeDetail & formatBunRamSizeSummary", () => {
+  it("maps the cgroup start policy to JSC's RAM budget for the Bun renderer", () => {
+    const twoGigV2 = mockFiles({
+      "/sys/fs/cgroup/memory.max": `${String(2 * GIB)}\n`,
+    });
+    const resolved = resolveStartBunRamSizeDetail(
+      { forceRamSize: undefined, nodeOptions: "--enable-source-maps" },
+      twoGigV2,
+    );
+    expect(resolved).toEqual({
+      ramSizeBytes: 1536 * MIB,
+      heapMb: 1536,
+      source: "cgroup-v2",
+      cgroupLimitMb: 2048,
+      ignoredInvalid: null,
+    });
+    expect(formatBunRamSizeSummary(resolved)).toBe(
+      "1536 MB (cgroup v2 limit 2048 MB)",
+    );
+  });
+
+  it("uses the 8192 MB default on uncapped hosts (prod S1/S2)", () => {
+    const resolved = resolveStartBunRamSizeDetail(
+      { forceRamSize: undefined, nodeOptions: undefined },
+      mockFiles({ "/sys/fs/cgroup/memory.max": "max\n" }),
+    );
+    expect(resolved.ramSizeBytes).toBe(8192 * MIB);
+    expect(formatBunRamSizeSummary(resolved)).toBe(
+      "8192 MB (default; cgroup unlimited)",
+    );
+  });
+
+  it("keeps an operator's numeric NODE_OPTIONS heap as the budget", () => {
+    const resolved = resolveStartBunRamSizeDetail(
+      { forceRamSize: undefined, nodeOptions: "--max-old-space-size=768" },
+      mockFiles({ "/sys/fs/cgroup/memory.max": `${String(GIB)}\n` }),
+    );
+    expect(resolved).toMatchObject({
+      ramSizeBytes: 768 * MIB,
+      source: "env",
+    });
+  });
+
+  it("falls back to the cgroup policy when the NODE_OPTIONS heap is not a number", () => {
+    const resolved = resolveStartBunRamSizeDetail(
+      { forceRamSize: undefined, nodeOptions: "--max-old-space-size=custom" },
+      mockFiles({ "/sys/fs/cgroup/memory.max": `${String(GIB)}\n` }),
+    );
+    expect(resolved).toMatchObject({
+      ramSizeBytes: 640 * MIB,
+      source: "cgroup-v2",
+    });
+  });
+
+  it("lets an explicit BUN_JSC_forceRAMSize win", () => {
+    const resolved = resolveStartBunRamSizeDetail(
+      {
+        forceRamSize: String(3 * GIB),
+        nodeOptions: "--max-old-space-size=768",
+      },
+      mockFiles({}),
+    );
+    expect(resolved).toEqual({
+      ramSizeBytes: 3 * GIB,
+      heapMb: 3072,
+      source: "bun-env",
+      cgroupLimitMb: null,
+      ignoredInvalid: null,
+    });
+    expect(formatBunRamSizeSummary(resolved)).toBe(
+      "3072 MB (from BUN_JSC_forceRAMSize)",
+    );
+  });
+
+  it("replaces a BUN_JSC_forceRAMSize Bun would refuse at boot and reports it", () => {
+    for (const invalid of ["4G", "-1", "0", "1.5e9"]) {
+      const resolved = resolveStartBunRamSizeDetail(
+        { forceRamSize: invalid, nodeOptions: undefined },
+        mockFiles({ "/sys/fs/cgroup/memory.max": `${String(2 * GIB)}\n` }),
+      );
+      expect(resolved).toMatchObject({
+        ramSizeBytes: 1536 * MIB,
+        source: "cgroup-v2",
+        ignoredInvalid: invalid,
+      });
+    }
   });
 });

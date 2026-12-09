@@ -65,7 +65,9 @@ export const onRequestError: Instrumentation.onRequestError = async (
       routePath: context.routePath,
       routeType: context.routeType,
       renderSource: context.renderSource ?? null,
-      routerStateRequestEvidence: routerStateEvidence && { ...routerStateEvidence },
+      routerStateRequestEvidence: routerStateEvidence && {
+        ...routerStateEvidence,
+      },
     },
   );
 };
@@ -76,8 +78,18 @@ export const onRequestError: Instrumentation.onRequestError = async (
  * gets "connection refused" for new requests and retries them on the peer
  * node (lb_policy first), exactly like a stopped container, while this
  * process keeps running its AI loops to completion.
+ *
+ * On Bun (`vibe start`) the servers come from the listener registry its
+ * preload fills (platforms/web/start/renderer-listeners.preload.ts): Bun has
+ * no active-handle list. Node (`vibe dev` with Next) still uses that list.
  */
 async function closeListeningServers(): Promise<number> {
+  const { closeRecordedListeners } =
+    await import("@/vibe/platforms/web/start/renderer-listeners");
+  const recorded = closeRecordedListeners();
+  if (recorded !== null) {
+    return recorded;
+  }
   const { Server } = await import("node:net");
   let closed = 0;
   for (const handle of process._getActiveHandles?.() ?? []) {

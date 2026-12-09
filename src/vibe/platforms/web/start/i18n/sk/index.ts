@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       profile: {
         title: "Profil",
         description:
-          "Zapne profilovanie produkčného servera Next.js nastavením NEXT_CPU_PROF=1. Pri ukončení zapíše .cpuprofile.",
+          "Zapne profilovanie produkčného servera Next.js cez --cpu-prof v Bune. Pri ukončení zapíše .cpuprofile.",
       },
       framework: {
         title: "Rámec",

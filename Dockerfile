@@ -6,12 +6,14 @@
 FROM oven/bun:1.4.4-alpine AS base
 WORKDIR /app
 
-# Install Node.js for Next.js build compatibility. `apk upgrade` pulls the latest
-# security patches for the base packages too (e.g. CVE-2026-111497, Node2Shell, fixed in 22.23.4).
+# Install Node.js for `next build`, which runs on Node. The production server
+# (`vibe start`) runs Next.js on Bun, whose own ICU carries every locale.
+# `apk upgrade` pulls the latest security patches for the base packages too
+# (e.g. CVE-2026-111497, Node2Shell, fixed in 22.23.4).
 # icu-data-full: Alpine's nodejs links the system ICU, which ships English-only
-# data (icu-data-en) by default. Next renders pages under Node, so without it
-# every Intl.NumberFormat/DateTimeFormat call on de/pl/fr/it/es pages fell back
-# to the root locale ("PLN 6.18", "1,048,576 Token", "Nov 17, 2026").
+# data (icu-data-en) by default. `next build` prerenders pages under Node, so
+# without it every Intl.NumberFormat/DateTimeFormat call on de/pl/fr/it/es pages
+# fell back to the root locale ("PLN 6.18", "1,048,576 Token", "Nov 17, 2026").
 RUN apk upgrade --no-cache && apk add --no-cache nodejs icu-data-full python3 make g++ libxml2-utils
 
 # BEGIN_GENERATED_ENV_ARGS

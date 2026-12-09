@@ -63,7 +63,7 @@ export const translations = {
       profile: {
         title: "Profile",
         description:
-          "Enable profiling: sets NEXT_CPU_PROF=1 (writes .cpuprofile on exit) for the production Next.js server",
+          "Enable profiling: runs the production Next.js server with Bun's --cpu-prof (writes a .cpuprofile on exit)",
       },
       framework: {
         title: "Framework",

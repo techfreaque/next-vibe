@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       profile: {
         title: "Pembuatan profil",
         description:
-          "Aktifkan pembuatan profil server produksi Next.js. Opsi ini menetapkan NEXT_CPU_PROF=1 (menulis .cpuprofile saat server berhenti).",
+          "Aktifkan profiling server produksi Next.js dengan --cpu-prof milik Bun (menulis .cpuprofile saat server berhenti).",
       },
       framework: {
         title: "Framework",
