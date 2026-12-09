@@ -668,3 +668,103 @@ it("refuses a summary whose input the pinned OpenUncensored host prices above th
     expect.objectContaining({ remainingCredits }),
   );
 });
+
+it("refuses a summary whose input fits the wallet but whose minimum output does not", async () => {
+  // Prod 2026-12-09 (U72o8f8E): a mid-turn GLM 5.3 summary was admitted on
+  // its input alone and cost 3.5 credits with 3.29 left; the turn's own model
+  // charge then came up short.
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const infoSpy = spyOn(logger, "info");
+  const ctx = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): ReturnType<ToolExecutionContextImpl["wsEmit"]> => ({
+      delivered: false,
+      relayed: false,
+      dropped: true,
+    }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const modelConfig = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GLM_5_3_UNCENSORED &&
+      option.apiProvider === ApiProvider.OPENUNCENSORED,
+  );
+  if (!modelConfig) {
+    expect.unreachable("missing OpenUncensored GLM 5.3 route");
+  }
+  const chat = Object.assign(
+    async (): Promise<Response> => {
+      expect.unreachable("an unaffordable summary must not be dispatched");
+    },
+    { preconnect: fetch.preconnect },
+  );
+  const catalog = Object.assign(
+    async (): Promise<Response> =>
+      Response.json({
+        id: modelConfig.providerModel,
+        providers: [
+          {
+            name: "pinned-fixture",
+            status: "online",
+            pricing: {
+              input_per_mtok: 0.39,
+              output_per_mtok: 1.32,
+              cache_read_per_mtok: 0.15,
+            },
+          },
+        ],
+      }),
+    { preconnect: fetch.preconnect },
+  );
+  const providerModel = createOpenUncensored(
+    logger,
+    chat,
+    undefined,
+    modelConfig,
+    catalog,
+  ).chat(modelConfig.providerModel);
+  const compactingMessages: ModelMessage[] = [
+    { role: "user", content: "fixture ".repeat(2_000) },
+  ];
+  const tokens = estimateInputTokens(compactingMessages, "", undefined);
+  const inputCredits = worstCaseInputCredits(modelConfig, tokens);
+  const remainingCredits = inputCredits + 0.1;
+
+  const result = await runCompactingLLM({
+    compactingMessages,
+    providerModel,
+    modelConfig,
+    remainingCredits,
+    model: ChatModelId.GLM_5_3_UNCENSORED,
+    compactingMessageId: crypto.randomUUID(),
+    threadId: crypto.randomUUID(),
+    isIncognito: true,
+    messagesToCompact: [],
+    user: {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    abortSignal: new AbortController().signal,
+    ctx,
+    logger,
+  });
+
+  expect(result).toEqual({ status: "input-unaffordable" });
+  expect(infoSpy).toHaveBeenCalledWith(
+    OperationalOutcome.COMPACTING_INPUT_UNAFFORDABLE,
+    expect.objectContaining({
+      remainingCredits,
+      minimumSummaryTokens: 8192,
+    }),
+  );
+});

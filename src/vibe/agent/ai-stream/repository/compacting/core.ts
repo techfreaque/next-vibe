@@ -19,6 +19,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatMessage } from "../../../chat/db";
+import { ModelUtility } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
 import {
   extractLanguageModelRequestId,
@@ -35,6 +36,10 @@ import {
   InlineThinkSplitter,
 } from "../core/inline-think-splitter";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
+import {
+  affordableOutputTokens,
+  minAffordableOutputTokens,
+} from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
@@ -142,6 +147,14 @@ type CompactingInterruption =
   | "compacting-deadline"
   | "outer-stream"
   | "stream-abort";
+
+/**
+ * Smallest output a summary is started with. A reasoning summarizer thinks
+ * first (GLM 5.3 at high effort spent 7,236 reasoning tokens before a
+ * 771-char summary): a smaller cap buys only reasoning, billed, no summary.
+ */
+const COMPACTING_MIN_SUMMARY_TOKENS = 1024;
+const COMPACTING_MIN_REASONING_SUMMARY_TOKENS = 8192;
 
 /**
  * Outcome of the shared summarization stream. The caller decides the failure
@@ -294,13 +307,36 @@ export async function runCompactingLLM(params: {
     abortSignal,
   );
   const inputCredits = worstCaseInputCredits(budgetModel, estimatedInputTokens);
-  if (inputCredits > Math.max(0, params.remainingCredits)) {
+  // The summary's output (reasoning included) is billed too. Prod 2026-12-09
+  // (U72o8f8E): a mid-turn GLM 5.3 summary admitted on its input alone cost
+  // 3.5 credits with 3.29 left, so the turn's own model charge came up short.
+  // Cap the output at what the wallet can pay after the input; below the
+  // smallest useful output the summary is unaffordable like its input.
+  const affordableSummaryTokens = affordableOutputTokens(
+    budgetModel,
+    Math.max(0, params.remainingCredits) - inputCredits,
+    estimatedInputTokens,
+  );
+  const minimumSummaryTokens = Math.max(
+    minAffordableOutputTokens(budgetModel),
+    budgetModel.utilities.includes(ModelUtility.REASONING)
+      ? COMPACTING_MIN_REASONING_SUMMARY_TOKENS
+      : COMPACTING_MIN_SUMMARY_TOKENS,
+  );
+  if (
+    inputCredits > Math.max(0, params.remainingCredits) ||
+    affordableSummaryTokens < minimumSummaryTokens
+  ) {
     logger.info(OperationalOutcome.COMPACTING_INPUT_UNAFFORDABLE, {
       model,
       apiProvider: modelConfig.apiProvider,
       providerModel: modelConfig.providerModel,
       inputTokens: estimatedInputTokens,
       inputCredits,
+      affordableSummaryTokens: Number.isFinite(affordableSummaryTokens)
+        ? affordableSummaryTokens
+        : null,
+      minimumSummaryTokens,
       remainingCredits: params.remainingCredits,
       streamFailureEvidence: {
         threadId,
@@ -416,10 +452,18 @@ export async function runCompactingLLM(params: {
     };
   };
 
-  const compactingOutputLimit = stepOutputTokenLimit(
+  const routeOutputLimit = stepOutputTokenLimit(
     modelConfig,
     estimatedInputTokens,
   );
+  // An unknown route limit stays unset unless the wallet bounds the output
+  // below the context window (the same rule the turn's own steps follow).
+  const compactingOutputLimit =
+    routeOutputLimit !== undefined
+      ? Math.min(routeOutputLimit, affordableSummaryTokens)
+      : affordableSummaryTokens < modelConfig.contextWindow
+        ? affordableSummaryTokens
+        : undefined;
   try {
     const streamResult = await streamText({
       model: providerModel,
