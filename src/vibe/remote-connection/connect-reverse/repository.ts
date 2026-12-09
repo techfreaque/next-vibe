@@ -25,6 +25,7 @@ import {
 } from "../../core/route/response.schema";
 import { db } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
+import { markHttpRefusalReported } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import {
   checkRemoteCustomerAccess,
@@ -142,10 +143,19 @@ export class RemoteConnectionRegisterRepository {
         logger,
       });
       if (!access.allowed) {
-        return fail({
+        const refusal = fail({
           message: access.message,
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
+        // An unpaid account connecting its own instance is the product rule
+        // working: checkRemoteCustomerAccess wrote the audit row, and the
+        // instance's CLI shows "needs a paid account, any pack unlocks it".
+        // The HTTP 403 warning only repeated it (prod 2026-12-07 2t6Ct3: no
+        // subscription, no completed payment). Caps and rate limits keep it.
+        if (access.reason === "notPaid") {
+          markHttpRefusalReported(refusal);
+        }
+        return refusal;
       }
     }
     const [existingRow] = await db
