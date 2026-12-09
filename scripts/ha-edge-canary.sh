@@ -68,6 +68,56 @@ except ValueError:
 if not websocket_config_ready(config):
     sys.exit("WebSocket config check failed: activate the redacted WebSocket logger on the public apex")
 ' "$name"
+  # Browsers open a WebSocket as a stream on their existing HTTP/2 connection
+  # (RFC 8441) when the edge advertises SETTINGS_ENABLE_CONNECT_PROTOCOL. A
+  # stalled HTTP/2 connection then holds every reconnect (no new TCP connect,
+  # no access-log entry), and Firefox behind a proxy can drop Origin and
+  # Cookie. Both edges must answer WebSocket upgrades over HTTP/1.1 only
+  # (ha/edge-lb/docker-compose.s2-caddy-ws.yml). Read the advertised setting
+  # from the public listener with a bare HTTP/2 handshake.
+  python3 - "$name" "${HA_SELF_PUBLIC:?}" <<'PY' || exit 1
+import socket, ssl, struct, sys
+
+name, address = sys.argv[1], sys.argv[2]
+FRAME_SETTINGS = 4
+SETTINGS_ENABLE_CONNECT_PROTOCOL = 8
+
+def read_exact(conn, size):
+    data = b""
+    while len(data) < size:
+        chunk = conn.recv(size - len(data))
+        if not chunk:
+            sys.exit("WebSocket config check failed: the edge closed before sending HTTP/2 settings")
+        data += chunk
+    return data
+
+context = ssl.create_default_context()
+context.set_alpn_protocols(["h2"])
+with socket.create_connection((address, 443), timeout=5) as raw:
+    with context.wrap_socket(raw, server_hostname=name) as conn:
+        if conn.selected_alpn_protocol() != "h2":
+            sys.exit("WebSocket config check failed: the edge did not negotiate HTTP/2")
+        # Client preface followed by an empty SETTINGS frame.
+        conn.sendall(b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" + b"\x00\x00\x00\x04\x00\x00\x00\x00\x00")
+        for _ in range(8):
+            header = read_exact(conn, 9)
+            length = int.from_bytes(header[:3], "big")
+            frame_type, flags = header[3], header[4]
+            payload = read_exact(conn, length)
+            if frame_type != FRAME_SETTINGS or flags & 1:
+                continue
+            for offset in range(0, length - length % 6, 6):
+                identifier, value = struct.unpack(">HI", payload[offset:offset + 6])
+                if identifier == SETTINGS_ENABLE_CONNECT_PROTOCOL and value == 1:
+                    sys.exit(
+                        "WebSocket config check failed: the edge advertises HTTP/2 extended CONNECT. "
+                        "Recreate caddy with ha/edge-lb/docker-compose.s2-caddy-ws.yml (GODEBUG=http2xconnect=0)"
+                    )
+            break
+        else:
+            sys.exit("WebSocket config check failed: no HTTP/2 settings received")
+PY
+  echo "$HA_NODE WebSocket upgrades are HTTP/1.1 only"
   echo "$HA_NODE redacted WebSocket access config is active"
   exit 0
 fi
