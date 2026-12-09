@@ -47,7 +47,7 @@
 #
 # Config: /etc/ha-failover/ha.env (HA_NODE, HA_PEER, HA_SELF_PUBLIC,
 # HA_PEER_PUBLIC, HA_LOCAL_PG), overridable via env. Never touches the
-# co-hosted the co-hosted site containers on Server 2.
+# co-hosted site containers on Server 2.
 # ============================================================================
 set -uo pipefail
 
@@ -138,7 +138,44 @@ warm_up() {
   log "warm-up done ($APP_URL)"
 }
 
-zone_has() { grep -E '^@[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A' "$ZONE_FILE" 2>/dev/null | grep -qw "$(node_ip "$1")"; }
+# Before this box leaves rotation the peer's edge must serve user traffic from
+# the peer's OWN app: its readiness passes and a canary path through its public
+# edge is not relayed back to this box. A peer still drained (Caddy flag) sends
+# that canary here, which this check refuses, so both edges can never point at
+# each other. HA_DRAIN_SKIP_PEER_CHECK=1 overrides it for a dead peer only.
+peer_edge_serves_own() {
+  local headers upstream
+  if [ "${HA_DRAIN_SKIP_PEER_CHECK:-0}" = "1" ]; then
+    log "WARN: peer check skipped (HA_DRAIN_SKIP_PEER_CHECK=1)"
+    return 0
+  fi
+  probe "$PEER" || { log "peer check: $PEER readiness through its edge failed"; return 1; }
+  # /robots.txt keeps local-first selection even with a peer preference.
+  headers="$(curl -fsS --noproxy '*' --max-time 6 -A unbottled-ha-probe/1 -o /dev/null -D - \
+    --resolve "${PROBE_HOST}:443:${PEER_IP}" "https://${PROBE_HOST}/robots.txt")" || {
+    log "peer check: $PEER edge did not answer /robots.txt"
+    return 1
+  }
+  upstream="$(tr -d '\r' <<< "$headers" | awk -F': ' 'tolower($1) == "x-ha-upstream" { v = $2 } END { print v }')"
+  if [ -z "$upstream" ] || [ "$upstream" = "${APP}:3000" ]; then
+    log "peer check: $PEER edge answered from '${upstream:-unknown}', not from its own app (still drained?)"
+    return 1
+  fi
+  log "peer check: $PEER edge serves its own app ($upstream)"
+}
+
+# A single CPU-steal sample must not abort a deploy: three tries, 2 s apart.
+peer_edge_serves_own_retry() {
+  local attempt
+  for attempt in 1 2 3; do
+    peer_edge_serves_own && return 0
+    [ "$attempt" = 3 ] || sleep 2
+  done
+  return 1
+}
+
+# No grep -q behind a pipe: under pipefail its early exit can fail the writer.
+zone_has() { grep -E '^@[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A' "$ZONE_FILE" 2>/dev/null | grep -w "$(node_ip "$1")" >/dev/null; }
 
 app_exec() { docker exec "$APP" sh -c "$1"; }
 
@@ -170,8 +207,11 @@ cmd_preflight() {
 }
 
 cmd_edge_on() {
-  local target="$1" i
+  local target="$1"
   check_node "$target"
+  if [ "$target" = "$NODE" ]; then
+    peer_edge_serves_own_retry || die "refusing to drain $NODE: $PEER is not serving its own traffic; $NODE keeps serving"
+  fi
   touch "$ZONE_DIR/drain.$target"
   if [ "$target" = "$NODE" ]; then
     mkdir -p "$CADDY_DRAIN_DIR"
@@ -179,7 +219,7 @@ cmd_edge_on() {
     log "caddy: new requests for $NODE now go to $PEER"
   fi
   # The health daemon re-renders within one CHECK_INTERVAL (2 s default; 30 s cap covers legacy 10 s daemons).
-  for i in $(seq 1 30); do
+  for _ in $(seq 1 30); do
     zone_has "$target" || { log "dns: $target removed from this box's zone"; return 0; }
     sleep 1
   done
@@ -187,7 +227,7 @@ cmd_edge_on() {
 }
 
 cmd_edge_off() {
-  local target="$1" wait="${2:-}" i
+  local target="$1" wait="${2:-}"
   check_node "$target"
   if [ "$target" = "$NODE" ]; then
     if [ -f "$CADDY_DRAIN_DIR/$NODE" ]; then
@@ -201,7 +241,7 @@ cmd_edge_off() {
   rm -f "$ZONE_DIR/drain.$target"
   [ "$wait" = "--wait" ] || return 0
   # Re-added after RISE_THRESHOLD (2) passing probes (~4-6 s at 2 s sweep; 90 s cap covers legacy 10 s daemons).
-  for i in $(seq 1 90); do
+  for _ in $(seq 1 90); do
     zone_has "$target" && { log "dns: $target back in this box's zone"; return 0; }
     sleep 1
   done
@@ -227,6 +267,8 @@ cmd_swap() {
     log "caddy: $NODE serves its own traffic again"
   fi
   if [ "$NODE" = "$to" ]; then
+    # $from's box ran its half first and must already serve its own traffic.
+    peer_edge_serves_own_retry || die "refusing to drain $NODE: $from is still drained or not serving; $NODE keeps serving"
     mkdir -p "$CADDY_DRAIN_DIR"
     date -u +%FT%TZ > "$CADDY_DRAIN_DIR/$NODE"
     log "caddy: new requests for $NODE now go to $PEER"
@@ -339,8 +381,8 @@ cmd_app_wait() {
     sleep "$WS_GRACE"
     return 0
   fi
-  local i hub_drained hub_seen=0
-  for i in $(seq 1 "$WS_GRACE"); do
+  local hub_drained hub_seen=0
+  for _ in $(seq 1 "$WS_GRACE"); do
     sleep 1
     line="$(app_busy 0 || true)"
     [ -n "$line" ] && [ "${line%% *}" != unknown ] || continue
@@ -378,10 +420,10 @@ stage-assets) python3 scripts/ha-stage-next-assets.py "$APP" "${1:?release image
 edge-on) cmd_edge_on "${1:?node}" ;;
 edge-off) cmd_edge_off "${1:?node}" "${2:-}" ;;
 swap) cmd_swap "${1:?from node}" "${2:?to node}" ;;
-local-probe) local_probe && echo ok || { echo fail; exit 1; } ;;
+local-probe) if local_probe; then echo ok; else echo fail; exit 1; fi ;;
 app-wait) cmd_app_wait ;;
 app-undrain) cmd_app_undrain ;;
-probe) probe "${1:?node}" && echo ok || { echo fail; exit 1; } ;;
+probe) if probe "${1:?node}"; then echo ok; else echo fail; exit 1; fi ;;
 revision) docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" ;;
 *) die "usage: $0 status|preflight <node>|stage-assets <image>|edge-on <node>|edge-off <node> [--wait]|swap <from> <to>|app-wait|app-undrain|probe <node>|local-probe|revision" ;;
 esac

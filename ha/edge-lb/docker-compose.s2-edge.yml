@@ -73,6 +73,7 @@ services:
       caddy_internal_10.15_log_append: "edge_first_failure_status {http.vars.edge_first_failure_status}"
       caddy_internal_10.16_log_append: "edge_replayed {http.vars.edge_replayed}"
       caddy_internal_10.17_log_append: "upstream_readiness {http.response.header.X-Ha-Readiness}"
+      caddy_internal_10.18_log_append: "edge_replay_closed {http.vars.edge_replay_closed}"
       caddy_internal_10.tls.issuer: "acme"
       caddy_internal_10.tls.issuer.disable_tlsalpn_challenge: ""
       caddy_internal_10.handle_errors: "502 503 504"

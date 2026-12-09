@@ -1,0 +1,10 @@
+[Unit]
+Description=Report user-facing edge 503s every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

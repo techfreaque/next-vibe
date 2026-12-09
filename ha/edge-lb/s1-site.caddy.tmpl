@@ -90,6 +90,7 @@ http://@@HA_DOMAIN@@, http://www.@@HA_DOMAIN@@ {
 	log_append edge_first_failure_status {http.vars.edge_first_failure_status}
 	log_append edge_replayed {http.vars.edge_replayed}
 	log_append upstream_readiness {http.response.header.X-Ha-Readiness}
+	log_append edge_replay_closed {http.vars.edge_replay_closed}
 	tls {
 		issuer acme {
 			disable_tlsalpn_challenge

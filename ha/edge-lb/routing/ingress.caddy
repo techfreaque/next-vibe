@@ -29,6 +29,7 @@ route {
 	request_header -Proxy-Authorization
 	request_header -X-HA-DB-Path
 	request_header -X-HA-First
+	request_header -X-HA-Relayed-Data
 	@direct not vars edge_verified_relay 1
 	request_header @direct X-HA-Client {remote_host}
 	request_header @direct X-HA-Host {host}
@@ -110,6 +111,11 @@ route {
 			}
 			handle {
 				vars edge_phase peer-relay
+				# The peer already chose this origin for a user request. A CPU
+				# steal stall must not bounce it back as a 503: a slow answer
+				# beats an error. Admission probes keep the real readiness.
+				@relayed_data not path /_ha/admit /_ha/ready
+				request_header @relayed_data X-HA-Relayed-Data 1
 				reverse_proxy 127.0.0.1:19381 {
 					stream_close_delay 10m
 				}

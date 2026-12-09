@@ -13,6 +13,24 @@ reverse_proxy {args[0]} {
 			reverse_proxy @replayable {args[1]} {
 				header_up -X-HA-First
 				stream_close_delay 10m
+				# The other origin refused before dispatch: it is drained (a
+				# rolling deploy) or not admitting. It never ran the request, so
+				# a 503 from it says nothing about the request itself. The first
+				# origin is the only one left: try it once more instead of
+				# answering the drained node's 503 (incident 2026-12-09).
+				@closed {
+					status 503
+					header X-HA-Request-Outcome pre-dispatch
+				}
+				handle_response @closed {
+					route {
+						vars edge_replay_closed {args[1]}
+						reverse_proxy {args[0]} {
+							header_up -X-HA-First
+							stream_close_delay 10m
+						}
+					}
+				}
 			}
 			copy_response
 		}

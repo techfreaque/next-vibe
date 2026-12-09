@@ -89,6 +89,11 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "requestPagehide",
   "serverRenderDigestStatus",
   CLIENT_LOG_OCCURRENCES_KEY,
+  // Edge 503 reports (ha/edge-lb/edge-503-report.py): one row per edge,
+  // phase and cause, counted across report windows.
+  "edgeWindowStartedAt",
+  "edgeWindowEndedAt",
+  "edgeRequestIds",
   "dedupWindowMs",
   "userAgent",
   "viewport",

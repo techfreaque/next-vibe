@@ -45,6 +45,14 @@ handle /_ha/admit {
 		# without asking back, so two stalled hosts never loop.
 		handle_response @renderer_cpu_steal {
 			route {
+				# A user request the peer edge already relayed here: admit it
+				# instead of sending it back (prod 2026-12-08 06:20 and 11:33,
+				# 230 relayed requests answered 503 under CPU steal).
+				@relayed_data header X-HA-Relayed-Data 1
+				handle @relayed_data {
+					header X-HA-Readiness v1-renderer-cpu-steal-relayed
+					respond "admit" 200
+				}
 				@steal_check header X-HA-Steal-Check 1
 				handle @steal_check {
 					copy_response
@@ -89,6 +97,7 @@ reverse_proxy 127.0.0.1:19381 {
 	method GET
 	rewrite /_ha/admit?
 	header_up -*
+	header_up X-HA-Relayed-Data {http.request.header.X-HA-Relayed-Data}
 	transport http {
 		dial_timeout 500ms
 		response_header_timeout 2s

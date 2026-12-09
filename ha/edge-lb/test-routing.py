@@ -62,6 +62,9 @@ class App(BaseHTTPRequestHandler):
             body = json.dumps([self.command, self.path, payload.decode(), self.headers.get("Cookie")]).encode()
             server.calls.append((self.command, self.path))
             status = server.page_status
+            if server.page_failures > 0:
+                server.page_failures -= 1
+                status = 503
             if self.path == "/api/en-US/open-stream":
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -75,6 +78,8 @@ class App(BaseHTTPRequestHandler):
                 return
         self.send_response(status)
         self.send_header("X-HA-Upstream", server.name)
+        if not probe and status == 503 and server.pre_dispatch:
+            self.send_header("X-HA-Request-Outcome", "pre-dispatch")
         if probe and server.reason:
             self.send_header("X-HA-Readiness", "v1-ready" if server.ready else server.reason)
         self.send_header("Content-Length", str(len(body)))
@@ -96,6 +101,8 @@ def backend(name):
     server.probe_disconnect = False
     server.probe_delay = 0
     server.page_status = 200
+    server.page_failures = 0
+    server.pre_dispatch = False
     server.calls = []
     server.stream_started = threading.Event()
     server.stream_release = threading.Event()
@@ -333,7 +340,8 @@ https://:{h2_ingress} {{
             own.reason = "v1-renderer-cpu-steal"
             response, _ = request("/_ha/admit", port=origin)
             assert response.status == 503 and response.getheader("X-HA-Readiness") == "v1-renderer-cpu-steal"
-            response, body = request("/checkout?cpu-steal", "POST", "signed-once")
+            # A forged relay marker from the public side is stripped.
+            response, body = request("/checkout?cpu-steal", "POST", "signed-once", headers={"X-HA-Relayed-Data": "1"})
             assert response.status == 200 and json.loads(body) == ["POST", "/checkout?cpu-steal", "signed-once", "fixture=1"]
             assert not own.calls and peer.calls == [("POST", "/checkout?cpu-steal")]
             # A drained or unready peer cannot take the request: the stalled
@@ -341,6 +349,14 @@ https://:{h2_ingress} {{
             # never asks back.
             response, _ = request("/_ha/admit", port=origin, headers={"X-HA-Steal-Check": "1"})
             assert response.status == 503 and response.getheader("X-HA-Readiness") == "v1-renderer-cpu-steal"
+            # A user request the peer edge relayed here is admitted, not bounced.
+            response, _ = request("/_ha/admit", port=origin, headers={"X-HA-Relayed-Data": "1"})
+            assert response.status == 200 and response.getheader("X-HA-Readiness") == "v1-renderer-cpu-steal-relayed"
+            peer.calls.clear()
+            own.calls.clear()
+            response, body = request("/checkout?relayed-under-steal", "POST", "relayed-once", port=origin, headers={"X-HA-Relayed-Data": "1"})
+            assert response.status == 200 and json.loads(body)[2] == "relayed-once", (response.status, body)
+            assert own.calls == [("POST", "/checkout?relayed-under-steal")] and not peer.calls
             peer.ready = False
             response, _ = request("/_ha/admit", port=origin)
             assert response.status == 200 and response.getheader("X-HA-Readiness") == "v1-renderer-cpu-steal-peer-closed"
@@ -372,6 +388,24 @@ https://:{h2_ingress} {{
             assert response.status == 200 and json.loads(body)[2] == "once"
             assert own.calls == [("POST", "/checkout?deadline")] and not peer.calls
             own.probe_delay = 0
+            # Rolling deploy: the only serving origin fails one GET while the
+            # peer is drained (pre-dispatch 503). The edge tries the serving
+            # origin once more instead of answering the drained peer's 503.
+            own.calls.clear()
+            peer.calls.clear()
+            own.page_failures, peer.page_status, peer.pre_dispatch = 1, 503, True
+            response, body = request("/story?peer-drained")
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app, (response.status, body)
+            assert own.calls == [("GET", "/story?peer-drained")] * 2 and peer.calls == [("GET", "/story?peer-drained")]
+            # A peer that ran the request and failed is not retried locally.
+            peer.pre_dispatch = False
+            own.calls.clear()
+            peer.calls.clear()
+            own.page_failures = 1
+            response, body = request("/story?peer-failed")
+            assert response.status == 503 and own.calls == [("GET", "/story?peer-failed")], (response.status, own.calls)
+            peer.page_status = 200
+            peer.calls.clear()
             own.page_status = 503
             response, body = request("/story")
             assert response.status == 200 and response.getheader("X-HA-Retry-Status") == "503"
@@ -694,6 +728,7 @@ https://:{h2_ingress} {{
             print("PASS: S1 forwards to the selected S2, released public document and immutable asset remain readable; RSC and writes keep admission.")
             print("PASS: original POST body, cookie and URI; local 503 GET replay; ambiguous POST delivered once; pre-dispatch 503 is JSON; drained ingress sends writes only to the peer.")
             print("PASS: a stream admitted before the drain finishes while new requests use the peer.")
+            print("PASS: a failed GET whose replay hits a drained peer is retried once on the serving origin; a relayed request is admitted under CPU steal.")
             print("PASS: identical asset URLs resolve by release; cache misses fetch from the authenticated peer and an unknown release ends with a 404.")
             print("PASS: only a tagged admission GET from the authenticated peer is marked as a scheduled health check.")
             print("PASS: completed and rejected WebSocket upgrades log a validated ID with request, response and upstream addresses redacted.")
