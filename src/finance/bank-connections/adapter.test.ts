@@ -43,7 +43,7 @@ describe("bank feed windows", () => {
       ],
     });
   });
-  it("withholds partial windows on a repeated cursor, out-of-range date, or expired consent", async () => {
+  it("withholds partial windows on a repeated cursor, malformed date, or expired consent", async () => {
     expect(
       await collectBankWindow(
         {
@@ -60,7 +60,7 @@ describe("bank feed windows", () => {
         {
           readPage: async () => ({
             success: true,
-            data: { rows: [{ ...line, bookedDate: "2025-12-31" }], next: null },
+            data: { rows: [{ ...line, bookedDate: "31.01.2026" }], next: null },
           }),
         },
         period,
@@ -77,6 +77,34 @@ describe("bank feed windows", () => {
         period,
       ),
     ).toEqual({ success: false, reason: "consent" });
+  });
+});
+
+describe("bookings outside the requested window", () => {
+  it("keeps later bookings of a bank that filters by transaction day and drops earlier ones", async () => {
+    // C24 2026-12-09: the window 03-27..06-26 returned bookings dated 06-27
+    // and 06-29; the whole 92-day window used to fail as incomplete.
+    const later = {
+      ...line,
+      transactionId: "fixture-later",
+      bookedDate: "2026-02-02",
+    };
+    const earlier = {
+      ...line,
+      transactionId: "fixture-earlier",
+      bookedDate: "2025-12-31",
+    };
+    expect(
+      await collectBankWindow(
+        {
+          readPage: async () => ({
+            success: true,
+            data: { rows: [earlier, line, later], next: null },
+          }),
+        },
+        period,
+      ),
+    ).toEqual({ success: true, data: [line, later] });
   });
 });
 

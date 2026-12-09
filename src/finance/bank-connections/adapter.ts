@@ -41,7 +41,10 @@ const day = z.iso.date();
 const rowLimit = 1000;
 const pageLimit = 32;
 
-/** Validate a whole bounded bank period before passing any movement to the shared importer. */
+/**
+ * Validate a whole bounded bank period before passing any movement to the shared importer.
+ * Bookings dated after the window end are kept (see below); earlier ones are dropped.
+ */
 export async function collectBankWindow(
   adapter: BankFeedAdapter,
   period: BankFeedWindow,
@@ -62,12 +65,17 @@ export async function collectBankWindow(
       return result;
     }
     for (const row of result.data.rows) {
-      if (
-        !day.safeParse(row.bookedDate).success ||
-        row.bookedDate < period.from ||
-        row.bookedDate > period.to
-      ) {
+      if (!day.safeParse(row.bookedDate).success) {
         return { success: false, reason: "invalidResponse" };
+      }
+      // Some banks filter the window by transaction day, not booking day
+      // (C24 2026-12-09: window 03-27..06-26 returned bookings dated 06-27
+      // and 06-29). A later booking is a real settled movement: keep it, the
+      // importer dedupes it by bank id when the next window returns it again.
+      // An earlier booking belongs to the preceding window (seven-day
+      // overlap) or lies before the configured start day: leave it out.
+      if (row.bookedDate < period.from) {
+        continue;
       }
       rows.push(row);
     }
