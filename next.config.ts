@@ -354,6 +354,9 @@ const nextConfig: NextConfig = {
     // Node.js require()s them from node_modules instead of bundling.
     "chrome-devtools-mcp",
     "puppeteer-core",
+    // Streaming provider fetch (stream-transport.ts) must stay a real require()
+    // so its dispatcher matches the undici copy that serves the request.
+    "undici",
   ],
 
   images: {

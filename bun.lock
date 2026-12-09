@@ -241,6 +241,7 @@
         "turndown": "7.2.4",
         "type-fest": "5.10.0",
         "typescript": "7.0.2",
+        "undici": "8.12.3",
         "uqr": "0.1.2",
         "uuid": "14.0.3",
         "vaul": "1.1.2",

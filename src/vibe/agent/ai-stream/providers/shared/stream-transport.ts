@@ -5,18 +5,39 @@ import { z } from "zod";
 import { extractHeaderRequestId } from "../../../shared/provider-job-id";
 import { wireToolValidationReceipts } from "../../repository/core/tool-validation-delivery";
 import type { TurnTiming } from "../../repository/core/turn-timing";
+import { loadUnlimitedNodeStreamFetch } from "./unlimited-node-fetch";
 
 const streamingRequest = z.looseObject({ stream: z.literal(true) });
 
 /**
  * A quiet chat connection can still be healthy. Leave its lifetime to the
- * transport, provider events and the run's abort signal. Keep Bun's ordinary
- * idle deadline for catalog, polling and other non-streaming requests.
+ * transport, provider events and the run's abort signal. Keep the ordinary
+ * idle deadline for catalog, polling and other non-streaming requests. Bun
+ * honours `timeout: false`; Node needs the undici fetch above, and only when
+ * the live global fetch is wrapped (record/replay fixtures keep their own).
  */
 export function waitForProviderStream(
   fetchImpl: typeof globalThis.fetch,
   timing?: TurnTiming,
 ): typeof globalThis.fetch {
+  const sendStream = (
+    input: RequestInfo | URL,
+    init: BunFetchRequestInit,
+    body: string,
+  ): Promise<Response> => {
+    const method = init.method;
+    if (
+      typeof Bun !== "undefined" ||
+      fetchImpl !== globalThis.fetch ||
+      method === undefined ||
+      !(typeof input === "string" || input instanceof URL)
+    ) {
+      return fetchImpl(input, init);
+    }
+    return loadUnlimitedNodeStreamFetch().then((send) =>
+      send(input, { method, body, headers: init.headers, signal: init.signal }),
+    );
+  };
   return Object.assign(
     (
       input: RequestInfo | URL,
@@ -39,7 +60,11 @@ export function waitForProviderStream(
         return fetchImpl(input, init);
       }
       const attempt = timing?.startAttempt(receipts);
-      const response = fetchImpl(input, { ...init, timeout: false });
+      const response = sendStream(
+        input,
+        { ...init, timeout: false },
+        init.body,
+      );
       if (!attempt) {
         return response;
       }
