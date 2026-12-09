@@ -68,7 +68,10 @@ export const DEFAULT_VIDEO_VISION_MODEL_SELECTION: VideoVisionModelSelection = {
  */
 export const DEFAULT_AUDIO_VISION_MODEL_SELECTION: AudioVisionModelSelection = {
   selectionType: ModelSelectionType.MANUAL,
-  manualModelId: AudioVisionModelId.GEMINI_3_5_FLASH_LITE,
+  // Gemini 3.5 Flash Lite has no audio route on NanoGPT and OpenRouter answers
+  // its audio requests with 403 (provider ToS), so every audio bridge failed
+  // once before falling back. MiMo v2.6 Flash takes audio on our routes.
+  manualModelId: AudioVisionModelId.MIMO_V2_6_FLASH,
   sortBy: ModelSortField.INTELLIGENCE,
   sortDirection: ModelSortDirection.DESC,
   sortBy2: ModelSortField.PRICE,
@@ -98,8 +101,10 @@ export const VIDEO_VISION_FALLBACK_MODEL_IDS: readonly VideoVisionModelId[] = [
   VideoVisionModelId.GEMINI_3_8_FLASH,
 ];
 
+// OpenRouter answers Gemini audio requests with 403 (provider ToS) for our
+// account (3.5 Flash Lite and 3.8 Flash, 2026-12-09), so the audio fallback
+// stays on the MiMo family until that is resolved.
 export const AUDIO_VISION_FALLBACK_MODEL_IDS: readonly AudioVisionModelId[] = [
+  AudioVisionModelId.MIMO_V2_6_PRO,
   AudioVisionModelId.MIMO_V2_6_FLASH,
-  AudioVisionModelId.GEMINI_3_5_FLASH_LITE,
-  AudioVisionModelId.GEMINI_3_8_FLASH,
 ];

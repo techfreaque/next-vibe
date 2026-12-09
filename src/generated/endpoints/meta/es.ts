@@ -43224,7 +43224,7 @@ const chunk4: EndpointMeta[] = [
       responses: {
         default: {
           text: "A calm female voice reads a short story in English. Quality: clear and evenly loud, no clipping or distortion. One soft click at 0:42.",
-          model: "gemini-3.5-flash-lite",
+          model: "mimo-v2.6-flash",
           creditCost: 3,
         },
       },
