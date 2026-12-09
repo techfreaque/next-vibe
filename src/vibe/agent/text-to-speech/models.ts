@@ -16537,6 +16537,24 @@ export function filterTtsModels(
   return filterRoleModels(ttsModelOptions, selection, user, availability);
 }
 
+/**
+ * True when this server can synthesize with the named voice for the caller:
+ * at least one of its routes is configured (and not admin-only for a
+ * non-admin). A voice without a servable route is not offered to the model or
+ * the user, so nobody picks a voice that can only fail.
+ */
+export function isTtsVoiceServable(
+  voiceId: TtsModelId,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): boolean {
+  return filterTtsModels(
+    { selectionType: ModelSelectionType.MANUAL, manualModelId: voiceId },
+    user,
+    availability,
+  ).some((option) => option.id === voiceId);
+}
+
 export function getBestTtsModel(
   selection: VoiceModelSelection,
   user: JwtPayloadType,

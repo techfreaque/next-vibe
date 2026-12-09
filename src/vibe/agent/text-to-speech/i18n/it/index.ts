@@ -102,6 +102,8 @@ export const translations: typeof enTranslations = {
       unsupportedLanguage: "Nessuna voce disponibile supporta questa lingua.",
       voiceLanguageMismatch:
         "La voce «{{voice}}» non parla la lingua {{language}}. Scegli una voce adatta.",
+      voiceUnavailable:
+        "La voce «{{voice}}» qui non è disponibile. Scegli un'altra voce con lo strumento dei modelli (modelType=audio).",
       providerUnavailable:
         "Il provider vocale non è temporaneamente disponibile. Nessun credito è stato addebitato. Riprova tra poco o scegli un'altra voce.",
       noText: "Nessun testo fornito",

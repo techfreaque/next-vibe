@@ -14,11 +14,15 @@ import { formatCreditAmount } from "@/products/credit-money";
 
 import { chatModelOptions } from "../../ai-stream/models";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
+import { getEnvAvailability } from "../../env-availability";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { musicGenModelOptions } from "../../music-generation/models";
 import { IntelligenceLevelDB } from "../../skills/enum";
 import { sttModelOptions } from "../../speech-to-text/models";
-import { ttsModelOptions } from "../../text-to-speech/models";
+import {
+  isTtsVoiceServable,
+  ttsModelOptions,
+} from "../../text-to-speech/models";
 import {
   videoGenModelDefinitions,
   videoGenModelOptions,
@@ -294,8 +298,19 @@ export const ModelsListRepository = {
     const isAdmin =
       !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
 
+    // A voice this server cannot serve (no configured route) is not listed:
+    // the model reading this list would pick it and the call could only fail.
+    const availability = await getEnvAvailability();
+    const servable = allModelDefinitions.filter((def) => {
+      const voices = ttsModelOptions.filter((opt) => opt.name === def.name);
+      return (
+        voices.length === 0 ||
+        voices.some((voice) => isTtsVoiceServable(voice.id, user, availability))
+      );
+    });
+
     const filtered = applyFilters(
-      allModelDefinitions,
+      servable,
       {
         query: data.query,
         modelType: data.modelType,

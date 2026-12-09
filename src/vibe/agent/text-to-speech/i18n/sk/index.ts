@@ -101,6 +101,8 @@ export const translations: typeof enTranslations = {
       unsupportedLanguage: "Tento jazyk nepodporuje žiadny dostupný hlas.",
       voiceLanguageMismatch:
         "Hlas „{{voice}}“ nepodporuje jazyk {{language}}. Vyber hlas, ktorý ním hovorí.",
+      voiceUnavailable:
+        "Hlas „{{voice}}“ tu nie je dostupný. Vyber iný hlas v nástroji modelov (modelType=audio).",
       providerUnavailable:
         "Poskytovateľ hlasu je dočasne nedostupný. Kredity sa neodpočítali. Skúste to znova o chvíľu alebo zvoľte iný hlas.",
       noText: "Chýba text na prečítanie.",

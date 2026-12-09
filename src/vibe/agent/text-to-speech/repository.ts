@@ -60,8 +60,10 @@ import {
   calculateTtsCharge,
   calculateTtsUpstreamCost,
   getBestTtsModel,
+  isTtsVoiceServable,
   ttsModelDefinitions,
   TtsModelId,
+  ttsModelOptions,
   type VoiceModelSelection,
 } from "./models";
 import { isRetryableTtsNetworkError } from "./provider-retry";
@@ -245,11 +247,24 @@ export class TextToSpeechRepository {
             : "locale",
         failureReason,
       });
+      // The named voice has no configured route, but other voices work: name
+      // the voice so the caller (often a model) picks another one instead of
+      // reading a server-setup message it cannot act on.
+      const otherVoiceServable =
+        failureReason === "no-available-model" &&
+        !isTtsVoiceServable(data.voiceId, user, availability) &&
+        ttsModelOptions.some((option) =>
+          isTtsVoiceServable(option.id, user, availability),
+        );
       return fail({
         message:
           failureReason === "unsupported-language"
             ? t("post.errors.unsupportedLanguage")
-            : t("post.errors.noTtsProviderConfigured"),
+            : otherVoiceServable
+              ? t("post.errors.voiceUnavailable", {
+                  voice: ttsModelDefinitions[data.voiceId].name,
+                })
+              : t("post.errors.noTtsProviderConfigured"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
