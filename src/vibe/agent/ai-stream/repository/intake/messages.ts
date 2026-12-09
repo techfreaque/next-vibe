@@ -121,7 +121,11 @@ export async function processOperation(params: {
           };
           if (
             sttErrorCode < 500 &&
-            data.audioInput.file.size < SpeechToTextRepository.MIN_AUDIO_BYTES
+            (
+              await SpeechToTextRepository.assessRecordingLength([
+                data.audioInput.file,
+              ])
+            ).tooShort
           ) {
             // One row per rejected recording: the STT layer's warn ("[STT]
             // Recording empty or too short", same requestId) already holds

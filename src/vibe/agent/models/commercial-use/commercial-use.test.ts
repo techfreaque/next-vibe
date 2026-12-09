@@ -52,7 +52,9 @@ describe("media model commercial-use status", () => {
         ImageGenModelId.RIVERFLOW_V2_MAX_PREVIEW,
         ImageGenModelId.RIVERFLOW_V2_STANDARD_PREVIEW,
         ImageGenModelId.RIVERFLOW_V2_FAST_PREVIEW,
-        TtsModelId.VOXTRAL_PAUL,
+        // Every Voxtral voice and mood variant shares the Voxtral Mini
+        // non-commercial license (f5f7cbc509 added the mood variants).
+        ...Object.values(TtsModelId).filter((id) => id.startsWith("voxtral-")),
         ImageGenModelId.LUSTIFY_V8,
       ].toSorted(),
     );

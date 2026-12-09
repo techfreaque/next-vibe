@@ -70,7 +70,11 @@ import {
   isRetryableTtsStatus,
   isTtsAvailabilityRejection,
 } from "../text-to-speech/provider-retry";
-import { describeAudioContainer } from "./audio-container";
+import {
+  describeAudioContainer,
+  MIN_STT_AUDIO_DURATION_MS,
+  readOggOpusDurationMs,
+} from "./audio-container";
 import { DEFAULT_STT_MODEL_SELECTION } from "./constants";
 import type {
   SpeechToTextPostRequestInput,
@@ -179,6 +183,30 @@ export class SpeechToTextRepository {
   private static readonly POLL_FETCH_TIMEOUT_MS = 15_000;
 
   static readonly MIN_AUDIO_BYTES = MIN_STT_AUDIO_BYTES;
+
+  /**
+   * Whether the recording holds too little audio to send to a provider: below
+   * the byte minimum, or an Ogg Opus file (Firefox) shorter than the Whisper
+   * minimum. A short press can clear the byte minimum (1,613 bytes of Firefox
+   * Ogg Opus is ~75 ms) and the provider answers "Audio validation failed"
+   * (prod aK63nM, 2026-12-09), so the real duration is read from the bytes.
+   */
+  static async assessRecordingLength(
+    files: readonly File[],
+  ): Promise<{ tooShort: boolean; oggDurationMs: number | null }> {
+    const largestFileBytes = files.reduce((max, f) => Math.max(max, f.size), 0);
+    const singleFile = files.length === 1 ? files[0] : undefined;
+    const oggDurationMs =
+      singleFile && singleFile.type.includes("ogg")
+        ? readOggOpusDurationMs(new Uint8Array(await singleFile.arrayBuffer()))
+        : null;
+    return {
+      tooShort:
+        largestFileBytes < MIN_STT_AUDIO_BYTES ||
+        (oggDurationMs !== null && oggDurationMs < MIN_STT_AUDIO_DURATION_MS),
+      oggDurationMs,
+    };
+  }
 
   /** Provider wording for an empty or sub-0.1 s recording. */
   private static readonly TOO_SHORT_PATTERN =
@@ -489,10 +517,13 @@ export class SpeechToTextRepository {
     // race) has nothing to transcribe: tell the user, don't bill a provider
     // call that can only fail.
     const largestFileBytes = files.reduce((max, f) => Math.max(max, f.size), 0);
-    if (largestFileBytes < SpeechToTextRepository.MIN_AUDIO_BYTES) {
+    const { tooShort, oggDurationMs } =
+      await SpeechToTextRepository.assessRecordingLength(files);
+    if (tooShort) {
       logger.warn("[STT] Recording empty or too short - not sent to provider", {
         chunkCount: files.length,
         largestFileBytes,
+        durationMs: oggDurationMs,
         mimeTypes: files.map((f) => f.type).join(","),
         sttModelId: primary.id,
       });
@@ -1000,15 +1031,17 @@ export class SpeechToTextRepository {
       } else {
         // What the bytes really are, so a provider rejecting the audio can be
         // told apart from a truncated or mislabelled recording.
-        const container = describeAudioContainer(
-          new Uint8Array(await normalizedFile.arrayBuffer()),
+        const rejectedBytes = new Uint8Array(
+          await normalizedFile.arrayBuffer(),
         );
+        const container = describeAudioContainer(rejectedBytes);
         logger.error("[STT] Transcription API error", {
           ...evidence,
           error: errorText,
           normalizedMime,
           fileSize: file.size,
           audioContainer: { ...container },
+          audioDurationMs: readOggOpusDurationMs(rejectedBytes),
         });
       }
       return {

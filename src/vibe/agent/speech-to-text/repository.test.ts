@@ -88,7 +88,7 @@ interface SttFixture {
   error: Mock<EndpointLogger["error"]>;
   info: Mock<EndpointLogger["info"]>;
   providerAvailability: Mock<typeof providers.getEnvAvailability>;
-  submit: () => Promise<ResponseType<SpeechToTextPostResponseOutput>>;
+  submit: (file?: File) => Promise<ResponseType<SpeechToTextPostResponseOutput>>;
 }
 
 function setup(nanoResponse = limited): SttFixture {
@@ -171,17 +171,17 @@ function setup(nanoResponse = limited): SttFixture {
     error,
     info,
     providerAvailability,
-    submit: (): Promise<ResponseType<SpeechToTextPostResponseOutput>> =>
+    submit: (
+      file: File = new File(
+        [new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)],
+        "speech.wav",
+        { type: "audio/wav" },
+      ),
+    ): Promise<ResponseType<SpeechToTextPostResponseOutput>> =>
       SpeechToTextRepository.submit(
         sttEndpoints.POST.requestSchema.parse({
           fileUpload: {
-            files: [
-              new File(
-                [new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)],
-                "speech.wav",
-                { type: "audio/wav" },
-              ),
-            ],
+            files: [file],
           },
           modelId: SttModelId.WHISPER_LARGE_V3,
           language: "en",
@@ -225,6 +225,38 @@ describe("STT provider audio rejection", () => {
         audioContainer: expect.objectContaining({ container: "unknown" }),
       }),
     );
+  });
+});
+
+describe("STT recording shorter than the provider minimum", () => {
+  afterEach(() => {
+    mock.restore();
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
+  });
+
+  it("refuses a 75 ms Ogg Opus tap above the byte minimum without a provider call", async () => {
+    // Prod aK63nM 2026-12-09: a 1,613-byte Firefox recording passed the 1 KB
+    // minimum and NanoGPT answered "Audio validation failed".
+    const page = (granule: number, payload: number[], type: number): number[] => {
+      const header = new Uint8Array(27);
+      header.set([..."OggS"].map((c) => c.charCodeAt(0)));
+      header[5] = type;
+      new DataView(header.buffer).setUint32(6, granule, true);
+      header[26] = 1;
+      return [...header, payload.length, ...payload];
+    };
+    const head = [..."OpusHead"].map((c) => c.charCodeAt(0));
+    const bytes = new Uint8Array([
+      ...page(0, [...head, 1, 1, 56, 1, 0, 0, 0, 0, 0, 0, 0], 2),
+      ...page(312 + 3600, [4], 4),
+      ...new Array<number>(SpeechToTextRepository.MIN_AUDIO_BYTES).fill(0),
+    ]);
+    const { calls, submit } = setup(() => Response.json({}));
+    const result = await submit(
+      new File([bytes], "recording.ogg", { type: "audio/ogg" }),
+    );
+    expect(result.success).toBe(false);
+    expect(calls).toHaveLength(0);
   });
 });
 
