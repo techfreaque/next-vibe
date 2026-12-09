@@ -12,7 +12,7 @@ import {
   PROVIDER_ATTEMPT_SETTLE_DELAY_MS,
 } from "./constants";
 import { attemptRow } from "./recorder";
-import { applyLookupResult } from "./repository";
+import { applyLookupResult, isUnbilledHttpRejection } from "./repository";
 
 const GEN_ID = "gen-1796519575-HmtoLZFosD34OBe3XnXJ";
 const now = new Date("2026-12-06T12:00:00Z");
@@ -178,5 +178,15 @@ describe("applyLookupResult", () => {
         noJitter,
       ),
     ).toEqual({ lookupState: "lookup-disabled", settledAt: now });
+  });
+});
+
+describe("isUnbilledHttpRejection", () => {
+  it("treats 4xx rejections as never billed and keeps other attempts on the lookup path", () => {
+    expect(isUnbilledHttpRejection({ endedBy: "http-error", httpStatus: 403 })).toBe(true);
+    expect(isUnbilledHttpRejection({ endedBy: "http-error", httpStatus: 429 })).toBe(true);
+    expect(isUnbilledHttpRejection({ endedBy: "http-error", httpStatus: 502 })).toBe(false);
+    expect(isUnbilledHttpRejection({ endedBy: "cancelled", httpStatus: 200 })).toBe(false);
+    expect(isUnbilledHttpRejection({ endedBy: "http-error", httpStatus: null })).toBe(false);
   });
 });

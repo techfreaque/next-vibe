@@ -977,13 +977,26 @@ async function* transformEvents(
         // busy answer stays a retry, never a hold.
         const busyOnRetry =
           busy && !upstreamTimedOut && retried && firstFailure?.kind === "busy";
-        if (interrupted || upstreamTimedOut || busyOnRetry) {
+        // The re-send was malformed as well (prod 2026-12-09 14:12, NanoGPT
+        // MiMo V2.6 Flash abliterated: both attempts of one request ended in
+        // "final tool call was malformed", 5 k chars of reasoning, no
+        // answer): the host could not produce a usable call for this turn.
+        const malformedOnRetry =
+          malformed && retried && firstFailure?.kind === "malformed-tool-call";
+        if (
+          interrupted ||
+          upstreamTimedOut ||
+          busyOnRetry ||
+          malformedOnRetry
+        ) {
           opts.onUpstreamStall?.({
             kind: interrupted
               ? "interrupted"
               : upstreamTimedOut
                 ? "upstream-timeout"
-                : "busy-on-retry",
+                : malformedOnRetry
+                  ? "malformed-on-retry"
+                  : "busy-on-retry",
             providerRequestId: providerRequestId ?? null,
             attemptElapsedMs: Math.round(performance.now() - openedAt),
           });

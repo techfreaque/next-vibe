@@ -12,6 +12,12 @@ export const OperationalOutcome = {
   IOS_BRAVE_OPAQUE_SCRIPT_ERROR:
     "[browser] iOS Brave opaque injected script error observed",
   WEBVIEW_BRIDGE_EXCEPTION: "[browser] Host WebView bridge exception observed",
+  TRANSLATOR_RECURSION_EXCEPTION:
+    "[browser] Page translator recursion overflow observed",
+  TRANSLATED_HYDRATION_MISMATCH:
+    "[browser] Hydration text mismatch on a browser-translated page",
+  TRANSLATOR_SCRIPT_REJECTION:
+    "[browser] Page translator script rejected a promise",
   RESIZE_OBSERVER_SETTLED:
     "[browser] ResizeObserver deferred delivery settled within two frames",
   DOM_ADJUSTED: "[dom-guard] Foreign DOM mutation repaired",
@@ -159,6 +165,8 @@ export const OperationalOutcome = {
     "STT: Browser microphone denial guidance shown",
   STT_CREDIT_REFUSAL_HANDLED: "STT: Recording kept after a credit refusal",
   STT_MIC_TAP_DISCARDED: "STT: Mic tap shorter than one second discarded",
+  INDEXED_DB_BACKING_STORE_UNAVAILABLE:
+    "[storage] IndexedDB backing store unavailable, localStorage used",
   INDEXED_DB_REMOVE_VERIFIED:
     "[storage] IndexedDB key already absent after interrupted removal",
   INDEXED_DB_HIDDEN_WRITE_RECOVERED:
@@ -250,6 +258,9 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.BRAVE_WALLET_EXCEPTION,
   OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
   OperationalOutcome.WEBVIEW_BRIDGE_EXCEPTION,
+  OperationalOutcome.TRANSLATOR_RECURSION_EXCEPTION,
+  OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH,
+  OperationalOutcome.TRANSLATOR_SCRIPT_REJECTION,
   OperationalOutcome.RESIZE_OBSERVER_SETTLED,
   OperationalOutcome.DOM_ADJUSTED,
   OperationalOutcome.MARKDOWN_IMAGE_FALLBACK,
@@ -274,6 +285,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
   OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,
   OperationalOutcome.STT_MIC_TAP_DISCARDED,
+  OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,
   OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
   OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
   OperationalOutcome.HTTP_ADMISSION_RETRY,

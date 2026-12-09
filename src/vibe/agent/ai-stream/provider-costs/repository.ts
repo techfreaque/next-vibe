@@ -97,6 +97,18 @@ type RowUpdate = Partial<
   >
 >;
 
+/** A request OpenRouter refused with a 4xx never became a billed generation. */
+export function isUnbilledHttpRejection(
+  row: Pick<ProviderGenerationAttemptRow, "endedBy" | "httpStatus">,
+): boolean {
+  return (
+    row.endedBy === "http-error" &&
+    row.httpStatus !== null &&
+    row.httpStatus >= 400 &&
+    row.httpStatus < 500
+  );
+}
+
 /** What one lookup result does to a row (pure, tested). */
 export function applyLookupResult(
   row: Pick<
@@ -195,6 +207,7 @@ export class ProviderCostsRepository {
       let ledgered = 0;
       let absorbedCostUsd = 0;
       const failures = new Set<string>();
+      const failedRows: string[] = [];
 
       for (const row of rows) {
         const isLedgered =
@@ -203,6 +216,16 @@ export class ProviderCostsRepository {
         if (row.providerCostUsd !== null || row.generationId === null) {
           update = {
             lookupState: row.generationId === null ? "no-id" : "settled",
+            settledAt: new Date(deps.now()),
+          };
+        } else if (isUnbilledHttpRejection(row)) {
+          // A 4xx answer produced no generation: nothing to look up and
+          // nothing billed (prod 2026-12-09: three 403 attempts spent five
+          // lookups each on ids OpenRouter never stored, then gave up).
+          update = {
+            lookupState: "not-found",
+            providerCostUsd: 0,
+            lastLookupFailure: `HTTP ${row.httpStatus} rejection, never billed`,
             settledAt: new Date(deps.now()),
           };
         } else if (data.dryRun) {
@@ -231,6 +254,9 @@ export class ProviderCostsRepository {
         } else if (finalState === "failed") {
           failed += 1;
           failures.add(update.lastLookupFailure ?? "unknown");
+          failedRows.push(
+            `${row.generationId ?? row.id}:${row.endedBy ?? "open"}:${row.httpStatus ?? "-"}:${row.modelId ?? "-"}`,
+          );
         } else if (finalState === "pending") {
           retrying += 1;
         }
@@ -263,6 +289,7 @@ export class ProviderCostsRepository {
         logger.error("[ProviderCosts] Generation cost lookups gave up", {
           failed,
           failures: [...failures].join(","),
+          failedRows: failedRows.slice(0, 10).join(","),
         });
       }
 

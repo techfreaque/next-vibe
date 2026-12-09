@@ -539,6 +539,87 @@ export function isHostWebViewBridgeException(params: {
   );
 }
 
+/**
+ * Browser page translation (Chrome translate, Google Translate) walks the DOM
+ * with mutually recursive injected functions and overflows the stack on deep
+ * pages. Prod 2026-12-09 14:31-14:32, four reports from one translated iPhone
+ * tab: RangeError, 64 frames, all in the document (inline injected script),
+ * zero frames in our bundles, period-2 repetition, pageTranslated + <font>
+ * wrappers. A stack with any bundle/extension frame is never matched.
+ */
+export function isBrowserTranslatorRecursionException(params: {
+  isTrusted: boolean;
+  errorName: string;
+  errorMessage: string;
+  stack: string | undefined;
+  translatedClass: boolean;
+  extensionMarkers: string;
+}): boolean {
+  if (
+    !params.isTrusted ||
+    params.errorName !== "RangeError" ||
+    !params.errorMessage.startsWith('Maximum call stack size exceeded') ||
+    !(
+      params.translatedClass ||
+      params.extensionMarkers.includes("googleTranslateFrame")
+    )
+  ) {
+    return false;
+  }
+  const evidence = browserStackEvidence(params.stack);
+  return (
+    evidence.applicationFrames === 0 &&
+    evidence.extensionFrames === 0 &&
+    evidence.otherFrames > 0 &&
+    evidence.longestRepeatedFrame >= 10
+  );
+}
+
+/**
+ * React text-mismatch hydration errors (#418 text differs, #423 recoverable,
+ * #425 text content) on a page the browser already translated: the translator
+ * rewrites text nodes into <font> wrappers before React hydrates (prod
+ * 2026-12-09: 5 of 5 #418 groups from two translated mobile tabs had
+ * pageTranslated + wrappers; the 3 untranslated ones stay errors).
+ */
+export function isTranslatedPageHydrationMismatch(params: {
+  errorMessage: string;
+  translatedClass: boolean;
+  fontWrapperCount: number;
+  extensionMarkers: string;
+}): boolean {
+  return (
+    /^Minified React error #(?:418|423|425)\b/.test(params.errorMessage) &&
+    (params.translatedClass ||
+      params.fontWrapperCount > 0 ||
+      params.extensionMarkers.includes("googleTranslateFrame"))
+  );
+}
+
+/**
+ * Rejections raised by the translator's injected script (Chrome for iOS):
+ * the page is translated and every stack frame is an inline document frame,
+ * none in our bundles or an extension (prod 2026-12-09 AP92xXZw, nvzc3544:
+ * non-Error reason {message: "Na", line, column, sourceURL, stack}, hidden
+ * translated iPhone tab, 3 document frames). A frame in a bundle or extension
+ * is never matched.
+ */
+export function isTranslatorInjectedRejection(params: {
+  stack: string | undefined;
+  translatedClass: boolean;
+  fontWrapperCount: number;
+}): boolean {
+  if (!params.translatedClass && params.fontWrapperCount === 0) {
+    return false;
+  }
+  const evidence = browserStackEvidence(params.stack);
+  return (
+    evidence.applicationFrames === 0 &&
+    evidence.extensionFrames === 0 &&
+    evidence.otherFrames > 0
+  );
+}
+
 export function isIosBraveOpaqueScriptError(params: {
   isTrusted: boolean;
   message: string;
@@ -1403,9 +1484,44 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       return;
     }
     const dom =
-      fromPageDocument || fromNavigationDocument || error.name === "RangeError"
+      fromPageDocument ||
+      fromNavigationDocument ||
+      error.name === "RangeError" ||
+      error.message.startsWith("Minified React error #")
         ? getDomEnvironmentHints()
         : null;
+    if (
+      dom &&
+      isTranslatedPageHydrationMismatch({
+        errorMessage: error.message,
+        translatedClass: dom.translatedClass,
+        fontWrapperCount: dom.fontWrapperCount,
+        extensionMarkers: dom.extensionMarkers,
+      })
+    ) {
+      logger.info(OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH, {
+        source: "window.onerror",
+        fontWrapperCount: dom.fontWrapperCount,
+      });
+      return;
+    }
+    if (
+      dom &&
+      isBrowserTranslatorRecursionException({
+        isTrusted: event.isTrusted,
+        errorName: error.name,
+        errorMessage: error.message,
+        stack: error.stack,
+        translatedClass: dom.translatedClass,
+        extensionMarkers: dom.extensionMarkers,
+      })
+    ) {
+      logger.info(OperationalOutcome.TRANSLATOR_RECURSION_EXCEPTION, {
+        source: "window.onerror",
+        fontWrapperCount: dom.fontWrapperCount,
+      });
+      return;
+    }
     const report = sourceReport("Uncaught error", error.message, attributed);
     const foreignPage = foreignPageEvidence(
       attributed,
@@ -2171,6 +2287,20 @@ function handleUnhandledRejection(
         details.reasonStack,
       )
     ) {
+      return;
+    }
+    const dom = getDomEnvironmentHints();
+    if (
+      isTranslatorInjectedRejection({
+        stack: details.reasonStack,
+        translatedClass: dom.translatedClass,
+        fontWrapperCount: dom.fontWrapperCount,
+      })
+    ) {
+      logger.info(OperationalOutcome.TRANSLATOR_SCRIPT_REJECTION, {
+        source: "unhandledrejection",
+        fontWrapperCount: dom.fontWrapperCount,
+      });
       return;
     }
     const report = sourceReport(

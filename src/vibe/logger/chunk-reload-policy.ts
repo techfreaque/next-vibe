@@ -8,10 +8,12 @@ export const CHUNK_LOAD_ERROR_MESSAGE =
 /**
  * The browser's own message for a fetch() that got no response: Safari
  * "Load failed", Chrome "Failed to fetch", Firefox "NetworkError when
- * attempting to fetch resource."
+ * attempting to fetch resource." or, when the response body stream broke
+ * mid-read, "Error in input stream" (prod 2026-12-09 14:47 y8dpq1Dm: Firefox
+ * 161, client navigation login -> signup, no digest, empty stack).
  */
 const FETCH_NO_RESPONSE_MESSAGE =
-  /^(Load failed|Failed to fetch|NetworkError when attempting to fetch resource\.?)$/;
+  /^(Load failed|Failed to fetch|Error in input stream|NetworkError when attempting to fetch resource\.?)$/;
 
 /**
  * A route boundary got the browser's bare fetch failure with no server digest:

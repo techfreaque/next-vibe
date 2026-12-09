@@ -261,6 +261,34 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     expect(glmRoute().apiProvider).toBe(ApiProvider.NANO_GPT);
   });
 
+  it("fails over once the malformed-tool-call re-send was malformed as well", async () => {
+    const malformed = data({
+      error: {
+        message:
+          "Partial response received, but the final tool call was malformed and was not executed.",
+      },
+    });
+    const resend = mock(async () => sse([malformed]));
+    const seen: RouteStallEvidence[] = [];
+    await withBufferedToolCalls(sse([malformed]), {
+      provider: "NanoGPT",
+      requiresTerminalEvent: true,
+      logger,
+      retry: {
+        resend,
+        replaceVisible: true,
+        signal: new AbortController().signal,
+      },
+      onUpstreamStall: (evidence) => {
+        seen.push(evidence);
+      },
+    })
+      .text()
+      .catch(() => "");
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(seen.map((evidence) => evidence.kind)).toEqual(["malformed-on-retry"]);
+  });
+
   it("keeps the route when the busy retry answered", async () => {
     const resend = mock(async () =>
       sse([

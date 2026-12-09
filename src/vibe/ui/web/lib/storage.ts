@@ -950,6 +950,23 @@ export function createIndexedDbBackend(options?: {
   };
 }
 
+/**
+ * Chromium could not open its IndexedDB profile at all ("Internal error
+ * opening backing store for indexedDB.open", prod 2026-12-09 14:21, Chrome
+ * 125 on Windows, retried once). Nothing of ours is wrong and no write can
+ * succeed, so values live in localStorage, which `get` already falls back to.
+ */
+function isBackingStoreUnavailable(failure: LargeStoreFailure): boolean {
+  if (failure.stage !== "open-request") {
+    return false;
+  }
+  const text =
+    typeof failure.error === "string"
+      ? failure.error
+      : `${failure.error.name} ${failure.error.message}`;
+  return /backing store/i.test(text);
+}
+
 /** Report the failing IndexedDB stage, with origin usage for quota failures. */
 async function reportIdb(
   backend: LargeStoreBackend,
@@ -1149,6 +1166,13 @@ export function createLargeStorage(
       }
       if (!stored.ok) {
         const fallback = getLocalItem(key, logger);
+        if (isBackingStoreUnavailable(stored)) {
+          logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
+            operation: "get",
+            fallbackValueFound: fallback !== null,
+          });
+          return fallback;
+        }
         await reportIdb(
           backend,
           "get",
@@ -1222,6 +1246,16 @@ export function createLargeStorage(
           detachResumeListeners();
         }
       }
+      if (isBackingStoreUnavailable(written)) {
+        // IndexedDB cannot open, so no stale copy can shadow this value on
+        // reads (they fall back to localStorage while it stays unavailable).
+        logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
+          operation: "set",
+          valueLength: value.length,
+        });
+        setLocalItem(key, value, logger);
+        return;
+      }
       // No localStorage fallback: a stale IndexedDB copy would shadow it on
       // the next read. The write is lost, so it is reported as an error.
       await reportIdb(backend, "set", key, written, logger, value.length);
@@ -1259,6 +1293,12 @@ export function createLargeStorage(
               logger,
             );
           }
+        } else if (!removed.ok && isBackingStoreUnavailable(removed)) {
+          // Nothing is stored in an IndexedDB that cannot open; the
+          // localStorage copy is removed below.
+          logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
+            operation: "remove",
+          });
         } else if (!removed.ok) {
           await reportIdb(backend, "remove", key, removed, logger);
         }

@@ -72,7 +72,9 @@ function MediaResults({
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  if (!value) {
+  // The widget value is the form/response merge: before the first response (or
+  // while the request is rejected, e.g. on an incognito thread) `items` is absent.
+  if (!value || !Array.isArray(value.items)) {
     return null;
   }
 

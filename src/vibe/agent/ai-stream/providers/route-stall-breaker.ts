@@ -49,6 +49,9 @@ export interface RouteStallEvidence {
     // The busy retry of a busy attempt answered busy again (prod 2026-12-07
     // 22:34-22:49): the route served nothing for the whole request.
     | "busy-on-retry"
+    // The re-send of a malformed-tool-call attempt was malformed as well
+    // (prod 2026-12-09 14:12): the host could not serve a usable call.
+    | "malformed-on-retry"
     // The router refused the request under its upstream's Terms of Service
     // before any output (OpenRouter 403 for every Anthropic/Google/OpenAI
     // request of our account since 2026-12-08): nothing was served or billed.

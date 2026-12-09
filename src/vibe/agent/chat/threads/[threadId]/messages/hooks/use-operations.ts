@@ -47,6 +47,7 @@ import type { FavoriteConfig } from "../../../../../skills/favorites/db";
 import { NEW_MESSAGE_ID } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
 import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
+import { persistMessageIfIncognito } from "../../../../incognito/event-persist";
 import messageIdDefinitions from "../[messageId]/definition";
 import voteDefinitions from "../[messageId]/vote/definition";
 import messagesDefinition from "../definition";
@@ -585,6 +586,17 @@ export function useMessageOperations(
       };
 
       try {
+        // Incognito votes are stored beside the message in local storage. A
+        // reply voted on seconds after it streamed can still be only in the
+        // UI cache (prod 2026-12-09 14:33, 404 "not found in incognito
+        // storage", message 4.8 s old): write it first.
+        await persistMessageIfIncognito(
+          activeThreadId,
+          messageId,
+          currentRootFolderId,
+          logger,
+          false,
+        );
         // Use activeThreadId, not message.threadId - see deleteMessage above.
         const result = await voteMutateAsync({
           requestData: { vote: voteString, rootFolderId: currentRootFolderId },

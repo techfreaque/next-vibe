@@ -5,6 +5,7 @@ import { isRouteFetchFailure } from "./chunk-reload-policy";
 it.each([
   "Load failed",
   "Failed to fetch",
+  "Error in input stream",
   "NetworkError when attempting to fetch resource.",
 ])("treats a bare %s TypeError as a lost route fetch", (message) => {
   expect(isRouteFetchFailure({ name: "TypeError", message })).toBe(true);

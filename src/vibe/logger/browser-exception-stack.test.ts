@@ -6,7 +6,12 @@ import {
   isHostInjectedAnonymousExceptionStack,
 } from "./browser-exception-stack";
 import { classifyErrorSource } from "./error-source";
-import { isHostWebViewBridgeException } from "./global-error-listeners";
+import {
+  isBrowserTranslatorRecursionException,
+  isTranslatedPageHydrationMismatch,
+  isTranslatorInjectedRejection,
+  isHostWebViewBridgeException,
+} from "./global-error-listeners";
 
 const origin = "https://app.example.test";
 const asset = "/_next/static/chunks/12345-e05d92542ca9524a.js";
@@ -216,5 +221,62 @@ describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException
         documentUrls: [pageUrl],
       }),
     ).toBe(false);
+  });
+});
+
+describe("isBrowserTranslatorRecursionException", () => {
+  const doc = `${origin}/en-GLOBAL/threads/incognito/new`;
+  const recursion = Array.from(
+    { length: 60 },
+    (_, i) => `${i % 2 === 0 ? "Ck" : "Ak"}@${doc}:235:${i % 2 === 0 ? 427 : 70}`,
+  ).join("\n");
+  const base = {
+    isTrusted: true,
+    errorName: "RangeError",
+    errorMessage: "Maximum call stack size exceeded.",
+    stack: recursion,
+    translatedClass: true,
+    extensionMarkers: "googleTranslateFrame",
+  };
+
+  it("matches an overflow made only of repeated injected document frames on a translated page", () => {
+    expect(isBrowserTranslatorRecursionException(base)).toBe(true);
+  });
+
+  it("keeps overflows with bundle frames, untranslated pages and other errors", () => {
+    expect(
+      isBrowserTranslatorRecursionException({
+        ...base,
+        stack: `${recursion}\nrender@${origin}${asset}:1:20`,
+      }),
+    ).toBe(false);
+    expect(
+      isBrowserTranslatorRecursionException({
+        ...base,
+        translatedClass: false,
+        extensionMarkers: "",
+      }),
+    ).toBe(false);
+    expect(isBrowserTranslatorRecursionException({ ...base, isTrusted: false })).toBe(false);
+    expect(isBrowserTranslatorRecursionException({ ...base, errorName: "TypeError" })).toBe(false);
+  });
+});
+
+describe("isTranslatedPageHydrationMismatch", () => {
+  const msg = "Minified React error #418; visit https://react.dev/errors/418 for the full message or use the non-minified dev environment";
+  it("matches text-mismatch hydration errors only on translated pages", () => {
+    expect(isTranslatedPageHydrationMismatch({ errorMessage: msg, translatedClass: true, fontWrapperCount: 0, extensionMarkers: "" })).toBe(true);
+    expect(isTranslatedPageHydrationMismatch({ errorMessage: msg, translatedClass: false, fontWrapperCount: 12, extensionMarkers: "fontWrappers" })).toBe(true);
+    expect(isTranslatedPageHydrationMismatch({ errorMessage: msg, translatedClass: false, fontWrapperCount: 0, extensionMarkers: "" })).toBe(false);
+    expect(isTranslatedPageHydrationMismatch({ errorMessage: "Minified React error #185; x", translatedClass: true, fontWrapperCount: 3, extensionMarkers: "" })).toBe(false);
+  });
+});
+
+describe("isTranslatorInjectedRejection", () => {
+  const stack = `@${origin}/en-GLOBAL/user/settings:508:420\nDi@${origin}/en-GLOBAL/user/settings:202:221`;
+  it("matches inline document-only stacks on translated pages", () => {
+    expect(isTranslatorInjectedRejection({ stack, translatedClass: true, fontWrapperCount: 0 })).toBe(true);
+    expect(isTranslatorInjectedRejection({ stack, translatedClass: false, fontWrapperCount: 0 })).toBe(false);
+    expect(isTranslatorInjectedRejection({ stack: `${stack}\nf@${origin}${asset}:1:2`, translatedClass: true, fontWrapperCount: 4 })).toBe(false);
   });
 });

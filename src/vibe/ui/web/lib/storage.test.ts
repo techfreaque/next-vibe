@@ -494,6 +494,38 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     });
   });
 
+  it("counts an unopenable IndexedDB backing store and keeps values in localStorage", async () => {
+    const local = new FakeLocalStorage();
+    installLocalStorage(local);
+    const { backend } = createMemoryBackend();
+    const broken = (): Promise<{ ok: false; error: string; stage: "open-request" }> =>
+      Promise.resolve({
+        ok: false,
+        error: "UnknownError Internal error opening backing store for indexedDB.open.",
+        stage: "open-request",
+      });
+    backend.put = broken;
+    backend.delete = broken;
+    backend.get = broken;
+    const outcomes: string[] = [];
+    logger.info = (message) => {
+      outcomes.push(message);
+    };
+    const store = createLargeStorage(() => backend);
+
+    await store.setItem("incognito_messages", "[msg]", logger);
+    expect(local.items.get("incognito_messages")).toBe("[msg]");
+    expect(await store.getItem("incognito_messages", logger)).toBe("[msg]");
+    await store.removeItem("incognito_messages", logger);
+    expect(local.items.has("incognito_messages")).toBe(false);
+    expect(calls).toEqual([]);
+    expect(outcomes).toEqual([
+      OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,
+      OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,
+      OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,
+    ]);
+  });
+
   it("recovers an inactive read transaction without losing the stored value", async () => {
     installLocalStorage(new FakeLocalStorage());
     const { backend, data } = createMemoryBackend();
