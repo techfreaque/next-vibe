@@ -18,7 +18,11 @@ import { Mail } from "next-vibe/ui/components/icons/Mail";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { Link } from "next-vibe/ui/components/link";
-import { addDocumentListener, getVisibilityState } from "next-vibe/ui/lib/dom";
+import {
+  addDocumentListener,
+  addWindowListener,
+  getVisibilityState,
+} from "next-vibe/ui/lib/dom";
 import { getCurrentUrl, replaceUrl } from "next-vibe/ui/lib/location";
 import {
   useWidgetLocale,
@@ -37,6 +41,26 @@ import definition, {
 } from "../definition";
 import { suggestSignupEmail } from "../email-suggestion";
 import { scopedTranslation } from "../i18n";
+
+/** Resolves true once the page is visible, false if it is left first. */
+function untilVisible(): Promise<boolean> {
+  if (getVisibilityState() === "visible") {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    const finish = (visible: boolean): void => {
+      removeVisibility();
+      removePageHide();
+      resolve(visible);
+    };
+    const removeVisibility = addDocumentListener("visibilitychange", () => {
+      if (getVisibilityState() === "visible") {
+        finish(true);
+      }
+    });
+    const removePageHide = addWindowListener("pagehide", () => finish(false));
+  });
+}
 
 export function SignupConfirmationWidget(): React.JSX.Element {
   const data = useWidgetValue<typeof definition.PATCH>();
@@ -85,6 +109,29 @@ export function SignupConfirmationStep({
   const unavailableRef = useRef(false);
   const focusedBounce = useRef(false);
   const addressActionsRef = useRef<HTMLDivElement>(null);
+  const signupConfirmedOnServer = useCallback(
+    async (id: string): Promise<boolean> => {
+      // A hidden tab's requests get frozen or dropped: ask once the person
+      // is back. Leaving the page ends the wait and keeps the failure.
+      if (!(await untilVisible())) {
+        return false;
+      }
+      const check = await executeMutation({
+        endpoint: definition.PATCH,
+        requestData: { pendingId: id, includeConfirmedStatus: true },
+        pathParams: undefined,
+        user,
+        locale,
+        logger: withLogContext(logger, {
+          signupStatusPoll: true,
+          signupLostConfirmProof: true,
+        }),
+        options: { retryReadOnlyTransport: true },
+      });
+      return check.success && check.data.alreadyConfirmed === true;
+    },
+    [user, locale, logger],
+  );
   const run = useCallback(
     async (
       data: SignupPatchRequestOutput,
@@ -102,6 +149,7 @@ export function SignupConfirmationStep({
         !data.newEmail;
       const generation = ++revision.current;
       let redirecting = false;
+      const lostConfirm = { admitted: false };
       if (!background) {
         busyRef.current = true;
         setBusy(true);
@@ -121,9 +169,32 @@ export function SignupConfirmationStep({
           options: {
             retryReadOnlyTransport: statusPoll,
             retryPreRequestTransport: Boolean(data.token),
+            // A code the server accepted while the browser lost the answer
+            // (prod 2026-12-09 B6HWKh: confirmed at 00:05:25, the tab was
+            // hidden and the PATCH failed 49.7 s later) is not a failed
+            // confirmation. The status poll on return already sends the
+            // person to sign-in; this proof lets the log say so too.
+            confirmLostWrite:
+              data.code && data.pendingId
+                ? async (): Promise<boolean> => {
+                    lostConfirm.admitted = await signupConfirmedOnServer(
+                      data.pendingId ?? "",
+                    );
+                    return lostConfirm.admitted;
+                  }
+                : undefined,
           },
         });
         if (revision.current !== generation) {
+          return;
+        }
+        if (!response.success && lostConfirm.admitted) {
+          // The code was accepted; only the answer (and its session cookie)
+          // was lost. Same state as a signup finished elsewhere: sign in.
+          unavailableRef.current = true;
+          setError("");
+          setUnavailable(true);
+          setConfirmedElsewhere(true);
           return;
         }
         if (!response.success) {
@@ -193,7 +264,7 @@ export function SignupConfirmationStep({
         }
       }
     },
-    [user, locale, logger, platform],
+    [user, locale, logger, platform, signupConfirmedOnServer],
   );
   useEffect(() => {
     if (magicLink && !fired.current) {
