@@ -22,6 +22,7 @@ import {
   CORTEX_EXEC_ALIAS,
   CORTEX_LIST_ALIAS,
   CORTEX_READ_ALIAS,
+  CORTEX_SAVE_MEDIA_ALIAS,
   CORTEX_SEARCH_ALIAS,
   CORTEX_TERMINALS_ALIAS,
   CORTEX_WRITE_ALIAS,
@@ -465,7 +466,8 @@ ${treeStr}
 **File arguments:** The tree names every file by its full path. Copy that path exactly: a bare filename is not a path. For a full write send \`{"path":"${documentsPath}/notes.md","content":"New file text"}\`. For a text edit send \`{"path":"${documentsPath}/notes.md","find":"old text","replace":"new text"}\`. For line replacement, send \`path\`, \`startLine\`, \`endLine\`, and \`newContent\` together. For one line, make both line numbers equal, for example \`{"path":"${documentsPath}/notes.md","startLine":8,"endLine":8,"newContent":"New line text"}\`. Use one edit form per call. When using \`execute-tool\`, put the complete file arguments in \`input\`.
 **Rules:** One idea per file. <200 words. Names: \`specific-kebab-case.md\`. Consolidate duplicates. Archive (\`archived: true\` frontmatter) over deleting. Pin critical files (\`pinned: true\`) - always shown.
 **Writable:** ${memoriesPath}/ (knowledge) · ${documentsPath}/ (working files) · /skills/ (custom skills)
-**Read-only:** /threads/ · /uploads/ · /searches/ · /gens/ · /favorites/ · /tasks/${data.machineAccess ? " · /ssh/" : ""} - use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_LIST_ALIAS}\` only${data.machineAccess ? machineAccessLine : ""}`;
+**Read-only:** /threads/ · /uploads/ · /searches/ · /gens/ · /favorites/ · /tasks/${data.machineAccess ? " · /ssh/" : ""} - use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_LIST_ALIAS}\` only
+**Media:** /gens/ (generated) and /uploads/ (attached) fill automatically and belong to their chats: deleting a chat deletes its media. To keep a file, \`${CORTEX_SAVE_MEDIA_ALIAS}\` with \`{"source":"/gens/..."}\` (or an /uploads/ path or a stored file URL) stores an independent copy under ${documentsPath}/media/${data.machineAccess ? machineAccessLine : ""}`;
 }
 
 const machineAccessLine = `

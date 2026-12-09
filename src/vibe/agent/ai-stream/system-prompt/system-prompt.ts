@@ -27,14 +27,17 @@ import { DefaultFolderId } from "../../../core/execution-context";
 import { AUDIO_CONCAT_ALIAS } from "../../audio-concat/constants";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
 import { chatSettings } from "../../chat/settings/db";
+import { DESCRIBE_AUDIO_ALIAS } from "../../describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "../../describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "../../describe-video/constants";
 import { getEnvAvailability } from "../../env-availability";
+import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../image-audio-video/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
 import { getAvailableChatModelCount } from "../../models/all-models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
+import { VIDEO_CONCAT_ALIAS } from "../../video-concat/constants";
 import { FEATURED_MODELS } from "../models";
 import type { SystemPromptFragment } from "./types";
 
@@ -472,10 +475,13 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     const inputLines = [
       `- \`${DESCRIBE_IMAGE_ALIAS}\` takes \`{"fileUrl":"<image address>"}\` in \`input\`. Use \`context\` for what to inspect. This tool uses the session's configured vision model. Copy the exact attachment path or direct HTTP(S) image URL. If you have only a web page link, find the actual image URL or ask for an upload. For a PDF attachment, use its extracted text in the conversation. To inspect its layout or a scan, ask for a page image.`,
       `- \`${DESCRIBE_VIDEO_ALIAS}\` — analyse/describe a video`,
+      `- \`${DESCRIBE_AUDIO_ALIAS}\` listens to an audio file and reports what is heard plus sound problems (muffled, clipping, noise, artifacts). Send \`{"fileUrl":"<exact audioUrl>"}\` in \`input\`. Check text-to-speech clips with it before joining them.`,
       `- \`${TEXT_TO_SPEECH_ALIAS}\` converts text to spoken audio. Send \`{"text":"what to say"}\` in \`input\`.`,
       `- \`${UPSCALE_IMAGE_ALIAS}\` upscales an image 2x or 4x without changing it. Send \`{"inputMediaUrl":"<exact imageUrl or image URL>","scale":2}\` in \`input\`.`,
       `- \`${SOUND_EFFECT_ALIAS}\` makes a short sound effect (rain, footsteps, an explosion, a UI click), not music or speech. Send \`{"prompt":"what it sounds like","durationSeconds":5}\` in \`input\`.`,
       `- \`${AUDIO_CONCAT_ALIAS}\` joins 2-50 of the user's MP3 clips into one file, in order (free). Send \`{"audioUrls":["<exact audioUrl 1>","<exact audioUrl 2>"]}\` in \`input\`. Use it after splitting a long text-to-speech job into parts.`,
+      `- \`${IMAGE_AUDIO_VIDEO_ALIAS}\` turns one image plus one audio file into an MP4 (the image stays on screen for the whole audio; no video model, free). Send \`{"imageUrl":"<exact imageUrl>","audioUrl":"<exact audioUrl>"}\` in \`input\`.`,
+      `- \`${VIDEO_CONCAT_ALIAS}\` joins 2-20 of the user's video clips into one MP4, in order (free). Send \`{"videoUrls":["<exact videoUrl 1>","<exact videoUrl 2>"]}\` in \`input\`.`,
     ];
 
     const allLines = [...genLines, ...inputLines];

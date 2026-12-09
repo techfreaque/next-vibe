@@ -1,0 +1,248 @@
+/**
+ * Cortex save-media end to end: the endpoint copies one of the caller's
+ * stored files into its own namespace and writes a Cortex file that points to
+ * it. The copy survives the original being deleted (what a chat delete does
+ * to its namespace), the orphan sweep keeps it while the Cortex file lives
+ * and lets it go once that file is deleted. Incognito and lead-owned media,
+ * other people's files and non-Cortex destinations are refused.
+ */
+
+import { and, eq } from "drizzle-orm";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import {
+  createE2ECreditUser,
+  type E2ECreditUser,
+} from "../../ai-stream/testing/e2e-credit-user";
+import { getStorageAdapter } from "../../chat/storage/index";
+import { parseStorageFileRef } from "../../chat/storage/storage-url";
+import { findReferencedNamespaces } from "../../chat/storage/thread-orphan-sweep/references";
+import { ChatFileRepository } from "../../chat/threads/files/[threadId]/[filename]/repository";
+import { cortexNodes } from "../db";
+import { parseFrontmatter } from "../repository";
+import saveMediaEndpoint from "./definition";
+import { scopedTranslation } from "./i18n";
+import { CortexSaveMediaRepository } from "./repository";
+
+const logger = createEndpointLogger(false, defaultLocale);
+const { t } = scopedTranslation.scopedT(defaultLocale);
+
+/** 1x1 transparent PNG. */
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+describe("cortex-save-media", () => {
+  let owner: E2ECreditUser | undefined;
+  let stranger: E2ECreditUser | undefined;
+  const chatThreadId = crypto.randomUUID();
+  const stored: Array<{ fileId: string; threadId: string }> = [];
+  let sourceUrl = "";
+  let sourceFileId = "";
+  let leadOwnedUrl = "";
+
+  beforeAll(async () => {
+    owner = await createE2ECreditUser("cortex-save-media-owner", 0);
+    stranger = await createE2ECreditUser("cortex-save-media-stranger", 0);
+    const source = await getStorageAdapter().uploadFile(PNG, {
+      filename: "red-fox.png",
+      mimeType: "image/png",
+      threadId: chatThreadId,
+      userId: owner.user.id,
+    });
+    sourceUrl = source.url;
+    sourceFileId = source.fileId;
+    stored.push({ fileId: source.fileId, threadId: chatThreadId });
+    const incognito = await getStorageAdapter().uploadFile(PNG, {
+      filename: "secret.png",
+      mimeType: "image/png",
+      threadId: crypto.randomUUID(),
+      leadId: owner.user.leadId,
+    });
+    leadOwnedUrl = incognito.url;
+    const ref = parseStorageFileRef(incognito.url);
+    if (ref) {
+      stored.push({ fileId: incognito.fileId, threadId: ref.threadId });
+    }
+  }, 60_000);
+
+  afterAll(async () => {
+    for (const file of stored) {
+      await getStorageAdapter().deleteFile(file.fileId, file.threadId);
+    }
+    await owner?.remove();
+    await stranger?.remove();
+  });
+
+  it("keeps a copy that outlives the original and is swept only after the Cortex file goes", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const res = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: saveMediaEndpoint.POST,
+      data: { source: sourceUrl, title: "Red fox" },
+      user: owner.user,
+    });
+    expect(res.success, res.success ? "" : res.message).toBe(true);
+    if (!res.success) {
+      return;
+    }
+    expect(res.data.responsePath).toMatch(/^\/documents\/media\/red-fox-[0-9a-f]{8}\.md$/);
+    expect(res.data.mimeType).toBe("image/png");
+    expect(res.data.size).toBe(PNG.length);
+
+    const copy = parseStorageFileRef(res.data.mediaUrl);
+    expect(copy).not.toBeNull();
+    if (!copy) {
+      return;
+    }
+    stored.push({ fileId: copy.filename.split(".")[0] ?? "", threadId: copy.threadId });
+    expect(copy.threadId).not.toBe(chatThreadId);
+    expect(copy.filename.endsWith(".png")).toBe(true);
+
+    // The Cortex file shows the copy.
+    const [node] = await db
+      .select()
+      .from(cortexNodes)
+      .where(and(eq(cortexNodes.userId, owner.user.id), eq(cortexNodes.path, res.data.responsePath)));
+    expect(node?.content).toContain(`![Red fox](${res.data.mediaUrl})`);
+    expect(parseFrontmatter(node?.content ?? "").frontmatter).toMatchObject({
+      mediaUrl: res.data.mediaUrl,
+      mimeType: "image/png",
+      savedFrom: sourceUrl,
+    });
+
+    // The chat's file goes (a chat delete purges its namespace): the copy stays.
+    await getStorageAdapter().deleteFile(sourceFileId, chatThreadId);
+    const original = await ChatFileRepository.getFile(
+      { threadId: chatThreadId, filename: parseStorageFileRef(sourceUrl)?.filename ?? "" },
+      owner.user,
+      logger,
+      defaultLocale,
+    );
+    expect(original.buffer.length).toBe(0);
+    const kept = await ChatFileRepository.getFile(copy, owner.user, logger, defaultLocale);
+    expect(kept.buffer.equals(PNG)).toBe(true);
+
+    // Only the owner can open it.
+    if (stranger) {
+      const foreign = await ChatFileRepository.getFile(copy, stranger.user, logger, defaultLocale);
+      expect(foreign.buffer.length).toBe(0);
+    }
+
+    // The orphan sweep keeps the copy's namespace while the Cortex file lives.
+    expect((await findReferencedNamespaces([copy.threadId])).has(copy.threadId)).toBe(true);
+    await db
+      .update(cortexNodes)
+      .set({ isDeleted: true })
+      .where(and(eq(cortexNodes.userId, owner.user.id), eq(cortexNodes.path, res.data.responsePath)));
+    expect((await findReferencedNamespaces([copy.threadId])).has(copy.threadId)).toBe(false);
+  }, 60_000);
+
+  it("saves to a chosen path and refuses to overwrite it", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const upload = await getStorageAdapter().uploadFile(PNG, {
+      filename: "cover.png",
+      mimeType: "image/png",
+      threadId: chatThreadId,
+      userId: owner.user.id,
+    });
+    stored.push({ fileId: upload.fileId, threadId: chatThreadId });
+    const first = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: saveMediaEndpoint.POST,
+      data: { source: upload.url, path: "/documents/covers/book.md" },
+      user: owner.user,
+    });
+    expect(first.success, first.success ? "" : first.message).toBe(true);
+    if (first.success) {
+      const ref = parseStorageFileRef(first.data.mediaUrl);
+      if (ref) {
+        stored.push({ fileId: ref.filename.split(".")[0] ?? "", threadId: ref.threadId });
+      }
+      expect(first.data.responsePath).toBe("/documents/covers/book.md");
+    }
+    const again = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: saveMediaEndpoint.POST,
+      data: { source: upload.url, path: "/documents/covers/book.md" },
+      user: owner.user,
+    });
+    expect(again).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+
+    const outside = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: saveMediaEndpoint.POST,
+      data: { source: upload.url, path: "/threads/book.md" },
+      user: owner.user,
+    });
+    expect(outside).toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+  }, 60_000);
+
+  it("refuses incognito media, incognito chats and other people's files", async () => {
+    if (!owner || !stranger) {
+      expect.unreachable("users not created");
+    }
+    const leadOwned = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: saveMediaEndpoint.POST,
+      data: { source: leadOwnedUrl },
+      user: owner.user,
+    });
+    expect(leadOwned).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+
+    const fromIncognito = await CortexSaveMediaRepository.saveMedia({
+      user: owner.user,
+      locale: defaultLocale,
+      source: leadOwnedUrl,
+      path: undefined,
+      title: undefined,
+      logger,
+      t,
+      toolExecutionContext: {
+        ...makeHeadlessContext(undefined, crypto.randomUUID(), "UTC"),
+        rootFolderId: DefaultFolderId.INCOGNITO,
+      },
+    });
+    expect(fromIncognito).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+    if (!fromIncognito.success) {
+      expect(fromIncognito.message).toBe(t("post.errors.incognito"));
+    }
+
+    const upload = await getStorageAdapter().uploadFile(PNG, {
+      filename: "mine.png",
+      mimeType: "image/png",
+      threadId: chatThreadId,
+      userId: owner.user.id,
+    });
+    stored.push({ fileId: upload.fileId, threadId: chatThreadId });
+    const foreign = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: saveMediaEndpoint.POST,
+      data: { source: upload.url },
+      user: stranger.user,
+    });
+    expect(foreign).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+
+    const external = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: saveMediaEndpoint.POST,
+      data: { source: "https://example.com/fox.png" },
+      user: owner.user,
+    });
+    expect(external).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+  }, 60_000);
+});

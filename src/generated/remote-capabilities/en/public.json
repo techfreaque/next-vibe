@@ -35416,6 +35416,123 @@
     "credits": 0
   },
   {
+    "toolName": "describe_audio",
+    "title": "Describe Audio",
+    "titleShort": "Describe Audio",
+    "description": "Listen to an audio file with an audio-capable AI model and get a written description: what is said, voices, music, sounds, plus a quality check (muffled or dull sound, clipping, noise, artifacts, clicks, cut-off words) with timestamps and a one-line verdict. Use it to check text-to-speech clips before joining them with concat_audio. Pass fileUrl: the exact audioUrl of a file made or uploaded here, or a direct HTTP(S) audio link. Use context for what to listen for. Billed by the model's token price.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "fileUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Audio URL",
+          "description": "Link of the audio file to listen to",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "context": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "What to listen for",
+          "description": "Optional: guide the check, for example a specific problem",
+          "columns": 12,
+          "placeholder": "Check whether the voice sounds muffled...",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "text": {
+          "type": "text",
+          "label": "Description",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "model": {
+          "type": "text",
+          "label": "Model used",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "creditCost": {
+          "type": "text",
+          "label": "Credits used",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Audio", "Analysis", "AI"],
+    "aliases": ["describe_audio"],
+    "credits": 0
+  },
+  {
     "toolName": "describe_image",
     "title": "Describe Image",
     "titleShort": "Describe Image",
@@ -35863,6 +35980,170 @@
     "tags": ["Scraping", "Web", "Content"],
     "aliases": ["fetch-url-content", "fetch", "fetch-url"],
     "credits": 0.16
+  },
+  {
+    "toolName": "image_audio_to_video",
+    "title": "Image + Audio to Video",
+    "titleShort": "Image + Audio",
+    "description": "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). The video is H.264 + AAC, as long as the audio (max 2 hours); large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "imageUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Image",
+          "description": "Link of the picture to show. Only your own images: made or uploaded in your chats or the studio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Audio",
+          "description": "Link of the sound track. The video lasts exactly as long as this audio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Back",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "Video",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Length in seconds",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Width",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Height",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Video", "Audio", "AI"],
+    "aliases": ["image_audio_to_video", "image-audio-to-video"],
+    "credits": 0
   },
   {
     "toolName": "generate_image",
@@ -90560,6 +90841,163 @@
     "category": "ai",
     "tags": ["Speech", "Text-to-Speech", "AI"],
     "aliases": ["text-to-speech"],
+    "credits": 0
+  },
+  {
+    "toolName": "concat_video",
+    "title": "Join Video Clips",
+    "titleShort": "Join Videos",
+    "description": "Join 2 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). Clips with the same codecs and size are joined without quality loss; mixed clips are re-encoded to H.264 + AAC at the first clip's size, with black bars instead of stretching. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "videoUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Clips in playing order",
+          "description": "One video link per line, first clip first. Only your own clips: files made or uploaded in your chats or the studio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Back",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "Joined file",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Length in seconds",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "clipCount": {
+          "type": "text",
+          "label": "Clips joined",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Re-encoded",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Video", "Join", "AI"],
+    "aliases": ["concat_video", "video-concat"],
     "credits": 0
   },
   {

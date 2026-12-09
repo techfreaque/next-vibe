@@ -3,12 +3,14 @@ import { z } from "zod";
 
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { AUDIO_CONCAT_ALIAS } from "../../../audio-concat/constants";
+import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../../image-audio-video/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../../../image-upscale/constants";
 import { IMAGE_UPSCALER } from "../../../image-upscale/models";
 import { MUSIC_GEN_ALIAS } from "../../../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../../sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../../text-to-speech/constants";
+import { VIDEO_CONCAT_ALIAS } from "../../../video-concat/constants";
 import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
 import type { ChatMessage } from "../../db";
 import { ChatMessageRole } from "../../enum";
@@ -25,6 +27,8 @@ const toolTypes = new Map<string, ThreadMediaItem["type"]>([
   [MUSIC_GEN_ALIAS, ThreadMediaType.AUDIO],
   [SOUND_EFFECT_ALIAS, ThreadMediaType.SOUND],
   [AUDIO_CONCAT_ALIAS, ThreadMediaType.AUDIO],
+  [VIDEO_CONCAT_ALIAS, ThreadMediaType.VIDEO],
+  [IMAGE_AUDIO_VIDEO_ALIAS, ThreadMediaType.VIDEO],
 ]);
 
 const generationArgs = z.object({

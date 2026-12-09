@@ -615189,6 +615189,156 @@
     "credits": 0
   },
   {
+    "toolName": "cortex-save-media",
+    "title": "Zachowaj media w Cortex",
+    "titleShort": "Zachowaj w Cortex",
+    "description": "Zachowuje wygenerowany lub wgrany plik na stałe. /gens/ i /uploads/ to automatyczne kolekcje powiązane z czatami: usunięcie czatu usuwa też jego media. To narzędzie zapisuje niezależną kopię pliku i tworzy plik Cortex, który ją pokazuje (domyślny folder /documents/media/). Późniejsze usunięcie czatu nie rusza kopii. Przekaż source: ścieżkę /gens/ lub /uploads/ z cortex-list albo dokładny URL zapisanego pliku (imageUrl, audioUrl, videoUrl) utworzonego lub wgranego tutaj. Opcjonalnie path: gdzie trafi plik Cortex, w /documents/ lub /memories/, z końcówką .md. Opcjonalnie title. Niedostępne w czatach incognito. Zwraca path i mediaUrl (mediaUrl możesz podać innym narzędziom do mediów).",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "source": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Plik do zachowania",
+          "description": "Ścieżka /gens/ lub /uploads/ albo URL zapisanego pliku, który należy do Ciebie",
+          "placeholder": "/gens/images/2026-12/red-fox-...md",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "path": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Zapisz jako",
+          "description": "Plik Cortex w /documents/ lub /memories/. Puste: /documents/media/<name>.md",
+          "placeholder": "/documents/media/red-fox.md",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "title": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Tytuł",
+          "description": "Nagłówek pliku Cortex. Puste: prompt albo nazwa pliku",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "responsePath": {
+          "type": "text",
+          "label": "Zapisano jako",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "fieldName": "path",
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mediaUrl": {
+          "type": "text",
+          "label": "Zachowany plik",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mimeType": {
+          "type": "text",
+          "label": "Typ",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "size": {
+          "type": "badge",
+          "text": "post.response.size.text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-save-media"],
+    "credits": 0
+  },
+  {
     "toolName": "cortex-search",
     "title": "Szukaj",
     "titleShort": "Szukaj plików",
@@ -616565,6 +616715,123 @@
     "category": "cortex",
     "tags": ["Cortex"],
     "aliases": ["cortex-write"],
+    "credits": 0
+  },
+  {
+    "toolName": "describe_audio",
+    "title": "Opisz audio",
+    "titleShort": "Opisz audio",
+    "description": "Odsłuchuje plik audio modelem AI, który rozumie dźwięk, i zwraca opis: co pada w nagraniu, głosy, muzyka, odgłosy, a do tego kontrola jakości (stłumiony lub płaski dźwięk, przesterowanie, szum, artefakty, trzaski, ucięte słowa) ze znacznikami czasu i werdyktem w jednym zdaniu. Użyj, żeby sprawdzić klipy z zamiany tekstu na mowę przed połączeniem ich przez concat_audio. Przekaż fileUrl: dokładny audioUrl pliku utworzonego lub wgranego tutaj albo bezpośredni link HTTP(S) do audio. W context napisz, na co zwrócić uwagę. Rozliczane według ceny tokenów modelu.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "fileUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "URL audio",
+          "description": "Link do pliku audio do odsłuchania",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "context": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Na co zwrócić uwagę",
+          "description": "Opcjonalnie: ukierunkuj kontrolę, na przykład na konkretny problem",
+          "columns": 12,
+          "placeholder": "Sprawdź, czy głos nie brzmi głucho...",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "text": {
+          "type": "text",
+          "label": "Opis",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "model": {
+          "type": "text",
+          "label": "Użyty model",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "creditCost": {
+          "type": "text",
+          "label": "Zużyte kredyty",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Audio", "Analiza", "AI"],
+    "aliases": ["describe_audio"],
     "credits": 0
   },
   {
@@ -619728,6 +619995,170 @@
     "tags": ["Scraping", "Internet", "Zawartość"],
     "aliases": ["fetch-url-content", "fetch", "fetch-url"],
     "credits": 0.16
+  },
+  {
+    "toolName": "image_audio_to_video",
+    "title": "Obraz + audio w wideo",
+    "titleShort": "Obraz + audio",
+    "description": "Robi z jednego obrazu i jednego pliku audio wideo MP4: obraz jest na ekranie przez cały czas trwania dźwięku. Bez modelu wideo i bez kosztów: pliki są tylko łączone. Dobre do rozdziałów audiobooka, podcastów albo piosenek z okładką. Przekaż imageUrl i audioUrl: dokładne URL obrazu i pliku audio utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Wideo jest w H.264 + AAC i trwa tyle co audio (maksymalnie 2 godziny); duże obrazy są zmniejszane do 1920 px. Za darmo. Zwraca videoUrl, durationSeconds, width i height.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "imageUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Obraz",
+          "description": "Link do obrazu, który ma być widoczny. Tylko Twoje obrazy: utworzone lub wgrane w Twoich czatach albo w studiu.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Audio",
+          "description": "Link do ścieżki dźwiękowej. Wideo trwa dokładnie tyle, ile to audio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Wstecz",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "Wideo",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Długość w sekundach",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Szerokość",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Wysokość",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Wideo", "Audio", "AI"],
+    "aliases": ["image_audio_to_video", "image-audio-to-video"],
+    "credits": 0
   },
   {
     "toolName": "generate_image",
@@ -910084,6 +910515,163 @@
     "category": "ai",
     "tags": ["Głosy", "Klonowanie głosu"],
     "aliases": ["voices"],
+    "credits": 0
+  },
+  {
+    "toolName": "concat_video",
+    "title": "Połącz klipy wideo",
+    "titleShort": "Połącz wideo",
+    "description": "Łączy od 2 do 20 klipów wideo w jeden plik MP4, w podanej kolejności. Użyj, żeby z kilku wygenerowanych scen zrobić jeden film. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Klipy z tymi samymi kodekami i rozmiarem łączą się bez utraty jakości; mieszane klipy są przekodowywane do H.264 + AAC w rozmiarze pierwszego klipu, z czarnymi pasami zamiast rozciągania. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "videoUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Klipy w kolejności odtwarzania",
+          "description": "Jeden link do wideo w każdej linii, pierwszy klip na górze. Tylko Twoje klipy: pliki utworzone lub wgrane w Twoich czatach albo w studiu.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Wstecz",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "Gotowy plik",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Długość w sekundach",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "clipCount": {
+          "type": "text",
+          "label": "Połączone klipy",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Przekodowano",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Wideo", "Łączenie", "AI"],
+    "aliases": ["concat_video", "video-concat"],
     "credits": 0
   },
   {

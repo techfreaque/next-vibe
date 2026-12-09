@@ -4,7 +4,8 @@
  * - the default run deletes only tombstoned namespaces (deleted threads),
  * - an opt-in run also deletes untracked namespaces,
  * - stored threads, incognito (lead-owned), unowned, referenced and recent
- *   namespaces (Studio results, cloned voice clips) always survive.
+ *   namespaces (Studio results, cloned voice clips, media kept in Cortex)
+ *   always survive.
  */
 import { randomUUID } from "node:crypto";
 
@@ -31,6 +32,7 @@ const studio = randomUUID();
 const studioInput = randomUUID();
 const studioFrame = randomUUID();
 const voiceClip = randomUUID();
+const cortexMedia = randomUUID();
 const recent = randomUUID();
 const screenshots = randomUUID();
 
@@ -55,6 +57,7 @@ const keepers = [
   makeFile(studioInput, { uploadedBy: user }),
   makeFile(studioFrame, { uploadedBy: user }),
   makeFile(voiceClip, { uploadedBy: user }),
+  makeFile(cortexMedia, { uploadedBy: user }),
   makeFile(recent, { uploadedBy: user, uploadedAt: new Date() }),
   makeFile(screenshots, {}),
   makeFile("url-fetch-cache", {}),
@@ -93,6 +96,7 @@ beforeAll(async () => {
     CREATE TABLE studio_generations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), url text, settings jsonb);
     CREATE TABLE v1_media_jobs (id text PRIMARY KEY, result_url text);
     CREATE TABLE custom_voices (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), sample_url text NOT NULL);
+    CREATE TABLE cortex_nodes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), content text, is_deleted boolean NOT NULL DEFAULT false);
     INSERT INTO chat_threads (id) VALUES ('${storedThread}');
     INSERT INTO deleted_thread_namespaces (thread_id) VALUES ('${deletedThread}');
     INSERT INTO studio_generations (url, settings) VALUES (
@@ -100,6 +104,8 @@ beforeAll(async () => {
       '{"inputMediaUrl":"https://example.test/api/en-GLOBAL/vibe/agent/chat/threads/files/${studioInput}/ref.webp","frameReferences":["/api/en-GLOBAL/vibe/agent/chat/threads/files/${studioFrame}/frame.png"]}'::jsonb
     );
     INSERT INTO custom_voices (sample_url) VALUES ('/api/en-GLOBAL/vibe/agent/chat/threads/files/${voiceClip}/voice.mp3');
+    INSERT INTO cortex_nodes (content) VALUES ('---\nmediaUrl: "/api/en-GLOBAL/vibe/agent/chat/threads/files/${cortexMedia}/fox.png"\n---\n');
+    INSERT INTO cortex_nodes (content, is_deleted) VALUES ('/api/en-GLOBAL/vibe/agent/chat/threads/files/${untracked}/gone.png', true);
   `);
 });
 
@@ -118,7 +124,7 @@ test("a dry run counts orphans and deletes nothing", async () => {
   expect(result.data.untrackedOrphans).toBe(2);
   expect(result.data.filesMatched).toBe(4);
   expect(result.data.filesDeleted).toBe(0);
-  expect(stored.size).toBe(13);
+  expect(stored.size).toBe(14);
 });
 
 test("the default run empties only deleted threads' namespaces", async () => {

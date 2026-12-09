@@ -1,0 +1,289 @@
+/**
+ * ffmpeg / ffprobe runner for the media muxing tools (image_audio_to_video,
+ * concat_video). Pure muxing and re-encoding on this server: no provider, no
+ * model. The production image installs ffmpeg (Dockerfile); a server without
+ * it answers with a clear "not installed" failure instead of a crash.
+ *
+ * Every job works in its own temp folder, removed afterwards. At most
+ * FFMPEG_MAX_PARALLEL jobs encode at once (each capped to FFMPEG_THREADS
+ * threads), so a burst of requests cannot take every core from the web
+ * server; later jobs wait their turn.
+ */
+
+import "server-only";
+
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { parseError } from "next-vibe/core/utils/parse-error";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
+
+/** Encoding jobs running at once on one server. */
+export const FFMPEG_MAX_PARALLEL = 2;
+
+/** Threads one ffmpeg job may use. */
+export const FFMPEG_THREADS = 2;
+
+/** Longest one ffmpeg or ffprobe run may take before it is stopped. */
+const FFMPEG_JOB_TIMEOUT_MS = 15 * 60 * 1000;
+const FFPROBE_TIMEOUT_MS = 30 * 1000;
+
+/** stderr kept for the failure log (ffmpeg prints progress there). */
+const STDERR_TAIL_CHARS = 2000;
+
+export type FfmpegRunResult =
+  | { ok: true; stdout: string }
+  | {
+      ok: false;
+      reason: "missing-binary" | "timeout" | "failed";
+      exitCode: number | null;
+      stderrTail: string;
+    };
+
+function runBinary(
+  binary: "ffmpeg" | "ffprobe",
+  args: readonly string[],
+  timeoutMs: number,
+): Promise<FfmpegRunResult> {
+  return new Promise((resolve) => {
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    const child = spawn(binary, [...args], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, timeoutMs);
+    child.stdout.on("data", (chunk: Buffer) => {
+      stdout += chunk.toString("utf8");
+    });
+    child.stderr.on("data", (chunk: Buffer) => {
+      stderr = (stderr + chunk.toString("utf8")).slice(-STDERR_TAIL_CHARS * 4);
+    });
+    child.on("error", (error: NodeJS.ErrnoException) => {
+      clearTimeout(timer);
+      resolve({
+        ok: false,
+        reason: error.code === "ENOENT" ? "missing-binary" : "failed",
+        exitCode: null,
+        stderrTail: parseError(error).message,
+      });
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code === 0 && !timedOut) {
+        resolve({ ok: true, stdout });
+        return;
+      }
+      resolve({
+        ok: false,
+        reason: timedOut ? "timeout" : "failed",
+        exitCode: code,
+        stderrTail: stderr.slice(-STDERR_TAIL_CHARS),
+      });
+    });
+  });
+}
+
+// ─── Concurrency gate ────────────────────────────────────────────────────────
+
+let running = 0;
+const waiting: Array<() => void> = [];
+
+async function withEncodeSlot<T>(job: () => Promise<T>): Promise<T> {
+  if (running >= FFMPEG_MAX_PARALLEL) {
+    await new Promise<void>((resolve) => {
+      waiting.push(resolve);
+    });
+  }
+  running++;
+  try {
+    return await job();
+  } finally {
+    running--;
+    waiting.shift()?.();
+  }
+}
+
+// ─── Probe ───────────────────────────────────────────────────────────────────
+
+const probeSchema = z.object({
+  streams: z
+    .array(
+      z.object({
+        codec_type: z.string().optional(),
+        codec_name: z.string().optional(),
+        width: z.number().optional(),
+        height: z.number().optional(),
+        pix_fmt: z.string().optional(),
+        r_frame_rate: z.string().optional(),
+        sample_rate: z.string().optional(),
+        channels: z.number().optional(),
+      }),
+    )
+    .default([]),
+  format: z
+    .object({
+      duration: z.string().optional(),
+      format_name: z.string().optional(),
+    })
+    .default({}),
+});
+
+export interface MediaProbe {
+  durationSeconds: number;
+  formatName: string;
+  video: {
+    codec: string;
+    width: number;
+    height: number;
+    pixelFormat: string;
+    fps: number;
+  } | null;
+  audio: {
+    codec: string;
+    sampleRate: number;
+    channels: number;
+  } | null;
+}
+
+function parseFrameRate(value: string | undefined): number {
+  if (!value) {
+    return 0;
+  }
+  const [num, den] = value.split("/").map(Number);
+  if (!num || !Number.isFinite(num)) {
+    return 0;
+  }
+  return den && Number.isFinite(den) ? num / den : num;
+}
+
+/** Streams and length of a media file, or null when ffprobe cannot read it. */
+export async function probeMedia(
+  filePath: string,
+  logger: EndpointLogger,
+): Promise<{ probe: MediaProbe } | { probe: null; failure: FfmpegRunResult }> {
+  const run = await runBinary(
+    "ffprobe",
+    [
+      "-v",
+      "error",
+      "-print_format",
+      "json",
+      "-show_streams",
+      "-show_format",
+      filePath,
+    ],
+    FFPROBE_TIMEOUT_MS,
+  );
+  if (!run.ok) {
+    return { probe: null, failure: run };
+  }
+  let parsed: ReturnType<typeof probeSchema.safeParse>;
+  try {
+    parsed = probeSchema.safeParse(JSON.parse(run.stdout));
+  } catch (error) {
+    logger.warn("[ffmpeg] ffprobe printed no JSON", {
+      error: parseError(error).message,
+    });
+    return {
+      probe: null,
+      failure: { ok: false, reason: "failed", exitCode: 0, stderrTail: "" },
+    };
+  }
+  if (!parsed.success) {
+    return {
+      probe: null,
+      failure: { ok: false, reason: "failed", exitCode: 0, stderrTail: "" },
+    };
+  }
+  const video = parsed.data.streams.find((s) => s.codec_type === "video");
+  const audio = parsed.data.streams.find((s) => s.codec_type === "audio");
+  const duration = Number(parsed.data.format.duration ?? "0");
+  return {
+    probe: {
+      durationSeconds: Number.isFinite(duration) ? duration : 0,
+      formatName: parsed.data.format.format_name ?? "",
+      video:
+        video?.width && video.height
+          ? {
+              codec: video.codec_name ?? "",
+              width: video.width,
+              height: video.height,
+              pixelFormat: video.pix_fmt ?? "",
+              fps: parseFrameRate(video.r_frame_rate),
+            }
+          : null,
+      audio: audio
+        ? {
+            codec: audio.codec_name ?? "",
+            sampleRate: Number(audio.sample_rate ?? "0"),
+            channels: audio.channels ?? 0,
+          }
+        : null,
+    },
+  };
+}
+
+// ─── Job workspace ───────────────────────────────────────────────────────────
+
+export interface FfmpegWorkspace {
+  dir: string;
+  /** Write input bytes to `<dir>/<name>` and return the full path. */
+  writeInput: (name: string, bytes: Buffer) => Promise<string>;
+  /** Full path for a file in the workspace. */
+  file: (name: string) => string;
+  /** Run ffmpeg with `args` (thread cap and overwrite flags added). */
+  ffmpeg: (args: readonly string[]) => Promise<FfmpegRunResult>;
+  readOutput: (name: string) => Promise<Buffer>;
+}
+
+/**
+ * Run `job` in a fresh temp folder holding one encode slot; the folder is
+ * removed afterwards whatever happens.
+ */
+export function withFfmpegWorkspace<T>(
+  logger: EndpointLogger,
+  job: (workspace: FfmpegWorkspace) => Promise<T>,
+): Promise<T> {
+  return withEncodeSlot(async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "vibe-ffmpeg-"));
+    const workspace: FfmpegWorkspace = {
+      dir,
+      file: (name) => path.join(dir, name),
+      writeInput: async (name, bytes) => {
+        const target = path.join(dir, name);
+        await writeFile(target, bytes);
+        return target;
+      },
+      ffmpeg: (args) =>
+        runBinary(
+          "ffmpeg",
+          [
+            "-hide_banner",
+            "-nostdin",
+            "-y",
+            "-threads",
+            String(FFMPEG_THREADS),
+            ...args,
+          ],
+          FFMPEG_JOB_TIMEOUT_MS,
+        ),
+      readOutput: (name) => readFile(path.join(dir, name)),
+    };
+    try {
+      return await job(workspace);
+    } finally {
+      await rm(dir, { recursive: true, force: true }).catch((error: Error) => {
+        logger.warn("[ffmpeg] Temp folder not removed", {
+          error: parseError(error).message,
+        });
+      });
+    }
+  });
+}

@@ -144,6 +144,7 @@ export type UsageRequestType =
   | "gap-fill-bridge"
   | "describe-image"
   | "describe-video"
+  | "describe-audio"
   | "v1";
 
 /** Unmarked-up cost evidence for one HTTP attempt within a ledger debit. */

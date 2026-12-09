@@ -1,9 +1,9 @@
 /**
  * Pure-JS MP3 (MPEG audio Layer III) frame parsing and concatenation.
  *
- * The prod image ships no ffmpeg, and joining MP3 clips needs no decoding:
- * an MP3 stream is a run of self-contained frames, so clips with the same
- * sample rate and channel count play back to back when their frames are
+ * Joining MP3 clips needs no decoding (and no ffmpeg process): an MP3
+ * stream is a run of self-contained frames, so clips with the same sample rate
+ * and channel count play back to back when their frames are
  * written one after another. Tags (ID3v2, ID3v1, APE) and each clip's own
  * Xing/Info/VBRI header frame are dropped; one fresh Xing/Info frame in front
  * carries the joined frame count so players show the real length and seek

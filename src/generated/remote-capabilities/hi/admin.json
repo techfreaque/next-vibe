@@ -615169,6 +615169,156 @@
     "credits": 0
   },
   {
+    "toolName": "cortex-save-media",
+    "title": "मीडिया Cortex में रखें",
+    "titleShort": "Cortex में रखें",
+    "description": "बनाई गई या अपलोड की गई फ़ाइल को हमेशा के लिए रखता है। /gens/ और /uploads/ चैट से जुड़े अपने-आप बनने वाले कलेक्शन हैं: चैट हटाने पर उसका मीडिया भी हट जाता है। यह टूल फ़ाइल की एक अलग कॉपी रखता है और एक Cortex फ़ाइल लिखता है जो उसे दिखाती है (डिफ़ॉल्ट फ़ोल्डर /documents/media/)। बाद में चैट हटाने से कॉपी पर कोई असर नहीं पड़ता। source दें: cortex-list से मिला /gens/ या /uploads/ पाथ, या यहाँ बनाई या अपलोड की गई फ़ाइल का सटीक सेव्ड फ़ाइल URL (imageUrl, audioUrl, videoUrl)। path वैकल्पिक: Cortex फ़ाइल कहाँ जाए, /documents/ या /memories/ के अंदर, आख़िर में .md। title वैकल्पिक। इनकॉग्निटो चैट में उपलब्ध नहीं। path और mediaUrl लौटाता है (mediaUrl को दूसरे मीडिया टूल में इनपुट की तरह इस्तेमाल करें)।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "source": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "रखने वाली फ़ाइल",
+          "description": "/gens/ या /uploads/ पाथ, या आपकी किसी फ़ाइल का सेव्ड URL",
+          "placeholder": "/gens/images/2026-12/red-fox-...md",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "path": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "इस नाम से सेव करें",
+          "description": "/documents/ या /memories/ के अंदर Cortex फ़ाइल। खाली: /documents/media/<name>.md",
+          "placeholder": "/documents/media/red-fox.md",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "title": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "टाइटल",
+          "description": "Cortex फ़ाइल का हेडिंग। खाली: प्रॉम्प्ट या फ़ाइल का नाम",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "responsePath": {
+          "type": "text",
+          "label": "यहाँ सेव हुआ",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "fieldName": "path",
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mediaUrl": {
+          "type": "text",
+          "label": "रखी गई फ़ाइल",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mimeType": {
+          "type": "text",
+          "label": "टाइप",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "size": {
+          "type": "badge",
+          "text": "post.response.size.text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-save-media"],
+    "credits": 0
+  },
+  {
     "toolName": "cortex-search",
     "title": "सर्च",
     "titleShort": "फ़ाइलें खोजें",
@@ -616545,6 +616695,123 @@
     "category": "cortex",
     "tags": ["Cortex"],
     "aliases": ["cortex-write"],
+    "credits": 0
+  },
+  {
+    "toolName": "describe_audio",
+    "title": "ऑडियो का ब्योरा",
+    "titleShort": "ऑडियो का ब्योरा",
+    "description": "ऑडियो समझने वाले AI मॉडल से एक ऑडियो फ़ाइल सुनवाता है और लिखित ब्योरा देता है: क्या बोला गया, आवाज़ें, संगीत, बाकी आवाज़ें, साथ में क्वालिटी जाँच (दबी या फीकी आवाज़, क्लिपिंग, शोर, आर्टिफ़ैक्ट, क्लिक, कटे हुए शब्द) टाइमस्टैम्प के साथ और एक लाइन का फ़ैसला। टेक्स्ट-टू-स्पीच क्लिप को concat_audio से जोड़ने से पहले जाँचने के लिए इस्तेमाल करें। fileUrl दें: यहाँ बनाई या अपलोड की गई फ़ाइल का सटीक audioUrl, या कोई सीधा HTTP(S) ऑडियो लिंक। context में बताएँ कि किस बात पर ध्यान देना है। मॉडल की टोकन कीमत के हिसाब से चार्ज होता है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "fileUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ऑडियो URL",
+          "description": "सुनी जाने वाली ऑडियो फ़ाइल का लिंक",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "context": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "किस पर ध्यान दें",
+          "description": "वैकल्पिक: जाँच को दिशा दें, जैसे कोई ख़ास समस्या",
+          "columns": 12,
+          "placeholder": "देखें कि आवाज़ दबी हुई तो नहीं लगती...",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "text": {
+          "type": "text",
+          "label": "ब्योरा",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "model": {
+          "type": "text",
+          "label": "इस्तेमाल हुआ मॉडल",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "creditCost": {
+          "type": "text",
+          "label": "लगे क्रेडिट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["ऑडियो", "विश्लेषण", "AI"],
+    "aliases": ["describe_audio"],
     "credits": 0
   },
   {
@@ -619708,6 +619975,170 @@
     "tags": ["स्क्रैपिंग", "वेब", "कंटेंट"],
     "aliases": ["fetch-url-content", "fetch", "fetch-url"],
     "credits": 0.16
+  },
+  {
+    "toolName": "image_audio_to_video",
+    "title": "इमेज + ऑडियो से वीडियो",
+    "titleShort": "इमेज + ऑडियो",
+    "description": "एक इमेज और एक ऑडियो फ़ाइल से MP4 वीडियो बनाता है: पूरे ऑडियो के दौरान इमेज स्क्रीन पर रहती है। न कोई वीडियो मॉडल, न कोई खर्च: फ़ाइलें बस जोड़ी जाती हैं। ऑडियोबुक के चैप्टर, पॉडकास्ट या कवर आर्ट वाले गानों के लिए बढ़िया। imageUrl और audioUrl दें: यहाँ बनी या इसी यूज़र की अपलोड की गई इमेज और ऑडियो फ़ाइल के सटीक URL (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। वीडियो H.264 + AAC में होता है और ऑडियो जितना लंबा (ज़्यादा से ज़्यादा 2 घंटे); बड़ी इमेज 1920 px तक छोटी की जाती हैं। मुफ़्त। videoUrl, durationSeconds, width और height लौटाता है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "imageUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "इमेज",
+          "description": "दिखाई जाने वाली तस्वीर का लिंक। सिर्फ़ आपकी इमेज: आपकी चैट या स्टूडियो में बनी या अपलोड की गई।",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ऑडियो",
+          "description": "साउंड ट्रैक का लिंक। वीडियो ठीक इस ऑडियो जितना लंबा होगा।",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "वापस",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "वीडियो",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "सेकंड में लंबाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "चौड़ाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "ऊँचाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["वीडियो", "ऑडियो", "AI"],
+    "aliases": ["image_audio_to_video", "image-audio-to-video"],
+    "credits": 0
   },
   {
     "toolName": "generate_image",
@@ -910064,6 +910495,163 @@
     "category": "ai",
     "tags": ["आवाज़ें", "वॉइस क्लोनिंग"],
     "aliases": ["voices"],
+    "credits": 0
+  },
+  {
+    "toolName": "concat_video",
+    "title": "वीडियो क्लिप जोड़ें",
+    "titleShort": "वीडियो जोड़ें",
+    "description": "2 से 20 वीडियो क्लिप को दिए गए क्रम में एक MP4 फ़ाइल में जोड़ता है। कई बनाए गए सीन से एक वीडियो तैयार करने के लिए इस्तेमाल करें। videoUrls दें: यहाँ बनी या इसी यूज़र की अपलोड की गई क्लिप के सटीक videoUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। एक जैसे कोडेक और साइज़ वाली क्लिप बिना क्वालिटी खोए जुड़ती हैं; अलग-अलग क्लिप पहली क्लिप के साइज़ पर H.264 + AAC में दोबारा एन्कोड होती हैं, तस्वीर खींचने की जगह काली पट्टियाँ लगती हैं। कुल मिलाकर ज़्यादा से ज़्यादा 30 मिनट। मुफ़्त। videoUrl, durationSeconds, clipCount और reencoded लौटाता है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "videoUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "चलाने के क्रम में क्लिप",
+          "description": "हर लाइन में एक वीडियो लिंक, पहली क्लिप सबसे ऊपर। सिर्फ़ आपकी क्लिप: आपकी चैट या स्टूडियो में बनी या अपलोड की गई फ़ाइलें।",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "वापस",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "जुड़ी हुई फ़ाइल",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "सेकंड में लंबाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "clipCount": {
+          "type": "text",
+          "label": "जोड़ी गई क्लिप",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "दोबारा एन्कोड हुआ",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["वीडियो", "जोड़ना", "AI"],
+    "aliases": ["concat_video", "video-concat"],
     "credits": 0
   },
   {

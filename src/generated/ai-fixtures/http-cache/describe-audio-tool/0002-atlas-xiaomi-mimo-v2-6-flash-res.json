@@ -1,0 +1,78 @@
+{
+  "type": "json",
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "access-control-allow-origin": "*",
+    "access-control-expose-headers": "WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cf-ray": "a674bf37fc519fce-FRA",
+    "connection": "keep-alive",
+    "content-encoding": "gzip",
+    "content-type": "application/json",
+    "date": "Wed, 09 Dec 2026 14:37:20 GMT",
+    "permissions-policy": "payment=(self \"https://checkout.stripe.com\" \"https://connect-js.stripe.com\" \"https://js.stripe.com\" \"https://*.js.stripe.com\" \"https://hooks.stripe.com\")",
+    "referrer-policy": "no-referrer, strict-origin-when-cross-origin",
+    "server": "cloudflare",
+    "strict-transport-security": "max-age=63072000; includeSubDomains",
+    "transfer-encoding": "chunked",
+    "x-content-type-options": "nosniff",
+    "x-generation-id": "gen-1796827037-9CguE4urSvkTHhviEVe8",
+    "x-openrouter-release": "api;a99f2def-b90d-4821-b096-e152da4b6465",
+    "set-cookie": "[redacted]"
+  },
+  "body": {
+    "id": "gen-1796827037-9CguE4urSvkTHhviEVe8",
+    "object": "chat.completion",
+    "created": 1796827037,
+    "model": "xiaomi/mimo-v2.6-flash",
+    "provider": "Makora",
+    "system_fingerprint": null,
+    "service_tier": null,
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "stop",
+        "message": {
+          "role": "assistant",
+          "content": "The audio features a single female voice narrating a story opening: \"Whispers once upon a time in a quiet village an old clockmaker sighed began his story.\" The tone is clear and expressive, with a moderate pace. There is no background noise, music, or sound effects.\n\nQuality OK.",
+          "refusal": null,
+          "reasoning": "The audio is a short clip: \"Whispers once upon a time in a quiet village an old clockmaker sighed began his story.\"\nIt's a single female voice, speaking clearly.\nThe tone is narrative, like reading a story.\nThe pace is moderate.\nThere are no sound effects, music, or background noise.\nThe sound quality is very clean. No muffled sound, no distortion, no background noise, no robotic artifacts, no glitches, no clicks or pops, no sudden volume changes, no cut-off words, no long silences.\nThe verdict is \"Quality OK\".",
+          "reasoning_details": [
+            {
+              "type": "reasoning.text",
+              "text": "The audio is a short clip: \"Whispers once upon a time in a quiet village an old clockmaker sighed began his story.\"\nIt's a single female voice, speaking clearly.\nThe tone is narrative, like reading a story.\nThe pace is moderate.\nThere are no sound effects, music, or background noise.\nThe sound quality is very clean. No muffled sound, no distortion, no background noise, no robotic artifacts, no glitches, no clicks or pops, no sudden volume changes, no cut-off words, no long silences.\nThe verdict is \"Quality OK\".",
+              "format": "unknown",
+              "index": 0
+            }
+          ]
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 189,
+      "completion_tokens": 180,
+      "total_tokens": 369,
+      "cost": 0.000057524,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 128,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.000057524,
+        "upstream_inference_prompt_cost": 0.000008924,
+        "upstream_inference_completions_cost": 0.0000486
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 117,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}

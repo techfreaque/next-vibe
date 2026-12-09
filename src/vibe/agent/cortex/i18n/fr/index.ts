@@ -212,6 +212,9 @@ export const translations: typeof enTranslations = {
       move: "Déplacer",
       search: "Rechercher",
       tree: "Arborescence",
+      saveMedia: "Garder dans Cortex",
     },
+    automaticMedia:
+      "Collection automatique : ces fichiers appartiennent à leurs chats et sont supprimés avec eux. Utilise « Garder dans Cortex » sur un fichier pour en conserver une copie.",
   },
 };

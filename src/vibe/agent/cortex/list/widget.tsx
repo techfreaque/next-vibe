@@ -28,7 +28,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 
-import { CortexNav } from "../_shared/cortex-nav";
+import { AutomaticMediaHint, CortexNav } from "../_shared/cortex-nav";
 import { formatBytes } from "../_shared/format-bytes";
 import type definition from "./definition";
 
@@ -204,6 +204,7 @@ export function CortexListWidget(): React.JSX.Element {
           write: { path: `${currentPath}/new-file.md` },
         }}
       />
+      <AutomaticMediaHint path={currentPath} />
 
       {/* Breadcrumb */}
       <Div className="flex items-center gap-1 px-4 py-3 border-b border-border/50 text-sm overflow-x-auto">

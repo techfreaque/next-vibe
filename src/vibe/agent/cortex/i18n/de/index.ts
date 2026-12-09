@@ -210,6 +210,9 @@ export const translations: typeof enTranslations = {
       move: "Verschieben",
       search: "Suchen",
       tree: "Struktur",
+      saveMedia: "Im Cortex sichern",
     },
+    automaticMedia:
+      "Automatische Sammlung: Diese Dateien gehören zu ihren Chats und werden mit ihnen gelöscht. Über „Im Cortex sichern“ legst du eine Kopie an, die bleibt.",
   },
 };

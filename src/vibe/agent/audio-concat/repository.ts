@@ -6,10 +6,7 @@
 
 import "server-only";
 
-import {
-  DefaultFolderId,
-  type ToolExecutionContext,
-} from "next-vibe/core/execution-context";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -17,17 +14,10 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { getStorageAdapter } from "../chat/storage/index";
-import { parseStorageFileRef } from "../chat/storage/storage-url";
-import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
-import {
-  parseBase64DataUri,
-  resolveMediaReference,
-} from "../shared/media-generation";
+import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
 import {
   AUDIO_CONCAT_MAX_BYTES,
   AUDIO_CONCAT_MAX_CLIPS,
@@ -53,56 +43,6 @@ function describeFormat(
 }
 
 export class AudioConcatRepository {
-  /**
-   * One clip's bytes. Only the caller's own files open: chat/studio storage
-   * files pass the same ownership check as the file route (incognito and
-   * guest files by leadId), Cortex upload paths resolve to the caller's own
-   * attachment. Outside URLs are refused: nothing proves they are the
-   * caller's, and fetching them would make this a free download proxy.
-   */
-  private static async loadClip(
-    url: string,
-    position: number,
-    user: JwtPayloadType,
-    locale: CountryLanguage,
-    logger: EndpointLogger,
-    t: AudioConcatT,
-  ): Promise<ResponseType<Buffer>> {
-    const unavailable = fail({
-      message: t("post.errors.clipUnavailable", { position }),
-      errorType: ErrorResponseTypes.NOT_FOUND,
-    });
-    const ref = parseStorageFileRef(url);
-    if (ref) {
-      const file = await ChatFileRepository.getFile(ref, user, logger, locale);
-      if (file.buffer.length === 0) {
-        logger.info("[AudioConcat] Clip not readable", {
-          position,
-          reason: file.failure ?? "empty",
-        });
-        return unavailable;
-      }
-      return success(file.buffer);
-    }
-    const reference = await resolveMediaReference(
-      url,
-      user,
-      logger,
-      locale,
-      (reason) =>
-        logger.info("[AudioConcat] Clip not resolvable", { position, reason }),
-    );
-    const inline = reference ? parseBase64DataUri(reference) : null;
-    if (!inline) {
-      logger.info("[AudioConcat] Clip refused: not a stored file", {
-        position,
-        external: reference !== null,
-      });
-      return unavailable;
-    }
-    return success(Buffer.from(inline.base64, "base64"));
-  }
-
   static async concat(
     data: AudioConcatPostRequestOutput,
     user: JwtPayloadType,
@@ -117,18 +57,21 @@ export class AudioConcatRepository {
     let totalSeconds = 0;
     for (const [index, url] of urls.entries()) {
       const position = index + 1;
-      const loaded = await AudioConcatRepository.loadClip(
+      const loaded = await loadOwnMediaFile({
         url,
         position,
         user,
         locale,
         logger,
-        t,
-      );
-      if (!loaded.success) {
-        return loaded;
+        logTag: "[AudioConcat]",
+      });
+      if (!loaded) {
+        return fail({
+          message: t("post.errors.clipUnavailable", { position }),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
       }
-      totalBytes += loaded.data.length;
+      totalBytes += loaded.bytes.length;
       if (totalBytes > AUDIO_CONCAT_MAX_BYTES) {
         return fail({
           message: t("post.errors.tooLarge", {
@@ -137,7 +80,7 @@ export class AudioConcatRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
-      const clip = parseMp3(loaded.data);
+      const clip = parseMp3(loaded.bytes);
       if (!clip) {
         return fail({
           message: t("post.errors.notMp3", { position }),
@@ -169,36 +112,19 @@ export class AudioConcatRepository {
       });
     }
 
-    // Our own storage, owned like every generated file: incognito chats and
-    // guests by lead, everyone else by user id.
-    const threadId = toolExecutionContext.threadId ?? crypto.randomUUID();
-    const leadOwned = toolExecutionContext.threadId
-      ? toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO
-      : user.isPublic;
-    let audioUrl: string;
-    try {
-      const uploaded = await getStorageAdapter().uploadFile(
-        Buffer.from(
-          joined.bytes.buffer,
-          joined.bytes.byteOffset,
-          joined.bytes.byteLength,
-        ),
-        {
-          filename: `joined-audio-${Date.now()}.mp3`,
-          mimeType: "audio/mpeg",
-          threadId,
-          userId: leadOwned ? undefined : user.id,
-          leadId: leadOwned ? user.leadId : undefined,
-        },
-      );
-      audioUrl = uploaded.url;
-    } catch (error) {
-      audioUrl = "";
-      logger.error("[AudioConcat] Failed to store the joined file", {
-        error: parseError(error).message,
-        bytes: joined.bytes.byteLength,
-      });
-    }
+    const audioUrl = await storeOwnToolMedia({
+      bytes: Buffer.from(
+        joined.bytes.buffer,
+        joined.bytes.byteOffset,
+        joined.bytes.byteLength,
+      ),
+      filename: `joined-audio-${Date.now()}.mp3`,
+      mimeType: "audio/mpeg",
+      user,
+      toolExecutionContext,
+      logger,
+      logTag: "[AudioConcat]",
+    });
     if (!audioUrl) {
       return fail({
         message: t("post.errors.storeFailed"),

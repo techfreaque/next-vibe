@@ -13,6 +13,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { Archive } from "next-vibe/ui/components/icons/Archive";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { Edit2 } from "next-vibe/ui/components/icons/Edit2";
@@ -20,6 +21,7 @@ import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { FolderInput } from "next-vibe/ui/components/icons/FolderInput";
 import { FolderOpen } from "next-vibe/ui/components/icons/FolderOpen";
 import { GitBranch } from "next-vibe/ui/components/icons/GitBranch";
+import { Info } from "next-vibe/ui/components/icons/Info";
 import { Save } from "next-vibe/ui/components/icons/Save";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
@@ -39,7 +41,8 @@ export type CortexNavAction =
   | "delete"
   | "move"
   | "search"
-  | "tree";
+  | "tree"
+  | "saveMedia";
 
 interface CortexNavProps {
   /** Current file/dir path for context display. Optional. */
@@ -67,6 +70,7 @@ const ACTION_META: Record<
   move: { icon: FolderInput, color: "text-purple-400" },
   search: { icon: Search, color: "text-cyan-400" },
   tree: { icon: GitBranch, color: "text-orange-400" },
+  saveMedia: { icon: Archive, color: "text-green-500" },
 };
 
 /** Derive parent directory path from a file path */
@@ -121,6 +125,9 @@ export function CortexNav({
         case "tree":
           defaults.path = parentDir(path);
           break;
+        case "saveMedia":
+          defaults.source = path;
+          break;
       }
     }
 
@@ -165,6 +172,11 @@ export function CortexNav({
       case "tree": {
         const def = await import("../tree/definition");
         navigation.push(def.default.GET, { data: merged });
+        break;
+      }
+      case "saveMedia": {
+        const def = await import("../save-media/definition");
+        navigation.push(def.default.POST, { data: merged });
         break;
       }
     }
@@ -230,6 +242,50 @@ export function CortexNav({
           );
         })}
       </Div>
+    </Div>
+  );
+}
+
+/** /gens/ and /uploads/: automatic, read-only collections tied to chats. */
+export function isAutomaticMediaPath(path: string | undefined): boolean {
+  return Boolean(
+    path &&
+    (path === "/gens" ||
+      path.startsWith("/gens/") ||
+      path === "/uploads" ||
+      path.startsWith("/uploads/")),
+  );
+}
+
+/** A file inside /gens/ or /uploads/ that can be kept with cortex-save-media. */
+export function isAutomaticMediaFile(path: string | undefined): boolean {
+  return (
+    isAutomaticMediaPath(path) &&
+    Boolean(path?.endsWith(".md")) &&
+    (path?.split("/").filter(Boolean).length ?? 0) >= 4
+  );
+}
+
+/**
+ * Hint shown while browsing /gens/ or /uploads/: these files follow their
+ * chats, and Keep in Cortex saves a copy that stays.
+ */
+export function AutomaticMediaHint({
+  path,
+}: {
+  path: string | undefined;
+}): React.JSX.Element | null {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  if (!isAutomaticMediaPath(path)) {
+    return null;
+  }
+  return (
+    <Div className="mx-4 mt-3 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2">
+      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+      <Span className="text-xs text-muted-foreground">
+        {t("nav.automaticMedia")}
+      </Span>
     </Div>
   );
 }

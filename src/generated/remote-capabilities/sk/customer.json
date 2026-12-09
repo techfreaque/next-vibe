@@ -243652,6 +243652,156 @@
     "credits": 0
   },
   {
+    "toolName": "cortex-save-media",
+    "title": "Uložiť médiá do Cortexu",
+    "titleShort": "Uložiť do Cortexu",
+    "description": "Natrvalo si ponechá vygenerovaný alebo nahraný súbor. /gens/ a /uploads/ sú automatické zbierky naviazané na chaty: keď zmažeš chat, zmažú sa aj jeho médiá. Tento nástroj uloží nezávislú kópiu súboru a zapíše súbor Cortexu, ktorý ju zobrazuje (predvolený priečinok /documents/media/). Neskoršie zmazanie chatu sa kópie nedotkne. Odovzdaj source: cestu /gens/ alebo /uploads/ z cortex-list alebo presnú URL uloženého súboru (imageUrl, audioUrl, videoUrl), ktorý tu vznikol alebo bol nahraný. Voliteľne path: kam pôjde súbor Cortexu, pod /documents/ alebo /memories/, s koncovkou .md. Voliteľne title. V inkognito chatoch nedostupné. Vracia path a mediaUrl (mediaUrl použi ako vstup pre ďalšie mediálne nástroje).",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "source": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Súbor na uloženie",
+          "description": "Cesta /gens/ alebo /uploads/ alebo uložená URL niektorého z tvojich súborov",
+          "placeholder": "/gens/images/2026-12/red-fox-...md",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "path": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Uložiť ako",
+          "description": "Súbor Cortexu pod /documents/ alebo /memories/. Prázdne: /documents/media/<name>.md",
+          "placeholder": "/documents/media/red-fox.md",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "title": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Názov",
+          "description": "Nadpis súboru Cortexu. Prázdne: prompt alebo názov súboru",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "responsePath": {
+          "type": "text",
+          "label": "Uložené ako",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "fieldName": "path",
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mediaUrl": {
+          "type": "text",
+          "label": "Uložený súbor",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mimeType": {
+          "type": "text",
+          "label": "Typ",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "size": {
+          "type": "badge",
+          "text": "post.response.size.text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-save-media"],
+    "credits": 0
+  },
+  {
     "toolName": "cortex-search",
     "title": "Hľadať",
     "titleShort": "Hľadať súbory",
@@ -244621,6 +244771,123 @@
     "credits": 0
   },
   {
+    "toolName": "describe_audio",
+    "title": "Popísať zvuk",
+    "titleShort": "Popísať zvuk",
+    "description": "Vypočuje si zvukový súbor AI modelom, ktorý rozumie zvuku, a vráti písomný popis: čo zaznie, hlasy, hudba, zvuky, k tomu kontrolu kvality (zdusený alebo matný zvuk, skreslenie, šum, artefakty, kliknutia, odseknuté slová) s časovými značkami a verdiktom v jednej vete. Použi ho na kontrolu klipov z prevodu textu na reč predtým, než ich spojíš cez concat_audio. Odovzdaj fileUrl: presnú audioUrl súboru vytvoreného alebo nahraného tu, alebo priamy HTTP(S) odkaz na zvuk. V context napíš, na čo sa zamerať. Účtuje sa podľa ceny tokenov modelu.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "fileUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "URL zvuku",
+          "description": "Odkaz na zvukový súbor, ktorý sa má vypočuť",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "context": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Na čo sa zamerať",
+          "description": "Voliteľné: nasmeruj kontrolu, napríklad na konkrétny problém",
+          "columns": 12,
+          "placeholder": "Skontroluj, či hlas neznie zdusene...",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "text": {
+          "type": "text",
+          "label": "Popis",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "model": {
+          "type": "text",
+          "label": "Použitý model",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "creditCost": {
+          "type": "text",
+          "label": "Použité kredity",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Zvuk", "Analýza", "AI"],
+    "aliases": ["describe_audio"],
+    "credits": 0
+  },
+  {
     "toolName": "describe_image",
     "title": "Opísať obrázok",
     "titleShort": "Opísať obrázok",
@@ -245068,6 +245335,170 @@
     "tags": ["Získavanie obsahu z webu", "Web", "Obsah"],
     "aliases": ["fetch-url-content", "fetch", "fetch-url"],
     "credits": 0.16
+  },
+  {
+    "toolName": "image_audio_to_video",
+    "title": "Obrázok + zvuk na video",
+    "titleShort": "Obrázok + zvuk",
+    "description": "Z jedného obrázka a jedného zvukového súboru urobí video MP4: obrázok zostane na obrazovke počas celého zvuku. Žiadny videomodel, žiadne náklady: súbory sa len skombinujú. Hodí sa na kapitoly audiokníh, podcasty alebo pesničky s obalom. Odovzdaj imageUrl a audioUrl: presné URL obrázka a zvukového súboru vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Video je v H.264 + AAC a trvá rovnako dlho ako zvuk (najviac 2 hodiny); veľké obrázky sa zmenšia na 1920 px. Zadarmo. Vracia videoUrl, durationSeconds, width a height.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "imageUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Obrázok",
+          "description": "Odkaz na obrázok, ktorý sa má zobraziť. Len tvoje obrázky: vytvorené alebo nahrané v tvojich chatoch alebo v štúdiu.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Zvuk",
+          "description": "Odkaz na zvukovú stopu. Video trvá presne tak dlho ako tento zvuk.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Späť",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "Video",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Dĺžka v sekundách",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Šírka",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Výška",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Video", "Audio", "AI"],
+    "aliases": ["image_audio_to_video", "image-audio-to-video"],
+    "credits": 0
   },
   {
     "toolName": "generate_image",
@@ -527477,6 +527908,163 @@
     "category": "ai",
     "tags": ["Hlasy", "Klonovanie hlasu"],
     "aliases": ["voices"],
+    "credits": 0
+  },
+  {
+    "toolName": "concat_video",
+    "title": "Spojiť videoklipy",
+    "titleShort": "Spojiť videá",
+    "description": "Spojí 2 až 20 videoklipov do jedného súboru MP4 v zadanom poradí. Hodí sa, keď chceš z viacerých vygenerovaných scén urobiť jedno video. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Klipy s rovnakými kodekmi a rozmerom sa spoja bez straty kvality; rôznorodé klipy sa prekódujú do H.264 + AAC na rozmer prvého klipu, s čiernymi pruhmi namiesto natiahnutia obrazu. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "videoUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Klipy v poradí prehrávania",
+          "description": "Jeden odkaz na video na riadok, prvý klip hore. Len tvoje klipy: súbory vytvorené alebo nahrané v tvojich chatoch alebo v štúdiu.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Späť",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "Hotový súbor",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Dĺžka v sekundách",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "clipCount": {
+          "type": "text",
+          "label": "Spojené klipy",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Prekódované",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Video", "Spájanie", "AI"],
+    "aliases": ["concat_video", "video-concat"],
     "credits": 0
   },
   {

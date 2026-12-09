@@ -225,13 +225,10 @@ async function loadUserGens(
 }
 
 /**
- * Read a generated media file rendered as markdown.
- * Path: /gens/<type>/<YYYY-MM>/<prompt-slug>-<messageId>.md
+ * The generation behind a /gens/<type>/<YYYY-MM>/<prompt-slug>-<id>.md path,
+ * or null when the path is malformed or names nothing of this user's.
  */
-export async function readGenPath(
-  userId: string,
-  path: string,
-): Promise<VirtualReadResult | null> {
+async function findGen(userId: string, path: string): Promise<GenRow | null> {
   const segments = path.split("/").filter(Boolean);
   // gens / type / YYYY-MM / prompt-slug-messageId.md
   if (segments.length < 4) {
@@ -264,6 +261,30 @@ export async function readGenPath(
     return null;
   }
   const [gen] = await loadUserGens(userId, typeSegment, uuidMatch[1]);
+  return gen ?? null;
+}
+
+/**
+ * The stored file behind a /gens/ path, for tools that receive the virtual
+ * path instead of the file (cortex-save-media). null = no such generation.
+ */
+export async function resolveGenMedia(
+  userId: string,
+  path: string,
+): Promise<{ mediaUrl: string; prompt: string } | null> {
+  const gen = await findGen(userId, path);
+  return gen ? { mediaUrl: gen.mediaUrl, prompt: gen.prompt } : null;
+}
+
+/**
+ * Read a generated media file rendered as markdown.
+ * Path: /gens/<type>/<YYYY-MM>/<prompt-slug>-<messageId>.md
+ */
+export async function readGenPath(
+  userId: string,
+  path: string,
+): Promise<VirtualReadResult | null> {
+  const gen = await findGen(userId, path);
   if (!gen) {
     return null;
   }

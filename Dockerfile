@@ -14,7 +14,9 @@ WORKDIR /app
 # data (icu-data-en) by default. `next build` prerenders pages under Node, so
 # without it every Intl.NumberFormat/DateTimeFormat call on de/pl/fr/it/es pages
 # fell back to the root locale ("PLN 6.18", "1,048,576 Token", "Nov 17, 2026").
-RUN apk upgrade --no-cache && apk add --no-cache nodejs icu-data-full python3 make g++ libxml2-utils
+# ffmpeg (with ffprobe): the media muxing tools image_audio_to_video and
+# concat_video run it on the server (src/vibe/agent/shared/ffmpeg.ts).
+RUN apk upgrade --no-cache && apk add --no-cache nodejs icu-data-full python3 make g++ libxml2-utils ffmpeg
 
 # BEGIN_GENERATED_ENV_ARGS
 # Intentionally empty - see updateDockerfile in generator.ts for why.

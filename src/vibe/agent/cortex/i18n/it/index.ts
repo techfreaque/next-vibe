@@ -210,6 +210,9 @@ export const translations: typeof enTranslations = {
       move: "Sposta",
       search: "Cerca",
       tree: "Albero",
+      saveMedia: "Conserva in Cortex",
     },
+    automaticMedia:
+      "Raccolta automatica: questi file appartengono alle loro chat e vengono eliminati insieme a loro. Usa «Conserva in Cortex» su un file per salvarne una copia che resta.",
   },
 };

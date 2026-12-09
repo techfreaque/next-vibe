@@ -1,0 +1,318 @@
+import "server-only";
+
+/**
+ * Cortex Save Media Repository
+ *
+ * /gens/ and /uploads/ are automatic, read-only collections tied to chats:
+ * deleting a chat deletes its media. Saving copies one file into its own
+ * storage object (a fresh namespace owned by the user, never a thread's) and
+ * writes a Cortex file under /documents (or /memories) that points to it.
+ * Thread deletes and their purges only touch the thread's namespace, and the
+ * orphan sweep keeps every namespace a live Cortex file references
+ * (storage/thread-orphan-sweep/references.ts). Deleting the Cortex file
+ * frees the copy for that sweep.
+ *
+ * Incognito and guest media stay out of account storage: a lead-owned file
+ * and any call from an incognito chat are refused.
+ */
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { getStorageAdapter } from "../../chat/storage/index";
+import { parseStorageFileRef } from "../../chat/storage/storage-url";
+import { loadOwnMediaFile } from "../../shared/own-media-file";
+import { resolveGenMedia } from "../mounts/gens";
+import { resolveUploadAttachment } from "../mounts/uploads";
+import {
+  DOCUMENTS_PREFIX,
+  getCanonicalWritablePrefix,
+  getNode,
+  getPathValidationError,
+  normalizePath,
+  normalizeToCanonicalPath,
+} from "../repository";
+import { scopedTranslation as writeScopedTranslation } from "../write/i18n";
+import { CortexWriteRepository } from "../write/repository";
+import type { CortexSaveMediaResponseOutput } from "./definition";
+import type { CortexSaveMediaT } from "./i18n";
+
+/** Largest file one save copies. */
+export const CORTEX_SAVE_MEDIA_MAX_BYTES = 250 * 1024 * 1024;
+
+/** Folder a save lands in when no destination is given. */
+export const CORTEX_SAVE_MEDIA_DEFAULT_DIR = `${DOCUMENTS_PREFIX}/media`;
+
+const LOG_TAG = "[CortexSaveMedia]";
+
+const EXTENSION_BY_MIME: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "audio/mpeg": "mp3",
+  "audio/wav": "wav",
+  "audio/ogg": "ogg",
+  "audio/webm": "webm",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "application/pdf": "pdf",
+};
+
+function slugify(value: string): string {
+  return (
+    value
+      .toLowerCase()
+      .replaceAll(/\.[a-z0-9]{2,5}$/g, "")
+      .replaceAll(/[^a-z0-9]+/g, "-")
+      .replaceAll(/^-|-$/g, "")
+      .slice(0, 50) || "media"
+  );
+}
+
+function yamlString(value: string): string {
+  return `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", " ")}"`;
+}
+
+/** Markdown for the Cortex file: frontmatter + the media inline. */
+export function buildSavedMediaNode(params: {
+  title: string;
+  mediaUrl: string;
+  mimeType: string;
+  size: number;
+  savedFrom: string;
+  savedAt: Date;
+}): string {
+  const { title, mediaUrl, mimeType, size, savedFrom, savedAt } = params;
+  const label = title.replaceAll(/[[\]]/g, "").slice(0, 120);
+  // Images and MP4/WebM videos render inline from image syntax (the markdown
+  // renderer plays videos); everything else is a link.
+  const inline = mimeType.startsWith("image/") || mimeType.startsWith("video/");
+  return [
+    "---",
+    `mediaUrl: ${yamlString(mediaUrl)}`,
+    `mimeType: ${yamlString(mimeType)}`,
+    `size: ${String(size)}`,
+    `savedFrom: ${yamlString(savedFrom)}`,
+    `savedAt: ${yamlString(savedAt.toISOString())}`,
+    "---",
+    "",
+    `# ${label}`,
+    "",
+    inline ? `![${label}](${mediaUrl})` : `[${label}](${mediaUrl})`,
+    "",
+  ].join("\n");
+}
+
+interface ResolvedSource {
+  url: string;
+  title: string;
+}
+
+async function resolveSource(
+  userId: string,
+  source: string,
+): Promise<ResolvedSource | null> {
+  const trimmed = source.trim();
+  if (trimmed.startsWith("/gens/")) {
+    const gen = await resolveGenMedia(userId, trimmed);
+    return gen ? { url: gen.mediaUrl, title: gen.prompt } : null;
+  }
+  if (trimmed.startsWith("/uploads/")) {
+    const upload = await resolveUploadAttachment(userId, trimmed);
+    return upload ? { url: upload.url, title: upload.filename } : null;
+  }
+  const ref = parseStorageFileRef(trimmed);
+  return ref ? { url: trimmed, title: ref.filename } : null;
+}
+
+export class CortexSaveMediaRepository {
+  static async saveMedia({
+    user,
+    locale,
+    source,
+    path: rawPath,
+    title: requestedTitle,
+    logger,
+    t,
+    toolExecutionContext,
+  }: {
+    user: JwtPrivatePayloadType;
+    locale: CountryLanguage;
+    source: string;
+    path: string | undefined;
+    title: string | undefined;
+    logger: EndpointLogger;
+    t: CortexSaveMediaT;
+    toolExecutionContext: ToolExecutionContext;
+  }): Promise<ResponseType<CortexSaveMediaResponseOutput>> {
+    if (toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO) {
+      return fail({
+        message: t("post.errors.incognito"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+
+    const resolved = await resolveSource(user.id, source);
+    if (!resolved) {
+      logger.info(`${LOG_TAG} Source not resolvable`, {
+        sourceKind: source.startsWith("/gens/")
+          ? "gens"
+          : source.startsWith("/uploads/")
+            ? "uploads"
+            : "other",
+      });
+      return fail({
+        message: t("post.errors.sourceNotFound"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+
+    const file = await loadOwnMediaFile({
+      url: resolved.url,
+      position: 1,
+      user,
+      locale,
+      logger,
+      logTag: LOG_TAG,
+    });
+    if (!file) {
+      return fail({
+        message: t("post.errors.sourceNotFound"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+    if (file.leadId) {
+      return fail({
+        message: t("post.errors.incognito"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    if (file.bytes.length > CORTEX_SAVE_MEDIA_MAX_BYTES) {
+      return fail({
+        message: t("post.errors.tooLarge", {
+          limit: Math.round(CORTEX_SAVE_MEDIA_MAX_BYTES / (1024 * 1024)),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+
+    const mimeType = file.mimeType || "application/octet-stream";
+    const title = requestedTitle?.trim() || resolved.title;
+    const extension =
+      file.filename?.split(".").pop() ?? EXTENSION_BY_MIME[mimeType] ?? "bin";
+    const destination = normalizeToCanonicalPath(
+      normalizePath(
+        rawPath?.trim() ||
+          `${CORTEX_SAVE_MEDIA_DEFAULT_DIR}/${slugify(title)}-${crypto.randomUUID().slice(0, 8)}.md`,
+      ),
+      locale,
+    );
+    if (
+      getPathValidationError(destination) !== null ||
+      !getCanonicalWritablePrefix(destination, locale)
+    ) {
+      return fail({
+        message: t("post.errors.destinationNotWritable"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    if (await getNode(user.id, destination)) {
+      return fail({
+        message: t("post.errors.destinationExists", { path: destination }),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+
+    // The copy: its own namespace, owned by the account (never a lead).
+    const namespace = crypto.randomUUID();
+    let stored: { url: string; fileId: string };
+    try {
+      const uploaded = await getStorageAdapter().uploadFile(file.bytes, {
+        filename: `${slugify(title)}.${extension}`,
+        mimeType,
+        threadId: namespace,
+        userId: user.id,
+      });
+      stored = { url: uploaded.url, fileId: uploaded.fileId };
+    } catch (error) {
+      logger.error(`${LOG_TAG} Failed to store the copy`, {
+        error: parseError(error).message,
+        bytes: file.bytes.length,
+        mimeType,
+      });
+      return fail({
+        message: t("post.errors.storeFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    if (!stored.url) {
+      logger.error(`${LOG_TAG} Storage returned no URL for the copy`, {
+        bytes: file.bytes.length,
+        mimeType,
+      });
+      return fail({
+        message: t("post.errors.storeFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+
+    const { t: writeT } = writeScopedTranslation.scopedT(locale);
+    const written = await CortexWriteRepository.writeFile({
+      userId: user.id,
+      user,
+      locale,
+      path: destination,
+      content: buildSavedMediaNode({
+        title,
+        mediaUrl: stored.url,
+        mimeType,
+        size: file.bytes.length,
+        savedFrom: source.trim(),
+        savedAt: new Date(),
+      }),
+      createParents: true,
+      logger,
+      t: writeT,
+      toolExecutionContext,
+    });
+    if (!written.success) {
+      // No Cortex file points to the copy: remove it right away.
+      await getStorageAdapter()
+        .deleteFile(stored.fileId, namespace)
+        .catch((error: Error) => {
+          logger.warn(`${LOG_TAG} Unused copy not removed`, {
+            error: parseError(error).message,
+          });
+        });
+      return written;
+    }
+
+    logger.info(`${LOG_TAG} Media saved to Cortex`, {
+      mimeType,
+      bytes: file.bytes.length,
+      sourceKind: source.startsWith("/gens/")
+        ? "gens"
+        : source.startsWith("/uploads/")
+          ? "uploads"
+          : "storage-url",
+    });
+    return success({
+      responsePath: written.data.responsePath,
+      mediaUrl: stored.url,
+      mimeType,
+      size: file.bytes.length,
+    });
+  }
+}

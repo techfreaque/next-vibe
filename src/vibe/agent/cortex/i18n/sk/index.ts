@@ -232,6 +232,9 @@ export const translations: typeof enTranslations = {
       move: "Presunúť",
       search: "Hľadať",
       tree: "Strom",
+      saveMedia: "Uložiť do Cortexu",
     },
+    automaticMedia:
+      "Automatická zbierka: tieto súbory patria k svojim chatom a zmažú sa spolu s nimi. Cez „Uložiť do Cortexu“ si uložíš kópiu, ktorá zostane.",
   },
 };

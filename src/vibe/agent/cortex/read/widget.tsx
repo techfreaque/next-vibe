@@ -33,7 +33,11 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 
-import { CortexNav } from "../_shared/cortex-nav";
+import {
+  AutomaticMediaHint,
+  CortexNav,
+  isAutomaticMediaFile,
+} from "../_shared/cortex-nav";
 import {
   cortexDocumentFilename,
   cortexDocumentMimeType,
@@ -117,7 +121,9 @@ export function CortexReadWidget({
                 "move",
                 "delete",
               ]
-            : ["list"]
+            : isAutomaticMediaFile(value?.responsePath)
+              ? ["list", "saveMedia"]
+              : ["list"]
         }
         actionData={
           value
@@ -127,10 +133,12 @@ export function CortexReadWidget({
                 write: { path: value.responsePath, content: value.content },
                 move: { from: value.responsePath },
                 delete: { path: value.responsePath },
+                saveMedia: { source: value.responsePath },
               }
             : {}
         }
       />
+      <AutomaticMediaHint path={value?.responsePath} />
 
       {/* Form - only show when not opened via navigation push */}
       {!isDisabled && !isPushed && (

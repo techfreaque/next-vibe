@@ -214,6 +214,20 @@ export async function resolveUploadAttachmentUrl(
   return attachment?.url || null;
 }
 
+/**
+ * Stored file URL and original name behind a Cortex upload path
+ * (cortex-save-media). null = not an upload path, or no such stored file.
+ */
+export async function resolveUploadAttachment(
+  userId: string,
+  path: string,
+): Promise<{ url: string; filename: string } | null> {
+  const attachment = await findUploadAttachment(userId, path);
+  return attachment?.url
+    ? { url: attachment.url, filename: attachment.filename }
+    : null;
+}
+
 async function findUploadAttachment(
   userId: string,
   path: string,

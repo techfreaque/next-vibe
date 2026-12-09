@@ -1,0 +1,82 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    audio: "Audio",
+    analysis: "Analisis",
+    ai: "AI",
+  },
+  post: {
+    title: "Deskripsikan Audio",
+    titleShort: "Deskripsikan Audio",
+    dynamicTitle: "Dengarkan: {{filename}}",
+    description:
+      "Mendengarkan file audio dengan model AI yang bisa memproses suara dan memberi deskripsi tertulis: apa yang diucapkan, suara orang, musik, bunyi, plus cek kualitas (suara teredam atau kusam, clipping, noise, artefak, klik, kata terpotong) dengan penanda waktu dan kesimpulan satu baris. Pakai untuk mengecek klip text-to-speech sebelum menggabungkannya dengan concat_audio. Berikan fileUrl: audioUrl persis dari file yang dibuat atau diunggah di sini, atau tautan audio HTTP(S) langsung. Pakai context untuk memberi tahu apa yang perlu didengarkan. Ditagih sesuai harga token model.",
+    fileUrl: {
+      label: "URL audio",
+      description: "Tautan file audio yang akan didengarkan",
+    },
+    context: {
+      label: "Apa yang perlu didengarkan",
+      description: "Opsional: arahkan pengecekan, misalnya ke masalah tertentu",
+      placeholder: "Cek apakah suaranya terdengar teredam...",
+    },
+    submitButton: {
+      label: "Deskripsikan audio",
+      loadingText: "Mendengarkan...",
+    },
+    response: {
+      text: "Deskripsi",
+      model: "Model yang dipakai",
+      creditCost: "Kredit terpakai",
+    },
+    errors: {
+      validation_failed: {
+        title: "Periksa tautan",
+        description: "Berikan tautan audio yang valid",
+      },
+      network_error: {
+        title: "Kesalahan jaringan",
+        description: "Model audio tidak bisa dihubungi",
+      },
+      unauthorized: {
+        title: "Perlu masuk",
+        description: "Masuk untuk memakai alat ini",
+      },
+      forbidden: {
+        title: "Tidak diizinkan",
+        description: "Kamu tidak punya izin memakai alat ini",
+      },
+      not_found: {
+        title: "Audio tidak ditemukan",
+        description: "File audio tidak ditemukan atau bukan milikmu",
+      },
+      server_error: {
+        title: "Kesalahan server",
+        description: "Ada yang rusak saat mendengarkan audio",
+      },
+      unknown_error: {
+        title: "Kesalahan tak dikenal",
+        description: "Audio tidak bisa dideskripsikan",
+      },
+      unsaved_changes: {
+        title: "Perubahan belum disimpan",
+        description: "Simpan dulu perubahanmu",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Permintaan lain mengubah ini pada saat yang sama",
+      },
+      noVisionModel: "Belum ada model audio yang disiapkan untuk akun ini",
+      descriptionFailed: "Audio tidak bisa dideskripsikan: {{error}}",
+      insufficientCredits:
+        "Kredit tidak cukup. Saldo: {{balance}}, dibutuhkan: {{minimum}}",
+      balanceCheckFailed: "Saldo kreditmu tidak bisa dicek",
+      creditsFailed: "Kredit tidak bisa ditagih",
+    },
+    success: {
+      title: "Audio terdeskripsi",
+      description: "Ini yang didengar model",
+    },
+  },
+};

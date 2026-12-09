@@ -22,29 +22,12 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { resolveMediaSrc } from "../chat/storage/media-src";
+import { formatClipLength } from "../shared/clip-length";
 import type definition from "./definition";
 import { scopedTranslation } from "./i18n";
 
 interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
-}
-
-/** "m:ss" (or "h:mm:ss") for a joined file's length. */
-export function formatClipLength(totalSeconds: number): {
-  minutes: string;
-  seconds: string;
-} {
-  const whole = Math.max(0, Math.round(totalSeconds));
-  const hours = Math.floor(whole / 3600);
-  const minutes = Math.floor((whole % 3600) / 60);
-  const seconds = String(whole % 60).padStart(2, "0");
-  return {
-    minutes:
-      hours > 0
-        ? `${String(hours)}:${String(minutes).padStart(2, "0")}`
-        : String(minutes),
-    seconds,
-  };
 }
 
 export function AudioConcatContainer({

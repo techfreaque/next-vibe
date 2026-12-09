@@ -24,6 +24,7 @@ it("restores only the uniquely matched stored video, exactly once, with its spli
     CREATE TABLE chat_threads (id uuid PRIMARY KEY);
     CREATE TABLE deleted_thread_namespaces (thread_id uuid PRIMARY KEY);
     CREATE TABLE custom_voices (sample_url text);
+    CREATE TABLE cortex_nodes (content text, is_deleted boolean NOT NULL DEFAULT false);
   `);
   const ownerId = crypto.randomUUID();
   const walletId = crypto.randomUUID();

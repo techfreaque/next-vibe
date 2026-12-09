@@ -210,6 +210,9 @@ export const translations: typeof enTranslations = {
       move: "Pindahkan",
       search: "Cari",
       tree: "Struktur folder",
+      saveMedia: "Simpan ke Cortex",
     },
+    automaticMedia:
+      "Koleksi otomatis: file ini milik chat masing-masing dan ikut terhapus bersama chatnya. Pakai “Simpan ke Cortex” pada file untuk menyimpan salinan yang tetap ada.",
   },
 };
