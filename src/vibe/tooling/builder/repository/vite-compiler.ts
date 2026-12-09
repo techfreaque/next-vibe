@@ -1691,6 +1691,11 @@ class ViteCompiler {
       const categoryRegistry = `${categoryRegistryDirectory}registry.ts`;
       const endpointRegistryDirectory = `${sourceWatchPrefix}generated/endpoints/`;
       const endpointMetaDirectory = `${endpointRegistryDirectory}meta/`;
+      // Browser lookup table of route-client.ts handlers. Unwatched, a new
+      // client route (e.g. an Incognito-only mutation) stayed "unavailable"
+      // until a dev restart: HMR only soft-invalidates importers.
+      const clientRoutesDirectory = `${sourceWatchPrefix}generated/routes/`;
+      const clientRoutesRegistry = `${clientRoutesDirectory}client.ts`;
       const endpointRegistryFiles = new Set(
         ["endpoint", "endpoint-dev", "alias-map", "alias-map-dev"].map(
           (name) => `${endpointRegistryDirectory}${name}.ts`,
@@ -2669,6 +2674,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
                 (directoryPath.includes("/generated/") &&
                   filePath !== tanstackRouteTree &&
                   filePath !== categoryRegistry &&
+                  filePath !== clientRoutesRegistry &&
                   !endpointRegistryFiles.has(filePath) &&
                   !endpointMetaDirectory.startsWith(directoryPath) &&
                   !(
@@ -2676,6 +2682,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
                     filePath.endsWith(".ts")
                   ) &&
                   !categoryRegistryDirectory.startsWith(directoryPath) &&
+                  !clientRoutesDirectory.startsWith(directoryPath) &&
                   !directoryPath.startsWith(tanstackRoutes) &&
                   !tanstackRoutes.startsWith(directoryPath)) ||
                 directoryPath.includes("/app-native/") ||

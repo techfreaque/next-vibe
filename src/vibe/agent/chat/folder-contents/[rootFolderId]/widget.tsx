@@ -62,7 +62,7 @@ import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { Input } from "next-vibe/ui/components/input";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { useRouter, useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
+import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
@@ -1233,7 +1233,6 @@ function FolderRow({
   const { t: tChat } = chatScopedTranslation.scopedT(locale);
   const setNavigation = useChatNavigationStore((s) => s.setNavigation);
   const activeFolderId = useChatNavigationStore((s) => s.currentSubFolderId);
-  const router = useRouter();
   const { pushState } = useSilentHistory();
   const { initialSubFolderContentsData, initialSubFolderId } =
     useChatBootContext();
@@ -1272,10 +1271,11 @@ function FolderRow({
   const isIncognito = activeRootFolderId === DefaultFolderId.INCOGNITO;
   const canOpenProject =
     !isDefault && item.canManage && supportsFolderProjects(item.rootFolderId);
+  // Incognito folders live in browser storage (client route), so guests may
+  // nest them too; server roots need an account.
   const canCreateSubfolder =
     user !== undefined &&
-    !user.isPublic &&
-    !isIncognito &&
+    (isIncognito || !user.isPublic) &&
     item.canManage === true;
 
   // For display name + icons: pass name so scaffold mirrors ("private"/"background")
@@ -1432,34 +1432,24 @@ function FolderRow({
       );
     }
 
-    if (isIncognito) {
-      const { ChatFoldersRepositoryClient } =
-        await import("../../folders/[rootFolderId]/repository-client");
-      await ChatFoldersRepositoryClient.updateFolder(
-        item.id,
-        updates,
-        logger,
-        locale,
-      );
-    } else {
-      const folderDef =
-        await import("../../folders/subfolders/[subFolderId]/update/definition");
-      await apiClient.mutate(
-        folderDef.default.PATCH,
-        logger,
-        user,
-        updates,
-        { subFolderId: item.id },
-        locale,
-      );
-    }
+    // Incognito folders resolve to the client route (browser storage only)
+    const folderDef =
+      await import("../../folders/subfolders/[subFolderId]/update/definition");
+    await apiClient.mutate(
+      folderDef.default.PATCH,
+      logger,
+      user,
+      updates,
+      { subFolderId: item.id },
+      locale,
+    );
   };
 
   const handleConfirmDelete = (): void => {
     void (async (): Promise<void> => {
       const foldersDef =
         await import("../../folders/[rootFolderId]/definition");
-      // Remove from folders list cache
+      // Remove the folder and its nested subfolders from the folders list cache
       apiClient.updateEndpointData(
         foldersDef.default.GET,
         logger,
@@ -1467,9 +1457,20 @@ function FolderRow({
           if (!old?.success) {
             return old;
           }
+          const removed = new Set([item.id]);
+          let grew = true;
+          while (grew) {
+            grew = false;
+            for (const f of old.data.folders) {
+              if (f.parentId && removed.has(f.parentId) && !removed.has(f.id)) {
+                removed.add(f.id);
+                grew = true;
+              }
+            }
+          }
           return success({
             ...old.data,
-            folders: old.data.folders.filter((f) => f.id !== item.id),
+            folders: old.data.folders.filter((f) => !removed.has(f.id)),
           });
         },
         { urlPathParams: { rootFolderId: activeRootFolderId } },
@@ -1501,30 +1502,17 @@ function FolderRow({
         });
         pushState(`/${locale}/threads/${activeRootFolderId}/${NEW_MESSAGE_ID}`);
       }
-      // Navigate away if currently inside the deleted folder
-      if (activeFolderId === item.id) {
-        setNavigation({
-          currentRootFolderId: activeRootFolderId,
-          currentSubFolderId: null,
-        });
-        router.push(buildFolderUrl(locale, activeRootFolderId, null));
-      }
-      if (isIncognito) {
-        const { ChatFoldersRepositoryClient } =
-          await import("../../folders/[rootFolderId]/repository-client");
-        await ChatFoldersRepositoryClient.deleteFolder(item.id, logger, locale);
-      } else {
-        const folderDef =
-          await import("../../folders/subfolders/[subFolderId]/definition");
-        await apiClient.mutate(
-          folderDef.default.DELETE,
-          logger,
-          user,
-          undefined,
-          { subFolderId: item.id },
-          locale,
-        );
-      }
+      // Incognito folders resolve to the client route (browser storage only)
+      const folderDef =
+        await import("../../folders/subfolders/[subFolderId]/definition");
+      await apiClient.mutate(
+        folderDef.default.DELETE,
+        logger,
+        user,
+        undefined,
+        { subFolderId: item.id },
+        locale,
+      );
     })();
     setDeleteDialogOpen(false);
   };

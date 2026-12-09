@@ -33,7 +33,7 @@ export class RootFolderPermissionsRepository {
    * Compute permissions for a root folder
    * Root folders don't exist in the database, so we compute permissions based on DEFAULT_FOLDER_CONFIGS
    *
-   * Incognito supports local threads. Other roots use the user's roles and folder config.
+   * Incognito supports local threads and folders. Other roots use the user's roles and folder config.
    */
   static async getRootFolderPermissions(
     urlPathParams: RootPermissionsGetUrlVariablesOutput,
@@ -56,13 +56,14 @@ export class RootFolderPermissionsRepository {
     const rootConfig = DEFAULT_FOLDER_CONFIGS[rootFolderId];
 
     // Special handling for incognito folder
-    // Incognito thread creation is local. Folder creation requires a server root.
+    // Incognito threads and folders live in browser storage (client routes),
+    // so everyone may create them locally.
     const isIncognito = isIncognitoFolder(rootFolderId);
 
     if (isIncognito) {
       return success({
         canCreateThread: true,
-        canCreateFolder: false,
+        canCreateFolder: true,
       });
     }
 

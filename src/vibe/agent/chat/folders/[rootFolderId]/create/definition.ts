@@ -45,6 +45,11 @@ const { POST } = createEndpoint({
   path: ["vibe", "agent", "chat", "folders", "[rootFolderId]", "create"],
   aliases: ["folder-create"] as const,
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
+  // Incognito folders live in browser storage only (route-client.ts). Guests
+  // have no server folders, so they always use the client route.
+  allowedClientRoles: [UserRole.PUBLIC] as const,
+  useClientRoute: ({ urlPathParams }) =>
+    urlPathParams.rootFolderId === DefaultFolderId.INCOGNITO,
 
   title: "title" as const,
   titleShort: "title" as const,
@@ -223,7 +228,12 @@ const { POST } = createEndpoint({
             color: requestData.color ?? null,
             rootFolderId,
             parentId: requestData.parentId ?? null,
-            userId: user && !user.isPublic ? user.id : null,
+            userId:
+              rootFolderId !== DefaultFolderId.INCOGNITO &&
+              user &&
+              !user.isPublic
+                ? user.id
+                : null,
             createdAt: responseData.createdAt,
             updatedAt: responseData.updatedAt,
             sortOrder: 0,

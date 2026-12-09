@@ -8,6 +8,7 @@
 
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import { largeStorage } from "next-vibe/ui/lib/storage";
+import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
 import { reportStorageFailure } from "../../../logger/storage-failure";
 import type { EndpointLogger } from "../../../logger/types";
@@ -204,28 +205,95 @@ export async function saveMessage(
 }
 
 /**
+ * Create a folder in incognito mode (browser storage only, never the server)
+ */
+export async function createIncognitoFolder(
+  input: {
+    id: string;
+    name: string;
+    rootFolderId: DefaultFolderId;
+    parentId: string | null;
+    icon: IconKey | null;
+    color: string | null;
+  },
+  logger: EndpointLogger,
+): Promise<ChatFolder> {
+  const folders = await getItem<Record<string, ChatFolder>>(
+    STORAGE_KEYS.FOLDERS,
+    {},
+    logger,
+  );
+  const now = new Date();
+  const folder: ChatFolder = {
+    id: input.id,
+    userId: null,
+    leadId: null,
+    rootFolderId: input.rootFolderId,
+    name: input.name,
+    icon: input.icon,
+    color: input.color,
+    instructions: null,
+    parentId: input.parentId,
+    expanded: true,
+    sortOrder: 0,
+    pinned: false,
+    rolesView: null,
+    rolesManage: null,
+    rolesCreateThread: null,
+    rolesPost: null,
+    rolesModerate: null,
+    rolesAdmin: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  folders[folder.id] = folder;
+  await setItem(STORAGE_KEYS.FOLDERS, folders, logger);
+  return folder;
+}
+
+/**
+ * Get one incognito folder, or null when it is not in browser storage
+ */
+export async function getIncognitoFolder(
+  folderId: string,
+  logger: EndpointLogger,
+): Promise<ChatFolder | null> {
+  const folders = await getItem<Record<string, ChatFolder>>(
+    STORAGE_KEYS.FOLDERS,
+    {},
+    logger,
+  );
+  return folders[folderId] ?? null;
+}
+
+/**
  * Update folder in incognito mode
+ * @returns the updated folder, or null when it does not exist locally
  */
 export async function updateIncognitoFolder(
   folderId: string,
   updates: Partial<ChatFolder>,
   logger: EndpointLogger,
-): Promise<void> {
+): Promise<ChatFolder | null> {
   const folders = await getItem<Record<string, ChatFolder>>(
     STORAGE_KEYS.FOLDERS,
     {},
     logger,
   );
   const folder = folders[folderId];
-
-  if (folder) {
-    folders[folderId] = {
-      ...folder,
-      ...updates,
-      updatedAt: new Date(),
-    };
-    await setItem(STORAGE_KEYS.FOLDERS, folders, logger);
+  if (!folder) {
+    return null;
   }
+  const updated: ChatFolder = {
+    ...folder,
+    ...updates,
+    id: folder.id,
+    rootFolderId: folder.rootFolderId,
+    updatedAt: new Date(),
+  };
+  folders[folderId] = updated;
+  await setItem(STORAGE_KEYS.FOLDERS, folders, logger);
+  return updated;
 }
 
 /**
@@ -317,34 +385,59 @@ export async function deleteMessageWithLookupEvidence(
 
 /**
  * Delete folder from storage
- * Also deletes all threads and messages inside the folder
+ * Mirrors the server: the folder, every nested subfolder and all threads
+ * (with their messages) inside any of them are deleted.
+ * @returns the deleted folder ids (the folder itself first), empty when it
+ * does not exist locally
  */
 export async function deleteFolder(
   folderId: string,
   logger: EndpointLogger,
-): Promise<void> {
+): Promise<string[]> {
   const folders = await getItem<Record<string, ChatFolder>>(
     STORAGE_KEYS.FOLDERS,
     {},
     logger,
   );
-  delete folders[folderId];
+  if (!folders[folderId]) {
+    return [];
+  }
+
+  const deletedFolderIds = [folderId];
+  for (let i = 0; i < deletedFolderIds.length; i++) {
+    const parentId = deletedFolderIds[i];
+    for (const folder of Object.values(folders)) {
+      if (
+        folder.parentId === parentId &&
+        !deletedFolderIds.includes(folder.id)
+      ) {
+        deletedFolderIds.push(folder.id);
+      }
+    }
+  }
+  for (const id of deletedFolderIds) {
+    delete folders[id];
+  }
   await setItem(STORAGE_KEYS.FOLDERS, folders, logger);
 
-  // Delete all threads in this folder
+  // Delete all threads in these folders
   const threads = await getItem<Record<string, ChatThread>>(
     STORAGE_KEYS.THREADS,
     {},
     logger,
   );
   const threadsToDelete = Object.entries(threads)
-    .filter(([, thread]) => thread.folderId === folderId)
+    .filter(
+      ([, thread]) =>
+        thread.folderId !== null && deletedFolderIds.includes(thread.folderId),
+    )
     .map(([threadId]) => threadId);
 
   // Delete each thread (which will also delete its messages)
   for (const threadId of threadsToDelete) {
     await deleteThread(threadId, logger);
   }
+  return deletedFolderIds;
 }
 
 /**

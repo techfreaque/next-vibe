@@ -189,6 +189,14 @@ const { DELETE } = createEndpoint({
   path: ["vibe", "agent", "chat", "folders", "subfolders", "[subFolderId]"],
   aliases: ["folder-delete"] as const,
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
+  // Incognito folders live in browser storage only (route-client.ts); the
+  // URL carries just the id, so the local store decides. Guests have no
+  // server folders and always use the client route.
+  allowedClientRoles: [UserRole.PUBLIC] as const,
+  useClientRoute: async ({ urlPathParams, logger }) => {
+    const { isIncognitoFolderId } = await import("./repository-client");
+    return isIncognitoFolderId(urlPathParams.subFolderId, logger);
+  },
 
   title: "delete.title" as const,
   titleShort: "delete.titleShort" as const,

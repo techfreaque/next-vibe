@@ -167,7 +167,7 @@ export class FolderContentsRepositoryClient {
       return success({
         rootFolderPermissions: {
           canCreateThread: true,
-          canCreateFolder: false,
+          canCreateFolder: true,
         },
         items: allItems,
       });

@@ -20,11 +20,13 @@ import {
   signInAs,
   suppressOnboarding,
 } from "../../testing/e2e-seed";
+import { scopedTranslation as createScopedTranslation } from "./create/i18n";
 import foldersEndpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 
 const endpoint = foldersEndpoints.GET;
 const { t } = scopedTranslation.scopedT(defaultLocale);
+const { t: tCreate } = createScopedTranslation.scopedT(defaultLocale);
 
 describe("E2E: chat folder list", () => {
   const e2e = useE2E("agent/chat/folders");
@@ -75,18 +77,31 @@ describe("E2E: chat folder list", () => {
   });
 
   e2e.it(
-    "guests can use Incognito without a server folder-create action",
+    "guests create Incognito folders in the browser without any server request",
     async ({ page, context, gotoReady }) => {
       await suppressOnboarding(context);
       await gotoReady("/threads/incognito", chatReady(page));
 
-      await page
-        .getByRole("button", { name: t("widget.common.newIncognitoChat") })
-        .and(page.locator("button"))
-        .waitFor();
-      expect(
-        await page.getByTitle(t("widget.common.newIncognitoFolder")).count(),
-      ).toBe(0);
+      // Every folder operation in Incognito must stay in browser storage
+      const folderRequests: string[] = [];
+      page.on("request", (request) => {
+        if (request.url().includes("/agent/chat/folders/")) {
+          folderRequests.push(`${request.method()} ${request.url()}`);
+        }
+      });
+
+      const folderName = `E2E Incognito ${Date.now()}`;
+      await page.getByTitle(t("widget.common.newIncognitoFolder")).click();
+      const dialog = page.getByRole("dialog", {
+        name: t("widget.newFolder.title"),
+      });
+      await dialog.getByRole("textbox").first().fill(folderName);
+      await dialog
+        .getByRole("button", { name: tCreate("submitButton.label") })
+        .click();
+      await dialog.waitFor({ state: "hidden" });
+      await page.getByText(folderName, { exact: true }).first().waitFor();
+      expect(folderRequests).toEqual([]);
 
       await rootFolderTab(page, DefaultFolderId.PRIVATE).click();
       await page

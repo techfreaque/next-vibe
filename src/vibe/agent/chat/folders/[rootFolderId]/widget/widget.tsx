@@ -451,9 +451,10 @@ export function FoldersListContainer(): React.JSX.Element {
   const canCreateThread = field
     ? (rootFolderPermissions?.canCreateThread ?? false)
     : true;
+  // Incognito folders live in browser storage (client route), so guests may
+  // create them too; server roots need an account.
   const canCreateFolder =
-    isAuthenticated &&
-    activeRootFolderId !== DefaultFolderId.INCOGNITO &&
+    (isAuthenticated || activeRootFolderId === DefaultFolderId.INCOGNITO) &&
     rootFolderPermissions?.canCreateFolder === true;
 
   return (
