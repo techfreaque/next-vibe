@@ -43,6 +43,18 @@ describe("upstreamDisconnectCode", () => {
     expect(upstreamDisconnectCode(responseError(503, terminated))).toBeNull();
   });
 
+  it("identifies a kernel read timeout that cut a 200 response body", () => {
+    const timedOut = Object.assign(new Error("read ETIMEDOUT"), {
+      code: "ETIMEDOUT",
+    });
+    const terminated = new TypeError("terminated", { cause: timedOut });
+
+    expect(upstreamDisconnectCode(responseError(200, terminated))).toBe(
+      "ETIMEDOUT",
+    );
+    expect(upstreamDisconnectCode(responseError(503, terminated))).toBeNull();
+  });
+
   it("keeps response schema errors and local application errors distinct", () => {
     expect(
       upstreamDisconnectCode(responseError(200, new SyntaxError("bad JSON"))),

@@ -62,6 +62,22 @@ export function upstreamConnectionCodes(error: APICallError | null): string[] {
   return [...codes].toSorted();
 }
 
+/**
+ * Socket codes that mean the peer or the path to it died while the response
+ * body was streaming. A kernel read timeout (`read ETIMEDOUT`, prod
+ * 2026-12-09 12:42 OpenUncensored: 70 s of silence after the first events)
+ * is the same outcome for the user as a reset: the answer was cut, a new
+ * request is the remedy.
+ */
+const MID_BODY_DISCONNECT_CODES: ReadonlySet<string> = new Set([
+  "UND_ERR_SOCKET",
+  "UND_ERR_BODY_TIMEOUT",
+  "ECONNRESET",
+  "ECONNABORTED",
+  "EPIPE",
+  "ETIMEDOUT",
+]);
+
 /** The AI SDK wraps a successful HTTP response whose body read disconnected. */
 export function upstreamDisconnectCode(
   error: Error | JSONValue,
@@ -79,7 +95,8 @@ export function upstreamDisconnectCode(
   for (let depth = 0; depth < 4 && cause instanceof Error; depth += 1) {
     if (
       "code" in cause &&
-      (cause.code === "UND_ERR_SOCKET" || cause.code === "ECONNRESET")
+      typeof cause.code === "string" &&
+      MID_BODY_DISCONNECT_CODES.has(cause.code)
     ) {
       return cause.code;
     }

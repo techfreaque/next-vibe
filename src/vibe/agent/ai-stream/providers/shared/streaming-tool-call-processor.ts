@@ -23,6 +23,7 @@ import type {
   OpenAITool,
   OpenAIToolCall,
 } from "./tool-calling-prompt-engineering";
+import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
 /**
  * OpenAI Response Types
@@ -796,6 +797,9 @@ export async function processStreamingResponseWithToolCalls(
                 forwardedUpTo === accumulatedContent.length &&
                 !hasDetectedToolCalls;
               const closedAt = performance.now();
+              const concurrentFailures = recoveredTextOnly
+                ? null
+                : recordUpstreamStreamFailure(providerName);
               // A recovered reply is complete: the provider ended it with
               // [DONE], nothing followed, and every character reached the SDK
               // before the final chunks below (prod CWLzAY, FreedomGPT
@@ -843,6 +847,7 @@ export async function processStreamingResponseWithToolCalls(
                       lastChunkAt === null
                         ? null
                         : Math.round(closedAt - lastChunkAt),
+                    concurrentFailures,
                   },
                 },
               );

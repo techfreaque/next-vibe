@@ -56,6 +56,7 @@ import {
 } from "../openrouter/garbled-guard";
 import type { RouteStallEvidence } from "../route-stall-breaker";
 import { openCancellableStreamReader } from "./cancellable-reader";
+import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
 /** Pause before re-sending an attempt the upstream reported busy. */
 export const BUSY_RETRY_DELAY_MS = 1500;
@@ -770,6 +771,12 @@ async function* transformEvents(
                 : Math.round(failedAt - readProgress.lastEventAt),
           });
         }
+        // Only a failure nobody on our side caused counts as an upstream
+        // event; the snapshot says who else failed on this node meanwhile.
+        const concurrentFailures =
+          !upstreamAborted && !signal.aborted && next.name !== "AbortError"
+            ? recordUpstreamStreamFailure(opts.provider)
+            : null;
         const log =
           canRetry ||
           userCancelled ||
@@ -814,6 +821,7 @@ async function* transformEvents(
               providerEdgeId: providerEdgeId ?? null,
               ...bodyReadCause,
               firstBodyReadFailure,
+              concurrentFailures,
               bodyBytes: readProgress.bodyBytes,
               parsedEvents: readProgress.parsedEvents,
               finishBoundary: readProgress.finishBoundary,
