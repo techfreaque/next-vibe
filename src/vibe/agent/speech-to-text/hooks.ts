@@ -151,9 +151,14 @@ export function classifyMicrophoneUnavailableLog({
   // Uqg4F87qebrkFw9t) report permissionState: "prompt" even when the host app
   // or OS denies microphone access and immediately reject getUserMedia with
   // NotAllowedError while the UI displays platform/in-app guidance.
+  // A WebView without a usable Permissions API (prod MYakoK 2026-12-09:
+  // Huawei Android Chrome 114 WebView, permissionState null) only has the
+  // getUserMedia message; Chrome's exact "Permission denied" is the user's or
+  // the OS's refusal, and the Android guidance is shown.
   const explicitPermissionDenied =
     diagnostics.permissionState === "denied" ||
-    (diagnostics.permissionState === "prompt" &&
+    ((diagnostics.permissionState === "prompt" ||
+      diagnostics.permissionState === null) &&
       (/^\s*permission denied\.?\s*$/i.test(errorMessage ?? "") ||
         (devicePlatform === "ios-in-app" &&
           /not allowed by the user agent or the platform/i.test(

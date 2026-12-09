@@ -1,6 +1,7 @@
 "use client";
 
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
+import { parseUrl } from "next-vibe/core/utils/parse-url";
 import { recordExternalImageFallback } from "next-vibe/logger/client-context";
 import { Div } from "next-vibe/ui/components/div";
 import { Image as ImageIcon } from "next-vibe/ui/components/icons/Image";
@@ -95,7 +96,7 @@ export function resolvePreviewImageSrc(
   if (resolved.startsWith("/") && !resolved.startsWith("//")) {
     return hasCompleteThreadFilePath(resolved) ? resolved : undefined;
   }
-  const parsed = URL.parse(resolved);
+  const parsed = parseUrl(resolved);
   if (
     !parsed ||
     (parsed.protocol !== "http:" && parsed.protocol !== "https:")

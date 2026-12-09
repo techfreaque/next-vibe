@@ -19,7 +19,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -477,17 +481,24 @@ export class SystemMailboxRepository {
         new Date(now.getTime() - HOUR_MS),
       );
       if (sentLastHour >= config.rateLimitPerHour) {
-        logger.warn("System mailbox rate limit reached", {
+        // The cap is the guard working: nothing was sent and the caller gets
+        // a 429 with both numbers. Prod 2026-12-09 19:45 (OtteM0 + GvFAK3):
+        // an ops batch of mail-reply calls ran into it and each refusal
+        // left a warn row here plus an "API Error: request refused 403" row.
+        // Counted by name; the refusal itself is the reported outcome.
+        logger.info(OperationalOutcome.SYSTEM_MAILBOX_HOURLY_CAP_REFUSED, {
           sentLastHour,
           limit: config.rateLimitPerHour,
         });
-        return fail({
+        const refusal = fail({
           message: t("errors.rateLimited", {
             sent: String(sentLastHour),
             limit: String(config.rateLimitPerHour),
           }),
-          errorType: ErrorResponseTypes.FORBIDDEN,
+          errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
         });
+        markHttpRefusalReported(refusal);
+        return refusal;
       }
 
       const message = await composeMessage(config, input, now);

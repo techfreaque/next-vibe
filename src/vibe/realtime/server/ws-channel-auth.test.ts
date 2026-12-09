@@ -44,6 +44,7 @@ import {
   describeWsUpgradeCredentials,
   describeWsUpgradeOrigin,
   isAppUpgradeWithoutCookies,
+  isCrawlerPageUpgradeWithoutLead,
 } from "./ws-channel-auth";
 
 const pg = new PGlite();
@@ -121,6 +122,36 @@ describe("describeCookieNames", () => {
       ),
     ).toEqual(["theme", "NEXT_LOCALE", "_ga"]);
     expect(describeCookieNames("")).toEqual([]);
+  });
+});
+
+describe("isCrawlerPageUpgradeWithoutLead", () => {
+  // Prod Kbwum2 (2026-12-09): HeadlessChrome page, served without a guest
+  // lead, retried its socket with only the theme and locale cookies.
+  const crawlerUpgrade: Parameters<typeof isCrawlerPageUpgradeWithoutLead>[0] = {
+    crawler: true,
+    leadCookieState: "absent",
+    searchParams: new URLSearchParams("retry=1"),
+  };
+  it("names a crawler page that never had a guest lead", () => {
+    expect(isCrawlerPageUpgradeWithoutLead(crawlerUpgrade)).toBe(true);
+  });
+  it("keeps browsers and crawlers presenting an identity a warning", () => {
+    expect(
+      isCrawlerPageUpgradeWithoutLead({ ...crawlerUpgrade, crawler: false }),
+    ).toBe(false);
+    expect(
+      isCrawlerPageUpgradeWithoutLead({
+        ...crawlerUpgrade,
+        leadCookieState: "present",
+      }),
+    ).toBe(false);
+    expect(
+      isCrawlerPageUpgradeWithoutLead({
+        ...crawlerUpgrade,
+        searchParams: new URLSearchParams(`leadId=${LEAD}`),
+      }),
+    ).toBe(false);
   });
 });
 

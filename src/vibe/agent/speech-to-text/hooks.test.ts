@@ -47,6 +47,27 @@ describe("STT logging and client fingerprint ignore keys", () => {
     });
   });
 
+  it("counts an exact Permission denied when the WebView has no Permissions API", () => {
+    expect(
+      classifyMicrophoneUnavailableLog({
+        ...denied,
+        errorMessage: "Permission denied",
+        devicePlatform: "android",
+        diagnostics: { ...denied.diagnostics, permissionState: null },
+      }),
+    ).toEqual({
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+    });
+    expect(
+      classifyMicrophoneUnavailableLog({
+        ...denied,
+        errorMessage: "Could not start audio source",
+        diagnostics: { ...denied.diagnostics, permissionState: null },
+      }).level,
+    ).toBe("warn");
+  });
+
   it("keeps ambiguous denials, policy blocks, and microphone failures at warn", () => {
     const warning: ReturnType<typeof classifyMicrophoneUnavailableLog> = {
       level: "warn",

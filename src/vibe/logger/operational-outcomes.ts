@@ -47,6 +47,8 @@ export const OperationalOutcome = {
     "[WS] Browser closed the handshake before the upgrade completed",
   WS_MALFORMED_HANDSHAKE_KEY:
     "[WS] Handshake without a valid 24-character key refused",
+  WS_CRAWLER_PAGE_UPGRADE_REFUSED:
+    "[WS] Upgrade from a crawler page served without a guest lead refused",
   WS_STALE_GUEST_PAGE_REFRESHED:
     "[WS] Stale guest page denied its old lead channel and told to reload identity",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
@@ -102,6 +104,8 @@ export const OperationalOutcome = {
     "Signup confirmation code submitted after the signup was confirmed",
   SIGNUP_LINK_ALREADY_CONFIRMED:
     "Signup confirmation link reused after the signup was confirmed",
+  SYSTEM_MAILBOX_HOURLY_CAP_REFUSED:
+    "System mailbox hourly send cap refused another mail",
   SIGNUP_PENDING_UNAVAILABLE:
     "Signup confirmation status poll hit an unavailable pending signup",
   LOGIN_CREDENTIALS_REFUSED: "Login form refused invalid credentials",

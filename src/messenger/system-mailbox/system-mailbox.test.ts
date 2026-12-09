@@ -4,6 +4,9 @@
  */
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { hasReportedHttpRefusal } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -366,9 +369,22 @@ describe("SystemMailboxRepository.send", () => {
   it("blocks at the hourly limit and sends nothing", async () => {
     const calls: Calls = { sent: [], appended: 0, recorded: 0 };
     SystemMailboxRepository.deps = makeDeps({ sentLastHour: 3 }, calls);
+    const info = vi.spyOn(logger, "info");
+    const warn = vi.spyOn(logger, "warn");
     const result = await SystemMailboxRepository.send(input, undefined, logger, t);
     expect(result.success).toBe(false);
     expect(calls).toEqual({ sent: [], appended: 0, recorded: 0 });
+    if (!result.success) {
+      expect(result.errorType).toBe(ErrorResponseTypes.TOO_MANY_REQUESTS);
+      expect(hasReportedHttpRefusal(result)).toBe(true);
+    }
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.SYSTEM_MAILBOX_HOURLY_CAP_REFUSED,
+      { sentLastHour: 3, limit: 3 },
+    );
+    expect(warn).not.toHaveBeenCalled();
+    info.mockRestore();
+    warn.mockRestore();
   });
 
   it("still succeeds when only the Sent append fails", async () => {

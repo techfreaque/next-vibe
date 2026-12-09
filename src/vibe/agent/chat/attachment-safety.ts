@@ -6,6 +6,7 @@
  * trusted.
  */
 
+import { parseUrl } from "../../core/utils/parse-url";
 import type { MessageMetadata } from "./db";
 
 type StoredAttachment = NonNullable<MessageMetadata["attachments"]>[number];
@@ -48,7 +49,7 @@ export function safeAttachmentUrl(
       ? null
       : trimmed;
   }
-  const parsed = URL.parse(trimmed);
+  const parsed = parseUrl(trimmed);
   if (!parsed) {
     return null;
   }

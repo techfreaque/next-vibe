@@ -35,7 +35,10 @@ import type { CountryLanguage } from "../../core/i18n/core/config";
 import { CountryLanguageValues } from "../../core/i18n/core/config";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
-import { verifyCrawler } from "../../identity/middleware/lead-id/verified-crawler";
+import {
+  matchDeclaredCrawler,
+  verifyCrawler,
+} from "../../identity/middleware/lead-id/verified-crawler";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { readPageBuildId } from "../../logger/page-build-header";
@@ -86,6 +89,7 @@ import {
   describeWsUpgradeCredentials,
   describeWsUpgradeOrigin,
   isAppUpgradeWithoutCookies,
+  isCrawlerPageUpgradeWithoutLead,
   isRequestedUidLinkedLead,
 } from "./ws-channel-auth";
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
@@ -889,10 +893,21 @@ export function startWebSocketServer(
             fetchSite,
             ...upgradeOrigin,
           });
-          (cookiesClearedByBrowser ? logger.info : logger.warn).bind(logger)(
+          const declaredCrawler = matchDeclaredCrawler(userAgent);
+          const crawlerPageWithoutLead = isCrawlerPageUpgradeWithoutLead({
+            crawler: verifiedCrawler !== null || declaredCrawler !== null,
+            leadCookieState: credentials.leadCookieState,
+            searchParams: url.searchParams,
+          });
+          (cookiesClearedByBrowser || crawlerPageWithoutLead
+            ? logger.info
+            : logger.warn
+          ).bind(logger)(
             cookiesClearedByBrowser
               ? OperationalOutcome.WS_UPGRADE_SESSION_COOKIES_CLEARED
-              : "[WS] Rejected upgrade - no lead id (cookie or query)",
+              : crawlerPageWithoutLead
+                ? OperationalOutcome.WS_CRAWLER_PAGE_UPGRADE_REFUSED
+                : "[WS] Rejected upgrade - no lead id (cookie or query)",
             {
               endpoint: "/ws",
               status: 401,
@@ -916,6 +931,7 @@ export function startWebSocketServer(
               ...upgradeOrigin,
               ip,
               verifiedCrawler: verifiedCrawler?.id ?? null,
+              declaredCrawler: declaredCrawler?.crawler ?? null,
               // A retry of an earlier upgrade from the same tab (the browser
               // client's reconnect loop) versus its first attempt.
               clientRetry,

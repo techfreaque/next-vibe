@@ -94,6 +94,27 @@ export function isAppUpgradeWithoutCookies(input: {
   );
 }
 
+/**
+ * A page rendered for a crawler or automation browser carries no guest lead:
+ * the lead middleware serves declared crawlers (HeadlessChrome, ...) and
+ * verified search bots their documents without provisioning one. Its socket
+ * therefore has no identity by design, unlike a real browser that lost its
+ * lead cookie. Prod Kbwum2 (2026-12-09 19:56): HeadlessChrome/152 with only
+ * the script-visible theme and locale cookies.
+ */
+export function isCrawlerPageUpgradeWithoutLead(input: {
+  crawler: boolean;
+  leadCookieState: "absent" | "empty" | "present";
+  searchParams: URLSearchParams;
+}): boolean {
+  return (
+    input.crawler &&
+    input.leadCookieState === "absent" &&
+    !input.searchParams.has("token") &&
+    !input.searchParams.has("leadId")
+  );
+}
+
 /** Host comparisons are diagnostic only. They never participate in admission. */
 export function describeWsUpgradeOrigin(
   headers: Headers,
