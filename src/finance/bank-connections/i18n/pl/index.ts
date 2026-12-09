@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     denied:
       "Logowanie do banku zostało przerwane lub odrzucone. Wybierz Połącz bank i spróbuj jeszcze raz.",
     noLinkedAccounts:
-      "Bank nie udostępnił żadnego konta. Na ekranie zgody banku zaznacz co najmniej jedno konto i połącz ponownie.",
+      "Logowanie do banku się udało, ale nie wróciło żadne konto. Jeśli bank pokazuje listę kont, zaznacz co najmniej jedno. Jeśli jej nie pokazał, administrator musi najpierw połączyć ten bank z aplikacją Enable Banking (Control Panel, Link accounts). Potem połącz ponownie.",
     forbidden:
       "Bank może połączyć tylko administrator firmy. Poproś administratora.",
     ledgerAccountUnavailable:

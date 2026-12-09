@@ -89,7 +89,7 @@ export const translations = {
     denied:
       "The bank login was cancelled or declined. Choose Connect bank to try again.",
     noLinkedAccounts:
-      "The bank did not share any account. Select at least one account on the bank's consent screen, then connect again.",
+      "The bank login worked, but no account came back. If the bank showed an account list, select at least one. If it showed none, an admin must first link this bank to the Enable Banking application (Control Panel, Link accounts). Then connect again.",
     forbidden:
       "Only a company admin can connect a bank. Ask an admin to connect it.",
     ledgerAccountUnavailable:

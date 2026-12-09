@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     denied:
       "Der Bank-Login wurde abgebrochen oder abgelehnt. Versuchen Sie es mit „Bank verbinden“ erneut.",
     noLinkedAccounts:
-      "Die Bank hat kein Konto freigegeben. Wählen Sie in der Freigabe der Bank mindestens ein Konto aus und verbinden Sie erneut.",
+      "Die Anmeldung bei der Bank hat geklappt, aber es kam kein Konto zurück. Zeigt die Bank eine Kontoauswahl, wählen Sie mindestens ein Konto. Zeigt sie keine, muss ein Admin diese Bank zuerst im Enable-Banking-Control-Panel mit der Anwendung verknüpfen (Link accounts). Danach erneut verbinden.",
     forbidden:
       "Nur Unternehmens-Admins können eine Bank verbinden. Bitten Sie einen Admin darum.",
     ledgerAccountUnavailable:

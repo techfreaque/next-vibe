@@ -56,7 +56,10 @@ const sessionAccount = accountIdentifiers.extend({
 });
 const sessionResponse = z.object({
   session_id: z.uuid(),
-  accounts: z.array(sessionAccount).min(1).max(50),
+  // An empty list is a valid answer: a restricted Enable Banking application (activated by
+  // linking own accounts) gets no account from a bank that was never linked to it, even after
+  // a successful bank login, and some banks share none without showing a selection screen.
+  accounts: z.array(sessionAccount).max(50),
   aspsp: bank,
   psu_type: z.enum(["personal", "business"]),
   access: z.object({ valid_until: z.iso.datetime({ offset: true }) }),
@@ -252,6 +255,13 @@ export async function exchangeConsent(
       account.uid ? [{ ...account, uid: account.uid }] : [],
     );
     const unreadableAccounts = parsed.data.accounts.length - accounts.length;
+    if (!parsed.data.accounts.length) {
+      return {
+        status: "noLinkedAccounts",
+        upstreamStatus: response.status,
+        invalidFields: ["accounts:none-shared"],
+      };
+    }
     if (!accounts.length) {
       return {
         status: "noLinkedAccounts",
@@ -271,12 +281,8 @@ export async function exchangeConsent(
       ({ path, code: issue }) =>
         `${path.map(String).join(".") || "(root)"}:${issue}`,
     );
-  const noAccounts = parsed.error.issues.some(
-    ({ path, code: issue }) =>
-      path.length === 1 && path[0] === "accounts" && issue === "too_small",
-  );
   return {
-    status: noAccounts ? "noLinkedAccounts" : "invalidSession",
+    status: "invalidSession",
     upstreamStatus: response.status,
     invalidFields,
   };

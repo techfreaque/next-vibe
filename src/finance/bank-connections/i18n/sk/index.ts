@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     denied:
       "Prihlásenie do banky bolo zrušené alebo zamietnuté. Zvoľte Pripojiť banku a skúste to znova.",
     noLinkedAccounts:
-      "Banka nesprístupnila žiadny účet. Na obrazovke súhlasu banky označte aspoň jeden účet a pripojte znova.",
+      "Prihlásenie do banky prebehlo, ale nevrátil sa žiadny účet. Ak banka zobrazí zoznam účtov, označte aspoň jeden. Ak ho nezobrazila, správca musí najprv prepojiť túto banku s aplikáciou Enable Banking (Control Panel, Link accounts). Potom pripojte znova.",
     forbidden: "Banku môže pripojiť len správca firmy. Požiadajte správcu.",
     ledgerAccountUnavailable:
       "Zvolený bankový účet v účtovnej knihe je neaktívny alebo už neprijíma zápisy. Vyberte aktívny účet a pripojte znova.",

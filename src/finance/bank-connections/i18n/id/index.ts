@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     denied:
       "Login bank dibatalkan atau ditolak. Pilih Hubungkan bank untuk mencoba lagi.",
     noLinkedAccounts:
-      "Bank tidak membagikan rekening apa pun. Pilih minimal satu rekening di layar persetujuan bank, lalu hubungkan lagi.",
+      "Login ke bank berhasil, tetapi tidak ada rekening yang kembali. Jika bank menampilkan daftar rekening, pilih minimal satu. Jika tidak ada daftar, admin harus menautkan bank ini ke aplikasi Enable Banking lebih dulu (Control Panel, Link accounts). Lalu hubungkan lagi.",
     forbidden:
       "Hanya admin perusahaan yang bisa menghubungkan bank. Minta admin untuk melakukannya.",
     ledgerAccountUnavailable:

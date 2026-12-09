@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     denied:
       "La connexion à la banque a été annulée ou refusée. Choisissez Connecter une banque pour réessayer.",
     noLinkedAccounts:
-      "La banque n'a partagé aucun compte. Cochez au moins un compte sur l'écran d'autorisation de la banque, puis reconnectez.",
+      "La connexion à la banque a réussi, mais aucun compte n'est revenu. Si la banque affiche une liste de comptes, cochez-en au moins un. Sinon, un administrateur doit d'abord lier cette banque à l'application Enable Banking (Control Panel, Link accounts). Reconnectez ensuite.",
     forbidden:
       "Seul un administrateur de l'entreprise peut connecter une banque. Demandez-le à un administrateur.",
     ledgerAccountUnavailable:

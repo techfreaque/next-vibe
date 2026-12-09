@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     denied:
       "L'accesso alla banca è stato annullato o rifiutato. Scelga Collega banca per riprovare.",
     noLinkedAccounts:
-      "La banca non ha condiviso alcun conto. Selezioni almeno un conto nella schermata di consenso della banca e colleghi di nuovo.",
+      "L'accesso alla banca è riuscito, ma non è arrivato alcun conto. Se la banca mostra un elenco di conti, ne selezioni almeno uno. Se non lo mostra, un amministratore deve prima collegare questa banca all'applicazione Enable Banking (Control Panel, Link accounts). Poi colleghi di nuovo.",
     forbidden:
       "Solo un amministratore dell'azienda può collegare una banca. Lo chieda a un amministratore.",
     ledgerAccountUnavailable:

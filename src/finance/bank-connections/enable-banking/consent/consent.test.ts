@@ -265,8 +265,11 @@ test("reports no linked accounts when nothing readable was shared", async () => 
   });
   const empty = async (): Promise<Response> =>
     Response.json({ ...sessionBody, accounts: [] });
-  expect(await exchangeConsent(empty, "fixture-code")).toMatchObject({
+  // A restricted application gets an empty list for a bank never linked to it (C24, 2026-12-09).
+  expect(await exchangeConsent(empty, "fixture-code")).toEqual({
     status: "noLinkedAccounts",
+    upstreamStatus: 200,
+    invalidFields: ["accounts:none-shared"],
   });
   const refused = async (): Promise<Response> =>
     Response.json(
