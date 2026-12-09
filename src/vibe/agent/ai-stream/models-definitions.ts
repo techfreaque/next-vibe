@@ -185,6 +185,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     // 65,536: its 400 on 2026-12-08 01:10 read "maximum context length is
     // 65536 tokens". Listing 32,768 truncated prompts that fit.
     contextWindow: 65536,
+    // uncensored.ai publishes no output limit: bounded by the 65,536 window only.
+    maxOutputTokens: 65536,
     icon: "uncensored-ai",
     inputs: ["text"], // updated: 2026-04-03 from uncensored-ai-deterministic
     outputs: ["text"], // updated: 2026-04-03 from uncensored-ai-deterministic
@@ -314,6 +316,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.2, // updated: 2026-11-07 from venice-api
         outputTokenCost: 0.9, // updated: 2026-11-07 from venice-api
+        maxOutputTokens: 8192, // updated: 2026-12-09 from venice-api
       },
       {
         id: ChatModelId.VENICE_UNCENSORED,
@@ -354,6 +357,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.5, // updated: 2026-11-07 from venice-api
         outputTokenCost: 2, // updated: 2026-11-07 from venice-api
+        maxOutputTokens: 4096, // updated: 2026-12-09 from venice-api
       },
       {
         id: ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
@@ -455,6 +459,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from venice-api
         cacheReadTokenCost: 0.0625, // updated: 2026-11-07 from venice-api
         cacheWriteTokenCost: 0.78, // updated: 2026-11-07 from venice-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from venice-api
       },
       {
         id: ChatModelId.QWEN_3_6_PLUS_UNCENSORED,
@@ -506,6 +511,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.07, // updated: 2026-11-07 from venice-api
         outputTokenCost: 0.4, // updated: 2026-11-07 from venice-api
         cacheReadTokenCost: 0.035, // updated: 2026-11-07 from venice-api
+        maxOutputTokens: 24000, // updated: 2026-12-09 from venice-api
       },
       {
         id: ChatModelId.GLM_4_7_FLASH_HERETIC,
@@ -538,6 +544,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     description: "chat.models.descriptions.mimoV26FlashAbliterated",
     parameterCount: undefined,
     contextWindow: 1048576, // updated: 2026-11-07 from nano-gpt-api
+    // NanoGPT catalog; OpenUncensored publishes no output limit.
+    maxOutputTokens: 65536,
     icon: "si-xiaomi",
     inputs: ["text", "image"], // updated: 2026-11-07 from nano-gpt-api
     outputs: ["text"], // updated: 2026-11-07 from nano-gpt-api
@@ -550,6 +558,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.5, // updated: 2026-11-07 from nano-gpt-api
         outputTokenCost: 1.5, // updated: 2026-11-07 from nano-gpt-api
         cacheReadTokenCost: 0.275, // updated: 2026-11-07 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         // OpenUncensored (cheapest online tool host); used when configured and cheapest.
@@ -591,6 +600,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     parameterCount: undefined,
     contextWindow: 1000000, // updated: 2026-12-05 from openuncensored-api
     contextWindowProvider: ApiProvider.OPENUNCENSORED,
+    // GLM 5.3 (Z.AI, NanoGPT z-ai/glm-5.3-uncensored); OpenUncensored/Refuseless publish none.
+    maxOutputTokens: 131072,
     icon: "si-zdotai",
     inputs: ["text"], // updated: 2026-11-07 from nano-gpt-api
     outputs: ["text"], // updated: 2026-11-07 from nano-gpt-api
@@ -603,6 +614,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.55, // updated: 2026-12-01 from nano-gpt-api
         outputTokenCost: 1.4, // updated: 2026-12-01 from nano-gpt-api
         cacheReadTokenCost: 0.3, // updated: 2026-11-07 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GLM_5_3_UNCENSORED,
@@ -612,6 +624,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 3, // updated: 2026-11-07 from nano-gpt-api
         outputTokenCost: 5, // updated: 2026-11-07 from nano-gpt-api
         cacheReadTokenCost: 0.3, // updated: 2026-11-07 from nano-gpt-api
+        maxOutputTokens: 999990, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GLM_5_3_UNCENSORED,
@@ -621,6 +634,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 3, // updated: 2026-11-07 from venice-api
         outputTokenCost: 5, // updated: 2026-11-07 from venice-api
         cacheReadTokenCost: 0.3, // updated: 2026-11-07 from venice-api
+        maxOutputTokens: 32768, // updated: 2026-12-09 from venice-api
       },
       {
         // Refuseless direct route ($1.00/$2.00, 1M ctx); used when configured and cheapest. NanoGPT dropped to $0.55/$1.40 on 2026-12-01.
@@ -672,6 +686,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     description: "chat.models.descriptions.glm53FlashUncensored",
     parameterCount: 320,
     contextWindow: 1048576, // updated: 2026-11-07 from nano-gpt-api
+    // Venice catalog; OpenUncensored/Refuseless publish none.
+    maxOutputTokens: 131072,
     icon: "si-zdotai",
     inputs: ["text", "image"], // updated: 2026-11-07 from nano-gpt-api
     outputs: ["text"], // updated: 2026-11-07 from nano-gpt-api
@@ -684,6 +700,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.2, // updated: 2026-11-07 from nano-gpt-api
         outputTokenCost: 0.8, // updated: 2026-11-07 from nano-gpt-api
         cacheReadTokenCost: 0.07, // updated: 2026-11-07 from nano-gpt-api
+        maxOutputTokens: 32768, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         // Venice's abliterated GLM 5.3 Flash (fp8, reasoning effort, tools).
@@ -695,6 +712,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.165, // updated: 2026-11-26 from venice-api
         outputTokenCost: 0.55, // updated: 2026-11-26 from venice-api
         cacheReadTokenCost: 0.033, // updated: 2026-11-26 from venice-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
       },
       {
         // Refuseless direct route ($0.12/$0.50); listed before OpenUncensored so direct wins ties when both keys exist.
@@ -826,6 +844,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.1, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 1.25, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 2, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 64000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_HAIKU_4_5,
@@ -837,6 +856,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.1, // updated: 2026-03-31 from openrouter-api
         cacheWriteTokenCost: 1.25, // updated: 2026-03-31 from openrouter-api
         cacheWrite1hTokenCost: 2, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 64000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_HAIKU_4_5,
@@ -888,6 +908,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 6.25, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 64000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_5,
@@ -899,6 +920,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.5, // updated: 2026-03-31 from openrouter-api
         cacheWriteTokenCost: 6.25, // updated: 2026-03-31 from openrouter-api
         cacheWrite1hTokenCost: 10, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 64000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_5,
@@ -950,6 +972,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 6.25, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_6,
@@ -961,6 +984,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.5, // updated: 2026-03-31 from openrouter-api
         cacheWriteTokenCost: 6.25, // updated: 2026-03-31 from openrouter-api
         cacheWrite1hTokenCost: 10, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_6,
@@ -1012,6 +1036,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 6.25, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_7,
@@ -1023,6 +1048,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.5, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 6.25, // updated: 2026-11-07 from openrouter-api
         cacheWrite1hTokenCost: 10, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_7,
@@ -1074,6 +1100,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.3, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 3.75, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 6, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 64000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_SONNET_4_5,
@@ -1095,6 +1122,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.3, // updated: 2026-07-02 from openrouter-api
         cacheWriteTokenCost: 3.75, // updated: 2026-07-02 from openrouter-api
         cacheWrite1hTokenCost: 6, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 64000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_SONNET_4_5,
@@ -1156,6 +1184,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.3, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 3.75, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 6, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_SONNET_4_6,
@@ -1167,6 +1196,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.3, // updated: 2026-03-31 from openrouter-api
         cacheWriteTokenCost: 3.75, // updated: 2026-03-31 from openrouter-api
         cacheWrite1hTokenCost: 6, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_SONNET_4_6,
@@ -1225,6 +1255,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 900000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GROK_4,
@@ -1287,6 +1318,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-11-13 from openrouter-api
+        maxOutputTokens: 900000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GROK_4_FAST,
@@ -1342,6 +1374,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-11-15 from openrouter-api
+        maxOutputTokens: 900000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GROK_4_3,
@@ -1403,6 +1436,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 1800000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GROK_4_20,
@@ -1455,6 +1489,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 15, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 120, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GTP_5_PRO,
@@ -1463,6 +1498,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 15, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 120, // updated: 2026-03-31 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GTP_5_PRO,
@@ -1501,6 +1537,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 30, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 180, // updated: 2026-03-31 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
         pricingTiers: [
           {
             minPromptTokens: 272000,
@@ -1560,6 +1597,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 21, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 168, // updated: 2026-03-31 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_2_PRO,
@@ -1649,6 +1687,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.75, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 14, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.175, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_3_CODEX,
@@ -1658,6 +1697,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.75, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 14, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.175, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_3_CODEX,
@@ -1703,6 +1743,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.25, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.125, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_1_CODEX,
@@ -1712,6 +1753,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.25, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 10, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.13, // updated: 2026-03-31 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_1_CODEX,
@@ -1757,6 +1799,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.25, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.125, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_1,
@@ -1766,6 +1809,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.25, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 10, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.125, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_1,
@@ -1814,6 +1858,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.5, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_5,
@@ -1831,6 +1876,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.5, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_5,
@@ -1885,6 +1931,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 30, // updated: 2026-07-02 from openrouter-api
         outputTokenCost: 180, // updated: 2026-07-02 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
         pricingTiers: [
           {
             minPromptTokens: 272000,
@@ -1953,6 +2000,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.25, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_4,
@@ -1970,6 +2018,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.25, // updated: 2026-07-02 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_4,
@@ -2024,6 +2073,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.75, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 4.5, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.075, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_4_MINI,
@@ -2033,6 +2083,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.75, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 4.5, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.075, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_4_MINI,
@@ -2078,6 +2129,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 1.25, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.02, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_4_NANO,
@@ -2087,6 +2139,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.2, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 1.25, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.02, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_4_NANO,
@@ -2127,6 +2180,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.75, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 14, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.175, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_2,
@@ -2136,6 +2190,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.75, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 14, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.175, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_2,
@@ -2228,6 +2283,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.75, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 14, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.175, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 32000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_2_CHAT,
@@ -2275,6 +2331,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.25, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.125, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5,
@@ -2284,6 +2341,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.25, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 10, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.125, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5,
@@ -2324,6 +2382,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.25, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 2, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.025, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_MINI,
@@ -2333,6 +2392,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.25, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 2, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.025, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_MINI,
@@ -2373,6 +2433,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.05, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 0.4, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.005, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_NANO,
@@ -2382,6 +2443,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.05, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 0.4, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.005, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_NANO,
@@ -2426,6 +2488,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.03, // updated: 2026-12-03 from openrouter-api
         outputTokenCost: 0.15, // updated: 2026-12-06 from openrouter-api
         cacheReadTokenCost: 0.015, // updated: 2026-12-06 from openrouter-api
+        maxOutputTokens: 117964, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_OSS_120B,
@@ -2463,6 +2526,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.39, // updated: 2026-12-06 from openrouter-api
         outputTokenCost: 1.8, // updated: 2026-12-06 from openrouter-api
         cacheReadTokenCost: 0.039, // updated: 2026-12-06 from openrouter-api
+        maxOutputTokens: 235929, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.KIMI_K2_6,
@@ -2550,6 +2614,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.5, // updated: 2026-11-15 from openrouter-api
         outputTokenCost: 2.5, // updated: 2026-11-15 from openrouter-api
         cacheReadTokenCost: 0.15, // updated: 2026-11-15 from openrouter-api
+        maxOutputTokens: 235929, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.KIMI_K2_5,
@@ -2639,6 +2704,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.4, // updated: 2026-11-07 from openrouter-api
         outputTokenCost: 4.4, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.26, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_5_1,
@@ -2680,6 +2746,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1, // updated: 2026-11-07 from openrouter-api
         outputTokenCost: 3.2, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_5,
@@ -2722,6 +2789,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.2, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 4, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.24, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_5_TURBO,
@@ -2765,6 +2833,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.4, // updated: 2026-12-01 from openrouter-api
         outputTokenCost: 1.75, // updated: 2026-12-01 from openrouter-api
         cacheReadTokenCost: 0.08, // updated: 2026-12-01 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_4_7,
@@ -2806,6 +2875,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.0605, // updated: 2026-11-26 from openrouter-api
         outputTokenCost: 0.4, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.01, // updated: 2026-03-31 from openrouter-api
+        maxOutputTokens: 117964, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_4_7_FLASH,
@@ -2842,6 +2912,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.2, // updated: 2026-11-09 from openrouter-api
         outputTokenCost: 1.1, // updated: 2026-11-09 from openrouter-api
         cacheReadTokenCost: 0.03, // updated: 2026-03-31 from openrouter-api
+        maxOutputTokens: 98304, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_4_5_AIR,
@@ -2878,6 +2949,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.5, // updated: 2026-11-07 from openrouter-api
         outputTokenCost: 2, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.1, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_4_6,
@@ -2919,6 +2991,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.6, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 1.8, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.11, // updated: 2026-07-02 from openrouter-api
+        maxOutputTokens: 16384, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_4_5V,
@@ -2955,6 +3028,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.6, // updated: 2026-11-25 from openrouter-api
         outputTokenCost: 1.8, // updated: 2026-11-25 from openrouter-api
         cacheReadTokenCost: 0.05, // updated: 2026-11-15 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.MINIMAX_M2_7,
@@ -3041,6 +3115,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 0.4, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.01, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GEMINI_2_5_FLASH_LITE,
@@ -3051,6 +3126,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 0.4, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.01, // updated: 2026-04-07 from openrouter-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 65535, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_2_5_FLASH_LITE,
@@ -3198,6 +3274,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-03-31 from openrouter-api
         cacheWriteTokenCost: 0.375, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS,
@@ -3252,6 +3329,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.5, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 3, // updated: 2026-03-31 from openrouter-api
         imageOutputTokenCost: 60, // updated: 2026-11-15 from openrouter-api
+        maxOutputTokens: 58982, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_3_1_FLASH_IMAGE_PREVIEW,
@@ -3294,6 +3372,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 1.5, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.025, // updated: 2026-11-26 from openrouter-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_3_1_FLASH_LITE_PREVIEW,
@@ -3340,6 +3419,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 9, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.15, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GEMINI_3_5_FLASH,
@@ -3350,6 +3430,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 9, // updated: 2026-07-02 from openrouter-api
         cacheReadTokenCost: 0.15, // updated: 2026-07-02 from openrouter-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_3_5_FLASH,
@@ -3396,6 +3477,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 3, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.05, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GEMINI_3_FLASH,
@@ -3406,6 +3488,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 3, // updated: 2026-03-31 from openrouter-api
         cacheReadTokenCost: 0.05, // updated: 2026-03-31 from openrouter-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_3_FLASH,
@@ -3470,6 +3553,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.89, // updated: 2026-12-07 from openrouter-endpoints (Relace)
         outputTokenCost: 1.5069, // updated: 2026-12-07 from openrouter-endpoints (Relace)
         cacheReadTokenCost: 0.2, // updated: 2026-12-07 from openrouter-endpoints (Relace)
+        maxOutputTokens: 393216, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.DEEPSEEK_V4_PRO,
@@ -3511,6 +3595,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.09, // updated: 2026-07-02 from openrouter-api
         outputTokenCost: 0.18, // updated: 2026-07-02 from openrouter-api
         cacheReadTokenCost: 0.018, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 393216, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.DEEPSEEK_V4_FLASH,
@@ -3552,6 +3637,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.259, // updated: 2026-12-06 from openrouter-api
         outputTokenCost: 0.8, // updated: 2026-12-06 from openrouter-api
         cacheReadTokenCost: 0.14, // updated: 2026-12-06 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.DEEPSEEK_V32,
@@ -3593,6 +3679,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.25, // updated: 2026-11-07 from openrouter-api
         outputTokenCost: 0.95, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.13, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 147456, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.DEEPSEEK_V31,
@@ -3629,6 +3716,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.5, // updated: 2026-12-01 from openrouter-api
         outputTokenCost: 2.15, // updated: 2026-12-03 from openrouter-api
         cacheReadTokenCost: 0.35, // updated: 2026-07-02 from openrouter-api
+        maxOutputTokens: 32768, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.DEEPSEEK_R1,
@@ -3673,6 +3761,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.14, // updated: 2026-11-11 from openrouter-api
         outputTokenCost: 0.8, // updated: 2026-11-11 from openrouter-api
         cacheReadTokenCost: 0.05, // updated: 2026-11-11 from openrouter-api
+        maxOutputTokens: 16384, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.QWEN3_235B_FREE,
@@ -4005,6 +4094,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         imageOutputTokenCost: 120, // updated: 2026-11-15 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-03-31 from openrouter-api
         cacheWriteTokenCost: 0.375, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 32768, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
@@ -4098,6 +4188,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 10, // updated: 2026-03-31 from openrouter-api
         imageOutputTokenCost: 40, // updated: 2026-11-15 from openrouter-api
         cacheReadTokenCost: 1.25, // updated: 2026-03-31 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_IMAGE,
@@ -4145,6 +4236,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 15, // updated: 2026-07-02 from openrouter-api
         imageOutputTokenCost: 30, // updated: 2026-11-15 from openrouter-api
         cacheReadTokenCost: 2, // updated: 2026-07-02 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_4_IMAGE_2,
@@ -4196,6 +4288,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.5, // updated: 2026-11-13 from openrouter-api
         outputTokenCost: 7.5, // updated: 2026-11-13 from openrouter-api (image tokens $30/M, probe 1K image = $0.035)
         imageOutputTokenCost: 30, // updated: 2026-11-15 from openrouter-api
+        maxOutputTokens: 58982, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_NANO_BANANA_2_1,
@@ -4240,6 +4333,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 6.25, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_8,
@@ -4251,6 +4345,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.5, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 6.25, // updated: 2026-11-07 from openrouter-api
         cacheWrite1hTokenCost: 10, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_8,
@@ -4299,6 +4394,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 4, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_SONNET_5,
@@ -4310,6 +4406,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 2.5, // updated: 2026-11-07 from openrouter-api
         cacheWrite1hTokenCost: 4, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_SONNET_5,
@@ -4358,6 +4455,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 6.25, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_5,
@@ -4369,6 +4467,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.5, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 6.25, // updated: 2026-11-07 from openrouter-api
         cacheWrite1hTokenCost: 10, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_5,
@@ -4464,6 +4563,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 1, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 12.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 20, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_FABLE_5,
@@ -4475,6 +4575,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 1, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 12.5, // updated: 2026-11-07 from openrouter-api
         cacheWrite1hTokenCost: 20, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_FABLE_5,
@@ -4528,6 +4629,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.3, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 450000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GROK_4_5,
@@ -4586,6 +4688,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.5, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 450000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GROK_4_6,
@@ -4646,6 +4749,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.02, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.25, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_6_LUNA,
@@ -4665,6 +4769,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.02, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 0.25, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_6_LUNA,
@@ -4722,6 +4827,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.02, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.25, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_6_LUNA_PRO,
@@ -4741,6 +4847,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.02, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 0.25, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_6_LUNA_PRO,
@@ -4803,6 +4910,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_6_TERRA,
@@ -4822,6 +4930,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 2.5, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_6_TERRA,
@@ -4885,6 +4994,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_6_TERRA_PRO,
@@ -4904,6 +5014,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 2.5, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_6_TERRA_PRO,
@@ -4967,6 +5078,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.4, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 5, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_6_SOL,
@@ -4986,6 +5098,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.5, // updated: 2026-12-03 from openrouter-api
         cacheWriteTokenCost: 6.25, // updated: 2026-12-03 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_6_SOL,
@@ -5050,6 +5163,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.4, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 5, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_5_6_SOL_PRO,
@@ -5069,6 +5183,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.5, // updated: 2026-12-03 from openrouter-api
         cacheWriteTokenCost: 6.25, // updated: 2026-12-03 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_5_6_SOL_PRO,
@@ -5124,6 +5239,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 3.75, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.075, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.04167, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GEMINI_3_6_FLASH,
@@ -5134,6 +5250,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 3.75, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.075, // updated: 2026-11-26 from openrouter-api
         cacheWriteTokenCost: 0.04167, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_3_6_FLASH,
@@ -5181,6 +5298,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.03, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.08333, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GEMINI_3_5_FLASH_LITE,
@@ -5191,6 +5309,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 2.5, // updated: 2026-08-16 from openrouter-api
         cacheReadTokenCost: 0.03, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_3_5_FLASH_LITE,
@@ -5229,6 +5348,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 3.75, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.075, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.04167, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GEMINI_3_7_FLASH,
@@ -5239,6 +5359,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 3.75, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.075, // updated: 2026-11-26 from openrouter-api
         cacheWriteTokenCost: 0.04167, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_3_7_FLASH,
@@ -5285,6 +5406,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         maxInputTokenCost: 4.5,
         outputTokenCost: 16, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.182, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.KIMI_K3,
@@ -5328,6 +5450,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.007, // updated: 2026-11-21 from openrouter-endpoints
         outputTokenCost: 5.8, // updated: 2026-12-01 from openrouter-api
         cacheReadTokenCost: 0.006, // updated: 2026-11-21 from openrouter-endpoints
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_5_2,
@@ -5371,6 +5494,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.3, // updated: 2026-11-07 from openrouter-api
         outputTokenCost: 1.2, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.06, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 512000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.MINIMAX_M3,
@@ -5430,6 +5554,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.006, // updated: 2026-11-26 from openrouter-api
         cacheWriteTokenCost: 0.038, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.QWEN_3_7_FLASH,
@@ -5483,6 +5608,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 2, // updated: 2026-08-16 from openrouter-api
         outputTokenCost: 6, // updated: 2026-08-16 from openrouter-api
         cacheReadTokenCost: 0.25, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.QWEN_3_8_MAX,
@@ -5610,6 +5736,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.25, // updated: 2026-08-16 from openrouter-api
         outputTokenCost: 4.25, // updated: 2026-08-16 from openrouter-api
         cacheReadTokenCost: 0.15, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.META_MUSE_SPARK_1_2,
@@ -5651,6 +5778,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 1.5, // updated: 2026-08-16 from openrouter-api
         outputTokenCost: 7.5, // updated: 2026-08-16 from openrouter-api
+        maxOutputTokens: 209715, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.MISTRAL_MEDIUM_3_5,
@@ -5706,6 +5834,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 5, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 8, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_5_5,
@@ -5717,6 +5846,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 5, // updated: 2026-11-07 from openrouter-api
         cacheWrite1hTokenCost: 8, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_OPUS_5_5,
@@ -5776,6 +5906,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.1, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 4, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_SONNET_5_5,
@@ -5787,6 +5918,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.1, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 2.5, // updated: 2026-11-07 from openrouter-api
         cacheWrite1hTokenCost: 4, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_SONNET_5_5,
@@ -5866,6 +5998,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.01, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.125, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_HAIKU_5_5,
@@ -5887,6 +6020,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.01, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 0.125, // updated: 2026-11-26 from openrouter-api
         cacheWrite1hTokenCost: 0.2, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_HAIKU_5_5,
@@ -5943,6 +6077,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.25, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 12.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 20, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_FABLE_5_1,
@@ -5954,6 +6089,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.25, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 12.5, // updated: 2026-11-07 from openrouter-api
         cacheWrite1hTokenCost: 20, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_FABLE_5_1,
@@ -6012,6 +6148,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 16, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.CLAUDE_FABLE_5_2,
@@ -6023,6 +6160,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.2, // updated: 2026-11-09 from openrouter-api
         cacheWriteTokenCost: 10, // updated: 2026-11-09 from openrouter-api
         cacheWrite1hTokenCost: 16, // updated: 2026-11-24 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.CLAUDE_FABLE_5_2,
@@ -6077,6 +6215,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 1, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 12.5, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_6_ASTRA,
@@ -6096,6 +6235,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 1, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 12.5, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_6_ASTRA,
@@ -6160,6 +6300,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.1, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_6_1_SOL,
@@ -6179,6 +6320,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.1, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 2.5, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_6_1_SOL,
@@ -6243,6 +6385,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.05, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 1.25, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_6_1_TERRA,
@@ -6262,6 +6405,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.05, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 1.25, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_6_1_TERRA,
@@ -6324,6 +6468,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.01, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.125, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_6_LUNA,
@@ -6343,6 +6488,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.01, // updated: 2026-11-07 from openrouter-api
         cacheWriteTokenCost: 0.125, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_6_LUNA,
@@ -6391,6 +6537,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 20, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.375, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GEMINI_4_ARGON,
@@ -6401,6 +6548,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 20, // updated: 2026-12-03 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-12-03 from openrouter-api
         cacheWriteTokenCost: 0.375, // updated: 2026-12-03 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_4_ARGON,
@@ -6447,6 +6595,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         // NanoGPT takes no video/audio for this model (route-level override).
         inputs: ["text", "image"],
         cacheWriteTokenCost: 0.04167, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GEMINI_3_8_FLASH,
@@ -6457,6 +6606,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 4.125, // updated: 2026-12-03 from openrouter-api
         cacheReadTokenCost: 0.0825, // updated: 2026-11-26 from openrouter-api
         cacheWriteTokenCost: 0.04167, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_3_8_FLASH,
@@ -6507,6 +6657,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           },
         ], // updated: 2026-11-24 from openrouter-api
         cacheReadTokenCost: 0.5, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 450000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GROK_4_7,
@@ -6558,6 +6709,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.253, // updated: 2026-12-06 from openrouter-endpoints
         outputTokenCost: 8.1523, // updated: 2026-12-06 from openrouter-endpoints
         cacheReadTokenCost: 0.2, // updated: 2026-12-06 from openrouter-endpoints
+        maxOutputTokens: 693000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.KIMI_K3_1_PRO,
@@ -6607,6 +6759,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.02, // updated: 2026-12-01 from openrouter-api
         outputTokenCost: 0.2, // updated: 2026-12-01 from openrouter-api
         cacheReadTokenCost: 0.001, // updated: 2026-12-01 from openrouter-api
+        maxOutputTokens: 384000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.DEEPSEEK_V4_1_FLASH,
@@ -6648,6 +6801,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.15, // updated: 2026-11-07 from openrouter-api
         outputTokenCost: 0.47, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.016, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.QWEN_3_8_FLASH,
@@ -6689,6 +6843,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.0697, // updated: 2026-12-03 from openrouter-api
         outputTokenCost: 1.4, // updated: 2026-11-26 from openrouter-api
         cacheReadTokenCost: 0.0689, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_5_3,
@@ -6730,6 +6885,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.0356, // updated: 2026-11-26 from openrouter-api
         outputTokenCost: 0.0815, // updated: 2026-11-26 from openrouter-api
         cacheReadTokenCost: 0.03, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_5_3_FLASH,
@@ -6771,6 +6927,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.435, // updated: 2026-11-26 from openrouter-api
         outputTokenCost: 0.87, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.0036, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.MIMO_V2_6_PRO,
@@ -6813,6 +6970,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.14, // updated: 2026-11-07 from openrouter-api
         outputTokenCost: 0.28, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.0028, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.MIMO_V2_6_FLASH,
@@ -6854,6 +7012,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.25, // updated: 2026-11-07 from openrouter-api
         outputTokenCost: 4.25, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.15, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.META_MUSE_SPARK_1_3,
@@ -6895,6 +7054,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 4, // updated: 2026-11-07 from openrouter-api
         outputTokenCost: 20, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.META_MUSE_WONDER,
@@ -6938,6 +7098,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.7, // updated: 2026-11-07 from openrouter-api
         outputTokenCost: 2.1, // updated: 2026-11-07 from openrouter-api
         cacheReadTokenCost: 0.07, // updated: 2026-11-07 from openrouter-api
+        maxOutputTokens: 262144, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.MISTRAL_LARGE_4,
@@ -6981,6 +7142,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 7.5, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.075, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GEMINI_4_HYDROGEN,
@@ -6991,6 +7153,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 7.5, // updated: 2026-11-13 from openrouter-api
         cacheReadTokenCost: 0.075, // updated: 2026-11-26 from openrouter-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_4_HYDROGEN,
@@ -7036,6 +7199,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 20, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.375, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 32768, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GEMINI_4_CARBON,
@@ -7047,6 +7211,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 20, // updated: 2026-12-03 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-12-03 from openrouter-api
         cacheWriteTokenCost: 0.375, // updated: 2026-12-03 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GEMINI_4_CARBON,
@@ -7092,6 +7257,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.135, // updated: 2026-12-07 from openrouter-endpoints
         outputTokenCost: 0.54, // updated: 2026-12-07 from openrouter-endpoints
         cacheReadTokenCost: 0.0135, // updated: 2026-12-07 from openrouter-endpoints
+        maxOutputTokens: 524288, // updated: 2026-12-09 from openrouter-api
       },
     ],
     utilities: [
@@ -7126,6 +7292,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 0.5, // updated: 2026-11-13 from openrouter-api
         cacheReadTokenCost: 0.004, // updated: 2026-11-26 from openrouter-api
         cacheWriteTokenCost: 0.125, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.META_MUSE_EMBER,
@@ -7156,6 +7323,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     description: "chat.models.descriptions.veniceDeepseekV41FlashUncensored",
     parameterCount: undefined,
     contextWindow: 1048576,
+    // Venice catalog; OpenUncensored/Refuseless publish none.
+    maxOutputTokens: 131072,
     icon: "venice-ai-logo",
     inputs: ["text", "image"], // updated: 2026-11-07 from nano-gpt-api
     outputs: ["text"], // updated: 2026-11-07 from nano-gpt-api
@@ -7170,6 +7339,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.33, // updated: 2026-11-07 from nano-gpt-api
         outputTokenCost: 1.32, // updated: 2026-11-07 from nano-gpt-api
         cacheReadTokenCost: 0.009, // updated: 2026-12-06 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       // Venice: the 2026-10-17 snapshot, Venice's default text model and the
       // same snapshot the mainstream DeepSeek V4.1 Flash pins. Same price as
@@ -7183,6 +7353,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.33, // updated: 2026-11-13 from venice-api
         outputTokenCost: 1.32, // updated: 2026-11-13 from venice-api
         cacheReadTokenCost: 0.00825, // updated: 2026-11-13 from venice-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
       },
       {
         id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
@@ -7192,6 +7363,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1, // updated: 2026-11-07 from nano-gpt-api
         outputTokenCost: 2, // updated: 2026-11-07 from nano-gpt-api
         cacheReadTokenCost: 0.1, // updated: 2026-11-07 from nano-gpt-api
+        maxOutputTokens: 262144, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
@@ -7201,6 +7373,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.25, // updated: 2026-11-07 from venice-api
         outputTokenCost: 2.5, // updated: 2026-11-07 from venice-api
         cacheReadTokenCost: 0.125, // updated: 2026-11-07 from venice-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
       },
       {
         // Refuseless direct route ($0.12/$0.45); listed before OpenUncensored so direct wins ties when both keys exist.
@@ -7329,6 +7502,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1, // updated: 2026-11-27 from openrouter-api
         outputTokenCost: 3, // updated: 2026-11-27 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-11-27 from openrouter-api
+        maxOutputTokens: 117964, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.HERMES_4_405B,
@@ -7380,6 +7554,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           cacheWriteTokenCost: 5,
         },
         maxInputTokenCost: 4, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_6_2_SOL,
@@ -7398,6 +7573,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           cacheWriteTokenCost: 5,
         },
         maxInputTokenCost: 4, // updated: 2026-11-21 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_6_2_SOL,
@@ -7458,6 +7634,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           cacheWriteTokenCost: 20,
         },
         maxInputTokenCost: 16, // updated: 2026-12-08 from nano-gpt-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_6_2_ASTRA,
@@ -7476,6 +7653,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
           cacheWriteTokenCost: 20,
         },
         maxInputTokenCost: 16, // updated: 2026-11-21 from openrouter-api
+        maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GPT_6_2_ASTRA,
@@ -7572,6 +7750,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.315, // updated: 2026-11-21 from nano-gpt-api
         outputTokenCost: 1.05, // updated: 2026-11-21 from nano-gpt-api
         cacheReadTokenCost: 0.021, // updated: 2026-11-21 from nano-gpt-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.DEEPSEEK_V4_1_FLASH_CSF,
@@ -7614,6 +7793,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 4.275, // updated: 2026-11-26 from openrouter-api
         cacheReadTokenCost: 0.07125, // updated: 2026-11-26 from openrouter-api
         cacheWriteTokenCost: 1.78125, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.QWEN_4_MAX,
@@ -7648,6 +7828,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     description: "chat.models.descriptions.kimiK31ProUncensored",
     parameterCount: undefined,
     contextWindow: 1048576, // updated: 2026-11-16 from nano-gpt-api
+    // NanoGPT catalog; OpenUncensored/Refuseless publish none.
+    maxOutputTokens: 262144,
     icon: "si-kimi",
     inputs: ["text"], // updated: 2026-11-16 from nano-gpt-api
     outputs: ["text"], // updated: 2026-11-16 from nano-gpt-api
@@ -7663,6 +7845,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.4, // updated: 2026-12-06 from nano-gpt-api
         outputTokenCost: 2.8, // updated: 2026-12-06 from nano-gpt-api
         cacheReadTokenCost: 0.14, // updated: 2026-12-06 from nano-gpt-api
+        maxOutputTokens: 262144, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
@@ -7672,6 +7855,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 4, // updated: 2026-11-16 from nano-gpt-api
         outputTokenCost: 15, // updated: 2026-11-16 from nano-gpt-api
         cacheReadTokenCost: 0.4, // updated: 2026-12-06 from nano-gpt-api
+        maxOutputTokens: 262144, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         // Refuseless direct route ($1.50/$3.00 vs NanoGPT $4/$15); listed before OpenUncensored so direct wins ties when both keys exist.
@@ -7737,6 +7921,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.417, // updated: 2026-11-26 from openrouter-api
         outputTokenCost: 1.2505, // updated: 2026-11-26 from openrouter-api
         cacheReadTokenCost: 0.021, // updated: 2026-11-26 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.HY_4,
@@ -7746,6 +7931,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.417, // updated: 2026-11-26 from nano-gpt-api
         outputTokenCost: 1.2505, // updated: 2026-11-26 from nano-gpt-api
         cacheReadTokenCost: 0.021, // updated: 2026-11-26 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.HY_4,
@@ -7788,6 +7974,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.07, // updated: 2026-12-03 from openrouter-api
         outputTokenCost: 0.281, // updated: 2026-12-03 from openrouter-api
         cacheReadTokenCost: 0.003, // updated: 2026-12-03 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.HY_4_FLASH,
@@ -7797,6 +7984,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.07, // updated: 2026-12-01 from nano-gpt-api
         outputTokenCost: 0.281, // updated: 2026-12-01 from nano-gpt-api
         cacheReadTokenCost: 0.003, // updated: 2026-12-01 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.HY_4_FLASH,
@@ -7840,6 +8028,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1, // updated: 2026-12-01 from openrouter-api
         outputTokenCost: 2.7, // updated: 2026-12-01 from openrouter-api
         cacheReadTokenCost: 0.1, // updated: 2026-12-01 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
     ],
     utilities: [
@@ -7874,6 +8063,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.72, // updated: 2026-12-01 from nano-gpt-api
         outputTokenCost: 2.7, // updated: 2026-12-01 from nano-gpt-api
+        maxOutputTokens: 32768, // updated: 2026-12-09 from nano-gpt-api
       },
     ],
     utilities: [
@@ -7897,6 +8087,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     description: "chat.models.descriptions.qwen3827bUncensored",
     parameterCount: 27,
     contextWindow: 1048576, // updated: 2026-12-01 from nano-gpt-api
+    // NanoGPT catalog; OpenUncensored publishes none.
+    maxOutputTokens: 65536,
     icon: "si-qwen",
     inputs: ["text", "image"], // updated: 2026-12-01 from nano-gpt-api
     outputs: ["text"], // updated: 2026-12-01 from nano-gpt-api
@@ -7909,6 +8101,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1, // updated: 2026-12-01 from nano-gpt-api
         outputTokenCost: 3, // updated: 2026-12-01 from nano-gpt-api
         cacheReadTokenCost: 0.22, // updated: 2026-12-01 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         // OpenUncensored ($0.25/$1.20 vs NanoGPT $1/$3); used when configured and cheapest.
@@ -7956,6 +8149,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.4, // updated: 2026-12-06 from openrouter-api
         outputTokenCost: 4.4, // updated: 2026-12-06 from openrouter-api
         cacheReadTokenCost: 0.26, // updated: 2026-12-06 from openrouter-api
+        maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.GLM_5_4,
@@ -7965,6 +8159,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.4, // updated: 2026-12-06 from nano-gpt-api
         outputTokenCost: 4.4, // updated: 2026-12-06 from nano-gpt-api
         cacheReadTokenCost: 0.26, // updated: 2026-12-06 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from nano-gpt-api
       },
     ],
     utilities: [
@@ -8001,6 +8196,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.8, // updated: 2026-12-06 from openrouter-api
         outputTokenCost: 3.1, // updated: 2026-12-06 from openrouter-api
         cacheReadTokenCost: 0.05, // updated: 2026-12-06 from openrouter-api
+        maxOutputTokens: 524288, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.MINIMAX_M4,
@@ -8010,6 +8206,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.8, // updated: 2026-12-06 from nano-gpt-api
         outputTokenCost: 3.1, // updated: 2026-12-06 from nano-gpt-api
         cacheReadTokenCost: 0.05, // updated: 2026-12-06 from nano-gpt-api
+        maxOutputTokens: 524288, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.MINIMAX_M4,
@@ -8019,6 +8216,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1, // updated: 2026-12-06 from venice-api
         outputTokenCost: 3.875, // updated: 2026-12-06 from venice-api
         cacheReadTokenCost: 0.0625, // updated: 2026-12-06 from venice-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
       },
     ],
     utilities: [
@@ -8055,6 +8253,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1, // updated: 2026-12-06 from openrouter-api
         outputTokenCost: 3, // updated: 2026-12-06 from openrouter-api
         cacheReadTokenCost: 0.03, // updated: 2026-12-06 from openrouter-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.AMAZON_ERGO_1,
@@ -8064,6 +8263,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1, // updated: 2026-12-06 from nano-gpt-api
         outputTokenCost: 3, // updated: 2026-12-06 from nano-gpt-api
         cacheReadTokenCost: 0.03, // updated: 2026-12-06 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         id: ChatModelId.AMAZON_ERGO_1,
@@ -8073,6 +8273,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1, // updated: 2026-12-06 from venice-api
         outputTokenCost: 3, // updated: 2026-12-06 from venice-api
         cacheReadTokenCost: 0.03, // updated: 2026-12-06 from venice-api
+        maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
       },
     ],
     utilities: [
@@ -8109,6 +8310,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.06, // updated: 2026-12-06 from openrouter-api
         outputTokenCost: 0.36, // updated: 2026-12-06 from openrouter-api
         cacheReadTokenCost: 0.003, // updated: 2026-12-06 from openrouter-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
         id: ChatModelId.QWEN_4_35B,
@@ -8117,6 +8319,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.04, // updated: 2026-12-06 from venice-api
         outputTokenCost: 0.3, // updated: 2026-12-06 from venice-api
+        maxOutputTokens: 65536, // updated: 2026-12-09 from venice-api
       },
       {
         // Text-only FP8 build on NanoGPT (262K context).
@@ -8127,6 +8330,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.0225, // updated: 2026-12-06 from nano-gpt-api
         outputTokenCost: 0.15, // updated: 2026-12-06 from nano-gpt-api
         cacheReadTokenCost: 0.01, // updated: 2026-12-06 from nano-gpt-api
+        maxOutputTokens: 32768, // updated: 2026-12-09 from nano-gpt-api
         inputs: ["text"],
       },
     ],
@@ -8152,6 +8356,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     description: "chat.models.descriptions.qwen435bUncensored",
     parameterCount: 35,
     contextWindow: 262144, // updated: 2026-12-06 from nano-gpt-api
+    // NanoGPT catalog; OpenUncensored publishes none.
+    maxOutputTokens: 32768,
     icon: "si-qwen",
     inputs: ["text"], // updated: 2026-12-06 from nano-gpt-api
     outputs: ["text"], // updated: 2026-12-06 from nano-gpt-api
@@ -8164,6 +8370,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.1, // updated: 2026-12-06 from nano-gpt-api
         outputTokenCost: 0.6, // updated: 2026-12-06 from nano-gpt-api
         cacheReadTokenCost: 0.01, // updated: 2026-12-06 from nano-gpt-api
+        maxOutputTokens: 32768, // updated: 2026-12-09 from nano-gpt-api
       },
       {
         // OpenUncensored ($0.12/$0.60, cache $0.03); used when configured and cheapest.

@@ -41,6 +41,7 @@ interface VeniceModel {
   type?: string;
   model_spec?: {
     availableContextTokens?: number;
+    maxCompletionTokens?: number;
     constraints?: { defaultResolution?: string };
     pricing?: {
       input?: VeniceUsdPrice;
@@ -105,6 +106,7 @@ function toEntry(model: VeniceModel): TokenPriceEntry | undefined {
           ]
         : [],
     contextWindow,
+    maxOutputTokens: model.model_spec?.maxCompletionTokens,
     inputs,
     outputs: ["text"],
   };

@@ -117,6 +117,10 @@ const modelSchema = z.object({
   id: z.string(),
   name: z.string(),
   context_length: z.number(),
+  top_provider: z
+    .object({ max_completion_tokens: z.number().nullish() })
+    .nullish()
+    .catch(null),
   pricing: pricingSchema,
   architecture: z
     .object({
@@ -364,6 +368,18 @@ export class OpenRouterTokenPriceFetcher extends PriceFetcher {
               providerModel: providerConfig.providerModel,
             });
           }
+        }
+        const maxOutputTokens = raw.top_provider?.max_completion_tokens;
+        if (typeof maxOutputTokens === "number" && maxOutputTokens > 0) {
+          updates.push({
+            modelId: providerConfig.id,
+            name: def.name,
+            provider: ApiProvider.OPENROUTER,
+            field: "maxOutputTokens",
+            value: maxOutputTokens,
+            source: "openrouter-api",
+            providerModel: providerConfig.providerModel,
+          });
         }
         // Image tokens bill far above the text completion rate: without this
         // the token fallback priced a generated image 4-20x too low.

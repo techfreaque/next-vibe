@@ -39,6 +39,7 @@ const catalogResponseSchema = z.object({ data: z.array(catalogItemSchema) });
 const chatModelSchema = z.object({
   id: z.string(),
   context_length: z.number().nullish(),
+  max_output_tokens: z.number().nullish().catch(null),
   pricing: z
     .object({
       /** USD per 1M input tokens */
@@ -221,6 +222,7 @@ function toTokenEntry(model: NanoGptChatModel): TokenPriceEntry | undefined {
     cacheWrite: perThousandToPerMillion(pricing.cacheWriteInputPer1kTokens),
     cacheWrite1h: perThousandToPerMillion(pricing.cacheWriteInputPer1kTokens1h),
     contextWindow: model.context_length ?? undefined,
+    maxOutputTokens: model.max_output_tokens ?? undefined,
     inputs,
     outputs: ["text"],
   };

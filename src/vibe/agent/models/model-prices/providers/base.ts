@@ -38,7 +38,9 @@ export interface PriceUpdate {
     | "cacheWriteTokenCost"
     | "cacheWrite1hTokenCost"
     | "imageOutputTokenCost"
-    | "contextWindow";
+    | "contextWindow"
+    /** Longest output one request of THIS route may write (not a price). */
+    | "maxOutputTokens";
   value: number;
   source: string;
   /** providerModel string for locating the block in models.ts (undefined for contextWindow) */

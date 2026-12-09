@@ -26,6 +26,7 @@ import {
   StreamAbortError,
 } from "next-vibe/agent/ai-stream/repository/core/constants";
 import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/core/output-cost-cap";
+import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/core/output-token-limit";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import { TokenAccumulator } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
@@ -95,6 +96,14 @@ const DEFAULT_ESTIMATED_OUTPUT_TOKENS = 4_096;
 export const V1_HEARTBEAT_MS = 15_000;
 /** Give an errored stream a short window to deliver terminal billing data. */
 const STREAM_ERROR_USAGE_GRACE_MS = 250;
+
+/** Smaller of two optional limits; undefined only when both are. */
+function minDefined(
+  a: number | undefined,
+  b: number | undefined,
+): number | undefined {
+  return a === undefined ? b : b === undefined ? a : Math.min(a, b);
+}
 
 export function clientIp(request: Request | undefined): string | undefined {
   return (
@@ -397,13 +406,18 @@ export async function prepareV1Call(
       ),
     };
   }
-  const maxOutputTokens =
-    outputCap.kind === "capped"
-      ? Math.min(
-          requestedMaxOutputTokens ?? outputCap.maxOutputTokens,
-          outputCap.maxOutputTokens,
-        )
-      : requestedMaxOutputTokens;
+  // The route's own output limit (output-token-limit.ts) bounds every call
+  // and is the default when the client sends none, so the host never applies
+  // a lower default of its own (16,384 cut GLM 5.3, 2026-12-08).
+  const routeLimit = stepOutputTokenLimit(model, input.estimatedInputTokens);
+  const routeDefault =
+    routeLimit === undefined
+      ? undefined
+      : Math.min(routeLimit, V1_MAX_OUTPUT_TOKENS);
+  const maxOutputTokens = minDefined(
+    minDefined(requestedMaxOutputTokens ?? routeDefault, routeLimit),
+    outputCap.kind === "capped" ? outputCap.maxOutputTokens : undefined,
+  );
 
   let takeOpenUncensoredUsage:
     | (() => Promise<OpenUncensoredCharge | null>)

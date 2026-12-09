@@ -14,6 +14,11 @@
  * its prompt drops the cut payload. A second cut call of the same tool in the
  * very next step pauses the turn: the model did not change its approach, and
  * every further attempt costs a full output limit.
+ *
+ * Root cause of that run: the request carried no max_tokens, so the host
+ * applied its 16,384 default. Every request now sends the route's full output
+ * limit (core/output-token-limit.ts, 131,072 for GLM 5.3), so this is only the
+ * safety net for a single call longer than the model itself can write.
  */
 
 import type { ModelMessage, StepResult, ToolSet } from "ai";

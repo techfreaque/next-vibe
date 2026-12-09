@@ -30,6 +30,8 @@ export interface TokenPriceEntry {
   pricingTiers?: readonly TokenTariff[];
   /** Context window we can bill at a flat rate (already capped by the caller) */
   contextWindow?: number;
+  /** Longest output one request may write on this route */
+  maxOutputTokens?: number;
   inputs: Modality[];
   outputs: Modality[];
 }
@@ -96,6 +98,14 @@ export function collectTokenPriceUpdates(params: {
         if (rate !== undefined) {
           updates.push({ ...base, field, value: roundUsd(rate) });
         }
+      }
+
+      if (entry.maxOutputTokens !== undefined && entry.maxOutputTokens > 0) {
+        updates.push({
+          ...base,
+          field: "maxOutputTokens",
+          value: entry.maxOutputTokens,
+        });
       }
 
       const enumKey = Object.entries(ChatModelId).find(

@@ -37,6 +37,7 @@ import {
   worstCaseOutputCredits,
   worstCaseOutputTokenCost,
 } from "../core/output-cost-cap";
+import { stepOutputTokenLimit } from "../core/output-token-limit";
 import type { StreamLoopState } from "./state";
 import { TokenAccumulator } from "./token-accumulator";
 
@@ -81,7 +82,8 @@ export function requestHoldCredits(params: {
   const maxOutput =
     cap.kind === "capped"
       ? cap.maxOutputTokens
-      : Math.max(0, model.contextWindow - inputTokens);
+      : (stepOutputTokenLimit(model, inputTokens) ??
+        Math.max(0, model.contextWindow - inputTokens));
   const minOutput = Math.min(minAffordableOutputTokens(model), maxOutput);
   return {
     desired: ceilTenth(

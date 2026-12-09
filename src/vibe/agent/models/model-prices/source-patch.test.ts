@@ -30,7 +30,11 @@ import {
   overlayFreshPrimaryPrices,
   UnbottledPriceFetcher,
 } from "./providers/unbottled";
-import { applySettingsUpdate, updateUnbottledEntry } from "./repository";
+import {
+  applyCacheCostUpdate,
+  applySettingsUpdate,
+  updateUnbottledEntry,
+} from "./repository";
 import { findField, formatTsLiteral, literalsEqual } from "./source-patch";
 
 const INDENT = "        ";
@@ -398,5 +402,61 @@ describe("real definition files", () => {
       }
     }
     expect(checkedRows).toBeGreaterThan(50);
+  });
+});
+
+describe("per-route output limits", () => {
+  // NanoGPT and OpenRouter both list "z-ai/glm-5.3"; each publishes its own
+  // output limit (131,072 vs 943,718), which must land on its own row only.
+  const rows = `    providers: [
+      {
+        id: ChatModelId.GLM_5_3,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "z-ai/glm-5.3",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.4, // updated: 2026-12-01 from nano-gpt-api
+        outputTokenCost: 1.4, // updated: 2026-12-01 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GLM_5_3,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "z-ai/glm-5.3",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.4, // updated: 2026-12-01 from openrouter-api
+        outputTokenCost: 1.4, // updated: 2026-12-01 from openrouter-api
+      },
+    ],
+`;
+
+  it("inserts, then updates, the limit on the publishing provider's row", () => {
+    const inserted = applyCacheCostUpdate(
+      rows,
+      "z-ai/glm-5\\.3",
+      "maxOutputTokens",
+      131_072,
+      "nano-gpt-api",
+      "outputTokenCost",
+      true,
+      "NANO_GPT",
+    );
+    expect(inserted.changed).toBe(true);
+    expect(inserted.content.match(/maxOutputTokens: /g)).toHaveLength(1);
+    const [nanoRow, openRouterRow] = inserted.content.split("      },\n");
+    expect(nanoRow).toContain("        maxOutputTokens: 131072, // updated:");
+    expect(openRouterRow).not.toContain("maxOutputTokens");
+
+    const updated = applyCacheCostUpdate(
+      inserted.content,
+      "z-ai/glm-5\\.3",
+      "maxOutputTokens",
+      943_718,
+      "openrouter-api",
+      "outputTokenCost",
+      true,
+      "OPENROUTER",
+    );
+    expect(updated.content.match(/maxOutputTokens: /g)).toHaveLength(2);
+    expect(updated.content).toContain("maxOutputTokens: 131072,");
+    expect(updated.content).toContain("maxOutputTokens: 943718,");
   });
 });

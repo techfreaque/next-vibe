@@ -72,6 +72,7 @@ import { WebSearchToolPriceFetcher } from "./providers/web-search-tools";
 import {
   findField,
   formatTsLiteral,
+  isProviderRowAt,
   isRelayRowAt,
   literalsEqual,
   patchRelayBlock,
@@ -219,7 +220,7 @@ function applyPriceUpdate(
 /**
  * Apply a cache cost field update (insert if missing, update if present).
  */
-function applyCacheCostUpdate(
+export function applyCacheCostUpdate(
   content: string,
   escapedProviderModel: string,
   field: string,
@@ -227,6 +228,8 @@ function applyCacheCostUpdate(
   source: string,
   insertAfterField: string,
   skipRelayRows: boolean,
+  /** Only rows of this ApiProvider enum key (per-route, non-price values). */
+  onlyApiProviderKey?: string,
 ): { content: string; changed: boolean } {
   const comment = buildUpdateComment(source);
 
@@ -241,6 +244,12 @@ function applyCacheCostUpdate(
     routes,
     (route: string, indent: string, offset: number) => {
       if (skipRelayRows && isRelayRowAt(content, offset)) {
+        return route;
+      }
+      if (
+        onlyApiProviderKey !== undefined &&
+        !isProviderRowAt(content, offset, onlyApiProviderKey)
+      ) {
         return route;
       }
       const fieldLine = new RegExp(`^${indent}${field}: [^\\n]*`, "m");
@@ -1096,6 +1105,31 @@ export class ModelPricesRepository {
           continue;
         }
 
+        // Per-route output limit: insert or update, on this provider's row only.
+        if (update.field === "maxOutputTokens") {
+          const providerKey = Object.entries(ApiProvider).find(
+            ([, value]) => value === update.provider,
+          )?.[0];
+          if (providerKey === undefined) {
+            continue;
+          }
+          const result = applyCacheCostUpdate(
+            roleFileContents[role],
+            escaped,
+            update.field,
+            update.value,
+            update.source,
+            "outputTokenCost",
+            skipRelayRows,
+            providerKey,
+          );
+          if (result.changed) {
+            roleFileContents[role] = result.content;
+            updatedCount++;
+          }
+          continue;
+        }
+
         // Standard field update with comment annotation
         const result = applyPriceUpdate(
           roleFileContents[role],
@@ -1326,6 +1360,7 @@ export class ModelPricesRepository {
           .filter(
             (u) =>
               u.field !== "contextWindow" &&
+              u.field !== "maxOutputTokens" &&
               u.field !== "cacheReadTokenCost" &&
               u.field !== "cacheWriteTokenCost" &&
               u.field !== "cacheWrite1hTokenCost" &&

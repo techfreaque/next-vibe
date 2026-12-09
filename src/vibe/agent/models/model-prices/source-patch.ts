@@ -325,6 +325,25 @@ export function patchRelayBlock(
  * so an upstream price update matched by providerModel alone would overwrite
  * the relay's marked-up price with the raw upstream one.
  */
+/**
+ * True when the provider row whose providerModel sits at `offset` is served
+ * by `apiProviderKey` (an ApiProvider enum key, e.g. "NANO_GPT"). Two
+ * providers can list the same providerModel string (NanoGPT and OpenRouter
+ * both use "z-ai/glm-5.3"); a per-route value must land on its own row only.
+ */
+export function isProviderRowAt(
+  content: string,
+  offset: number,
+  apiProviderKey: string,
+): boolean {
+  const marker = "apiProvider: ApiProvider.";
+  const at = content.lastIndexOf(marker, offset);
+  if (at === -1 || content.slice(at, offset).includes("\n      },")) {
+    return false;
+  }
+  return content.startsWith(`${apiProviderKey},`, at + marker.length);
+}
+
 export function isRelayRowAt(content: string, offset: number): boolean {
   const marker = "apiProvider: ApiProvider.";
   const at = content.lastIndexOf(marker, offset);

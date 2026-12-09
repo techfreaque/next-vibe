@@ -27,11 +27,15 @@ import {
   ChatModelId,
   chatModelOptionsIndex,
   compareRoutesByPrice,
+  compareRoutesForModel,
   compareStaticPrimaryRoutes,
+  FULL_LENGTH_OUTPUT_TOKENS,
+  hasReducedOutputLimit,
   getChatModelForUser,
   getEffectiveRoutePrice,
   getProviderSettlementFactor,
   PROVIDER_SETTLEMENT_FACTORS,
+  routeMaxOutputTokens,
 } from "./models";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./providers/openuncensored-pricing";
 import {
@@ -110,13 +114,14 @@ function expectedRoute(
   id: ChatModelId,
   availability: AgentEnvAvailability,
 ): Route | undefined {
-  return chatModelDefinitions[id]?.providers
+  const def = chatModelDefinitions[id];
+  return def?.providers
     .filter(
       (route) =>
         route.adminOnly !== true &&
         isApiProviderAvailable(route.apiProvider, availability),
     )
-    .toSorted(compareRoutesByPrice)[0];
+    .toSorted(compareRoutesForModel(def))[0];
 }
 
 function route(
@@ -368,5 +373,114 @@ describe("route comparators", () => {
     expect(
       [admin, ouCheaper, nano].toSorted(compareStaticPrimaryRoutes),
     ).toEqual([nano, ouCheaper, admin]);
+  });
+});
+
+/** Listings no provider catalog carries any more (no limit to read). */
+const RETIRED_WITHOUT_LIMIT: ReadonlySet<string> = new Set<string>([
+  "gemini-2.5-pro:openrouter:google/gemini-2.5-pro",
+  "gemini-2.5-flash:openrouter:google/gemini-2.5-flash",
+  "gemma-4-uncensored:venice-ai:gemma-4-uncensored",
+  "gpt-5-image-mini:openrouter:openai/gpt-5-image-mini",
+]);
+
+describe("output limits per route", () => {
+  const glm = chatModelDefinitions[ChatModelId.GLM_5_3_UNCENSORED];
+  const flash = chatModelDefinitions[ChatModelId.GLM_5_3_FLASH_UNCENSORED];
+  const find = (def: ModelDefinition, apiProvider: ApiProvider): Route => {
+    const found = def.providers.find((p) => p.apiProvider === apiProvider);
+    if (!found) {
+      expect.unreachable(`missing ${apiProvider} route`);
+    }
+    return found;
+  };
+
+  it("routes without a published limit write the model's full output", () => {
+    // Prod 2026-12-08: OpenUncensored GLM 5.3 cut three tool calls at the
+    // host's 16,384 default. The route now carries the model's 131,072.
+    expect(glm.maxOutputTokens).toBe(131_072);
+    expect(
+      routeMaxOutputTokens(glm, find(glm, ApiProvider.OPENUNCENSORED)),
+    ).toBe(131_072);
+    expect(routeMaxOutputTokens(glm, find(glm, ApiProvider.REFUSELESS))).toBe(
+      131_072,
+    );
+    const ou = getChatModelForUser(
+      ChatModelId.GLM_5_3_UNCENSORED,
+      publicUser,
+      { ...withOpenUncensored, nanoGPT: false, veniceAI: false },
+    );
+    expect(ou.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
+    expect(ou.maxOutputTokens).toBe(131_072);
+  });
+
+  it("a catalog route keeps its own limit", () => {
+    expect(routeMaxOutputTokens(flash, find(flash, ApiProvider.NANO_GPT))).toBe(
+      32_768,
+    );
+    expect(
+      routeMaxOutputTokens(flash, find(flash, ApiProvider.VENICE_AI)),
+    ).toBe(131_072);
+  });
+
+  it("a route below full length only serves when no full-length route is configured", () => {
+    const nano = find(flash, ApiProvider.NANO_GPT);
+    expect(hasReducedOutputLimit(flash, nano)).toBe(true);
+    expect(hasReducedOutputLimit(flash, find(flash, ApiProvider.VENICE_AI))).toBe(
+      false,
+    );
+    expect(
+      [...flash.providers].toSorted(compareRoutesForModel(flash)).at(-1),
+    ).toBe(nano);
+    const nanoOnly = getChatModelForUser(
+      ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+      publicUser,
+      { ...directOnly, veniceAI: false },
+    );
+    expect(nanoOnly.apiProvider).toBe(ApiProvider.NANO_GPT);
+    expect(nanoOnly.maxOutputTokens).toBe(32_768);
+  });
+
+  it("above full length a cheaper route keeps winning on price", () => {
+    const cheapBig = {
+      ...route(ApiProvider.NANO_GPT, 0.1, 0.2),
+      maxOutputTokens: FULL_LENGTH_OUTPUT_TOKENS,
+    };
+    const pricyHuge = {
+      ...route(ApiProvider.OPENROUTER, 1, 2),
+      maxOutputTokens: 943_718,
+    };
+    const def: ModelDefinition = { ...glm, providers: [pricyHuge, cheapBig] };
+    expect(hasReducedOutputLimit(def, cheapBig)).toBe(false);
+    expect([pricyHuge, cheapBig].toSorted(compareRoutesForModel(def))[0]).toBe(
+      cheapBig,
+    );
+  });
+
+  it("every enabled chat model with a provider catalog route knows its limit", () => {
+    const catalogProviders = new Set([
+      ApiProvider.OPENROUTER,
+      ApiProvider.NANO_GPT,
+      ApiProvider.VENICE_AI,
+      ApiProvider.OPENUNCENSORED,
+      ApiProvider.REFUSELESS,
+    ]);
+    const unknown = Object.values(ChatModelId).flatMap((id) => {
+      const def = chatModelDefinitions[id];
+      if (!def || def.enabled === false || !chatModelOptionsIndex[id]) {
+        return [];
+      }
+      return def.providers
+        .filter(
+          (p) =>
+            catalogProviders.has(p.apiProvider) &&
+            routeMaxOutputTokens(def, p) === undefined,
+        )
+        .map((p) => `${id}:${p.apiProvider}:${p.providerModel}`);
+    });
+    // Retired listings the catalogs no longer carry.
+    expect(unknown.filter((entry) => !RETIRED_WITHOUT_LIMIT.has(entry))).toEqual(
+      [],
+    );
   });
 });

@@ -21,6 +21,7 @@ import type { ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
 import { worstCaseInputCredits } from "./input-cost-gate";
+import { stepOutputTokenLimit } from "./output-token-limit";
 
 /**
  * Smallest output a step is allowed to start with. Below this the turn is
@@ -173,8 +174,11 @@ export function computeOutputCap(params: {
     billableBudget - inputCredits,
     inputTokens,
   );
-  // The model can never write more than the context window leaves.
-  const maxPossibleOutput = Math.max(0, model.contextWindow - inputTokens);
+  // The model can never write more than its route allows (output-token-limit)
+  // or, with no known route limit, than the context window leaves.
+  const maxPossibleOutput =
+    stepOutputTokenLimit(model, inputTokens) ??
+    Math.max(0, model.contextWindow - inputTokens);
   if (billableBudget >= inputCredits && affordable >= maxPossibleOutput) {
     return { kind: "uncapped" };
   }

@@ -2513,7 +2513,7 @@ it("bounds a request's output by its hold when other requests hold the rest", as
   await loop.run();
 
   expect(replay).toHaveBeenCalledTimes(1);
-  // 100,000 credits alone would run uncapped (no max_tokens at all).
+  // 100,000 credits alone would run uncapped (the route's full limit).
   const request = z
     .object({ max_tokens: z.number().positive() })
     .parse(JSON.parse(requestBodies[0] ?? "{}"));
@@ -2571,13 +2571,19 @@ it.each([true, false])(
     expect(replay).toHaveBeenCalledTimes(1);
     const request = z
       .object({
-        max_tokens: z.number().positive().optional(),
+        max_tokens: z.number().positive(),
         reasoning: z.object({ effort: z.literal("high") }).optional(),
       })
       .parse(JSON.parse(requestBodies[0] ?? "{}"));
-    expect(Boolean(request.max_tokens)).toBe(capped);
+    // Uncapped turns send the route's full output limit, never nothing.
+    expect(loop.p.ctx.creditBudgetCapped).toBe(capped);
+    if (!capped) {
+      expect<number | undefined>(request.max_tokens).toBe(
+        loop.p.modelConfig.maxOutputTokens,
+      );
+    }
     expect(request.reasoning?.effort).toBe(capped ? "high" : undefined);
-    expect(loop.p.ctx.creditBudgetOutputTokens).toBe(request.max_tokens ?? null);
+    expect(loop.p.ctx.creditBudgetOutputTokens).toBe(request.max_tokens);
     expect(loop.p.ctx.sdkTurnHasAnswerText).toBe(true);
   },
 );
@@ -3287,5 +3293,45 @@ it.each([
       expect(request).not.toHaveProperty("reasoning_effort");
     }
     expect(notice).not.toHaveBeenCalled();
+  },
+);
+
+// Prod 2026-12-08 10:18-10:24 UTC: GLM 5.3 Uncensored on OpenUncensored sent
+// no max_tokens; host uncensuredai cut three cortex-write tool calls at its
+// 16,384 default. Every step now carries the route's own full output limit.
+it.each([
+  [ApiProvider.OPENUNCENSORED, ChatModelId.GLM_5_3_UNCENSORED, "glm-5.3-uncensored", 131_072],
+  [ApiProvider.NANO_GPT, ChatModelId.GLM_5_3_UNCENSORED, "z-ai/glm-5.3-uncensored", 131_072],
+  [ApiProvider.VENICE_AI, ChatModelId.GLM_5_3_FLASH_UNCENSORED, "glm-5-3-flash-uncensored", 131_072],
+  [ApiProvider.NANO_GPT, ChatModelId.GLM_5_3_FLASH_UNCENSORED, "z-ai/glm-5.3-flash-uncensored", 32_768],
+] as const)(
+  "sends the route's full output limit on every step (%s %s)",
+  async (apiProvider, id, providerModel, expected) => {
+    const modelConfig = chatModelOptionsPool.find(
+      (option) =>
+        option.id === id &&
+        option.apiProvider === apiProvider &&
+        option.providerModel === providerModel,
+    );
+    if (!modelConfig) {
+      expect.unreachable(`missing ${apiProvider} ${providerModel} route`);
+    }
+    const { loop, requestBodies } = makeToolLoop({
+      modelConfig,
+      creditBalance: 100_000,
+      finalAnswerAfter: 3,
+    });
+
+    await loop.run();
+
+    expect(requestBodies).toHaveLength(3);
+    for (const body of requestBodies) {
+      const request = z
+        .object({ max_tokens: z.number() })
+        .parse(JSON.parse(body));
+      expect(request.max_tokens).toBe(expected);
+      expect(request.max_tokens).toBeGreaterThan(16_384);
+    }
+    expect(loop.p.ctx.creditBudgetCapped).toBe(false);
   },
 );

@@ -35,6 +35,7 @@ import {
   InlineThinkSplitter,
 } from "../core/inline-think-splitter";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
+import { stepOutputTokenLimit } from "../core/output-token-limit";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import type { CompactionProviderTiming } from "../core/turn-timing";
@@ -415,6 +416,10 @@ export async function runCompactingLLM(params: {
     };
   };
 
+  const compactingOutputLimit = stepOutputTokenLimit(
+    modelConfig,
+    estimatedInputTokens,
+  );
   try {
     const streamResult = await streamText({
       model: providerModel,
@@ -424,6 +429,10 @@ export async function runCompactingLLM(params: {
       messages: compactingMessages,
       allowSystemInMessages: true,
       ...temperatureParam,
+      // The route's own output limit, never the host default (output-token-limit.ts).
+      ...(compactingOutputLimit !== undefined
+        ? { maxOutputTokens: compactingOutputLimit }
+        : {}),
       // OpenUncensored GLM 5.3 uses max reasoning unless requested. The
       // flagship spent 7,236 reasoning tokens before returning a 771-char summary.
       providerOptions: requestedReasoningEffort

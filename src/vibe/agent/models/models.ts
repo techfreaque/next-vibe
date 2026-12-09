@@ -279,6 +279,14 @@ export interface ModelProviderConfigTokenBased {
    * it answers from the prompt alone.
    */
   inputs?: Modality[];
+  /**
+   * Longest output (reasoning included) THIS route lets one request write,
+   * from the provider's own catalog (OpenRouter top_provider
+   * max_completion_tokens, NanoGPT max_output_tokens, Venice
+   * maxCompletionTokens). Sent as the request's output budget so the host
+   * never applies a lower default. Unset = the model's maxOutputTokens.
+   */
+  maxOutputTokens?: number;
   adminOnly?: boolean;
   creditCostPerImage?: never;
   creditCostPerSecond?: never;
@@ -291,6 +299,8 @@ export interface ModelProviderConfigCreditBased {
   apiProvider: ApiProvider;
   providerModel: string;
   creditCost: number;
+  /** See ModelProviderConfigTokenBased.maxOutputTokens. */
+  maxOutputTokens?: number;
   inputTokenCost?: never;
   outputTokenCost?: never;
   adminOnly?: boolean;
@@ -461,6 +471,12 @@ export interface ModelDefinition {
   contextWindow: number;
   /** Source for context window updates when the primary route has a different limit. */
   contextWindowProvider?: ApiProvider;
+  /**
+   * Longest output the model itself writes in one request, for routes whose
+   * provider publishes no limit (OpenUncensored, Refuseless, direct hosts).
+   * A route's own maxOutputTokens wins.
+   */
+  maxOutputTokens?: number;
   icon: IconKey;
   providers: ModelProviderConfig[];
   utilities: (typeof ModelUtilityValue)[];
@@ -528,6 +544,11 @@ export interface ModelOptionBase extends CreditCostInput {
   parameterCount: number | undefined;
   /** Maximum context window size in tokens */
   contextWindow: number;
+  /**
+   * Longest output this route writes in one request (route value, else the
+   * model's). Unset = unknown: the request carries no output budget.
+   */
+  maxOutputTokens?: number;
   /** Icon key from ICON_REGISTRY for UI display */
   icon: IconKey;
   /** Provider-specific model identifier */

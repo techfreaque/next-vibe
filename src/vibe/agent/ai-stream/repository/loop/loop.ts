@@ -88,6 +88,7 @@ import {
 import { settleInterruptedToolMessages } from "../core/db-writer/tools";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
 import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
+import { stepOutputTokenLimit } from "../core/output-token-limit";
 import {
   claimResultToolCallId,
   type PendingToolData,
@@ -367,8 +368,14 @@ export class StreamLoop implements StreamLoopState {
     stepNumber: number,
   ): number | undefined {
     const { modelConfig, ctx, logger } = this.p;
-    if (cap.kind === "uncapped") {
-      return undefined;
+    // Always send the route's full output budget: without one the host
+    // applies its own default (16,384 cut GLM 5.3 tool calls, 2026-12-08).
+    const routeLimit = stepOutputTokenLimit(modelConfig, inputTokens);
+    if (
+      cap.kind === "uncapped" ||
+      (routeLimit !== undefined && routeLimit <= cap.maxOutputTokens)
+    ) {
+      return routeLimit;
     }
     ctx.creditBudgetCapped = true;
     logger.debug("[AI Stream] Output capped by remaining balance", {
@@ -966,7 +973,7 @@ export class StreamLoop implements StreamLoopState {
             middleware: {
               specificationVersion: "v4",
               transformParams: async ({ params }) =>
-                params.maxOutputTokens === undefined ||
+                !ctx.creditBudgetCapped ||
                 params.providerOptions?.openrouter?.reasoning !== undefined
                   ? params
                   : {

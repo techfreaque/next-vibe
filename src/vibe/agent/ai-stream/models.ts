@@ -130,6 +130,61 @@ export function compareRoutesByPrice(
   return compareEffectivePrices(a, b);
 }
 
+/**
+ * A route counts as writing "full length" when it allows the model's own
+ * maximum, or at least this many tokens in one request when the model allows
+ * more. The longest single steps on prod are long documents written into one
+ * tool call (41-53k output tokens, GLM 5.3, 2026-12-04..08); a route below
+ * this can cut one that a sibling route of the same model writes in one
+ * piece. Above it, a cheaper route keeps winning on price.
+ */
+export const FULL_LENGTH_OUTPUT_TOKENS = 65_536;
+
+/** Output limit of one route: its own catalog value, else the model's. */
+export function routeMaxOutputTokens(
+  def: ModelDefinition,
+  provider: ChatProviderConfig,
+): number | undefined {
+  return (
+    ("maxOutputTokens" in provider ? provider.maxOutputTokens : undefined) ??
+    def.maxOutputTokens
+  );
+}
+
+/**
+ * True when this route allows less output than the model's declared full
+ * length (ModelDefinition.maxOutputTokens), so a long generation can be cut
+ * there and not on a sibling route. Only models that declare their own limit
+ * are compared: the multi-host uncensored models, where one host's lower cap
+ * cut GLM 5.3. A model without one keeps pure price order; for frontier
+ * models that order is also what keeps them off OpenRouter, which refuses
+ * them (models-routing.test.ts).
+ */
+export function hasReducedOutputLimit(
+  def: ModelDefinition,
+  provider: ChatProviderConfig,
+): boolean {
+  const routeLimit = routeMaxOutputTokens(def, provider);
+  if (routeLimit === undefined || def.maxOutputTokens === undefined) {
+    return false;
+  }
+  return routeLimit < Math.min(def.maxOutputTokens, FULL_LENGTH_OUTPUT_TOKENS);
+}
+
+/**
+ * Routing order of one model: routes that write the model's full length
+ * first, then price (compareRoutesByPrice). A cheaper route with a lower
+ * output limit stays a failover, so a long document is not cut on it while
+ * a full-length route of the same model is configured.
+ */
+export function compareRoutesForModel(
+  def: ModelDefinition,
+): (a: ChatProviderConfig, b: ChatProviderConfig) => number {
+  return (a, b) =>
+    Number(hasReducedOutputLimit(def, a)) -
+      Number(hasReducedOutputLimit(def, b)) || compareRoutesByPrice(a, b);
+}
+
 function buildChatOption(
   modelId: ChatModelId,
   def: ModelDefinition,
@@ -143,6 +198,7 @@ function buildChatOption(
     description: def.description,
     parameterCount: def.parameterCount,
     contextWindow: def.contextWindow,
+    maxOutputTokens: routeMaxOutputTokens(def, provider),
     icon: def.icon,
     providerModel: provider.providerModel,
     utilities: def.utilities,
@@ -241,7 +297,9 @@ function buildChatModelOptionsPool(): ChatModelOption[] {
     if (!def || isRetiredChatModel(modelId)) {
       continue;
     }
-    const sortedProviders = [...def.providers].toSorted(compareRoutesByPrice);
+    const sortedProviders = [...def.providers].toSorted(
+      compareRoutesForModel(def),
+    );
     for (const provider of sortedProviders) {
       if (
         provider.creditCostPerClip !== undefined ||

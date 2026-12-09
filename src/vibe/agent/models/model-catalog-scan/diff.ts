@@ -296,6 +296,7 @@ function readPriceField(
     case "creditCostPerCharacter":
       return config.creditCostPerCharacter;
     case "contextWindow":
+    case "maxOutputTokens":
       return undefined;
   }
 }
