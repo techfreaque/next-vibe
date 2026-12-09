@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Conectar um banco",
   description:
-    "Autorize o acesso apenas para leitura. Na volta, escolha quais transações da empresa quer manter e confira a prévia da primeira importação.",
+    "Somente leitura. Escolha o banco, confirme a conta contábil e autorize no banco. A importação começa quando você voltar.",
   company: "Empresa",
   ledgerAccount: "Conta bancária na contabilidade",
   bankCountry: "País do banco",
@@ -39,9 +39,9 @@ export const translations: typeof enTranslations = {
   authorizeStep: "3 de 4 · Autorize o acesso para leitura",
   next: "Escolher conta contábil",
   back: "Voltar à seleção de banco",
-  createAccount: "Criar conta bancária na contabilidade",
+  createAccount: "Criar nova conta bancária contábil",
   noLedger:
-    "Esta empresa não tem uma conta bancária ativa na contabilidade. Crie uma para continuar.",
+    "Esta empresa ainda não tem conta bancária contábil. Já preparamos uma.",
   search: "Buscar seu banco",
   noBanks: "Nenhum banco encontrado. Tente outro nome, país ou tipo de acesso.",
   loading: "Carregando a lista de bancos…",
@@ -50,4 +50,14 @@ export const translations: typeof enTranslations = {
   directoryUnavailable:
     "A lista de bancos está indisponível. Tente carregá-la de novo.",
   retry: "Tentar de novo",
+  newLedgerName: "Banco {{bank}}",
+  ledgerHint: "Cada movimentação deste banco é lançada nesta conta contábil.",
+  ledgerSuggested: "Sugerida porque o nome combina com o seu banco.",
+  ledgerCode: "Código da conta",
+  ledgerName: "Nome da conta",
+  creatingLedger: "Criando…",
+  createLedgerAction: "Criar e usar",
+  cancel: "Cancelar",
+  authorizeHint:
+    "Seu banco abre nesta aba. Depois de liberar o acesso de leitura, você volta para cá e a importação começa sozinha.",
 };

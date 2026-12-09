@@ -4,6 +4,8 @@ import { mkdir } from "node:fs/promises";
 import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { scopedTranslation as shellTranslation } from "next-vibe/help-tool/shell/i18n";
+import { waitForToolsShell } from "next-vibe/help-tool/shell/test-helpers";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
@@ -40,10 +42,17 @@ import { connectEnableBanking } from "./enable-banking/connect/repository";
 import type { ConsentTransport } from "./enable-banking/consent/client";
 import { enableBankingAttempts } from "./enable-banking/consent/db";
 import { scopedTranslation } from "./enable-banking/consent/i18n";
-import { enableBankingCallbackPath } from "./enable-banking/consent/repository";
+import {
+  consentOrigin,
+  enableBankingCallbackPath,
+} from "./enable-banking/consent/repository";
 import { bankPrivacyReview } from "./privacy/db";
 import { BankPrivacyRepository } from "./privacy/repository";
 import { listBankFeeds, syncBankFeed } from "./repository";
+
+const scheme =
+  process.env["ERP_BANK_CONNECT_SCHEME"] === "light" ? "light" : "dark";
+const shellT = shellTranslation.scopedT("en-US").t;
 
 describe("Bank connection wizard", () => {
   const suite = useE2E("finance/bank-connect-wizard");
@@ -52,11 +61,11 @@ describe("Bank connection wizard", () => {
     ["phone", 390, 844],
   ] as const) {
     suite.it(
-      `authorizes Revolut on ${device}, saves only the supplier match and opens its ledger entry`,
+      `connects Revolut on ${device}, imports by itself, sorts the review inbox and books the open line`,
       async (f) => {
         const { page, baseUrl } = f;
         const locale = "en-US";
-        const origin = new URL(baseUrl).origin;
+        const origin = consentOrigin(new URL(baseUrl).origin) ?? "http://localhost:3000";
         const { companyId, userId } = await prepareAtlasCompany(
           f,
           "unbottled.ai (test)",
@@ -99,6 +108,14 @@ describe("Bank connection wizard", () => {
             name: "Payables",
             type: AccountType.LIABILITY,
             subtype: AccountSubtype.ACCOUNTS_PAYABLE,
+          },
+          {
+            id: randomUUID(),
+            companyId,
+            code: "6800",
+            name: "Office supplies",
+            type: AccountType.EXPENSE,
+            subtype: AccountSubtype.OPEX,
           },
         ]);
         await db
@@ -218,12 +235,13 @@ describe("Bank connection wizard", () => {
                 });
               case `/accounts/${uid}/transactions`: {
                 transactionReads++;
+                const from = url.searchParams.get("date_from") ?? "";
+                const to = url.searchParams.get("date_to") ?? "";
                 return Response.json({
-                  transactions: [
-                    supplier,
-                    "Private groceries",
-                    "Unrecognized shop",
-                  ].map((name, i) => ({
+                  transactions: (from <= today && today <= to
+                    ? [supplier, "Private groceries", "Unrecognized shop"]
+                    : []
+                  ).map((name, i) => ({
                     entry_reference: `fixture-${i}`,
                     booking_date: today,
                     status: "BOOK",
@@ -258,12 +276,12 @@ describe("Bank connection wizard", () => {
             value: companyId,
           },
         ]);
-        await page.emulateMedia({ colorScheme: "dark" });
+        await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height });
-        await page.addInitScript(() => {
+        await page.addInitScript((theme) => {
           // oxlint-disable-next-line restricted/no-browser-globals -- Playwright runs this before the app loads
-          localStorage.setItem("theme_v2", "dark");
-        });
+          localStorage.setItem("theme_v2", theme);
+        }, scheme);
         await page.route("https://tilisy.enablebanking.com/**", (route) =>
           route.fulfill({
             contentType: "text/html",
@@ -345,7 +363,7 @@ describe("Bank connection wizard", () => {
               request.postDataJSON(),
             );
             expect(input.companyId).toBe(companyId);
-            expect(input.matchedOnly).toBe(true);
+            expect(input.matchedOnly).toBe(false);
             const res = await syncBankFeed(
               userId,
               input,
@@ -361,11 +379,11 @@ describe("Bank connection wizard", () => {
             );
             expect(res.success).toBe(true);
             if (res.success && !input.setupOnly) {
+              // No rules yet: nothing is dropped, every movement waits for the owner.
               expect(res.data.result).toMatchObject({
-                discardedCount: 2,
-                eligibleBookings: 1,
-                held: 0,
-                autoMatched: input.dryRun ? 0 : 1,
+                discardedCount: 0,
+                eligibleBookings: 0,
+                held: 3,
               });
               expect(JSON.stringify(res)).not.toContain(
                 "private test narrative",
@@ -381,7 +399,9 @@ describe("Bank connection wizard", () => {
           if (process.env["ERP_BANK_CONNECT_SHOTS"] !== "1") {
             return;
           }
-          const dir = "scratchpad/codex/bank-connect/after";
+          const dir =
+            process.env["ERP_BANK_CONNECT_SHOTS_DIR"] ??
+            "scratchpad/claude/bank-ux-1209/connect";
           await mkdir(dir, { recursive: true });
           if (name === "16-statement") {
             const visibleRow = page
@@ -396,7 +416,7 @@ describe("Bank connection wizard", () => {
             .waitFor({ state: "hidden" });
           await page.screenshot({
             animations: "disabled",
-            path: `${dir}/${name}-${device}.png`,
+            path: `${dir}/${name}-${device}-${scheme}.png`,
           });
         };
         const button = (name: string): Locator =>
@@ -405,36 +425,30 @@ describe("Bank connection wizard", () => {
             .filter({ visible: true })
             .last();
         await f.gotoReady("/tools", () =>
-          page
-            .locator('#admin-tools-toolbar[data-admin-ready="true"]')
-            .waitFor(),
+          page.locator('[data-tools-launcher] [data-tools-app="finance"]').waitFor(),
         );
-        await page
-          .getByRole("heading", { name: "Favorites", exact: true })
-          .waitFor();
-        const sidebar = page
-          .locator("#platform-admin-navigation")
-          .filter({ visible: true });
-        if (!(await sidebar.isVisible())) {
-          await button("Open tool sidebar").click();
-        }
-        const financeCategory = sidebar.getByRole("button", {
-          name: "Finance",
-          exact: true,
-        });
-        await financeCategory.scrollIntoViewIfNeeded();
+        await waitForToolsShell(page);
         await shot("01-admin");
-        await financeCategory.click();
+        await page.locator('[data-tools-app="finance"]').click();
+        await page.waitForURL((url) => /\/tools\/.+/.test(url.pathname));
+        // Desktop shows the app's menus in the top bar, phones fold them into one menu.
+        await page
+          .locator('[data-tools-menu="Bank reconciliation"]')
+          .or(
+            page.getByRole("button", {
+              name: shellT("appMenu", { app: "Finance" }),
+              exact: true,
+            }),
+          )
+          .filter({ visible: true })
+          .first()
+          .click();
         const entry = page
-          .getByText("Connected bank accounts", { exact: true })
+          .getByRole("menuitem")
+          .filter({ has: page.locator('[data-tools-route="bank-connections"]') })
           .filter({ visible: true })
           .first();
         await entry.waitFor();
-        await page
-          .getByText("Loading the company overview", { exact: false })
-          .filter({ visible: true })
-          .waitFor({ state: "hidden" });
-        await entry.scrollIntoViewIfNeeded();
         await shot("02-finance");
         await entry.click();
         await button("Connect bank").waitFor();
@@ -450,25 +464,33 @@ describe("Bank connection wizard", () => {
         await button("C24").click();
         await shot("04-c24");
         await button("Choose ledger account").click();
-        await button("Create a bank ledger account").click();
-        await page.locator('[data-field="code"] input').last().fill("1220");
-        await page.locator('[data-field="name"] input').last().fill("Bank C24");
+        // No ledger account carries the C24 name: the wizard offers one inline, prefilled.
+        await button("Create a new bank ledger account").click();
+        expect(await page.getByLabel("Account name").inputValue()).toBe(
+          "Bank C24",
+        );
+        expect(await page.getByLabel("Account code").inputValue()).toBe("1211");
         await shot("04b-create-ledger");
-        await button("Create account").click();
+        await button("Create and use").click();
         await page
           .getByRole("combobox", { name: "Ledger bank account" })
-          .click();
-        await page.getByRole("option", { name: "1220 · Bank C24" }).click();
+          .getByText("1211 · Bank C24")
+          .waitFor();
         await shot("04c-created-ledger");
+        // Going back keeps the wizard; nothing is asked twice.
         await button("Back to bank").click();
         await page.getByLabel("Search for your bank").fill("Revolut");
         await button("Revolut").click();
         await shot("05-revolut");
         await button("Choose ledger account").click();
+        // The ledger account named after the bank is preselected.
         await page
           .getByRole("combobox", { name: "Ledger bank account" })
-          .click();
-        await page.getByRole("option", { name: "1210 · Bank Revolut" }).click();
+          .getByText("1210 · Bank Revolut")
+          .waitFor();
+        await page
+          .getByText("Suggested because the name matches your bank.")
+          .waitFor();
         await shot("06-ledger");
         await button("Start bank authorization").click();
         await page
@@ -489,84 +511,106 @@ describe("Bank connection wizard", () => {
         await approve.waitFor();
         await shot("08-test-bank");
         await approve.click();
-        await button("Set up bank feed").waitFor();
-        await shot("09-accounts");
-        await button("Set up bank feed").click();
-        await page
-          .getByText("1210 · Bank Revolut", { exact: true })
-          .last()
-          .waitFor();
-        await shot("10-mapping");
-        await button("Set up bank feed").click();
-        await button("Set privacy choices").click();
-        await button("Apply").waitFor();
-        await shot("11-privacy");
-        await button("Apply").click();
-        await button("Rules").click();
-        await button("Add as a business rule").waitFor();
-        await shot("12-suggestions");
-        await button("Add as a business rule").click();
-        await page
-          .getByText(/Counterparty.*Example Hosting.*Business/)
-          .waitFor();
-        await button("Add or edit a rule").click();
-        await page
-          .locator('[data-field="literal"] input')
-          .last()
-          .fill("Private groceries");
-        await page
-          .locator('[data-field="result"]')
-          .getByRole("combobox")
-          .click();
-        await page
-          .getByRole("option", { name: "Private", exact: true })
-          .click();
-        await shot("12b-private-rule");
-        await button("Apply").click();
-        await page
-          .getByText(/Counterparty.*Private groceries.*Private/)
-          .waitFor();
-        expect(transactionReads).toBe(0);
-        await shot("13-rules");
-        await button("Preview import").click();
-        await page
-          .getByTestId("endpoint-submit")
-          .filter({ visible: true })
-          .last()
-          .click();
-        await page.getByText("Preview result", { exact: true }).waitFor();
+        // Back from the bank: the feed is already bound and the first import runs by itself.
+        await page.getByText("Bank connected", { exact: true }).waitFor();
+        await button("Review now (3)").waitFor();
+        await shot("09-imported");
+        const [mapping] = await db
+          .select()
+          .from(bankFeedMappings)
+          .where(eq(bankFeedMappings.companyId, companyId));
+        expect(mapping?.accountId).toBe(accountId);
+        expect(transactionReads).toBeGreaterThan(0);
         expect(
           await db
             .select()
             .from(bankStatementLines)
             .where(eq(bankStatementLines.companyId, companyId)),
         ).toHaveLength(0);
-        expect(
-          await db
-            .select()
-            .from(bankFeedCheckpoints)
-            .where(eq(bankFeedCheckpoints.companyId, companyId)),
-        ).toHaveLength(0);
-        await button("Apply import").scrollIntoViewIfNeeded();
-        await shot("14-dry-run");
-        await button("Apply import").click();
-        await button("View imported transactions").waitFor();
-        await button("View imported transactions").scrollIntoViewIfNeeded();
-        await shot("15-import");
-        await button("View imported transactions").click();
-        const [line] = await db
+        await button("Review now (3)").click();
+        const card = page.locator("[data-review-card]").filter({ visible: true });
+        await card.waitFor();
+        const decideCurrent = async (): Promise<string> => {
+          const name = (await card.locator("p").first().textContent()) ?? "";
+          if (name === supplier) {
+            // The supplier is suggested from the bank text and remembered with the decision.
+            await card.getByRole("button", { name: supplier }).waitFor();
+            await shot("10-review-supplier");
+            await card.press("b");
+          } else if (name === "Private groceries") {
+            await card.press("p");
+          } else {
+            await card.getByLabel("Remember for next time").click();
+            await card.getByLabel("Recognize by").fill("Unrecognized");
+            await shot("11-review-alias");
+            await card.getByRole("button", { name: /^Business/ }).click();
+          }
+          await page
+            .locator("[data-review-status]")
+            .filter({ hasText: name })
+            .first()
+            .waitFor();
+          // The next card replaces this one (or the inbox is empty).
+          await page.waitForFunction(
+            (decidedName) => {
+              const current = [
+                ...document.querySelectorAll("[data-review-card]"),
+              ].find((el) => el.checkVisibility());
+              return current?.querySelector("p")?.textContent !== decidedName;
+            },
+            name,
+          );
+          return name;
+        };
+        const decided = [
+          await decideCurrent(),
+          await decideCurrent(),
+          await decideCurrent(),
+        ];
+        expect(decided.toSorted()).toEqual(
+          [supplier, "Private groceries", "Unrecognized shop"].toSorted(),
+        );
+        await page.getByText("Nothing left to review", { exact: true }).waitFor();
+        await shot("12-review-done");
+        if (!mapping) {
+          expect(mapping).toBeDefined();
+          return;
+        }
+        const rules = await BankPrivacyRepository.get(
+          { connectionId: mapping.consentAccountId },
+          userId,
+          locale,
+          logger,
+        );
+        expect(rules.success && rules.data.rules).toEqual(
+          expect.arrayContaining([
+            {
+              field: "counterparty",
+              match: "equals",
+              literal: supplier,
+              result: "business",
+              supplierId: vendorId,
+            },
+            {
+              field: "counterparty",
+              match: "contains",
+              literal: "Unrecognized",
+              result: "business",
+            },
+          ]),
+        );
+        const lines = await db
           .select()
           .from(bankStatementLines)
           .where(eq(bankStatementLines.companyId, companyId));
-        expect(line?.counterparty).toBe(supplier);
-        expect(line?.matchedAt).toBeTruthy();
-        const [mapping] = await db
-          .select()
-          .from(bankFeedMappings)
-          .where(eq(bankFeedMappings.companyId, companyId));
-        expect(mapping).toBeDefined();
-        if (mapping) {
-          expect(
+        expect(lines.map((line) => line.counterparty).toSorted()).toEqual(
+          [supplier, "Unrecognized shop"].toSorted(),
+        );
+        expect(
+          lines.find((line) => line.counterparty === supplier)?.matchedAt,
+        ).toBeTruthy();
+        expect(
+          JSON.stringify(
             await db
               .select({
                 state: bankPrivacyReview.state,
@@ -574,54 +618,66 @@ describe("Bank connection wizard", () => {
               })
               .from(bankPrivacyReview)
               .where(eq(bankPrivacyReview.mappingId, mapping.id)),
-          ).toEqual([{ state: "business", evidence: null }]);
-        }
+          ),
+        ).not.toContain('"evidence":"');
+        // Matching: the open line gets the reconciliation screen, booked to an expense account.
+        await f.gotoReady(
+          `/tools/bank-statement-lines?arg.companyId=${companyId}&arg.accountId=${accountId}`,
+          () => waitForToolsShell(page),
+        );
+        await button("Start matching (1)").click();
+        const reconcile = page
+          .locator("[data-reconcile-line]")
+          .filter({ visible: true });
+        await reconcile.waitFor();
+        await reconcile.getByText("Unrecognized shop").waitFor();
+        await page.getByText("1 of 2 matched", { exact: true }).waitFor();
+        await button("Create an owner drawings account").waitFor();
+        await shot("13-reconcile");
         await page
-          .getByRole("heading", { name: "Bank transactions", exact: true })
-          .last()
-          .waitFor();
+          .getByRole("combobox", { name: "Book to account", exact: true })
+          .click();
         await page
-          .getByText(supplier, { exact: true })
-          .filter({ visible: true })
-          .last()
+          .getByRole("option", { name: "6800 · Office supplies", exact: true })
+          .click();
+        await shot("14-reconcile-book");
+        await button("Book").click();
+        await page
+          .getByText("This line is already matched.", { exact: true })
           .waitFor();
-        await shot("16-statement");
-        if (mapping) {
-          const rules = await BankPrivacyRepository.get(
-            { connectionId: mapping.consentAccountId },
-            userId,
-            locale,
-            logger,
+        await page.getByText("2 of 2 matched", { exact: true }).waitFor();
+        await shot("15-reconciled");
+        const [booked] = await db
+          .select()
+          .from(bankStatementLines)
+          .where(
+            and(
+              eq(bankStatementLines.companyId, companyId),
+              eq(bankStatementLines.counterparty, "Unrecognized shop"),
+            ),
           );
-          expect(rules.success && rules.data.rules).toContainEqual({
-            field: "counterparty",
-            match: "equals",
-            literal: supplier,
-            result: "business",
-            supplierId: vendorId,
-          });
-          await db
-            .update(companyMembers)
-            .set({ role: CompanyMemberRole.VIEWER })
-            .where(
-              and(
-                eq(companyMembers.companyId, companyId),
-                eq(companyMembers.userId, userId),
-              ),
-            );
-          const denied = await BankPrivacyRepository.post(
-            {
-              connectionId: mapping.consentAccountId,
-              identity: "0".repeat(64),
-              disposition: "private",
-              always: false,
-            },
-            userId,
-            locale,
-            logger,
+        expect(booked?.matchedAt).toBeTruthy();
+        await db
+          .update(companyMembers)
+          .set({ role: CompanyMemberRole.VIEWER })
+          .where(
+            and(
+              eq(companyMembers.companyId, companyId),
+              eq(companyMembers.userId, userId),
+            ),
           );
-          expect(!denied.success && denied.errorType.errorCode).toBe(403);
-        }
+        const denied = await BankPrivacyRepository.post(
+          {
+            connectionId: mapping.consentAccountId,
+            identity: "0".repeat(64),
+            disposition: "private",
+            always: false,
+          },
+          userId,
+          locale,
+          logger,
+        );
+        expect(!denied.success && denied.errorType.errorCode).toBe(403);
       },
       240_000,
     );

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
   bookingWindow: "Účtovné obdobie od {{from}} do {{to}}",
   providerBookings: "Skontrolované pohyby od poskytovateľa",
   eligibleBookings: "Povolené firemné pohyby",
-  savedBookings: "Uložené pohyby",
+  savedBookings: "Zaúčtované",
   previewPrivacyResult:
     "Vyradené pohyby nespĺňali Vaše pravidlá ochrany súkromia. Faktúry sa párujú pri uložení. Nejednoznačné zhody zostávajú nespárované.",
   importPrivacyResult:
@@ -75,17 +75,17 @@ export const translations: typeof enTranslations = {
   discardedCount: "Vyradené",
   autoMatched: "Spárované s faktúrami",
   discardHint:
-    "Pohyby bez zhody sa vyradia bez uloženia podrobností. Ak chcete použiť súkromný zoznam na kontrolu, túto možnosť vypnite.",
+    "Keď je zapnuté, pohyby bez firemného pravidla sa zahodia bez stopy. Nechajte vypnuté: počkajú 30 dní v schránke na kontrolu.",
   company: "Spoločnosť",
   account: "Bankový účet v hlavnej knihe",
   start: "Prvý deň účtovania",
   daily: "Načítavať denne",
   connect: "Pripojiť banku",
   review: "Skontrolovať pohyby",
-  held: "Na kontrolu",
+  held: "Čaká na kontrolu",
   privateCount: "Súkromné",
   connected:
-    "4 zo 4 · Prístup je povolený. Vyberte účet, ktorý prepojíte s účtovníctvom.",
+    "Prvý import sa práve spúšťa. Načíta až rok zaúčtovaných pohybov, kým ich banka ešte poskytuje.",
   failed: "Banku sa nepodarilo pripojiť. Skúste ju pripojiť znova.",
   consentFailure: {
     attemptUnavailable:
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
   inactive: "Prístup aplikácie k informáciám o účtoch nie je aktívny.",
   appUnavailable: "Stav aplikácie sa nepodarilo overiť.",
   linking:
-    "Pripojte banku a povoľte prístup na čítanie. Pred prvým importom skontrolujete pravidlá súkromia.",
+    "Pripojte banku a importujte jej zaúčtované pohyby. Firemné idú do účtovníctva, neznáme čakajú na vašu kontrolu.",
   pick: "Vyberte účet, ktorý chcete použiť na náhľad zaúčtovaných pohybov.",
   finishPeriod: "Uzavrieť obdobie",
   apply: "Spustiť import",
@@ -148,4 +148,26 @@ export const translations: typeof enTranslations = {
   newBookings: "Nové pohyby",
   through: "Posledný importovaný deň",
   viewTransactions: "Zobraziť importované transakcie",
+  connectedTitle: "Banka je pripojená",
+  failedTitle: "Banku sa nepodarilo pripojiť",
+  connectAgain: "Pripojiť znova",
+  bookedInto: "Účtuje na {{account}}",
+  notInBooks: "Zatiaľ nie je v účtovníctve",
+  mapHint:
+    "Vyberte bankový účet v hlavnej knihe, na ktorý sa má tento účet účtovať. Import sa spustí hneď potom.",
+  mapAction: "Účtovať na tento účet",
+  importFirst: "Importovať históriu",
+  importNew: "Importovať nové pohyby",
+  importRunning: "Importujú sa pohyby zaúčtované od {{date}}…",
+  importRunningNew: "Importujú sa nové pohyby…",
+  importRunningHint: "Trvá to najviac minútu. Môžete zostať na tejto stránke.",
+  importFailed: "Import sa zastavil",
+  nextReview:
+    "Ďalej: označte ako firemné alebo súkromné pohyby, ktoré pravidlá nerozpoznali ({{count}}).",
+  nextMatch:
+    "Ďalej: priraďte otvorené pohyby k faktúram a dokladom ({{count}}).",
+  nextDone:
+    "Všetky importované pohyby sú priradené. Nové prídu s ďalším importom.",
+  reviewAction: "Skontrolovať teraz ({{count}})",
+  matchAction: "Priradiť pohyby ({{count}})",
 };

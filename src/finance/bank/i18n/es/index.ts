@@ -361,9 +361,9 @@ export const translations: typeof enTranslations = {
     success: "Movimientos bancarios cargados",
   },
   candidates: {
-    title: "Buscar asiento correspondiente",
+    title: "Conciliar movimiento bancario",
     description:
-      "Revisa los asientos bancarios contabilizados con el mismo importe y sentido.",
+      "Confirme la sugerencia o contabilice el movimiento de otra forma.",
     success: "Asientos correspondientes cargados",
   },
   match: {
@@ -371,5 +371,32 @@ export const translations: typeof enTranslations = {
     description:
       "Vincula este movimiento bancario con su asiento contabilizado.",
     success: "Movimiento bancario conciliado",
+  },
+  reconcile: {
+    start: "Conciliar ({{count}})",
+    progress: "{{done}} de {{total}} conciliados",
+    list: "Todos los movimientos",
+    nextLine: "Siguiente movimiento",
+    allDone: "Todos los movimientos de esta cuenta están conciliados.",
+    suggested: "La mejor coincidencia primero",
+    noSuggestionHint:
+      "Ningún asiento, factura emitida o recibida encaja. Contabilícelo en una cuenta, márquelo como privado o divídalo.",
+    confirm: "Confirmar conciliación",
+    skip: "Saltar",
+    otherwise: "¿Sin coincidencia? Contabilícelo directamente",
+    bookTo: "Contabilizar en cuenta",
+    book: "Contabilizar",
+    private: "Privado ({{account}})",
+    createDrawing: "Crear una cuenta de retiros del titular",
+    ownerDrawings: "Retiros del titular",
+    privateDescription: "Uso privado",
+    enterKey: "Intro",
+    keys: "Teclas: Intro confirma, las flechas cambian la coincidencia, P contabiliza como privado, S divide, N salta.",
+    reasons: {
+      amount: "Mismo importe",
+      date: "Fecha a 3 días o menos",
+      counterparty: "Coincide la contraparte",
+      reference: "Referencia en el texto",
+    },
   },
 };

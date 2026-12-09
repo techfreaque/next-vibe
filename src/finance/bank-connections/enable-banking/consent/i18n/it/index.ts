@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Collega una banca",
   description:
-    "Autorizza la sola lettura. Al ritorno scegli le operazioni aziendali da conservare e controlla la prima importazione in anteprima.",
+    "Solo lettura. Scelga la banca, confermi il conto contabile e autorizzi in banca. L'import parte al suo ritorno.",
   company: "Azienda",
   ledgerAccount: "Conto bancario nel libro mastro",
   bankCountry: "Paese della banca",
@@ -39,9 +39,9 @@ export const translations: typeof enTranslations = {
   authorizeStep: "3 di 4 · Autorizza la lettura",
   next: "Scegli il conto contabile",
   back: "Torna alla banca",
-  createAccount: "Crea un conto bancario nel piano dei conti",
+  createAccount: "Crea un nuovo conto bancario contabile",
   noLedger:
-    "Questa azienda non ha un conto bancario attivo nel piano dei conti. Creane uno per continuare.",
+    "Questa azienda non ha ancora un conto bancario contabile. Ne abbiamo preparato uno.",
   search: "Cerca la tua banca",
   noBanks:
     "Nessuna banca corrispondente. Prova un altro nome, paese o tipo di conto.",
@@ -51,4 +51,15 @@ export const translations: typeof enTranslations = {
   directoryUnavailable:
     "L’elenco delle banche non è disponibile. Prova a ricaricarlo.",
   retry: "Riprova",
+  newLedgerName: "Banca {{bank}}",
+  ledgerHint:
+    "Ogni movimento di questa banca viene registrato su questo conto.",
+  ledgerSuggested: "Proposto perché il nome corrisponde alla sua banca.",
+  ledgerCode: "Codice conto",
+  ledgerName: "Nome del conto",
+  creatingLedger: "Creazione…",
+  createLedgerAction: "Crea e usa",
+  cancel: "Annulla",
+  authorizeHint:
+    "La banca si apre in questa scheda. Dopo aver autorizzato l'accesso in lettura torna qui e l'import parte da solo.",
 };

@@ -37,8 +37,8 @@ export const translations: typeof enTranslations = {
   editPolicy: "Modifier les paramètres",
   editRule: "Ajouter ou modifier une règle",
   approving: "Import professionnel en attente",
-  privateAction: "Garder cette opération privée",
-  businessAction: "Transférer en comptabilité",
+  privateAction: "Privé",
+  businessAction: "Professionnel",
   expires: "Expire le {{date}}",
   businessExplanation:
     "En mode professionnel, les nouvelles opérations sans règle passent en comptabilité.",
@@ -73,5 +73,21 @@ export const translations: typeof enTranslations = {
     import: "L’opération approuvée n’a pas pu être importée.",
   },
   firstSetupHint:
-    "Le filtre de confidentialité est actif. Seules les opérations qui correspondent à vos règles professionnelles sont enregistrées. Les opérations privées ou inconnues sont écartées. Choisissez ensuite vos fournisseurs.",
+    "Le filtre de confidentialité est actif. Les opérations conformes à vos règles professionnelles vont au grand livre. Les inconnues attendent 30 jours dans la boîte de vérification, les privées sont effacées.",
+  ruleLiteral: "Reconnaître par",
+  ruleLiteralHint:
+    "Raccourcissez à la partie toujours présente, par exemple UAI pour un paiement par carte.",
+  autoMatched: "Rapproché d'une facture",
+  progress: "{{done}} sur {{total}} triées",
+  sentToBooks: "{{name}} passe en comptabilité",
+  keptPrivate: "{{name}} reste privé, détails effacés",
+  matchedBill: "rapproché d'une facture",
+  inboxDone: "Plus rien à vérifier",
+  inboxDoneHint:
+    "Les nouvelles opérations inconnues arrivent ici après chaque import et y restent 30 jours.",
+  unnamed: "Opération bancaire",
+  remember: "Retenir pour la prochaine fois",
+  supplierSuggested: "Proposé d'après le libellé bancaire.",
+  laterAction: "Plus tard",
+  upNext: "À suivre ({{count}})",
 };

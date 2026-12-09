@@ -63,6 +63,7 @@ import type {
   BankAutoMatchResponse,
 } from "./auto-match/definition";
 import {
+  dateDistanceDays,
   getCompanyBankAccountStatuses,
   runBankAutoMatch,
 } from "./auto-match-engine";
@@ -100,6 +101,73 @@ import {
 } from "./statement-format";
 import { keyStatementRows } from "./statement-identity";
 import { BankStatementRepository } from "./statement-repository";
+
+type MatchReason = "amount" | "date" | "counterparty" | "reference";
+
+function comparable(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFKC")
+    .toUpperCase()
+    .replaceAll(/\s+/gu, " ")
+    .trim();
+}
+
+/** The evidence behind a proposed match, in the order the owner reads it. */
+function matchReasons(input: {
+  amount: boolean;
+  dayDistance?: number;
+  lineTexts: (string | null | undefined)[];
+  candidateTexts: (string | null | undefined)[];
+  reference?: string | null;
+}): MatchReason[] {
+  const lineTexts = input.lineTexts
+    .map(comparable)
+    .filter((v) => v.length >= 3);
+  const candidateTexts = input.candidateTexts
+    .map(comparable)
+    .filter((v) => v.length >= 3);
+  const reference = comparable(input.reference);
+  const reasons: MatchReason[] = [];
+  if (
+    reference.length >= 3 &&
+    lineTexts.some((text) => text.includes(reference))
+  ) {
+    reasons.push("reference");
+  }
+  if (input.amount) {
+    reasons.push("amount");
+  }
+  if (input.dayDistance !== undefined && input.dayDistance <= 3) {
+    reasons.push("date");
+  }
+  if (
+    lineTexts.some((text) =>
+      candidateTexts.some(
+        (candidate) => text.includes(candidate) || candidate.includes(text),
+      ),
+    )
+  ) {
+    reasons.push("counterparty");
+  }
+  return reasons;
+}
+
+function reasonScore(
+  reasons: readonly MatchReason[],
+  invoice: boolean,
+  incoming: boolean,
+): number {
+  const weights: Record<MatchReason, number> = {
+    reference: 50,
+    amount: 40,
+    counterparty: 20,
+    date: 10,
+  };
+  return (
+    reasons.reduce((sum, reason) => sum + weights[reason], 0) +
+    (invoice === incoming ? 15 : 0)
+  );
+}
 
 export class BankReconciliationRepository {
   private static readonly pageSize = 25;
@@ -523,6 +591,7 @@ export class BankReconciliationRepository {
                 transactionIds: keyed.rows.map(
                   ({ transactionId }) => transactionId,
                 ),
+                supplierByTransaction: data.supplierByTransaction,
               })
             : 0;
         const engineSummary =
@@ -1101,6 +1170,9 @@ export class BankReconciliationRepository {
             settings,
             document,
           });
+          const dayDistance = Math.round(
+            dateDistanceDays(line.bookedDate, candidate.journalDate),
+          );
           return plan
             ? {
                 id: candidate.id,
@@ -1110,6 +1182,13 @@ export class BankReconciliationRepository {
                 kind: plan.kind,
                 fee: Number(plan.fee) / 10_000,
                 fx: Number(plan.fx) / 10_000,
+                dayDistance,
+                reasons: matchReasons({
+                  amount: carrying === line.amount,
+                  dayDistance,
+                  lineTexts: [line.counterparty, line.description],
+                  candidateTexts: [candidate.description],
+                }),
               }
             : null;
         }),
@@ -1143,6 +1222,7 @@ export class BankReconciliationRepository {
         openAmount: string;
         currency: string;
         dueDate: string | null;
+        reasons: MatchReason[];
       }> = [];
       if (!line.matchedJournalLineId && !line.matchedAt) {
         const balanceParts = getInvoiceOpenBalanceParts(
@@ -1183,14 +1263,24 @@ export class BankReconciliationRepository {
             typeof inv.metadata.customerName === "string"
               ? inv.metadata.customerName
               : "";
+          const documentNumber = inv.invoiceNumber ?? inv.providerInvoiceId;
           documentCandidates.push({
             id: inv.id,
             documentType: "invoice",
-            documentNumber: inv.invoiceNumber ?? inv.providerInvoiceId,
+            documentNumber,
             counterpartyName: customerName,
             openAmount: (openCents / 100).toFixed(4),
             currency: inv.currency,
             dueDate: inv.dueDate?.toISOString().slice(0, 10) ?? null,
+            reasons: matchReasons({
+              amount: openCents === Math.round(Number(line.amount) * 100),
+              dayDistance: inv.dueDate
+                ? dateDistanceDays(line.bookedDate, inv.dueDate)
+                : undefined,
+              lineTexts: [line.counterparty, line.description],
+              candidateTexts: [customerName],
+              reference: documentNumber,
+            }),
           });
         }
 
@@ -1227,8 +1317,34 @@ export class BankReconciliationRepository {
             openAmount: bill.total.toFixed(4),
             currency: bill.currency,
             dueDate: bill.dueDate?.toISOString().slice(0, 10) ?? null,
+            reasons: matchReasons({
+              amount:
+                Math.round(bill.total * 100) ===
+                Math.round(-Number(line.amount) * 100),
+              dayDistance: bill.dueDate
+                ? dateDistanceDays(line.bookedDate, bill.dueDate)
+                : undefined,
+              lineTexts: [line.counterparty, line.description],
+              candidateTexts: [bill.supplierName],
+              reference: bill.billNumber,
+            }),
           });
         }
+        // Strongest evidence first: the row the reconciliation screen preselects.
+        const incoming = Number(line.amount) > 0;
+        documentCandidates.sort(
+          (left, right) =>
+            reasonScore(
+              right.reasons,
+              right.documentType === "invoice",
+              incoming,
+            ) -
+            reasonScore(
+              left.reasons,
+              left.documentType === "invoice",
+              incoming,
+            ),
+        );
       }
 
       const canMatch = canManageCompanyDocuments(auth.data.role);
@@ -1257,6 +1373,7 @@ export class BankReconciliationRepository {
       return success({
         statementLine: {
           id: line.id,
+          accountId: line.accountId,
           transactionId: line.transactionId,
           bookedDate: line.bookedDate,
           amount: line.amount,
@@ -1501,6 +1618,7 @@ export class BankReconciliationRepository {
       accountId: string;
       userId: string;
       transactionIds: string[];
+      supplierByTransaction?: ReadonlyMap<string, string>;
     },
   ): Promise<number> {
     const lines = await tx
@@ -1520,10 +1638,12 @@ export class BankReconciliationRepository {
     let confirmed = 0;
     for (const line of lines) {
       const name = line.counterparty?.trim().toLowerCase();
+      // A rule the owner saved for this descriptor (e.g. "UAI") names the supplier directly.
+      const assigned = scope.supplierByTransaction?.get(line.transactionId);
       const booked = bankUnits(line.amount);
       const native = line.nativeAmount && bankUnits(line.nativeAmount);
       if (
-        !name ||
+        (!name && !assigned) ||
         !booked ||
         line.feeAmount !== null ||
         (line.nativeAmount && (!native || !line.nativeCurrency))
@@ -1542,7 +1662,9 @@ export class BankReconciliationRepository {
             eq(bankStatementLines.amount, line.amount),
             eq(bankStatementLines.currency, line.currency),
             isNull(bankStatementLines.matchedJournalLineId),
-            sql`lower(btrim(${bankStatementLines.counterparty})) = ${name}`,
+            name
+              ? sql`lower(btrim(${bankStatementLines.counterparty})) = ${name}`
+              : isNull(bankStatementLines.counterparty),
           ),
         )
         .limit(1);
@@ -1556,7 +1678,9 @@ export class BankReconciliationRepository {
           and(
             eq(purchasingVendors.companyId, scope.companyId),
             eq(purchasingVendors.isActive, true),
-            sql`lower(btrim(${purchasingVendors.name})) = ${name}`,
+            assigned
+              ? eq(purchasingVendors.id, assigned)
+              : sql`lower(btrim(${purchasingVendors.name})) = ${name}`,
           ),
         )
         .limit(2);

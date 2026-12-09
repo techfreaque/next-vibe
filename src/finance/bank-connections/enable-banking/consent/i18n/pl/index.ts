@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Połącz bank",
   description:
-    "Zezwól na odczyt danych. Po powrocie wybierzesz transakcje firmowe i sprawdzisz podgląd importu.",
+    "Tylko odczyt. Wybierz bank, potwierdź konto księgowe, zatwierdź w banku. Import ruszy, gdy wrócisz.",
   company: "Firma",
   ledgerAccount: "Konto bankowe w księdze",
   bankCountry: "Kraj banku",
@@ -39,9 +39,9 @@ export const translations: typeof enTranslations = {
   authorizeStep: "3 z 4 · Zezwól na odczyt",
   next: "Wybierz konto księgowe",
   back: "Wróć do wyboru banku",
-  createAccount: "Dodaj konto bankowe do planu kont",
+  createAccount: "Utwórz nowe konto bankowe w księdze",
   noLedger:
-    "Firma nie ma aktywnego konta bankowego w planie kont. Dodaj je, aby kontynuować.",
+    "Ta firma nie ma jeszcze konta bankowego w księdze. Przygotowaliśmy je dla Ciebie.",
   search: "Wyszukaj bank",
   noBanks: "Brak pasujących banków. Zmień nazwę, kraj lub rodzaj dostępu.",
   loading: "Wczytywanie listy banków…",
@@ -50,4 +50,14 @@ export const translations: typeof enTranslations = {
   directoryUnavailable:
     "Lista banków jest chwilowo niedostępna. Spróbuj załadować ją ponownie.",
   retry: "Spróbuj ponownie",
+  newLedgerName: "Bank {{bank}}",
+  ledgerHint: "Każda transakcja z tego banku trafi na to konto w księdze.",
+  ledgerSuggested: "Proponujemy je, bo nazwa pasuje do Twojego banku.",
+  ledgerCode: "Numer konta",
+  ledgerName: "Nazwa konta",
+  creatingLedger: "Tworzymy…",
+  createLedgerAction: "Utwórz i użyj",
+  cancel: "Anuluj",
+  authorizeHint:
+    "Bank otworzy się w tej karcie. Po zatwierdzeniu dostępu do odczytu wrócisz tutaj, a import ruszy sam.",
 };

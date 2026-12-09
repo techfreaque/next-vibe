@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
   bookingWindow: "Periodo contabile dal {{from}} al {{to}}",
   providerBookings: "Movimenti del fornitore controllati",
   eligibleBookings: "Movimenti aziendali ammessi",
-  savedBookings: "Movimenti salvati",
+  savedBookings: "Registrati",
   previewPrivacyResult:
     "I movimenti scartati non rispettavano le regole di riservatezza. Il confronto con le fatture avviene al salvataggio. Le corrispondenze ambigue restano aperte.",
   importPrivacyResult:
@@ -76,17 +76,17 @@ export const translations: typeof enTranslations = {
   discardedCount: "Scartati",
   autoMatched: "Abbinati a fatture",
   discardHint:
-    "I movimenti senza corrispondenza vengono scartati senza salvarne i dettagli. Disattivi questa opzione per usare la coda di verifica privata.",
+    "Se attivo, i movimenti senza regola aziendale vengono scartati senza traccia. Lo lasci disattivato: restano 30 giorni nella casella da verificare.",
   company: "Azienda",
   account: "Conto bancario in contabilità",
   start: "Primo giorno contabile",
   daily: "Sincronizza ogni giorno",
   connect: "Collega banca",
   review: "Verifica movimenti",
-  held: "Da verificare",
+  held: "In attesa di verifica",
   privateCount: "Privati",
   connected:
-    "4 di 4 · Accesso autorizzato. Scegli il conto da collegare alla contabilità.",
+    "Il primo import parte adesso. Recupera fino a un anno di movimenti contabilizzati finché la banca li rende ancora disponibili.",
   failed: "Collegamento non riuscito. Provi a collegare di nuovo la banca.",
   consentFailure: {
     attemptUnavailable:
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
     "L’accesso dell’applicazione alle informazioni sui conti è inattivo.",
   appUnavailable: "Stato dell’applicazione non disponibile.",
   linking:
-    "Collega la banca per autorizzare la lettura. Prima di importare potrai controllare le regole di riservatezza.",
+    "Colleghi una banca per importare i movimenti contabilizzati. Quelli aziendali vanno in contabilità, quelli sconosciuti attendono la sua verifica.",
   pick: "Selezioni un conto per visualizzare un’anteprima dei movimenti contabilizzati.",
   finishPeriod: "Chiudi il periodo",
   apply: "Esegui importazione",
@@ -152,4 +152,27 @@ export const translations: typeof enTranslations = {
   newBookings: "Nuovi movimenti",
   through: "Ultimo giorno importato",
   viewTransactions: "Vedi le operazioni importate",
+  connectedTitle: "Banca collegata",
+  failedTitle: "Banca non collegata",
+  connectAgain: "Collega di nuovo",
+  bookedInto: "Registra su {{account}}",
+  notInBooks: "Non ancora in contabilità",
+  mapHint:
+    "Scelga il conto bancario contabile su cui registrare questo conto. L'import parte subito dopo.",
+  mapAction: "Registra su questo conto",
+  importFirst: "Importa lo storico",
+  importNew: "Importa i nuovi movimenti",
+  importRunning: "Importazione dei movimenti contabilizzati dal {{date}}…",
+  importRunningNew: "Importazione dei nuovi movimenti…",
+  importRunningHint:
+    "Ci vuole al massimo un minuto. Può restare su questa pagina.",
+  importFailed: "Import interrotto",
+  nextReview:
+    "Prossimo passo: indichi come aziendali o privati i movimenti che le regole non hanno riconosciuto ({{count}}).",
+  nextMatch:
+    "Prossimo passo: abbini i movimenti aperti a fatture e ricevute ({{count}}).",
+  nextDone:
+    "Tutti i movimenti importati sono abbinati. I nuovi arrivano con il prossimo import.",
+  reviewAction: "Verifica ora ({{count}})",
+  matchAction: "Abbina i movimenti ({{count}})",
 };

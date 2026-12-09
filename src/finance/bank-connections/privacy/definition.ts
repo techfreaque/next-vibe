@@ -187,8 +187,14 @@ const { GET } = createEndpoint({
             counterparty: z.string().optional(),
             description: z.string().optional(),
             expires: z.iso.datetime(),
+            supplier: z.object({ id: z.uuid(), name: z.string() }).optional(),
           }),
         ),
+      }),
+      pendingCount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "inbox",
+        schema: z.number().int().optional(),
       }),
     },
   }),
@@ -378,6 +384,19 @@ const { POST } = createEndpoint({
         label: "always",
         schema: z.boolean().default(false),
       }),
+      ruleLiteral: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "ruleLiteral",
+        description: "ruleLiteralHint",
+        schema: privacyRuleSchema.shape.literal.optional(),
+      }),
+      supplierId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "ruleSupplier",
+        schema: z.uuid().optional(),
+      }),
       result: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "outcome",
@@ -386,6 +405,11 @@ const { POST } = createEndpoint({
       ruleSaved: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "ruleSaved",
+        schema: z.boolean().optional(),
+      }),
+      autoMatched: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "autoMatched",
         schema: z.boolean().optional(),
       }),
     },

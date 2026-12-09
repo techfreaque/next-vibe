@@ -253,7 +253,7 @@ export const translations: typeof enTranslations = {
     pdfFormat: "Envie um arquivo PDF de extrato bancário válido.",
     pdfSize: "Use um extrato PDF de até 4 MB e 100 páginas.",
     pdfScanned:
-      "PDF ilegível ou digitalizado — é necessária uma camada de texto pesquisável.",
+      "PDF ilegível ou digitalizado: é necessária uma camada de texto pesquisável.",
     pdfIncompletePages:
       "Faltam uma ou mais páginas no extrato PDF. Envie o extrato multipágina completo.",
     pdfUnsupportedLayout:
@@ -363,9 +363,8 @@ export const translations: typeof enTranslations = {
     success: "Transações bancárias carregadas",
   },
   candidates: {
-    title: "Buscar lançamento correspondente",
-    description:
-      "Revise os lançamentos bancários contabilizados que têm o mesmo valor e o mesmo sentido.",
+    title: "Conciliar movimentação bancária",
+    description: "Confirme a sugestão ou lance a movimentação de outra forma.",
     success: "Correspondências carregadas",
   },
   match: {
@@ -373,5 +372,32 @@ export const translations: typeof enTranslations = {
     description:
       "Vincule esta transação ao lançamento contábil correspondente.",
     success: "Transação bancária conciliada",
+  },
+  reconcile: {
+    start: "Conciliar ({{count}})",
+    progress: "{{done}} de {{total}} conciliadas",
+    list: "Todas as movimentações",
+    nextLine: "Próxima movimentação",
+    allDone: "Todas as movimentações desta conta estão conciliadas.",
+    suggested: "Melhor correspondência primeiro",
+    noSuggestionHint:
+      "Nenhum lançamento, fatura ou conta corresponde. Lance numa conta, marque como pessoal ou divida.",
+    confirm: "Confirmar conciliação",
+    skip: "Pular",
+    otherwise: "Sem correspondência? Lance direto",
+    bookTo: "Lançar na conta",
+    book: "Lançar",
+    private: "Pessoal ({{account}})",
+    createDrawing: "Criar conta de retiradas do titular",
+    ownerDrawings: "Retiradas do titular",
+    privateDescription: "Uso pessoal",
+    enterKey: "Enter",
+    keys: "Teclas: Enter confirma, as setas trocam a correspondência, P lança como pessoal, S divide, N pula.",
+    reasons: {
+      amount: "Mesmo valor",
+      date: "Data em até 3 dias",
+      counterparty: "Contraparte confere",
+      reference: "Referência no texto",
+    },
   },
 };

@@ -39,23 +39,30 @@ export function ActionTemplate(props: EndpointTemplateProps): JSX.Element {
   return (
     <ActionPageContext.Provider value={showAction}>
       <ActionPreviewContext.Provider value={preview}>
-        {showAction ? (
+        {/*
+          One tree for both states: filling the last required picker flips
+          showAction, and a changed wrapper would remount the form and lose
+          what the user already entered.
+        */}
+        <Div
+          data-tool-template={showAction ? "action" : undefined}
+          className={
+            showAction ? "@container flex min-w-0 flex-1 flex-col" : "contents"
+          }
+        >
           <Div
-            data-tool-template="action"
-            className="@container flex min-w-0 flex-1 flex-col"
+            className={
+              showAction
+                ? cn(
+                    "min-w-0 [&_[data-testid=endpoint-submit]]:min-h-10 @max-md:[&_[data-testid=endpoint-submit]]:w-full",
+                    sheetCardWhenBare,
+                  )
+                : "contents"
+            }
           >
-            <Div
-              className={cn(
-                "min-w-0 [&_[data-testid=endpoint-submit]]:min-h-10 @max-md:[&_[data-testid=endpoint-submit]]:w-full",
-                sheetCardWhenBare,
-              )}
-            >
-              <LegacyTemplate {...props}>{props.children}</LegacyTemplate>
-            </Div>
+            <LegacyTemplate {...props}>{props.children}</LegacyTemplate>
           </Div>
-        ) : (
-          <LegacyTemplate {...props}>{props.children}</LegacyTemplate>
-        )}
+        </Div>
       </ActionPreviewContext.Provider>
     </ActionPageContext.Provider>
   );

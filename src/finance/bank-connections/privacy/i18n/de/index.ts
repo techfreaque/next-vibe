@@ -38,8 +38,8 @@ export const translations: typeof enTranslations = {
   editPolicy: "Datenschutz bearbeiten",
   editRule: "Regel hinzufügen oder ändern",
   approving: "Geschäftliche Übernahme ausstehend",
-  privateAction: "Diese Bewegung privat halten",
-  businessAction: "In die Buchhaltung übernehmen",
+  privateAction: "Privat",
+  businessAction: "Geschäftlich",
   expires: "Läuft am {{date}} ab",
   businessExplanation:
     "Im Geschäftskontomodus gelangen neue Bewegungen ohne Regel direkt in die Buchhaltung.",
@@ -74,5 +74,21 @@ export const translations: typeof enTranslations = {
     import: "Die freigegebene Bewegung konnte nicht übernommen werden.",
   },
   firstSetupHint:
-    "Der Datenschutzfilter ist aktiv. Nur Umsätze, die Ihren Geschäftsregeln entsprechen, gelangen ins Hauptbuch. Private und unbekannte Umsätze werden verworfen. Wählen Sie anschließend Ihre Lieferanten.",
+    "Der Privatsphäre-Filter ist an. Umsätze, die zu Ihren Geschäftsregeln passen, kommen ins Hauptbuch. Unbekannte warten 30 Tage im Prüfeingang, private werden gelöscht.",
+  ruleLiteral: "Erkennen an",
+  ruleLiteralHint:
+    "Kürzen Sie auf den Teil, der immer vorkommt, etwa UAI bei einer Kartenzahlung.",
+  autoMatched: "Einer Rechnung zugeordnet",
+  progress: "{{done}} von {{total}} einsortiert",
+  sentToBooks: "{{name}} ist in der Buchhaltung",
+  keptPrivate: "{{name}} bleibt privat, Details gelöscht",
+  matchedBill: "einer Rechnung zugeordnet",
+  inboxDone: "Nichts mehr zu prüfen",
+  inboxDoneHint:
+    "Neue unbekannte Umsätze landen nach jedem Import hier und bleiben 30 Tage.",
+  unnamed: "Bankumsatz",
+  remember: "Für das nächste Mal merken",
+  supplierSuggested: "Aus dem Buchungstext vorgeschlagen.",
+  laterAction: "Später",
+  upNext: "Als Nächstes ({{count}})",
 };

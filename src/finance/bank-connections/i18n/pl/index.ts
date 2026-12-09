@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
   bookingWindow: "Okres księgowania od {{from}} do {{to}}",
   providerBookings: "Sprawdzone operacje od dostawcy",
   eligibleBookings: "Dopuszczone operacje firmowe",
-  savedBookings: "Zapisane operacje",
+  savedBookings: "Zaksięgowane",
   previewPrivacyResult:
     "Odrzucone operacje nie spełniały Twoich zasad prywatności. Dopasowanie faktur następuje przy zapisie. Niejednoznaczne dopasowania pozostają otwarte.",
   importPrivacyResult:
@@ -73,17 +73,17 @@ export const translations: typeof enTranslations = {
   discardedCount: "Odrzucono",
   autoMatched: "Powiązano z fakturami",
   discardHint:
-    "Niedopasowane transakcje są odrzucane bez zapisywania szczegółów. Wyłącz tę opcję, aby korzystać z prywatnej skrzynki weryfikacji.",
+    "Po włączeniu transakcje bez reguły firmowej znikają bez śladu. Zostaw wyłączone: poczekają 30 dni w skrzynce do sprawdzenia.",
   company: "Firma",
   account: "Konto bankowe w księdze",
   start: "Pierwszy dzień księgowania",
   daily: "Pobieraj codziennie",
   connect: "Połącz bank",
   review: "Sprawdź transakcje",
-  held: "Do sprawdzenia",
+  held: "Czeka na sprawdzenie",
   privateCount: "Prywatne",
   connected:
-    "4 z 4 · Dostęp przyznany. Wybierz rachunek do połączenia z księgami.",
+    "Pierwszy import właśnie się zaczyna. Pobiera do roku zaksięgowanych transakcji, póki bank je jeszcze udostępnia.",
   failed: "Nie udało się połączyć z bankiem. Spróbuj ponownie.",
   consentFailure: {
     attemptUnavailable:
@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
   inactive: "Dostęp aplikacji do informacji o rachunkach jest nieaktywny.",
   appUnavailable: "Nie można sprawdzić stanu aplikacji.",
   linking:
-    "Wybierz połączenie banku i zezwól na odczyt. Przed pierwszym importem sprawdzisz reguły prywatności.",
+    "Połącz bank, aby importować jego zaksięgowane transakcje. Firmowe trafiają do ksiąg, nieznane czekają na Twoją decyzję.",
   pick: "Wybierz rachunek, aby zobaczyć podgląd zaksięgowanych transakcji.",
   finishPeriod: "Zakończ ten okres",
   apply: "Wykonaj import",
@@ -146,4 +146,26 @@ export const translations: typeof enTranslations = {
   newBookings: "Nowe operacje",
   through: "Ostatni zaimportowany dzień",
   viewTransactions: "Pokaż zaimportowane transakcje",
+  connectedTitle: "Bank połączony",
+  failedTitle: "Nie udało się połączyć banku",
+  connectAgain: "Połącz ponownie",
+  bookedInto: "Księguje na {{account}}",
+  notInBooks: "Jeszcze nie w księgach",
+  mapHint:
+    "Wybierz konto bankowe w księdze, na które ma księgować to konto. Import ruszy zaraz potem.",
+  mapAction: "Księguj na to konto",
+  importFirst: "Importuj historię",
+  importNew: "Importuj nowe transakcje",
+  importRunning: "Importujemy transakcje zaksięgowane od {{date}}…",
+  importRunningNew: "Importujemy nowe transakcje…",
+  importRunningHint: "To potrwa do minuty. Możesz zostać na tej stronie.",
+  importFailed: "Import przerwany",
+  nextReview:
+    "Dalej: oznacz jako firmowe lub prywatne transakcje, których nie rozpoznały reguły ({{count}}).",
+  nextMatch:
+    "Dalej: dopasuj otwarte transakcje do faktur i rachunków ({{count}}).",
+  nextDone:
+    "Wszystkie zaimportowane transakcje są dopasowane. Nowe przyjdą z kolejnym importem.",
+  reviewAction: "Sprawdź teraz ({{count}})",
+  matchAction: "Dopasuj transakcje ({{count}})",
 };

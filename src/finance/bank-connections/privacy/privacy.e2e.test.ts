@@ -51,7 +51,7 @@ function getCatalogFixture(
 describe("E2E: mixed bank activity", () => {
   const e2e = useE2E("bank-privacy");
 
-  e2e.it("keeps unmatched details out of matched-only sync and purges private evidence", async ({
+  e2e.it("keeps unmatched details out of matched-only sync, sorts the inbox by key and purges private evidence", async ({
     cleanup, gotoReady, page, loginAs, capture, uniqueEmail,
   }) => {
     const owner = await resolveTestAdminUser();
@@ -201,7 +201,18 @@ describe("E2E: mixed bank activity", () => {
       }
       await record.waitFor();
     };
-    await openReview("Synthetic private text");
+    const card = page.locator("[data-review-card]").filter({ visible: true });
+    // The inbox shows one transaction at a time; "Later" (L) moves on without deciding.
+    const bringUp = async (counterparty: string): Promise<void> => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if ((await card.locator("p").first().textContent()) === counterparty) {
+          return;
+        }
+        await card.press("l");
+      }
+      await card.getByText(counterparty, { exact: true }).waitFor();
+    };
+    await openReview("Synthetic supplier");
     const shots = "scratchpad/erp/shots/v2/finance";
     const theme = (await page.locator("html.dark").count()) ? "dark" : "light";
     await mkdir(shots, { recursive: true });
@@ -210,18 +221,17 @@ describe("E2E: mixed bank activity", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: `${shots}/bank-privacy-default-en-phone-${theme}.png` });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.getByRole("button", { name: t("privateAction"), exact: true }).last().click();
-    await page.getByRole("button", { name: t("apply"), exact: true }).waitFor();
-    const dec = await capture(endpoint.POST, () => page.getByRole("button", { name: t("apply"), exact: true }).click());
+    await bringUp("Synthetic home expense");
+    await card.getByText("Synthetic private text", { exact: true }).waitFor();
+    const dec = await capture(endpoint.POST, () => card.press("p"));
     expect(dec.response).toMatchObject({ success: true, data: { result: "private" } });
     const [discarded] = await db.select().from(bankPrivacyReview).where(and(eq(bankPrivacyReview.mappingId, mappingId), eq(bankPrivacyReview.state, "private")));
     expect(discarded).toMatchObject({ evidenceEncrypted: null, bookedDate: null, signedAmount: null, currency: null });
     expect(await db.select().from(bankStatementLines).where(eq(bankStatementLines.sourceFeed, connectionId))).toEqual([]);
 
-    await openReview("Synthetic business expense");
-    await page.getByRole("button", { name: t("businessAction"), exact: true }).last().click();
-    await page.getByRole("button", { name: t("apply"), exact: true }).waitFor();
-    const approved = await capture(endpoint.POST, () => page.getByRole("button", { name: t("apply"), exact: true }).click());
+    await bringUp("Synthetic supplier");
+    const approved = await capture(endpoint.POST, () => card.press("b"));
+    await page.getByText(t("inboxDone"), { exact: true }).waitFor();
     expect(approved.response).toMatchObject({ success: true, data: { result: "business" } });
     const imported = await db.select().from(bankStatementLines).where(eq(bankStatementLines.sourceFeed, connectionId));
     expect(imported).toHaveLength(1);

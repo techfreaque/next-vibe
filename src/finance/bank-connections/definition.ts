@@ -193,7 +193,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.BOOLEAN,
         label: "matchedOnly",
         description: "discardHint",
-        schema: z.boolean().default(true),
+        schema: z.boolean().default(false),
       }),
       daily: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

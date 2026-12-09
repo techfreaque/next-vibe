@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
   bookingWindow: "Période comptable du {{from}} au {{to}}",
   providerBookings: "Opérations du prestataire contrôlées",
   eligibleBookings: "Opérations professionnelles admissibles",
-  savedBookings: "Opérations enregistrées",
+  savedBookings: "Comptabilisées",
   previewPrivacyResult:
     "Les opérations écartées ne répondaient pas à vos règles de confidentialité. Le rapprochement avec les factures s’effectue à l’enregistrement. Les correspondances ambiguës restent ouvertes.",
   importPrivacyResult:
@@ -75,17 +75,17 @@ export const translations: typeof enTranslations = {
   discardedCount: "Écartées",
   autoMatched: "Rapprochées des factures",
   discardHint:
-    "Les opérations sans correspondance sont écartées sans en conserver les détails. Désactivez cette option pour utiliser la boîte de vérification privée.",
+    "Activé, les opérations sans règle professionnelle sont supprimées sans trace. Laissez-le désactivé : elles attendent 30 jours dans la boîte de vérification.",
   company: "Entreprise",
   account: "Compte bancaire du grand livre",
   start: "Premier jour comptable",
   daily: "Synchroniser chaque jour",
   connect: "Connecter une banque",
   review: "Vérifier les opérations",
-  held: "À vérifier",
+  held: "En attente de vérification",
   privateCount: "Privées",
   connected:
-    "4 sur 4 · Accès autorisé. Choisissez le compte à relier à votre comptabilité.",
+    "Le premier import démarre maintenant. Il récupère jusqu'à un an d'opérations comptabilisées tant que la banque les fournit encore.",
   failed: "La connexion a échoué. Réessayez de connecter la banque.",
   consentFailure: {
     attemptUnavailable:
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
   inactive: "L’accès aux informations sur les comptes est inactif.",
   appUnavailable: "État de l’application indisponible.",
   linking:
-    "Connectez une banque pour autoriser la consultation. Vous vérifierez les règles de confidentialité avant le premier import.",
+    "Connectez une banque pour importer ses opérations comptabilisées. Le professionnel va en comptabilité, l'inconnu attend votre vérification.",
   pick: "Sélectionnez un compte pour prévisualiser les opérations comptabilisées.",
   finishPeriod: "Clore cette période",
   apply: "Importer",
@@ -149,4 +149,27 @@ export const translations: typeof enTranslations = {
   newBookings: "Nouvelles opérations",
   through: "Dernier jour importé",
   viewTransactions: "Voir les opérations importées",
+  connectedTitle: "Banque connectée",
+  failedTitle: "Banque non connectée",
+  connectAgain: "Reconnecter",
+  bookedInto: "Comptabilisé sur {{account}}",
+  notInBooks: "Pas encore dans votre comptabilité",
+  mapHint:
+    "Choisissez le compte bancaire comptable sur lequel ce compte est enregistré. L'import démarre juste après.",
+  mapAction: "Comptabiliser sur ce compte",
+  importFirst: "Importer l'historique",
+  importNew: "Importer les nouvelles opérations",
+  importRunning: "Import des opérations comptabilisées depuis le {{date}}…",
+  importRunningNew: "Import des nouvelles opérations…",
+  importRunningHint:
+    "Cela prend jusqu'à une minute. Vous pouvez rester sur cette page.",
+  importFailed: "Import interrompu",
+  nextReview:
+    "Ensuite : classez en professionnel ou privé les opérations que vos règles n'ont pas reconnues ({{count}}).",
+  nextMatch:
+    "Ensuite : rapprochez les opérations ouvertes des factures ({{count}}).",
+  nextDone:
+    "Toutes les opérations importées sont rapprochées. Les nouvelles arrivent avec le prochain import.",
+  reviewAction: "Vérifier maintenant ({{count}})",
+  matchAction: "Rapprocher les opérations ({{count}})",
 };

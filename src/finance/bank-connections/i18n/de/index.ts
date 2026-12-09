@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
   bookingWindow: "Buchungszeitraum vom {{from}} bis {{to}}",
   providerBookings: "Buchungen des Anbieters geprüft",
   eligibleBookings: "Zulässige geschäftliche Buchungen",
-  savedBookings: "Gespeicherte Buchungen",
+  savedBookings: "Gebucht",
   previewPrivacyResult:
     "Verworfene Buchungen erfüllten Ihre Datenschutzregeln nicht. Beim Speichern werden passende Rechnungen zugeordnet. Uneindeutige Fälle bleiben ohne Zuordnung.",
   importPrivacyResult:
@@ -76,17 +76,17 @@ export const translations: typeof enTranslations = {
   discardedCount: "Verworfen",
   autoMatched: "Belegen zugeordnet",
   discardHint:
-    "Umsätze ohne Treffer werden ohne Speicherung verworfen. Deaktivieren Sie die Option, um den privaten Prüfeingang zu nutzen.",
+    "Eingeschaltet werden Umsätze ohne Geschäftsregel spurlos verworfen. Lassen Sie es aus: Sie warten 30 Tage im Prüfeingang.",
   company: "Unternehmen",
   account: "Bankkonto im Hauptbuch",
   start: "Erster Buchungstag",
   daily: "Täglich abrufen",
   connect: "Bank verbinden",
   review: "Umsätze prüfen",
-  held: "Zur Prüfung",
+  held: "Warten auf Prüfung",
   privateCount: "Privat",
   connected:
-    "4 von 4 · Zugriff freigegeben. Wählen Sie das Konto für Ihre Buchhaltung.",
+    "Der erste Import läuft jetzt. Er holt bis zu ein Jahr gebuchter Umsätze, solange die Bank sie noch liefert.",
   failed: "Die Verbindung ist fehlgeschlagen. Verbinden Sie die Bank erneut.",
   consentFailure: {
     attemptUnavailable:
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
   inactive: "Die Anwendung ist für Kontoinformationen nicht freigeschaltet.",
   appUnavailable: "Anwendungsstatus nicht verfügbar.",
   linking:
-    "Wählen Sie „Bank verbinden“ für den Lesezugriff. Vor dem ersten Import prüfen Sie die Datenschutzregeln.",
+    "Verbinden Sie eine Bank, um ihre gebuchten Umsätze zu importieren. Geschäftliches landet in der Buchhaltung, Unbekanntes wartet auf Ihre Prüfung.",
   pick: "Wählen Sie ein Konto für die Vorschau der gebuchten Umsätze.",
   finishPeriod: "Zeitraum abschließen",
   apply: "Import ausführen",
@@ -150,4 +150,27 @@ export const translations: typeof enTranslations = {
   newBookings: "Neue Buchungen",
   through: "Letzter importierter Buchungstag",
   viewTransactions: "Importierte Umsätze ansehen",
+  connectedTitle: "Bank verbunden",
+  failedTitle: "Bank nicht verbunden",
+  connectAgain: "Erneut verbinden",
+  bookedInto: "Bucht auf {{account}}",
+  notInBooks: "Noch nicht in der Buchhaltung",
+  mapHint:
+    "Wählen Sie das Bankkonto im Hauptbuch, auf das dieses Konto bucht. Danach startet der Import sofort.",
+  mapAction: "Auf dieses Konto buchen",
+  importFirst: "Umsätze importieren",
+  importNew: "Neue Umsätze importieren",
+  importRunning: "Gebuchte Umsätze seit {{date}} werden importiert…",
+  importRunningNew: "Neue Umsätze werden importiert…",
+  importRunningHint:
+    "Das dauert bis zu einer Minute. Sie können auf der Seite bleiben.",
+  importFailed: "Import abgebrochen",
+  nextReview:
+    "Als Nächstes: Umsätze ohne passende Regel als geschäftlich oder privat einordnen ({{count}}).",
+  nextMatch:
+    "Als Nächstes: offene Bankumsätze Rechnungen und Belegen zuordnen ({{count}}).",
+  nextDone:
+    "Alle importierten Umsätze sind zugeordnet. Neue kommen mit dem nächsten Import.",
+  reviewAction: "Jetzt prüfen ({{count}})",
+  matchAction: "Umsätze zuordnen ({{count}})",
 };

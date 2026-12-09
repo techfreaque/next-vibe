@@ -35,8 +35,8 @@ export const translations: typeof enTranslations = {
   editPolicy: "Ubah pengaturan privasi",
   editRule: "Tambah atau ubah aturan",
   approving: "Menunggu impor ke pembukuan",
-  privateAction: "Tandai transaksi ini sebagai pribadi",
-  businessAction: "Masukkan ke pembukuan",
+  privateAction: "Pribadi",
+  businessAction: "Bisnis",
   expires: "Kedaluwarsa pada {{date}}",
   businessExplanation:
     "Dalam mode khusus bisnis, transaksi baru yang tidak cocok dengan aturan langsung masuk ke pembukuan.",
@@ -72,5 +72,21 @@ export const translations: typeof enTranslations = {
     import: "Transaksi yang disetujui gagal diimpor.",
   },
   firstSetupHint:
-    "Penyaringan privasi aktif sejak awal. Hanya transaksi yang sesuai dengan aturan bisnis Anda yang masuk ke buku besar. Sistem membuang transaksi pribadi dan transaksi yang tidak dikenali. Selanjutnya, pilih pemasok yang ingin disertakan.",
+    "Filter privasi aktif. Transaksi yang sesuai aturan bisnis Anda masuk ke buku besar. Yang tidak dikenal menunggu 30 hari di kotak periksa, yang pribadi dihapus.",
+  ruleLiteral: "Kenali dari",
+  ruleLiteralHint:
+    "Pendekkan ke bagian yang selalu muncul, misalnya UAI pada pembayaran kartu.",
+  autoMatched: "Cocok dengan tagihan",
+  progress: "{{done}} dari {{total}} sudah dipilah",
+  sentToBooks: "{{name}} masuk pembukuan",
+  keptPrivate: "{{name}} tetap pribadi, detail dihapus",
+  matchedBill: "cocok dengan tagihan",
+  inboxDone: "Tidak ada yang perlu diperiksa",
+  inboxDoneHint:
+    "Transaksi baru yang tidak dikenal masuk ke sini setelah setiap impor dan tersimpan 30 hari.",
+  unnamed: "Transaksi bank",
+  remember: "Ingat untuk berikutnya",
+  supplierSuggested: "Disarankan dari teks bank.",
+  laterAction: "Nanti",
+  upNext: "Berikutnya ({{count}})",
 };

@@ -189,6 +189,8 @@ export interface NormalizedBankImport {
   rows: readonly StatementSourceRow[];
   dryRun: boolean;
   autoMatch?: boolean;
+  /** Supplier a counterparty rule (e.g. card descriptor alias) assigned, by transaction id. */
+  supplierByTransaction?: ReadonlyMap<string, string>;
 }
 
 export interface PreparedBankImport {
@@ -203,4 +205,5 @@ export interface PreparedBankImport {
   screenedOut?: number;
   dryRun: boolean;
   autoMatch?: boolean;
+  supplierByTransaction?: ReadonlyMap<string, string>;
 }

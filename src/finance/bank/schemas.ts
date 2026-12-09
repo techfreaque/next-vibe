@@ -1,8 +1,17 @@
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { z } from "zod";
 
+/** Why a candidate was proposed, shown next to it so the owner can confirm at a glance. */
+export const matchReasonSchema = z.enum([
+  "amount",
+  "date",
+  "counterparty",
+  "reference",
+]);
+
 export const bankLineSchema = z.object({
   id: z.uuid(),
+  accountId: z.uuid().optional(),
   transactionId: z.string(),
   bookedDate: z.iso.date(),
   accountName: z.string().optional(),
@@ -31,6 +40,8 @@ export const bankCandidateSchema = z.object({
   kind: z.enum(["exact", "fee", "fx"]).optional(),
   fee: z.number().optional(),
   fx: z.number().optional(),
+  reasons: z.array(matchReasonSchema).optional(),
+  dayDistance: z.number().int().optional(),
 });
 
 export const bankDocumentCandidateSchema = z.object({
@@ -44,6 +55,7 @@ export const bankDocumentCandidateSchema = z.object({
   matchBasis: z
     .enum(["reference", "iban", "amount_date", "fx_tolerance"])
     .optional(),
+  reasons: z.array(matchReasonSchema).optional(),
 });
 
 export const bankSplitRecordSchema = z.object({

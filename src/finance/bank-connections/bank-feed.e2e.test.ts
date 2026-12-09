@@ -406,7 +406,7 @@ describe("Owner-authorized bank feed", () => {
     );
   }
   e2e.it(
-    "does not fetch transactions before the mapping and privacy choices are saved",
+    "does not fetch transactions before the feed is bound to a ledger account",
     async (fixtures) => {
       const { companyId, userId, accountId, feedId, date, uid } =
         await prepareBankFeedFixture(fixtures);
@@ -461,12 +461,12 @@ describe("Owner-authorized bank feed", () => {
         success: true,
         data: { result: { setupFeedId: feedId, imported: 0 } },
       });
+      // Binding the feed also stores the privacy mode its login type implies (personal = mixed),
+      // without reading a single transaction.
       expect(await discover()).toMatchObject({
         success: true,
-        data: { feeds: [{ id: feedId, accountId, privacyConfigured: false }] },
+        data: { feeds: [{ id: feedId, accountId, privacyConfigured: true }] },
       });
-      expect((await run(true)).success).toBe(false);
-      expect((await run(false)).success).toBe(false);
       expect(calls).toBe(0);
       expect(
         await db
@@ -591,8 +591,6 @@ describe("Owner-authorized bank feed", () => {
           .from(bankFeedCheckpoints)
           .where(eq(bankFeedCheckpoints.feedIdentifier, feedId)),
       ).toHaveLength(0);
-      expect((await sync(true)).success).toBe(false);
-      expect((await sync(false)).success).toBe(false);
       expect(providerRequests).toBe(0);
       const saved = await BankPrivacyRepository.patch(
         {

@@ -9,7 +9,7 @@ export const translations = {
   bookingWindow: "Booking period {{from}} to {{to}}",
   providerBookings: "Provider bookings checked",
   eligibleBookings: "Eligible business bookings",
-  savedBookings: "Bookings saved",
+  savedBookings: "Booked",
   previewPrivacyResult:
     "Discarded bookings did not qualify under your privacy rules. Bill matching runs when you save. Ambiguous matches stay unmatched.",
   importPrivacyResult:
@@ -71,17 +71,17 @@ export const translations = {
   discardedCount: "Discarded",
   autoMatched: "Matched to bills",
   discardHint:
-    "Unmatched movements are discarded without saving their details. Turn this off to use the private review inbox.",
+    "When on, movements without a business rule are dropped without a trace. Leave it off: they wait in the review inbox for 30 days.",
   company: "Company",
   account: "Ledger bank account",
   start: "First booking day",
   daily: "Sync daily",
   connect: "Connect bank",
   review: "Review transactions",
-  held: "Held for review",
+  held: "Waiting for review",
   privateCount: "Private",
   connected:
-    "4 of 4 · Access approved. Choose the account to connect to your books.",
+    "Your first import starts now. It reads up to a year of booked transactions while the bank still serves them.",
   failed: "The connection could not be completed. Try connecting again.",
   consentFailure: {
     attemptUnavailable:
@@ -114,7 +114,7 @@ export const translations = {
   inactive: "Application inactive for account information.",
   appUnavailable: "Application status unavailable.",
   linking:
-    "Choose Connect bank to grant read access. You’ll review your privacy rules before the first import.",
+    "Connect a bank to import its booked transactions. Business transactions go to your books, unknown ones wait for your review.",
   pick: "Select an account to preview its booked transactions.",
   finishPeriod: "Finish this period",
   apply: "Apply import",
@@ -145,4 +145,26 @@ export const translations = {
   newBookings: "New bookings",
   through: "Last imported booking day",
   viewTransactions: "View imported transactions",
+  connectedTitle: "Bank connected",
+  failedTitle: "Bank not connected",
+  connectAgain: "Connect again",
+  bookedInto: "Books into {{account}}",
+  notInBooks: "Not in your books yet",
+  mapHint:
+    "Choose the ledger bank account this account books into. The import starts right after.",
+  mapAction: "Book into this account",
+  importFirst: "Import history",
+  importNew: "Import new transactions",
+  importRunning: "Importing booked transactions since {{date}}…",
+  importRunningNew: "Importing new transactions…",
+  importRunningHint: "This takes up to a minute. You can stay on this page.",
+  importFailed: "Import stopped",
+  nextReview:
+    "Next: sort the transactions your rules did not recognize ({{count}}).",
+  nextMatch:
+    "Next: match the open bank transactions to bills and invoices ({{count}}).",
+  nextDone:
+    "All imported transactions are matched. New ones arrive with the next import.",
+  reviewAction: "Review now ({{count}})",
+  matchAction: "Match transactions ({{count}})",
 };

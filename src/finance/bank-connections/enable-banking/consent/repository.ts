@@ -27,6 +27,7 @@ import { notifications } from "@/notifications/db";
 import { NotificationType } from "@/notifications/enum";
 
 import { bankFeedCheckpoints } from "../../db";
+import { bindBankFeed, defaultFeedStartDay } from "../../feed-setup";
 import {
   accountIdentifiers,
   authorizeConsent,
@@ -475,12 +476,16 @@ export async function completeEnableBankingConsent(
             secret,
           ),
         });
+        const fresh: { id: string; currency: string | null | undefined }[] = [];
         for (const [
           index,
           { currency, ...identifiers },
         ] of session.accounts.entries()) {
           const previousId = matches.get(identifiers.uid);
           const id = previousId ?? randomUUID();
+          if (!previousId) {
+            fresh.push({ id, currency });
+          }
           const values = {
             consentId,
             ordinal: index + 1,
@@ -511,6 +516,33 @@ export async function completeEnableBankingConsent(
               );
           } else {
             await tx.insert(accounts).values({ id, ...values });
+          }
+        }
+        // The owner already chose the ledger account and the login type before the bank login.
+        // Bind the account they meant right away so the first import can start on return.
+        if (fresh.length === session.accounts.length) {
+          const [company] = await tx
+            .select({ currency: companies.currency })
+            .from(companies)
+            .where(eq(companies.id, companyId));
+          const sameCurrency = fresh.filter(
+            ({ currency }) => currency === company?.currency,
+          );
+          const target =
+            fresh.length === 1
+              ? fresh[0]
+              : sameCurrency.length === 1
+                ? sameCurrency[0]
+                : undefined;
+          if (target) {
+            context.autoBound = await bindBankFeed(tx, {
+              companyId,
+              consentAccountId: target.id,
+              actorId: attempt.actorId,
+              accountId: attempt.ledgerAccountId,
+              startDay: defaultFeedStartDay(current),
+              personal: attempt.personal,
+            });
           }
         }
         return { success: true, companyId };
@@ -632,7 +664,11 @@ export async function listEnableBankingAccounts(
             ? `${ledgerCode} · ${ledgerName}`
             : undefined,
         id,
-        name: `${bank} · ${ordinal}`,
+        // One account per consent is named after the bank; several are told apart by currency.
+        name:
+          counts.get(consentId) === 1
+            ? bank
+            : `${bank} · ${currency ?? ordinal}`,
         currency,
         consentUntil: expiry.toISOString().slice(0, 10),
       }),

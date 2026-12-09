@@ -44,7 +44,7 @@ export async function maintainBankFeeds(
             accountId: feed.accountId,
             feedId: feed.consentAccountId,
             dryRun: false,
-            matchedOnly: true,
+            matchedOnly: false,
           },
           logger,
           locale,

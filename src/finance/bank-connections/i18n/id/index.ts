@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
   bookingWindow: "Periode pencatatan {{from}} sampai {{to}}",
   providerBookings: "Transaksi dari penyedia yang diperiksa",
   eligibleBookings: "Transaksi bisnis yang memenuhi syarat",
-  savedBookings: "Transaksi tersimpan",
+  savedBookings: "Dibukukan",
   previewPrivacyResult:
     "Transaksi yang dibuang tidak memenuhi aturan privasi. Pencocokan tagihan berjalan saat Anda menyimpan. Jika kecocokannya meragukan, transaksi tetap tidak dipasangkan.",
   importPrivacyResult:
@@ -74,17 +74,17 @@ export const translations: typeof enTranslations = {
   discardedCount: "Dibuang",
   autoMatched: "Dicocokkan dengan tagihan",
   discardHint:
-    "Transaksi yang tidak cocok dibuang dan rinciannya tidak disimpan. Nonaktifkan opsi ini untuk meninjaunya di kotak masuk privat.",
+    "Jika aktif, transaksi tanpa aturan bisnis dibuang tanpa jejak. Biarkan nonaktif: transaksi itu menunggu 30 hari di kotak periksa.",
   company: "Perusahaan",
   account: "Akun bank di buku besar",
   start: "Tanggal pencatatan pertama",
   daily: "Sinkronkan setiap hari",
   connect: "Hubungkan bank",
   review: "Tinjau transaksi",
-  held: "Menunggu peninjauan",
+  held: "Menunggu diperiksa",
   privateCount: "Privat",
   connected:
-    "4 dari 4 · Akses disetujui. Pilih rekening yang akan dihubungkan ke pembukuan.",
+    "Impor pertama dimulai sekarang. Impor ini mengambil hingga satu tahun transaksi yang sudah dibukukan selagi bank masih menyediakannya.",
   failed: "Koneksi gagal diselesaikan. Coba hubungkan kembali.",
   consentFailure: {
     attemptUnavailable:
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
   inactive: "Aplikasi tidak aktif untuk mengakses informasi rekening.",
   appUnavailable: "Status aplikasi tidak tersedia.",
   linking:
-    "Pilih Hubungkan bank untuk memberi akses baca. Tinjau aturan privasi sebelum impor pertama.",
+    "Hubungkan bank untuk mengimpor transaksi yang sudah dibukukan. Transaksi bisnis masuk pembukuan, yang tidak dikenal menunggu Anda periksa.",
   pick: "Pilih rekening untuk melihat pratinjau transaksi yang sudah dibukukan.",
   finishPeriod: "Selesaikan periode ini",
   apply: "Jalankan impor",
@@ -149,4 +149,27 @@ export const translations: typeof enTranslations = {
   newBookings: "Transaksi baru",
   through: "Tanggal pencatatan terakhir yang diimpor",
   viewTransactions: "Lihat transaksi yang diimpor",
+  connectedTitle: "Bank terhubung",
+  failedTitle: "Bank belum terhubung",
+  connectAgain: "Hubungkan lagi",
+  bookedInto: "Dibukukan ke {{account}}",
+  notInBooks: "Belum masuk pembukuan",
+  mapHint:
+    "Pilih akun bank di buku besar untuk rekening ini. Impor langsung dimulai setelahnya.",
+  mapAction: "Bukukan ke akun ini",
+  importFirst: "Impor riwayat",
+  importNew: "Impor transaksi baru",
+  importRunning: "Mengimpor transaksi yang dibukukan sejak {{date}}…",
+  importRunningNew: "Mengimpor transaksi baru…",
+  importRunningHint:
+    "Prosesnya paling lama satu menit. Anda bisa tetap di halaman ini.",
+  importFailed: "Impor berhenti",
+  nextReview:
+    "Berikutnya: tandai sebagai bisnis atau pribadi transaksi yang tidak dikenali aturan Anda ({{count}}).",
+  nextMatch:
+    "Berikutnya: cocokkan transaksi terbuka dengan faktur dan tagihan ({{count}}).",
+  nextDone:
+    "Semua transaksi yang diimpor sudah cocok. Transaksi baru masuk pada impor berikutnya.",
+  reviewAction: "Periksa sekarang ({{count}})",
+  matchAction: "Cocokkan transaksi ({{count}})",
 };

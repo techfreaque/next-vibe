@@ -26,16 +26,17 @@ export function RecordTemplate(props: EndpointTemplateProps): JSX.Element {
         data={props.data}
         locale={props.locale}
       >
-        {showRecord ? (
-          <Div
-            data-tool-template="record"
-            className="@container flex min-w-0 flex-1 flex-col [&_h1]:[overflow-wrap:anywhere] [&_[role=tablist]]:max-w-full [&_[role=tablist]]:overflow-x-auto"
-          >
-            <LegacyTemplate {...props}>{props.children}</LegacyTemplate>
-          </Div>
-        ) : (
+        {/* One tree for both states, so a filled picker never remounts the page. */}
+        <Div
+          data-tool-template={showRecord ? "record" : undefined}
+          className={
+            showRecord
+              ? "@container flex min-w-0 flex-1 flex-col [&_h1]:[overflow-wrap:anywhere] [&_[role=tablist]]:max-w-full [&_[role=tablist]]:overflow-x-auto"
+              : "contents"
+          }
+        >
           <LegacyTemplate {...props}>{props.children}</LegacyTemplate>
-        )}
+        </Div>
       </RecordStatusProvider>
     </RecordPageContext.Provider>
   );

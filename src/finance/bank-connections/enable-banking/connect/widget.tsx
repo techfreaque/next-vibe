@@ -22,26 +22,28 @@ import {
   useWidgetIsSubmitting,
   useWidgetLocale,
   useWidgetLogger,
-  useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetPlatform,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import {
   type EndpointReturn,
   useEndpoint,
 } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useId, useMemo, useState } from "react";
+import { type JSX, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import createAccountDefinition from "@/chart-of-accounts/account/create/definition";
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import feedDefinition from "../../definition";
 import type definition from "./definition";
+import { nextLedgerCode, suggestLedgerAccount } from "./ledger-suggestion";
 
 function useDirectory(
   companyId: string,
@@ -89,6 +91,13 @@ function BankSelection({
   const bank = form.watch("bankName");
   const countryRead = useDirectory(companyId, "countries", true, true);
   const countries = countryRead?.data?.directory;
+  // Start with the viewer's own country when the bank directory covers it.
+  const localeCountry = locale.split("-")[1] ?? "";
+  useEffect(() => {
+    if (!country && countries?.choices.includes(localeCountry)) {
+      form.setValue("bankCountry", localeCountry);
+    }
+  }, [country, countries, localeCountry, form]);
   const bankRead = useDirectory(
     companyId,
     country,
@@ -238,16 +247,20 @@ function BankSelection({
   );
 }
 
-export function ConnectBankWidget(): JSX.Element {
+function LedgerStep({
+  companyId,
+  bankName,
+  enabled,
+}: {
+  companyId: string;
+  bankName: string;
+  enabled: boolean;
+}): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
-  const data = useWidgetValue<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const logger = useWidgetLogger();
-  const navigation = useWidgetNavigation();
   const user = useWidgetUser();
   const controlId = useId();
-  const companyId = form.watch("companyId");
-  const [ledgerStep, setLedgerStep] = useState(false);
   const accountId = form.watch("ledgerAccountId");
   const accountOptions = useMemo(
     () => ({
@@ -259,12 +272,10 @@ export function ConnectBankWidget(): JSX.Element {
           page: 1,
           pageSize: 200,
         },
-        queryOptions: {
-          enabled: Boolean(companyId) && ledgerStep && !data?.url,
-        },
+        queryOptions: { enabled: Boolean(companyId) && enabled },
       },
     }),
-    [companyId, ledgerStep, data?.url],
+    [companyId, enabled],
   );
   const read = useEndpoint(
     accountsDefinition,
@@ -272,18 +283,172 @@ export function ConnectBankWidget(): JSX.Element {
     logger,
     user,
   ).read;
-  const accounts =
-    read?.data?.accounts?.filter(
-      (row) =>
-        row.companyId === companyId &&
-        row.isPostable &&
-        row.isActive &&
-        row.subtype === AccountSubtype.BANK,
-    ) ?? [];
+  const accounts = useMemo(
+    () =>
+      read?.data?.accounts?.filter(
+        (row) =>
+          row.companyId === companyId &&
+          row.isPostable &&
+          row.isActive &&
+          row.subtype === AccountSubtype.BANK,
+      ) ?? [],
+    [read?.data?.accounts, companyId],
+  );
+  const loaded = Boolean(read?.data);
+  const suggested = suggestLedgerAccount(accounts, bankName);
+  // Preselect the account that already carries the bank's name; the owner only confirms.
+  // A bank picked again after going back gets its own suggestion, not the last bank's account.
+  const suggestedOnce = useRef(false);
+  useEffect(() => {
+    if (!loaded || !suggested) {
+      return;
+    }
+    if (!accountId || (!suggestedOnce.current && suggested !== accountId)) {
+      form.setValue("ledgerAccountId", suggested, { shouldValidate: true });
+    }
+    suggestedOnce.current = true;
+  }, [loaded, accountId, suggested, form]);
+  const create = useApiMutation(createAccountDefinition.POST, logger, user);
+  const [draft, setDraft] = useState<{ name: string; code: string }>();
+  const proposal = {
+    name: draft?.name ?? t("newLedgerName", { bank: bankName }),
+    code: draft?.code ?? nextLedgerCode(accounts.map(({ code }) => code)),
+  };
+  const creating = draft !== undefined || (loaded && !accounts.length);
+  const createLedger = async (): Promise<void> => {
+    const result = await create.mutateAsync({
+      requestData: {
+        companyId,
+        code: proposal.code.trim(),
+        name: proposal.name.trim(),
+        type: AccountType.ASSET,
+        subtype: AccountSubtype.BANK,
+      },
+    });
+    if (result.success) {
+      setDraft(undefined);
+      await read?.refetch();
+      form.setValue("ledgerAccountId", result.data.id, {
+        shouldValidate: true,
+      });
+    }
+  };
+  return (
+    <Div className="space-y-3" data-field="ledgerAccountId">
+      <Div className="space-y-1">
+        <Label htmlFor={controlId}>{t("ledgerAccount")}</Label>
+        <P className="text-sm text-muted-foreground">{t("ledgerHint")}</P>
+      </Div>
+      {accounts.length > 0 && (
+        <Select
+          value={accountId ?? ""}
+          onValueChange={(value) =>
+            form.setValue("ledgerAccountId", value, { shouldValidate: true })
+          }
+        >
+          <SelectTrigger id={controlId} className="min-h-11">
+            <SelectValue placeholder={t("ledgerAccount")} />
+          </SelectTrigger>
+          <SelectContent>
+            {accounts.map((row) => (
+              <SelectItem key={row.id} value={row.id}>
+                {`${row.code} · ${row.name}`}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      {suggested && suggested === accountId && (
+        <P className="text-sm text-success">{t("ledgerSuggested")}</P>
+      )}
+      {!loaded && <P className="text-sm">{t("loading")}</P>}
+      {creating ? (
+        <Div className="space-y-3 rounded-lg border border-dashed p-3">
+          <P className="text-sm font-medium">
+            {accounts.length ? t("createAccount") : t("noLedger")}
+          </P>
+          <Div className="grid gap-3 @md:grid-cols-[8rem_1fr]">
+            <Div className="space-y-1">
+              <Label htmlFor={`${controlId}-code`}>{t("ledgerCode")}</Label>
+              <Input
+                id={`${controlId}-code`}
+                className="min-h-11"
+                value={proposal.code}
+                onChangeText={(code) => setDraft({ ...proposal, code })}
+              />
+            </Div>
+            <Div className="space-y-1">
+              <Label htmlFor={`${controlId}-name`}>{t("ledgerName")}</Label>
+              <Input
+                id={`${controlId}-name`}
+                className="min-h-11"
+                value={proposal.name}
+                onChangeText={(name) => setDraft({ ...proposal, name })}
+              />
+            </Div>
+          </Div>
+          {create.data?.success === false && (
+            <P className="text-sm text-destructive">{create.data.message}</P>
+          )}
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant={accounts.length ? "outline" : "default"}
+              className="min-h-11"
+              disabled={
+                create.isPending ||
+                !proposal.code.trim() ||
+                !proposal.name.trim()
+              }
+              onClick={() => void createLedger()}
+            >
+              {t(create.isPending ? "creatingLedger" : "createLedgerAction")}
+            </Button>
+            {accounts.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11"
+                onClick={() => setDraft(undefined)}
+              >
+                {t("cancel")}
+              </Button>
+            )}
+          </Div>
+        </Div>
+      ) : (
+        loaded && (
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto min-h-11 px-0"
+            onClick={() => setDraft(proposal)}
+          >
+            {t("createAccount")}
+          </Button>
+        )
+      )}
+    </Div>
+  );
+}
+
+export function ConnectBankWidget(): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const data = useWidgetValue<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const companyId = form.watch("companyId");
+  const bankName = form.watch("bankName");
+  const accountId = form.watch("ledgerAccountId");
+  const [ledgerStep, setLedgerStep] = useState(false);
   const onSubmit = useWidgetOnSubmit();
   const submitting = useWidgetIsSubmitting();
   const platform = useWidgetPlatform();
   const isCli = platform === Platform.CLI || platform === Platform.MCP;
+  const step = data?.url
+    ? "authorizeStep"
+    : ledgerStep
+      ? "ledgerStep"
+      : "bankStep";
   return (
     <WidgetShell layout="page">
       <Div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-5">
@@ -292,15 +457,12 @@ export function ConnectBankWidget(): JSX.Element {
           title={t("title")}
           subtitle={t("description")}
         />
-        <Div className="flex flex-col gap-4 rounded-xl border bg-card p-4 @md:p-6">
+        <Div
+          data-action-surface
+          className="flex flex-col gap-4 rounded-xl border bg-card p-4 @md:p-6"
+        >
           <P className="text-sm font-semibold text-muted-foreground">
-            {t(
-              data?.url
-                ? "authorizeStep"
-                : ledgerStep
-                  ? "ledgerStep"
-                  : "bankStep",
-            )}
+            {t(step)}
           </P>
           {data?.url ? (
             <>
@@ -314,6 +476,9 @@ export function ConnectBankWidget(): JSX.Element {
                   value={data.authorizedLedgerAccount}
                 />
               </DetailGrid>
+              <P className="text-sm text-muted-foreground">
+                {t("authorizeHint")}
+              </P>
               <ExternalLink
                 href={data.url}
                 rel="noreferrer"
@@ -325,63 +490,12 @@ export function ConnectBankWidget(): JSX.Element {
             </>
           ) : ledgerStep ? (
             <>
-              <DetailField
-                label={t("bankName")}
-                value={form.watch("bankName")}
+              <DetailField label={t("bankName")} value={bankName} />
+              <LedgerStep
+                companyId={companyId}
+                bankName={bankName}
+                enabled={ledgerStep && !data?.url}
               />
-              <Div className="space-y-2" data-field="ledgerAccountId">
-                <Label htmlFor={controlId}>{t("ledgerAccount")}</Label>
-                <Select
-                  value={accountId ?? ""}
-                  onValueChange={(value) =>
-                    form.setValue("ledgerAccountId", value, {
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  <SelectTrigger
-                    id={controlId}
-                    className="min-h-11"
-                    disabled={!accounts.length}
-                  >
-                    <SelectValue placeholder={t("ledgerAccount")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {accounts.map((row) => (
-                      <SelectItem key={row.id} value={row.id}>
-                        {`${row.code} · ${row.name}`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {read?.data && !accounts.length && (
-                  <P className="text-sm">{t("noLedger")}</P>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11"
-                  onClick={() =>
-                    void import("@/chart-of-accounts/account/create/definition").then(
-                      (m) =>
-                        navigation.push(m.default.POST, {
-                          renderInModal: true,
-                          popNavigationOnSuccess: 1,
-                          onSuccessCallback: () => {
-                            void read?.refetch();
-                          },
-                          data: {
-                            companyId,
-                            type: AccountType.ASSET,
-                            subtype: AccountSubtype.BANK,
-                          },
-                        }),
-                    )
-                  }
-                >
-                  {t("createAccount")}
-                </Button>
-              </Div>
               <Div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
@@ -395,9 +509,7 @@ export function ConnectBankWidget(): JSX.Element {
                   data-testid="endpoint-submit"
                   type="submit"
                   className="min-h-11"
-                  disabled={
-                    submitting || !accounts.some((row) => row.id === accountId)
-                  }
+                  disabled={submitting || !accountId}
                   onClick={isCli && onSubmit ? () => onSubmit() : undefined}
                 >
                   {t(submitting ? "starting" : "start")}

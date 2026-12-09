@@ -1,7 +1,7 @@
 export const translations = {
   title: "Connect a bank",
   description:
-    "Connect read-only access. After you return, choose which business transactions to keep and preview the first import.",
+    "Read-only access. Choose your bank, confirm where it books, approve at your bank. The import starts when you come back.",
   company: "Company",
   ledgerAccount: "Ledger bank account",
   bankCountry: "Bank country",
@@ -36,9 +36,9 @@ export const translations = {
   authorizeStep: "3 of 4 · Authorize read access",
   next: "Choose ledger account",
   back: "Back to bank",
-  createAccount: "Create a bank ledger account",
+  createAccount: "Create a new bank ledger account",
   noLedger:
-    "This company has no active bank ledger account. Create one to continue.",
+    "This company has no bank ledger account yet. We prepared one for you.",
   search: "Search for your bank",
   noBanks: "No banks match. Try another name, country or login type.",
   loading: "Loading bank directory…",
@@ -47,4 +47,15 @@ export const translations = {
   directoryUnavailable:
     "The bank directory is unavailable. Try loading it again.",
   retry: "Retry",
+  newLedgerName: "Bank {{bank}}",
+  ledgerHint:
+    "Every transaction from this bank is booked on this ledger account.",
+  ledgerSuggested: "Suggested because the name matches your bank.",
+  ledgerCode: "Account code",
+  ledgerName: "Account name",
+  creatingLedger: "Creating…",
+  createLedgerAction: "Create and use",
+  cancel: "Cancel",
+  authorizeHint:
+    "Your bank opens in this tab. After you approve read access, you come back here and the import starts on its own.",
 };

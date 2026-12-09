@@ -254,7 +254,7 @@ export const translations: typeof enTranslations = {
     pdfSize:
       "Gunakan rekening koran PDF berukuran maksimal 4 MB dan 100 halaman.",
     pdfScanned:
-      "PDF tidak dapat dibaca atau hasil pindai — diperlukan lapisan teks yang dapat dicari.",
+      "PDF tidak dapat dibaca atau hasil pindai: diperlukan lapisan teks yang dapat dicari.",
     pdfIncompletePages:
       "Rekening koran PDF kehilangan satu atau beberapa halaman. Unggah dokumen multihalaman yang lengkap.",
     pdfUnsupportedLayout:
@@ -363,9 +363,8 @@ export const translations: typeof enTranslations = {
     success: "Transaksi bank dimuat",
   },
   candidates: {
-    title: "Cari entri jurnal yang cocok",
-    description:
-      "Tinjau entri bank yang sudah dibukukan dengan nominal dan arah transaksi yang sama.",
+    title: "Cocokkan transaksi bank",
+    description: "Konfirmasi saran atau bukukan transaksi dengan cara lain.",
     success: "Hasil pencocokan dimuat",
   },
   match: {
@@ -373,5 +372,32 @@ export const translations: typeof enTranslations = {
     description:
       "Tautkan transaksi bank ini ke entri jurnalnya yang sudah dibukukan.",
     success: "Transaksi bank sudah dicocokkan",
+  },
+  reconcile: {
+    start: "Mulai cocokkan ({{count}})",
+    progress: "{{done}} dari {{total}} cocok",
+    list: "Semua transaksi",
+    nextLine: "Transaksi berikutnya",
+    allDone: "Semua transaksi di akun ini sudah cocok.",
+    suggested: "Kecocokan terbaik di atas",
+    noSuggestionHint:
+      "Tidak ada jurnal, faktur, atau tagihan yang cocok. Bukukan ke akun, tandai pribadi, atau pecah.",
+    confirm: "Konfirmasi kecocokan",
+    skip: "Lewati",
+    otherwise: "Tidak ada yang cocok? Bukukan langsung",
+    bookTo: "Bukukan ke akun",
+    book: "Bukukan",
+    private: "Pribadi ({{account}})",
+    createDrawing: "Buat akun prive pemilik",
+    ownerDrawings: "Prive pemilik",
+    privateDescription: "Penggunaan pribadi",
+    enterKey: "Enter",
+    keys: "Tombol: Enter mengonfirmasi, panah mengganti kecocokan, P membukukan sebagai pribadi, S memecah, N melewati.",
+    reasons: {
+      amount: "Jumlah sama",
+      date: "Tanggal dalam 3 hari",
+      counterparty: "Pihak lawan cocok",
+      reference: "Referensi di teks",
+    },
   },
 };

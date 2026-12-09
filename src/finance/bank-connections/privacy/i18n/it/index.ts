@@ -36,8 +36,8 @@ export const translations: typeof enTranslations = {
   editPolicy: "Modifica le impostazioni",
   editRule: "Aggiungi o modifica una regola",
   approving: "Importazione aziendale in attesa",
-  privateAction: "Mantieni privato questo movimento",
-  businessAction: "Invia alla contabilità",
+  privateAction: "Privato",
+  businessAction: "Aziendale",
   expires: "Scade il {{date}}",
   businessExplanation:
     "In modalità aziendale i nuovi movimenti senza regola entrano in contabilità.",
@@ -72,5 +72,21 @@ export const translations: typeof enTranslations = {
     import: "Impossibile importare il movimento approvato.",
   },
   firstSetupHint:
-    "Il filtro per la riservatezza è attivo. Nel libro mastro entrano solo le operazioni che corrispondono alle regole aziendali. Quelle private o sconosciute vengono scartate. Scegli quindi i fornitori da includere.",
+    "Il filtro privacy è attivo. I movimenti conformi alle regole aziendali arrivano nel libro mastro. Quelli sconosciuti attendono 30 giorni nella casella da verificare, quelli privati vengono cancellati.",
+  ruleLiteral: "Riconosci da",
+  ruleLiteralHint:
+    "Lo accorci alla parte che compare sempre, per esempio UAI in un pagamento con carta.",
+  autoMatched: "Abbinato a una fattura",
+  progress: "{{done}} di {{total}} smistati",
+  sentToBooks: "{{name}} va in contabilità",
+  keptPrivate: "{{name}} resta privato, dettagli cancellati",
+  matchedBill: "abbinato a una fattura",
+  inboxDone: "Niente da verificare",
+  inboxDoneHint:
+    "I nuovi movimenti sconosciuti arrivano qui dopo ogni import e restano 30 giorni.",
+  unnamed: "Movimento bancario",
+  remember: "Ricorda per la prossima volta",
+  supplierSuggested: "Proposto in base al testo della banca.",
+  laterAction: "Più tardi",
+  upNext: "Prossimi ({{count}})",
 };

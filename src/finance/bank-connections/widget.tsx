@@ -2,8 +2,10 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
   Select,
   SelectContent,
@@ -20,6 +22,7 @@ import {
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetEndpointMutations,
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetIsSubmitting,
@@ -32,35 +35,370 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useId, useMemo } from "react";
+import {
+  type JSX,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import { BankAccountPicker } from "../bank/account-picker";
 import { BankPageHeader } from "../bank/page-header";
-import definition from "./definition";
+import definition, {
+  type BankConnectionsOutput,
+  type BankSyncOutput,
+} from "./definition";
 import {
   consentFailureParam,
   parseConsentFailureReason,
 } from "./enable-banking/consent/failure";
 
+type Feed = NonNullable<BankConnectionsOutput["feeds"]>[number];
+type SyncResult = BankSyncOutput["result"];
+type ImportState =
+  | { kind: "running"; from?: string }
+  | { kind: "done"; result: SyncResult }
+  | { kind: "failed"; message: string };
+
+/** What one import did, in the order the owner acts on it: booked, matched, waiting, private. */
+function ImportSummary({
+  result,
+  feedId,
+  companyId,
+}: {
+  result: SyncResult;
+  feedId: string;
+  companyId: string;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const { push } = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
+  const saved = result.preview ? 0 : result.imported;
+  const open = Math.max(0, saved - result.autoMatched);
+  const rows = [
+    { key: "savedBookings", count: saved },
+    { key: "autoMatched", count: result.autoMatched },
+    { key: "held", count: result.held },
+    { key: "privateCount", count: result.privateCount },
+    { key: "skipped", count: result.skipped },
+    { key: "discardedCount", count: result.discardedCount },
+  ] as const;
+  return (
+    <Div className="space-y-3">
+      <P className="text-sm text-muted-foreground">
+        {result.from === result.to
+          ? t("bookingDay", { date: formatDocDate(result.from, locale) })
+          : t("bookingWindow", {
+              from: formatDocDate(result.from, locale),
+              to: formatDocDate(result.to, locale),
+            })}
+      </P>
+      <Div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+        {rows.map(({ key, count }) =>
+          count > 0 || key === "savedBookings" ? (
+            <Div key={key} className="rounded-lg border bg-background p-3">
+              <P className="text-xl font-semibold tabular-nums">{count}</P>
+              <P className="text-xs text-muted-foreground">{t(key)}</P>
+            </Div>
+          ) : null,
+        )}
+      </Div>
+      <P className="text-sm">
+        {result.held > 0
+          ? t("nextReview", { count: result.held })
+          : open > 0
+            ? t("nextMatch", { count: open })
+            : t("nextDone")}
+      </P>
+      {interactive && (
+        <Div className="flex flex-wrap gap-2">
+          {result.held > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() =>
+                void import("./privacy/definition").then((m) =>
+                  push(m.default.GET, { data: { connectionId: feedId } }),
+                )
+              }
+            >
+              {t("reviewAction", { count: result.held })}
+            </Button>
+          )}
+          {saved > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant={result.held > 0 ? "outline" : "default"}
+              onClick={() =>
+                void import("../bank/list/definition").then((m) =>
+                  push(m.default.GET, {
+                    data: {
+                      companyId,
+                      status: open > 0 ? "open" : "all",
+                    },
+                  }),
+                )
+              }
+            >
+              {t(open > 0 ? "matchAction" : "viewTransactions", {
+                count: open,
+              })}
+            </Button>
+          )}
+        </Div>
+      )}
+    </Div>
+  );
+}
+
+function FeedCard({
+  feed,
+  companyId,
+  autoImport,
+  onChanged,
+}: {
+  feed: Feed;
+  companyId: string;
+  autoImport: boolean;
+  onChanged: () => Promise<void>;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const { push } = useWidgetNavigation();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
+  const sync = useApiMutation(definition.POST, logger, user);
+  const [state, setState] = useState<ImportState>();
+  const [ledger, setLedger] = useState(feed.suggestedAccountId);
+  const started = useRef(false);
+  const runImport = useCallback(
+    async (accountId: string, setupOnly: boolean): Promise<void> => {
+      started.current = true;
+      setState({ kind: "running", from: feed.startDay });
+      const request = {
+        companyId,
+        feedId: feed.id,
+        accountId,
+        dryRun: false,
+        matchedOnly: false,
+      };
+      if (setupOnly) {
+        const setup = await sync.mutateAsync({
+          requestData: { ...request, setupOnly: true },
+        });
+        if (!setup.success) {
+          setState({ kind: "failed", message: setup.message });
+          return;
+        }
+      }
+      const result = await sync.mutateAsync({ requestData: request });
+      setState(
+        result.success
+          ? { kind: "done", result: result.data.result }
+          : { kind: "failed", message: result.message },
+      );
+      await onChanged();
+    },
+    [companyId, feed.id, feed.startDay, onChanged, sync],
+  );
+  // Banks serve the full year only for about an hour after the login: start right away.
+  useEffect(() => {
+    if (
+      autoImport &&
+      interactive &&
+      !started.current &&
+      feed.accountId &&
+      feed.privacyConfigured &&
+      !feed.through
+    ) {
+      started.current = true;
+      void runImport(feed.accountId, false);
+    }
+  }, [autoImport, interactive, feed, runImport]);
+  const running = state?.kind === "running";
+  return (
+    <Div
+      data-bank-feed={feed.id}
+      className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4"
+    >
+      <Div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+        <Div className="min-w-0 space-y-1">
+          <P className="font-semibold">
+            {feed.name}
+            {feed.currency && !feed.name.includes(feed.currency)
+              ? ` · ${feed.currency}`
+              : ""}
+          </P>
+          <P className="text-sm text-muted-foreground">
+            {feed.accountId && feed.ledgerLabel
+              ? t("bookedInto", { account: feed.ledgerLabel })
+              : t("notInBooks")}
+          </P>
+          <P className="text-xs text-muted-foreground">
+            {[
+              feed.through
+                ? `${t("through")} ${formatDocDate(feed.through, locale)}`
+                : undefined,
+              `${t("consentUntil")} ${formatDocDate(feed.consentUntil, locale)}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </P>
+        </Div>
+        {interactive && feed.accountId && feed.privacyConfigured && (
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                void import("./privacy/definition").then((m) =>
+                  push(m.default.GET, { data: { connectionId: feed.id } }),
+                )
+              }
+            >
+              {t("review")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={running}
+              onClick={() => {
+                if (feed.accountId) {
+                  void runImport(feed.accountId, false);
+                }
+              }}
+            >
+              {t(feed.through ? "importNew" : "importFirst")}
+            </Button>
+          </Div>
+        )}
+      </Div>
+      {interactive && !feed.accountId && (
+        <Div className="flex flex-col gap-3 rounded-lg border border-dashed p-3">
+          <P className="text-sm">{t("mapHint")}</P>
+          <Div className="flex flex-wrap items-center gap-2">
+            <BankAccountPicker
+              companyId={companyId}
+              accountId={ledger}
+              accountName={
+                feed.suggestedAccountId === ledger
+                  ? feed.ledgerLabel
+                  : undefined
+              }
+              onSelect={setLedger}
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={!ledger || running}
+              onClick={() => {
+                if (ledger) {
+                  void runImport(ledger, true);
+                }
+              }}
+            >
+              {t("mapAction")}
+            </Button>
+          </Div>
+        </Div>
+      )}
+      {interactive && feed.accountId && !feed.privacyConfigured && (
+        <Div className="flex flex-wrap items-center gap-2">
+          <P className="text-sm">{t("privacyBeforeImport")}</P>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() =>
+              void import("./privacy/definition").then(({ default: privacy }) =>
+                push(privacy.PATCH, {
+                  data: {
+                    connectionId: feed.id,
+                    firstSetup: true,
+                    mode: "mixed",
+                    operation: "policy",
+                  },
+                }),
+              )
+            }
+          >
+            {t("privacyAction")}
+          </Button>
+        </Div>
+      )}
+      {state?.kind === "running" && (
+        <Div
+          aria-live="polite"
+          aria-busy
+          className="flex flex-col gap-2 rounded-lg bg-muted/50 p-3"
+        >
+          <P className="text-sm font-medium">
+            {state.from
+              ? t("importRunning", {
+                  date: formatDocDate(state.from, locale),
+                })
+              : t("importRunningNew")}
+          </P>
+          <P className="text-xs text-muted-foreground">
+            {t("importRunningHint")}
+          </P>
+          <Div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <Div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
+          </Div>
+        </Div>
+      )}
+      {state?.kind === "failed" && (
+        <ResultBanner
+          variant="danger"
+          title={t("importFailed")}
+          message={state.message}
+        />
+      )}
+      {state?.kind === "done" && (
+        <ImportSummary
+          result={state.result}
+          feedId={feed.id}
+          companyId={companyId}
+        />
+      )}
+    </Div>
+  );
+}
+
 export function BankFeedListWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
-  const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.GET>();
   const submit = useWidgetOnSubmit();
   const { push } = useWidgetNavigation();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
+  const read = useWidgetEndpointMutations()?.read;
   const companyId = form.watch("companyId");
   const params = useSearchParams();
   const notice = params.get("bankConsent");
   const failure = parseConsentFailureReason(params.get(consentFailureParam));
   const accounts = data?.feeds ?? [];
+  const refresh = useCallback(async (): Promise<void> => {
+    await read?.refetch();
+  }, [read]);
+  const connect = (): void =>
+    void import("./enable-banking/connect/definition").then((m) =>
+      push(m.default.POST, { data: { companyId } }),
+    );
   return (
     <WidgetShell layout="page">
       <BankPageHeader
@@ -72,30 +410,39 @@ export function BankFeedListWidget(): JSX.Element {
               variant={accounts.length ? "outline" : "default"}
               type="button"
               size="sm"
-              onClick={() =>
-                void import("./enable-banking/connect/definition").then((m) =>
-                  push(m.default.POST, { data: { companyId } }),
-                )
-              }
+              onClick={connect}
             >
               {t("connect")}
             </Button>
           ) : undefined
         }
       />
-      {notice === "connected" || notice === "failed" ? (
-        <P
-          className={
-            notice === "connected"
-              ? "text-sm text-success"
-              : "text-sm text-destructive"
-          }
+      {notice === "connected" && (
+        <ResultBanner
+          variant="success"
+          title={t("connectedTitle")}
+          message={t("connected")}
+        />
+      )}
+      {notice === "failed" && (
+        <ResultBanner
+          variant="danger"
+          title={t("failedTitle")}
+          message={failure ? t(`consentFailure.${failure}`) : t("failed")}
         >
-          {notice === "failed" && failure
-            ? t(`consentFailure.${failure}`)
-            : t(notice)}
-        </P>
-      ) : null}
+          {interactive && companyId && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="mt-2 self-start"
+              onClick={connect}
+            >
+              {t("connectAgain")}
+            </Button>
+          )}
+        </ResultBanner>
+      )}
       {interactive && (
         <Div className="flex flex-wrap items-center gap-3">
           <DocumentScopePicker
@@ -110,7 +457,7 @@ export function BankFeedListWidget(): JSX.Element {
           {companyId && notice !== "connected" && (
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => {
                 form.setValue("checkApplication", true);
@@ -133,97 +480,27 @@ export function BankFeedListWidget(): JSX.Element {
         </P>
       )}
       {data && !accounts.length && (
-        <Div className="space-y-2 rounded-lg border bg-card p-5">
-          <P className="font-medium">{t("empty")}</P>
-          <P className="max-w-prose text-sm text-muted-foreground">
-            {t("linking")}
-          </P>
-        </Div>
+        <EmptyBlock
+          className="rounded-lg border bg-card"
+          title={t("empty")}
+          message={t("linking")}
+          action={
+            interactive && companyId
+              ? { label: t("connect"), onClick: connect }
+              : undefined
+          }
+        />
       )}
-      {accounts.map((feed) => (
-        <Div
-          key={feed.id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"
-        >
-          <Div className="min-w-0 space-y-1">
-            <P className="font-medium">
-              {feed.name} {feed.currency}
-            </P>
-            <P className="text-sm text-muted-foreground">
-              {t("consentUntil")} {formatDocDate(feed.consentUntil, locale)}
-            </P>
-            {feed.accountId && !feed.privacyConfigured && (
-              <P className="max-w-prose text-sm font-medium">
-                {t("privacyBeforeImport")}
-              </P>
-            )}
-            {feed.through && (
-              <P className="text-sm text-muted-foreground">
-                {t("through")} {formatDocDate(feed.through, locale)}
-              </P>
-            )}
-          </Div>
-          {interactive && (
-            <Div className="flex flex-wrap gap-2">
-              {(!feed.accountId || feed.privacyConfigured) && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="default"
-                  onClick={() =>
-                    void import("./definition").then((m) =>
-                      push(m.default.POST, {
-                        data: {
-                          companyId,
-                          feedId: feed.id,
-                          accountId: feed.accountId ?? feed.suggestedAccountId,
-                          startDay:
-                            feed.startDay ??
-                            new Date().toISOString().slice(0, 10),
-                          setupOnly: !feed.accountId,
-                          dryRun: true,
-                          daily: feed.daily,
-                        },
-                      }),
-                    )
-                  }
-                >
-                  {t(feed.accountId ? "previewAction" : "setup")}
-                </Button>
-              )}
-              {feed.accountId && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={feed.privacyConfigured ? "outline" : "default"}
-                  onClick={() =>
-                    void import("./privacy/definition").then(
-                      ({ default: privacy }) => {
-                        if (feed.privacyConfigured) {
-                          return push(privacy.GET, {
-                            data: { connectionId: feed.id },
-                          });
-                        } else {
-                          return push(privacy.PATCH, {
-                            data: {
-                              connectionId: feed.id,
-                              firstSetup: true,
-                              mode: "mixed",
-                              operation: "policy",
-                            },
-                          });
-                        }
-                      },
-                    )
-                  }
-                >
-                  {t(feed.privacyConfigured ? "review" : "privacyAction")}
-                </Button>
-              )}
-            </Div>
-          )}
-        </Div>
-      ))}
+      {companyId &&
+        accounts.map((feed) => (
+          <FeedCard
+            key={feed.id}
+            feed={feed}
+            companyId={companyId}
+            autoImport={notice === "connected"}
+            onChanged={refresh}
+          />
+        ))}
     </WidgetShell>
   );
 }
@@ -270,7 +547,7 @@ export function BankFeedSyncWidget({
   const submitting = useWidgetIsSubmitting();
   const start = (dryRun: boolean): void => {
     form.setValue("dryRun", dryRun);
-    form.setValue("matchedOnly", true);
+    form.setValue("matchedOnly", false);
     form.setValue("setupOnly", Boolean(setup));
     submit?.();
   };
@@ -291,51 +568,12 @@ export function BankFeedSyncWidget({
             {result.bankAccountName && (
               <P className="text-sm break-words">{result.bankAccountName}</P>
             )}
-            <P className="text-sm text-muted-foreground">
-              {result.from === result.to
-                ? t("bookingDay", { date: formatDocDate(result.from, locale) })
-                : t("bookingWindow", {
-                    from: formatDocDate(result.from, locale),
-                    to: formatDocDate(result.to, locale),
-                  })}
-            </P>
           </Div>
-          <Div className="grid max-w-xl gap-2">
-            {(
-              [
-                { label: "providerBookings", count: result.providerBookings },
-                { label: "eligibleBookings", count: result.eligibleBookings },
-                {
-                  label: "savedBookings",
-                  count: result.preview ? 0 : result.imported,
-                },
-                { label: "skipped", count: result.skipped || undefined },
-                {
-                  label: "autoMatched",
-                  count: result.preview ? undefined : result.autoMatched,
-                },
-                { label: "held", count: result.held || undefined },
-                {
-                  label: "privateCount",
-                  count: result.privateCount || undefined,
-                },
-                { label: "discardedCount", count: result.discardedCount },
-              ] as const
-            ).map(({ label, count }) =>
-              count === undefined ? null : (
-                <Div
-                  key={label}
-                  className="flex justify-between gap-4 border-b pb-2 text-sm"
-                >
-                  <Span>{t(label)}</Span>
-                  <Span className="tabular-nums">{count}</Span>
-                </Div>
-              ),
-            )}
-          </Div>
-          <P className="max-w-prose text-sm text-muted-foreground">
-            {t(result.preview ? "previewPrivacyResult" : "importPrivacyResult")}
-          </P>
+          <ImportSummary
+            result={result}
+            feedId={feedId}
+            companyId={companyId}
+          />
           {result.suppliers?.length > 0 && (
             <Div className="space-y-2 border-t pt-3">
               <P className="font-medium">{t("supplierTotals")}</P>
@@ -361,7 +599,7 @@ export function BankFeedSyncWidget({
             required
             value={companyId}
             onSelect={(id) =>
-              form.reset({ companyId: id, dryRun: true, matchedOnly: true })
+              form.reset({ companyId: id, dryRun: true, matchedOnly: false })
             }
           />
           {feed ? (
@@ -381,7 +619,7 @@ export function BankFeedSyncWidget({
                   startDay:
                     selected?.startDay ?? new Date().toISOString().slice(0, 10),
                   dryRun: true,
-                  matchedOnly: true,
+                  matchedOnly: false,
                   setupOnly: !selected?.accountId,
                 });
               }}
@@ -429,9 +667,6 @@ export function BankFeedSyncWidget({
             feed && (
               <>
                 <P>{feed.ledgerLabel}</P>
-                <P className="text-sm text-muted-foreground">
-                  {t("matchedOnly")}
-                </P>
                 {feed.through && (
                   <BooleanFieldWidget
                     fieldName="daily"
@@ -464,20 +699,6 @@ export function BankFeedSyncWidget({
                   ? "apply"
                   : "finishPeriod",
               )}
-            </Button>
-          )}
-          {!result.preview && (
-            <Button
-              type="button"
-              onClick={() =>
-                void import("../bank/list/definition").then((m) =>
-                  navigation.push(m.default.GET, {
-                    data: { companyId, accountId, status: "all" },
-                  }),
-                )
-              }
-            >
-              {t("viewTransactions")}
             </Button>
           )}
           {result.preview && (

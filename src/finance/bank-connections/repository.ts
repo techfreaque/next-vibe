@@ -31,10 +31,16 @@ import {
 import { configuredConsentTransport } from "./enable-banking/connect/repository";
 import { listDirectoryBanks } from "./enable-banking/consent/client";
 import {
+  enableBankingAttempts,
+  enableBankingConsentAccounts,
+  enableBankingConsents,
+} from "./enable-banking/consent/db";
+import {
   listEnableBankingAccounts,
   resolveEnableBankingAccount,
 } from "./enable-banking/consent/repository";
 import { configuredEnableBanking } from "./env";
+import { defaultFeedStartDay, ensureFeedPrivacy } from "./feed-setup";
 import { scopedTranslation } from "./i18n";
 import { bankPrivacySettings } from "./privacy/db";
 import { privacyImportLogger, screenBankRows } from "./privacy/repository";
@@ -245,7 +251,8 @@ export async function syncBankFeed(
       ),
     );
   const today = now.toISOString().slice(0, 10);
-  const startDay = mapping?.startDay ?? input.startDay ?? today;
+  const startDay =
+    mapping?.startDay ?? input.startDay ?? defaultFeedStartDay(now);
   const period = nextBankWindow(startDay, checkpoint?.through, today);
   if (!period) {
     return fail({
@@ -276,6 +283,20 @@ export async function syncBankFeed(
         errorType: ErrorResponseTypes.CONFLICT,
       });
     }
+    // The login type chosen before the bank login already says whether the account is mixed.
+    const [origin] = await db
+      .select({ personal: enableBankingAttempts.personal })
+      .from(enableBankingConsentAccounts)
+      .innerJoin(
+        enableBankingConsents,
+        eq(enableBankingConsents.id, enableBankingConsentAccounts.consentId),
+      )
+      .innerJoin(
+        enableBankingAttempts,
+        eq(enableBankingAttempts.id, enableBankingConsents.attemptId),
+      )
+      .where(eq(enableBankingConsentAccounts.id, input.feedId));
+    await ensureFeedPrivacy(db, bound.id, origin?.personal ?? true);
   }
   if (input.setupOnly) {
     if (input.daily !== undefined) {
@@ -401,6 +422,12 @@ export async function syncBankFeed(
             rows: screened.data.business,
             dryRun: input.dryRun,
             autoMatch: true,
+            supplierByTransaction: new Map(
+              [...screened.data.supplierAttribution].flatMap(
+                ([identity, supplierId]): [string, string][] =>
+                  supplierId ? [[identity, supplierId]] : [],
+              ),
+            ),
           },
           privacyImportLogger(logger),
           locale,

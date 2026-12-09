@@ -251,7 +251,7 @@ export const translations: typeof enTranslations = {
     pdfFormat: "Nahrajte platný súbor bankového výpisu vo formáte PDF.",
     pdfSize: "Použite PDF výpis s veľkosťou najviac 4 MB a najviac 100 strán.",
     pdfScanned:
-      "Nečitateľné alebo skenované PDF — vyžaduje sa vyhľadávateľná textová vrstva.",
+      "Nečitateľné alebo skenované PDF: vyžaduje sa vyhľadávateľná textová vrstva.",
     pdfIncompletePages:
       "V PDF výpise chýba jedna alebo viac strán. Nahrajte kompletný viacstranový výpis.",
     pdfUnsupportedLayout:
@@ -358,9 +358,8 @@ export const translations: typeof enTranslations = {
     success: "Riadky bankového výpisu načítané",
   },
   candidates: {
-    title: "Nájsť zodpovedajúci účtovný zápis",
-    description:
-      "Skontrolujte zaúčtované bankové transakcie s rovnakou sumou a smerom platby.",
+    title: "Priradiť bankový pohyb",
+    description: "Potvrďte návrh alebo zaúčtujte pohyb inak.",
     success: "Návrhy na spárovanie načítané",
   },
   match: {
@@ -368,5 +367,32 @@ export const translations: typeof enTranslations = {
     description:
       "Prepojte riadok bankového výpisu s príslušným zaúčtovaným zápisom.",
     success: "Riadok bankového výpisu spárovaný",
+  },
+  reconcile: {
+    start: "Priradiť ({{count}})",
+    progress: "Priradené {{done}} z {{total}}",
+    list: "Všetky pohyby",
+    nextLine: "Ďalší pohyb",
+    allDone: "Všetky pohyby na tomto účte sú priradené.",
+    suggested: "Najlepšia zhoda navrchu",
+    noSuggestionHint:
+      "Nesedí žiadny zápis, faktúra ani doklad. Zaúčtujte ho na účet, označte ako súkromný alebo rozdeľte.",
+    confirm: "Potvrdiť priradenie",
+    skip: "Preskočiť",
+    otherwise: "Žiadna zhoda? Zaúčtujte priamo",
+    bookTo: "Zaúčtovať na účet",
+    book: "Zaúčtovať",
+    private: "Súkromné ({{account}})",
+    createDrawing: "Vytvoriť účet súkromných výberov",
+    ownerDrawings: "Súkromné výbery",
+    privateDescription: "Súkromné použitie",
+    enterKey: "Enter",
+    keys: "Klávesy: Enter potvrdí, šípky menia zhodu, P zaúčtuje ako súkromné, S rozdelí, N preskočí.",
+    reasons: {
+      amount: "Rovnaká suma",
+      date: "Dátum do 3 dní",
+      counterparty: "Zhodná protistrana",
+      reference: "Referencia v texte",
+    },
   },
 };

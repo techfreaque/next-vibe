@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Pripojenie banky",
   description:
-    "Povoľte prístup na čítanie. Po návrate vyberiete firemné transakcie a skontrolujete náhľad prvého importu.",
+    "Iba na čítanie. Vyberte banku, potvrďte účet v hlavnej knihe a schváľte prístup v banke. Import sa spustí po návrate.",
   company: "Spoločnosť",
   ledgerAccount: "Bankový účet v hlavnej knihe",
   bankCountry: "Krajina banky",
@@ -39,9 +39,9 @@ export const translations: typeof enTranslations = {
   authorizeStep: "3 zo 4 · Povoľte prístup na čítanie",
   next: "Vybrať účtovný účet",
   back: "Späť na výber banky",
-  createAccount: "Vytvoriť bankový účet v účtovej osnove",
+  createAccount: "Vytvoriť nový bankový účet v hlavnej knihe",
   noLedger:
-    "Spoločnosť nemá v účtovej osnove aktívny bankový účet. Ak chcete pokračovať, vytvorte ho.",
+    "Táto firma ešte nemá bankový účet v hlavnej knihe. Jeden sme vám pripravili.",
   search: "Vyhľadajte banku",
   noBanks:
     "Žiadna banka nevyhovuje výberu. Skúste iný názov, krajinu alebo typ účtu.",
@@ -51,4 +51,15 @@ export const translations: typeof enTranslations = {
   directoryUnavailable:
     "Zoznam bánk momentálne nie je dostupný. Skúste ho načítať znova.",
   retry: "Skúsiť znova",
+  newLedgerName: "Banka {{bank}}",
+  ledgerHint:
+    "Každý pohyb z tejto banky sa zaúčtuje na tento účet v hlavnej knihe.",
+  ledgerSuggested: "Navrhnuté, lebo názov sedí s vašou bankou.",
+  ledgerCode: "Číslo účtu",
+  ledgerName: "Názov účtu",
+  creatingLedger: "Vytvára sa…",
+  createLedgerAction: "Vytvoriť a použiť",
+  cancel: "Zrušiť",
+  authorizeHint:
+    "Banka sa otvorí v tejto karte. Po schválení prístupu na čítanie sa vrátite sem a import sa spustí sám.",
 };

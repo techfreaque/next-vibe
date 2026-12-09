@@ -720,6 +720,34 @@ function changeRules(
   return remove ? kept : [...kept, requested];
 }
 
+/** The rule a "remember this" decision saves, or undefined when nothing identifies the movement. */
+function rememberedRule(
+  data: { ruleLiteral?: string },
+  proof: StatementSourceRow | undefined,
+): Pick<PrivacyRule, "field" | "match" | "literal"> | undefined {
+  const literal = data.ruleLiteral?.trim();
+  if (!literal) {
+    const counterparty = proof?.counterparty?.trim();
+    return counterparty && counterparty.length >= 3
+      ? { field: "counterparty", match: "equals", literal: counterparty }
+      : undefined;
+  }
+  if (literal.length < 3 || !proof) {
+    return undefined;
+  }
+  const fields: ("counterparty" | "description")[] = [
+    "counterparty",
+    "description",
+  ];
+  const field = fields.find((name) => {
+    const value = proof[name];
+    return value
+      ? normalizeMatch(value).includes(normalizeMatch(literal))
+      : false;
+  });
+  return field ? { field, match: "contains", literal } : undefined;
+}
+
 export class BankPrivacyRepository {
   static async get(
     data: typeof definitions.GET.types.RequestOutput,
@@ -798,6 +826,47 @@ export class BankPrivacyRepository {
           },
         ];
       });
+      // Suggest the supplier whose name the bank text mentions (or the other way round), so a
+      // business decision can remember the alias in one step.
+      const vendors = reviews.length
+        ? await db
+            .select({ id: purchasingVendors.id, name: purchasingVendors.name })
+            .from(purchasingVendors)
+            .where(
+              and(
+                eq(purchasingVendors.companyId, mapping.companyId),
+                eq(purchasingVendors.isActive, true),
+              ),
+            )
+            .limit(500)
+        : [];
+      const suggestSupplier = (
+        texts: (string | undefined)[],
+      ): { id: string; name: string } | undefined => {
+        const haystacks = texts.flatMap((text) =>
+          text && text.trim().length >= 3 ? [normalizeMatch(text)] : [],
+        );
+        const hits = vendors.filter(({ name }) => {
+          const vendor = normalizeMatch(name);
+          return (
+            vendor.length >= 3 &&
+            haystacks.some(
+              (text) => text.includes(vendor) || vendor.includes(text),
+            )
+          );
+        });
+        return hits.length === 1 ? hits[0] : undefined;
+      };
+      const [pending] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(bankPrivacyReview)
+        .where(
+          and(
+            eq(bankPrivacyReview.mappingId, mapping.id),
+            eq(bankPrivacyReview.state, "review"),
+            gt(bankPrivacyReview.expiresAt, new Date()),
+          ),
+        );
       const names = await db
         .select({
           name: purchasingVendors.name,
@@ -847,7 +916,11 @@ export class BankPrivacyRepository {
         companyId: mapping.companyId,
         ruleSuppliers,
         ...policy,
-        reviews,
+        reviews: reviews.map((review) => ({
+          ...review,
+          supplier: suggestSupplier([review.counterparty, review.description]),
+        })),
+        pendingCount: pending?.count ?? reviews.length,
         suggestions: candidates.map(({ name }) => name),
         suggestedSuppliers: candidates.flatMap(({ name, supplierId }) =>
           supplierId ? [{ name, id: supplierId }] : [],
@@ -983,14 +1056,37 @@ export class BankPrivacyRepository {
         data.identity,
         record.evidenceEncrypted,
       );
+      // A remembered decision matches the whole counterparty, or a shorter descriptor the owner
+      // typed (card descriptors like "UAI") wherever it appears in the counterparty or text.
+      const rule = data.always ? rememberedRule(data, proof) : undefined;
+      let imported: { autoMatched: boolean } | undefined;
       if (
         (data.disposition === "business" && !proof) ||
-        (data.always && (!proof?.counterparty || proof.counterparty.length < 3))
+        (data.always && !rule) ||
+        (data.supplierId && data.disposition !== "business")
       ) {
         return fail({
           message: t("errors.invalid"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
+      }
+      if (data.supplierId) {
+        const [supplier] = await db
+          .select({ id: purchasingVendors.id })
+          .from(purchasingVendors)
+          .where(
+            and(
+              eq(purchasingVendors.id, data.supplierId),
+              eq(purchasingVendors.companyId, mapping.companyId),
+              eq(purchasingVendors.isActive, true),
+            ),
+          );
+        if (!supplier) {
+          return fail({
+            message: t("errors.invalid"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
       }
       if (data.disposition === "private") {
         const [removed] = await db
@@ -1034,7 +1130,7 @@ export class BankPrivacyRepository {
         }
         const { BankReconciliationRepository } =
           await import("../../bank/repository");
-        const imported =
+        const saved =
           await BankReconciliationRepository.importNormalizedStatement(
             actorId,
             {
@@ -1043,16 +1139,22 @@ export class BankPrivacyRepository {
               feedIdentifier: data.connectionId,
               rows: [proof],
               dryRun: false,
+              autoMatch: true,
+              supplierByTransaction:
+                data.supplierId && proof.transactionId
+                  ? new Map([[proof.transactionId, data.supplierId]])
+                  : undefined,
             },
             privacyImportLogger(logger),
             locale,
           );
-        if (!imported.success) {
+        if (!saved.success) {
           return fail({
             message: t("errors.import"),
-            errorType: imported.errorType,
+            errorType: saved.errorType,
           });
         }
+        imported = { autoMatched: (saved.data.autoMatched ?? 0) > 0 };
         await db
           .update(bankPrivacyReview)
           .set({ ...stripReviewEvidence, state: "business", decidedAt: now })
@@ -1065,23 +1167,26 @@ export class BankPrivacyRepository {
           );
       }
       let ruleSaved = false;
-      const counterparty = proof?.counterparty;
-      if (data.always && counterparty) {
+      if (rule) {
         ruleSaved = await changePolicy(mapping, (current) => ({
           ...current,
           rules: changeRules(
             current.rules,
             {
-              field: "counterparty",
-              match: "equals",
-              literal: counterparty,
+              ...rule,
               result: data.disposition,
+              supplierId:
+                data.disposition === "business" ? data.supplierId : undefined,
             },
             false,
           ),
         }));
       }
-      return success({ result: data.disposition, ruleSaved });
+      return success({
+        result: data.disposition,
+        ruleSaved,
+        autoMatched: imported?.autoMatched,
+      });
     } catch {
       logger.error("Bank privacy review action did not complete");
       return fail({

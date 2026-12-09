@@ -251,7 +251,7 @@ export const translations: typeof enTranslations = {
     pdfFormat: "Téléversez un fichier de relevé bancaire PDF valide.",
     pdfSize: "Utilisez un relevé PDF de 4 Mo et 100 pages au maximum.",
     pdfScanned:
-      "PDF illisible ou scanné — une couche texte exploitable est requise.",
+      "PDF illisible ou scanné: une couche texte exploitable est requise.",
     pdfIncompletePages:
       "Une ou plusieurs pages manquent dans ce relevé PDF. Téléversez le relevé multipage complet.",
     pdfUnsupportedLayout:
@@ -360,14 +360,41 @@ export const translations: typeof enTranslations = {
     success: "Lignes bancaires chargées",
   },
   candidates: {
-    title: "Trouver une écriture correspondante",
+    title: "Rapprocher une opération bancaire",
     description:
-      "Consultez les écritures bancaires comptabilisées du même montant et du même sens.",
+      "Confirmez la proposition ou comptabilisez l'opération autrement.",
     success: "Écritures correspondantes chargées",
   },
   match: {
     title: "Confirmer le rapprochement bancaire",
     description: "Associez cette ligne bancaire à son écriture comptabilisée.",
     success: "Ligne bancaire rapprochée",
+  },
+  reconcile: {
+    start: "Rapprocher ({{count}})",
+    progress: "{{done}} sur {{total}} rapprochées",
+    list: "Toutes les opérations",
+    nextLine: "Opération suivante",
+    allDone: "Toutes les opérations de ce compte sont rapprochées.",
+    suggested: "Meilleure correspondance en premier",
+    noSuggestionHint:
+      "Aucune écriture, facture client ou fournisseur ne correspond. Comptabilisez-la sur un compte, marquez-la privée ou répartissez-la.",
+    confirm: "Confirmer le rapprochement",
+    skip: "Passer",
+    otherwise: "Pas de correspondance ? Comptabilisez directement",
+    bookTo: "Comptabiliser sur un compte",
+    book: "Comptabiliser",
+    private: "Privé ({{account}})",
+    createDrawing: "Créer un compte de prélèvements de l'exploitant",
+    ownerDrawings: "Prélèvements de l'exploitant",
+    privateDescription: "Usage privé",
+    enterKey: "Entrée",
+    keys: "Touches : Entrée confirme, les flèches changent la correspondance, P passe en privé, S répartit, N passe.",
+    reasons: {
+      amount: "Même montant",
+      date: "Date à 3 jours près",
+      counterparty: "Tiers identique",
+      reference: "Référence dans le libellé",
+    },
   },
 };

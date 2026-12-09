@@ -32,8 +32,8 @@ export const translations = {
   editPolicy: "Edit policy",
   editRule: "Add or edit a rule",
   approving: "Awaiting business import",
-  privateAction: "Keep this movement private",
-  businessAction: "Send to accounting",
+  privateAction: "Private",
+  businessAction: "Business",
   expires: "Expires {{date}}",
   businessExplanation:
     "Business-only mode sends unmatched new movements to accounting.",
@@ -68,5 +68,21 @@ export const translations = {
     import: "The approved movement could not be imported.",
   },
   firstSetupHint:
-    "Privacy filtering starts on. Only transactions that match your business rules reach the ledger. Private and unrecognized transactions are discarded. Next, choose suppliers to include.",
+    "Privacy filtering starts on. Transactions that match your business rules reach the ledger. Unknown ones wait 30 days in the review inbox, private ones are erased.",
+  ruleLiteral: "Recognize by",
+  ruleLiteralHint:
+    "Shorten it to the part that always appears, like UAI for a card descriptor.",
+  autoMatched: "Matched to a bill",
+  progress: "{{done}} of {{total}} sorted",
+  sentToBooks: "{{name}} sent to your books",
+  keptPrivate: "{{name}} kept private, details erased",
+  matchedBill: "matched to a bill",
+  inboxDone: "Nothing left to review",
+  inboxDoneHint:
+    "New unknown transactions land here after each import and stay 30 days.",
+  unnamed: "Bank transaction",
+  remember: "Remember for next time",
+  supplierSuggested: "Suggested from the bank text.",
+  laterAction: "Later",
+  upNext: "Up next ({{count}})",
 };

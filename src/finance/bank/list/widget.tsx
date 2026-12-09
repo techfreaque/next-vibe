@@ -227,6 +227,13 @@ export function BankListWidget(): JSX.Element {
   const recon = data?.bookingRange ? undefined : data?.reconciliationStatus;
   const matches = data?.statementCounts?.matched ?? recon?.matchedLines ?? 0;
   const count = data?.statementCounts?.total ?? recon?.totalLines ?? 0;
+  const openCount = count - matches;
+  const firstOpen = companyWide
+    ? undefined
+    : data?.lines.find(
+        (line) =>
+          !(line.isMatched ?? Boolean(line.matchedAt || line.matchKind)),
+      );
   const accountRows = (data?.accountStatuses ?? []).map((acct) => {
     const selectButton = interactive ? (
       <Button
@@ -292,8 +299,22 @@ export function BankListWidget(): JSX.Element {
                   {t("autoMatch.action")}
                 </Button>
               )}
+              {data?.canManage && firstOpen && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => openCandidates(firstOpen.id)}
+                >
+                  {t("reconcile.start", { count: openCount })}
+                </Button>
+              )}
               {data?.canManage && (
-                <Button type="button" size="sm" onClick={openImport}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={firstOpen ? "outline" : "default"}
+                  onClick={openImport}
+                >
                   {t("ui.importAction")}
                 </Button>
               )}

@@ -252,7 +252,7 @@ export const translations: typeof enTranslations = {
     pdfFormat: "Carica un file PDF di estratto conto bancario valido.",
     pdfSize: "Usa un estratto conto PDF fino a 4 MB e 100 pagine.",
     pdfScanned:
-      "PDF illeggibile o scansionato — è necessario un livello di testo selezionabile.",
+      "PDF illeggibile o scansionato: è necessario un livello di testo selezionabile.",
     pdfIncompletePages:
       "Mancano una o più pagine nell’estratto conto PDF. Carica l’estratto multipagina completo.",
     pdfUnsupportedLayout:
@@ -358,14 +358,41 @@ export const translations: typeof enTranslations = {
     success: "Righe bancarie caricate",
   },
   candidates: {
-    title: "Trova una scrittura corrispondente",
+    title: "Abbina movimento bancario",
     description:
-      "Controlla le scritture bancarie registrate con lo stesso importo e lo stesso segno.",
+      "Confermi il suggerimento o registri il movimento in altro modo.",
     success: "Scritture corrispondenti caricate",
   },
   match: {
     title: "Conferma riconciliazione bancaria",
     description: "Collega questa riga bancaria alla scrittura registrata.",
     success: "Riga bancaria riconciliata",
+  },
+  reconcile: {
+    start: "Abbina ({{count}})",
+    progress: "{{done}} di {{total}} abbinati",
+    list: "Tutti i movimenti",
+    nextLine: "Movimento successivo",
+    allDone: "Tutti i movimenti di questo conto sono abbinati.",
+    suggested: "Prima l'abbinamento migliore",
+    noSuggestionHint:
+      "Nessuna registrazione, fattura o ricevuta corrisponde. Lo registri su un conto, lo segni come privato o lo suddivida.",
+    confirm: "Conferma abbinamento",
+    skip: "Salta",
+    otherwise: "Nessun abbinamento? Registra subito",
+    bookTo: "Registra su conto",
+    book: "Registra",
+    private: "Privato ({{account}})",
+    createDrawing: "Crea un conto prelievi del titolare",
+    ownerDrawings: "Prelievi del titolare",
+    privateDescription: "Uso privato",
+    enterKey: "Invio",
+    keys: "Tasti: Invio conferma, le frecce cambiano l'abbinamento, P registra come privato, S suddivide, N salta.",
+    reasons: {
+      amount: "Stesso importo",
+      date: "Data entro 3 giorni",
+      counterparty: "Controparte corrispondente",
+      reference: "Riferimento nel testo",
+    },
   },
 };

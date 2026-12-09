@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
   bookingWindow: "Período dos lançamentos: de {{from}} a {{to}}",
   providerBookings: "Lançamentos do provedor verificados",
   eligibleBookings: "Lançamentos da empresa aptos para importação",
-  savedBookings: "Lançamentos salvos",
+  savedBookings: "Lançadas",
   previewPrivacyResult:
     "Suas regras de privacidade excluíram os lançamentos descartados. Ao salvar, o sistema vincula os lançamentos a contas a pagar quando há uma correspondência clara.",
   importPrivacyResult:
@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
   discardedCount: "Descartados",
   autoMatched: "Vinculados a contas a pagar",
   discardHint:
-    "O sistema descarta os lançamentos sem correspondência e não guarda os dados. Desative esta opção para usar a caixa de revisão privada.",
+    "Ligado, movimentações sem regra de empresa são descartadas sem deixar rastro. Deixe desligado: elas esperam 30 dias na caixa de revisão.",
   company: "Empresa",
   account: "Conta contábil bancária",
   start: "Data inicial dos lançamentos",
@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
   held: "Aguardando revisão",
   privateCount: "Privados",
   connected:
-    "4 de 4 · Acesso autorizado. Escolha a conta que você quer conectar à sua contabilidade.",
+    "A primeira importação começa agora. Ela traz até um ano de lançamentos enquanto o banco ainda os disponibiliza.",
   failed: "Não foi possível concluir a conexão. Tente conectar novamente.",
   consentFailure: {
     attemptUnavailable:
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
   inactive: "Aplicativo inativo para consultar dados de contas.",
   appUnavailable: "Status do aplicativo indisponível.",
   linking:
-    "Selecione Conectar banco para autorizar o acesso de leitura. Você poderá revisar suas regras de privacidade antes da primeira importação.",
+    "Conecte um banco para importar os lançamentos dele. O que é da empresa vai para a contabilidade, o desconhecido espera sua revisão.",
   pick: "Escolha uma conta para ver uma prévia das transações lançadas.",
   finishPeriod: "Encerrar este período",
   apply: "Confirmar importação",
@@ -149,4 +149,26 @@ export const translations: typeof enTranslations = {
   newBookings: "Novos lançamentos",
   through: "Data do último lançamento importado",
   viewTransactions: "Ver transações importadas",
+  connectedTitle: "Banco conectado",
+  failedTitle: "Banco não conectado",
+  connectAgain: "Conectar de novo",
+  bookedInto: "Lança em {{account}}",
+  notInBooks: "Ainda fora da sua contabilidade",
+  mapHint:
+    "Escolha a conta bancária contábil em que esta conta é lançada. A importação começa logo em seguida.",
+  mapAction: "Lançar nesta conta",
+  importFirst: "Importar histórico",
+  importNew: "Importar novas movimentações",
+  importRunning: "Importando lançamentos desde {{date}}…",
+  importRunningNew: "Importando novas movimentações…",
+  importRunningHint: "Leva até um minuto. Você pode continuar nesta página.",
+  importFailed: "Importação interrompida",
+  nextReview:
+    "Próximo passo: marque como empresa ou pessoal as movimentações que suas regras não reconheceram ({{count}}).",
+  nextMatch:
+    "Próximo passo: concilie as movimentações em aberto com faturas e contas ({{count}}).",
+  nextDone:
+    "Todas as movimentações importadas estão conciliadas. As novas chegam na próxima importação.",
+  reviewAction: "Revisar agora ({{count}})",
+  matchAction: "Conciliar movimentações ({{count}})",
 };

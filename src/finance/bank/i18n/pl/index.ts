@@ -246,7 +246,7 @@ export const translations: typeof enTranslations = {
     pdfFormat: "Prześlij prawidłowy plik PDF z wyciągiem bankowym.",
     pdfSize: "Użyj wyciągu PDF o rozmiarze do 4 MB i maksymalnie 100 stron.",
     pdfScanned:
-      "Nieczytelny lub zeskanowany plik PDF — wymagana jest warstwa tekstowa.",
+      "Nieczytelny lub zeskanowany plik PDF: wymagana jest warstwa tekstowa.",
     pdfIncompletePages:
       "W wyciągu PDF brakuje jednej lub więcej stron. Prześlij kompletny wielostronicowy wyciąg.",
     pdfUnsupportedLayout:
@@ -353,13 +353,40 @@ export const translations: typeof enTranslations = {
     success: "Pozycje bankowe wczytane",
   },
   candidates: {
-    title: "Znajdź zapis księgowy",
-    description: "Sprawdź zaksięgowane pozycje o tej samej kwocie i kierunku.",
+    title: "Dopasuj transakcję bankową",
+    description: "Potwierdź propozycję albo zaksięguj transakcję inaczej.",
     success: "Dopasowania wczytane",
   },
   match: {
     title: "Potwierdź dopasowanie bankowe",
     description: "Powiąż tę pozycję wyciągu z zapisem księgowym.",
     success: "Pozycja bankowa dopasowana",
+  },
+  reconcile: {
+    start: "Dopasuj ({{count}})",
+    progress: "Dopasowano {{done}} z {{total}}",
+    list: "Wszystkie transakcje",
+    nextLine: "Następna transakcja",
+    allDone: "Wszystkie transakcje na tym koncie są dopasowane.",
+    suggested: "Najlepsze dopasowanie na górze",
+    noSuggestionHint:
+      "Nie pasuje żaden zapis, faktura ani rachunek. Zaksięguj na konto, oznacz jako prywatne albo podziel.",
+    confirm: "Potwierdź dopasowanie",
+    skip: "Pomiń",
+    otherwise: "Brak dopasowania? Zaksięguj od razu",
+    bookTo: "Zaksięguj na konto",
+    book: "Zaksięguj",
+    private: "Prywatne ({{account}})",
+    createDrawing: "Utwórz konto wypłat właściciela",
+    ownerDrawings: "Wypłaty właściciela",
+    privateDescription: "Wydatek prywatny",
+    enterKey: "Enter",
+    keys: "Klawisze: Enter potwierdza, strzałki zmieniają dopasowanie, P księguje jako prywatne, S dzieli, N pomija.",
+    reasons: {
+      amount: "Ta sama kwota",
+      date: "Data w ciągu 3 dni",
+      counterparty: "Zgodny kontrahent",
+      reference: "Numer w opisie",
+    },
   },
 };

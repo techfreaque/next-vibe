@@ -36,8 +36,8 @@ export const translations: typeof enTranslations = {
   editPolicy: "Edytuj ustawienia",
   editRule: "Dodaj lub zmień regułę",
   approving: "Oczekuje na import firmowy",
-  privateAction: "Zachowaj operację jako prywatną",
-  businessAction: "Przekaż do księgowości",
+  privateAction: "Prywatne",
+  businessAction: "Firmowe",
   expires: "Wygasa {{date}}",
   businessExplanation:
     "W trybie firmowym nowe niedopasowane operacje trafiają do księgowości.",
@@ -72,5 +72,21 @@ export const translations: typeof enTranslations = {
     import: "Nie udało się zaimportować zatwierdzonej operacji.",
   },
   firstSetupHint:
-    "Filtr prywatności jest włączony. Do ksiąg trafią tylko transakcje zgodne z regułami firmowymi. Transakcje prywatne i nierozpoznane zostaną odrzucone. Następnie wybierzesz dostawców.",
+    "Filtr prywatności jest włączony. Transakcje zgodne z regułami firmowymi trafiają do księgi. Nieznane czekają 30 dni w skrzynce do sprawdzenia, prywatne są usuwane.",
+  ruleLiteral: "Rozpoznawaj po",
+  ruleLiteralHint:
+    "Skróć do części, która zawsze się pojawia, np. UAI przy płatności kartą.",
+  autoMatched: "Dopasowano do rachunku",
+  progress: "Posortowano {{done}} z {{total}}",
+  sentToBooks: "{{name}} trafia do ksiąg",
+  keptPrivate: "{{name}} zostaje prywatne, szczegóły usunięte",
+  matchedBill: "dopasowano do rachunku",
+  inboxDone: "Nie ma nic do sprawdzenia",
+  inboxDoneHint:
+    "Nowe nieznane transakcje trafiają tu po każdym imporcie i czekają 30 dni.",
+  unnamed: "Transakcja bankowa",
+  remember: "Zapamiętaj na przyszłość",
+  supplierSuggested: "Podpowiedź z opisu transakcji.",
+  laterAction: "Później",
+  upNext: "Następne ({{count}})",
 };

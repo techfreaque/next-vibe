@@ -249,7 +249,7 @@ export const translations = {
     pdfFormat: "Upload a valid PDF bank statement file.",
     pdfSize: "Use a PDF statement of up to 4 MB and 100 pages.",
     pdfScanned:
-      "Unreadable or scanned PDF — a searchable text layer is required.",
+      "Unreadable or scanned PDF: a searchable text layer is required.",
     pdfIncompletePages:
       "The PDF statement is missing one or more pages. Upload the complete multi-page statement.",
     pdfUnsupportedLayout:
@@ -355,14 +355,41 @@ export const translations = {
     success: "Bank lines loaded",
   },
   candidates: {
-    title: "Find a journal match",
+    title: "Match bank transaction",
     description:
-      "Review posted bank entries with the same amount and direction.",
+      "Confirm the suggested match or book the transaction another way.",
     success: "Matches loaded",
   },
   match: {
     title: "Confirm bank match",
     description: "Link this bank line to its posted journal entry.",
     success: "Bank line matched",
+  },
+  reconcile: {
+    start: "Start matching ({{count}})",
+    progress: "{{done}} of {{total}} matched",
+    list: "All transactions",
+    nextLine: "Next transaction",
+    allDone: "Every transaction on this account is matched.",
+    suggested: "Best match first",
+    noSuggestionHint:
+      "No posted entry, invoice or bill fits. Book it to an account, mark it private or split it.",
+    confirm: "Confirm match",
+    skip: "Skip",
+    otherwise: "No match? Book it directly",
+    bookTo: "Book to account",
+    book: "Book",
+    private: "Private ({{account}})",
+    createDrawing: "Create an owner drawings account",
+    ownerDrawings: "Owner drawings",
+    privateDescription: "Private use",
+    enterKey: "Enter",
+    keys: "Keys: Enter confirms, arrow keys change the match, P books private, S splits, N skips.",
+    reasons: {
+      amount: "Same amount",
+      date: "Date within 3 days",
+      counterparty: "Counterparty matches",
+      reference: "Reference in text",
+    },
   },
 };

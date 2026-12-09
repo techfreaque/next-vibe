@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Bank verbinden",
   description:
-    "Erteilen Sie Lesezugriff. Nach der Rückkehr legen Sie fest, welche geschäftlichen Umsätze Sie übernehmen, und prüfen die Importvorschau.",
+    "Nur Lesezugriff. Bank wählen, Buchungskonto bestätigen, bei der Bank freigeben. Der Import startet, sobald Sie zurück sind.",
   company: "Unternehmen",
   ledgerAccount: "Bankkonto im Hauptbuch",
   bankCountry: "Land der Bank",
@@ -40,9 +40,9 @@ export const translations: typeof enTranslations = {
   authorizeStep: "3 von 4 · Lesezugriff freigeben",
   next: "Sachkonto wählen",
   back: "Zurück zur Bankauswahl",
-  createAccount: "Bankkonto im Kontenplan anlegen",
+  createAccount: "Neues Bankkonto im Hauptbuch anlegen",
   noLedger:
-    "In diesem Unternehmen fehlt ein aktives Bankkonto im Kontenplan. Legen Sie eines an.",
+    "Diese Firma hat noch kein Bankkonto im Hauptbuch. Wir haben eines vorbereitet.",
   search: "Bank suchen",
   noBanks: "Keine passende Bank. Prüfen Sie Name, Land oder Zugangsart.",
   loading: "Bankverzeichnis wird geladen…",
@@ -51,4 +51,15 @@ export const translations: typeof enTranslations = {
   directoryUnavailable:
     "Das Bankenverzeichnis ist gerade nicht erreichbar. Laden Sie es erneut.",
   retry: "Erneut versuchen",
+  newLedgerName: "Bank {{bank}}",
+  ledgerHint:
+    "Jeder Umsatz dieser Bank wird auf dieses Konto im Hauptbuch gebucht.",
+  ledgerSuggested: "Vorgeschlagen, weil der Name zu Ihrer Bank passt.",
+  ledgerCode: "Kontonummer",
+  ledgerName: "Kontobezeichnung",
+  creatingLedger: "Wird angelegt…",
+  createLedgerAction: "Anlegen und verwenden",
+  cancel: "Abbrechen",
+  authorizeHint:
+    "Ihre Bank öffnet sich in diesem Tab. Nach der Freigabe des Lesezugriffs kommen Sie hierher zurück, und der Import startet von selbst.",
 };

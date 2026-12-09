@@ -35,8 +35,8 @@ export const translations: typeof enTranslations = {
   editPolicy: "Upraviť nastavenia",
   editRule: "Pridať alebo upraviť pravidlo",
   approving: "Čaká na prenos do účtovníctva",
-  privateAction: "Ponechať pohyb ako súkromný",
-  businessAction: "Preniesť do účtovníctva",
+  privateAction: "Súkromné",
+  businessAction: "Firemné",
   expires: "Platnosť do {{date}}",
   businessExplanation:
     "V režime firemného účtu sa nové pohyby bez pravidla prenášajú do účtovníctva.",
@@ -71,5 +71,21 @@ export const translations: typeof enTranslations = {
     import: "Schválený pohyb sa nepodarilo preniesť.",
   },
   firstSetupHint:
-    "Filter súkromia je zapnutý. Do účtovníctva sa uložia len transakcie zodpovedajúce firemným pravidlám. Súkromné a nerozpoznané transakcie sa zahodia. V ďalšom kroku vyberiete dodávateľov.",
+    "Filter súkromia je zapnutý. Pohyby podľa vašich firemných pravidiel idú do hlavnej knihy. Neznáme čakajú 30 dní v schránke na kontrolu, súkromné sa vymažú.",
+  ruleLiteral: "Rozpoznať podľa",
+  ruleLiteralHint:
+    "Skráťte na časť, ktorá sa objaví vždy, napríklad UAI pri platbe kartou.",
+  autoMatched: "Priradené k faktúre",
+  progress: "Roztriedené {{done}} z {{total}}",
+  sentToBooks: "{{name}} ide do účtovníctva",
+  keptPrivate: "{{name}} zostáva súkromné, detaily vymazané",
+  matchedBill: "priradené k faktúre",
+  inboxDone: "Nič nečaká na kontrolu",
+  inboxDoneHint:
+    "Nové neznáme pohyby sem prídu po každom importe a zostanú 30 dní.",
+  unnamed: "Bankový pohyb",
+  remember: "Zapamätať na budúce",
+  supplierSuggested: "Navrhnuté podľa textu z banky.",
+  laterAction: "Neskôr",
+  upNext: "Na rade ({{count}})",
 };

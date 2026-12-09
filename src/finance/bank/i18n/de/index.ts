@@ -253,7 +253,7 @@ export const translations: typeof enTranslations = {
     pdfSize:
       "Verwenden Sie einen PDF-Kontoauszug mit höchstens 4 MB und 100 Seiten.",
     pdfScanned:
-      "Unlesbare oder gescannte PDF-Datei — eine durchsuchbare Textebene ist erforderlich.",
+      "Unlesbare oder gescannte PDF-Datei: Eine durchsuchbare Textebene ist erforderlich.",
     pdfIncompletePages:
       "Im PDF-Kontoauszug fehlen eine oder mehrere Seiten. Laden Sie den vollständigen mehrseitigen Auszug hoch.",
     pdfUnsupportedLayout:
@@ -363,14 +363,41 @@ export const translations: typeof enTranslations = {
     success: "Bankzeilen geladen",
   },
   candidates: {
-    title: "Passende Buchung suchen",
+    title: "Bankumsatz zuordnen",
     description:
-      "Prüfen Sie gebuchte Bankeinträge mit demselben Betrag und derselben Richtung.",
+      "Bestätigen Sie den Vorschlag oder buchen Sie den Umsatz anders.",
     success: "Passende Buchungen geladen",
   },
   match: {
     title: "Bankabgleich bestätigen",
     description: "Ordnen Sie diese Bankzeile einer gebuchten Zeile zu.",
     success: "Bankzeile abgeglichen",
+  },
+  reconcile: {
+    start: "Zuordnen ({{count}})",
+    progress: "{{done}} von {{total}} zugeordnet",
+    list: "Alle Umsätze",
+    nextLine: "Nächster Umsatz",
+    allDone: "Alle Umsätze dieses Kontos sind zugeordnet.",
+    suggested: "Bester Treffer zuerst",
+    noSuggestionHint:
+      "Keine Buchung, Rechnung oder Eingangsrechnung passt. Buchen Sie direkt auf ein Konto, als Privatentnahme oder aufgeteilt.",
+    confirm: "Zuordnung bestätigen",
+    skip: "Überspringen",
+    otherwise: "Kein Treffer? Direkt buchen",
+    bookTo: "Auf Konto buchen",
+    book: "Buchen",
+    private: "Privat ({{account}})",
+    createDrawing: "Konto für Privatentnahmen anlegen",
+    ownerDrawings: "Privatentnahmen",
+    privateDescription: "Privatentnahme",
+    enterKey: "Enter",
+    keys: "Tasten: Enter bestätigt, Pfeiltasten wechseln den Treffer, P bucht privat, S teilt auf, N überspringt.",
+    reasons: {
+      amount: "Gleicher Betrag",
+      date: "Datum innerhalb von 3 Tagen",
+      counterparty: "Empfänger passt",
+      reference: "Referenz im Text",
+    },
   },
 };

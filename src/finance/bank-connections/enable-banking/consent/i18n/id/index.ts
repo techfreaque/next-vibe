@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Hubungkan bank",
   description:
-    "Berikan akses hanya-baca. Setelah kembali dari bank, pilih transaksi bisnis yang ingin disimpan dan periksa pratinjau impor pertama.",
+    "Hanya akses baca. Pilih bank, pastikan akun buku besarnya, setujui di bank Anda. Impor dimulai saat Anda kembali.",
   company: "Perusahaan",
   ledgerAccount: "Akun bank di buku besar",
   bankCountry: "Negara bank",
@@ -39,9 +39,9 @@ export const translations: typeof enTranslations = {
   authorizeStep: "3 dari 4 · Berikan akses baca",
   next: "Pilih akun buku besar",
   back: "Kembali ke pilihan bank",
-  createAccount: "Buat akun bank di buku besar",
+  createAccount: "Buat akun bank baru di buku besar",
   noLedger:
-    "Perusahaan ini belum punya akun bank aktif di buku besar. Buat akun untuk melanjutkan.",
+    "Perusahaan ini belum punya akun bank di buku besar. Kami sudah menyiapkannya.",
   search: "Cari bank Anda",
   noBanks:
     "Tidak ada bank yang cocok. Coba nama, negara, atau jenis akses lain.",
@@ -50,4 +50,15 @@ export const translations: typeof enTranslations = {
     "Minta admin server mengatur ID aplikasi dan kunci penandatanganan Enable Banking.",
   directoryUnavailable: "Daftar bank sedang tidak tersedia. Coba muat ulang.",
   retry: "Coba lagi",
+  newLedgerName: "Bank {{bank}}",
+  ledgerHint:
+    "Setiap transaksi dari bank ini dibukukan ke akun buku besar ini.",
+  ledgerSuggested: "Disarankan karena namanya cocok dengan bank Anda.",
+  ledgerCode: "Kode akun",
+  ledgerName: "Nama akun",
+  creatingLedger: "Membuat…",
+  createLedgerAction: "Buat dan gunakan",
+  cancel: "Batal",
+  authorizeHint:
+    "Bank Anda terbuka di tab ini. Setelah Anda menyetujui akses baca, Anda kembali ke sini dan impor dimulai sendiri.",
 };

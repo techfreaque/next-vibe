@@ -1,8 +1,13 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
+import { Checkbox } from "next-vibe/ui/components/checkbox";
+import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { Input } from "next-vibe/ui/components/input";
+import { Kbd } from "next-vibe/ui/components/kbd";
+import { Label } from "next-vibe/ui/components/label";
+import { ProgressBlock } from "next-vibe/ui/components/progress-block";
 import {
   Select,
   SelectContent,
@@ -10,9 +15,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
+import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   formatDocDate,
   formatMoney,
@@ -28,6 +35,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
@@ -35,7 +43,15 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect } from "react";
+import {
+  type JSX,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { z } from "zod";
 
 import { scopedTranslation as feedTranslation } from "../i18n";
@@ -43,6 +59,376 @@ import definitions from "./definition";
 
 const policyOnly = { PATCH: definitions.PATCH };
 const pickedSupplierNames = new Map<string, string>();
+
+type Review = (typeof definitions.GET.types.ResponseOutput)["reviews"][number];
+
+/** Text fields keep their letters; shortcuts only apply on the card itself. */
+/** Keys of the review card, as aria-keyshortcuts names them. */
+const reviewKeys = ["B", "P", "L"].join(" ");
+
+const textFields =
+  "input, textarea, select, [role='combobox'], [contenteditable='true']";
+
+/**
+ * One movement at a time, like a reconciliation screen: the owner decides business or private
+ * (or later) with one key, and can remember a shorter descriptor (e.g. "UAI") for a supplier so
+ * the next statement sorts and matches itself.
+ */
+function ReviewQueue({
+  connectionId,
+  companyId,
+  reviews,
+  pendingCount,
+  onDecided,
+}: {
+  connectionId: string;
+  companyId?: string;
+  reviews: Review[];
+  pendingCount: number;
+  onDecided: () => Promise<void>;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definitions.GET>();
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const { push } = useWidgetNavigation();
+  const decide = useApiMutation(definitions.POST, logger, user);
+  const rememberId = useId();
+  const [later, setLater] = useState<string[]>([]);
+  const [decided, setDecided] = useState(0);
+  const [last, setLast] = useState<{
+    name: string;
+    result: "business" | "private";
+    ruleSaved?: boolean;
+    autoMatched?: boolean;
+  }>();
+  const [error, setError] = useState<string>();
+  const queue = useMemo(() => {
+    const open = reviews.filter(({ state }) => state === "review");
+    return [
+      ...open.filter(({ identity }) => !later.includes(identity)),
+      ...open.filter(({ identity }) => later.includes(identity)),
+    ];
+  }, [reviews, later]);
+  const current = queue[0];
+  const [draft, setDraft] = useState<{
+    identity: string;
+    remember: boolean;
+    literal: string;
+    supplier?: { id: string; name: string };
+  }>();
+  const defaults = current
+    ? {
+        identity: current.identity,
+        remember: Boolean(current.supplier),
+        literal: (current.counterparty || current.description || "").slice(
+          0,
+          200,
+        ),
+        supplier: current.supplier,
+      }
+    : undefined;
+  const choice = draft?.identity === current?.identity ? draft : defaults;
+  const card = useRef<DivRefObject>(null);
+  const currentIdentity = current?.identity;
+  // The next transaction takes the keyboard as soon as it appears.
+  useEffect(() => {
+    if (currentIdentity) {
+      card.current?.focus?.();
+    }
+  }, [currentIdentity]);
+  const total = decided + pendingCount;
+  const run = async (disposition: "business" | "private"): Promise<void> => {
+    if (!current || !choice || decide.isPending) {
+      return;
+    }
+    setError(undefined);
+    const literal = choice.literal.trim();
+    const remember = choice.remember && literal.length >= 3;
+    const whole = literal === (current.counterparty ?? "").trim();
+    const result = await decide.mutateAsync({
+      requestData: {
+        connectionId,
+        identity: current.identity,
+        disposition,
+        always: remember,
+        ruleLiteral: remember && !whole ? literal : undefined,
+        supplierId:
+          disposition === "business" && remember
+            ? choice.supplier?.id
+            : undefined,
+      },
+    });
+    if (!result.success) {
+      setError(result.message);
+      return;
+    }
+    setDecided((count) => count + 1);
+    setLast({
+      name: current.counterparty || current.description || "",
+      result: result.data.result,
+      ruleSaved: remember ? result.data.ruleSaved : undefined,
+      autoMatched: result.data.autoMatched,
+    });
+    await onDecided();
+  };
+  const skip = (): void => {
+    if (current) {
+      setLater((ids) => [
+        ...ids.filter((id) => id !== current.identity),
+        current.identity,
+      ]);
+    }
+  };
+  const pickSupplier = (): void => {
+    if (!companyId || !choice) {
+      return;
+    }
+    void import("@/purchasing/vendor/list/definition").then(
+      ({ default: vendor }) =>
+        push(vendor.GET, {
+          data: { companyId },
+          renderInModal: true,
+          pickerCallback: (picked) => {
+            const selection = z
+              .object({ id: z.uuid(), name: z.string() })
+              .safeParse(picked);
+            if (selection.success) {
+              setDraft({ ...choice, remember: true, supplier: selection.data });
+            }
+          },
+        }),
+    );
+  };
+  return (
+    <Div className="flex min-w-0 flex-col gap-3">
+      <Div className="flex flex-wrap items-end justify-between gap-2">
+        <WidgetHeader size="section" title={t("inbox")} />
+        <P className="text-sm tabular-nums text-muted-foreground">
+          {t("progress", { done: decided, total })}
+        </P>
+      </Div>
+      <ProgressBlock
+        value={decided}
+        max={Math.max(total, 1)}
+        showPercentage={false}
+        variant={queue.length ? "default" : "success"}
+      />
+      {last && (
+        <Div
+          aria-live="polite"
+          data-review-status
+          className="text-sm text-success"
+        >
+          {[
+            t(last.result === "business" ? "sentToBooks" : "keptPrivate", {
+              name: last.name,
+            }),
+            last.ruleSaved === true
+              ? t("ruleSaved")
+              : last.ruleSaved === false
+                ? t("ruleFailed")
+                : undefined,
+            last.autoMatched ? t("matchedBill") : undefined,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Div>
+      )}
+      {!current || !choice ? (
+        <EmptyBlock
+          size="compact"
+          className="rounded-xl border bg-card"
+          title={t("inboxDone")}
+          message={t("inboxDoneHint")}
+        />
+      ) : (
+        <Div
+          ref={card}
+          tabIndex={0}
+          data-review-card={current.identity}
+          aria-keyshortcuts={reviewKeys}
+          onKeyDown={(event) => {
+            if (
+              event.target.closest?.(textFields) ||
+              event.ctrlKey ||
+              event.metaKey ||
+              event.altKey
+            ) {
+              return;
+            }
+            const key = event.key.toLowerCase();
+            if (key === "b" || key === "p" || key === "l") {
+              event.preventDefault();
+              if (key === "l") {
+                skip();
+              } else {
+                void run(key === "b" ? "business" : "private");
+              }
+            }
+          }}
+          className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring @md:p-6"
+        >
+          <Div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+            <Div className="min-w-0 space-y-1">
+              <P className="text-lg font-semibold break-words">
+                {current.counterparty || current.description || t("unnamed")}
+              </P>
+              {current.description &&
+                current.description !== current.counterparty && (
+                  <P className="break-words text-sm text-muted-foreground">
+                    {current.description}
+                  </P>
+                )}
+              <P className="text-xs text-muted-foreground">
+                {`${formatDocDate(current.date, locale)} · ${t("expires", {
+                  date: formatDocDate(current.expires.slice(0, 10), locale),
+                })}`}
+              </P>
+            </Div>
+            <P
+              className={cn(
+                "text-2xl font-semibold tabular-nums",
+                Number(current.amount) > 0 && "text-success",
+              )}
+            >
+              {formatMoney(current.amount, current.currency, locale)}
+            </P>
+          </Div>
+          <Div className="flex flex-col gap-3 rounded-lg bg-muted/40 p-3">
+            <Div className="flex items-center gap-2">
+              <Checkbox
+                id={rememberId}
+                checked={choice.remember}
+                onCheckedChange={(remember) =>
+                  setDraft({ ...choice, remember })
+                }
+              />
+              <Label htmlFor={rememberId}>{t("remember")}</Label>
+            </Div>
+            {choice.remember && (
+              <Div className="grid gap-3 @md:grid-cols-2">
+                <Div className="space-y-1">
+                  <Label htmlFor={`${rememberId}-literal`}>
+                    {t("ruleLiteral")}
+                  </Label>
+                  <Input
+                    id={`${rememberId}-literal`}
+                    className="min-h-11"
+                    value={choice.literal}
+                    onChangeText={(literal) => setDraft({ ...choice, literal })}
+                  />
+                  <P className="text-xs text-muted-foreground">
+                    {t("ruleLiteralHint")}
+                  </P>
+                </Div>
+                <Div className="space-y-1">
+                  <P className="text-sm font-medium">{t("ruleSupplier")}</P>
+                  <Div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11"
+                      disabled={!companyId}
+                      onClick={pickSupplier}
+                    >
+                      {choice.supplier?.name ?? t("chooseSupplier")}
+                    </Button>
+                    {choice.supplier && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-11"
+                        onClick={() =>
+                          setDraft({ ...choice, supplier: undefined })
+                        }
+                      >
+                        {t("clearSupplier")}
+                      </Button>
+                    )}
+                  </Div>
+                  {current.supplier?.id === choice.supplier?.id &&
+                    choice.supplier && (
+                      <P className="text-xs text-muted-foreground">
+                        {t("supplierSuggested")}
+                      </P>
+                    )}
+                </Div>
+              </Div>
+            )}
+          </Div>
+          {error && <P className="text-sm text-destructive">{error}</P>}
+          <Div className="grid grid-cols-1 gap-2 @sm:grid-cols-3">
+            <Button
+              type="button"
+              className="min-h-11 justify-between"
+              disabled={decide.isPending}
+              onClick={() => void run("business")}
+            >
+              {t("businessAction")}
+              <Kbd className="ms-2 rounded border border-current/30 px-1.5 text-xs">
+                B
+              </Kbd>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 justify-between"
+              disabled={decide.isPending}
+              onClick={() => void run("private")}
+            >
+              {t("privateAction")}
+              <Kbd className="ms-2 rounded border px-1.5 text-xs">P</Kbd>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11 justify-between"
+              disabled={decide.isPending || queue.length < 2}
+              onClick={skip}
+            >
+              {t("laterAction")}
+              <Kbd className="ms-2 rounded border px-1.5 text-xs">L</Kbd>
+            </Button>
+          </Div>
+        </Div>
+      )}
+      {queue.length > 1 && (
+        <Div className="flex min-w-0 flex-col gap-1">
+          <P className="text-sm font-medium">
+            {t("upNext", { count: queue.length - 1 })}
+          </P>
+          {queue.slice(1, 6).map((row) => (
+            <Button
+              key={row.identity}
+              type="button"
+              variant="ghost"
+              className="h-auto min-h-11 justify-between gap-3 whitespace-normal text-start"
+              onClick={() =>
+                setLater((ids) => [
+                  ...ids.filter((id) => id !== row.identity),
+                  ...queue
+                    .slice(0, queue.indexOf(row))
+                    .map(({ identity }) => identity),
+                ])
+              }
+            >
+              <Span className="min-w-0 truncate">
+                {row.counterparty || row.description || t("unnamed")}
+              </Span>
+              <Span className="shrink-0 tabular-nums">
+                {formatMoney(row.amount, row.currency, locale)}
+              </Span>
+            </Button>
+          ))}
+        </Div>
+      )}
+      {reviews.some(({ state }) => state === "approving") && (
+        <P className="text-sm text-muted-foreground">{t("approving")}</P>
+      )}
+    </Div>
+  );
+}
 
 export function PrivacyInbox(): JSX.Element {
   const t = useWidgetTranslation<typeof definitions.GET>();
@@ -72,6 +458,9 @@ export function PrivacyInbox(): JSX.Element {
   const scope = data?.connectionIdSelected;
   const feedT = feedTranslation.scopedT(locale).t;
   const mode = data?.mode ?? "mixed";
+  const refetch = useCallback(async (): Promise<void> => {
+    await mutations?.read?.refetch();
+  }, [mutations]);
   return (
     <WidgetShell layout="page">
       <WidgetHeader
@@ -80,7 +469,7 @@ export function PrivacyInbox(): JSX.Element {
         subtitle={t("description")}
       />
       <FormAlertWidget field={{}} />
-      {interactive && !!data?.connections.length && (
+      {interactive && (data?.connections.length ?? 0) > 1 && (
         <Div className="max-w-md">
           <Select<string>
             value={form?.watch("connectionId") ?? scope}
@@ -94,7 +483,7 @@ export function PrivacyInbox(): JSX.Element {
               <SelectValue placeholder={t("connection")} />
             </SelectTrigger>
             <SelectContent>
-              {data.connections.map(({ id, bank }) => (
+              {data?.connections.map(({ id, bank }) => (
                 <SelectItem key={id} value={id}>
                   {bank}
                 </SelectItem>
@@ -106,80 +495,25 @@ export function PrivacyInbox(): JSX.Element {
       {!scope ? (
         <EmptyBlock title={t("selectConnection")} />
       ) : (
-        <Div className="grid min-w-0 max-w-3xl gap-4">
-          {!!data?.reviews.length && (
-            <Div className="order-last flex min-w-0 flex-col gap-3">
-              <WidgetHeader size="section" title={t("inbox")} />
-              {data.reviews.map((row) => (
-                <Div
-                  key={row.identity}
-                  className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4"
-                >
-                  <Div className="flex min-w-0 flex-wrap justify-between gap-2">
-                    <Div className="min-w-0 space-y-1">
-                      <P className="font-semibold text-foreground">
-                        {row.counterparty || formatDocDate(row.date, locale)}
-                      </P>
-                      {row.description && (
-                        <P className="break-words text-sm text-muted-foreground">
-                          {row.description}
-                        </P>
-                      )}
-                      <P className="text-xs text-muted-foreground">
-                        {`${formatDocDate(row.date, locale)} · ${t("expires", {
-                          date: formatDocDate(row.expires.slice(0, 10), locale),
-                        })}`}
-                      </P>
-                    </Div>
-                    <P className="font-semibold tabular-nums">
-                      {formatMoney(row.amount, row.currency, locale)}
-                    </P>
-                  </Div>
-                  {row.state === "approving" && (
-                    <P className="text-sm text-muted-foreground">
-                      {t("approving")}
-                    </P>
-                  )}
-                  {interactive && (
-                    <Div className="flex flex-wrap justify-end gap-2">
-                      {row.state === "review" && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            push(definitions.POST, {
-                              data: {
-                                connectionId: scope,
-                                identity: row.identity,
-                                disposition: "private",
-                              },
-                            })
-                          }
-                        >
-                          {t("privateAction")}
-                        </Button>
-                      )}
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() =>
-                          push(definitions.POST, {
-                            data: {
-                              connectionId: scope,
-                              identity: row.identity,
-                              disposition: "business",
-                            },
-                          })
-                        }
-                      >
-                        {t("businessAction")}
-                      </Button>
-                    </Div>
-                  )}
-                </Div>
-              ))}
-            </Div>
+        <Div className="grid min-w-0 max-w-3xl gap-6">
+          {interactive ? (
+            <ReviewQueue
+              connectionId={scope}
+              companyId={data?.companyId}
+              reviews={data?.reviews ?? []}
+              pendingCount={
+                data?.pendingCount ??
+                (data?.reviews ?? []).filter(({ state }) => state === "review")
+                  .length
+              }
+              onDecided={refetch}
+            />
+          ) : (
+            data?.reviews.map((row) => (
+              <P key={row.identity}>
+                {`${formatDocDate(row.date, locale)} · ${row.counterparty ?? ""} · ${formatMoney(row.amount, row.currency, locale)}`}
+              </P>
+            ))
           )}
           <Div className="min-w-0 space-y-3 rounded-xl border bg-card p-4">
             <WidgetHeader size="section" title={t("policy")} />
@@ -322,7 +656,7 @@ export function PrivacyInbox(): JSX.Element {
                         accountId: data.ledgerAccountId,
                         feedId: scope,
                         dryRun: true,
-                        matchedOnly: true,
+                        matchedOnly: false,
                       },
                     }),
                   )
@@ -544,6 +878,12 @@ export function PrivacyDecision({
               fieldName="disposition"
             />
             <BooleanFieldWidget field={children.always} fieldName="always" />
+            {form?.watch("always") && (
+              <TextFieldWidget
+                field={children.ruleLiteral}
+                fieldName="ruleLiteral"
+              />
+            )}
             <SubmitButtonWidget<typeof definitions.POST>
               field={{ text: "apply", className: "self-end min-h-11" }}
             />
