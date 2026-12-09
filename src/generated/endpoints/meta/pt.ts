@@ -10384,7 +10384,7 @@ const chunk1: EndpointMeta[] = [
     title: "Conectar um banco",
     titleShort: "Conectar um banco",
     description:
-      "Autorize o acesso apenas para leitura. Na volta, escolha quais transações da empresa quer manter e confira a prévia da primeira importação.",
+      "Somente leitura. Escolha o banco, confirme a conta contábil e autorize no banco. A importação começa quando você voltar.",
     icon: "link",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -10575,10 +10575,9 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Buscar lançamento correspondente",
-    titleShort: "Buscar lançamento correspondente",
-    description:
-      "Revise os lançamentos bancários contabilizados que têm o mesmo valor e o mesmo sentido.",
+    title: "Conciliar movimentação bancária",
+    titleShort: "Conciliar movimentação bancária",
+    description: "Confirme a sugestão ou lance a movimentação de outra forma.",
     icon: "search",
     category: "finance",
     subCategory: "Bank reconciliation",

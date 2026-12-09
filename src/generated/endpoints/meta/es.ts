@@ -10398,7 +10398,7 @@ const chunk1: EndpointMeta[] = [
     title: "Conectar un banco",
     titleShort: "Conectar un banco",
     description:
-      "Autoriza el acceso de solo lectura. Cuando vuelvas, elige las operaciones comerciales que quieres guardar y revisa la vista previa.",
+      "Solo lectura. Elija su banco, confirme la cuenta contable y apruebe en su banco. La importación empieza al volver.",
     icon: "link",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -10588,10 +10588,10 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Buscar asiento correspondiente",
-    titleShort: "Buscar asiento correspondiente",
+    title: "Conciliar movimiento bancario",
+    titleShort: "Conciliar movimiento bancario",
     description:
-      "Revisa los asientos bancarios contabilizados con el mismo importe y sentido.",
+      "Confirme la sugerencia o contabilice el movimiento de otra forma.",
     icon: "search",
     category: "finance",
     subCategory: "Bank reconciliation",

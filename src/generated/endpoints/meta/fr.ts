@@ -10407,7 +10407,7 @@ const chunk1: EndpointMeta[] = [
     title: "Connecter une banque",
     titleShort: "Connecter une banque",
     description:
-      "Autorisez la consultation du compte. À votre retour, choisissez les opérations professionnelles à conserver et vérifiez le premier import.",
+      "Accès en lecture seule. Choisissez votre banque, confirmez le compte comptable, autorisez chez votre banque. L'import démarre à votre retour.",
     icon: "link",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -10598,10 +10598,10 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Trouver une écriture correspondante",
-    titleShort: "Trouver une écriture correspondante",
+    title: "Rapprocher une opération bancaire",
+    titleShort: "Rapprocher une opération bancaire",
     description:
-      "Consultez les écritures bancaires comptabilisées du même montant et du même sens.",
+      "Confirmez la proposition ou comptabilisez l'opération autrement.",
     icon: "search",
     category: "finance",
     subCategory: "Bank reconciliation",

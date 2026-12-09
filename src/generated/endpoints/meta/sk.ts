@@ -10383,7 +10383,7 @@ const chunk1: EndpointMeta[] = [
     title: "Pripojenie banky",
     titleShort: "Pripojenie banky",
     description:
-      "Povoľte prístup na čítanie. Po návrate vyberiete firemné transakcie a skontrolujete náhľad prvého importu.",
+      "Iba na čítanie. Vyberte banku, potvrďte účet v hlavnej knihe a schváľte prístup v banke. Import sa spustí po návrate.",
     icon: "link",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -10572,10 +10572,9 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Nájsť zodpovedajúci účtovný zápis",
-    titleShort: "Nájsť zodpovedajúci účtovný zápis",
-    description:
-      "Skontrolujte zaúčtované bankové transakcie s rovnakou sumou a smerom platby.",
+    title: "Priradiť bankový pohyb",
+    titleShort: "Priradiť bankový pohyb",
+    description: "Potvrďte návrh alebo zaúčtujte pohyb inak.",
     icon: "search",
     category: "finance",
     subCategory: "Bank reconciliation",

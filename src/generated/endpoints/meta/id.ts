@@ -10377,7 +10377,7 @@ const chunk1: EndpointMeta[] = [
     title: "Hubungkan bank",
     titleShort: "Hubungkan bank",
     description:
-      "Berikan akses hanya-baca. Setelah kembali dari bank, pilih transaksi bisnis yang ingin disimpan dan periksa pratinjau impor pertama.",
+      "Hanya akses baca. Pilih bank, pastikan akun buku besarnya, setujui di bank Anda. Impor dimulai saat Anda kembali.",
     icon: "link",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -10567,10 +10567,9 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Cari entri jurnal yang cocok",
-    titleShort: "Cari entri jurnal yang cocok",
-    description:
-      "Tinjau entri bank yang sudah dibukukan dengan nominal dan arah transaksi yang sama.",
+    title: "Cocokkan transaksi bank",
+    titleShort: "Cocokkan transaksi bank",
+    description: "Konfirmasi saran atau bukukan transaksi dengan cara lain.",
     icon: "search",
     category: "finance",
     subCategory: "Bank reconciliation",

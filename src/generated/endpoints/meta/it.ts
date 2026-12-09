@@ -10398,7 +10398,7 @@ const chunk1: EndpointMeta[] = [
     title: "Collega una banca",
     titleShort: "Collega una banca",
     description:
-      "Autorizza la sola lettura. Al ritorno scegli le operazioni aziendali da conservare e controlla la prima importazione in anteprima.",
+      "Solo lettura. Scelga la banca, confermi il conto contabile e autorizzi in banca. L'import parte al suo ritorno.",
     icon: "link",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -10588,10 +10588,10 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Trova una scrittura corrispondente",
-    titleShort: "Trova una scrittura corrispondente",
+    title: "Abbina movimento bancario",
+    titleShort: "Abbina movimento bancario",
     description:
-      "Controlla le scritture bancarie registrate con lo stesso importo e lo stesso segno.",
+      "Confermi il suggerimento o registri il movimento in altro modo.",
     icon: "search",
     category: "finance",
     subCategory: "Bank reconciliation",

@@ -175277,7 +175277,7 @@
     "toolName": "connect-bank",
     "title": "Conectar um banco",
     "titleShort": "Conectar um banco",
-    "description": "Autorize o acesso apenas para leitura. Na volta, escolha quais transações da empresa quer manter e confira a prévia da primeira importação.",
+    "description": "Somente leitura. Escolha o banco, confirme a conta contábil e autorize no banco. A importação começa quando você voltar.",
     "fields": {
       "usage": {
         "request": "data",
@@ -175994,9 +175994,9 @@
   },
   {
     "toolName": "bank-match-candidates",
-    "title": "Buscar lançamento correspondente",
-    "titleShort": "Buscar lançamento correspondente",
-    "description": "Revise os lançamentos bancários contabilizados que têm o mesmo valor e o mesmo sentido.",
+    "title": "Conciliar movimentação bancária",
+    "titleShort": "Conciliar movimentação bancária",
+    "description": "Confirme a sugestão ou lance a movimentação de outra forma.",
     "fields": {
       "usage": {
         "request": "data",
@@ -176060,6 +176060,22 @@
                     "pattern": {}
                   },
                   "type": "string"
+                },
+                "accountId": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "transactionId": {
                   "def": {
@@ -176671,6 +176687,91 @@
                         }
                       },
                       "type": "optional"
+                    },
+                    "reasons": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "amount": "amount",
+                                  "date": "date",
+                                  "counterparty": "counterparty",
+                                  "reference": "reference"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "amount": "amount",
+                                "date": "date",
+                                "counterparty": "counterparty",
+                                "reference": "reference"
+                              },
+                              "options": [
+                                "amount",
+                                "date",
+                                "counterparty",
+                                "reference"
+                              ]
+                            }
+                          },
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "amount": "amount",
+                                "date": "date",
+                                "counterparty": "counterparty",
+                                "reference": "reference"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "amount": "amount",
+                              "date": "date",
+                              "counterparty": "counterparty",
+                              "reference": "reference"
+                            },
+                            "options": [
+                              "amount",
+                              "date",
+                              "counterparty",
+                              "reference"
+                            ]
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "dayDistance": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
                     }
                   }
                 },
@@ -176876,6 +176977,91 @@
                       }
                     },
                     "type": "optional"
+                  },
+                  "reasons": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "amount": "amount",
+                                "date": "date",
+                                "counterparty": "counterparty",
+                                "reference": "reference"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "amount": "amount",
+                              "date": "date",
+                              "counterparty": "counterparty",
+                              "reference": "reference"
+                            },
+                            "options": [
+                              "amount",
+                              "date",
+                              "counterparty",
+                              "reference"
+                            ]
+                          }
+                        },
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "amount": "amount",
+                              "date": "date",
+                              "counterparty": "counterparty",
+                              "reference": "reference"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "amount": "amount",
+                            "date": "date",
+                            "counterparty": "counterparty",
+                            "reference": "reference"
+                          },
+                          "options": [
+                            "amount",
+                            "date",
+                            "counterparty",
+                            "reference"
+                          ]
+                        }
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "dayDistance": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "optional"
                   }
                 }
               },
@@ -176996,6 +177182,66 @@
                             }
                           },
                           "type": "optional"
+                        },
+                        "reasons": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "amount": "amount",
+                                      "date": "date",
+                                      "counterparty": "counterparty",
+                                      "reference": "reference"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "amount": "amount",
+                                    "date": "date",
+                                    "counterparty": "counterparty",
+                                    "reference": "reference"
+                                  },
+                                  "options": [
+                                    "amount",
+                                    "date",
+                                    "counterparty",
+                                    "reference"
+                                  ]
+                                }
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "amount": "amount",
+                                    "date": "date",
+                                    "counterparty": "counterparty",
+                                    "reference": "reference"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "amount": "amount",
+                                  "date": "date",
+                                  "counterparty": "counterparty",
+                                  "reference": "reference"
+                                },
+                                "options": [
+                                  "amount",
+                                  "date",
+                                  "counterparty",
+                                  "reference"
+                                ]
+                              }
+                            }
+                          },
+                          "type": "optional"
                         }
                       }
                     },
@@ -177100,6 +177346,66 @@
                               "amount_date",
                               "fx_tolerance"
                             ]
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "reasons": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "amount": "amount",
+                                    "date": "date",
+                                    "counterparty": "counterparty",
+                                    "reference": "reference"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "amount": "amount",
+                                  "date": "date",
+                                  "counterparty": "counterparty",
+                                  "reference": "reference"
+                                },
+                                "options": [
+                                  "amount",
+                                  "date",
+                                  "counterparty",
+                                  "reference"
+                                ]
+                              }
+                            },
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "amount": "amount",
+                                  "date": "date",
+                                  "counterparty": "counterparty",
+                                  "reference": "reference"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "amount": "amount",
+                                "date": "date",
+                                "counterparty": "counterparty",
+                                "reference": "reference"
+                              },
+                              "options": [
+                                "amount",
+                                "date",
+                                "counterparty",
+                                "reference"
+                              ]
+                            }
                           }
                         },
                         "type": "optional"
@@ -178038,6 +178344,22 @@
                       },
                       "type": "string"
                     },
+                    "accountId": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "transactionId": {
                       "def": {
                         "type": "string"
@@ -178352,6 +178674,22 @@
                       "pattern": {}
                     },
                     "type": "string"
+                  },
+                  "accountId": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "optional"
                   },
                   "transactionId": {
                     "def": {

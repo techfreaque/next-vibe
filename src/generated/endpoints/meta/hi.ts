@@ -10362,7 +10362,7 @@ const chunk1: EndpointMeta[] = [
     title: "बैंक जोड़ें",
     titleShort: "बैंक जोड़ें",
     description:
-      "सिर्फ़-पढ़ने का एक्सेस जोड़ें। लौटने के बाद चुनें कि कौन से बिज़नेस ट्रांज़ैक्शन रखने हैं और पहला इम्पोर्ट प्रीव्यू करें।",
+      "सिर्फ़ पढ़ने की अनुमति। बैंक चुनें, लेजर खाता पक्का करें, बैंक में अनुमति दें। लौटते ही इंपोर्ट शुरू होगा।",
     icon: "link",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -10552,9 +10552,10 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "जर्नल मिलान खोजें",
-    titleShort: "जर्नल मिलान खोजें",
-    description: "उसी रकम और दिशा की पोस्ट की गई बैंक एंट्री देखें।",
+    title: "बैंक लेन-देन मिलाएँ",
+    titleShort: "बैंक लेन-देन मिलाएँ",
+    description:
+      "सुझाया गया मेल पक्का करें या लेन-देन को दूसरे तरीके से बुक करें।",
     icon: "search",
     category: "finance",
     subCategory: "Bank reconciliation",

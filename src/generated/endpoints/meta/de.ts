@@ -10386,7 +10386,7 @@ const chunk1: EndpointMeta[] = [
     title: "Bank verbinden",
     titleShort: "Bank verbinden",
     description:
-      "Erteilen Sie Lesezugriff. Nach der Rückkehr legen Sie fest, welche geschäftlichen Umsätze Sie übernehmen, und prüfen die Importvorschau.",
+      "Nur Lesezugriff. Bank wählen, Buchungskonto bestätigen, bei der Bank freigeben. Der Import startet, sobald Sie zurück sind.",
     icon: "link",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -10577,10 +10577,10 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Passende Buchung suchen",
-    titleShort: "Passende Buchung suchen",
+    title: "Bankumsatz zuordnen",
+    titleShort: "Bankumsatz zuordnen",
     description:
-      "Prüfen Sie gebuchte Bankeinträge mit demselben Betrag und derselben Richtung.",
+      "Bestätigen Sie den Vorschlag oder buchen Sie den Umsatz anders.",
     icon: "search",
     category: "finance",
     subCategory: "Bank reconciliation",

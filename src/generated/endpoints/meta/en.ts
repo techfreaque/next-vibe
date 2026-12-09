@@ -10361,7 +10361,7 @@ const chunk1: EndpointMeta[] = [
     title: "Connect a bank",
     titleShort: "Connect a bank",
     description:
-      "Connect read-only access. After you return, choose which business transactions to keep and preview the first import.",
+      "Read-only access. Choose your bank, confirm where it books, approve at your bank. The import starts when you come back.",
     icon: "link",
     category: "finance",
     subCategory: "Bank reconciliation",
@@ -10550,10 +10550,10 @@ const chunk1: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin", "enums.userRole.customer"],
     aliases: [],
     uiHints: { companyInput: true },
-    title: "Find a journal match",
-    titleShort: "Find a journal match",
+    title: "Match bank transaction",
+    titleShort: "Match bank transaction",
     description:
-      "Review posted bank entries with the same amount and direction.",
+      "Confirm the suggested match or book the transaction another way.",
     icon: "search",
     category: "finance",
     subCategory: "Bank reconciliation",
