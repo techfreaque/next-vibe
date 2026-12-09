@@ -42,6 +42,8 @@ export const translations: typeof enTranslations = {
     change: "Endereço errado? Alterar",
     resend: "Reenviar código",
     countdown: "Reenviar em {{seconds}}s",
+    microsoftDelay:
+      "Outlook e Hotmail estão entregando nossos e-mails com atraso. Seu código pode demorar. Veja a caixa de spam ou use outro endereço. Um novo código anula o anterior.",
     save: "Enviar para este endereço",
     cancel: "Cancelar",
     email: "Endereço de e-mail",

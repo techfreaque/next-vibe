@@ -38,6 +38,8 @@ export const translations = {
     change: "Wrong address? Change it",
     resend: "Resend code",
     countdown: "Resend in {{seconds}}s",
+    microsoftDelay:
+      "Outlook and Hotmail are delivering our email late right now. Your code can take a while. Check Junk, or use a different address. A new code replaces the earlier one.",
     save: "Send to this address",
     cancel: "Cancel",
     email: "Email address",
@@ -230,7 +232,8 @@ export const translations = {
         "Click the link in the newsletter welcome email to get {{credits}} extra credits each month, {{total}} in total, for as long as you stay subscribed.",
     },
     acceptTerms: {
-      label: "I accept the Terms of Service and confirm I’m at least 13 years old.",
+      label:
+        "I accept the Terms of Service and confirm I’m at least 13 years old.",
       description:
         "I accept the Terms of Service and confirm I’m at least 13 years old.",
       termsLink: "Terms of Service",
@@ -239,7 +242,8 @@ export const translations = {
       descriptionAnd: "and the",
       descriptionSuffix: ".",
       validation: {
-        required: "Accept the Terms of Service and confirm you’re at least 13 to continue.",
+        required:
+          "Accept the Terms of Service and confirm you’re at least 13 to continue.",
       },
     },
     referralCode: {

@@ -40,6 +40,8 @@ export const translations: typeof enTranslations = {
     change: "Błędny adres? Zmień go",
     resend: "Wyślij kod ponownie",
     countdown: "Nowy kod za {{seconds}} s",
+    microsoftDelay:
+      "Outlook i Hotmail dostarczają teraz naszą pocztę z opóźnieniem. Kod może przyjść dopiero za jakiś czas. Zajrzyj do folderu Spam albo podaj inny adres. Nowy kod unieważnia poprzedni.",
     save: "Wyślij na ten adres",
     cancel: "Anuluj",
     email: "Adres e-mail",
@@ -229,7 +231,8 @@ export const translations: typeof enTranslations = {
       descriptionAnd: "oraz",
       descriptionSuffix: ".",
       validation: {
-        required: "Aby przejść dalej, zaakceptuj regulamin i potwierdź, że masz ukończone 13 lat.",
+        required:
+          "Aby przejść dalej, zaakceptuj regulamin i potwierdź, że masz ukończone 13 lat.",
       },
     },
     subscribeToNewsletter: {

@@ -41,6 +41,8 @@ export const translations: typeof enTranslations = {
     change: "Adresse incorrecte ? Modifiez-la",
     resend: "Renvoyer le code",
     countdown: "Nouvel envoi dans {{seconds}} s",
+    microsoftDelay:
+      "Outlook et Hotmail distribuent nos e-mails avec du retard en ce moment. Votre code peut mettre du temps à arriver. Regardez dans les indésirables ou utilisez une autre adresse. Un nouveau code annule le précédent.",
     save: "Envoyer à cette adresse",
     cancel: "Annuler",
     email: "Adresse e-mail",
@@ -241,7 +243,8 @@ export const translations: typeof enTranslations = {
         "Cliquez sur le lien de l'e-mail de bienvenue de la newsletter et recevez {{credits}} crédits supplémentaires par mois, soit {{total}} au total, tant que vous restez abonné.",
     },
     acceptTerms: {
-      label: "J’accepte les conditions d’utilisation et je confirme avoir au moins 13 ans.",
+      label:
+        "J’accepte les conditions d’utilisation et je confirme avoir au moins 13 ans.",
       description:
         "J’accepte les conditions d’utilisation et je confirme avoir au moins 13 ans.",
       termsLink: "conditions d’utilisation",
@@ -250,7 +253,8 @@ export const translations: typeof enTranslations = {
       descriptionAnd: "et la",
       descriptionSuffix: ".",
       validation: {
-        required: "Pour continuer, acceptez les conditions d’utilisation et confirmez que vous avez au moins 13 ans.",
+        required:
+          "Pour continuer, acceptez les conditions d’utilisation et confirmez que vous avez au moins 13 ans.",
       },
     },
     referralCode: {

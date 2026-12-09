@@ -41,6 +41,7 @@ import definition, {
 } from "../definition";
 import { suggestSignupEmail } from "../email-suggestion";
 import { scopedTranslation } from "../i18n";
+import { isMicrosoftConsumerMail } from "../microsoft-mail";
 
 /** Resolves true once the page is visible, false if it is left first. */
 function untilVisible(): Promise<boolean> {
@@ -335,6 +336,11 @@ export function SignupConfirmationStep({
   }, [deadline]);
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
   const suggestion = suggestSignupEmail(address);
+  const slowMail =
+    !bounced &&
+    !unavailable &&
+    !status?.redirectTo &&
+    isMicrosoftConsumerMail(editing ? address : (status?.address ?? ""));
   const submit = (): void => {
     if (busy || !pendingId) {
       return;
@@ -383,6 +389,11 @@ export function SignupConfirmationStep({
                 {t("confirmation.login")}
               </Link>
             )}
+          </Div>
+        )}
+        {slowMail && (
+          <Div className="rounded-lg border bg-muted/50 p-3 text-sm text-muted-foreground">
+            {t("confirmation.microsoftDelay")}
           </Div>
         )}
         {unavailable ? (

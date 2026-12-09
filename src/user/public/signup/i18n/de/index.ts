@@ -41,6 +41,8 @@ export const translations: typeof enTranslations = {
     change: "Falsche Adresse? Jetzt ändern",
     resend: "Code erneut senden",
     countdown: "Neuer Code in {{seconds}} s",
+    microsoftDelay:
+      "Outlook und Hotmail stellen unsere Mails gerade verspätet zu. Dein Code kann dauern. Schau im Spam-Ordner nach oder nimm eine andere Adresse. Ein neuer Code macht den alten ungültig.",
     save: "An diese Adresse senden",
     cancel: "Abbrechen",
     email: "E-Mail-Adresse",
@@ -223,7 +225,8 @@ export const translations: typeof enTranslations = {
     },
 
     acceptTerms: {
-      label: "Ich akzeptiere die Nutzungsbedingungen und bin mindestens 13 Jahre alt.",
+      label:
+        "Ich akzeptiere die Nutzungsbedingungen und bin mindestens 13 Jahre alt.",
       description:
         "Ich akzeptiere die Nutzungsbedingungen und bin mindestens 13 Jahre alt.",
       termsLink: "Nutzungsbedingungen",
@@ -232,7 +235,8 @@ export const translations: typeof enTranslations = {
       descriptionAnd: "und die",
       descriptionSuffix: ".",
       validation: {
-        required: "Du musst die Nutzungsbedingungen akzeptieren und bestätigen, dass du mindestens 13 Jahre alt bist.",
+        required:
+          "Du musst die Nutzungsbedingungen akzeptieren und bestätigen, dass du mindestens 13 Jahre alt bist.",
       },
     },
     subscribeToNewsletter: {

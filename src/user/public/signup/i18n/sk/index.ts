@@ -41,6 +41,8 @@ export const translations: typeof enTranslations = {
     change: "Nesprávna adresa? Zmeň ju",
     resend: "Poslať kód znova",
     countdown: "Poslať znova o {{seconds}} s",
+    microsoftDelay:
+      "Outlook a Hotmail teraz doručujú naše e-maily s oneskorením. Kód môže prísť neskôr. Pozri do priečinka Spam alebo použi inú adresu. Nový kód zruší predošlý.",
     save: "Poslať na túto adresu",
     cancel: "Zrušiť",
     email: "E-mailová adresa",
@@ -235,7 +237,8 @@ export const translations: typeof enTranslations = {
         "Klikni na odkaz v uvítacom e-maile newslettera. Kým odoberáš novinky, získaš každý mesiac {{credits}} kred. navyše, spolu {{total}} kred.",
     },
     acceptTerms: {
-      label: "Súhlasím s podmienkami používania a potvrdzujem, že mám aspoň 13 rokov.",
+      label:
+        "Súhlasím s podmienkami používania a potvrdzujem, že mám aspoň 13 rokov.",
       description:
         "Súhlasím s podmienkami používania a potvrdzujem, že mám aspoň 13 rokov.",
       termsLink: "podmienky používania",
@@ -244,7 +247,8 @@ export const translations: typeof enTranslations = {
       descriptionAnd: "a",
       descriptionSuffix: ".",
       validation: {
-        required: "Ak chcete pokračovať, vyjadrite súhlas s podmienkami používania a potvrďte, že máte aspoň 13 rokov.",
+        required:
+          "Ak chcete pokračovať, vyjadrite súhlas s podmienkami používania a potvrďte, že máte aspoň 13 rokov.",
       },
     },
     referralCode: {

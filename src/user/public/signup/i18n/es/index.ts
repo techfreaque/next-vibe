@@ -42,6 +42,8 @@ export const translations: typeof enTranslations = {
     change: "¿La dirección es incorrecta? Cámbiala",
     resend: "Reenviar código",
     countdown: "Reenviar en {{seconds}} s",
+    microsoftDelay:
+      "Outlook y Hotmail están entregando nuestros correos con retraso. Tu código puede tardar. Revisa la carpeta de spam o usa otra dirección. Un código nuevo anula el anterior.",
     save: "Enviar a esta dirección",
     cancel: "Cancelar",
     email: "Dirección de correo electrónico",
@@ -239,7 +241,8 @@ export const translations: typeof enTranslations = {
         "Pulsa el enlace del correo de bienvenida del boletín y recibe {{credits}} créditos extra cada mes, {{total}} en total, mientras sigas suscrito.",
     },
     acceptTerms: {
-      label: "Acepto las condiciones de uso y confirmo que tengo al menos 13 años.",
+      label:
+        "Acepto las condiciones de uso y confirmo que tengo al menos 13 años.",
       description:
         "Acepto las condiciones de uso y confirmo que tengo al menos 13 años.",
       termsLink: "condiciones de uso",
@@ -248,7 +251,8 @@ export const translations: typeof enTranslations = {
       descriptionAnd: "y la",
       descriptionSuffix: ".",
       validation: {
-        required: "Para continuar, acepta las condiciones de uso y confirma que tienes al menos 13 años.",
+        required:
+          "Para continuar, acepta las condiciones de uso y confirma que tienes al menos 13 años.",
       },
     },
     referralCode: {

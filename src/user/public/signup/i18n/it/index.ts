@@ -42,6 +42,8 @@ export const translations: typeof enTranslations = {
     change: "Indirizzo sbagliato? Cambialo",
     resend: "Invia di nuovo il codice",
     countdown: "Puoi riprovare tra {{seconds}} s",
+    microsoftDelay:
+      "Outlook e Hotmail stanno consegnando le nostre email in ritardo. Il codice può tardare. Controlla la cartella spam oppure usa un altro indirizzo. Un nuovo codice annulla il precedente.",
     save: "Invia a questo indirizzo",
     cancel: "Annulla",
     email: "Indirizzo email",
@@ -247,7 +249,8 @@ export const translations: typeof enTranslations = {
       descriptionAnd: "e consulta",
       descriptionSuffix: ".",
       validation: {
-        required: "Per continuare, accetta le condizioni d’uso e conferma di avere almeno 13 anni.",
+        required:
+          "Per continuare, accetta le condizioni d’uso e conferma di avere almeno 13 anni.",
       },
     },
     referralCode: {

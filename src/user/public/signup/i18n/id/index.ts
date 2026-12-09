@@ -42,6 +42,8 @@ export const translations: typeof enTranslations = {
     change: "Salah alamat? Ubah di sini",
     resend: "Kirim ulang kode",
     countdown: "Kirim ulang dalam {{seconds}} dtk",
+    microsoftDelay:
+      "Outlook dan Hotmail sedang telat mengirimkan email kami. Kode Anda bisa datang terlambat. Cek folder spam atau pakai alamat lain. Kode baru membatalkan kode sebelumnya.",
     save: "Kirim ke alamat ini",
     cancel: "Batal",
     email: "Alamat email",
