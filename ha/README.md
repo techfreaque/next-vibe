@@ -88,6 +88,28 @@ So real-browser monitoring keeps working when the operator's workstation is off,
   - Uninstall: `bash ha/edge-smoke/uninstall.sh` (add `--purge-state --purge-image` for full removal)
   - Local tests (no servers or Docker): `python3 ha/edge-smoke/test-edge-smoke.py`
 
+### Inter-site path loss evidence (`ha/path-evidence/`, 2026-12-09)
+
+**Incident 2026-12-09:** the S1<->S2 path failed in both directions on IPv4 and IPv6 (WireGuard runs over IPv6) from 18:33 to 18:35 and from 18:37 to 18:40 UTC. There were also short blips at 04:52, 18:25, 18:29 and 18:31. Both boxes still reached the internet the whole time. S2's watchdog logged "S1 unreachable on all paths". The 100 % loss on full-size WG pings stopped the S2 self-heal, as intended. Each edge DNS daemon withdrew the peer. Several S1->S2 probes failed at once with curl exit 7 instead of timing out, which most likely means a router on the way returned ICMP unreachable. Traffic between the two Hostinger sites (AS47583) does not stay inside Hostinger. Both directions go through Arelion (AS1299, `62.115.0.0/16`, `2001:2034::/32`) and Inter.link (AS5405). Some IPv6 UDP flows also crossed a Hetzner (AS24940) hop. Nothing recorded which hop dropped the traffic, so the fault could not be pinned to a hop or a network. The provider ticket draft is kept outside the repo.
+
+Three tools now record that evidence automatically on both boxes:
+
+- **`ha-path-trace`** (`ha/path-evidence/ha-path-trace.sh`, installed to `/usr/local/sbin`) takes one evidence set toward the peer: `mtr --report -c 5` to the public IPv4 on TCP 443, to the public IPv6 over ICMP, and to every `HA_WG_ENDPOINTS` entry on UDP 51820. It falls back to single-probe `traceroute` when mtr is missing. Every set also records the local routes, the WG endpoint and handshake age, a 3-packet ping on v4 and v6, and a timed HTTPS connect (`curl_exit` 7 = refused or ICMP unreachable, 28 = timeout; the TLS error 35 on the bare IP is normal). It allows one set per 30 s and never two at once (`/var/lib/ha-failover/path-trace.{lock,last}`). A set takes about 12 s.
+- **Triggers:** `ha-failover watch` runs a set when the peer becomes unreachable and one more at 30 s while the outage lasts. S2 triggers when S1 fails on all paths; S1 triggers when S2's role SSH probe over WG fails. `ha-path-trace-dns.service` follows the `ha-edge-dns-health` log and does the same when the public probe of the peer fails with curl exit 7, or exit 28 in the connect or TLS phase. Run one by hand with `ha-failover path-trace "<why>"` (through the hook) or `ha-path-trace run --force "<why>"`. `ha-path-trace targets` prints the commands without running them.
+- **`ha-icmp-capture.service`** (`ha/path-evidence/ha-icmp-capture.sh`) runs `tcpdump -Q in -s 256 -G 3600` on the public interface for inbound ICMPv4 types 3 and 11 and ICMPv6 types 1 and 3 only (unreachable and time exceeded). It writes hourly files to `/var/log/ha-icmp/YYYYMMDD-HHMMSS.pcap` as the `tcpdump` user (the AppArmor profile allows `*.pcap` writes). `ha-icmp-prune.timer` (hourly at :17) deletes files older than 48 h. It also deletes the oldest files while the ring is above 200 MB or the filesystem has less than 2 GB free (`HA_ICMP_KEEP_HOURS`, `HA_ICMP_MAX_MB`, `HA_ICMP_MIN_FREE_MB`). When the path is healthy almost nothing arrives; each trace set adds about 30 KB of router replies.
+
+**Reading the evidence after the next event:**
+
+```bash
+journalctl -t ha-path-trace --since "2026-12-09 18:30" --until "2026-12-09 18:45"   # or:
+less /var/log/ha-path-trace/20261209.log          # one file per UTC day, kept 30 days
+ls -l /var/log/ha-icmp/                           # pick the file(s) covering the window
+tcpdump -nr /var/log/ha-icmp/20261209-183000.pcap 'host 203.0.113.10'          # peer v4 in the quoted header
+tcpdump -nr /var/log/ha-icmp/20261209-183000.pcap -v icmp6 | grep -B1 2001:db8:1::1
+```
+
+In an mtr report, the last hop that still answers and the first `???` or 100 % loss hop show where packets stop. Compare that hop's network (`dig +short TXT <reversed ip>.origin.asn.cymru.com`) with the healthy baseline sets taken at install time on 2026-12-09 around 19:27 UTC. An ICMP unreachable in the pcap names the router that rejected the packet (`ICMP <router> ... unreachable`). The quoted header shows which of our flows it rejected. Install or update with `bash ha/path-evidence/install.sh [--dry-run]` on each box. The installer adds `mtr-tiny` when it is missing. Uninstall with `systemctl disable --now ha-path-trace-dns ha-icmp-capture ha-icmp-prune.timer` and remove the files.
+
 ## Drain-based rolling deploys (2026-11-13)
 
 Goal: a deploy nobody notices, including AI answers being written while it runs. An interactive AI turn is NOT tied to its HTTP request: the POST returns at once and the loop runs on in the Next.js process of the node that took the POST, sending tokens over WebSocket (Redis pub/sub reaches the user's socket on either box). Killing that process kills the answer mid-sentence and leaves the thread stuck in `streaming` (no sweep clears it; prod had 11 such threads on 2026-11-13). So a node may only be recreated once it has no AI work left.

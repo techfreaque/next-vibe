@@ -1,0 +1,19 @@
+# Ring of ICMP unreachable / time-exceeded packets on the public interface
+# (ha/path-evidence/README.md). Read: tcpdump -nr /var/log/ha-icmp/<file>.pcap
+[Unit]
+Description=HA path evidence: capture ICMP errors on the public interface
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/ha-icmp-capture run
+Restart=always
+RestartSec=10
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=128M
+CPUQuota=10%
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+# Follows ha-edge-dns-health; runs ha-path-trace when the probe of the peer
+# fails with a connect-level error (ha/path-evidence/README.md).
+[Unit]
+Description=HA path evidence: trace toward the peer when the edge DNS probe cannot connect
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/ha-path-trace follow-dns
+Restart=always
+RestartSec=10
+Nice=10
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

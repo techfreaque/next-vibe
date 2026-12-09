@@ -1,0 +1,8 @@
+[Unit]
+Description=HA path evidence: prune the ICMP capture ring (age, size and free-space caps)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ha-icmp-capture prune
+Nice=19
+IOSchedulingClass=idle

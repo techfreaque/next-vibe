@@ -120,6 +120,25 @@ witness() {
   timeout 26 python3 "${HA_WITNESS_BIN:-$LIB_DIR/witness.py}" "${1:-$PEER_PUBLIC}" || echo unknown
 }
 
+# Path evidence (2026-12-09): the S1<->S2 path broke in both directions while
+# both boxes reached the internet, and nothing recorded which hop failed. When
+# the peer becomes unreachable, record one background set of traces
+# (ha/path-evidence/ha-path-trace.sh) and one more ~30 s later while it lasts.
+# ha-path-trace rate-limits itself (one set per 30 s, never two at once).
+path_trace() { # path_trace <reason>
+  local bin="${HA_PATH_TRACE_BIN:-/usr/local/sbin/ha-path-trace}"
+  [ -x "$bin" ] || return 0
+  ( setsid "$bin" run "$*" </dev/null >/dev/null 2>&1 & )
+  log "path trace started in background: $* (journalctl -t ha-path-trace)"
+}
+# path_trace_followup <down seconds> <reason>: the second set, once per outage
+path_trace_followup() {
+  [ "$1" -ge "${HA_PATH_TRACE_FOLLOWUP:-30}" ] || return 0
+  [ -f "$STATE_DIR/path-trace-followup" ] && return 0
+  : > "$STATE_DIR/path-trace-followup"
+  path_trace "$2"
+}
+
 # During the planned physical power-off the real watcher is primary and held.
 # Observe the same paths, interval, threshold and witness in memory only.
 observe_loss() {
@@ -465,9 +484,14 @@ Without streaming, a failover would lose everything since the last replayed WAL.
     log "S1 unreachable but so is the internet from here: S2 is the isolated one, doing nothing"
     return
   fi
-  [ -f "$STATE_DIR/peer-down-since" ] || { echo "$now" > "$STATE_DIR/peer-down-since"; log "S1 unreachable on all paths"; }
+  if [ ! -f "$STATE_DIR/peer-down-since" ]; then
+    echo "$now" > "$STATE_DIR/peer-down-since"; log "S1 unreachable on all paths"
+    rm -f "$STATE_DIR/path-trace-followup"
+    path_trace "S1 unreachable on all paths"
+  fi
   since=$(cat "$STATE_DIR/peer-down-since")
   local down=$((now - since))
+  path_trace_followup "$down" "S1 still unreachable on all paths after ${down}s"
   [ "$down" -ge "$ALERT_AFTER" ] && alert_once s1-down "Server 1 UNREACHABLE (${down}s)" "S2 cannot reach S1 on any path (WG icmp/ssh, public 443/22) for ${down}s; S2 has internet.
 Auto failover: $( [ "$AUTO" = 1 ] && echo "ON, after ${FAILOVER_AFTER}s if check-host.net agrees" || echo OFF)$( [ -f "$STATE_DIR/hold" ] && echo " (HOLD set: $(cat "$STATE_DIR/hold"))")
 Manual: ssh S2, run: ha-failover promote"
@@ -546,8 +570,13 @@ Rejoin S1 as a standby: ha/README.md 'Rejoin after failover'."
     ;;
   "")
     local now down; now=$(date +%s)
-    [ -f "$STATE_DIR/peer-down-since" ] || echo "$now" > "$STATE_DIR/peer-down-since"
+    if [ ! -f "$STATE_DIR/peer-down-since" ]; then
+      echo "$now" > "$STATE_DIR/peer-down-since"
+      rm -f "$STATE_DIR/path-trace-followup"
+      path_trace "S2 role SSH probe over WireGuard failed"
+    fi
     down=$((now - $(cat "$STATE_DIR/peer-down-since")))
+    path_trace_followup "$down" "S2 role SSH probe still failing after ${down}s"
     if [ "$down" -ge "${HA_PEER_ALERT_AFTER:-300}" ] && ! was_alerted s2-down; then
       alert_once s2-down "Server 1: S2 role SSH probe failed" "S1 received no role response from S2 over WireGuard SSH for ${down}s.
 Independent observations from S1 at $(date -u +%FT%TZ):
@@ -1006,6 +1035,7 @@ drill-cleanup) drill_cleanup ;;
 drill-partition) shift; cmd_drill_partition "$@" ;;
 drill-partition-undo) cmd_drill_partition_undo ;;
 pg-conn-check) HA_PG_CONN_CHECK_EVERY=0 pg_conn_check ;;
+path-trace) shift; path_trace "manual: ${*:-test}"; sleep 1 ;;
 test-alert) alert "test alert from $NODE" "If you read this, HA alert mail works. $(cmd_status 2>&1)" ;;
 *) sed -n '2,20p' "$0"; exit 2 ;;
 esac
