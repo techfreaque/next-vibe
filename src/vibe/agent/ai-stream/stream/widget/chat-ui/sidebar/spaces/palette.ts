@@ -32,7 +32,7 @@ const TONES: Record<string, SpaceTone> = {
   },
   zinc: ZINC,
   green: {
-    tint: "bg-green-500/15 text-success-foreground",
+    tint: "bg-green-500/15 text-green-700 dark:text-green-300",
   },
   indigo: {
     tint: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
