@@ -600,9 +600,25 @@ export class TokenAccumulator {
       // error part is logged separately). Flat pricing may omit usage.
       emptyStep: step.inputTokens === 0 && step.outputTokens === 0,
     };
+    // The step ended with finishReason=error and the provider's own error
+    // part (logged by the stream-level error logs): no usage frame can follow,
+    // the route's tariff priced what streamed. Same estimate as always; only
+    // the level changes. A step that ended normally but lacks usage stays a
+    // warning.
+    const providerFailedStep =
+      isOpenUncensoredEstimate &&
+      usage?.usageComplete === false &&
+      usage.finishReason === "error" &&
+      usage.providerEndedWithError === true &&
+      hostPriceStatus === "found";
     if (billedFromReportedUsage) {
       logger.info(
         OperationalOutcome.UPSTREAM_COST_FROM_REPORTED_USAGE,
+        billingEvidence,
+      );
+    } else if (providerFailedStep) {
+      logger.info(
+        OperationalOutcome.OPENUNCENSORED_FAILED_STEP_ESTIMATE,
         billingEvidence,
       );
     } else {

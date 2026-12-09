@@ -9,6 +9,7 @@ import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./openuncensored-pricing";
 import { describe, expect, it, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { z } from "zod";
 
 import { OPENUNCENSORED_BASE_URL } from "../../models/model-prices/providers/openuncensored";
@@ -1301,6 +1302,7 @@ describe("OpenUncensored chat model", () => {
   it.each([
     {
       endKind: "read-timeout",
+      providerFailed: true,
       errorFrame: 'data: {"error":{"message":"stream stalled (ReadTimeout)"}}\n\n',
       wireError: {
         shape: "record",
@@ -1308,16 +1310,23 @@ describe("OpenUncensored chat model", () => {
         category: "errors.upstreamConnectionClosed",
       },
     },
-    { endKind: "eof-before-finish", errorFrame: "", wireError: null },
-  ])("attributes estimated billing to $endKind", async ({ endKind, errorFrame, wireError }) => {
+    // [DONE] without a finish reason, an error or usage: provider defect.
+    {
+      endKind: "eof-before-finish",
+      providerFailed: false,
+      errorFrame: "",
+      wireError: null,
+    },
+  ])("attributes estimated billing to $endKind", async ({ endKind, providerFailed, errorFrame, wireError }) => {
     if (!BILLING_ROUTE) {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");
     }
     const modelId = BILLING_ROUTE.providerModel;
     const body = `data: {"choices":[{"index":0,"delta":{"reasoning":"partial reasoning text"}}]}\n\n${errorFrame}data: [DONE]\n\n`;
     const providerWarn = mock<typeof logger.warn>();
+    const providerInfo = mock<typeof logger.info>();
     const provider = createOpenUncensored(
-      { ...logger, warn: providerWarn },
+      { ...logger, warn: providerWarn, info: providerInfo },
       fakeFetch([], ({ url }) =>
         url.endsWith("/chat/completions")
           ? new Response(body, {
@@ -1349,7 +1358,8 @@ describe("OpenUncensored chat model", () => {
       BILLING_ROUTE,
     );
     const prompt = "Summarize the thread so far. ".repeat(20);
-    const result = streamText({ model: provider.chat(modelId), prompt });
+    const chatModel = provider.chat(modelId);
+    const result = streamText({ model: chatModel, prompt });
     expect(await result.text).toBe("");
     const usage = await result.usage;
     const metadata = await result.providerMetadata;
@@ -1408,14 +1418,42 @@ describe("OpenUncensored chat model", () => {
         outputTokens: null,
       },
     };
-    expect(providerWarn).toHaveBeenCalledWith(
-      "[OpenUncensored] Stream missing output usage",
-      expect.objectContaining({
-        providerReceiptId: "req_missing_usage_fixture",
-        streamFailureEvidence,
-      }),
-    );
+    await takeOpenUncensoredCharge(chatModel, "chat-turn");
+    if (providerFailed) {
+      // The provider ended the step with an error, so no usage frame could
+      // follow: a counted outcome (info), not a warning, at both sites.
+      // The interrupted-stream warning is the root failure log and stays.
+      expect(providerWarn.mock.calls.map((c) => c[0])).toEqual([
+        "[OpenUncensored] Upstream reported an interrupted stream",
+      ]);
+      expect(providerInfo).toHaveBeenCalledWith(
+        OperationalOutcome.OPENUNCENSORED_FAILED_STREAM_ESTIMATE,
+        expect.objectContaining({
+          providerReceiptId: "req_missing_usage_fixture",
+          providerEndedWithError: true,
+          streamFailureEvidence,
+        }),
+      );
+      expect(providerInfo).toHaveBeenCalledWith(
+        OperationalOutcome.OPENUNCENSORED_FAILED_STREAM_ESTIMATE,
+        expect.objectContaining({
+          streamFailureEvidence: expect.objectContaining({
+            providerFailed: true,
+            wireError,
+          }),
+        }),
+      );
+    } else {
+      expect(providerWarn).toHaveBeenCalledWith(
+        "[OpenUncensored] Stream missing output usage",
+        expect.objectContaining({
+          providerReceiptId: "req_missing_usage_fixture",
+          streamFailureEvidence,
+        }),
+      );
+    }
     const warn = mock<typeof logger.warn>();
+    const info = mock<typeof logger.info>();
     TokenAccumulator.chargeSingleCall(
       BILLING_ROUTE,
       {
@@ -1425,13 +1463,17 @@ describe("OpenUncensored chat model", () => {
         cacheWriteTokens: 0,
       },
       metadata,
-      { ...logger, warn },
+      { ...logger, warn, info },
     );
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toBe(
-      "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage",
+    const [level, other] = providerFailed ? [info, warn] : [warn, info];
+    expect(other).not.toHaveBeenCalled();
+    expect(level).toHaveBeenCalledTimes(1);
+    expect(level.mock.calls[0]?.[0]).toBe(
+      providerFailed
+        ? OperationalOutcome.OPENUNCENSORED_FAILED_STEP_ESTIMATE
+        : "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage",
     );
-    expect(warn.mock.calls[0]?.[1]).toMatchObject({
+    expect(level.mock.calls[0]?.[1]).toMatchObject({
       upstreamCostEvidence: "stream-error-output-estimated",
       reportedUsage: { streamFailureEvidence },
     });

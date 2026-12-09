@@ -26,6 +26,7 @@ import {
 import { safeParseJSON } from "@ai-sdk/provider-utils";
 import type { JSONValue } from "ai";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -631,6 +632,17 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         !estimatedInput,
       ) * settlementMultiplier;
     const cancelledByUser = abortReason === AbortReason.USER_CANCELLED;
+    // The provider itself ended the response with an error: its own in-band
+    // error event, a body it closed without [DONE], or a body it terminated
+    // with no abort on our side. No final usage frame can follow such an end,
+    // so what streamed is the only billing basis. A clean [DONE] without
+    // usage and without any error is a provider defect and stays a warning.
+    const providerFailed =
+      abortReason === undefined &&
+      (attempt.wireError !== undefined ||
+        (endedBy === "body" && attempt.sawSseDone === false) ||
+        (endedBy === "body-error" &&
+          attempt.transportFailure?.signalAborted === false));
     // The repetition-loop guard stopped the request (a deliberate stop like
     // the user's, see StreamLoop.cutAnswerRepetitionLoop).
     const loopStopped = abortReason === AbortReason.REPETITION_LOOP;
@@ -639,7 +651,14 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const replaced = abortReason === AbortReason.SUPERSEDED;
     const log =
       estimated &&
-      !((cancelledByUser || replaced || loopStopped || disconnected) && rates)
+      !(
+        (cancelledByUser ||
+          replaced ||
+          loopStopped ||
+          disconnected ||
+          providerFailed) &&
+        rates
+      )
         ? this.logger.warn.bind(this.logger)
         : this.logger.info.bind(this.logger);
     const billingBasis =
@@ -658,12 +677,16 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               ? "[OpenUncensored] Loop-stopped chat attempt billed from estimated usage"
               : disconnected && rates
                 ? "[OpenUncensored] Disconnected chat attempt billed from estimated usage"
-                : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
+                : providerFailed && rates
+                  ? OperationalOutcome.OPENUNCENSORED_FAILED_STREAM_ESTIMATE
+                  : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
         : "[OpenUncensored] Chat attempt measured",
       {
         ...evidence,
         streamFailureEvidence: {
           ...evidence.streamFailureEvidence,
+          providerFailed,
+          wireError: attempt.wireError ?? null,
           pricingSource:
             costUsd !== null
               ? "provider-cost"
@@ -1215,11 +1238,25 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               estimatedInput,
               estimatedOutput,
             } = tokens;
+            // The provider ended this step with an error part, a read
+            // timeout, a body closed without [DONE] (or a finish reason
+            // of error): it can send no usage after that, so the estimate
+            // is the only basis. The failure itself is logged by the
+            // stream-level error logs. A finish WITHOUT any error that
+            // lacks usage stays a warning (provider defect).
+            const providerEndedWithError =
+              firstErrorKind === undefined
+                ? part.finishReason.unified === "error"
+                : firstErrorKind === "error-part" ||
+                  firstErrorKind === "read-timeout" ||
+                  (firstErrorKind === "eof-before-finish" &&
+                    attempt?.sawSseDone === false);
             const usage = {
               ...(lookup && "catalogFailure" in lookup
                 ? { catalogFailure: { ...lookup.catalogFailure } }
                 : {}),
               ...tokens,
+              providerEndedWithError,
               hostPriceFound: rates !== undefined,
               hostPriceStatus:
                 typeof reportedCost === "number"
@@ -1254,30 +1291,37 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               ...pricing,
             };
             if (estimatedOutput || estimatedInput) {
-              logger.warn("[OpenUncensored] Stream missing output usage", {
-                model,
-                host: rates?.name ?? resolvedHost,
-                inputTokens,
-                estimatedInput,
-                estimatedOutput,
-                estimatedOutputTokens: outputTokens,
-                outputChars,
-                finishReason: part.finishReason.unified,
-                hostPriceStatus: usage.hostPriceStatus,
-                missingUsageFields: {
-                  input: estimatedInput,
-                  output: estimatedOutput,
+              const failedWithRates = providerEndedWithError && rates;
+              (failedWithRates ? logger.info : logger.warn).bind(logger)(
+                failedWithRates
+                  ? OperationalOutcome.OPENUNCENSORED_FAILED_STREAM_ESTIMATE
+                  : "[OpenUncensored] Stream missing output usage",
+                {
+                  providerEndedWithError,
+                  model,
+                  host: rates?.name ?? resolvedHost,
+                  inputTokens,
+                  estimatedInput,
+                  estimatedOutput,
+                  estimatedOutputTokens: outputTokens,
+                  outputChars,
+                  finishReason: part.finishReason.unified,
+                  hostPriceStatus: usage.hostPriceStatus,
+                  missingUsageFields: {
+                    input: estimatedInput,
+                    output: estimatedOutput,
+                  },
+                  costPresent: typeof reportedCost === "number",
+                  providerReceiptId: requestId,
+                  estimatePricingInputs: {
+                    hostAttribution: usage.hostAttribution,
+                    catalogModel: usage.catalogModel,
+                    costUsd: pricing.cost,
+                    estimatedCostUsd: pricing.estimatedCost,
+                  },
+                  streamFailureEvidence,
                 },
-                costPresent: typeof reportedCost === "number",
-                providerReceiptId: requestId,
-                estimatePricingInputs: {
-                  hostAttribution: usage.hostAttribution,
-                  catalogModel: usage.catalogModel,
-                  costUsd: pricing.cost,
-                  estimatedCostUsd: pricing.estimatedCost,
-                },
-                streamFailureEvidence,
-              });
+              );
             }
             if (pricing.cost !== null) {
               logger.info("[OpenUncensored] Stream cost", {

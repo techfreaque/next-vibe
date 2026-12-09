@@ -23,3 +23,14 @@ export async function findUnreadableAttachment(
   }
   return null;
 }
+
+/**
+ * The browser says the picked file itself is gone (deleted, moved, or its
+ * Android content permission lapsed): the DOM File API reports that as
+ * NotFoundError or NotReadableError. Nothing in our code can read it again;
+ * the user gets a toast and the draft keeps the readable files. Any other
+ * error name stays an error.
+ */
+export function isBackingFileGone(errorName: string | null): boolean {
+  return errorName === "NotFoundError" || errorName === "NotReadableError";
+}

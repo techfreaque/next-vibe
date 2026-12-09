@@ -16,6 +16,7 @@ import { z } from "zod";
 import { agentEnv } from "../../env";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractModelsLabJobId } from "../../shared/provider-job-id";
+import { prepareInlineFrameImage } from "../../video-generation/providers/inline-frame-image";
 import { modelsLabImageDimensions, snapAspectRatio } from "../aspect-ratio";
 import { scopedTranslation } from "../i18n";
 
@@ -505,25 +506,54 @@ export async function generateImageWithModelsLab(params: {
     if (referenceUrl?.startsWith("data:")) {
       // V7 validates each init_image entry as a URL. Stage browser uploads
       // and private attachment bytes with ModelsLab's temporary upload API.
+      // Private generated images arrive as inline WebP; the temporary upload
+      // API takes PNG/JPEG (the video adapter normalizes the same way).
+      const uploadDataUri = await prepareInlineFrameImage(
+        referenceUrl,
+        logger,
+        "[ModelsLab Image] WebP reference conversion failed",
+      );
       const uploadResponse = await fetchImpl(
         `${MODELSLAB_IMAGE_API}/v6/base64_to_url`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key, base64_string: referenceUrl }),
+          body: JSON.stringify({ key, base64_string: uploadDataUri }),
           signal,
         },
       );
-      const uploaded = uploadResponse.ok
-        ? modelsLabImageResponse.safeParse(await uploadResponse.json())
-        : undefined;
+      const uploadText = await uploadResponse.text();
+      let uploaded:
+        | ReturnType<typeof modelsLabImageResponse.safeParse>
+        | undefined;
+      if (uploadResponse.ok) {
+        try {
+          uploaded = modelsLabImageResponse.safeParse(JSON.parse(uploadText));
+        } catch {
+          uploaded = undefined;
+        }
+      }
       const url =
         uploaded?.success && uploaded.data.status === "success"
           ? uploaded.data.output?.[0]
           : undefined;
       if (!url || !/^https?:\/\//.test(url)) {
+        // HTTP 200 with a non-success body was the 12-09 16:32 shape; the
+        // provider's own status/message names why it refused the image.
         logger.warn("[ModelsLab Image] Reference upload failed", {
           status: uploadResponse.status,
+          providerModel,
+          providerStatus: uploaded?.success ? uploaded.data.status : null,
+          providerCode: uploaded?.success ? (uploaded.data.code ?? null) : null,
+          providerMessage: uploaded?.success
+            ? (uploaded.data.message ?? null)
+            : uploadText.slice(0, 300),
+          outputCount: uploaded?.success
+            ? (uploaded.data.output?.length ?? 0)
+            : null,
+          mimeType: referenceUrl.slice(5, referenceUrl.indexOf(";")),
+          uploadedMimeType: uploadDataUri.slice(5, uploadDataUri.indexOf(";")),
+          base64Chars: referenceUrl.length,
         });
         return fail({
           message: t("post.errors.referenceUnavailable"),

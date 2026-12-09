@@ -424,6 +424,12 @@ export const apiClient = {
       "queryKey"
     > & {
       queryKey?: QueryKey;
+      /**
+       * The caller reads this endpoint again on reconnect or on its own
+       * schedule, so a read the browser could not send needs no error row
+       * (see callApi `refetchesOnReconnect`).
+       */
+      refetchesOnReconnect?: boolean;
     } = {},
   ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> => {
     // Check if the endpoint expects undefined for request data
@@ -468,6 +474,7 @@ export const apiClient = {
       pathParams: pathParams as never,
       locale,
       user,
+      refetchesOnReconnect: options.refetchesOnReconnect,
       options: {
         onSuccess: options.onSuccess,
         onError: options.onError,

@@ -75,6 +75,9 @@ export function useNotificationBell(
         undefined,
         undefined,
         locale,
+        // The poll below reads the count again every minute while visible,
+        // on focus, on visibility and on reconnect.
+        { refetchesOnReconnect: true },
       );
       if (response.success) {
         setUnreadCount(response.data.unreadCount);
@@ -162,6 +165,9 @@ export function useNotificationBell(
     const removeFocus = addWindowListener("focus", () => {
       void refreshCount();
     });
+    const removeOnline = addWindowListener("online", () => {
+      void refreshCount();
+    });
     const removeVisibility = addDocumentListener("visibilitychange", () => {
       if (getVisibilityState() === "visible") {
         void refreshCount();
@@ -171,6 +177,7 @@ export function useNotificationBell(
       clearTimeout(first);
       clearInterval(interval);
       removeFocus();
+      removeOnline();
       removeVisibility();
     };
   }, [enabled, refreshCount]);

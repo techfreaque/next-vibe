@@ -1,0 +1,182 @@
+/**
+ * Locates a React hydration text mismatch (#418/#423/#425) without keeping any
+ * page text: the server-rendered document is read again and its text nodes are
+ * compared with the live ones by structural path. The report holds the path,
+ * both lengths and a coarse shape of each string (never the text), so a
+ * logged-in user's names, prompts or balances never reach the error log.
+ *
+ * Prod 2026-12-09: untranslated #418 groups on /create/image, /create/sound
+ * and /user/settings (Upc1ad00, CSssMuqt, _6hQmr577, ybPUQS0r, kQ3slqhd,
+ * EsI1dcVL) could not be reproduced locally; the first located node names the
+ * component to fix.
+ */
+
+const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"]);
+const MAX_PATH_DEPTH = 10;
+const MAX_REPORTED = 5;
+
+export type TextShape =
+  | "empty"
+  | "number"
+  | "date-or-time"
+  | "currency"
+  | "short-word"
+  | "text";
+
+export interface HydrationTextDifference {
+  path: string;
+  kind: "changed" | "server-only" | "client-only";
+  serverLength: number | null;
+  clientLength: number | null;
+  serverShape: TextShape | null;
+  clientShape: TextShape | null;
+}
+
+export interface HydrationMismatchEvidence {
+  serverTextNodes: number;
+  clientTextNodes: number;
+  differenceCount: number;
+  differences: HydrationTextDifference[];
+}
+
+export function textShape(text: string): TextShape {
+  const value = text.trim();
+  if (value === "") {
+    return "empty";
+  }
+  if (/^[\d\s.,%+-]+$/.test(value)) {
+    return "number";
+  }
+  if (/[$€£¥₹]\s?[\d.,]+|[\d.,]+\s?(?:[$€£¥₹]|credits?)/i.test(value)) {
+    return "currency";
+  }
+  if (
+    /\d{1,4}[:./-]\d{1,2}([:./-]\d{1,4})?/.test(value) ||
+    /\b(?:ago|today|yesterday|am|pm|min|hours?|days?)\b/i.test(value)
+  ) {
+    return "date-or-time";
+  }
+  return value.length <= 12 ? "short-word" : "text";
+}
+
+function elementPath(node: Node, root: Element): string {
+  const parts: string[] = [];
+  let current: Element | null = node.parentElement;
+  while (current && current !== root && parts.length < MAX_PATH_DEPTH) {
+    const { tagName } = current;
+    const siblings = current.parentElement
+      ? [...current.parentElement.children].filter(
+          (child) => child.tagName === tagName,
+        )
+      : [];
+    const index = siblings.indexOf(current);
+    parts.push(`${tagName.toLowerCase()}${index > 0 ? `[${index}]` : ""}`);
+    current = current.parentElement;
+  }
+  return parts.toReversed().join(">");
+}
+
+/** Non-empty text nodes keyed by structural path plus ordinal in that parent. */
+function collectText(root: Element, doc: Document): Map<string, string> {
+  const result = new Map<string, string>();
+  const ordinals = new Map<string, number>();
+  const walker = doc.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */);
+  let node = walker.nextNode();
+  while (node) {
+    const text = node.textContent?.trim() ?? "";
+    const parent = node.parentElement;
+    if (text !== "" && parent && !SKIPPED_TAGS.has(parent.tagName)) {
+      const path = elementPath(node, root);
+      const ordinal = ordinals.get(path) ?? 0;
+      ordinals.set(path, ordinal + 1);
+      result.set(`${path}#${ordinal}`, text);
+    }
+    node = walker.nextNode();
+  }
+  return result;
+}
+
+/** Compare the body text of the server-rendered document with the live one. */
+export function compareHydratedText(
+  server: Document,
+  client: Document,
+): HydrationMismatchEvidence {
+  const serverText = collectText(server.body, server);
+  const clientText = collectText(client.body, client);
+  const differences: HydrationTextDifference[] = [];
+  for (const [path, text] of serverText) {
+    const live = clientText.get(path);
+    if (live === text) {
+      continue;
+    }
+    differences.push({
+      path,
+      kind: live === undefined ? "server-only" : "changed",
+      serverLength: text.length,
+      clientLength: live === undefined ? null : live.length,
+      serverShape: textShape(text),
+      clientShape: live === undefined ? null : textShape(live),
+    });
+  }
+  for (const [path, text] of clientText) {
+    if (!serverText.has(path)) {
+      differences.push({
+        path,
+        kind: "client-only",
+        serverLength: null,
+        clientLength: text.length,
+        serverShape: null,
+        clientShape: textShape(text),
+      });
+    }
+  }
+  return {
+    serverTextNodes: serverText.size,
+    clientTextNodes: clientText.size,
+    differenceCount: differences.length,
+    differences: differences.slice(0, MAX_REPORTED),
+  };
+}
+
+const HYDRATION_ERROR_PATTERN = /^Minified React error #(?:418|423|425)\b/;
+
+export function isHydrationTextMismatch(message: string): boolean {
+  return HYDRATION_ERROR_PATTERN.test(message);
+}
+
+let located = false;
+
+/**
+ * Once per page load: read the same URL again (the server renders it for the
+ * same visitor) and report where its text differs from the hydrated page.
+ * Differences that appear only after hydration (client effects) show up too;
+ * the path still names the component to inspect. Reads our own HTML document,
+ * not an endpoint; a failed read reports nothing.
+ */
+export async function locateHydrationMismatch(
+  url: string,
+  report: (evidence: HydrationMismatchEvidence) => void,
+): Promise<void> {
+  if (located || typeof document === "undefined") {
+    return;
+  }
+  located = true;
+  try {
+    // oxlint-disable-next-line restricted/no-raw-fetch -- own HTML document, not an endpoint
+    const response = await fetch(url, {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { accept: "text/html" },
+    });
+    if (!response.ok) {
+      return;
+    }
+    const server = new DOMParser().parseFromString(
+      await response.text(),
+      "text/html",
+    );
+    report(compareHydratedText(server, document));
+  } catch {
+    // No evidence is better than a second error on the error path.
+  }
+}

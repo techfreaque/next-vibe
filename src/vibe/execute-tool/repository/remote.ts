@@ -17,6 +17,7 @@
 import "server-only";
 
 import { eq, sql as drizzleSql } from "drizzle-orm";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
@@ -936,8 +937,16 @@ export class RemoteDispatch {
       // WAIT → wakeUp auto-upgrade: the tool is still running on the remote.
       // Attach revival context so a late result event (or the deadline backstop)
       // revives the parked thread instead of failing.
-      logger.warn(
-        "[RouteExecute] Remote inline wait timed out — auto-upgrading to wakeUp",
+      // With a thread and tool message the call is really parked below and
+      // the late result revives the thread: the designed outcome of a long
+      // remote tool. Without them nothing resumes, so that stays a warning.
+      const parksForResume = Boolean(
+        effectiveToolMessageId && effectiveThreadId,
+      );
+      (parksForResume ? logger.info : logger.warn).bind(logger)(
+        parksForResume
+          ? OperationalOutcome.REMOTE_WAIT_UPGRADED_TO_WAKE_UP
+          : "[RouteExecute] Remote inline wait timed out — auto-upgrading to wakeUp",
         {
           toolName,
           instanceId,

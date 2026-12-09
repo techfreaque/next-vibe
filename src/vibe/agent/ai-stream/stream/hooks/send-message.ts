@@ -7,6 +7,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import { getCurrentUrl, silentReplaceState } from "next-vibe/ui/lib/location";
@@ -24,7 +25,10 @@ import threadsDefinition from "../../../chat/threads/definition";
 import type { FavoriteConfig } from "../../../skills/favorites/db";
 import type { ChatModelId } from "../../models";
 import { scopedTranslation } from "../i18n";
-import { findUnreadableAttachment } from "./attachment-readability";
+import {
+  findUnreadableAttachment,
+  isBackingFileGone,
+} from "./attachment-readability";
 import { getAudioQueue } from "./audio-queue";
 import { resolveSendParentId } from "./send-parent";
 import type { StartStreamFn } from "./shared";
@@ -128,14 +132,21 @@ export async function sendMessage(
       sendStage = "check-attachments";
       const failed = await findUnreadableAttachment(params.attachments);
       if (failed) {
-        logger.error("Chat attachment is unreadable before send", {
-          sendStage,
-          errorName: failed.errorName,
-          attachmentIndex: failed.index,
-          attachmentBytes: failed.bytes,
-          attachmentCount: params.attachments.length,
-          rootFolderId: currentRootFolderId,
-        });
+        (isBackingFileGone(failed.errorName) ? logger.info : logger.error).bind(
+          logger,
+        )(
+          isBackingFileGone(failed.errorName)
+            ? OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE
+            : "Chat attachment is unreadable before send",
+          {
+            sendStage,
+            errorName: failed.errorName,
+            attachmentIndex: failed.index,
+            attachmentBytes: failed.bytes,
+            attachmentCount: params.attachments.length,
+            rootFolderId: currentRootFolderId,
+          },
+        );
         const { t } = scopedTranslation.scopedT(locale);
         toast({
           description: t("input.attachments.unreadable"),

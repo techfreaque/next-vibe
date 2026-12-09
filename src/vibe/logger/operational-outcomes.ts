@@ -136,6 +136,14 @@ export const OperationalOutcome = {
     "[AI Stream] Text reply ended by [DONE] without a finish reason",
   PROVIDER_ATTEMPT_RECOVERED_ON_RETRY:
     "[AI Stream] Provider attempt failed and the SDK retry succeeded",
+  REMOTE_WAIT_UPGRADED_TO_WAKE_UP:
+    "[RouteExecute] Remote inline wait ended, the parked thread resumes on the result",
+  CHAT_ATTACHMENT_FILE_GONE:
+    "[chat] Attachment file was gone before it could be read",
+  OPENUNCENSORED_FAILED_STREAM_ESTIMATE:
+    "[OpenUncensored] Stream the provider ended with an error billed from estimated usage",
+  OPENUNCENSORED_FAILED_STEP_ESTIMATE:
+    "[AI Stream] OpenUncensored step ended by a provider error billed from estimated usage",
   UPSTREAM_COST_FROM_REPORTED_USAGE:
     "[AI Stream] Step billed from provider-reported tokens at listed rates",
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
@@ -290,6 +298,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
   OperationalOutcome.HTTP_ADMISSION_RETRY,
   OperationalOutcome.PROVIDER_HOLD_BUBBLE_SHOWN,
+  OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE,
 ]);
 
 // Keep the report envelope compatible with the error-log endpoint during

@@ -74,6 +74,10 @@ import {
   scriptProxyFromFrame,
   serverRenderErrorEvidence,
 } from "./error-source";
+import {
+  isHydrationTextMismatch,
+  locateHydrationMismatch,
+} from "./hydration-mismatch-evidence";
 import { OperationalOutcome } from "./operational-outcomes";
 import { renderLoopMetadata } from "./render-loop-monitor";
 import {
@@ -558,7 +562,7 @@ export function isBrowserTranslatorRecursionException(params: {
   if (
     !params.isTrusted ||
     params.errorName !== "RangeError" ||
-    !params.errorMessage.startsWith('Maximum call stack size exceeded') ||
+    !params.errorMessage.startsWith("Maximum call stack size exceeded") ||
     !(
       params.translatedClass ||
       params.extensionMarkers.includes("googleTranslateFrame")
@@ -1558,6 +1562,20 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           }
         : {}),
     });
+    if (dom && isHydrationTextMismatch(error.message)) {
+      // An untranslated page failed hydration: name the node (structure
+      // only, no text) so the next row says which component to fix.
+      void locateHydrationMismatch(getCurrentUrl(), (evidence) => {
+        logger.warn("[client] Hydration mismatch located", {
+          route: getCurrentPathname(),
+          errorMessage: error.message.slice(0, 40),
+          serverTextNodes: evidence.serverTextNodes,
+          clientTextNodes: evidence.clientTextNodes,
+          differenceCount: evidence.differenceCount,
+          differences: JSON.stringify(evidence.differences),
+        });
+      });
+    }
     return;
   }
   // Browsers can hide an uncaught script exception's source and stack.

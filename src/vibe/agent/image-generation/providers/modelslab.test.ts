@@ -197,13 +197,54 @@ test("uploads inline references before selecting the Gemini 3.1 edit route", asy
 });
 
 test("does not start an edit if the reference upload fails", async () => {
+  using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
   const { result, calls } = run(
     "nano-banana-pro",
-    [mockResponse({ status: "error" })],
+    [mockResponse({ status: "error", message: "Invalid image", code: "bad" })],
     { inputMediaUrl: "data:image/png;base64,AAAA" },
   );
   expect((await result).success).toBe(false);
   expect(calls).toHaveLength(1);
+  // The 200 body names why the provider refused the image.
+  expect(warning).toHaveBeenCalledWith(
+    "[ModelsLab Image] Reference upload failed",
+    expect.objectContaining({
+      status: 200,
+      providerStatus: "error",
+      providerCode: "bad",
+      providerMessage: "Invalid image",
+      mimeType: "image/png",
+      base64Chars: "data:image/png;base64,AAAA".length,
+    }),
+  );
+});
+
+test("uploads an inline WebP reference as PNG", async () => {
+  const { default: sharp } = await import("sharp");
+  const webp = await sharp({
+    create: {
+      width: 4,
+      height: 4,
+      channels: 3,
+      background: { r: 10, g: 20, b: 30 },
+    },
+  })
+    .webp()
+    .toBuffer();
+  const inputMediaUrl = `data:image/webp;base64,${webp.toString("base64")}`;
+  const { result, calls } = run(
+    "gemini-3.1-t2i",
+    [
+      mockResponse({ status: "success", output: [IMAGE] }),
+      mockResponse({ status: "success", proxy_links: IMAGE }),
+    ],
+    { inputMediaUrl },
+  );
+  expect((await result).success).toBe(true);
+  expect(calls[0]?.url).toBe(`${API}/v6/base64_to_url`);
+  expect(String(calls[0]?.body.base64_string)).toStartWith(
+    "data:image/png;base64,",
+  );
 });
 
 test("stops when a v6 job reports a final (non provider-side) failure", async () => {

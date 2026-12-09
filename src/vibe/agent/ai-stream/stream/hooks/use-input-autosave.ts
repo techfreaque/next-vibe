@@ -4,11 +4,13 @@
  * Each thread (including 'new' threads per folder) gets its own draft storage
  */
 
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { largeStorage, storage } from "next-vibe/ui/lib/storage";
 
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import { NEW_MESSAGE_ID } from "../../../chat/enum";
+import { isBackingFileGone } from "./attachment-readability";
 
 /**
  * Generates a unique storage key for the current thread/folder context
@@ -194,12 +196,23 @@ export async function saveDraftAttachments(
       if (result.status === "fulfilled") {
         serializableFiles.push(result.value);
       } else {
-        logger.error("Chat draft attachment is unreadable", {
-          stage,
-          errorName: result.reason instanceof Error ? result.reason.name : null,
-          attachmentIndex,
-          attachmentCount: files.length,
-        });
+        const errorName =
+          result.reason instanceof Error ? result.reason.name : null;
+        // The picked file is gone: the draft keeps the readable ones and the
+        // send path tells the user (toast). Counted, not an error.
+        (isBackingFileGone(errorName) ? logger.info : logger.error).bind(
+          logger,
+        )(
+          isBackingFileGone(errorName)
+            ? OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE
+            : "Chat draft attachment is unreadable",
+          {
+            stage,
+            errorName,
+            attachmentIndex,
+            attachmentCount: files.length,
+          },
+        );
       }
     }
     // Keep the last saved snapshot if none of the current handles can be read.
