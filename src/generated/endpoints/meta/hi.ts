@@ -49059,7 +49059,7 @@ const chunk5: EndpointMeta[] = [
     examples: {
       inputs: {
         default: {
-          remoteUrl: "http://localhost:3000",
+          remoteUrl: "https://hub.example.com",
           email: "you@example.com",
           password: "your-password",
           syncScope: {

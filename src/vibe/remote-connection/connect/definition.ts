@@ -262,7 +262,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
-        remoteUrl: envClient.NEXT_PUBLIC_PROJECT_URL,
+        remoteUrl: "https://hub.example.com",
         email: "you@example.com",
         password: "your-password",
         syncScope: {
