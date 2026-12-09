@@ -504,43 +504,56 @@ function hasConcurrentTransportDrop(
   );
 }
 
+interface ReadRetryBackoffResult {
+  outcome: "retry" | "page-unloaded" | "unavailable";
+  /** When the non-persisted pagehide that ended the backoff fired. */
+  unloadedAt: number | null;
+}
+
 function waitForReadRetryBackoff(
   delayMs: number,
   startedAt: number,
-): Promise<"retry" | "page-unloaded" | "unavailable"> {
+): Promise<ReadRetryBackoffResult> {
   if (
     lastPagehide !== null &&
     !lastPagehide.persisted &&
     lastPagehide.at >= startedAt
   ) {
-    return Promise.resolve("page-unloaded");
+    return Promise.resolve({
+      outcome: "page-unloaded",
+      unloadedAt: lastPagehide.at,
+    });
   }
   if (delayMs <= 0) {
-    return Promise.resolve(browserCanRetryRead() ? "retry" : "unavailable");
+    return Promise.resolve({
+      outcome: browserCanRetryRead() ? "retry" : "unavailable",
+      unloadedAt: null,
+    });
   }
-  return new Promise<"retry" | "page-unloaded" | "unavailable">((resolve) => {
+  return new Promise<ReadRetryBackoffResult>((resolve) => {
     let settled = false;
-    const finish = (
-      outcome: "retry" | "page-unloaded" | "unavailable",
-    ): void => {
+    const finish = (result: ReadRetryBackoffResult): void => {
       if (settled) {
         return;
       }
       settled = true;
       clearTimeout(timer);
       removePageHide?.();
-      resolve(outcome);
+      resolve(result);
     };
     const removePageHide =
       typeof window !== "undefined"
         ? addWindowListener("pagehide", (event) => {
             if (!event.persisted) {
-              finish("page-unloaded");
+              finish({ outcome: "page-unloaded", unloadedAt: Date.now() });
             }
           })
         : null;
     const timer = setTimeout(() => {
-      finish(browserCanRetryRead() ? "retry" : "unavailable");
+      finish({
+        outcome: browserCanRetryRead() ? "retry" : "unavailable",
+        unloadedAt: null,
+      });
     }, delayMs);
   });
 }
@@ -1589,11 +1602,11 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
             Math.min(retryCount, concurrentDropRetryDelaysMs.length - 1)
           ] ?? 0)
         : 0;
-      const backoffOutcome =
+      const backoff: ReadRetryBackoffResult =
         backoffDelayMs > 0
           ? await waitForReadRetryBackoff(backoffDelayMs, diag.startedAt)
-          : "retry";
-      if (backoffOutcome === "retry") {
+          : { outcome: "retry", unloadedAt: null };
+      if (backoff.outcome === "retry") {
         concurrentDropActive ||= concurrentTransportDrop;
         retryCount += 1;
         removePageHide?.();
@@ -1617,6 +1630,31 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         };
         retryOf = previous ? previous.diag.requestId : requestId;
         continue;
+      }
+      // The document unloaded during the concurrent-drop backoff, before the
+      // retry went out (prod uaFJD3Dx_KpOGALA 2026-12-09: Firefox aborted a
+      // credits GET 812 ms after its WebSocket dropped; the non-persisted
+      // pagehide came 810 ms into the 1 s backoff). Same teardown rule as an
+      // unload while the retry is in flight.
+      if (
+        backoff.unloadedAt !== null &&
+        isIdempotentReadUnloadedDuringTeardown({
+          isIdempotentRead,
+          isBrowserNetworkLoss: interruptedResponse,
+          onlineAtFailure,
+          pageUnloaded: true,
+          sawVisibleBeforeUnload: false,
+          waitedForVisibleMs: backoff.unloadedAt - failedAt,
+        })
+      ) {
+        diag.unloadedReadTeardown = true;
+        if (previous) {
+          previous.diag.unloadedReadTeardown = true;
+          reportPrevious(null);
+        } else {
+          reportFailure(result, diag, durationMs);
+        }
+        return result;
       }
     }
     // A write the server answered while the browser lost the response (iOS

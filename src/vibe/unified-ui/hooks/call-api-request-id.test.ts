@@ -3011,6 +3011,57 @@ describe("request id propagation", () => {
       const unloadResult = await unloadPromise;
       expect(unloadResult.success).toBe(false);
       expect(sentHeaders.length - beforeUnload).toBe(1);
+      // The unload within READ_TEARDOWN_PAGEHIDE_MS of the abort is page
+      // teardown (prod uaFJD3Dx_KpOGALA 2026-12-09), not a transport error.
+      expect(unloadRows.filter((row) => row.level === "error")).toHaveLength(0);
+      expect(
+        unloadRows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+        ),
+      ).toHaveLength(1);
+
+      // 3b. An unload later than READ_TEARDOWN_PAGEHIDE_MS into the backoff
+      // keeps the error: the abort is not provably caused by the teardown.
+      const lateUnloadRows: LogRow[] = [];
+      recordBrowserTransportFailure(
+        "websocket",
+        "ws-concurrent-drop-3b",
+        Date.now() - 50,
+      );
+      fetchFailures = 1;
+      const lateUnloadPromise = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(lateUnloadRows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
+      const lateNow = spyOn(Date, "now").mockReturnValue(Date.now() + 1_500);
+      try {
+        pageEvents.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+      } finally {
+        lateNow.mockRestore();
+      }
+      expect((await lateUnloadPromise).success).toBe(false);
+      expect(
+        lateUnloadRows.filter(
+          (row) =>
+            row.level === "error" &&
+            row.message === "Endpoint transport failed: GET request",
+        ),
+      ).toHaveLength(1);
       // 4. Sibling HTTP transport drop within 2 s (prod uaFJD3Dx_KpOGALA:
       // shared H2 connection reset without a WebSocket drop): backs off across
       // two retries and recovers to HTTP_RETRY with zero errors.
