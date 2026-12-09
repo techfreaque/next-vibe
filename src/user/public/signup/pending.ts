@@ -59,6 +59,20 @@ export const CONFIRMATION_TTL = 30 * MINUTE;
 /** A reminder link stays valid longer: it is read later, from the inbox. */
 export const REMINDER_CONFIRMATION_TTL = 24 * HOUR;
 const MAX_SENDS = 5;
+
+/** Accounts this lead confirmed since `since` (signup links only). */
+async function confirmedSignupsSince(
+  tx: Pick<typeof db, "execute">,
+  leadId: string,
+  since: Date,
+): Promise<number> {
+  const result = await tx.execute<{ confirmed: number }>(sql`
+    SELECT count(*)::integer AS confirmed FROM ${userLeadLinks}
+    WHERE ${userLeadLinks.leadId} = ${leadId}
+      AND ${userLeadLinks.linkReason} = 'signup'
+      AND ${userLeadLinks.createdAt} >= ${since.toISOString()}::timestamp`);
+  return result.rows[0]?.confirmed ?? 0;
+}
 const MAX_GUESSES = 5;
 type PendingInput = Omit<
   typeof pendingSignups.$inferInsert,
@@ -261,13 +275,37 @@ export async function issueSignupChallenge(
         !previous.deliveryFailed &&
         httpCallerForLogger(logger)?.requestContext?.fetchSite ===
           "same-origin";
-      (browserResendInCooldown ? logger.info : logger.warn).bind(logger)(
-        "Signup confirmation send rate limited",
-        {
+      // An hourly budget refusing a browser whose lead already confirmed an
+      // account within that hour stopped the next account of a repeat signup
+      // run, which is what the budget is for: the person holds working
+      // accounts (prod 2026-12-08 BVR6c7 + k__nGB: one network confirmed
+      // three accounts in 54 min, two from this browser's lead, and the next
+      // address was refused by ip-hourly).
+      // Counted, not warned. An hourly refusal without a confirmed account
+      // (shared network, blocked mail, scripts) stays a warning.
+      const hourlyLimits = rateLimitEvidence.limits.filter(
+        (limit) => limit !== "email-cooldown",
+      );
+      const repeatSignupLimited =
+        !browserResendInCooldown &&
+        hourlyLimits.length > 0 &&
+        httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+          "same-origin" &&
+        (await confirmedSignupsSince(tx, input.leadId, cutoff)) > 0;
+      if (repeatSignupLimited) {
+        logger.info(OperationalOutcome.SIGNUP_REPEAT_ACCOUNT_RATE_LIMITED, {
           ...rateLimitEvidence,
           ...(previous ? { pendingId: previous.id } : {}),
-        },
-      );
+        });
+      } else {
+        (browserResendInCooldown ? logger.info : logger.warn).bind(logger)(
+          "Signup confirmation send rate limited",
+          {
+            ...rateLimitEvidence,
+            ...(previous ? { pendingId: previous.id } : {}),
+          },
+        );
+      }
       const refusal = withHttpFailureSource(
         logger,
         rejected,
@@ -275,7 +313,7 @@ export async function issueSignupChallenge(
         "signup-challenge-cooldown",
         rateLimitEvidence,
       );
-      if (browserResendInCooldown) {
+      if (browserResendInCooldown || repeatSignupLimited) {
         markHttpRefusalReported(refusal);
       }
       return refusal;

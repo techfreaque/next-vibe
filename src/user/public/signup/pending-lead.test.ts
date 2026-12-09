@@ -62,6 +62,7 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
     CREATE TABLE user_roles (user_id uuid REFERENCES users, role text);
     CREATE TABLE user_lead_links (
       user_id uuid REFERENCES users, lead_id uuid REFERENCES leads, link_reason text,
+      created_at timestamp NOT NULL DEFAULT now(),
       UNIQUE (user_id, lead_id)
     );
     CREATE TABLE growth_journeys (lead_id uuid REFERENCES leads, user_id uuid REFERENCES users);
@@ -576,6 +577,87 @@ it("counts a browser resend inside the cooldown after an accepted mail", async (
     expect.objectContaining({ limits: ["email-cooldown"] }),
   );
   expect(deliver).toHaveBeenCalledTimes(1);
+});
+
+it("counts an hourly refusal of another account after this browser confirmed one", async () => {
+  // Prod 2026-12-08 BVR6c7 + k__nGB: one browser lead confirmed accounts at
+  // 23:22 and 23:49; its next address was refused by the hourly budget.
+  const { issueSignupChallenge } = await import("./pending");
+  const { setHttpSecurityContext } = await import(
+    "next-vibe/logger/security-event"
+  );
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const browserLogger = (): ReturnType<typeof createEndpointLogger> => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const request = new NextRequest(
+      "https://example.test/api/en-US/user/public/signup",
+      { method: "POST", headers: { "sec-fetch-site": "same-origin" } },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    return logger;
+  };
+  const refuse = async (
+    confirmedAccount: boolean,
+  ): Promise<{
+    reported: boolean;
+    counted: boolean;
+    warned: boolean;
+  }> => {
+    const leadId = randomUUID();
+    await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+    if (confirmedAccount) {
+      const userId = randomUUID();
+      await pg.query("INSERT INTO users (id) VALUES ($1)", [userId]);
+      await pg.query(
+        `INSERT INTO user_lead_links (user_id, lead_id, link_reason, created_at)
+         VALUES ($1, $2, 'signup', now() - interval '10 minutes')`,
+        [userId, leadId],
+      );
+    }
+    await pg.query(
+      `INSERT INTO signup_mail_attempts (scope, sent_at)
+       SELECT $1, now() - interval '40 minutes' + n * interval '1 minute'
+       FROM generate_series(1, 5) AS n`,
+      [`lead:${leadId}`],
+    );
+    const logger = browserLogger();
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const refused = await issueSignupChallenge(
+      {
+        leadId,
+        email: `repeat-${leadId}@example.invalid`,
+        passwordHash: "fixture",
+        privateName: "Fixture",
+        publicName: "Fixture",
+        subscribeToNewsletter: false,
+        locale: defaultLocale,
+      },
+      null,
+      null,
+      logger,
+      t,
+      mock(async () => "fixture"),
+    );
+    expect(refused.success).toBe(false);
+    return {
+      reported: !refused.success && hasReportedHttpRefusal(refused),
+      counted: info.mock.calls.some(
+        ([message]) =>
+          message === OperationalOutcome.SIGNUP_REPEAT_ACCOUNT_RATE_LIMITED,
+      ),
+      warned: warn.mock.calls.some(
+        ([message]) => message === "Signup confirmation send rate limited",
+      ),
+    };
+  };
+
+  const repeat = await refuse(true);
+  expect(repeat).toEqual({ reported: true, counted: true, warned: false });
+
+  // No confirmed account: shared network, blocked mail or a script. Warn.
+  const first = await refuse(false);
+  expect(first).toEqual({ reported: false, counted: false, warned: true });
 });
 
 it("defers a due reminder without charging the budget and sends once when it clears", async () => {
