@@ -10,6 +10,7 @@ import {
   handleChunkLoadFailure,
   isChunkLoadError,
 } from "../../../logger/chunk-reload";
+import { isRouteFetchFailure } from "../../../logger/chunk-reload-policy";
 import { claimErrorReport } from "../../../logger/client-context";
 import { navigationTimingEvidence } from "../../../logger/resource-diagnostics";
 import { useLogger } from "./use-logger";
@@ -70,6 +71,17 @@ export default function useErrorHandler(
     };
     if (isChunkLoadError(error)) {
       handleChunkLoadFailure(logger, { source: "route-error", error, context });
+      return;
+    }
+    if (isRouteFetchFailure(error)) {
+      // The navigation's data fetch got no response. Same single guarded
+      // reload as a lost chunk: a page that starts after it is counted, a
+      // reload that fails again is still reported.
+      handleChunkLoadFailure(logger, {
+        source: "route-error:fetch",
+        error,
+        context,
+      });
       return;
     }
     logger.error(`Application error: ${error.message || "unknown"}`, context);
