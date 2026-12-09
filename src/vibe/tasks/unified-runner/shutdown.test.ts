@@ -1,6 +1,9 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 
 import { defaultLocale } from "../../core/i18n/core/config";
+import { success } from "../../core/route/response.schema";
+import type { JwtPrivatePayloadType } from "../../identity/auth/types";
+import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
 import { TaskCategory } from "../enum";
 import { UnifiedTaskRunnerRepository } from "./repository";
@@ -77,4 +80,44 @@ test("an already-aborted server skips a late task runner startup", () => {
     false,
   );
   expect(started).toBe(false);
+});
+
+test("a signal-stopped runner start returns success instead of logging a failure (prod 4RYnEc rollout)", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const errors: string[] = [];
+  const errorSpy = spyOn(logger, "error").mockImplementation((message) => {
+    errors.push(message);
+  });
+  const startSpy = spyOn(UnifiedTaskRunnerRepository, "start").mockReturnValue(
+    success(),
+  );
+  const user: JwtPrivatePayloadType = {
+    id: "shutdown-test",
+    leadId: "shutdown-test-lead",
+    isPublic: false,
+    roles: [UserPermissionRole.ADMIN],
+  };
+  try {
+    const run = UnifiedTaskRunnerRepository.manageRunner(
+      { action: "start", taskFilter: "cron", dryRun: false },
+      user,
+      defaultLocale,
+      logger,
+      true,
+      true,
+    );
+    while (startSpy.mock.calls.length === 0) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 5);
+      });
+    }
+    // The graceful shutdown of every rolling deploy.
+    process.emit("SIGTERM");
+    const result = await run;
+    expect(result.success).toBe(true);
+    expect(errors).toEqual([]);
+  } finally {
+    startSpy.mockRestore();
+    errorSpy.mockRestore();
+  }
 });

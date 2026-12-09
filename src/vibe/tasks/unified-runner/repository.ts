@@ -101,7 +101,7 @@ export class UnifiedTaskRunnerRepository {
             skipTanstack,
             skipDataflowSeed,
           );
-          // Never reached when blocking - but needed for restart case
+          // Reached after a signal stopped the runner (graceful shutdown).
           return success({
             success: true,
             actionResult: data.action,
@@ -393,16 +393,17 @@ export class UnifiedTaskRunnerRepository {
   }
 
   /**
-   * Load task registry, call start(), then block forever (never returns).
+   * Load task registry, call start(), then block until SIGINT/SIGTERM.
    * Used by manageRunner("start") when invoked via CLI or HTTP.
-   * Exits cleanly on SIGINT/SIGTERM.
+   * Returns after stop() completes on a signal: a graceful shutdown (every
+   * rolling deploy) is a normal end of the runner, not a failure.
    */
   private static async startAndBlock(
     systemLocale: CountryLanguage,
     logger: EndpointLogger,
     skipTanstack: boolean,
     skipDataflowSeed = false,
-  ): Promise<never> {
+  ): Promise<void> {
     // Load only the task runners (pulse, alert, dev-watcher). Cron tasks are
     // seeded into Postgres during DB setup and resolved lazily by route inside
     // PulseHealthRepository - importing all 30+ cron task definitions here
@@ -444,7 +445,7 @@ export class UnifiedTaskRunnerRepository {
       `Task runner started with ${taskRunners.length} runner(s). Press Ctrl+C to stop.`,
     );
 
-    // Block forever - only exits via process signals
+    // Block until a process signal stops the runner.
     await new Promise<void>((resolve) => {
       const shutdown = (): void => {
         logger.info("Shutting down task runner...");
@@ -458,12 +459,6 @@ export class UnifiedTaskRunnerRepository {
       process.once("SIGINT", shutdown);
       process.once("SIGTERM", shutdown);
     });
-
-    // Process exits after stop() completes above; this line never actually runs.
-    // Not error handling - it is the only way to satisfy the `never` return type
-    // after the block above, so the restricted-syntax rule does not apply.
-    // oxlint-disable-next-line restricted/restricted-syntax
-    throw new Error("unreachable");
   }
 
   private static async stop(
