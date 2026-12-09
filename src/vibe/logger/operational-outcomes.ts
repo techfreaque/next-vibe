@@ -57,6 +57,8 @@ export const OperationalOutcome = {
     "API credits read refused before identity bootstrap",
   CREDENTIALLESS_SCRIPT_READ:
     "API read from an HTTP library without credentials refused",
+  CREDENTIALLESS_HTTP_TOOL_REQUEST:
+    "API request from an HTTP tool without credentials refused",
   UNVERIFIED_SESSION_SCRIPT_READ:
     "API read from a script replaying a session cookie that does not verify refused",
   API_SESSION_COOKIES_CLEARED:

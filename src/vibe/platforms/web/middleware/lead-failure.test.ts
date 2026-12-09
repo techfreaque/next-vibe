@@ -1520,6 +1520,32 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
   browser.headers.set("sec-fetch-site", "same-origin");
   expect((await middleware(browser, options)).status).toBe(401);
 
+  // Prod 2026-12-09 j2vjoA_KH5zLqFn9: an HTTP tool POSTing signup with a
+  // forged app Origin and no cookie. Writes are counted like reads.
+  const scriptedWrite = (route: string, ip: string): NextRequest => {
+    const base = apiRequestFromAddress(route, ip);
+    base.headers.delete("cookie");
+    base.headers.set("user-agent", "python-requests/2.32.3");
+    base.headers.set("origin", "https://example.test");
+    return new NextRequest(base.url, {
+      method: "POST",
+      headers: base.headers,
+      body: "{}",
+    });
+  };
+  expect(
+    (await middleware(scriptedWrite("user/public/signup", "198.51.100.234"), options))
+      .status,
+  ).toBe(401);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST,
+    expect.objectContaining({
+      route: "user/public/signup",
+      method: "POST",
+      httpCaller: expect.objectContaining({ ip: "198.51.100.234" }),
+    }),
+  );
+
   expect(info.mock.calls.filter(([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_READ)).toEqual([
     [
       OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,

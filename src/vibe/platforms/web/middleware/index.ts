@@ -77,6 +77,7 @@ import {
   describeHttpCaller,
   httpRefusalMetadata,
   isBrowserImpersonatingScript,
+  isThirdPartyHttpToolCaller,
   readSessionTokenState,
   verifyHttpCallerSession,
 } from "../../../logger/http-refusal";
@@ -878,13 +879,16 @@ export async function middleware(
       const refuseCredentiallessScript = (
         scriptCaller: ReturnType<typeof describeHttpCaller>,
         unverifiedSession = false,
+        outcome:
+          | typeof OperationalOutcome.CREDENTIALLESS_SCRIPT_READ
+          | typeof OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST = OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
       ): NextResponse => {
         const guardEvidence = refusalGuardEvidence(guardIp, route);
         void recordHttpRefusal(guardIp, route, scriptCaller, logger, requestId);
         logger.info(
           unverifiedSession
             ? OperationalOutcome.UNVERIFIED_SESSION_SCRIPT_READ
-            : OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+            : outcome,
           {
             requestId,
             route,
@@ -1270,6 +1274,31 @@ export async function middleware(
         // crawlers were answered above (prod j2vjoA_KH5zLqFn9: a scanner
         // reading public-feed with a Chrome user agent).
         return refuseCredentiallessScript(caller, !credentiallessScriptShape);
+      }
+      if (
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        fetchSite === null &&
+        fetchMode === null &&
+        isThirdPartyHttpToolCaller(caller)
+      ) {
+        // curl, python-requests and similar HTTP tools with no cookie, no
+        // Authorization, no API key and no page build header, for any
+        // method, without fetch metadata: none of our clients sends that
+        // (pages send the build header, cookies and fetch metadata, the
+        // native app okhttp/CFNetwork, the CLI and remote instances Bun with
+        // Authorization). The 401 is the whole
+        // answer; the script may retry with the lead cookie it now holds
+        // (prod 2026-12-09 03:55 j2vjoA_KH5zLqFn9: python-style tool POSTing
+        // user/public/signup with a forged app Origin, then scripting five
+        // throwaway signups). The OpenAI-compatible v1 surface never gets
+        // here: it passed through above to answer with OpenAI-shaped errors.
+        return refuseCredentiallessScript(
+          caller,
+          false,
+          OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST,
+        );
       }
       logger.warn("API identity rejected in middleware", {
         ...httpRefusalMetadata(
