@@ -44,6 +44,7 @@ import {
 } from "../_shared/document-download";
 import { DomainEnrichment } from "../_shared/domain-enrichment";
 import { formatBytes } from "../_shared/format-bytes";
+import { splitFrontmatter } from "../_shared/text-utils";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -54,6 +55,7 @@ export function CortexReadWidget({
   field,
 }: CustomWidgetProps): React.JSX.Element {
   const value = useWidgetValue<typeof definition.GET>();
+  const parsed = splitFrontmatter(value?.content ?? "");
   const children = field.children;
   const t = useWidgetTranslation<typeof definition.GET>();
   const isDisabled = useWidgetDisabled();
@@ -235,10 +237,25 @@ export function CortexReadWidget({
             </Div>
           </Div>
 
-          {/* Content - rendered as Markdown */}
-          <Div className="prose prose-sm dark:prose-invert max-w-none rounded-lg border bg-muted/20 p-4 overflow-auto max-h-[600px]">
-            {value.content ? (
-              <Markdown content={value.content} />
+          {/* Frontmatter as chips, not as markdown headings */}
+          {parsed.meta.length > 0 && (
+            <Div className="flex flex-wrap gap-1.5">
+              {parsed.meta.map((entry) => (
+                <Span
+                  key={entry.key}
+                  className="rounded-md border bg-muted/30 px-2 py-0.5 font-mono text-xs text-muted-foreground"
+                >
+                  {entry.key}: {entry.value}
+                </Span>
+              ))}
+            </Div>
+          )}
+
+          {/* Content - rendered as Markdown. No own scroll area: the page or
+              dialog scrolls, so there is only one scrollbar. */}
+          <Div className="prose prose-sm dark:prose-invert max-w-none rounded-lg border bg-muted/20 p-4 overflow-x-auto">
+            {parsed.body ? (
+              <Markdown content={parsed.body} />
             ) : (
               <Span className="text-sm text-muted-foreground italic">
                 {t("get.emptyFile")}
