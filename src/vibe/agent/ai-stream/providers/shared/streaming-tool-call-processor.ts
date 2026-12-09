@@ -142,19 +142,47 @@ export function unparsedToolCall(
   body: string,
   tools: PromptToolIndex | null,
 ): ParsedToolCall | null {
+  return explainUnparsedToolCall(body, tools).call;
+}
+
+/**
+ * Same decision as `unparsedToolCall`, plus the structural reason a block was
+ * NOT handed back to the model. The reason names a missing field or an
+ * unoffered tool, never any of the model's text.
+ */
+export function explainUnparsedToolCall(
+  body: string,
+  tools: PromptToolIndex | null,
+):
+  | { call: ParsedToolCall; reason: null }
+  | {
+      call: null;
+      reason:
+        | "no-name"
+        | "no-arguments"
+        | "arguments-before-name"
+        | "tool-not-offered"
+        | "empty-arguments";
+    } {
   const name = /"name"\s*:\s*"([^"\\\n]{1,128})"/.exec(body);
   const args = /"arguments"\s*:\s*/.exec(body);
-  if (!name?.[1] || !args || args.index < name.index) {
-    return null;
+  if (!name?.[1]) {
+    return { call: null, reason: "no-name" };
+  }
+  if (!args) {
+    return { call: null, reason: "no-arguments" };
+  }
+  if (args.index < name.index) {
+    return { call: null, reason: "arguments-before-name" };
   }
   const callName = name[1].replace(/^functions\./, "");
   if (tools && !tools.has(callName)) {
-    return null;
+    return { call: null, reason: "tool-not-offered" };
   }
   const rawArguments = body.slice(args.index + args[0].length).trim();
   return rawArguments === ""
-    ? null
-    : { name: callName, arguments: {}, rawArguments };
+    ? { call: null, reason: "empty-arguments" }
+    : { call: { name: callName, arguments: {}, rawArguments }, reason: null };
 }
 
 function readStreamTraceId(value: string | null): string | null {
@@ -349,10 +377,11 @@ export async function processStreamingResponseWithToolCalls(
           allowToolCalls && !hasClosingTag && !runawayCutOff
             ? unfinishedToolCall(markup)
             : null;
-        const unparsed =
+        const unparsedDecision =
           !unfinished && allowToolCalls && hasClosingTag && !runawayCutOff
-            ? unparsedToolCall(body, toolIndex)
+            ? explainUnparsedToolCall(body, toolIndex)
             : null;
+        const unparsed = unparsedDecision?.call ?? null;
         if (unfinished) {
           toolCalls = [unfinished];
         } else if (unparsed) {
@@ -396,6 +425,8 @@ export async function processStreamingResponseWithToolCalls(
                       : "text-or-empty",
               hasJsonNameField: /"name"\s*:/.test(markup),
               hasJsonArgumentsField: /"arguments"\s*:/.test(markup),
+              // Why the block could not go back to the model as invalid input.
+              notReturnedBecause: unparsedDecision?.reason ?? null,
               model,
               markupChars: markup.length,
               hasClosingTag,

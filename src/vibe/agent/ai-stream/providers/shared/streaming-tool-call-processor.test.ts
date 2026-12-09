@@ -22,6 +22,7 @@ import {
   MAX_TOOL_CALL_MARKUP_CHARS,
   processStreamingResponseWithToolCalls,
   unfinishedToolCall,
+  explainUnparsedToolCall,
   unparsedToolCall,
 } from "./streaming-tool-call-processor";
 import {
@@ -408,6 +409,7 @@ describe("processStreamingResponseWithToolCalls", () => {
         markupBodyKind: "object",
         hasJsonNameField: false,
         hasJsonArgumentsField: true,
+        notReturnedBecause: "no-name",
       }),
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private fixture");
@@ -507,6 +509,24 @@ describe("processStreamingResponseWithToolCalls", () => {
       unparsedToolCall('[{"name": "other", "arguments": {"q": 1 2}]', tools),
     ).toBeNull();
     expect(unparsedToolCall('[{"arguments": {"q": 1}]', tools)).toBeNull();
+  });
+
+  it("names the structural reason a closed block was not returned", () => {
+    const tools = indexPromptTools([{ function: { name: "lookup" } }]);
+    const reason = (body: string): string | null =>
+      explainUnparsedToolCall(body, tools).reason;
+    expect(reason('[{"name": "lookup", "arguments": {"q": 1 2}]')).toBeNull();
+    expect(reason('[{"arguments": {"q": 1}]')).toBe("no-name");
+    expect(reason('[{"name": "lookup"}]')).toBe("no-arguments");
+    expect(reason('[{"arguments": {}, "name": "lookup"}]')).toBe(
+      "arguments-before-name",
+    );
+    expect(reason('[{"name": "other", "arguments": {"q": 1 2}]')).toBe(
+      "tool-not-offered",
+    );
+    expect(reason('[{"name": "lookup", "arguments":   ')).toBe(
+      "empty-arguments",
+    );
   });
 
   it("keeps complete or nameless unfinished markup out of the call list", () => {

@@ -308,7 +308,46 @@ function jsonFailureToken(text: string, offset: number): string | null {
   if (/\s/.test(token)) {
     return "space";
   }
+  if (token === "'") {
+    return "single-quote";
+  }
+  if (/[A-Za-z_$]/.test(token)) {
+    return "letter";
+  }
   return /[0-9]/.test(token) ? "digit" : "other";
+}
+
+const BARE_WORDS = [
+  "none",
+  "undefined",
+  "nan",
+  "infinity",
+  "true",
+  "false",
+  "null",
+] as const;
+type BareWordKind = (typeof BARE_WORDS)[number] | "identifier";
+
+/**
+ * Names a bare word the parser stopped at when it belongs to a fixed
+ * vocabulary of non-JSON literals (Python `None`, JS `undefined`, `NaN`, ...);
+ * any other word is only classed as an identifier. Never returns model text.
+ */
+function bareWordAtOffset(
+  text: string,
+  offset: number,
+  parserMessage: string,
+): BareWordKind | null {
+  // Newer Bun parsers name the offset; older ones only quote the identifier.
+  const word =
+    offset >= 0 && /[A-Za-z_$]/.test(text[offset] ?? "")
+      ? /^[A-Za-z_$][\w$]*/.exec(text.slice(offset))?.[0]
+      : /Unexpected identifier "([A-Za-z_$][\w$]*)"/.exec(parserMessage)?.[1];
+  if (word === undefined) {
+    return null;
+  }
+  const lower = word.toLowerCase();
+  return BARE_WORDS.find((candidate) => candidate === lower) ?? "identifier";
 }
 
 /**
@@ -490,6 +529,7 @@ export function tryParseToolCallsJson(
           // Do not save an unexpected token, identifier or error excerpt.
           expectedDelimiter: /Expected '(]|}|,|:)'/.exec(message)?.[1] ?? null,
           tokenAtOffset: jsonFailureToken(repaired, position),
+          bareWordAtOffset: bareWordAtOffset(repaired, position, message),
           unrecognizedToken: /unrecognized token/i.test(message),
         },
       });

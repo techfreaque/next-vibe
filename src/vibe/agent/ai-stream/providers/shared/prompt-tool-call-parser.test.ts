@@ -6,7 +6,7 @@
  * seen in prod messages plus the common training-data formats.
  */
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -15,6 +15,7 @@ import {
   type ParsedToolCall,
   parseToolCalls,
   stripEchoedToolResults,
+  tryParseToolCallsJson,
 } from "./prompt-tool-call-parser";
 import { processStreamingResponseWithToolCalls } from "./streaming-tool-call-processor";
 import {
@@ -256,6 +257,31 @@ describe("prompt tool-call formats", () => {
     expect(toolCalls).toEqual([
       { name: "web-search", arguments: {}, rawArguments: "query = x" },
     ]);
+  });
+});
+
+describe("rejected tool-call JSON evidence", () => {
+  const evidenceFor = (raw: string): Record<string, unknown> | undefined => {
+    const error = mock(() => undefined);
+    expect(tryParseToolCallsJson(raw, { ...logger, error })).toBeNull();
+    const call = error.mock.calls[0] as unknown as
+      | [string, { parserRepairEvidence: Record<string, unknown> }]
+      | undefined;
+    expect(call?.[0]).toBe("Failed to parse tool calls JSON");
+    return call?.[1].parserRepairEvidence;
+  };
+
+  it("classes a Python None as a bare word without saving the text", () => {
+    const evidence = evidenceFor('[{"name":"lookup","arguments":None}]');
+    expect(evidence?.bareWordAtOffset).toBe("none");
+  });
+
+  it("classes any other identifier without naming it", () => {
+    const evidence = evidenceFor(
+      '[{"name":"lookup","arguments":secretValue}]',
+    );
+    expect(evidence?.bareWordAtOffset).toBe("identifier");
+    expect(JSON.stringify(evidence)).not.toContain("secretValue");
   });
 });
 
