@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import { and, eq, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -91,7 +92,9 @@ export function createDbGenerationAttemptRecorder(
             costSource: row.costSource,
             lookupState: row.lookupState,
             settledAt: row.settledAt,
-            nextLookupAt: row.nextLookupAt,
+            // A job already known to be uncharged (settleRefusedJobSoon) keeps
+            // its early lookup when this write lands after it.
+            nextLookupAt: sql`case when ${providerGenerationAttempts.ledgered} = false then ${providerGenerationAttempts.nextLookupAt} else excluded.next_lookup_at end`,
             endedAt: row.endedAt,
           },
         });
@@ -125,6 +128,39 @@ export function createDbGenerationAttemptRecorder(
     started: (record) => tracked("started", record),
     ended: (record) => tracked("ended", record),
   };
+}
+
+/**
+ * A media job the provider refused after submit (content moderation) gets no
+ * ledger row: the user is not charged. Mark it unledgered and look its cost
+ * up on the next settle run instead of after the 2 h turn-billing delay, so
+ * the hourly provider drain check sees what OpenRouter billed for it (prod
+ * 2026-12-09 `he2xT44SoB-uVypN`: five refused xAI videos, $1.65, were still
+ * waiting for their lookup and raised a CRITICAL key-compromise alert).
+ */
+export async function settleRefusedJobSoon(
+  generationId: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    await db
+      .update(providerGenerationAttempts)
+      .set({ ledgered: false, nextLookupAt: new Date() })
+      .where(
+        and(
+          eq(providerGenerationAttempts.generationId, generationId),
+          eq(providerGenerationAttempts.lookupState, "pending"),
+        ),
+      );
+  } catch (error) {
+    logger.error(
+      "[ProviderCosts] Failed to schedule a refused job's cost lookup",
+      {
+        generationId,
+        error: parseError(error).message,
+      },
+    );
+  }
 }
 
 /**

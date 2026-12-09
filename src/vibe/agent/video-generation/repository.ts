@@ -25,7 +25,10 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
-import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
+import {
+  settleRefusedJobSoon,
+  trackOpenRouterFetch,
+} from "../ai-stream/provider-costs/recorder";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
 import { ASPECT_RATIO_AUTO } from "../image-generation/aspect-ratio";
@@ -677,6 +680,9 @@ export class VideoGenerationRepository {
             OperationalOutcome.OPENROUTER_VIDEO_POLICY_REFUSED,
             evidence,
           );
+          if (providerResult.providerJobId) {
+            await settleRefusedJobSoon(providerResult.providerJobId, logger);
+          }
           markHttpRefusalReported(refusal);
           return refusal;
         }
