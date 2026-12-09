@@ -7,6 +7,7 @@ import { resolveSendParentId } from "../../../../../ai-stream/stream/hooks/send-
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import {
+  addErrorMessageToChat,
   discardOptimisticTurn,
   getCachedMessages,
   upsertMessage,
@@ -19,6 +20,7 @@ function makeMessage(params: {
   parentId: string | null;
   createdAt: Date;
   isOptimistic?: boolean;
+  isTranscribing?: boolean;
 }): ChatMessage {
   return {
     id: params.id,
@@ -37,7 +39,9 @@ function makeMessage(params: {
     errorCode: null,
     metadata: params.isOptimistic
       ? { isStreaming: true, isOptimistic: true }
-      : {},
+      : params.isTranscribing
+        ? { isTranscribing: true }
+        : {},
     upvotes: 0,
     downvotes: 0,
     createdAt: params.createdAt,
@@ -178,5 +182,132 @@ describe("discardOptimisticTurn", () => {
         (m) => m.id,
       ),
     ).toEqual([committedUserId]);
+  });
+});
+
+describe("addErrorMessageToChat", () => {
+  /**
+   * Call-mode thread 2f316757 (Atlas 2026-12-09): a voice clip's STT failed
+   * in setup. The server's ERROR card (parent = the previous user turn)
+   * arrived over WS before the HTTP 500, so the leaf was already that error
+   * and the old patch-in-place path left the "transcribing" bubble and the
+   * "thinking" placeholder beside it: a 1/2 - 2/2 branch per failure.
+   */
+  function seedFailedVoiceSend(): {
+    logger: ReturnType<typeof createEndpointLogger>;
+    threadId: string;
+    previousUserId: string;
+    unsentVoiceId: string;
+    serverErrorId: string;
+  } {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const threadId = crypto.randomUUID();
+    const previousUserId = crypto.randomUUID();
+    const unsentVoiceId = crypto.randomUUID();
+    const serverErrorId = crypto.randomUUID();
+    const add = (message: ChatMessage): void =>
+      upsertMessage(threadId, DefaultFolderId.PRIVATE, logger, message);
+    add(
+      makeMessage({
+        id: previousUserId,
+        threadId,
+        role: ChatMessageRole.USER,
+        parentId: null,
+        createdAt: new Date("2026-12-09T21:41:51.600Z"),
+      }),
+    );
+    add(
+      makeMessage({
+        id: unsentVoiceId,
+        threadId,
+        role: ChatMessageRole.USER,
+        parentId: previousUserId,
+        createdAt: new Date("2026-12-09T21:41:57.000Z"),
+        isTranscribing: true,
+      }),
+    );
+    add(
+      makeMessage({
+        id: crypto.randomUUID(),
+        threadId,
+        role: ChatMessageRole.ASSISTANT,
+        parentId: unsentVoiceId,
+        createdAt: new Date("2026-12-09T21:41:57.001Z"),
+        isOptimistic: true,
+      }),
+    );
+    add({
+      ...makeMessage({
+        id: serverErrorId,
+        threadId,
+        role: ChatMessageRole.ERROR,
+        parentId: previousUserId,
+        createdAt: new Date("2026-12-09T21:41:59.617Z"),
+      }),
+      errorType: "500",
+    });
+    return { logger, threadId, previousUserId, unsentVoiceId, serverErrorId };
+  }
+
+  it("reverts the failed voice send when the server error card is already the leaf", () => {
+    const { logger, threadId, previousUserId, serverErrorId } =
+      seedFailedVoiceSend();
+
+    const id = addErrorMessageToChat(
+      threadId,
+      DefaultFolderId.PRIVATE,
+      "failed",
+      "HTTP_ERROR",
+      null,
+      null,
+      logger,
+    );
+
+    expect(id).toBe(serverErrorId);
+    const messages = getCachedMessages(threadId, DefaultFolderId.PRIVATE, logger);
+    expect(messages.map((m) => m.id).toSorted()).toEqual(
+      [previousUserId, serverErrorId].toSorted(),
+    );
+    // One child per parent: linear, no branch switcher.
+    expect(messages.filter((m) => m.parentId === previousUserId)).toHaveLength(
+      1,
+    );
+  });
+
+  it("removes exactly the named failed user message and keeps another pending clip", () => {
+    const { logger, threadId, previousUserId, unsentVoiceId } =
+      seedFailedVoiceSend();
+    const laterClipId = crypto.randomUUID();
+    upsertMessage(
+      threadId,
+      DefaultFolderId.PRIVATE,
+      logger,
+      makeMessage({
+        id: laterClipId,
+        threadId,
+        role: ChatMessageRole.USER,
+        parentId: previousUserId,
+        createdAt: new Date("2026-12-09T21:42:00.000Z"),
+        isTranscribing: true,
+      }),
+    );
+
+    addErrorMessageToChat(
+      threadId,
+      DefaultFolderId.PRIVATE,
+      "failed",
+      "HTTP_ERROR",
+      null,
+      null,
+      logger,
+      undefined,
+      unsentVoiceId,
+    );
+
+    const ids = getCachedMessages(threadId, DefaultFolderId.PRIVATE, logger).map(
+      (m) => m.id,
+    );
+    expect(ids).not.toContain(unsentVoiceId);
+    expect(ids).toContain(laterClipId);
   });
 });

@@ -217,6 +217,10 @@ export const translations: typeof enTranslations = {
         "{{label}} non è configurato. Aggiungi {{envKey}} al tuo file.env. Ottieni la tua chiave a {{url}}",
       audioTooShort:
         "Registrazione troppo breve. Tenere il pulsante più a lungo e parlare chiaramente.",
+      audioRejected:
+        "Non siamo riusciti a elaborare questa registrazione. Ripetilo, per favore.",
+      audioEcho:
+        "Il microfono ha ripreso la nostra risposta. Ripeti quello che volevi dire.",
       noAudioFile: "Nessun file audio fornito",
       internalError: "Errore del server interno",
       noPublicId: "Nessun ID pubblico ricevuto",

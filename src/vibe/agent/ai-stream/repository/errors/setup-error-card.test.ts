@@ -1,0 +1,139 @@
+/**
+ * Setup-failure error cards (emitSetupError).
+ *
+ * Atlas thread 2f316757 (2026-12-09): three voice-call clips failed STT in
+ * setup within five seconds and left three identical "external service
+ * error" cards stacked under each other. A repeated identical failure keeps
+ * the one card; a recording refusal (too short, rejected audio) is about the
+ * clip and leaves no thread card at all.
+ */
+
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
+import { drizzle } from "drizzle-orm/pglite";
+import { MessagesRepository } from "next-vibe/agent/chat/threads/[threadId]/messages/repository";
+import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { scopedTranslation as sttScopedTranslation } from "../../../speech-to-text/i18n";
+
+const pg = new PGlite();
+void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+const logger = createEndpointLogger(false, defaultLocale);
+const { t } = sttScopedTranslation.scopedT(defaultLocale);
+
+const threadId = crypto.randomUUID();
+const user: JwtPrivatePayloadType = {
+  isPublic: false,
+  id: crypto.randomUUID(),
+  leadId: crypto.randomUUID(),
+  roles: [UserPermissionRole.CUSTOMER],
+};
+const sttFailure: ErrorResponseType = fail({
+  message: t("post.errors.providerUnavailable"),
+  errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+});
+
+beforeAll(async () => {
+  // Only the columns the repeated-error lookup reads.
+  await pg.exec(`
+    CREATE TABLE chat_messages (
+      id uuid PRIMARY KEY, thread_id uuid, parent_id uuid, role text,
+      content text, error_type text, created_at timestamp
+    );
+  `);
+});
+afterAll(async () => {
+  await pg.close();
+});
+
+function request(params: {
+  parentMessageId: string | null;
+  audio: boolean;
+}): ReturnType<typeof streamDefinition.POST.requestSchema.parse> {
+  return streamDefinition.POST.requestSchema.parse({
+    ...streamDefinition.POST.examples?.requests?.default,
+    rootFolderId: DefaultFolderId.PRIVATE,
+    threadId,
+    parentMessageId: params.parentMessageId,
+    audioInput: params.audio
+      ? {
+          file: new File([new Uint8Array(4096)], "call-1.ogg", {
+            type: "audio/ogg",
+          }),
+        }
+      : { file: null },
+  });
+}
+
+it("keeps one card when the identical failure repeats right below it", async () => {
+  const { emitSetupError } = await import("./errors");
+  const { serializeError } = await import("./error-utils");
+  const create = spyOn(
+    MessagesRepository,
+    "createErrorMessage",
+  ).mockResolvedValue(undefined);
+  const existingErrorId = crypto.randomUUID();
+  const userTurnId = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO chat_messages VALUES ($1, $2, $3, 'error', $4, '500', now())`,
+    [existingErrorId, threadId, userTurnId, serializeError(sttFailure)],
+  );
+  try {
+    await emitSetupError({
+      setupResult: sttFailure,
+      data: request({ parentMessageId: existingErrorId, audio: false }),
+      user,
+      logger,
+    });
+    expect(create).not.toHaveBeenCalled();
+
+    // A different failure below it is new information: its own card.
+    await emitSetupError({
+      setupResult: fail({
+        message: t("post.errors.noSttProvider"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      data: request({ parentMessageId: existingErrorId, audio: false }),
+      user,
+      logger,
+    });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      parentId: existingErrorId,
+    });
+  } finally {
+    create.mockRestore();
+  }
+});
+
+it("leaves no thread card for a recording the speech provider refused", async () => {
+  const { emitSetupError } = await import("./errors");
+  const create = spyOn(
+    MessagesRepository,
+    "createErrorMessage",
+  ).mockResolvedValue(undefined);
+  try {
+    await emitSetupError({
+      setupResult: fail({
+        message: t("post.errors.audioRejected"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+      data: request({ parentMessageId: null, audio: true }),
+      user,
+      logger,
+    });
+    expect(create).not.toHaveBeenCalled();
+  } finally {
+    create.mockRestore();
+  }
+});

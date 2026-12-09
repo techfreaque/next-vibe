@@ -218,6 +218,9 @@ export const translations: typeof enTranslations = {
         "{{label}} belum dikonfigurasi. Tambahkan {{envKey}} ke file .env. Ambil kunci di {{url}}.",
       audioTooShort:
         "Rekamannya terlalu singkat. Tahan tombol lebih lama dan ucapkan kata dengan jelas.",
+      audioRejected: "Rekaman ini tidak bisa diproses. Ucapkan sekali lagi.",
+      audioEcho:
+        "Mikrofon menangkap balasan kami sendiri. Ucapkan lagi jawabanmu.",
       noAudioFile: "Belum ada file audio.",
       internalError: "Kesalahan internal server",
       noPublicId: "Tidak menerima ID publik.",

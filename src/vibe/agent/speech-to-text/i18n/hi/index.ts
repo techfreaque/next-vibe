@@ -212,6 +212,8 @@ export const translations: typeof enTranslations = {
       notConfigured:
         "{{label}} सेट नहीं है। अपनी .env फ़ाइल में {{envKey}} जोड़ें। key यहाँ से लें: {{url}}",
       audioTooShort: "रिकॉर्डिंग बहुत छोटी है। बटन थोड़ी देर और दबाए रखें और साफ़ बोलें।",
+      audioRejected: "यह रिकॉर्डिंग समझ नहीं आई। एक बार फिर बोलिए।",
+      audioEcho: "माइक ने हमारा ही जवाब पकड़ लिया। अपनी बात एक बार फिर बोलिए।",
       noAudioFile: "कोई ऑडियो फ़ाइल नहीं दी गई",
       internalError: "इंटरनल सर्वर एरर",
       noPublicId: "कोई पब्लिक ID नहीं मिली",

@@ -212,6 +212,9 @@ export const translations = {
         "{{label}} is not configured. Add {{envKey}} to your .env file. Get your key at {{url}}",
       audioTooShort:
         "Recording too short. Hold the button longer and speak clearly.",
+      audioRejected: "We couldn't understand that recording. Say it again.",
+      audioEcho:
+        "That was our own reply coming back through the mic. Say your answer again.",
       noAudioFile: "No audio file provided",
       internalError: "Internal server error",
       noPublicId: "No public ID received",

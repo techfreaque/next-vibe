@@ -113,3 +113,44 @@ export function getTtsRefs(messageId: string): TtsRefs {
 export function resetTtsRefs(messageId: string): void {
   refsMap.delete(messageId);
 }
+
+// ── Read-aloud as a whole (voice call echo guard) ─────────────────────────────
+
+/**
+ * True while any message's read-aloud is playing or loading its audio. A
+ * voice call treats this like its own reply playing: read-aloud audio comes
+ * out of the same speakers, and Atlas thread 2f316757 (2026-12-09) shows the
+ * call transcribing a read-aloud of the previous reply (tool label included)
+ * as the user's next turn because only the stream's audio queue counted.
+ */
+export function selectReadAloudActive(state: {
+  messages: Record<string, TtsMessageState>;
+}): boolean {
+  return Object.values(state.messages).some(
+    (message) => message.isPlaying || message.isLoading,
+  );
+}
+
+/**
+ * Stop every read-aloud now (a voice call barge-in or hang-up): aborts the
+ * fetch, pauses the player and clears the per-message state.
+ */
+export function stopAllReadAloud(): void {
+  const { messages, reset } = useTtsStore.getState();
+  for (const [messageId, refs] of refsMap) {
+    refs.abortController?.abort();
+    if (refs.prefetchTimer) {
+      clearTimeout(refs.prefetchTimer);
+    }
+    if (refs.player) {
+      refs.player.pause();
+      refs.player.currentTime = 0;
+    }
+    refsMap.delete(messageId);
+  }
+  for (const [messageId, state] of Object.entries(messages)) {
+    if (state.isPlaying || state.isLoading) {
+      reset(messageId);
+    }
+  }
+}

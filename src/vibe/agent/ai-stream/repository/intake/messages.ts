@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,15 +13,19 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
-import type { ChatMessageRole } from "../../../chat/enum";
+import { chatMessages } from "../../../chat/db";
+import { ChatMessageRole } from "../../../chat/enum";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
+import { isEchoOfReply } from "../../../speech-to-text/echo";
+import { scopedTranslation as sttScopedTranslation } from "../../../speech-to-text/i18n";
 import type { SttModelSelection } from "../../../speech-to-text/models";
 import { SpeechToTextRepository } from "../../../speech-to-text/repository";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
@@ -33,6 +38,47 @@ import {
   type InlineAttachment,
   toStoredAttachments,
 } from "./attachment-upload";
+
+/**
+ * The assistant reply a voice turn answers: the parent message's text, from
+ * the client history for incognito, else from the thread.
+ */
+async function readParentReplyText(
+  data: AiStreamPostRequestOutput,
+  logger: EndpointLogger,
+): Promise<string | null> {
+  const parentId = data.parentMessageId;
+  if (!parentId || !data.threadId) {
+    return null;
+  }
+  const fromHistory = data.messageHistory?.find((m) => m.id === parentId);
+  if (fromHistory) {
+    return fromHistory.role === ChatMessageRole.ASSISTANT
+      ? (fromHistory.content ?? null)
+      : null;
+  }
+  try {
+    const [parent] = await db
+      .select({ role: chatMessages.role, content: chatMessages.content })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.id, parentId),
+          eq(chatMessages.threadId, data.threadId),
+        ),
+      )
+      .limit(1);
+    return parent?.role === ChatMessageRole.ASSISTANT
+      ? (parent.content ?? null)
+      : null;
+  } catch (error) {
+    // Only the echo guard needs it: without the reply the turn goes on.
+    logger.warn("[Setup] Could not read the reply for the echo guard", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
+}
 
 /**
  * Process operation and handle audio transcription if present.
@@ -146,6 +192,25 @@ export async function processOperation(params: {
         }
 
         const transcribedText = transcriptionResult.data.response.text;
+
+        // Voice replies play through the speakers: a transcript that is the
+        // reply itself is the mic hearing it, not the user. No turn from it.
+        const spokenReply = data.voiceMode?.enabled
+          ? await readParentReplyText(data, logger)
+          : null;
+        if (spokenReply && isEchoOfReply(transcribedText, spokenReply)) {
+          logger.info("[Setup] Voice turn was the spoken reply (echo)", {
+            operation,
+            textLength: transcribedText.length,
+            replyLength: spokenReply.length,
+          });
+          return fail({
+            message: sttScopedTranslation
+              .scopedT(locale)
+              .t("post.errors.audioEcho"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         const confidence = transcriptionResult.data.response.confidence ?? null;
         const creditCost = transcriptionResult.data.creditCost ?? null;
         logger.debug("[Setup] Audio transcription successful", {

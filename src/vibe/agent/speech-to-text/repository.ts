@@ -168,7 +168,11 @@ type SttChunkResponse = ResponseType<SttChunkResult> & {
   availabilityFailure?:
     | { kind: "retryable-network" }
     | {
-        kind: "upstream-status" | "upstream-availability" | "language";
+        kind:
+          | "upstream-status"
+          | "upstream-availability"
+          | "language"
+          | "audio-rejected";
         status: number;
       };
 };
@@ -245,12 +249,106 @@ export class SpeechToTextRepository {
   });
 
   /**
-   * Transcribe one chunk using the resolved provider
+   * A provider refusing the audio itself (an undecodable, unsupported or
+   * invalid file). The user gets a clear "say it again", never the raw body.
    */
-  private static availabilityFailure(
+  private static readonly AUDIO_REJECTED_PATTERN =
+    /audio_validation_failed|audio validation failed|invalid[_ ](?:audio|file[_ ]format|media)|unsupported[_ ](?:audio|file|media)[_ ]?format|could not (?:decode|process|read) (?:the )?(?:audio|file)|corrupt(?:ed)? (?:audio|file)/i;
+
+  /**
+   * NanoGPT's own audio validator: it refuses files that passed our container
+   * and duration checks and that other routes transcribe (prod 2026-12-09: a
+   * 78 KB audio/mp4; Atlas thread 2f316757: 1.4-3 s Firefox Ogg Opus clips
+   * with a valid OpusHead). That is the supplier, not the recording, so the
+   * next route gets the file. Other input errors stay on the first route.
+   */
+  private static readonly SUPPLIER_AUDIO_VALIDATOR_PATTERN =
+    /audio_validation_failed|audio validation failed/i;
+
+  /**
+   * The provider's own error text without the JSON envelope: users see
+   * "Audio validation failed", never `{"error":{"message":...}}`.
+   */
+  static providerErrorDetail(errorText: string): string {
+    let detail = errorText;
+    try {
+      const envelope = SpeechToTextRepository.providerErrorSchema.safeParse(
+        JSON.parse(errorText),
+      );
+      if (envelope.success) {
+        const data = envelope.data;
+        detail =
+          "error" in data
+            ? typeof data.error === "string"
+              ? data.error
+              : data.error.message
+            : "message" in data
+              ? data.message
+              : "detail" in data
+                ? data.detail
+                : data.err_msg;
+      }
+    } catch {
+      // Plain-text body: shown as is.
+    }
+    const flat = detail.replaceAll(/\s+/g, " ").trim();
+    return flat.length > 200 ? `${flat.slice(0, 199)}…` : flat;
+  }
+
+  private static readonly providerErrorSchema = z.union([
+    z.object({
+      error: z.union([z.object({ message: z.string() }), z.string()]),
+    }),
+    z.object({ message: z.string() }),
+    z.object({ detail: z.string() }),
+    z.object({ err_msg: z.string() }),
+  ]);
+
+  /** One failure shape for every provider's non-OK HTTP answer. */
+  private static providerFailure(
+    status: number,
+    errorText: string,
+    t: SpeechToTextT,
+  ): SttChunkResponse {
+    const availabilityFailure = SpeechToTextRepository.availabilityFailure(
+      status,
+      errorText,
+    );
+    if (
+      status >= 400 &&
+      status < 500 &&
+      SpeechToTextRepository.AUDIO_REJECTED_PATTERN.test(errorText)
+    ) {
+      return {
+        ...fail({
+          message: t("post.errors.audioRejected"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        availabilityFailure,
+      };
+    }
+    return {
+      ...fail({
+        message: t("post.errors.transcriptionFailed", {
+          error: SpeechToTextRepository.providerErrorDetail(errorText),
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      availabilityFailure,
+    };
+  }
+
+  static availabilityFailure(
     status: number,
     detail: string,
   ): SttChunkResponse["availabilityFailure"] {
+    if (
+      status >= 400 &&
+      status < 500 &&
+      SpeechToTextRepository.SUPPLIER_AUDIO_VALIDATOR_PATTERN.test(detail)
+    ) {
+      return { kind: "audio-rejected", status };
+    }
     if (isRetryableTtsStatus(status) || status === 451) {
       return { kind: "upstream-status", status };
     }
@@ -267,6 +365,7 @@ export class SpeechToTextRepository {
     return undefined;
   }
 
+  /** Transcribe one chunk using the resolved provider. */
   private static async transcribeChunk(
     file: File,
     modelOption: SttModelOption,
@@ -737,7 +836,9 @@ export class SpeechToTextRepository {
       }
       const failed = results.find((result) => !result.success);
       if (failed) {
-        return language && failed.availabilityFailure
+        return language &&
+          failed.availabilityFailure &&
+          failed.availabilityFailure.kind !== "audio-rejected"
           ? fail({
               message: t("post.errors.providerUnavailable"),
               errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
@@ -1044,16 +1145,11 @@ export class SpeechToTextRepository {
           audioDurationMs: readOggOpusDurationMs(rejectedBytes),
         });
       }
-      return {
-        ...fail({
-          message: t("post.errors.transcriptionFailed", { error: errorText }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        }),
-        availabilityFailure: SpeechToTextRepository.availabilityFailure(
-          response.status,
-          errorText,
-        ),
-      };
+      return SpeechToTextRepository.providerFailure(
+        response.status,
+        errorText,
+        t,
+      );
     }
 
     const parsed = SpeechToTextRepository.compatibleTranscriptSchema.safeParse(
@@ -1238,16 +1334,11 @@ export class SpeechToTextRepository {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
-      return {
-        ...fail({
-          message: t("post.errors.transcriptionFailed", { error: errorText }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        }),
-        availabilityFailure: SpeechToTextRepository.availabilityFailure(
-          uploadResponse.status,
-          errorText,
-        ),
-      };
+      return SpeechToTextRepository.providerFailure(
+        uploadResponse.status,
+        errorText,
+        t,
+      );
     }
 
     const upload = edenAiUploadResponseSchema.safeParse(
@@ -1290,16 +1381,11 @@ export class SpeechToTextRepository {
         mimeType,
         language,
       });
-      return {
-        ...fail({
-          message: t("post.errors.transcriptionFailed", { error: errorText }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        }),
-        availabilityFailure: SpeechToTextRepository.availabilityFailure(
-          response.status,
-          errorText,
-        ),
-      };
+      return SpeechToTextRepository.providerFailure(
+        response.status,
+        errorText,
+        t,
+      );
     }
 
     const created = edenAiSttJobSchema.safeParse(await response.json());
@@ -1498,16 +1584,11 @@ export class SpeechToTextRepository {
         status: response.status,
         error: errorText,
       });
-      return {
-        ...fail({
-          message: t("post.errors.transcriptionFailed", { error: errorText }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        }),
-        availabilityFailure: SpeechToTextRepository.availabilityFailure(
-          response.status,
-          errorText,
-        ),
-      };
+      return SpeechToTextRepository.providerFailure(
+        response.status,
+        errorText,
+        t,
+      );
     }
 
     const data = (await response.json()) as {

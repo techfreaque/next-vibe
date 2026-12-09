@@ -215,6 +215,10 @@ export const translations: typeof enTranslations = {
         "Chýba konfigurácia služby {{label}}. Pridaj {{envKey}} do súboru .env. Kľúč získaš na {{url}}.",
       audioTooShort:
         "Nahrávka je príliš krátka. Podržte tlačidlo dlhšie a hovorte zreteľne.",
+      audioRejected:
+        "Túto nahrávku sa nepodarilo spracovať. Povedz to ešte raz.",
+      audioEcho:
+        "Mikrofón zachytil našu vlastnú odpoveď. Povedz svoju odpoveď ešte raz.",
       noAudioFile: "Chýba zvukový súbor.",
       internalError: "Interná chyba servera",
       noPublicId: "Poskytovateľ nevrátil verejné ID.",

@@ -12,12 +12,13 @@ import {
   type ModelMessage,
   RetryError,
 } from "ai";
-import { DrizzleQueryError } from "drizzle-orm";
+import { and, DrizzleQueryError, eq } from "drizzle-orm";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -27,6 +28,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import type { UsageUpstreamCost } from "@/credits/db";
 
 import type { DefaultFolderId } from "../../../../core/execution-context";
+import { chatMessages } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
@@ -119,22 +121,40 @@ class ErrorRouter {
       persist,
       logger,
     } = params;
-    const errorMessageId = crypto.randomUUID();
-    logger.info("AI stream error bubble created", {
-      errorMessageId,
-      threadId,
-      parentId,
-      streamErrorType: errorType,
-      stage: params.stage,
-      rootFolderId,
-      willPersist: persist,
-      ...(params.cronTaskId ? { cronTaskId: params.cronTaskId } : {}),
-      ...(params.cronCreditReason
-        ? { creditRefusalReason: params.cronCreditReason }
-        : {}),
-    });
+    // The same failure again right below its own card (a voice call sending
+    // several clips into one broken route, a retry burst) keeps ONE card: the
+    // thread stays a single linear error instead of a stack of identical ones.
+    const repeated =
+      persist && parentId
+        ? await findRepeatedErrorRow(
+            threadId,
+            parentId,
+            content,
+            errorType,
+            logger,
+          )
+        : null;
+    const errorMessageId = repeated?.id ?? crypto.randomUUID();
+    logger.info(
+      repeated
+        ? "AI stream error repeated, existing bubble kept"
+        : "AI stream error bubble created",
+      {
+        errorMessageId,
+        threadId,
+        parentId,
+        streamErrorType: errorType,
+        stage: params.stage,
+        rootFolderId,
+        willPersist: persist,
+        ...(params.cronTaskId ? { cronTaskId: params.cronTaskId } : {}),
+        ...(params.cronCreditReason
+          ? { creditRefusalReason: params.cronCreditReason }
+          : {}),
+      },
+    );
     try {
-      if (persist) {
+      if (persist && !repeated) {
         try {
           await MessagesRepository.createErrorMessage({
             messageId: errorMessageId,
@@ -171,9 +191,10 @@ class ErrorRouter {
               threadId,
               role: ChatMessageRole.ERROR,
               content,
-              parentId,
+              parentId: repeated ? repeated.parentId : parentId,
               authorId: "id" in user ? (user.id ?? null) : null,
               errorType,
+              ...(repeated ? { createdAt: repeated.createdAt } : {}),
             }),
           ],
         },
@@ -192,6 +213,52 @@ class ErrorRouter {
   }
 }
 /**
+ * The parent is already an ERROR card with this exact failure: return it so
+ * the caller re-emits it instead of stacking an identical sibling below.
+ */
+async function findRepeatedErrorRow(
+  threadId: string,
+  parentId: string,
+  content: string,
+  errorType: string,
+  logger: EndpointLogger,
+): Promise<{ id: string; parentId: string | null; createdAt: Date } | null> {
+  try {
+    const [parent] = await db
+      .select({
+        id: chatMessages.id,
+        parentId: chatMessages.parentId,
+        createdAt: chatMessages.createdAt,
+        role: chatMessages.role,
+        content: chatMessages.content,
+        errorType: chatMessages.errorType,
+      })
+      .from(chatMessages)
+      .where(
+        and(eq(chatMessages.id, parentId), eq(chatMessages.threadId, threadId)),
+      )
+      .limit(1);
+    return parent &&
+      parent.role === ChatMessageRole.ERROR &&
+      parent.content === content &&
+      parent.errorType === errorType
+      ? {
+          id: parent.id,
+          parentId: parent.parentId,
+          createdAt: parent.createdAt,
+        }
+      : null;
+  } catch (error) {
+    // Lookup only decides de-duplication: a failure falls back to a new card.
+    logger.warn("[AiStream] Repeated-error lookup failed", {
+      threadId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
+}
+
+/**
  * Emit a setup-phase failure to the chat thread. Setup failures (insufficient
  * credits, bad model, …) should surface as error bubbles, not silently fail.
  * Persists for non-incognito, non-credit-error authenticated threads; always
@@ -207,6 +274,22 @@ export async function emitSetupError(params: {
   const { setupResult, data, user, logger, cronTaskId } = params;
   const threadId = data.threadId;
   if (!(threadId && !user.isPublic && "id" in user)) {
+    return;
+  }
+  // A recording the speech provider could not use (too short, rejected
+  // audio) is about that clip, not thread state: the sender shows it from the
+  // HTTP answer (a voice call drops it silently) and the thread gets no card.
+  const isRecordingRefusal =
+    !!data.audioInput?.file &&
+    (setupResult.errorType?.errorKey ===
+      ErrorResponseTypes.VALIDATION_ERROR.errorKey ||
+      setupResult.errorType?.errorKey ===
+        ErrorResponseTypes.BAD_REQUEST.errorKey);
+  if (isRecordingRefusal) {
+    logger.debug("[AiStream] Recording refusal: no thread error card", {
+      threadId,
+      errorKey: setupResult.errorType?.errorKey,
+    });
     return;
   }
   const isIncognito = data.rootFolderId === "incognito";

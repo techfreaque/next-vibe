@@ -228,6 +228,70 @@ describe("STT provider audio rejection", () => {
   });
 });
 
+describe("STT provider audio rejection failover", () => {
+  afterEach(() => {
+    mock.restore();
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
+  });
+
+  const audioValidationFailed = (): Response =>
+    Response.json(
+      {
+        error: {
+          message: "Audio validation failed",
+          type: "invalid_request_error",
+          param: null,
+          code: "AUDIO_VALIDATION_FAILED",
+        },
+      },
+      { status: 400 },
+    );
+
+  it("tries the next route when NanoGPT rejects audio that passed our checks", async () => {
+    // Atlas thread 2f316757 (2026-12-09): three 1.4-3 s Firefox Ogg Opus
+    // call clips with a valid OpusHead were refused by NanoGPT Whisper and
+    // each became a 500 card with the provider's raw JSON.
+    const { calls, submit } = setup(audioValidationFailed);
+    const result = await submit();
+    expect(calls).toEqual([
+      nanoUrl,
+      EDEN_AI_URLS.upload,
+      EDEN_AI_URLS.universalAiAsync,
+    ]);
+    expect(result).toMatchObject({
+      success: true,
+      data: { response: { text: "English test transcript." } },
+    });
+  });
+
+  it("answers a validation error with a localized message when every route rejects the audio", async () => {
+    agentEnv.NANO_GPT_API_KEY = "fixture-only";
+    const { submit } = setup(audioValidationFailed);
+    spyOn(providers, "getEnvAvailability").mockResolvedValue({
+      ...availability,
+      edenAiStt: false,
+    });
+    const result = await submit();
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errorType.errorKey).toBe("errorTypes.validation_error");
+      expect(result.message).toBe(t("post.errors.audioRejected"));
+      expect(result.message).not.toContain("{");
+    }
+  });
+
+  it("shows the provider's message without its JSON envelope", () => {
+    expect(
+      SpeechToTextRepository.providerErrorDetail(
+        JSON.stringify({ error: { message: "Upstream  overloaded" } }),
+      ),
+    ).toBe("Upstream overloaded");
+    expect(SpeechToTextRepository.providerErrorDetail("Bad gateway")).toBe(
+      "Bad gateway",
+    );
+  });
+});
+
 describe("STT recording shorter than the provider minimum", () => {
   afterEach(() => {
     mock.restore();
@@ -374,9 +438,11 @@ describe("STT NanoGPT rate limit", () => {
     const { calls, deduction, submit } = setup(
       () => new Response(body, { status: 400 }),
     );
+    // A clear "say it again" as a validation error, never the raw body.
     expect(await submit()).toMatchObject({
       success: false,
-      message: t("post.errors.transcriptionFailed", { error: body }),
+      message: t("post.errors.audioRejected"),
+      errorType: { errorKey: "errorTypes.validation_error" },
     });
     expect(calls).toEqual([nanoUrl]);
     expect(deduction).not.toHaveBeenCalled();

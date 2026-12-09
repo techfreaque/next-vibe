@@ -229,9 +229,31 @@ export function discardOptimisticTurn(
 }
 
 /**
+ * The unsent user message of a failed send: the given id, or (callers that do
+ * not know it) a voice message still waiting for its transcript. Only a row
+ * without replies counts: a confirmed turn is never removed.
+ */
+function isUnsentUserMessage(
+  message: ChatMessage,
+  msgs: readonly ChatMessage[],
+  failedUserMessageId: string | null,
+): boolean {
+  return (
+    message.role === ChatMessageRole.USER &&
+    (failedUserMessageId
+      ? message.id === failedUserMessageId
+      : message.metadata?.isTranscribing === true) &&
+    !msgs.some((m) => m.parentId === message.id && !m.metadata?.isOptimistic)
+  );
+}
+
+/**
  * Insert an error message at the current branch leaf.
  * De-dupes: if the leaf is already an ERROR message, patches it in place.
- * Reverts optimistic user message and removes optimistic assistant placeholders.
+ * Always reverts the failed send first (its optimistic user message and
+ * assistant placeholder), also when the server's own error card arrived
+ * before the HTTP answer: the error then hangs off the same parent the
+ * server used, never beside a stale "transcribing" bubble as a second branch.
  */
 export function addErrorMessageToChat(
   threadId: string,
@@ -241,19 +263,31 @@ export function addErrorMessageToChat(
   errorCode: string | null = null,
   sequenceId: string | null = null,
   logger: EndpointLogger,
-  clientStreamFailure?: NonNullable<ChatMessage["metadata"]>["clientStreamFailure"],
+  clientStreamFailure?: NonNullable<
+    ChatMessage["metadata"]
+  >["clientStreamFailure"],
+  failedUserMessageId: string | null = null,
 ): string {
-  const msgs = getCachedMessages(threadId, rootFolderId, logger);
-  // The leaf is the newest REAL message: the optimistic assistant placeholder
-  // is removed below, so anchoring on it would leave the error bubble (and the
-  // unsent user message) hanging off a vanished id.
-  const sorted = msgs
-    .filter((m) => !m.metadata?.isOptimistic)
-    .toSorted(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
-  const leafMsg = sorted[0];
+  const cached = getCachedMessages(threadId, rootFolderId, logger);
+  const unsent = cached.filter((m) =>
+    isUnsentUserMessage(m, cached, failedUserMessageId),
+  );
+  for (const m of cached) {
+    if (m.metadata?.isOptimistic) {
+      removeMessage(threadId, rootFolderId, logger, m.id);
+    }
+  }
+  for (const m of unsent) {
+    removeMessage(threadId, rootFolderId, logger, m.id);
+  }
+  const removedIds = new Set(unsent.map((m) => m.id));
+  const msgs = cached.filter(
+    (m) => !m.metadata?.isOptimistic && !removedIds.has(m.id),
+  );
+  // The leaf is the newest REAL message left after the revert.
+  const leafMsg = msgs.toSorted(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  )[0];
 
   if (leafMsg?.role === ChatMessageRole.ERROR) {
     patchMessage(threadId, rootFolderId, logger, leafMsg.id, {
@@ -269,14 +303,8 @@ export function addErrorMessageToChat(
     return leafMsg.id;
   }
 
-  for (const m of msgs) {
-    if (m.metadata?.isOptimistic) {
-      removeMessage(threadId, rootFolderId, logger, m.id);
-    }
-  }
-
-  let errorParentId: string | null = leafMsg?.id ?? null;
-  if (leafMsg?.role === ChatMessageRole.USER) {
+  let errorParentId: string | null = unsent[0]?.parentId ?? leafMsg?.id ?? null;
+  if (!unsent[0] && leafMsg?.role === ChatMessageRole.USER) {
     errorParentId = leafMsg.parentId;
     removeMessage(threadId, rootFolderId, logger, leafMsg.id);
   }
