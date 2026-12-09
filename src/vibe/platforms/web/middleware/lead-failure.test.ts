@@ -1763,6 +1763,22 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
   );
   expect((await middleware(telemetry, options)).status).toBe(401);
 
+  // Same beacon when the page could not read its build id (prod 2026-12-09
+  // 08:27, CUkIka1o6I: Edge): our document-lead header proves the client sent
+  // it. Without either header it stays a warning.
+  function beacon(ip: string, withDocumentLead: boolean): NextRequest {
+    const headers = appRead(ip, false).headers;
+    if (withDocumentLead) {
+      headers.set(DOCUMENT_LEAD_HEADER, "cookie-set");
+    }
+    return new NextRequest(
+      new URL(`/api/${defaultLocale}/analytics/web-vitals`, "https://example.test"),
+      { method: "POST", headers },
+    );
+  }
+  expect((await middleware(beacon("198.51.100.245", true), options)).status).toBe(401);
+  expect((await middleware(beacon("198.51.100.246", false), options)).status).toBe(401);
+
   expect(info.mock.calls.filter(([message]) => message === OperationalOutcome.API_SESSION_COOKIES_CLEARED)).toEqual([
     [
       OperationalOutcome.API_SESSION_COOKIES_CLEARED,
@@ -1771,6 +1787,14 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
     [
       OperationalOutcome.API_SESSION_COOKIES_CLEARED,
       expect.objectContaining({ method: "POST", telemetryEndpoint: "analytics/web-vitals" }),
+    ],
+    [
+      OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+      expect.objectContaining({
+        method: "POST",
+        telemetryEndpoint: "analytics/web-vitals",
+        httpCaller: expect.objectContaining({ ip: "198.51.100.245" }),
+      }),
     ],
   ]);
   expect(warn.mock.calls).toEqual([
@@ -1784,6 +1808,12 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
       "API identity rejected in middleware",
       expect.objectContaining({
         httpCaller: expect.objectContaining({ ip: "198.51.100.243" }),
+      }),
+    ],
+    [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        httpCaller: expect.objectContaining({ ip: "198.51.100.246" }),
       }),
     ],
   ]);
