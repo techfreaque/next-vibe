@@ -61,4 +61,11 @@ export const translations: typeof enTranslations = {
   cancel: "Batal",
   authorizeHint:
     "Bank Anda terbuka di tab ini. Setelah Anda menyetujui akses baca, Anda kembali ke sini dan impor dimulai sendiri.",
+  accountNumber: "Rekening {{ordinal}}",
+  accountTypes: {
+    current: "Rekening giro",
+    savings: "Rekening tabungan",
+    card: "Rekening kartu",
+    loan: "Rekening pinjaman",
+  },
 };

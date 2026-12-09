@@ -62,4 +62,11 @@ export const translations: typeof enTranslations = {
   cancel: "Abbrechen",
   authorizeHint:
     "Ihre Bank öffnet sich in diesem Tab. Nach der Freigabe des Lesezugriffs kommen Sie hierher zurück, und der Import startet von selbst.",
+  accountNumber: "Konto {{ordinal}}",
+  accountTypes: {
+    current: "Girokonto",
+    savings: "Sparkonto",
+    card: "Kartenkonto",
+    loan: "Darlehenskonto",
+  },
 };

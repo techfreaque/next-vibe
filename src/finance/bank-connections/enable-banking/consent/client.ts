@@ -46,6 +46,18 @@ export const accountIdentifiers = z.object({
   identification_hash: z.string().max(1_000).nullish(),
   identification_hashes: z.array(z.string().max(1_000)).max(20).nullish(),
 });
+/** Bank-supplied text that tells accounts apart. Odd values are dropped, never fatal. */
+const descriptorText = z.string().trim().min(1).max(200).nullish().catch(null);
+const accountDescriptorFields = {
+  name: descriptorText,
+  product: descriptorText,
+  cash_account_type: z
+    .string()
+    .regex(/^[A-Z]{4}$/u)
+    .nullish()
+    .catch(null),
+  usage: z.enum(["PRIV", "ORGA"]).nullish().catch(null),
+};
 const sessionAccount = accountIdentifiers.extend({
   // Enable Banking omits the uid for accounts whose data cannot be fetched (e.g. some pockets).
   uid: z.uuid().nullish(),
@@ -53,6 +65,17 @@ const sessionAccount = accountIdentifiers.extend({
     .string()
     .regex(/^[A-Z]{3}$/u)
     .nullish(),
+  ...accountDescriptorFields,
+});
+const accountDetails = z.object({
+  account_id: z.json().optional(),
+  all_account_ids: z.array(z.json()).max(20).nullish(),
+  ...accountDescriptorFields,
+});
+const ibanAccountId = z.object({ iban: z.string().min(5).max(64) });
+const otherIbanId = z.object({
+  identification: z.string().min(5).max(64),
+  scheme_name: z.literal("IBAN"),
 });
 const sessionResponse = z.object({
   session_id: z.uuid(),
@@ -65,7 +88,101 @@ const sessionResponse = z.object({
   access: z.object({ valid_until: z.iso.datetime({ offset: true }) }),
 });
 type SessionAccount = z.infer<typeof sessionAccount>;
-type ReadableAccount = SessionAccount & { uid: string };
+export type AccountIdentifiers = z.infer<typeof accountIdentifiers>;
+
+/** Non-secret facts shown to the owner. The full account identifiers stay encrypted. */
+export interface AccountDescriptor {
+  name: string | null;
+  product: string | null;
+  cashAccountType: string | null;
+  usage: "PRIV" | "ORGA" | null;
+  /** Last four IBAN characters, never more. */
+  ibanTail: string | null;
+}
+type ReadableAccount = AccountIdentifiers & {
+  uid: string;
+  currency?: string | null;
+  descriptor: AccountDescriptor;
+};
+
+function normalizedIban(
+  account: Pick<SessionAccount, "account_id" | "all_account_ids">,
+): string | undefined {
+  const candidates = [account.account_id, ...(account.all_account_ids ?? [])];
+  for (const candidate of candidates) {
+    const direct = ibanAccountId.safeParse(candidate);
+    const other = otherIbanId.safeParse(candidate);
+    const raw = direct.success
+      ? direct.data.iban
+      : other.success
+        ? other.data.identification
+        : undefined;
+    const iban = raw?.replaceAll(/\s/gu, "").toUpperCase();
+    if (iban && /^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$/u.test(iban)) {
+      return iban;
+    }
+  }
+  return undefined;
+}
+
+export function accountDescriptor(
+  account: z.infer<typeof accountDetails>,
+): AccountDescriptor {
+  return {
+    name: account.name ?? null,
+    product: account.product ?? null,
+    cashAccountType: account.cash_account_type ?? null,
+    usage: account.usage ?? null,
+    ibanTail: normalizedIban(account)?.slice(-4) ?? null,
+  };
+}
+
+/**
+ * The key under which a bank may list one account twice: the primary identification hash,
+ * otherwise the IBAN. Accounts with neither are never merged.
+ */
+function duplicateKey(account: SessionAccount): string | undefined {
+  const hash = account.identification_hash;
+  if (hash && hash.trim() === hash) {
+    return `hash:${hash}`;
+  }
+  const iban = normalizedIban(account);
+  return iban ? `iban:${iban}` : undefined;
+}
+
+/** Keeps the first readable entry per account; later repeats of the same account are dropped. */
+export function distinctReadableAccounts(accounts: readonly SessionAccount[]): {
+  accounts: ReadableAccount[];
+  duplicates: number;
+} {
+  const seen = new Set<string>();
+  const readable: ReadableAccount[] = [];
+  let duplicates = 0;
+  for (const account of accounts) {
+    const { uid } = account;
+    if (!uid) {
+      continue;
+    }
+    const key = duplicateKey(account);
+    if (key && seen.has(key)) {
+      duplicates++;
+      continue;
+    }
+    if (key) {
+      seen.add(key);
+    }
+    readable.push({
+      uid,
+      account_id: account.account_id,
+      all_account_ids: account.all_account_ids,
+      identification_hash: account.identification_hash,
+      identification_hashes: account.identification_hashes,
+      currency: account.currency,
+      descriptor: accountDescriptor(account),
+    });
+  }
+  return { accounts: readable, duplicates };
+}
 
 export type ConsentTransport = (
   path: string,
@@ -239,7 +356,12 @@ export async function exchangeConsent(
   request: ConsentTransport,
   code: string,
 ): Promise<
-  | { status: "ready"; session: BankSession; unreadableAccounts: number }
+  | {
+      status: "ready";
+      session: BankSession;
+      unreadableAccounts: number;
+      duplicateAccounts: number;
+    }
   | ProviderFailure
   | SessionFailure
 > {
@@ -251,10 +373,12 @@ export async function exchangeConsent(
     await response.json().catch(() => null),
   );
   if (parsed.success) {
-    const accounts = parsed.data.accounts.flatMap((account) =>
-      account.uid ? [{ ...account, uid: account.uid }] : [],
+    const { accounts, duplicates } = distinctReadableAccounts(
+      parsed.data.accounts,
     );
-    const unreadableAccounts = parsed.data.accounts.length - accounts.length;
+    const unreadableAccounts = parsed.data.accounts.filter(
+      ({ uid }) => !uid,
+    ).length;
     if (!parsed.data.accounts.length) {
       return {
         status: "noLinkedAccounts",
@@ -273,6 +397,7 @@ export async function exchangeConsent(
       status: "ready",
       session: { ...parsed.data, accounts },
       unreadableAccounts,
+      duplicateAccounts: duplicates,
     };
   }
   const invalidFields = parsed.error.issues
@@ -286,4 +411,27 @@ export async function exchangeConsent(
     upstreamStatus: response.status,
     invalidFields,
   };
+}
+
+/** GET /accounts/{uid}/details, reduced to what the owner needs to tell accounts apart. */
+export async function readAccountDescriptor(
+  request: ConsentTransport,
+  uid: string,
+): Promise<
+  | { status: "ready"; descriptor: AccountDescriptor }
+  | { status: "unavailable" | "invalidResponse"; upstreamStatus: number }
+> {
+  const response = await request(
+    `/accounts/${encodeURIComponent(uid)}/details`,
+    { method: "GET" },
+  );
+  if (!response.ok) {
+    return { status: "unavailable", upstreamStatus: response.status };
+  }
+  const parsed = accountDetails.safeParse(
+    await response.json().catch(() => null),
+  );
+  return parsed.success
+    ? { status: "ready", descriptor: accountDescriptor(parsed.data) }
+    : { status: "invalidResponse", upstreamStatus: response.status };
 }

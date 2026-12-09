@@ -60,4 +60,11 @@ export const translations: typeof enTranslations = {
   cancel: "Anuluj",
   authorizeHint:
     "Bank otworzy się w tej karcie. Po zatwierdzeniu dostępu do odczytu wrócisz tutaj, a import ruszy sam.",
+  accountNumber: "Konto {{ordinal}}",
+  accountTypes: {
+    current: "Rachunek bieżący",
+    savings: "Rachunek oszczędnościowy",
+    card: "Rachunek karty",
+    loan: "Rachunek kredytowy",
+  },
 };

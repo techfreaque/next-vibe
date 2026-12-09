@@ -2,7 +2,18 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, asc, eq, gt, isNull, lte, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  isNull,
+  lt,
+  lte,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -29,6 +40,7 @@ import { NotificationType } from "@/notifications/enum";
 import { bankFeedCheckpoints } from "../../db";
 import { bindBankFeed, defaultFeedStartDay } from "../../feed-setup";
 import {
+  type AccountDescriptor,
   accountIdentifiers,
   authorizeConsent,
   type ConsentBank,
@@ -37,6 +49,7 @@ import {
   exchangeConsent,
   type ProviderFailure,
   type PsuType,
+  readAccountDescriptor,
 } from "./client";
 import {
   createConsentState,
@@ -51,6 +64,7 @@ import {
 } from "./db";
 import { type ConsentFailureReason, sessionFailureReason } from "./failure";
 import { scopedTranslation } from "./i18n";
+import { consentAccountLabels } from "./label";
 import { matchReconsentedAccounts } from "./reconsent";
 
 export const enableBankingCallbackPath =
@@ -396,6 +410,7 @@ export async function completeEnableBankingConsent(
     const session = exchanged.session;
     context.accountCount = session.accounts.length;
     context.unreadableAccounts = exchanged.unreadableAccounts;
+    context.duplicateAccounts = exchanged.duplicateAccounts;
     context.sessionAccountType = session.psu_type;
     if (
       session.aspsp.name !== attempt.bankName ||
@@ -479,7 +494,7 @@ export async function completeEnableBankingConsent(
         const fresh: { id: string; currency: string | null | undefined }[] = [];
         for (const [
           index,
-          { currency, ...identifiers },
+          { currency, descriptor, ...identifiers },
         ] of session.accounts.entries()) {
           const previousId = matches.get(identifiers.uid);
           const id = previousId ?? randomUUID();
@@ -490,6 +505,9 @@ export async function completeEnableBankingConsent(
             consentId,
             ordinal: index + 1,
             currency,
+            ...descriptorColumns(descriptor),
+            // Sessions often omit names; an empty answer is filled from the account details later.
+            detailsCheckedAt: hasDescriptor(descriptor) ? current : null,
             identifiersEncrypted: encryptConsentValue(
               JSON.stringify(identifiers),
               ["account", companyId, consentId, id],
@@ -568,6 +586,31 @@ export async function completeEnableBankingConsent(
   }
 }
 
+function descriptorColumns(descriptor: AccountDescriptor): {
+  accountName: string | null;
+  product: string | null;
+  cashAccountType: string | null;
+  usage: AccountDescriptor["usage"];
+  ibanTail: string | null;
+} {
+  return {
+    accountName: descriptor.name,
+    product: descriptor.product,
+    cashAccountType: descriptor.cashAccountType,
+    usage: descriptor.usage,
+    ibanTail: descriptor.ibanTail,
+  };
+}
+
+function hasDescriptor(descriptor: AccountDescriptor): boolean {
+  return Boolean(
+    descriptor.name ||
+    descriptor.product ||
+    descriptor.cashAccountType ||
+    descriptor.ibanTail,
+  );
+}
+
 function activeConsent(companyId: string, actorId: string): SQL | undefined {
   return and(
     eq(enableBankingConsents.companyId, companyId),
@@ -592,11 +635,113 @@ function invalidAccount(locale: CountryLanguage): ResponseType<never> {
   });
 }
 
+/** ISO 20022 cash account types we name when the bank sends no product or account name. */
+const cashAccountKinds: Partial<
+  Record<string, "current" | "savings" | "card" | "loan">
+> = {
+  CACC: "current",
+  TRAN: "current",
+  SLRY: "current",
+  SVGS: "savings",
+  CARD: "card",
+  LOAN: "loan",
+  MGLD: "loan",
+};
+
+const detailsRetryMs = secondsPerDay * 1000;
+const detailsPerRefresh = 20;
+
+/**
+ * Fills names, products and IBAN tails for accounts whose consent session sent none (and for
+ * consents stored before descriptors existed). One details read per account, retried daily
+ * while the bank still answers with nothing usable.
+ */
+async function refreshEnableBankingAccountDescriptors(
+  companyId: string,
+  actorId: string,
+  request: ConsentTransport,
+  logger: EndpointLogger,
+  now: Date = new Date(),
+  secret?: Buffer,
+): Promise<number> {
+  const consents = enableBankingConsents;
+  const accounts = enableBankingConsentAccounts;
+  const due = await db
+    .select({
+      id: accounts.id,
+      consentId: consents.id,
+      identifiers: accounts.identifiersEncrypted,
+    })
+    .from(accounts)
+    .innerJoin(consents, eq(consents.id, accounts.consentId))
+    .where(
+      and(
+        activeConsent(companyId, actorId),
+        or(
+          isNull(accounts.detailsCheckedAt),
+          and(
+            lt(
+              accounts.detailsCheckedAt,
+              new Date(now.getTime() - detailsRetryMs),
+            ),
+            isNull(accounts.accountName),
+            isNull(accounts.product),
+            isNull(accounts.cashAccountType),
+            isNull(accounts.ibanTail),
+          ),
+        ),
+      ),
+    )
+    .orderBy(asc(consents.id), asc(accounts.ordinal))
+    .limit(detailsPerRefresh);
+  let refreshed = 0;
+  for (const account of due) {
+    const decrypted = decryptConsentValue(
+      account.identifiers,
+      ["account", companyId, account.consentId, account.id],
+      secret,
+    );
+    const parsed = accountIdentifiers.safeParse(
+      decrypted ? JSON.parse(decrypted) : undefined,
+    );
+    if (!parsed.success) {
+      logger.error("[EnableBanking] Stored account identifiers unreadable", {
+        consentAccountId: account.id,
+      });
+      continue;
+    }
+    const details = await readAccountDescriptor(request, parsed.data.uid);
+    const descriptor =
+      details.status === "ready" ? details.descriptor : undefined;
+    if (details.status !== "ready") {
+      logger.warn("[EnableBanking] Account details unavailable", {
+        consentAccountId: account.id,
+        ...details,
+      });
+    }
+    await db
+      .update(accounts)
+      .set({
+        ...(descriptor && hasDescriptor(descriptor)
+          ? descriptorColumns(descriptor)
+          : {}),
+        detailsCheckedAt: now,
+      })
+      .where(eq(accounts.id, account.id));
+    if (descriptor) {
+      refreshed++;
+    }
+  }
+  return refreshed;
+}
+
 export async function listEnableBankingAccounts(
   companyId: string,
   actorId: string,
   logger: EndpointLogger,
   locale: CountryLanguage,
+  /** When given, accounts without a name or product are looked up before listing. */
+  detailsRequest?: ConsentTransport,
 ): Promise<
   ResponseType<
     Array<{
@@ -612,6 +757,14 @@ export async function listEnableBankingAccounts(
   if (!(await canManageConsent(actorId, companyId, logger, locale))) {
     return inaccessible(locale);
   }
+  if (detailsRequest) {
+    await refreshEnableBankingAccountDescriptors(
+      companyId,
+      actorId,
+      detailsRequest,
+      logger,
+    );
+  }
   const consents = enableBankingConsents;
   const accounts = enableBankingConsentAccounts;
   const rows = await db
@@ -625,6 +778,11 @@ export async function listEnableBankingAccounts(
       ledgerEligible: sql<boolean>`${accountNodes.isActive} and ${accountNodes.isPostable} and ${accountNodes.subtype} = ${AccountSubtype.BANK}`,
       ordinal: accounts.ordinal,
       currency: accounts.currency,
+      accountName: accounts.accountName,
+      product: accounts.product,
+      cashAccountType: accounts.cashAccountType,
+      usage: accounts.usage,
+      ibanTail: accounts.ibanTail,
       expiry: consents.consentUntil,
     })
     .from(accounts)
@@ -643,6 +801,30 @@ export async function listEnableBankingAccounts(
   for (const row of rows) {
     counts.set(row.consentId, (counts.get(row.consentId) ?? 0) + 1);
   }
+  const { t } = scopedTranslation.scopedT(locale);
+  const labels = consentAccountLabels(
+    rows.map((row) => ({
+      id: row.id,
+      consentId: row.consentId,
+      bank: row.bank,
+      ordinal: row.ordinal,
+      currency: row.currency,
+      descriptor: {
+        name: row.accountName,
+        product: row.product,
+        cashAccountType: row.cashAccountType,
+        usage: row.usage,
+        ibanTail: row.ibanTail,
+      },
+    })),
+    {
+      accountType: (code) => {
+        const kind = cashAccountKinds[code];
+        return kind ? t(`accountTypes.${kind}`) : undefined;
+      },
+      accountNumber: (ordinal) => t("accountNumber", { ordinal }),
+    },
+  );
   return success(
     rows.map(
       ({
@@ -664,11 +846,7 @@ export async function listEnableBankingAccounts(
             ? `${ledgerCode} · ${ledgerName}`
             : undefined,
         id,
-        // One account per consent is named after the bank; several are told apart by currency.
-        name:
-          counts.get(consentId) === 1
-            ? bank
-            : `${bank} · ${currency ?? ordinal}`,
+        name: labels.get(id) ?? `${bank} · ${currency ?? ordinal}`,
         currency,
         consentUntil: expiry.toISOString().slice(0, 10),
       }),

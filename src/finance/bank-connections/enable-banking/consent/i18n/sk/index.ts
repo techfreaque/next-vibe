@@ -62,4 +62,11 @@ export const translations: typeof enTranslations = {
   cancel: "Zrušiť",
   authorizeHint:
     "Banka sa otvorí v tejto karte. Po schválení prístupu na čítanie sa vrátite sem a import sa spustí sám.",
+  accountNumber: "Účet {{ordinal}}",
+  accountTypes: {
+    current: "Bežný účet",
+    savings: "Sporiaci účet",
+    card: "Kartový účet",
+    loan: "Úverový účet",
+  },
 };

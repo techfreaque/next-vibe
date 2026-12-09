@@ -83,6 +83,15 @@ export const enableBankingConsentAccounts = pgTable(
     ordinal: integer("ordinal").notNull(),
     currency: text("currency"),
     identifiersEncrypted: text("identifiers_encrypted").notNull(),
+    // Non-secret descriptors from Enable Banking that tell two accounts of one bank apart.
+    accountName: text("account_name"),
+    product: text("product"),
+    cashAccountType: text("cash_account_type"),
+    usage: text("usage", { enum: ["PRIV", "ORGA"] }),
+    /** Last four IBAN characters only; the full identifiers stay encrypted. */
+    ibanTail: text("iban_tail"),
+    /** Last GET /accounts/{uid}/details attempt; null until descriptors were read once. */
+    detailsCheckedAt: timestamp("details_checked_at", { withTimezone: true }),
   },
   (table) => [
     unique("uq_enable_banking_consent_account_ordinal").on(

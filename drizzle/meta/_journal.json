@@ -1990,6 +1990,13 @@
       "when": 1796772507618,
       "tag": "20261208232827_studio_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 284,
+      "version": "7",
+      "when": 1796842530214,
+      "tag": "20261209185530_enable_banking_account_descriptors",
+      "breakpoints": true
     }
   ]
 }

@@ -62,6 +62,8 @@ export async function listBankFeeds(
     actorId,
     logger,
     locale,
+    // Directory lookups list no accounts; only the account view reads missing account details.
+    directoryCountry ? undefined : transport(),
   );
   if (!accounts.success) {
     return accounts;

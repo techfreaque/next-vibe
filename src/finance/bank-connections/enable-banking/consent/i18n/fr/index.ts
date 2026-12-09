@@ -63,4 +63,11 @@ export const translations: typeof enTranslations = {
   cancel: "Annuler",
   authorizeHint:
     "Votre banque s'ouvre dans cet onglet. Après avoir autorisé l'accès en lecture, vous revenez ici et l'import démarre tout seul.",
+  accountNumber: "Compte {{ordinal}}",
+  accountTypes: {
+    current: "Compte courant",
+    savings: "Compte d'épargne",
+    card: "Compte carte",
+    loan: "Compte de prêt",
+  },
 };

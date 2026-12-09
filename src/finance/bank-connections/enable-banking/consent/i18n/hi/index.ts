@@ -56,4 +56,11 @@ export const translations: typeof enTranslations = {
   cancel: "रद्द करें",
   authorizeHint:
     "आपका बैंक इसी टैब में खुलेगा। पढ़ने की अनुमति देने के बाद आप यहाँ लौटेंगे और इंपोर्ट अपने आप शुरू हो जाएगा।",
+  accountNumber: "खाता {{ordinal}}",
+  accountTypes: {
+    current: "चालू खाता",
+    savings: "बचत खाता",
+    card: "कार्ड खाता",
+    loan: "ऋण खाता",
+  },
 };

@@ -58,4 +58,11 @@ export const translations = {
   cancel: "Cancel",
   authorizeHint:
     "Your bank opens in this tab. After you approve read access, you come back here and the import starts on its own.",
+  accountNumber: "Account {{ordinal}}",
+  accountTypes: {
+    current: "Current account",
+    savings: "Savings account",
+    card: "Card account",
+    loan: "Loan account",
+  },
 };
