@@ -9,6 +9,7 @@ import type { JSX } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 
+import { FeaturedOnBadgeImage } from "./featured-on-badge-image";
 import type { FeaturedOnBadge } from "./featured-on-badges";
 import { FEATURED_ON_BADGES } from "./featured-on-badges";
 import { scopedTranslation } from "./i18n";
@@ -87,24 +88,38 @@ function FeaturedOnItem({ badge }: { badge: FeaturedOnBadge }): JSX.Element {
           : linkClass
       }
     >
-      <Image
-        src={badge.img}
-        alt={badge.alt}
-        width={width}
-        height={BADGE_HEIGHT}
-        unoptimized
-        className={`${imgClass} ${badge.imgDark ? "block dark:hidden" : "block"}`}
-      />
-      {badge.imgDark ? (
-        <Image
-          src={badge.imgDark}
+      {badge.fallbackImg ? (
+        <FeaturedOnBadgeImage
+          img={badge.img}
+          imgDark={badge.imgDark}
+          fallbackImg={badge.fallbackImg}
           alt={badge.alt}
           width={width}
           height={BADGE_HEIGHT}
-          unoptimized
-          className={`${imgClass} hidden dark:block`}
+          className={imgClass}
         />
-      ) : null}
+      ) : (
+        <>
+          <Image
+            src={badge.img}
+            alt={badge.alt}
+            width={width}
+            height={BADGE_HEIGHT}
+            unoptimized
+            className={`${imgClass} ${badge.imgDark ? "block dark:hidden" : "block"}`}
+          />
+          {badge.imgDark ? (
+            <Image
+              src={badge.imgDark}
+              alt={badge.alt}
+              width={width}
+              height={BADGE_HEIGHT}
+              unoptimized
+              className={`${imgClass} hidden dark:block`}
+            />
+          ) : null}
+        </>
+      )}
     </ExternalLink>
   );
 

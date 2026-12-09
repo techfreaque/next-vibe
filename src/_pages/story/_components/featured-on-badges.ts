@@ -24,6 +24,12 @@ interface FeaturedOnImageBadge extends FeaturedOnBase {
   img: string;
   /** Optional dark-theme variant */
   imgDark?: string;
+  /**
+   * Self-hosted copies shown when a hotlinked `img`/`imgDark` fails to load.
+   * Only for directories whose verifier requires the hotlinked URL in the
+   * HTML: the server-rendered src stays theirs, the copy covers their outage.
+   */
+  fallbackImg?: { light: string; dark?: string };
   alt: string;
   /** Skip the dimmed idle opacity (a directory's verifier treats it as hidden) */
   fullOpacity?: boolean;
@@ -624,7 +630,9 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
   },
   // Free LaunchNest listing (claimed 2026-12-07): their verifier requires
   // hotlinking launchnest.io's badge URLs (verify at launchnest.io/badges
-  // after deploy).
+  // after deploy). Their badge host answers slowly or not at all at times
+  // (prod 2026-12-08: no response after 38.6 s, a 500 on HEAD), so a
+  // self-hosted copy of the same badge replaces a failed load.
   {
     kind: "image",
     slug: "launchnest",
@@ -633,6 +641,10 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     rel: "noopener",
     img: "https://launchnest.io/badge/unbottled-ai.svg?variant=featured&theme=light",
     imgDark: "https://launchnest.io/badge/unbottled-ai.svg?variant=featured",
+    fallbackImg: {
+      light: "/images/badges/launchnest-light.svg",
+      dark: "/images/badges/launchnest-dark.svg",
+    },
     alt: "unbottled.ai on LaunchNest",
     width: 590,
     height: 150,
