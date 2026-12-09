@@ -8,7 +8,10 @@ import "server-only";
 
 import { z } from "zod";
 
-import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
+import {
+  emptyApiKeyBodyRejectionOutcome,
+  foreignScriptRejectionOutcome,
+} from "../../logger/http-refusal";
 import {
   httpCallerForLogger,
   httpRefusalForLogger,
@@ -327,7 +330,15 @@ export function validateHandlerRequestData<
           })
         : undefined,
       platform === Platform.NEXT_API,
-      foreignScriptOutcome,
+      foreignScriptOutcome ??
+        emptyApiKeyBodyRejectionOutcome(
+          httpCaller,
+          context.endpointPath,
+          normalizedRequestData !== null &&
+            typeof normalizedRequestData === "object" &&
+            !Array.isArray(normalizedRequestData) &&
+            Object.keys(normalizedRequestData).length === 0,
+        ),
     );
     if (!requestValidation.success) {
       if (refusalReported) {

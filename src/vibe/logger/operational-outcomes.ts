@@ -74,6 +74,8 @@ export const OperationalOutcome = {
     "API request from a script posing as a browser rejected",
   HTTP_TOOL_REQUEST_REJECTED:
     "API request from an HTTP tool like curl rejected",
+  API_KEY_EMPTY_BODY_REJECTED:
+    "API key request with an empty JSON body rejected",
   SCRIPT_REFUSAL_RATE_LIMITED:
     "API rate limited a script after repeated refusals",
   UNREGISTERED_THREAD_FILES_LIST: "Thread attachment list returned not found",

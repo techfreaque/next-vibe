@@ -6,6 +6,7 @@ import { OperationalOutcome } from "./operational-outcomes";
 
 import {
   describeHttpCaller,
+  emptyApiKeyBodyRejectionOutcome,
   foreignScriptRejectionOutcome,
   type HttpCaller,
   httpRefusalFingerprint,
@@ -286,4 +287,48 @@ it("counts curl and similar HTTP tools, even with a cookie jar or a token, and n
     expect(foreignScriptRejectionOutcome(customer)).toBeNull();
   }
   expect(foreignScriptRejectionOutcome(undefined)).toBeNull();
+});
+
+it("counts an API key customer's empty v1 body, never a filled body, our clients or other routes", () => {
+  // Prod 6Y_9Ban-z1RB6wng 2026-12-09: python-requests posted `{}` to v1/music.
+  const describe = (headers: Record<string, string>): HttpCaller =>
+    describeHttpCaller(
+      new NextRequest(`${coreEnv.NEXT_PUBLIC_APP_URL}/api/en-GLOBAL/v1/music`, {
+        method: "POST",
+        headers,
+      }),
+    );
+  const customer = describe({
+    "user-agent": "python-requests/2.32.3",
+    authorization: "Bearer sk-unb-fixture",
+  });
+  expect(emptyApiKeyBodyRejectionOutcome(customer, "v1/music/POST", true)).toBe(
+    OperationalOutcome.API_KEY_EMPTY_BODY_REJECTED,
+  );
+  // A body with fields may expose a docs mismatch: it stays visible.
+  expect(
+    emptyApiKeyBodyRejectionOutcome(customer, "v1/music/POST", false),
+  ).toBeNull();
+  // Outside the OpenAI-compatible surface.
+  expect(
+    emptyApiKeyBodyRejectionOutcome(customer, "credits/purchase/POST", true),
+  ).toBeNull();
+  // Our CLI and remote instances (Bun) and callers without an API key.
+  expect(
+    emptyApiKeyBodyRejectionOutcome(
+      describe({ "user-agent": "Bun/1.4.4", authorization: "Bearer fixture" }),
+      "v1/music/POST",
+      true,
+    ),
+  ).toBeNull();
+  expect(
+    emptyApiKeyBodyRejectionOutcome(
+      describe({ "user-agent": "curl/8.22.0" }),
+      "v1/music/POST",
+      true,
+    ),
+  ).toBeNull();
+  expect(
+    emptyApiKeyBodyRejectionOutcome(undefined, "v1/music/POST", true),
+  ).toBeNull();
 });

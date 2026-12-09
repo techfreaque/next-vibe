@@ -162,6 +162,28 @@ export function foreignScriptRejectionOutcome(
     : null;
 }
 
+/**
+ * A customer's API key call from an HTTP tool (curl, python-requests: never
+ * our Bun CLI or remote instances) to the OpenAI-compatible surface (`v1/*`)
+ * whose JSON body is an empty object. API key rejections stay visible because a
+ * wrong field name can mean our docs are wrong; an empty body names no field
+ * at all, so its 400 (which lists the required fields) is the whole answer
+ * (prod `6Y_9Ban-z1RB6wng` 2026-12-09: v1/music with `{}` from a new key).
+ */
+export function emptyApiKeyBodyRejectionOutcome(
+  caller: HttpCaller | undefined,
+  endpointPath: string,
+  bodyIsEmptyObject: boolean,
+): typeof OperationalOutcome.API_KEY_EMPTY_BODY_REJECTED | null {
+  return bodyIsEmptyObject &&
+    caller?.requestContext?.apiCredentialPresent === true &&
+    caller.requestContext.httpToolUserAgent === true &&
+    caller.reportedPageBuildId === null &&
+    endpointPath.startsWith("v1/")
+    ? OperationalOutcome.API_KEY_EMPTY_BODY_REJECTED
+    : null;
+}
+
 /** User agents no browser sends: HTTP libraries and unknown tools. */
 const NON_BROWSER_FAMILIES = new Set(["script", "other"]);
 
