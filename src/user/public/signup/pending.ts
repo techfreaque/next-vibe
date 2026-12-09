@@ -28,6 +28,7 @@ import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { ipPoolKey } from "next-vibe/identity/lead/ip-key";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
+import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpCallerForLogger,
@@ -292,10 +293,32 @@ export async function issueSignupChallenge(
         httpCallerForLogger(logger)?.requestContext?.fetchSite ===
           "same-origin" &&
         (await confirmedSignupsSince(tx, input.leadId, cutoff)) > 0;
+      // A script (curl, python-requests, ... or a client posing as Chrome
+      // without any fetch metadata) refused by a send budget got the
+      // designed answer: no mail left, no account was created, and no person
+      // waits on a page for the code (prod 2026-12-09 03:55 aZPkt5 + BVR6c7
+      // + k__nGB: one address scripted five throwaway signups in 13 s, then
+      // 22 more POSTs were refused by ip-hourly and lead-hourly). Counted
+      // with the caller, like a scripted login refusal. Browsers keep the
+      // warning: there a refusal can mean a shared network or blocked mail.
+      const caller = repeatSignupLimited
+        ? undefined
+        : httpCallerForLogger(logger);
+      const scriptedOutcome = browserResendInCooldown
+        ? null
+        : foreignScriptRejectionOutcome(caller);
       if (repeatSignupLimited) {
         logger.info(OperationalOutcome.SIGNUP_REPEAT_ACCOUNT_RATE_LIMITED, {
           ...rateLimitEvidence,
           ...(previous ? { pendingId: previous.id } : {}),
+        });
+      } else if (scriptedOutcome !== null && caller !== undefined) {
+        logger.info(scriptedOutcome, {
+          endpoint: "user/public/signup",
+          reason: "signup-challenge-cooldown",
+          ...rateLimitEvidence,
+          ...(previous ? { pendingId: previous.id } : {}),
+          httpCaller: caller,
         });
       } else {
         (browserResendInCooldown ? logger.info : logger.warn).bind(logger)(
@@ -313,7 +336,11 @@ export async function issueSignupChallenge(
         "signup-challenge-cooldown",
         rateLimitEvidence,
       );
-      if (browserResendInCooldown || repeatSignupLimited) {
+      if (
+        browserResendInCooldown ||
+        repeatSignupLimited ||
+        scriptedOutcome !== null
+      ) {
         markHttpRefusalReported(refusal);
       }
       return refusal;

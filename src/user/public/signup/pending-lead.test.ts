@@ -660,6 +660,81 @@ it("counts an hourly refusal of another account after this browser confirmed one
   expect(first).toEqual({ reported: false, counted: false, warned: true });
 });
 
+it("counts a scripted signup refused by the hourly budget and keeps the browser warning", async () => {
+  // Prod 2026-12-09 03:55 aZPkt5 + BVR6c7 + k__nGB: an HTTP tool user agent
+  // scripted five throwaway signups in 13 s from one address and lead, then
+  // its next POSTs were refused by ip-hourly and lead-hourly. No mail left,
+  // no account was created: the budget gave the designed answer.
+  const { issueSignupChallenge } = await import("./pending");
+  const { setHttpSecurityContext } = await import(
+    "next-vibe/logger/security-event"
+  );
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const refuse = async (
+    headers: Record<string, string>,
+  ): Promise<{ reported: boolean; counted: boolean; warned: boolean }> => {
+    const leadId = randomUUID();
+    await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+    await pg.query(
+      `INSERT INTO signup_mail_attempts (scope, sent_at)
+       SELECT $1, now() - interval '40 minutes' + n * interval '1 minute'
+       FROM generate_series(1, 5) AS n`,
+      [`lead:${leadId}`],
+    );
+    const logger = createEndpointLogger(false, defaultLocale);
+    const request = new NextRequest(
+      "https://example.test/api/en-US/user/public/signup",
+      { method: "POST", headers },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const deliver = mock(async () => "fixture");
+    const refused = await issueSignupChallenge(
+      {
+        leadId,
+        email: `script-${leadId}@example.invalid`,
+        passwordHash: "fixture",
+        privateName: "Fixture",
+        publicName: "Fixture",
+        subscribeToNewsletter: false,
+        locale: defaultLocale,
+      },
+      null,
+      null,
+      logger,
+      t,
+      deliver,
+    );
+    expect(refused.success).toBe(false);
+    expect(deliver).not.toHaveBeenCalled();
+    return {
+      reported: !refused.success && hasReportedHttpRefusal(refused),
+      counted: info.mock.calls.some(
+        ([message]) =>
+          message === OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED,
+      ),
+      warned: warn.mock.calls.some(
+        ([message]) => message === "Signup confirmation send rate limited",
+      ),
+    };
+  };
+
+  expect(
+    await refuse({ "user-agent": "python-requests/2.32.3", cookie: "a=b" }),
+  ).toEqual({ reported: true, counted: true, warned: false });
+  // A browser on a shared network or with blocked mail keeps the warning.
+  expect(
+    await refuse({
+      "user-agent":
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-fetch-dest": "empty",
+    }),
+  ).toEqual({ reported: false, counted: false, warned: true });
+});
+
 it("defers a due reminder without charging the budget and sends once when it clears", async () => {
   const { SignupReminderRepository } = await import(
     "../../signup-reminder/repository"
