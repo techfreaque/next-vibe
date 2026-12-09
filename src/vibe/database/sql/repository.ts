@@ -70,7 +70,8 @@ export class SqlRepository {
 
       return success(response);
     } catch (error) {
-      parseError(error);
+      // The caller only sees "Server Error": the database's reason goes to the log.
+      logger.error("SQL query failed", parseError(error));
 
       return fail({
         message: t("post.errors.server.title"),

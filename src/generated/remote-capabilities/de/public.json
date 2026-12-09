@@ -34631,6 +34631,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Chat-ID",
+          "description": "Leer lassen für diesen Chat. Für einen anderen Chat, auf den du Zugriff hast, dessen ID angeben.",
           "schema": {
             "def": {
               "type": "optional",
@@ -34647,7 +34648,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": ["ai"],
           "includeInCacheKey": true,
           "usage": {
             "request": "data"

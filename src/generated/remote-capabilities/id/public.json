@@ -34631,6 +34631,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "ID percakapan",
+          "description": "Kosongkan untuk percakapan ini. Isi dengan ID percakapan lain yang bisa kamu buka untuk melihat file-nya.",
           "schema": {
             "def": {
               "type": "optional",
@@ -34647,7 +34648,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": ["ai"],
           "includeInCacheKey": true,
           "usage": {
             "request": "data"

@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Temukan gambar, video, audio, dan efek suara yang dibuat dalam percakapan ini. File terbaru tampil di atas. Untuk melihat file yang lebih lama, masukkan nextCursor ke cursor.",
   threadId: "ID percakapan",
+  threadIdDescription:
+    "Kosongkan untuk percakapan ini. Isi dengan ID percakapan lain yang bisa kamu buka untuk melihat file-nya.",
   type: "Jenis file",
   cursor: "Kursor halaman",
   limit: "File per halaman",

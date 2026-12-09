@@ -34639,6 +34639,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "ID conversazione",
+          "description": "Lascia vuoto per questa conversazione. Per vedere i file di un’altra conversazione a cui hai accesso, inserisci il suo ID.",
           "schema": {
             "def": {
               "type": "optional",
@@ -34655,7 +34656,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": ["ai"],
           "includeInCacheKey": true,
           "usage": {
             "request": "data"

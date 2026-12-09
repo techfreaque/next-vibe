@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
 import {
   ErrorResponseTypes,
   type ResponseType,
@@ -12,6 +15,7 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { fetchThreadMessages } from "../../../ai-stream/testing/headless-test-runner";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../../sound-effects/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../../../text-to-speech/constants";
 import { chatMessages, chatThreads } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import {
@@ -192,6 +196,74 @@ test("lists the owner's generated media with stable cursors, filters and costs",
   expect(filtered).toMatchObject({
     success: true,
     data: { items: [{ messageId: id.image }], nextCursor: null },
+  });
+});
+
+test("lists another readable thread by threadId and defaults to the running chat", async () => {
+  // The AI runs in `threadId` and asks for an older chat of the same owner.
+  const olderId = await seedThread(owner, {
+    rootFolderId: DefaultFolderId.PRIVATE,
+    title: "Older voice chat",
+  });
+  const speechUrl = "https://example.com/media/voice-note.mp3";
+  await db.insert(chatMessages).values({
+    threadId: olderId,
+    role: ChatMessageRole.TOOL,
+    authorId: owner.user.id,
+    metadata: {
+      toolCall: {
+        toolCallId: "speech",
+        toolName: "execute-tool",
+        args: {
+          toolName: TEXT_TO_SPEECH_ALIAS,
+          input: { text: "Good morning", voiceId: "elevenlabs-river" },
+        },
+        result: { result: { audioUrl: speechUrl, creditCost: 1.4 } },
+      },
+    },
+  });
+  const inChat = (
+    user: E2EAccount["user"],
+    currentThreadId: string,
+    target: string | undefined,
+  ): Promise<ResponseType<ThreadMediaResponse>> =>
+    sendTestRequest({
+      endpoint: definition.GET,
+      user,
+      data: { threadId: target },
+      toolExecutionContext: {
+        ...makeHeadlessContext(undefined, currentThreadId, "UTC"),
+        rootFolderId: DefaultFolderId.PRIVATE,
+      },
+    });
+
+  const current = await inChat(owner.user, threadId, undefined);
+  expect(current.success && current.data.items.map((i) => i.messageId)).toEqual(
+    [id.video, id.sound, id.image],
+  );
+  expect(await inChat(owner.user, threadId, olderId)).toMatchObject({
+    success: true,
+    data: {
+      items: [
+        {
+          type: "audio",
+          url: speechUrl,
+          model: "elevenlabs-river",
+          promptSummary: "Good morning",
+          credits: 1.4,
+        },
+      ],
+      nextCursor: null,
+    },
+  });
+  // Another account's AI never reads the owner's private chat.
+  const othersChat = await seedThread(other, {
+    rootFolderId: DefaultFolderId.PRIVATE,
+    title: "Other chat",
+  });
+  expect(await inChat(other.user, othersChat, olderId)).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
   });
 });
 

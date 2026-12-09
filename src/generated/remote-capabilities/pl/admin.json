@@ -609239,6 +609239,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "ID rozmowy",
+          "description": "Zostaw puste dla tej rozmowy. Podaj ID innej rozmowy, do której masz dostęp, żeby zobaczyć jej pliki.",
           "schema": {
             "def": {
               "type": "optional",
@@ -609255,7 +609256,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": ["ai"],
           "includeInCacheKey": true,
           "usage": {
             "request": "data"

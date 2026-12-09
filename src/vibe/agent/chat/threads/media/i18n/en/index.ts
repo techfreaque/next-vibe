@@ -3,6 +3,8 @@ export const translations = {
   description:
     "Find images, videos, audio and sound effects generated in this chat. Results start with the newest. Pass nextCursor as cursor for older files.",
   threadId: "Thread ID",
+  threadIdDescription:
+    "Leave empty for this chat. Pass the ID of another chat you can open to list its files.",
   type: "Media type",
   cursor: "Page cursor",
   limit: "Files per page",

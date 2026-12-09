@@ -186,6 +186,90 @@ it("counts the completed chat video once when execute-tool defers its result", a
   }
 });
 
+it("lists chat speech and images the model made through execute-tool", async () => {
+  // Prod 12-09: chat TTS clips and most chat images run through execute-tool,
+  // which stores the real tool in args and its output under result.result.
+  const guest = await createE2EFreeGuest("studio-history-wrapped");
+  const user: JwtPayloadType = {
+    isPublic: true,
+    leadId: guest.leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  try {
+    const threadId = crypto.randomUUID();
+    await db.insert(chatThreads).values({
+      id: threadId,
+      title: "Voice notes",
+      leadId: guest.leadId,
+      rootFolderId: DefaultFolderId.PRIVATE,
+    });
+    const wrapped = (
+      toolCallId: string,
+      toolName: string,
+      input: { [key: string]: string },
+      result: { [key: string]: string | number | boolean },
+    ): typeof chatMessages.$inferInsert => ({
+      threadId,
+      role: ChatMessageRole.TOOL,
+      metadata: {
+        toolCall: {
+          toolCallId,
+          toolName: "execute-tool",
+          args: { toolName, input },
+          result: { result },
+        },
+      },
+    });
+    await db.insert(chatMessages).values([
+      wrapped(
+        "speech",
+        "text-to-speech",
+        { text: "Good morning", voiceId: "elevenlabs-river" },
+        { audioUrl: "https://example.com/good-morning.mp3", creditCost: 1.4 },
+      ),
+      wrapped(
+        "image",
+        "generate_image",
+        { prompt: "Red kite", model: "z-image-base" },
+        { imageUrl: "https://example.com/red-kite.png", creditCost: 0.7 },
+      ),
+      // Neither a dispatch acknowledgment nor a deleted clip is a result.
+      wrapped("ack", "text-to-speech", { text: "Later" }, { taskId: "t-1" }),
+      wrapped(
+        "deleted",
+        "text-to-speech",
+        { text: "Gone" },
+        { mediaDeleted: true },
+      ),
+    ]);
+    const speech = await studioHistoryPage(user, {
+      kind: "speech",
+      page: 1,
+      limit: 12,
+    });
+    expect(speech.totalCount).toBe(1);
+    expect(speech.items).toMatchObject([
+      {
+        source: "chat",
+        kind: "speech",
+        title: "Good morning",
+        url: "https://example.com/good-morning.mp3",
+        credits: 1.4,
+        model: "elevenlabs-river",
+        threadId,
+      },
+    ]);
+    const all = await studioHistoryPage(user, { page: 1, limit: 12 });
+    expect(all.totalCount).toBe(2);
+    expect(all.items.map((item) => item.kind).toSorted()).toEqual([
+      "image",
+      "speech",
+    ]);
+  } finally {
+    await guest.remove();
+  }
+});
+
 it("walks the whole history with load-more cursors, also inside one millisecond", async () => {
   const guest = await createE2EFreeGuest("studio-history-cursor");
   const user: JwtPayloadType = {

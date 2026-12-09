@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Encontre imagens, vídeos, áudios e efeitos sonoros gerados nesta conversa. Os mais recentes aparecem primeiro. Para ver os anteriores, passe nextCursor em cursor.",
   threadId: "ID da conversa",
+  threadIdDescription:
+    "Deixe vazio para esta conversa. Para ver os arquivos de outra conversa a que você tem acesso, informe o ID dela.",
   type: "Tipo de arquivo",
   cursor: "Cursor da página",
   limit: "Arquivos por página",

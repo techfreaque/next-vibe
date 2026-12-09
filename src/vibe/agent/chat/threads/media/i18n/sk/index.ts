@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Nájdi obrázky, videá, zvukové nahrávky a efekty vytvorené v tejto konverzácii. Najnovšie sa zobrazia ako prvé. Pri starších súboroch použi nextCursor ako cursor.",
   threadId: "ID konverzácie",
+  threadIdDescription:
+    "Pre túto konverzáciu nechaj prázdne. Ak chceš súbory z inej konverzácie, ku ktorej máš prístup, zadaj jej ID.",
   type: "Typ súboru",
   cursor: "Kurzor strany",
   limit: "Súbory na stranu",

@@ -48,13 +48,14 @@ const { GET } = createEndpoint({
     render: ThreadMediaWidget,
     usage: { request: "data", response: true } as const,
     children: {
+      // Optional for the AI too: empty = the chat it runs in (route fallback),
+      // another id lists that thread after the same read check as its messages.
       threadId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "threadId",
+        description: "threadIdDescription",
         schema: z.uuid().optional(),
-        hiddenForPlatforms: [Platform.AI],
-        serverDefault: (ctx) => ctx.toolExecutionContext.threadId,
         includeInCacheKey: true,
       }),
       type: requestField(scopedTranslation, {

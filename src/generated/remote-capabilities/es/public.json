@@ -34639,6 +34639,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "ID del chat",
+          "description": "Déjalo vacío para este chat. Para ver los archivos de otro chat al que tengas acceso, indica su ID.",
           "schema": {
             "def": {
               "type": "optional",
@@ -34655,7 +34656,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": ["ai"],
           "includeInCacheKey": true,
           "usage": {
             "request": "data"

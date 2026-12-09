@@ -34631,6 +34631,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "चैट आईडी",
+          "description": "इस चैट के लिए खाली छोड़ें। जिस दूसरी चैट तक आपकी पहुँच है, उसकी फ़ाइलें देखने के लिए उसकी आईडी दें।",
           "schema": {
             "def": {
               "type": "optional",
@@ -34647,7 +34648,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": ["ai"],
           "includeInCacheKey": true,
           "usage": {
             "request": "data"

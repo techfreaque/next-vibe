@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Finde Bilder, Videos, Audio und Soundeffekte aus diesem Chat. Die neuesten Dateien stehen oben. Nutze nextCursor als cursor, um ältere Dateien abzurufen.",
   threadId: "Chat-ID",
+  threadIdDescription:
+    "Leer lassen für diesen Chat. Für einen anderen Chat, auf den du Zugriff hast, dessen ID angeben.",
   type: "Dateityp",
   cursor: "Seitencursor",
   limit: "Dateien pro Seite",

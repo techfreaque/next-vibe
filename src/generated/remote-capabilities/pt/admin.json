@@ -609246,6 +609246,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "ID da conversa",
+          "description": "Deixe vazio para esta conversa. Para ver os arquivos de outra conversa a que você tem acesso, informe o ID dela.",
           "schema": {
             "def": {
               "type": "optional",
@@ -609262,7 +609263,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": ["ai"],
           "includeInCacheKey": true,
           "usage": {
             "request": "data"

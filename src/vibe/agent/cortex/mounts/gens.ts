@@ -24,10 +24,13 @@ import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStatus } from "../../chat/enum";
 import { isDeletedMediaResult } from "../../chat/storage/deleted-media";
 import {
-  normalizeStoredVideoCall,
+  normalizeStoredMediaCall,
   readStoredChatMediaResult,
 } from "../../chat/storage/tool-media-result";
-import { storedVideoResultFilter } from "../../chat/storage/video-result-filter";
+import {
+  storedMediaResultFilter,
+  storedVideoResultFilter,
+} from "../../chat/storage/video-result-filter";
 import { studioGenerations } from "../../media-studio/db";
 import { VIDEO_GEN_ALIAS } from "../../video-generation/constants";
 import type { VirtualListEntry, VirtualReadResult } from "./resolver";
@@ -90,7 +93,6 @@ function toMonthFolder(date: Date): string {
 }
 
 function chatGenFilter(userId: string, type?: GenType): SQL | undefined {
-  const toolName = sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName')`;
   return and(
     eq(chatThreads.userId, userId),
     ne(chatThreads.status, ThreadStatus.DELETED),
@@ -98,12 +100,13 @@ function chatGenFilter(userId: string, type?: GenType): SQL | undefined {
     eq(chatMessages.role, ChatMessageRole.TOOL),
     isNotNull(chatMessages.metadata),
     sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
+    // Direct calls and calls made through execute-tool alike.
     or(
       !type || type === "images"
-        ? sql`${toolName} = ${GEN_TOOLS.images}`
+        ? storedMediaResultFilter([GEN_TOOLS.images])
         : undefined,
       !type || type === "audio"
-        ? sql`${toolName} = ${GEN_TOOLS.audio}`
+        ? storedMediaResultFilter([GEN_TOOLS.audio])
         : undefined,
       !type || type === "video" ? storedVideoResultFilter() : undefined,
     ),
@@ -175,8 +178,7 @@ async function loadUserGens(
     ) {
       return [];
     }
-    const call =
-      type === "video" ? normalizeStoredVideoCall(storedCall) : storedCall;
+    const call = normalizeStoredMediaCall(storedCall);
     const args = genToolArgs.safeParse(call.args);
     const prompt =
       args.data?.prompt?.trim() || (type === "video" ? row.threadTitle : null);

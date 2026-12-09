@@ -239686,6 +239686,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "ID konverzácie",
+          "description": "Pre túto konverzáciu nechaj prázdne. Ak chceš súbory z inej konverzácie, ku ktorej máš prístup, zadaj jej ID.",
           "schema": {
             "def": {
               "type": "optional",
@@ -239702,7 +239703,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": ["ai"],
           "includeInCacheKey": true,
           "usage": {
             "request": "data"

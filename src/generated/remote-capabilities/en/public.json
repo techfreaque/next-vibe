@@ -34631,6 +34631,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Thread ID",
+          "description": "Leave empty for this chat. Pass the ID of another chat you can open to list its files.",
           "schema": {
             "def": {
               "type": "optional",
@@ -34647,7 +34648,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": ["ai"],
           "includeInCacheKey": true,
           "usage": {
             "request": "data"

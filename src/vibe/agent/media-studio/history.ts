@@ -5,7 +5,6 @@ import {
   count,
   eq,
   gte,
-  inArray,
   isNotNull,
   isNull,
   lt,
@@ -30,10 +29,13 @@ import { V1_MEDIA_JOB_STALE_MS } from "@/v1/shared/constants";
 import { chatMessages, chatThreads } from "../chat/db";
 import { ChatMessageRole, ThreadStatus } from "../chat/enum";
 import {
-  normalizeStoredVideoCall,
+  normalizeStoredMediaCall,
   readStoredChatMediaResult as readStudioChatResult,
 } from "../chat/storage/tool-media-result";
-import { storedVideoResultFilter } from "../chat/storage/video-result-filter";
+import {
+  storedMediaResultFilter,
+  storedVideoResultFilter,
+} from "../chat/storage/video-result-filter";
 import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../image-upscale/constants";
 import {
@@ -115,17 +117,11 @@ export function chatFilter(
     ne(chatThreads.status, ThreadStatus.DELETED),
     ne(chatThreads.rootFolderId, DefaultFolderId.INCOGNITO),
     eq(chatMessages.role, ChatMessageRole.TOOL),
+    // Direct calls and calls made through execute-tool alike.
     or(
-      otherTools.length
-        ? inArray(
-            sql<string>`${chatMessages.metadata}->'toolCall'->>'toolName'`,
-            otherTools,
-          )
-        : undefined,
+      otherTools.length ? storedMediaResultFilter(otherTools) : undefined,
       !kind || kind === "video" ? storedVideoResultFilter() : undefined,
     ),
-    sql`${chatMessages.metadata}->'toolCall'->'result' IS NOT NULL`,
-    sql`(${chatMessages.metadata}->'toolCall'->'result'->'mediaDeleted') IS DISTINCT FROM 'true'::jsonb`,
   );
 }
 
@@ -271,7 +267,7 @@ async function chatHistory(
     .limit(limit);
   const entries = rows.flatMap((row): StudioEntry[] => {
     const storedCall = row.metadata?.toolCall;
-    const call = storedCall && normalizeStoredVideoCall(storedCall);
+    const call = storedCall && normalizeStoredMediaCall(storedCall);
     const mediaKind = CREATE_KINDS.find(
       (k) => call !== undefined && TOOL_NAMES[k].includes(call.toolName),
     );

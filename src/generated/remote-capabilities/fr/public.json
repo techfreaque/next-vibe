@@ -34639,6 +34639,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Identifiant de conversation",
+          "description": "Laissez vide pour cette conversation. Pour lister les fichiers d’une autre conversation à laquelle vous avez accès, indiquez son identifiant.",
           "schema": {
             "def": {
               "type": "optional",
@@ -34655,7 +34656,6 @@
             },
             "type": "optional"
           },
-          "hiddenForPlatforms": ["ai"],
           "includeInCacheKey": true,
           "usage": {
             "request": "data"

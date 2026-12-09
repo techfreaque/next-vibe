@@ -34,31 +34,49 @@ function record(value: WidgetData): { [key: string]: WidgetData } | undefined {
     : undefined;
 }
 
-/** Chat stores direct calls, native results and execute-tool completions. */
-export function normalizeStoredVideoCall(call: ToolCall): ToolCall {
-  const wrapped = call.toolName.trim() === EXECUTE_TOOL_ALIAS;
-  const wrapper = wrapped ? record(call.args) : undefined;
-  const name = wrapped ? wrapper?.toolName : call.toolName;
-  if (
-    typeof name !== "string" ||
-    !VIDEO_TOOL_RESULT_NAMES.includes(name.trim())
-  ) {
+/**
+ * A call the model made through execute-tool, read as the tool it ran:
+ * execute-tool stores `{ toolName, input }` as its args and the tool's own
+ * output under `result.result` (prod 12-09: every chat TTS clip and most
+ * chat images were stored this way and missing from the media history).
+ * A deferred completion (video) stores the output directly in `result`.
+ * Other calls pass through unchanged.
+ */
+export function unwrapExecutedToolCall(call: ToolCall): ToolCall {
+  if (call.toolName.trim() !== EXECUTE_TOOL_ALIAS) {
+    return call;
+  }
+  const wrapper = record(call.args);
+  const name = wrapper?.toolName;
+  if (typeof name !== "string" || !name.trim()) {
     return call;
   }
   const outer = record(call.result);
-  const nested = wrapped ? record(outer?.result) : undefined;
-  const result = nested ?? outer;
+  const nested = isDeletedMediaResult(outer)
+    ? undefined
+    : record(outer?.result);
   return {
     ...call,
+    toolName: name.trim(),
+    args: wrapper?.input ?? null,
+    result: nested ?? call.result,
+  };
+}
+
+/** Unwraps execute-tool calls and gives every video result a `videoUrl`. */
+export function normalizeStoredMediaCall(call: ToolCall): ToolCall {
+  const unwrapped = unwrapExecutedToolCall(call);
+  if (!VIDEO_TOOL_RESULT_NAMES.includes(unwrapped.toolName.trim())) {
+    return unwrapped;
+  }
+  const result = record(unwrapped.result);
+  return {
+    ...unwrapped,
     toolName: VIDEO_GEN_ALIAS,
-    args: wrapped ? wrapper?.input : call.args,
     result:
-      isDeletedMediaResult(outer) || isDeletedMediaResult(result)
-        ? { mediaDeleted: true }
-        : result && {
-            ...result,
-            videoUrl: result.videoUrl ?? result.file ?? result.url,
-          },
+      isDeletedMediaResult(result) || !result
+        ? unwrapped.result
+        : { ...result, videoUrl: result.videoUrl ?? result.file ?? result.url },
   };
 }
 
@@ -77,7 +95,7 @@ export function readStoredChatMediaResult(call: ToolCall | undefined): {
   ) {
     return null;
   }
-  const parsed = storedResult.safeParse(normalizeStoredVideoCall(call).result);
+  const parsed = storedResult.safeParse(normalizeStoredMediaCall(call).result);
   if (!parsed.success) {
     return null;
   }

@@ -5,6 +5,8 @@ export const translations: typeof enTranslations = {
   description:
     "Znajdź obrazy, filmy, nagrania i efekty dźwiękowe wygenerowane w tej rozmowie. Na górze są najnowsze pliki. Aby pobrać starsze, przekaż nextCursor w polu cursor.",
   threadId: "ID rozmowy",
+  threadIdDescription:
+    "Zostaw puste dla tej rozmowy. Podaj ID innej rozmowy, do której masz dostęp, żeby zobaczyć jej pliki.",
   type: "Typ pliku",
   cursor: "Kursor strony",
   limit: "Pliki na stronę",
