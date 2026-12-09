@@ -326,12 +326,21 @@ describe("Scrappey proxy failures", () => {
           ],
         }),
       );
-      expect(error).toHaveBeenCalledTimes(1);
-      expect(error).toHaveBeenCalledWith(
-        "Fetch URL error",
+      // The browser lane reported the same 204 that request mode verified
+      // (prod cdwnc1): the site's own answer, not a supplier fault. The
+      // outcome row keeps the browser phase.
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.FETCH_NO_CONTENT,
         expect.objectContaining({
-          scraperMode: "browser",
-          proxyErrorCode: "CODE-0021",
+          phases: [
+            expect.objectContaining({
+              mode: "browser",
+              proxyErrorCode: "CODE-0021",
+              targetStatusCode: 204,
+            }),
+            expect.objectContaining({ failureStage: "target-no-content" }),
+          ],
         }),
       );
     } finally {

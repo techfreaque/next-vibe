@@ -1916,7 +1916,14 @@ export class FetchUrlContentRepository {
           !blockedAfterRefusal &&
           phases.length > 1 &&
           firstAttempt?.failureStage?.startsWith("proxy-") &&
-          !firstAttempt.cancelledByHedge
+          !firstAttempt.cancelledByHedge &&
+          // The first lane already reported the status the other lane then
+          // verified (prod cdwnc1: browser HTTP 500 CODE-0021 "Target HTTP
+          // 204", request verified 204). The supplier wrapped the site's own
+          // answer in an error envelope; no fault changed what the caller
+          // got. The outcome log below keeps both phases.
+          (targetStatusCode === undefined ||
+            firstAttempt.targetStatusCode !== targetStatusCode)
         ) {
           const timedOut =
             firstAttempt.deadlineFired ||
