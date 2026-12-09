@@ -202,6 +202,8 @@ export const OperationalOutcome = {
   COMPACTING_OVERSIZED_TEXT_CAPPED:
     "[Compacting] Cut texts too large to summarize to head and tail",
   COMPACTING_USER_CANCELLED: "[Compacting] Summarization stopped by user",
+  CONTEXT_OLDER_MESSAGES_DROPPED:
+    "[Truncation] Dropped older messages to fit the context window",
   PUBLIC_CAP_SIGNED_IN_LEAD_REFUSED:
     "[PublicCap] lead-cap: signed-in free user request refused",
   PUBLIC_CAP_SIGNED_IN_IP_REFUSED:

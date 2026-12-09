@@ -2,6 +2,7 @@ import type { ModelMessage } from "ai";
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import {
@@ -33,9 +34,10 @@ describe("truncateToContextWindow", () => {
     expect(estimateLatestUserMessageTokens([text("assistant", 50_000)])).toBe(0);
   });
 
-  it("logs one row with the outcome when older messages are dropped", () => {
+  it("counts a fitting truncation as an info outcome, not a warning", () => {
     const logger = createEndpointLogger(false, defaultLocale);
     const warn = spyOn(logger, "warn");
+    const info = spyOn(logger, "info");
     const messages = [
       text("user", 35_000),
       text("assistant", 35_000),
@@ -50,11 +52,12 @@ describe("truncateToContextWindow", () => {
       "test-model",
     );
     expect(result).toHaveLength(1);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toBe(
-      "[Truncation] Messages exceed context window - dropped older messages",
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info.mock.calls[0]?.[0]).toBe(
+      OperationalOutcome.CONTEXT_OLDER_MESSAGES_DROPPED,
     );
-    expect(warn.mock.calls[0]?.[1]).toMatchObject({
+    expect(info.mock.calls[0]?.[1]).toMatchObject({
       droppedCount: 2,
       stillOverLimit: false,
     });

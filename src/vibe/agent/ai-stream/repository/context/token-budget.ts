@@ -7,6 +7,7 @@ import "server-only";
 
 import type { ModelMessage, streamText } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
@@ -187,10 +188,15 @@ export function truncateToContextWindow(
   // attachment, ~743k estimated tokens for a 32k model, 0 droppable).
   const stillOverLimit = tokens > limit;
   const largestContent = messages[largestIndex]?.content;
-  logger.warn(
+  // Dropping the oldest messages until the estimate fits is the designed
+  // context management and the turn proceeds with a fitting prompt: a counted
+  // outcome. Only a prompt that still overflows after every droppable message
+  // is gone stays a warning (the provider decides, or the pre-call refusal).
+  const log = (stillOverLimit ? logger.warn : logger.info).bind(logger);
+  log(
     stillOverLimit
       ? "[Truncation] Protected messages still exceed the context window"
-      : "[Truncation] Messages exceed context window - dropped older messages",
+      : OperationalOutcome.CONTEXT_OLDER_MESSAGES_DROPPED,
     {
       model,
       largestMessageRole: messages[largestIndex]?.role ?? null,
