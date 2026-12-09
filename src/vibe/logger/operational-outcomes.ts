@@ -154,6 +154,7 @@ export const OperationalOutcome = {
   MICROPHONE_PERMISSION_HANDLED:
     "STT: Browser microphone denial guidance shown",
   STT_CREDIT_REFUSAL_HANDLED: "STT: Recording kept after a credit refusal",
+  STT_MIC_TAP_DISCARDED: "STT: Mic tap shorter than one second discarded",
   INDEXED_DB_REMOVE_VERIFIED:
     "[storage] IndexedDB key already absent after interrupted removal",
   INDEXED_DB_HIDDEN_WRITE_RECOVERED:
@@ -264,6 +265,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WEB_VITALS_BLOCKED,
   OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
   OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,
+  OperationalOutcome.STT_MIC_TAP_DISCARDED,
   OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
   OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
   OperationalOutcome.HTTP_ADMISSION_RETRY,

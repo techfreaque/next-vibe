@@ -1,6 +1,11 @@
 import { expect, it, mock } from "bun:test";
 
-import { finishDirectRecording, MIN_STT_AUDIO_BYTES } from "./recording";
+import {
+  classifyShortRecording,
+  finishDirectRecording,
+  MIN_STT_AUDIO_BYTES,
+  STT_TAP_MAX_MS,
+} from "./recording";
 
 it.each([0, 772, MIN_STT_AUDIO_BYTES - 1])(
   "reports a %i-byte recording as too short without returning an uploadable file",
@@ -25,3 +30,32 @@ it("keeps the original file at the server upload threshold", () => {
   expect(result.status === "ready" && result.file).toBe(file);
   expect(reportTooShort).not.toHaveBeenCalled();
 });
+
+it("counts a sub-second press on a live, unmuted microphone as a tap", () => {
+  expect(
+    classifyShortRecording({
+      recordingDurationMs: 180,
+      trackReadyState: "live",
+      trackMuted: false,
+    }),
+  ).toBe("tap");
+});
+
+it.each([
+  ["a press of one second or more", STT_TAP_MAX_MS, "live", false],
+  ["a muted microphone", 200, "live", true],
+  ["an ended microphone track", 200, "ended", false],
+  ["an unknown start time", null, "live", false],
+  ["an unknown track state", 200, null, null],
+] as const)(
+  "keeps %s without usable audio as a device warning",
+  (_label, recordingDurationMs, trackReadyState, trackMuted) => {
+    expect(
+      classifyShortRecording({
+        recordingDurationMs,
+        trackReadyState,
+        trackMuted,
+      }),
+    ).toBe("no-audio");
+  },
+);

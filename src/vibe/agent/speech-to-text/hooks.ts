@@ -27,7 +27,12 @@ import {
 } from "../chat/i18n";
 import chatSettingsDefinition from "../chat/settings/definition";
 import speechToTextDefinitions from "./definition";
-import { type DirectRecordingResult, finishDirectRecording } from "./recording";
+import {
+  classifyShortRecording,
+  type DirectRecordingResult,
+  finishDirectRecording,
+  type ShortRecordingEvidence,
+} from "./recording";
 
 /** Machine-readable context for a user-visible STT failure (for logging). */
 export interface SttErrorDetails {
@@ -349,6 +354,8 @@ export function useEdenAISpeech({
   // True while the user is actively recording (false once stopRecording is called).
   // Used by onstop to distinguish mid-recording chunk cycles from the final stop.
   const activeRecordingRef = useRef<boolean>(false);
+  /** When the current recording started, to tell a mic tap from a silent device. */
+  const recordingStartedAtRef = useRef<number | null>(null);
   // Saved chunks retained on failure so the user can retry without re-recording
   const savedAudioFilesRef = useRef<File[] | null>(null);
 
@@ -555,6 +562,43 @@ export function useEdenAISpeech({
     logger.debug("STT: Chunk sealed", { idx, size: blob.size });
   }, [logger]);
 
+  /** Read before the microphone tracks are stopped. */
+  const readShortRecordingEvidence = useCallback((): ShortRecordingEvidence => {
+    const startedAt = recordingStartedAtRef.current;
+    const track = streamRef.current?.getAudioTracks()[0] ?? null;
+    return {
+      recordingDurationMs: startedAt === null ? null : Date.now() - startedAt,
+      trackReadyState: track?.readyState ?? null,
+      trackMuted: track?.muted ?? null,
+    };
+  }, []);
+
+  /**
+   * A tap on the mic button is the user's own short press: the "too short"
+   * notice answers it, so it is counted. Anything else means the device gave
+   * no usable audio and stays a warning with the evidence.
+   */
+  const reportShortRecording = useCallback(
+    (
+      evidence: ShortRecordingEvidence,
+      details: {
+        operation: string;
+        chunkCount: number;
+        totalBytes: number;
+        mimeType: string | null;
+        refusalDetail: { recorderChunkCount: number; recorderBytes: number };
+      },
+    ): void => {
+      const context = { ...details, ...evidence };
+      if (classifyShortRecording(evidence) === "tap") {
+        logger.info(OperationalOutcome.STT_MIC_TAP_DISCARDED, context);
+        return;
+      }
+      logger.warn("STT: Recording too short - discarded", context);
+    },
+    [logger],
+  );
+
   const processRecording = useCallback(async (): Promise<void> => {
     logger.debug("STT: Processing recording");
 
@@ -569,6 +613,7 @@ export function useEdenAISpeech({
         (sum, chunk) => sum + chunk.size,
         0,
       );
+      const shortRecordingEvidence = readShortRecordingEvidence();
       // Seal any remaining audio as the final chunk
       sealCurrentChunk();
 
@@ -578,7 +623,7 @@ export function useEdenAISpeech({
       cleanup();
 
       if (allChunks.every((f) => f.size < 500)) {
-        logger.warn("STT: Recording too short - discarded", {
+        reportShortRecording(shortRecordingEvidence, {
           operation: "processRecording",
           chunkCount: allChunks.length,
           totalBytes: allChunks.reduce((sum, f) => sum + f.size, 0),
@@ -613,7 +658,16 @@ export function useEdenAISpeech({
       setIsProcessing(false);
       cleanup();
     }
-  }, [logger, t, onError, cleanup, submitAudioFiles, sealCurrentChunk]);
+  }, [
+    logger,
+    t,
+    onError,
+    cleanup,
+    submitAudioFiles,
+    sealCurrentChunk,
+    readShortRecordingEvidence,
+    reportShortRecording,
+  ]);
 
   /** Retry transcription using the saved chunks from the last failed attempt */
   const retryTranscription = useCallback(async (): Promise<void> => {
@@ -826,6 +880,7 @@ export function useEdenAISpeech({
       };
 
       activeRecordingRef.current = true;
+      recordingStartedAtRef.current = Date.now();
       startChunkRecorder();
       setIsRecording(true);
       logger.debug("STT: Recording started");
@@ -964,6 +1019,8 @@ export function useEdenAISpeech({
             type: audioFile.type,
           });
 
+          const shortRecordingEvidence = readShortRecordingEvidence();
+          const recorderChunkCount = audioChunksRef.current.length;
           // Cleanup without processing
           if (streamRef.current) {
             streamRef.current.getTracks().forEach((track) => track.stop());
@@ -980,9 +1037,19 @@ export function useEdenAISpeech({
 
           resolve(
             finishDirectRecording(audioFile, () => {
+              reportShortRecording(shortRecordingEvidence, {
+                operation: "stopRecordingAndGetBlob",
+                chunkCount: 1,
+                totalBytes: audioFile.size,
+                mimeType,
+                refusalDetail: {
+                  recorderChunkCount,
+                  recorderBytes: audioFile.size,
+                },
+              });
               const message = t("hooks.stt.audio-too-short");
               setError(message);
-              onError?.(message);
+              onError?.(message, { errorName: null, alreadyLogged: true });
             }),
           );
         };
@@ -990,7 +1057,14 @@ export function useEdenAISpeech({
         // Stop recording to trigger onstop
         mediaRecorder.stop();
       });
-    }, [isRecording, logger, onError, t]);
+    }, [
+      isRecording,
+      logger,
+      onError,
+      t,
+      readShortRecordingEvidence,
+      reportShortRecording,
+    ]);
 
   const pauseRecording = useCallback((): void => {
     logger.debug("STT: Pause recording called");

@@ -15,3 +15,40 @@ export function finishDirectRecording(
   }
   return { status: "ready", file };
 }
+
+/**
+ * A live, unmuted microphone encodes well over {@link MIN_STT_AUDIO_BYTES}
+ * per second with every recorder format we request (Opus at 24 kbps or more,
+ * AAC in mp4), so only a press shorter than this can end below the minimum
+ * without a device fault: the user tapped the mic button instead of holding it.
+ */
+export const STT_TAP_MAX_MS = 1000;
+
+/** What the recorder knew when a recording came out too short to transcribe. */
+export interface ShortRecordingEvidence {
+  /** Wall-clock time from the recorder start to the stop, null if unknown. */
+  recordingDurationMs: number | null;
+  /** `MediaStreamTrack.readyState` of the microphone track at the stop. */
+  trackReadyState: string | null;
+  /** `MediaStreamTrack.muted` of the microphone track at the stop. */
+  trackMuted: boolean | null;
+}
+
+/**
+ * "tap": the press was shorter than {@link STT_TAP_MAX_MS} on a live, unmuted
+ * track, so the empty file is the user's tap and the "too short" notice is
+ * the complete answer. "no-audio": a longer press, an ended or muted track or
+ * a missing start time; the device produced no usable audio and stays a
+ * warning with this evidence.
+ */
+export function classifyShortRecording(
+  evidence: ShortRecordingEvidence,
+): "tap" | "no-audio" {
+  return evidence.recordingDurationMs !== null &&
+    evidence.recordingDurationMs >= 0 &&
+    evidence.recordingDurationMs < STT_TAP_MAX_MS &&
+    evidence.trackReadyState === "live" &&
+    evidence.trackMuted === false
+    ? "tap"
+    : "no-audio";
+}
