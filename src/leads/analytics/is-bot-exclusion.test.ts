@@ -389,8 +389,17 @@ test("leads dashboard, data sources, guest pools and credit reports exclude is_b
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = dashDef.GET.scopedTranslation.scopedT(defaultLocale);
 
+  // The 7-day analytics window covers complete UTC days and ends yesterday,
+  // so the two crawler leads are moved one day back for the dashboard calls
+  // and restored afterwards (the later window checks use "now").
+  await pg.exec(
+    `UPDATE leads SET created_at = created_at - interval '1 day' WHERE id IN ('${id(3)}', '${id(4)}')`,
+  );
   // Dashboard excludes flagged crawler leads from all business counts
   const dash = await LeadsDashboardRepository.getDashboard(logger, t);
+  await pg.exec(
+    `UPDATE leads SET created_at = created_at + interval '1 day' WHERE id IN ('${id(3)}', '${id(4)}')`,
+  );
   expect(dash.success).toBe(true);
   if (dash.success) {
     expect(dash.data.totalLeadsCount).toBe(2);

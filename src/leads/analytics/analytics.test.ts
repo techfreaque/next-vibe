@@ -255,7 +255,7 @@ test("acquisition renders the response dimension in CLI and MCP breakdown header
       platform,
     );
     expect(output).toMatch(
-      /Visitor country\s*\|?\s*First payments\s*\|?\s*Leads/,
+      /Visitor country\s*\|?\s*First payments\s*\|?\s*Signups\s*\|?\s*Leads/,
     );
   }
 });
