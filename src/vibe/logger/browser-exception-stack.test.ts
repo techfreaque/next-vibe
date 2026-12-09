@@ -116,6 +116,31 @@ describe("isExtensionOnlyExceptionStack", () => {
     expect(isExtensionOnlyExceptionStack("read@safari-web-extension://extension-id/content.js:9:15")).toBe(true);
   });
 
+  it("accepts a leading builtin frame that only an extension frame called", () => {
+    const phantom = [
+      "TypeError: Cannot redefine property: ethereum",
+      "    at Object.defineProperty (<anonymous>)",
+      `    at t.inject (${extension}:76:5259)`,
+      `    at RF.window.addEventListener.once (${extension}:76:9179)`,
+    ].join("\n");
+    expect(isExtensionOnlyExceptionStack(phantom)).toBe(true);
+    expect(
+      isExtensionOnlyExceptionStack(
+        `defineProperty@[native code]\nread@moz-extension://extension-id/content.js:9:15`,
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps a builtin between extension and app frames, or without any extension frame", () => {
+    for (const stack of [
+      `Error: x\n    at t.inject (${extension}:1:2)\n    at Array.map (<anonymous>)\n    at ${extension}:1:40`,
+      "Error: x\n    at Object.defineProperty (<anonymous>)",
+      `Error: x\n    at Object.defineProperty (<anonymous>)\n    at send (${origin}${asset}:1:300)`,
+    ]) {
+      expect(isExtensionOnlyExceptionStack(stack)).toBe(false);
+    }
+  });
+
   it("preserves errors with app, inline, native, misleading, or omitted frames", () => {
     for (const stack of [
       `${rejection}\n    at send (${origin}${asset}:1:300)`,

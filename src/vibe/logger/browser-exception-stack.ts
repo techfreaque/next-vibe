@@ -18,6 +18,8 @@ const ANONYMOUS_V8_FRAME =
 const WEBKIT_GLOBAL_CODE_FRAME =
   /^(?:global code|eval code)@([^@\s]*):1:\d{1,8}$/;
 const NATIVE_CODE_FRAME = /^(?:[A-Za-z0-9_$.]*@)?\[native code\]$/;
+// A V8 builtin without a source position: "at Object.defineProperty (<anonymous>)".
+const V8_BUILTIN_FRAME = /^at [A-Za-z0-9_$.]+(?: \[as \w+\])? \(<anonymous>\)$/;
 
 const HASHED_CHUNK = /(?:^|[-./])[0-9a-f]{8,}(?:\.[\w-]+)?\.js$/i;
 
@@ -128,10 +130,25 @@ export function isExtensionOnlyExceptionStack(
   if (lines[0] && ERROR_STACK_HEADER.test(lines[0])) {
     lines.shift();
   }
+  // The throwing builtin itself (prod jSzXDz5R: Phantom's
+  // `Object.defineProperty` on window.ethereum) is the innermost frame and has
+  // no source URL. Only LEADING builtin frames are skipped: a builtin deeper
+  // in the stack could sit between an app frame and the extension, so it
+  // still disqualifies the stack. The extension frames that follow must cover
+  // the rest of the stack.
+  let first = 0;
+  while (
+    first < lines.length &&
+    (V8_BUILTIN_FRAME.test(lines[first]?.trim() ?? "") ||
+      NATIVE_CODE_FRAME.test(lines[first]?.trim() ?? ""))
+  ) {
+    first++;
+  }
+  const frames = lines.slice(first);
   return (
-    lines.length > 0 &&
+    frames.length > 0 &&
     lines.length < MAX_STACK_LINES &&
-    lines.every((line) => EXTENSION_STACK_FRAME.test(line.trim()))
+    frames.every((line) => EXTENSION_STACK_FRAME.test(line.trim()))
   );
 }
 

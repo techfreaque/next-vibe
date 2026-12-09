@@ -688,6 +688,10 @@ it.each(["stop", "replacement"])(
         });
         expect(errors).toHaveBeenCalledWith("[Venice Images] Request failed", {
           error: AbortReason.USER_CANCELLED,
+          errorName: "AbortError",
+          callerSignalAborted: true,
+          abortReason: `AbortError:${AbortReason.USER_CANCELLED}:replacement`,
+          isCallerAbortReason: true,
         });
         expect(
           info.mock.calls.some(
@@ -1039,4 +1043,72 @@ it("forwards abortSignal to both the reference image fetch and the Venice edit r
       signal: abortController.signal,
     },
   ]);
+});
+
+it("ends a user Stop during a Venice edit as a cancellation, not a provider error", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  const controller = new AbortController();
+  const dispatch = mock(
+    (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      expect(String(input)).toBe("https://api.venice.ai/api/v1/image/edit");
+      expect(init?.signal).toBe(controller.signal);
+      controller.abort(
+        new StreamAbortError(
+          AbortReason.USER_CANCELLED,
+          undefined,
+          "cancel-request",
+        ),
+      );
+      return Promise.reject(controller.signal.reason);
+    },
+  );
+  const result = await generateWithVenice({
+    providerModel: "qwen-edit-uncensored",
+    prompt: "fixture",
+    size: ImageSize.SQUARE_1024,
+    inputMediaUrl: `data:image/png;base64,${Buffer.from([1, 2, 3, 4]).toString("base64")}`,
+    fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+    abortSignal: controller.signal,
+    locale: "en-US",
+    logger,
+  });
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  expect(errors).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.VENICE_IMAGE_USER_CANCELLED,
+    { model: "qwen-edit-uncensored", cancelSource: "cancel-request" },
+  );
+});
+
+it("names the abort behind an edit failure whose message is empty", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  const dispatch = mock(
+    (): Promise<Response> => Promise.reject(new DOMException("", "AbortError")),
+  );
+  const result = await generateWithVenice({
+    providerModel: "qwen-edit-uncensored",
+    prompt: "fixture",
+    size: ImageSize.SQUARE_1024,
+    inputMediaUrl: `data:image/png;base64,${Buffer.from([1, 2, 3, 4]).toString("base64")}`,
+    fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+    locale: "en-US",
+    logger,
+  });
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+  });
+  expect(errors).toHaveBeenCalledWith("[Venice Images] Edit request failed", {
+    error: "",
+    errorName: "AbortError",
+    callerSignalAborted: false,
+    abortReason: null,
+    isCallerAbortReason: false,
+  });
 });

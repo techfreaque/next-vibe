@@ -65,3 +65,48 @@ it("keeps the favorites list when a newer deployment sends an unknown model", ()
     ]);
   }
 });
+
+it("keeps the favorites list when a newer deployment sends a voice this build does not know", () => {
+  const card = {
+    id: "narrator",
+    skillId: "narrator",
+    customVariantName: null,
+    modelId: ChatModelId.GPT_6_2_SOL,
+    voiceId: "voice-added-by-a-later-deploy",
+    position: 0,
+    icon: "sparkles",
+    name: "Narrator",
+    tagline: null,
+    activeBadge: null,
+    description: null,
+    modelIcon: "sparkles",
+    modelInfo: "GPT 6.2 Sol",
+    modelProvider: "OpenAI",
+  };
+  const schema = favoritesDefinition.GET.responseSchema;
+  const parsed = schema.safeParse({
+    totalCount: null,
+    matchedCount: null,
+    currentPage: null,
+    totalPages: null,
+    hint: null,
+    favorites: [card, { ...card, id: "plain", voiceId: null }],
+  });
+  expect(parsed.success).toBe(true);
+  if (parsed.success) {
+    expect(parsed.data.favorites.map(({ id, voiceId }) => ({ id, voiceId }))).toEqual([
+      { id: "narrator", voiceId: null },
+      { id: "plain", voiceId: null },
+    ]);
+  }
+  expect(
+    schema.safeParse({
+      totalCount: null,
+      matchedCount: null,
+      currentPage: null,
+      totalPages: null,
+      hint: null,
+      favorites: [{ ...card, voiceId: 7 }],
+    }).success,
+  ).toBe(false);
+});

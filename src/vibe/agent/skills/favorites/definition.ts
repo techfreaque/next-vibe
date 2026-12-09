@@ -38,6 +38,7 @@ const FavoritesListContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.FavoritesListContainer })),
 );
 const knownChatModel = z.enum(ChatModelId);
+const knownTtsVoice = z.enum(TtsModelId);
 
 /**
  * One favorite card exactly as the list returns it. Single source for the
@@ -60,7 +61,17 @@ const favoriteCardSchema = z.object({
       const model = knownChatModel.safeParse(id);
       return model.success ? model.data : null;
     }),
-  voiceId: z.enum(TtsModelId).nullable(),
+  // Same rollout rule as modelId: a tab that outlives a deploy adding voices
+  // (prod 12-08 Sw2ORBhv: 185 voices added 12-06, an older tab's enum rejected
+  // the whole list) keeps the card and falls back to the default voice.
+  voiceId: z
+    .string()
+    .min(1)
+    .nullable()
+    .transform((id) => {
+      const voice = knownTtsVoice.safeParse(id);
+      return voice.success ? voice.data : null;
+    }),
   position: z.number().int(),
   icon: iconSchema,
   name: z.string(),

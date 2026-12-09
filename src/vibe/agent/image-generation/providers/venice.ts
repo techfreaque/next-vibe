@@ -452,32 +452,94 @@ export async function generateWithVenice(params: {
       veniceResponseEvidence: readVeniceResponseEvidence(response),
     });
   } catch (error) {
-    if (
-      abortSignal?.aborted &&
-      error === abortSignal.reason &&
-      error instanceof Error &&
-      isStreamAbort(error) &&
-      error.reason === AbortReason.USER_CANCELLED &&
-      (error.cancelSource === "cancel-request" ||
-        error.cancelSource === "local-request")
-    ) {
-      logger.info(OperationalOutcome.VENICE_IMAGE_USER_CANCELLED, {
-        model: providerModel,
-        cancelSource: error.cancelSource,
-      });
-      const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
-      return fail({
-        message: aiStreamT("errors.userDeclinedTool"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+    const cancelled = userCancelledResult(
+      error,
+      abortSignal,
+      providerModel,
+      locale,
+      logger,
+    );
+    if (cancelled) {
+      return cancelled;
     }
     const errorMessage = parseError(error).message;
-    logger.error("[Venice Images] Request failed", { error: errorMessage });
+    logger.error("[Venice Images] Request failed", {
+      error: errorMessage,
+      ...describeRequestFailure(error, abortSignal),
+    });
     return fail({
       message: t("post.errors.requestFailed", { message: errorMessage }),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
   }
+}
+
+/**
+ * The localized tool cancellation for a confirmed user Stop (local or relayed)
+ * that aborted a Venice call, counted as an outcome. null for every other
+ * failure, which stays visible as an error. Shared by image creation and edit:
+ * the edit path lacked it and logged a Stop as an error with an empty message
+ * (prod 12-08 18:33, 8lYoIQ7K + pseK1jed on one request).
+ */
+function userCancelledResult(
+  // eslint-disable-next-line restricted/no-unknown -- a caught value can be anything
+  error: unknown,
+  abortSignal: AbortSignal | undefined,
+  providerModel: string,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): ResponseType<never> | null {
+  if (
+    abortSignal?.aborted &&
+    error === abortSignal.reason &&
+    error instanceof Error &&
+    isStreamAbort(error) &&
+    error.reason === AbortReason.USER_CANCELLED &&
+    (error.cancelSource === "cancel-request" ||
+      error.cancelSource === "local-request")
+  ) {
+    logger.info(OperationalOutcome.VENICE_IMAGE_USER_CANCELLED, {
+      model: providerModel,
+      cancelSource: error.cancelSource,
+    });
+    const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
+    return fail({
+      message: aiStreamT("errors.userDeclinedTool"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
+  return null;
+}
+
+/**
+ * What a thrown value really was, so an empty or generic message is still
+ * attributable: the error name, whether the caller's signal had aborted and
+ * with what, and the cause chain's names.
+ */
+function describeRequestFailure(
+  // eslint-disable-next-line restricted/no-unknown -- a caught value can be anything
+  error: unknown,
+  abortSignal: AbortSignal | undefined,
+): {
+  errorName: string | null;
+  callerSignalAborted: boolean;
+  abortReason: string | null;
+  isCallerAbortReason: boolean;
+} {
+  const reason = abortSignal?.aborted ? abortSignal.reason : undefined;
+  return {
+    errorName: error instanceof Error ? error.name : typeof error,
+    callerSignalAborted: abortSignal?.aborted ?? false,
+    abortReason:
+      reason instanceof Error
+        ? isStreamAbort(reason)
+          ? `${reason.name}:${reason.reason}:${reason.cancelSource ?? "none"}`
+          : reason.name
+        : reason === undefined
+          ? null
+          : typeof reason,
+    isCallerAbortReason: reason !== undefined && error === reason,
+  };
 }
 
 /** Map a Content-Type header to a safe image mime for the data URI. */
@@ -781,9 +843,20 @@ async function editWithVenice(params: {
       },
     });
   } catch (error) {
+    const cancelled = userCancelledResult(
+      error,
+      abortSignal,
+      providerModel,
+      locale,
+      logger,
+    );
+    if (cancelled) {
+      return cancelled;
+    }
     const errorMessage = parseError(error).message;
     logger.error("[Venice Images] Edit request failed", {
       error: errorMessage,
+      ...describeRequestFailure(error, abortSignal),
     });
     return fail({
       message: t("post.errors.requestFailed", { message: errorMessage }),
