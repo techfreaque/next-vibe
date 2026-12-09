@@ -17,6 +17,10 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import {
+  httpCallerForLogger,
+  markHttpRefusalReported,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
@@ -166,7 +170,7 @@ export class SoundEffectRepository {
       }
       if (!generated.data.ok) {
         const { failure } = generated.data;
-        return fail({
+        const refusal = fail({
           message:
             failure.kind === "contentRejected"
               ? t("post.errors.contentRejected")
@@ -176,6 +180,18 @@ export class SoundEffectRepository {
               ? ErrorResponseTypes.BAD_REQUEST
               : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
+        // Venice's 422 for the prompt is logged at info by the provider,
+        // nothing is billed (the hold is released below), and Studio shows
+        // "the provider refused this description, rewrite it". The HTTP 400
+        // warning only repeated it (prod 2026-12-09 UNcNJb).
+        if (
+          failure.kind === "contentRejected" &&
+          httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+            "same-origin"
+        ) {
+          markHttpRefusalReported(refusal);
+        }
+        return refusal;
       }
       const { audio, mimeType } = generated.data.result;
       if (audio.length === 0) {
