@@ -46,6 +46,8 @@ import { readPageBuildId } from "../../logger/page-build-header";
 import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
+import type { WsHandshakeRefusal } from "../core/handshake-refusal";
+import { parseWsHandshakeRefusal } from "../core/handshake-refusal";
 import type {
   EventHandler,
   WsChannelDescriptor,
@@ -513,7 +515,9 @@ function updateDropVisibility(): void {
     noticeableDownMs = currentNoticeableDownMs();
     noticeableSince = isTabVisible() && isOnline() ? now : null;
     if (
-      pendingDrop?.hiddenAtClose &&
+      pendingDrop !== null &&
+      (pendingDrop.hiddenAtClose ||
+        noticeableDownMs < UNSEEN_OUTAGE_MAX_VISIBLE_MS) &&
       !pendingDrop.foregroundWakeRecoveryGranted &&
       !dropReported &&
       isTabVisible() &&
@@ -614,7 +618,12 @@ function noteHiddenStreamAttempt(
  */
 function isHiddenRetryAwaitingWake(drop: DropInfo): boolean {
   return (
-    drop.hiddenAtClose &&
+    // A tab hidden right after the close counts too: under a second of
+    // visible downtime (prod `uFAUD0NKlji0i3rS` 12-10 19:23: a park-resume
+    // upgrade timed out 13 ms after a wake, the tab hid again 237 ms later,
+    // and its hidden retry reached the edge 17.6 s after it started).
+    (drop.hiddenAtClose ||
+      currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS) &&
     drop.backgroundStreamRetryUntil === null &&
     pendingHandshake !== null &&
     !pendingHandshake.visibleAtStart &&
@@ -636,9 +645,9 @@ function usesVisibleDropClock(): boolean {
     return true;
   }
   if (
-    drop?.hiddenAtClose &&
-    (drop.backgroundNetworkBlocked ||
-      drop.hiddenTimersStarved ||
+    drop !== null &&
+    ((drop.hiddenAtClose &&
+      (drop.backgroundNetworkBlocked || drop.hiddenTimersStarved)) ||
       drop.foregroundWakeRecoveryGranted)
   ) {
     // The browser held this background tab's network or timers: only the
@@ -799,6 +808,35 @@ function isMidSessionCookieLossDrop(): boolean {
   );
 }
 
+/**
+ * The hub answered one of this outage's handshakes as altered by a proxy on
+ * the visitor's path (Upgrade headers dropped or the key mangled) and named it
+ * in a readable cookie: the browser itself only reports 1006. Retrying cannot
+ * help on that path; the reconnect loop keeps its slow cadence for when the
+ * visitor's network changes.
+ */
+function handshakeRefusalForDrop(): WsHandshakeRefusal | null {
+  let refusal: WsHandshakeRefusal | null = null;
+  try {
+    refusal = parseWsHandshakeRefusal(getRawCookieString());
+  } catch {
+    // A browser can prohibit document.cookie access for this frame.
+    return null;
+  }
+  if (refusal === null) {
+    return null;
+  }
+  const dropHandshakes = new Set(
+    [
+      pendingDrop?.requestId,
+      pendingHandshake?.requestId,
+      lastFailedHandshakeRequestId,
+      ...retryHandshakes.map((retry) => retry.requestId),
+    ].flatMap((id) => (id ? [id.toLowerCase()] : [])),
+  );
+  return dropHandshakes.has(refusal.requestId.toLowerCase()) ? refusal : null;
+}
+
 function reportDrop(
   logger: EndpointLogger,
   dropReportTrigger: "deadline" | "pagehide" | "cookie-loss",
@@ -852,12 +890,26 @@ function reportDrop(
     logger.info(OperationalOutcome.WS_SESSION_COOKIES_CLEARED, evidence);
     return;
   }
+  const refusal = handshakeRefusalForDrop();
+  if (refusal !== null) {
+    // Prod 2026-12-11 08:31-09:44: every handshake of two guest tabs reached
+    // both edges as a plain GET without Upgrade (the hub counts each one as
+    // WS_UPGRADE_HEADERS_STRIPPED) while other visitors upgraded normally.
+    logger.info(OperationalOutcome.WS_HANDSHAKE_ALTERED_BY_NETWORK, {
+      ...evidence,
+      handshakeRefusal: refusal.reason,
+      refusedRequestId: refusal.requestId,
+    });
+    return;
+  }
   if (
     dropReportTrigger === "pagehide" &&
-    pendingDrop?.hiddenAtClose &&
-    (pendingDrop.backgroundNetworkBlocked ||
-      pendingDrop.hiddenTimersStarved ||
-      reconnectHeldForVisibility) &&
+    pendingDrop !== null &&
+    ((pendingDrop.hiddenAtClose &&
+      (pendingDrop.backgroundNetworkBlocked ||
+        pendingDrop.hiddenTimersStarved ||
+        reconnectHeldForVisibility)) ||
+      isHiddenRetryAwaitingWake(pendingDrop)) &&
     currentNoticeableDownMs() < UNSEEN_OUTAGE_MAX_VISIBLE_MS
   ) {
     // The socket closed in the background, the browser (or our own policy:
@@ -1745,6 +1797,22 @@ function connect(logger: EndpointLogger): void {
     if (reconnectAttempts >= MAX_FAST_RECONNECT_ATTEMPTS) {
       reconnectPaused = true;
       const retryWhileActive = isTabVisible() && isOnline();
+      const refusal = reconnectExhaustionReported
+        ? null
+        : handshakeRefusalForDrop();
+      if (refusal !== null) {
+        reconnectExhaustionReported = true;
+        logger.info(OperationalOutcome.WS_HANDSHAKE_ALTERED_BY_NETWORK, {
+          requestId,
+          firstDropRequestId: pendingDrop?.requestId ?? null,
+          attempts: reconnectAttempts,
+          handshakeRefusal: refusal.reason,
+          refusedRequestId: refusal.requestId,
+          failedHandshakesDuringDrop,
+          noticeableDownMs: currentNoticeableDownMs(),
+          nextRetryMs: retryWhileActive ? RECONNECT_COOLDOWN_MS : null,
+        });
+      }
       if (!reconnectExhaustionReported) {
         reconnectExhaustionReported = true;
         logger.error("[WS Client] Fast reconnect attempts exhausted", {

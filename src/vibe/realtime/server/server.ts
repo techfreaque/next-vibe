@@ -51,6 +51,10 @@ import {
 import type { EndpointLogger } from "../../logger/types";
 import { isWebSocketDrainActive } from "../../platforms/web/drain";
 import {
+  wsHandshakeRefusalCookie,
+  WsHandshakeRefusalReason,
+} from "../core/handshake-refusal";
+import {
   clearLocalBroadcast,
   registerLocalBroadcast,
 } from "../core/local-broadcast";
@@ -251,6 +255,14 @@ function unrefTimer(handle: number | { unref?: () => void }): void {
 function readWebSocketKeyLength(headers: Headers): number | null {
   const key = headers.get("sec-websocket-key");
   return key === null ? null : key.trim().length;
+}
+
+/** The browser reached us over TLS (directly or through the edge). */
+function isHttpsRequest(req: Request, url: URL): boolean {
+  return (
+    url.protocol === "https:" ||
+    req.headers.get("x-forwarded-proto")?.toLowerCase() === "https"
+  );
 }
 
 function describeUpgradeHeaders(headers: Headers): {
@@ -845,8 +857,15 @@ export function startWebSocketServer(
             userAgentFamily: userAgentFamily(req.headers.get("user-agent")),
             upgradeEvidence: describeUpgradeHeaders(req.headers),
           });
+          // Tell the page why: a browser sees only 1006 for this answer.
+          const refusalCookie = wsHandshakeRefusalCookie(
+            WsHandshakeRefusalReason.MALFORMED_KEY,
+            requestId,
+            isHttpsRequest(req, url),
+          );
           return new Response("Malformed WebSocket handshake", {
             status: 400,
+            headers: refusalCookie ? { "Set-Cookie": refusalCookie } : {},
           });
         }
         if (retryStartedAt !== undefined) {
@@ -1132,6 +1151,52 @@ export function startWebSocketServer(
 
         // Unreachable after successful upgrade
         return new Response(null, { status: 101 });
+      }
+
+      // ── /ws without a WebSocket upgrade ──────────────────────────────────
+      // Our page only opens /ws with `new WebSocket()`. A plain GET here means
+      // a proxy on the visitor's path dropped the Upgrade/Connection headers
+      // (prod 2026-12-11 08:31-09:44: two guest tabs, every handshake reached
+      // both edges as HTTP/1.1 without Upgrade while other visitors upgraded;
+      // Next answered the locale redirect 307 /en-GB/ws and the browser saw
+      // 1006). Answer 426 instead of rendering a page, count it, and name the
+      // handshake for the page so its drop report carries the cause.
+      if (
+        url.pathname === "/ws" &&
+        (req.method === "GET" || req.method === "HEAD")
+      ) {
+        const suppliedRequestId = url.searchParams.get("requestId");
+        const requestId =
+          suppliedRequestId && WS_REQUEST_ID.test(suppliedRequestId)
+            ? suppliedRequestId
+            : undefined;
+        logger.info(OperationalOutcome.WS_UPGRADE_HEADERS_STRIPPED, {
+          requestId,
+          clientRetry: url.searchParams.get("retry") === "1",
+          documentBuildId: readPageBuildId(
+            url.searchParams.get(WS_DOCUMENT_BUILD_PARAM),
+          ),
+          ingressRequestId: readEdgeRequestId(
+            req.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+          ),
+          browserHandshake: req.headers.has("origin"),
+          userAgentFamily: userAgentFamily(req.headers.get("user-agent")),
+          upgradeEvidence: describeUpgradeHeaders(req.headers),
+        });
+        const refusalCookie = wsHandshakeRefusalCookie(
+          WsHandshakeRefusalReason.UPGRADE_STRIPPED,
+          requestId,
+          isHttpsRequest(req, url),
+        );
+        return new Response("WebSocket upgrade required", {
+          status: 426,
+          headers: {
+            Upgrade: "websocket",
+            Connection: "Upgrade",
+            "Cache-Control": "no-store",
+            ...(refusalCookie ? { "Set-Cookie": refusalCookie } : {}),
+          },
+        });
       }
 
       // ── Everything else → the HTTP proxy to Next.js ──────────────────────

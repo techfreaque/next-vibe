@@ -88,3 +88,84 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
     server.stop();
   }
 });
+
+/** Full raw response head of a plain GET (no Upgrade) to /ws. */
+function sendPlainGet(port: number, path: string): Promise<string> {
+  const { promise, resolve } = Promise.withResolvers<string>();
+  const socket = connect(port, "127.0.0.1", () => {
+    socket.write(
+      [
+        `GET ${path} HTTP/1.1`,
+        `Host: 127.0.0.1:${String(port)}`,
+        `Origin: http://127.0.0.1:${String(port)}`,
+        "X-Forwarded-Proto: https",
+        "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+        "Sec-WebSocket-Version: 13",
+        "Connection: close",
+        "",
+        "",
+      ].join("\r\n"),
+    );
+  });
+  let received = "";
+  socket.on("data", (chunk) => {
+    received += chunk.toString();
+    if (received.includes("\r\n\r\n")) {
+      resolve(received.split("\r\n\r\n", 1)[0] ?? "");
+      socket.destroy();
+    }
+  });
+  socket.on("error", () => resolve(received));
+  socket.on("close", () => resolve(received));
+  return promise;
+}
+
+it("answers /ws without Upgrade headers with 426, counts it and names the handshake for the page", async () => {
+  const probe = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: () => new Response(null),
+  });
+  const port = probe.port;
+  probe.stop(true);
+  if (port === undefined) {
+    expect(port).toBeDefined();
+    return;
+  }
+  const base = createEndpointLogger(false, "en-US");
+  const info = mock<EndpointLogger["info"]>();
+  const server = startWebSocketServer({
+    port,
+    hostname: "127.0.0.1",
+    logger: { ...base, info },
+  });
+  try {
+    // Prod 12-11 08:31-09:44: a proxy on the visitor's path stripped Upgrade,
+    // Next answered the locale redirect 307 /en-GB/ws, the page saw 1006.
+    const requestId = "48d89c3f-fca3-4f18-b7e9-0bcef660b02e";
+    const head = await sendPlainGet(
+      port,
+      `/ws?requestId=${requestId}&rf=1&hb=1&retry=1`,
+    );
+    expect(head.split("\r\n", 1)[0]).toBe("HTTP/1.1 426 Upgrade Required");
+    expect(head.toLowerCase()).toContain(
+      `set-cookie: vibe_ws_refusal=upgrade-stripped.${requestId}; path=/; max-age=600; samesite=lax; secure`,
+    );
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.WS_UPGRADE_HEADERS_STRIPPED,
+      expect.objectContaining({
+        requestId,
+        clientRetry: true,
+        browserHandshake: true,
+        userAgentFamily: "chrome",
+        upgradeEvidence: expect.objectContaining({
+          upgradeHeader: null,
+          connectionHasUpgrade: false,
+        }),
+      }),
+    );
+  } finally {
+    server.stop();
+  }
+});
