@@ -486,6 +486,11 @@ export const translations: typeof enTranslations = {
       downgraded:
         "Przejście na {{plan}} od następnego odnowienia. Do tego czasu zachowujesz obecne kredyty.",
       unchanged: "Masz już ten plan.",
+      yearlyAtRenewal:
+        "Plan roczny zmienisz przy odnowieniu, więc nie tracisz żadnego opłaconego miesiąca. Wybierz nowy plan pod koniec roku albo napisz do wsparcia, jeśli chcesz wcześniej.",
+      cardUnavailable:
+        "Płatność kartą jest teraz niedostępna. Spróbuj później albo napisz do wsparcia, a zmienimy Twój plan.",
+      checkoutOpened: "Otwieramy płatność za nowy plan...",
     },
     validation: {
       title: "Błąd walidacji",
@@ -782,6 +787,8 @@ export const translations: typeof enTranslations = {
       confirm:
         "Teraz płacisz różnicę za resztę tego okresu. Dodatkowe kredyty wpadają od razu.",
       confirmButton: "Przejdź teraz",
+      confirmCheckout:
+        "Otworzy się płatność kartą za nowy plan. Startuje dziś z pełną pulą kredytów, a obecne kredyty zostają.",
       cancel: "Anuluj",
       working: "Zmieniam...",
     },
@@ -830,8 +837,7 @@ export const translations: typeof enTranslations = {
       },
       pay: {
         question: "Jak mogę zapłacić?",
-        answer:
-          "Kartą przez Whop albo kryptowalutą przez NOWPayments.",
+        answer: "Kartą przez Whop albo kryptowalutą przez NOWPayments.",
       },
       more: "Więcej odpowiedzi w centrum pomocy",
     },
@@ -853,7 +859,7 @@ export const translations: typeof enTranslations = {
       start: "Włącz {{plan}}",
       upgrade: "Przejdź na {{plan}}",
       downgrade: "Przejdź na {{plan}} przy odnowieniu",
-      intervalYearly: "Przejdź na płatność roczną",
+      intervalYearly: "Przejdź na {{plan}} rocznie",
       intervalMonthly: "Przejdź na {{plan}} miesięcznie",
       current: "Twój obecny plan",
     },
@@ -873,6 +879,11 @@ export const translations: typeof enTranslations = {
       intervalBody:
         "Okres rozliczeniowy zaczyna się dziś od nowa, a Stripe rozlicza proporcjonalną różnicę. Nowy plan: {{plan}}, {{price}}{{period}}, {{credits}} kredytów miesięcznie.",
       intervalButton: "Zmień rozliczenie",
+      checkoutNowBody:
+        "Otworzy się płatność kartą za {{plan}}: {{price}} {{period}}. Nowy plan startuje dziś z {{credits}} kredytami na miesiąc. Kredyty, które już masz, zostają do końca ważności, a obecny plan przestaje się odnawiać.",
+      checkoutLaterBody:
+        "Otworzy się płatność kartą za {{plan}}: {{price}} {{period}}. Płacisz teraz, a nowy plan startuje {{date}}, gdy kończy się obecny okres. Do tego czasu masz obecny plan i kredyty. Żaden dzień nie jest liczony podwójnie.",
+      checkoutButton: "Przejdź do płatności",
       cancel: "Nie teraz",
       working: "Zmieniam...",
     },

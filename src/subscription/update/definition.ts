@@ -126,6 +126,13 @@ const { PUT } = createEndpoint({
         label: "response.message" as const,
         schema: z.string(),
       }),
+      // Card plans that move through a new checkout (Whop, or Stripe while
+      // it takes no charges): the page to pay the new plan on.
+      checkoutUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.checkoutUrl" as const,
+        schema: z.string().optional(),
+      }),
     },
   }),
 

@@ -486,6 +486,11 @@ export const translations: typeof enTranslations = {
       downgraded:
         "Pasarás a {{plan}} en la próxima renovación. Hasta entonces conservas tus créditos actuales.",
       unchanged: "Ya tienes este plan.",
+      yearlyAtRenewal:
+        "Los planes anuales cambian al renovarse, así no pierdes ningún mes pagado. Elige tu nuevo plan cuando termine el año o escribe a soporte si lo quieres antes.",
+      cardUnavailable:
+        "El pago con tarjeta no está disponible ahora mismo. Inténtalo más tarde o escribe a soporte y cambiamos tu plan.",
+      checkoutOpened: "Abriendo el pago de tu nuevo plan...",
     },
     validation: {
       title: "Error de validación",
@@ -783,6 +788,8 @@ export const translations: typeof enTranslations = {
       confirm:
         "Pagas la diferencia por lo que queda del período y recibes los créditos extra al instante.",
       confirmButton: "Cambiar de plan ahora",
+      confirmCheckout:
+        "Se abre el pago con tarjeta del nuevo plan. Empieza hoy con todos sus créditos y conservas los que ya tienes.",
       cancel: "Cancelar",
       working: "Cambiando de plan…",
     },
@@ -853,7 +860,7 @@ export const translations: typeof enTranslations = {
       start: "Elegir {{plan}}",
       upgrade: "Subir al plan {{plan}}",
       downgrade: "Cambiar a {{plan}} al renovar",
-      intervalYearly: "Cambiar a facturación anual",
+      intervalYearly: "Cambiar a {{plan}} anual",
       intervalMonthly: "Cambiar a {{plan}} con facturación mensual",
       current: "Tu plan actual",
     },
@@ -873,6 +880,11 @@ export const translations: typeof enTranslations = {
       intervalBody:
         "Tu período de facturación vuelve a empezar hoy. Stripe ajusta la diferencia según el tiempo restante. Nuevo plan: {{plan}}, {{price}}{{period}}, {{credits}} créditos al mes.",
       intervalButton: "Cambiar facturación",
+      checkoutNowBody:
+        "Se abre el pago con tarjeta de {{plan}}: {{price}} {{period}}. El nuevo plan empieza hoy con {{credits}} créditos al mes. Los créditos que ya tienes siguen hasta que caduquen y tu plan actual deja de renovarse.",
+      checkoutLaterBody:
+        "Se abre el pago con tarjeta de {{plan}}: {{price}} {{period}}. Pagas ahora y el nuevo plan empieza el {{date}}, cuando termina tu periodo actual. Hasta entonces conservas tu plan y tus créditos. Ningún día se cobra dos veces.",
+      checkoutButton: "Ir al pago",
       cancel: "Ahora no",
       working: "Cambiando…",
     },

@@ -491,6 +491,11 @@ export const translations: typeof enTranslations = {
       downgraded:
         "Passerai a {{plan}} al prossimo rinnovo. Fino ad allora mantieni i crediti attuali.",
       unchanged: "Hai già questo piano.",
+      yearlyAtRenewal:
+        "I piani annuali cambiano al rinnovo, così non perdi nessun mese pagato. Scegli il nuovo piano a fine anno o scrivi al supporto se vuoi cambiare prima.",
+      cardUnavailable:
+        "Il pagamento con carta non è disponibile in questo momento. Riprova più tardi o scrivi al supporto e cambiamo noi il tuo piano.",
+      checkoutOpened: "Apertura del pagamento per il nuovo piano...",
     },
     validation: {
       title: "Errore di convalida",
@@ -790,6 +795,8 @@ export const translations: typeof enTranslations = {
       confirm:
         "Paghi la differenza per il resto del periodo e ricevi subito i crediti extra.",
       confirmButton: "Passa ora al nuovo piano",
+      confirmCheckout:
+        "Si apre il pagamento con carta per il nuovo piano. Parte oggi con tutti i suoi crediti e i tuoi crediti attuali restano.",
       cancel: "Annulla",
       working: "Cambio di piano in corso…",
     },
@@ -837,8 +844,7 @@ export const translations: typeof enTranslations = {
       },
       pay: {
         question: "Come posso pagare?",
-        answer:
-          "Con carta tramite Whop, oppure in cripto tramite NOWPayments.",
+        answer: "Con carta tramite Whop, oppure in cripto tramite NOWPayments.",
       },
       more: "Altre risposte nel centro assistenza",
     },
@@ -860,7 +866,7 @@ export const translations: typeof enTranslations = {
       start: "Scegli {{plan}}",
       upgrade: "Passa a {{plan}}",
       downgrade: "Passa a {{plan}} al rinnovo",
-      intervalYearly: "Passa al pagamento annuale",
+      intervalYearly: "Passa a {{plan}} annuale",
       intervalMonthly: "Passa a {{plan}} con pagamento mensile",
       current: "Il tuo piano attuale",
     },
@@ -880,6 +886,11 @@ export const translations: typeof enTranslations = {
       intervalBody:
         "Il periodo di fatturazione riparte oggi. Stripe calcola la differenza in base al tempo rimanente. Nuovo piano: {{plan}}, {{price}}{{period}}, {{credits}} crediti al mese.",
       intervalButton: "Cambia la fatturazione",
+      checkoutNowBody:
+        "Si apre il pagamento con carta per {{plan}}: {{price}} {{period}}. Il nuovo piano parte oggi con {{credits}} crediti al mese. I crediti che hai già restano fino alla scadenza e il piano attuale non si rinnova più.",
+      checkoutLaterBody:
+        "Si apre il pagamento con carta per {{plan}}: {{price}} {{period}}. Paghi ora, il nuovo piano parte il {{date}}, alla fine del periodo attuale. Fino ad allora mantieni piano e crediti attuali. Nessun giorno viene addebitato due volte.",
+      checkoutButton: "Vai al pagamento",
       cancel: "Non ora",
       working: "Cambio in corso…",
     },

@@ -492,6 +492,11 @@ export const translations: typeof enTranslations = {
       downgraded:
         "Wechsel zu {{plan}} ab der nächsten Verlängerung. Bis dahin behältst du deine Credits.",
       unchanged: "Du nutzt diesen Plan bereits.",
+      yearlyAtRenewal:
+        "Jahrespläne wechseln zur Verlängerung, damit kein bezahlter Monat verloren geht. Wähl deinen neuen Plan zum Ende des Jahres oder schreib dem Support, wenn es früher sein soll.",
+      cardUnavailable:
+        "Die Kartenzahlung ist gerade nicht erreichbar. Versuch es später noch einmal oder schreib dem Support, dann stellen wir deinen Plan um.",
+      checkoutOpened: "Checkout für deinen neuen Plan wird geöffnet...",
     },
     validation: {
       title: "Validierungsfehler",
@@ -792,6 +797,8 @@ export const translations: typeof enTranslations = {
       confirm:
         "Du zahlst jetzt die Differenz für den Rest dieses Zeitraums. Die zusätzlichen Credits sind sofort da.",
       confirmButton: "Jetzt upgraden",
+      confirmCheckout:
+        "Der Karten-Checkout für den neuen Plan öffnet sich. Er startet heute mit allen Credits, deine vorhandenen Credits bleiben.",
       cancel: "Abbrechen",
       working: "Upgrade läuft...",
     },
@@ -839,8 +846,7 @@ export const translations: typeof enTranslations = {
       },
       pay: {
         question: "Wie kann ich bezahlen?",
-        answer:
-          "Mit Karte über Whop oder mit Krypto über NOWPayments.",
+        answer: "Mit Karte über Whop oder mit Krypto über NOWPayments.",
       },
       more: "Mehr Antworten im Hilfe-Center",
     },
@@ -862,7 +868,7 @@ export const translations: typeof enTranslations = {
       start: "{{plan}} starten",
       upgrade: "Upgrade auf {{plan}}",
       downgrade: "Zur Verlängerung auf {{plan}} wechseln",
-      intervalYearly: "Auf Jahreszahlung wechseln",
+      intervalYearly: "Zu {{plan}} jährlich wechseln",
       intervalMonthly: "Zu {{plan}} monatlich wechseln",
       current: "Dein aktueller Plan",
     },
@@ -882,6 +888,11 @@ export const translations: typeof enTranslations = {
       intervalBody:
         "Dein Abrechnungszeitraum startet heute neu, Stripe verrechnet die Differenz anteilig. Neuer Plan: {{plan}}, {{price}}{{period}}, {{credits}} Credits im Monat.",
       intervalButton: "Abrechnung wechseln",
+      checkoutNowBody:
+        "Der Karten-Checkout für {{plan}} öffnet sich: {{price}} {{period}}. Der neue Plan startet heute mit {{credits}} Credits im Monat. Deine vorhandenen Credits bleiben bis zu ihrem Ablauf, dein bisheriger Plan verlängert sich nicht mehr.",
+      checkoutLaterBody:
+        "Der Karten-Checkout für {{plan}} öffnet sich: {{price}} {{period}}. Du zahlst jetzt, der neue Plan startet am {{date}}, wenn dein aktueller Zeitraum endet. Bis dahin behältst du Plan und Credits. Kein Tag wird doppelt berechnet.",
+      checkoutButton: "Weiter zum Checkout",
       cancel: "Jetzt nicht",
       working: "Wird gewechselt...",
     },

@@ -100,6 +100,7 @@ import {
   keepsPausedStripeLapse,
   STRIPE_PAYMENT_GRACE_HOURS,
 } from "./paused-stripe";
+import { getPlanChangePath, planChangeStartsNow } from "./plan-offers";
 import {
   nowPaymentsInvoiceGrantId,
   subscriptionRenewalSessionKey,
@@ -902,50 +903,94 @@ export class SubscriptionRepository {
         });
       }
 
+      const toResponse = (
+        row: typeof current,
+        message: string,
+      ): SubscriptionUpdatePutResponseOutput => ({
+        id: row.id,
+        plan: SubscriptionRepository.normalizePlanId(row.planId),
+        billingInterval: row.billingInterval,
+        status: row.status,
+        currentPeriodStart: row.currentPeriodStart || new Date(),
+        currentPeriodEnd: row.currentPeriodEnd || new Date(),
+        cancelAtPeriodEnd: row.cancelAtPeriodEnd,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        message,
+      });
       const respond = (
         row: typeof current,
         message: string,
       ): ResponseType<SubscriptionUpdatePutResponseOutput> =>
-        success({
-          id: row.id,
-          plan: SubscriptionRepository.normalizePlanId(row.planId),
-          billingInterval: row.billingInterval,
-          status: row.status,
-          currentPeriodStart: row.currentPeriodStart || new Date(),
-          currentPeriodEnd: row.currentPeriodEnd || new Date(),
-          cancelAtPeriodEnd: row.cancelAtPeriodEnd,
-          createdAt: row.createdAt,
-          updatedAt: row.updatedAt,
-          message,
-        });
+        success(toResponse(row, message));
 
-      // Stripe plans decide "unchanged" against the price Stripe bills (a
-      // scheduled downgrade can be taken back), so that check runs inside
-      // changeStripeTier.
+      const changePath = getPlanChangePath({
+        provider: current.provider,
+        status: current.status,
+        billingInterval: current.billingInterval,
+        checkoutProviders: await getCheckoutProviders(logger),
+      });
+
+      // Stripe plans changed in place decide "unchanged" against the price
+      // Stripe bills (a scheduled downgrade can be taken back), so that
+      // check runs inside changeStripeTier.
       if (
         targetTier === currentTier &&
         targetInterval === currentInterval &&
-        current.provider !== PaymentProvider.STRIPE
+        changePath !== "inPlace"
       ) {
         return respond(current, t("errors.tierChange.unchanged"));
       }
 
-      if (
-        current.status !== SubscriptionStatus.ACTIVE &&
-        current.status !== SubscriptionStatus.TRIALING
-      ) {
+      if (changePath === "notActive") {
         return fail({
           message: t("errors.tierChange.notActive"),
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
-      if (
-        current.provider !== PaymentProvider.STRIPE ||
-        !current.providerSubscriptionId
-      ) {
+      if (changePath === "crypto") {
         return fail({
           message: t("errors.tierChange.cryptoNotSupported"),
           errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      if (changePath === "yearlyAtRenewal") {
+        return fail({
+          message: t("errors.tierChange.yearlyAtRenewal"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      if (changePath === "unavailable" || !current.providerSubscriptionId) {
+        return fail({
+          message: t("errors.tierChange.cardUnavailable"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+
+      if (changePath === "checkout") {
+        const { ProviderSwitchRepository } =
+          await import("./provider-switch/repository");
+        const checkout = await ProviderSwitchRepository.startPlanChange({
+          userId,
+          subscription: {
+            ...current,
+            providerSubscriptionId: current.providerSubscriptionId,
+          },
+          targetTier,
+          targetInterval,
+          startsNow: planChangeStartsNow(currentTier, targetTier),
+          locale,
+          logger,
+          serverErrorMessage: t("errors.tierChange.failed", {
+            error: "checkout",
+          }),
+        });
+        if (!checkout.success) {
+          return checkout;
+        }
+        return success({
+          ...toResponse(current, t("errors.tierChange.checkoutOpened")),
+          checkoutUrl: checkout.data.checkoutUrl,
         });
       }
 
@@ -1639,8 +1684,11 @@ export class SubscriptionRepository {
         priorSubscription?.status === SubscriptionStatus.ACTIVE ||
         priorSubscription?.status === SubscriptionStatus.TRIALING ||
         priorSubscription?.status === SubscriptionStatus.PAST_DUE;
+      // A switch row on the same provider is a plan change (Whop tier move).
       const conversionKind = switched
-        ? ConversionKind.SUBSCRIPTION_SWITCH
+        ? priorSubscription?.provider === providerEnum
+          ? ConversionKind.SUBSCRIPTION_CHANGE
+          : ConversionKind.SUBSCRIPTION_SWITCH
         : !priorSubscription
           ? ConversionKind.SUBSCRIPTION_NEW
           : priorActive && priorSubscription.productId !== tierProductId

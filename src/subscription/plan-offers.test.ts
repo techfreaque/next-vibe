@@ -7,10 +7,12 @@ import { BillingInterval, SubscriptionPlan, SubscriptionStatus } from "./enum";
 import {
   getCompactTiers,
   getDefaultPickedTier,
+  getPlanChangePath,
   getPlanOfferState,
   getTierChangeKind,
   getUpgradeTier,
   isLivePlan,
+  planChangeStartsNow,
   RECOMMENDED_TIER,
 } from "./plan-offers";
 
@@ -114,6 +116,7 @@ describe("getPlanOfferState", () => {
       currentTier: ProductIds.SUBSCRIPTION_PLUS,
       currentInterval: BillingInterval.MONTHLY,
       canSwitchTier: true,
+      changePath: "inPlace",
     });
   });
 
@@ -131,6 +134,133 @@ describe("getPlanOfferState", () => {
         subscription: { ...activeCard, status: SubscriptionStatus.PAST_DUE },
         now: NOW,
       }).canSwitchTier,
+    ).toBe(false);
+  });
+});
+
+describe("getPlanChangePath", () => {
+  const all = [
+    PaymentProvider.STRIPE,
+    PaymentProvider.WHOP,
+    PaymentProvider.NOWPAYMENTS,
+  ];
+  const stripePaused = [PaymentProvider.WHOP, PaymentProvider.NOWPAYMENTS];
+  const base = {
+    status: SubscriptionStatus.ACTIVE,
+    billingInterval: BillingInterval.MONTHLY,
+  };
+
+  it("changes a live Stripe plan in place", () => {
+    expect(
+      getPlanChangePath({
+        ...base,
+        provider: PaymentProvider.STRIPE,
+        checkoutProviders: all,
+      }),
+    ).toBe("inPlace");
+    // Older peers omit the list: all providers count as open.
+    expect(
+      getPlanChangePath({
+        ...base,
+        provider: PaymentProvider.STRIPE,
+        checkoutProviders: undefined,
+      }),
+    ).toBe("inPlace");
+  });
+
+  // 2026-12-09: every Whop subscriber saw a disabled change button.
+  it("moves Whop monthly plans through checkout", () => {
+    expect(
+      getPlanChangePath({
+        ...base,
+        provider: PaymentProvider.WHOP,
+        checkoutProviders: stripePaused,
+      }),
+    ).toBe("checkout");
+    expect(
+      getPlanChangePath({
+        ...base,
+        provider: PaymentProvider.WHOP,
+        checkoutProviders: all,
+      }),
+    ).toBe("checkout");
+  });
+
+  it("moves Stripe plans through Whop checkout while Stripe is paused", () => {
+    expect(
+      getPlanChangePath({
+        ...base,
+        provider: PaymentProvider.STRIPE,
+        checkoutProviders: stripePaused,
+      }),
+    ).toBe("checkout");
+  });
+
+  it("says why when no change works today", () => {
+    expect(
+      getPlanChangePath({
+        ...base,
+        provider: PaymentProvider.NOWPAYMENTS,
+        checkoutProviders: all,
+      }),
+    ).toBe("crypto");
+    expect(
+      getPlanChangePath({
+        ...base,
+        status: SubscriptionStatus.PAST_DUE,
+        provider: PaymentProvider.WHOP,
+        checkoutProviders: all,
+      }),
+    ).toBe("notActive");
+    expect(
+      getPlanChangePath({
+        ...base,
+        provider: PaymentProvider.STRIPE,
+        checkoutProviders: [PaymentProvider.NOWPAYMENTS],
+      }),
+    ).toBe("unavailable");
+    expect(
+      getPlanChangePath({
+        ...base,
+        billingInterval: BillingInterval.YEARLY,
+        provider: PaymentProvider.WHOP,
+        checkoutProviders: stripePaused,
+      }),
+    ).toBe("yearlyAtRenewal");
+  });
+
+  it("feeds canSwitchTier on the offer state", () => {
+    const whop = getPlanOfferState({
+      isPublic: false,
+      subscription: {
+        ...activeCard,
+        plan: SubscriptionPlan.SUBSCRIPTION,
+        provider: PaymentProvider.WHOP,
+        checkoutProviders: stripePaused,
+      },
+      now: NOW,
+    });
+    expect(whop.changePath).toBe("checkout");
+    expect(whop.canSwitchTier).toBe(true);
+    const crypto = getPlanOfferState({
+      isPublic: false,
+      subscription: { ...activeCard, provider: PaymentProvider.NOWPAYMENTS },
+      now: NOW,
+    });
+    expect(crypto.changePath).toBe("crypto");
+    expect(crypto.canSwitchTier).toBe(false);
+  });
+
+  it("starts checkout upgrades today, the rest at period end", () => {
+    expect(
+      planChangeStartsNow(ProductIds.SUBSCRIPTION, ProductIds.SUBSCRIPTION_PLUS),
+    ).toBe(true);
+    expect(
+      planChangeStartsNow(ProductIds.SUBSCRIPTION_PLUS, ProductIds.SUBSCRIPTION),
+    ).toBe(false);
+    // Same tier, other interval: carries over to the period end.
+    expect(
+      planChangeStartsNow(ProductIds.SUBSCRIPTION, ProductIds.SUBSCRIPTION),
     ).toBe(false);
   });
 });

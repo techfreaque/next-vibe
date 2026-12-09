@@ -7,7 +7,7 @@
  * subscription response so the UI never offers a pack checkout that fails.
  */
 
-import { PaymentProvider } from "@/payment/enum";
+import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
 import {
   getTierProductForPlan,
   ProductIds,
@@ -45,14 +45,85 @@ export interface PlanOfferState {
     | typeof BillingInterval.MONTHLY
     | typeof BillingInterval.YEARLY
     | null;
-  /** Card plans switch tiers in place; crypto plans cannot mid-period. */
+  /** True when some change path works today (in place or via checkout). */
   canSwitchTier: boolean;
+  /** How a tier / interval change runs for this plan, or why it can't. */
+  changePath: PlanChangePath | null;
+}
+
+/**
+ * How a subscriber moves to another tier or interval today:
+ * - inPlace: Stripe is live, the Stripe subscription changes in place.
+ * - checkout: a card plan (Whop, or Stripe while Stripe takes no charges)
+ *   moves through a new Whop card checkout; the old plan stops renewing
+ *   (provider-switch carry-over rules).
+ * - notActive: past due or not running: fix the payment first.
+ * - crypto: NOWPayments one-off periods; pick the new plan when it ends.
+ * - yearlyAtRenewal: a yearly plan on the checkout path; its paid months
+ *   would not carry over, so it changes at renewal.
+ * - unavailable: no card checkout takes payments right now.
+ */
+export type PlanChangePath =
+  | "inPlace"
+  | "checkout"
+  | "notActive"
+  | "crypto"
+  | "yearlyAtRenewal"
+  | "unavailable";
+
+/** Shared by the plan picker and SubscriptionRepository.updateSubscription. */
+export function getPlanChangePath(params: {
+  provider: typeof PaymentProviderValue | null | undefined;
+  status: string | null | undefined;
+  billingInterval: string | null | undefined;
+  /** Providers open for checkout now; undefined = all (older peers). */
+  checkoutProviders: readonly (typeof PaymentProviderValue)[] | undefined;
+}): PlanChangePath {
+  const { provider, status, billingInterval, checkoutProviders } = params;
+  if (
+    status !== SubscriptionStatus.ACTIVE &&
+    status !== SubscriptionStatus.TRIALING
+  ) {
+    return "notActive";
+  }
+  if (provider === PaymentProvider.NOWPAYMENTS) {
+    return "crypto";
+  }
+  if (
+    provider !== PaymentProvider.STRIPE &&
+    provider !== PaymentProvider.WHOP
+  ) {
+    return "unavailable";
+  }
+  const open = (entry: typeof PaymentProviderValue): boolean =>
+    checkoutProviders === undefined || checkoutProviders.includes(entry);
+  if (provider === PaymentProvider.STRIPE && open(PaymentProvider.STRIPE)) {
+    return "inPlace";
+  }
+  if (!open(PaymentProvider.WHOP)) {
+    return "unavailable";
+  }
+  return billingInterval === BillingInterval.YEARLY
+    ? "yearlyAtRenewal"
+    : "checkout";
+}
+
+/**
+ * Checkout path only: an upgrade (more monthly credits) starts the new plan
+ * today with its credits; anything else starts when the paid period ends.
+ */
+export function planChangeStartsNow(
+  currentTier: SubscriptionTierProductId,
+  targetTier: SubscriptionTierProductId,
+): boolean {
+  return tierRank(targetTier) > tierRank(currentTier);
 }
 
 export type SubscriptionSnapshot = Pick<
   SubscriptionGetResponseOutput,
   "hasSubscription" | "status" | "plan" | "billingInterval" | "provider"
 > & {
+  checkoutProviders?: SubscriptionGetResponseOutput["checkoutProviders"];
   currentPeriodEnd?: SubscriptionGetResponseOutput["currentPeriodEnd"];
   gracePeriodEndsAt?: SubscriptionGetResponseOutput["gracePeriodEndsAt"];
 };
@@ -100,6 +171,7 @@ export function getPlanOfferState(params: {
       currentTier: null,
       currentInterval: null,
       canSwitchTier: false,
+      changePath: null,
     };
   }
   if (!subscription || !isLivePlan(subscription, now)) {
@@ -108,14 +180,18 @@ export function getPlanOfferState(params: {
       currentTier: null,
       currentInterval: null,
       canSwitchTier: false,
+      changePath: null,
     };
   }
   const currentTier = subscription.plan
     ? (getTierProductForPlan(subscription.plan) ?? ProductIds.SUBSCRIPTION)
     : ProductIds.SUBSCRIPTION;
-  const live =
-    subscription.status === SubscriptionStatus.ACTIVE ||
-    subscription.status === SubscriptionStatus.TRIALING;
+  const changePath = getPlanChangePath({
+    provider: subscription.provider,
+    status: subscription.status,
+    billingInterval: subscription.billingInterval,
+    checkoutProviders: subscription.checkoutProviders,
+  });
   return {
     mode: "topUp",
     currentTier,
@@ -123,7 +199,8 @@ export function getPlanOfferState(params: {
       subscription.billingInterval === BillingInterval.YEARLY
         ? BillingInterval.YEARLY
         : BillingInterval.MONTHLY,
-    canSwitchTier: live && subscription.provider === PaymentProvider.STRIPE,
+    canSwitchTier: changePath === "inPlace" || changePath === "checkout",
+    changePath,
   };
 }
 

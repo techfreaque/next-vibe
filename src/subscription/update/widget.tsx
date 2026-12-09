@@ -9,6 +9,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
@@ -51,10 +52,15 @@ export function SubscriptionUpdateContainer({
               {t("put.success.title")}
             </Span>
             <Span className="text-sm text-emerald-700 dark:text-emerald-300">
-              {t("put.success.description")}
+              {value.checkoutUrl ? value.message : t("put.success.description")}
             </Span>
           </Div>
         </Div>
+        {value.checkoutUrl && (
+          <Button asChild size="sm" className="self-start">
+            <Link href={value.checkoutUrl}>{t("response.checkoutUrl")}</Link>
+          </Button>
+        )}
         {canGoBack && (
           <Button
             type="button"

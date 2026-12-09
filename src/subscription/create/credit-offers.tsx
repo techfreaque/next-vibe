@@ -208,9 +208,15 @@ export function CreditOffers({
     const result = await tierChange.mutateAsync({
       requestData: {
         plan: tier.planId,
-        billingInterval: BillingInterval.MONTHLY,
+        // Same interval: an upgrade, never a silent billing change.
+        billingInterval: state.currentInterval ?? BillingInterval.MONTHLY,
       },
     });
+    if (result.success && result.data.checkoutUrl) {
+      // Card plan moving through checkout: keep the spinner while leaving.
+      assignUrl(result.data.checkoutUrl);
+      return;
+    }
     setPending(null);
     setConfirmUpgrade(false);
     if (result.success) {
@@ -324,7 +330,9 @@ export function CreditOffers({
           className="flex flex-col gap-2.5 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5 @md/offers:flex-row @md/offers:items-center @md/offers:justify-between"
         >
           <Span className="text-xs leading-snug text-foreground">
-            {t("quickCheckout.upgrade.confirm")}
+            {state.changePath === "checkout"
+              ? t("quickCheckout.upgrade.confirmCheckout")
+              : t("quickCheckout.upgrade.confirm")}
           </Span>
           <Div className="flex shrink-0 gap-2">
             <Button

@@ -16,8 +16,12 @@ import "server-only";
 
 import { and, eq, gt, inArray, isNotNull, lte } from "drizzle-orm";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import { getCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
   ErrorResponseTypes,
   fail,
@@ -42,10 +46,12 @@ import {
 import { getCryptoMinimumUsd } from "../../payment/providers/nowpayments/min-amounts";
 import { StripeProvider } from "../../payment/providers/stripe/repository";
 import {
+  getPlanForTierProduct,
   getTierCredits,
   getTierProductForPlan,
   ProductIds,
   productsRepository,
+  type SubscriptionTierProductId,
 } from "../../products/repository-client";
 import { type Subscription, subscriptions } from "../db";
 import { BillingInterval, SubscriptionStatus } from "../enum";
@@ -239,93 +245,18 @@ export class ProviderSwitchRepository {
         });
       }
 
-      const account = await UserRepository.getUserById(
-        user.id,
-        UserDetailLevel.STANDARD,
-        locale,
-        logger,
-      );
-      if (!account.success) {
-        return fail({
-          message: t("errors.notFound.description"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
-      }
-
-      const paymentProvider = getPaymentProvider(target.provider);
-      const customer = await paymentProvider.ensureCustomer(
-        user.id,
-        account.data.email,
-        account.data.publicName || "",
-        logger,
-        locale,
-      );
-      if (!customer.success) {
-        return customer;
-      }
-
-      const billingStartAt = resolveBillingStartAt(subscription, new Date());
-      const [switchRow] = await db
-        .insert(subscriptionProviderSwitches)
-        .values({
-          userId: user.id,
-          fromProvider: subscription.provider,
-          fromSubscriptionId: subscription.providerSubscriptionId,
-          toProvider: target.provider,
-          carryOver: target.carryOver,
-          billingStartAt,
-        })
-        .returning({ id: subscriptionProviderSwitches.id });
-      if (!switchRow) {
-        return fail({
-          message: t("errors.server.description"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
-      }
-
-      const callbackToken = crypto.randomUUID();
-      const appUrl = envClient.NEXT_PUBLIC_APP_URL;
-      const session = await paymentProvider.createCheckoutSession(
-        {
-          userId: user.id,
-          productId: tierProductId,
-          interval,
-          country: getCountryFromLocale(locale),
-          locale,
-          // Same return pages as a regular plan checkout, so the existing
-          // success-redirect handling (NOWPayments) runs unchanged.
-          successUrl: `${appUrl}/${locale}/subscription/overview?cbtoken=${callbackToken}&payment=success&type=subscription&session_id={CHECKOUT_SESSION_ID}`,
-          cancelUrl: `${appUrl}/${locale}/subscription/overview?payment=canceled&type=subscription`,
-          metadata: {
-            type: "subscription",
-            userId: user.id,
-            planId: subscription.planId,
-            billingInterval: subscription.billingInterval,
-            productId: tierProductId,
-            interval,
-            provider: target.provider,
-            switchId: switchRow.id,
-            switchBillingStartAt: billingStartAt.toISOString(),
-          },
-        },
-        customer.data.customerId,
-        logger,
-        callbackToken,
-        locale,
-      );
-      if (!session.success) {
-        return session;
-      }
-
-      logger.info("Provider switch checkout opened", {
+      return await ProviderSwitchRepository.openSwitchCheckout({
         userId: user.id,
-        switchId: switchRow.id,
+        subscription,
         toProvider: target.provider,
-        billingStartAt: billingStartAt.toISOString(),
-      });
-      return success({
-        checkoutUrl: session.data.checkoutUrl,
-        sessionId: session.data.sessionId,
+        carryOver: target.carryOver,
+        billingStartAt: resolveBillingStartAt(subscription, new Date()),
+        tierProductId,
+        interval,
+        locale,
+        logger,
+        serverErrorMessage: t("errors.server.description"),
+        notFoundMessage: t("errors.notFound.description"),
       });
     } catch (error) {
       logger.error("Provider switch checkout failed", parseError(error));
@@ -334,6 +265,172 @@ export class ProviderSwitchRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /**
+   * Tier / interval change for a card plan that cannot change in place
+   * (Whop, or Stripe while it takes no charges): a switch row plus a Whop
+   * checkout for the TARGET plan. Same carry-over machinery as the provider
+   * switch: applyCheckoutSwitch sets the new period, stopOldPlan stops the
+   * old plan from renewing. Upgrades start today (new credits now, credits
+   * already granted stay until they expire); everything else starts when
+   * the paid period ends, so no day is billed twice.
+   */
+  static async startPlanChange(params: {
+    userId: string;
+    subscription: Subscription & { providerSubscriptionId: string };
+    targetTier: SubscriptionTierProductId;
+    targetInterval: SwitchInterval;
+    startsNow: boolean;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    serverErrorMessage: TranslatedKeyType;
+  }): Promise<ResponseType<ProviderSwitchPostResponseOutput>> {
+    const {
+      userId,
+      subscription,
+      targetTier,
+      targetInterval,
+      startsNow,
+      locale,
+      logger,
+    } = params;
+    const now = new Date();
+    return ProviderSwitchRepository.openSwitchCheckout({
+      userId,
+      subscription,
+      toProvider: PaymentProvider.WHOP,
+      carryOver: SwitchCarryOver.EXTEND_FIRST_PERIOD,
+      billingStartAt: startsNow
+        ? now
+        : resolveBillingStartAt(subscription, now),
+      tierProductId: targetTier,
+      interval: targetInterval,
+      locale,
+      logger,
+      serverErrorMessage: params.serverErrorMessage,
+      notFoundMessage: params.serverErrorMessage,
+    });
+  }
+
+  /** Switch row + the target provider's checkout for one plan / interval. */
+  private static async openSwitchCheckout(params: {
+    userId: string;
+    subscription: Subscription & { providerSubscriptionId: string };
+    toProvider: typeof PaymentProviderValue;
+    carryOver: SubscriptionSwitchTarget["carryOver"];
+    billingStartAt: Date;
+    tierProductId: SubscriptionTierProductId;
+    interval: SwitchInterval;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    serverErrorMessage: TranslatedKeyType;
+    notFoundMessage: TranslatedKeyType;
+  }): Promise<ResponseType<ProviderSwitchPostResponseOutput>> {
+    const {
+      userId,
+      subscription,
+      toProvider,
+      carryOver,
+      billingStartAt,
+      tierProductId,
+      interval,
+      locale,
+      logger,
+    } = params;
+    const account = await UserRepository.getUserById(
+      userId,
+      UserDetailLevel.STANDARD,
+      locale,
+      logger,
+    );
+    if (!account.success) {
+      return fail({
+        message: params.notFoundMessage,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+
+    const paymentProvider = getPaymentProvider(toProvider);
+    const customer = await paymentProvider.ensureCustomer(
+      userId,
+      account.data.email,
+      account.data.publicName || "",
+      logger,
+      locale,
+    );
+    if (!customer.success) {
+      return customer;
+    }
+
+    const [switchRow] = await db
+      .insert(subscriptionProviderSwitches)
+      .values({
+        userId: userId,
+        fromProvider: subscription.provider,
+        fromSubscriptionId: subscription.providerSubscriptionId,
+        toProvider,
+        carryOver,
+        billingStartAt,
+      })
+      .returning({ id: subscriptionProviderSwitches.id });
+    if (!switchRow) {
+      return fail({
+        message: params.serverErrorMessage,
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+
+    const planId = getPlanForTierProduct(tierProductId);
+    const billingInterval =
+      interval === "year" ? BillingInterval.YEARLY : BillingInterval.MONTHLY;
+    const callbackToken = crypto.randomUUID();
+    const appUrl = envClient.NEXT_PUBLIC_APP_URL;
+    const session = await paymentProvider.createCheckoutSession(
+      {
+        userId: userId,
+        productId: tierProductId,
+        interval,
+        country: getCountryFromLocale(locale),
+        locale,
+        // Same return pages as a regular plan checkout, so the existing
+        // success-redirect handling (NOWPayments) runs unchanged.
+        successUrl: `${appUrl}/${locale}/subscription/overview?cbtoken=${callbackToken}&payment=success&type=subscription&session_id={CHECKOUT_SESSION_ID}`,
+        cancelUrl: `${appUrl}/${locale}/subscription/overview?payment=canceled&type=subscription`,
+        metadata: {
+          type: "subscription",
+          userId: userId,
+          planId,
+          billingInterval,
+          productId: tierProductId,
+          interval,
+          provider: toProvider,
+          switchId: switchRow.id,
+          switchBillingStartAt: billingStartAt.toISOString(),
+        },
+      },
+      customer.data.customerId,
+      logger,
+      callbackToken,
+      locale,
+    );
+    if (!session.success) {
+      return session;
+    }
+
+    logger.info("Provider switch checkout opened", {
+      userId: userId,
+      switchId: switchRow.id,
+      fromProvider: subscription.provider,
+      toProvider,
+      productId: tierProductId,
+      interval,
+      billingStartAt: billingStartAt.toISOString(),
+    });
+    return success({
+      checkoutUrl: session.data.checkoutUrl,
+      sessionId: session.data.sessionId,
+    });
   }
 
   /**
@@ -392,7 +489,7 @@ export class ProviderSwitchRepository {
         const providers = await getCheckoutProviders(logger);
         cancelMode = resolveOldPlanCancelMode(
           current.status,
-          !providers.includes(PaymentProvider.STRIPE),
+          !providers.includes(row.fromProvider),
         );
       }
       const period = resolveSwitchedPeriod({
@@ -473,7 +570,8 @@ export class ProviderSwitchRepository {
   }
 
   /**
-   * Stops the old Stripe plan after the new one is stored. Never refunds:
+   * Stops the old card plan (Stripe, or Whop after a plan change) after the
+   * new one is stored. Never refunds:
    * the remaining paid time already moved into the new period.
    */
   static async stopOldPlan(
@@ -488,9 +586,26 @@ export class ProviderSwitchRepository {
     if (!row?.cancelMode) {
       return;
     }
-    const stripe = StripeProvider.getStripe();
     let cancelError: string | null = null;
-    if (!stripe) {
+    const stripe =
+      row.fromProvider === PaymentProvider.STRIPE
+        ? StripeProvider.getStripe()
+        : null;
+    if (row.fromProvider === PaymentProvider.WHOP) {
+      // Plan change on Whop: the old membership stops renewing. Never
+      // refunds; its credits keep their own expiry.
+      const { WhopProvider } =
+        await import("../../payment/providers/whop/repository");
+      const cancelled = await new WhopProvider().cancelSubscription(
+        row.fromSubscriptionId,
+        logger,
+        defaultLocale,
+        row.cancelMode === OldPlanCancelMode.AT_PERIOD_END,
+      );
+      if (!cancelled.success) {
+        cancelError = cancelled.message;
+      }
+    } else if (!stripe) {
       cancelError = "Stripe is not configured";
     } else {
       try {

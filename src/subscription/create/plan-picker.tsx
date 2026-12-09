@@ -33,6 +33,7 @@ import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
+import { assignUrl } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLogger,
@@ -55,6 +56,8 @@ import { scopedTranslation } from "../i18n";
 import {
   getDefaultPickedTier,
   getTierChangeKind,
+  type PlanChangePath,
+  planChangeStartsNow,
   type PlanOfferState,
   RECOMMENDED_TIER,
   type TierChangeKind,
@@ -109,6 +112,8 @@ export function PlanPicker({
   );
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [result, setResult] = useState<ChangeResult>({ kind: "idle" });
+  // Checkout path: the browser is leaving for the card checkout.
+  const [redirecting, setRedirecting] = useState(false);
 
   const tier = tiers.find((entry) => entry.productId === picked) ?? tiers[0];
   // Tiers sold yearly show the monthly / yearly toggle.
@@ -139,12 +144,26 @@ export function PlanPicker({
     ? tiers.find((entry) => entry.productId === state.currentTier)
     : undefined;
 
+  const viaCheckout = state.changePath === "checkout";
+  // Checkout path: upgrades start today, everything else at period end.
+  const checkoutStartsNow =
+    viaCheckout && state.currentTier
+      ? planChangeStartsNow(state.currentTier, tier.productId)
+      : false;
+  const busy = update.isPending || redirecting;
+
   const applyChange = async (): Promise<void> => {
     setResult({ kind: "idle" });
     // mutateAsync resolves with the ErrorResponseType on failure
     const response = await update.mutateAsync({
       requestData: { plan: tier.planId, billingInterval: effectiveInterval },
     });
+    if (response.success && response.data.checkoutUrl) {
+      // Keep the dialog busy while the browser leaves for checkout.
+      setRedirecting(true);
+      assignUrl(response.data.checkoutUrl);
+      return;
+    }
     setConfirmOpen(false);
     if (response.success) {
       setResult({ kind: "done", message: response.data.message });
@@ -278,12 +297,6 @@ export function PlanPicker({
         creditsLabel={tier.creditsLabel}
       />
 
-      {state.mode === "topUp" && !state.canSwitchTier && (
-        <Div className="flex items-start gap-2 px-1 text-sm text-muted-foreground">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" />
-          <Span>{t("errors.tierChange.cryptoNotSupported")}</Span>
-        </Div>
-      )}
       {state.mode === "plans" && (
         <Div className="flex items-start gap-2 px-1 text-xs text-muted-foreground">
           <Info className="mt-px h-3.5 w-3.5 shrink-0" />
@@ -324,30 +337,43 @@ export function PlanPicker({
                   : t("tiers.confirm.intervalTitle")}
             </DialogTitle>
             <DialogDescription>
-              {changeKind === "upgrade"
-                ? t("tiers.confirm.upgradeBody", {
-                    price: tier.priceLabel,
-                    credits: tier.creditsLabel,
-                  })
-                : changeKind === "downgrade"
-                  ? t("tiers.confirm.downgradeBody", {
-                      date: renewalDate,
-                      price: tier.priceLabel,
-                      credits: tier.creditsLabel,
-                    })
-                  : t("tiers.confirm.intervalBody", {
+              {viaCheckout
+                ? t(
+                    checkoutStartsNow
+                      ? "tiers.confirm.checkoutNowBody"
+                      : "tiers.confirm.checkoutLaterBody",
+                    {
                       plan: planName,
                       price: priceLabel,
                       period: periodLabel,
                       credits: tier.creditsLabel,
-                    })}
+                      date: renewalDate,
+                    },
+                  )
+                : changeKind === "upgrade"
+                  ? t("tiers.confirm.upgradeBody", {
+                      price: tier.priceLabel,
+                      credits: tier.creditsLabel,
+                    })
+                  : changeKind === "downgrade"
+                    ? t("tiers.confirm.downgradeBody", {
+                        date: renewalDate,
+                        price: tier.priceLabel,
+                        credits: tier.creditsLabel,
+                      })
+                    : t("tiers.confirm.intervalBody", {
+                        plan: planName,
+                        price: priceLabel,
+                        period: periodLabel,
+                        credits: tier.creditsLabel,
+                      })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
             <Button
               type="button"
               variant="outline"
-              disabled={update.isPending}
+              disabled={busy}
               onClick={(): void => setConfirmOpen(false)}
             >
               {t("tiers.confirm.cancel")}
@@ -355,16 +381,20 @@ export function PlanPicker({
             <Button
               type="button"
               data-testid="plan-change-confirm"
-              disabled={update.isPending}
+              disabled={busy}
               onClick={(): void => {
                 void applyChange();
               }}
             >
-              {update.isPending ? (
+              {busy ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  {t("tiers.confirm.working")}
+                  {viaCheckout
+                    ? t("quickCheckout.opening")
+                    : t("tiers.confirm.working")}
                 </>
+              ) : viaCheckout ? (
+                t("tiers.confirm.checkoutButton")
               ) : changeKind === "upgrade" ? (
                 t("tiers.confirm.upgradeButton")
               ) : changeKind === "downgrade" ? (
@@ -521,13 +551,27 @@ function PlanAction({
     );
   }
 
+  const blocked = changeBlockedReason(state.changePath);
+  if (blocked) {
+    // Never a dead button: say why, and what works instead.
+    return (
+      <Div
+        data-testid="plan-change-blocked"
+        className="flex max-w-sm items-start gap-2 rounded-md border bg-muted/50 px-3 py-2.5 text-sm text-muted-foreground"
+      >
+        <Info className="mt-0.5 h-4 w-4 shrink-0" />
+        <Span>{t(blocked)}</Span>
+      </Div>
+    );
+  }
+
   const label =
     changeKind === "upgrade"
       ? t("tiers.cta.upgrade", { plan: planName })
       : changeKind === "downgrade"
         ? t("tiers.cta.downgrade", { plan: planName })
         : state.currentInterval === BillingInterval.MONTHLY
-          ? t("tiers.cta.intervalYearly")
+          ? t("tiers.cta.intervalYearly", { plan: planName })
           : t("tiers.cta.intervalMonthly", { plan: planName });
 
   return (
@@ -536,7 +580,6 @@ function PlanAction({
       size="lg"
       variant={changeKind === "upgrade" ? "default" : "outline"}
       data-testid="plan-change"
-      disabled={!state.canSwitchTier}
       onClick={onChange}
       className={buttonClass}
     >
@@ -544,4 +587,29 @@ function PlanAction({
       {label}
     </Button>
   );
+}
+
+/** Why a subscriber can't change tier here, as an i18n key; null = can. */
+function changeBlockedReason(
+  path: PlanChangePath | null,
+):
+  | "errors.tierChange.notActive"
+  | "errors.tierChange.cryptoNotSupported"
+  | "errors.tierChange.yearlyAtRenewal"
+  | "errors.tierChange.cardUnavailable"
+  | null {
+  switch (path) {
+    case "notActive":
+      return "errors.tierChange.notActive";
+    case "crypto":
+      return "errors.tierChange.cryptoNotSupported";
+    case "yearlyAtRenewal":
+      return "errors.tierChange.yearlyAtRenewal";
+    case "unavailable":
+      return "errors.tierChange.cardUnavailable";
+    case "inPlace":
+    case "checkout":
+    case null:
+      return null;
+  }
 }

@@ -486,6 +486,11 @@ export const translations: typeof enTranslations = {
       downgraded:
         "Na {{plan}} prejdeš pri najbližšom obnovení. Dovtedy ti zostanú súčasné kredity.",
       unchanged: "Tento plán už používaš.",
+      yearlyAtRenewal:
+        "Ročný plán zmeníš pri obnovení, takže neprídeš o žiadny zaplatený mesiac. Nový plán si vyber na konci roka alebo napíš podpore, ak ho chceš zmeniť skôr.",
+      cardUnavailable:
+        "Platba kartou je teraz nedostupná. Skús to neskôr alebo napíš podpore a plán ti zmeníme.",
+      checkoutOpened: "Otvárame platbu za nový plán...",
     },
     validation: {
       title: "Chyba overenia údajov",
@@ -783,6 +788,8 @@ export const translations: typeof enTranslations = {
       confirm:
         "Rozdiel za zvyšok obdobia zaplatíš teraz. Kredity navyše dostaneš ihneď.",
       confirmButton: "Prejsť na vyšší plán",
+      confirmCheckout:
+        "Otvorí sa platba kartou za nový plán. Začína dnes so všetkými kreditmi a tie, ktoré máš, ostávajú.",
       cancel: "Zrušiť",
       working: "Prebieha prechod na vyšší plán…",
     },
@@ -830,8 +837,7 @@ export const translations: typeof enTranslations = {
       },
       pay: {
         question: "Ako môžem zaplatiť?",
-        answer:
-          "Kartou cez Whop, prípadne kryptomenou cez NOWPayments.",
+        answer: "Kartou cez Whop, prípadne kryptomenou cez NOWPayments.",
       },
       more: "Ďalšie odpovede v centre pomoci",
     },
@@ -853,7 +859,7 @@ export const translations: typeof enTranslations = {
       start: "Získať {{plan}}",
       upgrade: "Prejsť na vyšší plán {{plan}}",
       downgrade: "Prejsť na {{plan}} pri obnovení",
-      intervalYearly: "Prejsť na ročnú platbu",
+      intervalYearly: "Prejsť na ročný plán {{plan}}",
       intervalMonthly: "Prejsť na mesačný plán {{plan}}",
       current: "Tvoj aktuálny plán",
     },
@@ -873,6 +879,11 @@ export const translations: typeof enTranslations = {
       intervalBody:
         "Dnes začne nové fakturačné obdobie a Stripe vyrovná pomerný rozdiel. Nový plán: {{plan}}, cena {{price}}{{period}}. Mesačné kredity: {{credits}}.",
       intervalButton: "Zmeniť fakturáciu",
+      checkoutNowBody:
+        "Otvorí sa platba kartou za {{plan}}: {{price}} {{period}}. Nový plán začína dnes s {{credits}} kreditmi mesačne. Kredity, ktoré už máš, ostávajú do konca platnosti a aktuálny plán sa už neobnoví.",
+      checkoutLaterBody:
+        "Otvorí sa platba kartou za {{plan}}: {{price}} {{period}}. Platíš teraz, nový plán začne {{date}}, keď sa skončí aktuálne obdobie. Dovtedy si ponecháš aktuálny plán aj kredity. Žiadny deň sa neplatí dvakrát.",
+      checkoutButton: "Pokračovať na platbu",
       cancel: "Teraz nie",
       working: "Plán sa mení…",
     },

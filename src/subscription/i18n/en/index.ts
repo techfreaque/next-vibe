@@ -483,6 +483,11 @@ export const translations = {
       downgraded:
         "Switching to {{plan}} at your next renewal. You keep your current credits until then.",
       unchanged: "You are already on this plan.",
+      yearlyAtRenewal:
+        "Yearly plans change at renewal, so no paid month is lost. Pick your new plan when this year ends, or ask support to move it sooner.",
+      cardUnavailable:
+        "Card checkout is down right now. Try again later, or ask support to change your plan.",
+      checkoutOpened: "Opening checkout for your new plan...",
     },
     validation: {
       title: "Validation Error",
@@ -777,6 +782,8 @@ export const translations = {
       confirm:
         "You pay the difference for the rest of this period now. The extra credits land right away.",
       confirmButton: "Upgrade now",
+      confirmCheckout:
+        "Card checkout opens for the new plan. It starts today with its full credits, and the credits you have stay.",
       cancel: "Cancel",
       working: "Upgrading...",
     },
@@ -846,7 +853,7 @@ export const translations = {
       start: "Get {{plan}}",
       upgrade: "Upgrade to {{plan}}",
       downgrade: "Switch to {{plan}} at renewal",
-      intervalYearly: "Switch to yearly billing",
+      intervalYearly: "Switch to {{plan}} yearly",
       intervalMonthly: "Switch to {{plan}} monthly",
       current: "Your current plan",
     },
@@ -866,6 +873,11 @@ export const translations = {
       intervalBody:
         "Your billing period restarts today and Stripe settles the prorated difference. New plan: {{plan}}, {{price}}{{period}}, {{credits}} credits a month.",
       intervalButton: "Switch billing",
+      checkoutNowBody:
+        "Card checkout opens for {{plan}}: {{price}} {{period}}. The new plan starts today with {{credits}} credits a month. Credits you already have stay until they expire, and your current plan stops renewing.",
+      checkoutLaterBody:
+        "Card checkout opens for {{plan}}: {{price}} {{period}}. You pay now, the new plan starts on {{date}} when your current period ends. Until then you keep your current plan and credits. No day is billed twice.",
+      checkoutButton: "Continue to checkout",
       cancel: "Not now",
       working: "Switching...",
     },

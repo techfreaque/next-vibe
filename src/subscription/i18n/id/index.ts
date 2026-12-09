@@ -486,6 +486,11 @@ export const translations: typeof enTranslations = {
       downgraded:
         "Anda akan beralih ke {{plan}} saat perpanjangan berikutnya. Kredit saat ini tetap bisa dipakai hingga saat itu.",
       unchanged: "Anda sudah memakai paket ini.",
+      yearlyAtRenewal:
+        "Paket tahunan berganti saat perpanjangan, jadi tidak ada bulan berbayar yang hilang. Pilih paket baru saat tahun ini berakhir, atau hubungi dukungan kalau ingin lebih cepat.",
+      cardUnavailable:
+        "Pembayaran kartu sedang tidak tersedia. Coba lagi nanti, atau hubungi dukungan dan kami ganti paketmu.",
+      checkoutOpened: "Membuka pembayaran paket baru...",
     },
     validation: {
       title: "Kesalahan validasi",
@@ -782,6 +787,8 @@ export const translations: typeof enTranslations = {
       confirm:
         "Bayar selisih untuk sisa periode ini. Kredit tambahan langsung masuk.",
       confirmButton: "Naikkan paket sekarang",
+      confirmCheckout:
+        "Pembayaran kartu untuk paket baru akan terbuka. Paket mulai hari ini dengan kredit penuh, dan kredit yang kamu punya tetap ada.",
       cancel: "Batal",
       working: "Menaikkan paket…",
     },
@@ -852,7 +859,7 @@ export const translations: typeof enTranslations = {
       start: "Pilih {{plan}}",
       upgrade: "Naik ke {{plan}}",
       downgrade: "Beralih ke {{plan}} saat perpanjangan",
-      intervalYearly: "Beralih ke tagihan tahunan",
+      intervalYearly: "Beralih ke {{plan}} tahunan",
       intervalMonthly: "Beralih ke {{plan}} bulanan",
       current: "Paket Anda saat ini",
     },
@@ -872,6 +879,11 @@ export const translations: typeof enTranslations = {
       intervalBody:
         "Periode tagihan dimulai ulang hari ini. Stripe menghitung selisih sesuai sisa periode. Paket baru {{plan}} seharga {{price}}{{period}} dengan {{credits}} kredit tiap bulan.",
       intervalButton: "Ubah periode tagihan",
+      checkoutNowBody:
+        "Pembayaran kartu untuk {{plan}} akan terbuka: {{price}} {{period}}. Paket baru mulai hari ini dengan {{credits}} kredit per bulan. Kredit yang sudah kamu punya tetap ada sampai kedaluwarsa, dan paket saat ini tidak diperpanjang lagi.",
+      checkoutLaterBody:
+        "Pembayaran kartu untuk {{plan}} akan terbuka: {{price}} {{period}}. Kamu bayar sekarang, paket baru mulai pada {{date}} saat periode ini berakhir. Sampai saat itu paket dan kredit saat ini tetap berlaku. Tidak ada hari yang ditagih dua kali.",
+      checkoutButton: "Lanjut ke pembayaran",
       cancel: "Nanti saja",
       working: "Mengganti paket…",
     },

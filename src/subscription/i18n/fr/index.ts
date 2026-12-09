@@ -491,6 +491,11 @@ export const translations: typeof enTranslations = {
       downgraded:
         "Passage à {{plan}} au prochain renouvellement. Vous gardez vos crédits actuels jusque-là.",
       unchanged: "Vous avez déjà cette formule.",
+      yearlyAtRenewal:
+        "Une formule annuelle change au renouvellement, ainsi aucun mois payé n'est perdu. Choisissez la nouvelle à la fin de l'année, ou écrivez au support pour changer plus tôt.",
+      cardUnavailable:
+        "Le paiement par carte est indisponible pour le moment. Réessayez plus tard, ou écrivez au support et nous changeons votre formule.",
+      checkoutOpened: "Ouverture du paiement de votre nouvelle formule...",
     },
     validation: {
       title: "Erreur de validation",
@@ -791,6 +796,8 @@ export const translations: typeof enTranslations = {
       confirm:
         "Vous payez maintenant la différence pour le reste de la période. Les crédits en plus arrivent tout de suite.",
       confirmButton: "Confirmer",
+      confirmCheckout:
+        "Le paiement par carte s'ouvre pour la nouvelle formule. Elle démarre aujourd'hui avec tous ses crédits, et vous gardez ceux que vous avez.",
       cancel: "Annuler",
       working: "Changement en cours...",
     },
@@ -860,7 +867,7 @@ export const translations: typeof enTranslations = {
       start: "Choisir {{plan}}",
       upgrade: "Passer à {{plan}}",
       downgrade: "Passer à {{plan}} au renouvellement",
-      intervalYearly: "Passer en facturation annuelle",
+      intervalYearly: "Passer à {{plan}} en annuel",
       intervalMonthly: "Passer à {{plan}} en mensuel",
       current: "Votre formule actuelle",
     },
@@ -880,6 +887,11 @@ export const translations: typeof enTranslations = {
       intervalBody:
         "Votre période de facturation repart aujourd'hui et Stripe règle la différence au prorata. Nouvelle formule : {{plan}}, {{price}}{{period}}, {{credits}} crédits par mois.",
       intervalButton: "Changer la facturation",
+      checkoutNowBody:
+        "Le paiement par carte s'ouvre pour {{plan}} : {{price}} {{period}}. La nouvelle formule démarre aujourd'hui avec {{credits}} crédits par mois. Vos crédits actuels restent jusqu'à leur expiration, et votre formule actuelle ne se renouvelle plus.",
+      checkoutLaterBody:
+        "Le paiement par carte s'ouvre pour {{plan}} : {{price}} {{period}}. Vous payez maintenant, la nouvelle formule démarre le {{date}}, à la fin de votre période actuelle. D'ici là, vous gardez votre formule et vos crédits. Aucun jour n'est facturé deux fois.",
+      checkoutButton: "Continuer vers le paiement",
       cancel: "Pas maintenant",
       working: "Changement en cours...",
     },

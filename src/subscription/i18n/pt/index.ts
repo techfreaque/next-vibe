@@ -489,6 +489,11 @@ export const translations: typeof enTranslations = {
       downgraded:
         "Você passa para o plano {{plan}} na próxima renovação. Até lá, seus créditos atuais continuam disponíveis.",
       unchanged: "Você já está nesse plano.",
+      yearlyAtRenewal:
+        "Planos anuais mudam na renovação, assim nenhum mês pago se perde. Escolha o novo plano quando o ano terminar ou fale com o suporte para mudar antes.",
+      cardUnavailable:
+        "O pagamento com cartão está indisponível agora. Tente mais tarde ou fale com o suporte e mudamos seu plano.",
+      checkoutOpened: "Abrindo o pagamento do novo plano...",
     },
     validation: {
       title: "Erro de validação",
@@ -788,6 +793,8 @@ export const translations: typeof enTranslations = {
       confirm:
         "Você paga agora a diferença até o fim deste período. Os créditos extras entram na hora.",
       confirmButton: "Mudar de plano agora",
+      confirmCheckout:
+        "Abre o pagamento com cartão do novo plano. Ele começa hoje com todos os créditos, e os que você já tem ficam.",
       cancel: "Cancelar",
       working: "Mudando de plano...",
     },
@@ -858,7 +865,7 @@ export const translations: typeof enTranslations = {
       start: "Assinar {{plan}}",
       upgrade: "Mudar para {{plan}}",
       downgrade: "Mudar para {{plan}} na renovação",
-      intervalYearly: "Mudar para cobrança anual",
+      intervalYearly: "Mudar para {{plan}} anual",
       intervalMonthly: "Mudar para {{plan}} com cobrança mensal",
       current: "Seu plano atual",
     },
@@ -878,6 +885,11 @@ export const translations: typeof enTranslations = {
       intervalBody:
         "Seu período de cobrança recomeça hoje, e o Stripe acerta a diferença proporcional. Novo plano: {{plan}}, {{price}}{{period}} e {{credits}} créditos por mês.",
       intervalButton: "Alterar cobrança",
+      checkoutNowBody:
+        "Abre o pagamento com cartão de {{plan}}: {{price}} {{period}}. O novo plano começa hoje com {{credits}} créditos por mês. Os créditos que você já tem ficam até expirarem, e o plano atual deixa de renovar.",
+      checkoutLaterBody:
+        "Abre o pagamento com cartão de {{plan}}: {{price}} {{period}}. Você paga agora e o novo plano começa em {{date}}, quando o período atual termina. Até lá, você mantém seu plano e créditos. Nenhum dia é cobrado duas vezes.",
+      checkoutButton: "Ir para o pagamento",
       cancel: "Agora não",
       working: "Aplicando a mudança...",
     },
