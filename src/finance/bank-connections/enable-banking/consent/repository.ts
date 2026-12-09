@@ -26,6 +26,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { notifications } from "@/notifications/db";
 import { NotificationType } from "@/notifications/enum";
 
+import { bankFeedCheckpoints } from "../../db";
 import {
   accountIdentifiers,
   authorizeConsent,
@@ -47,6 +48,7 @@ import {
   enableBankingConsentAccounts,
   enableBankingConsents,
 } from "./db";
+import { type ConsentFailureReason, sessionFailureReason } from "./failure";
 import { scopedTranslation } from "./i18n";
 import { matchReconsentedAccounts } from "./reconsent";
 
@@ -246,6 +248,52 @@ interface CallbackInput {
 
 const codeSchema = z.string().min(1).max(1_500);
 
+export type ConsentCompletion =
+  | { success: true; companyId: string }
+  | { success: false; reason: ConsentFailureReason };
+
+/** Bank and attempt facts that help explain a failed callback. Never codes, sessions or account ids. */
+type FailureContext = Record<
+  string,
+  string | number | boolean | string[] | undefined
+>;
+
+/** Outcomes the account owner caused or can fix alone; everything else needs our attention. */
+const ownerSideReasons = new Set<ConsentFailureReason>([
+  "attemptUnavailable",
+  "denied",
+  "noLinkedAccounts",
+  "forbidden",
+  "ledgerAccountUnavailable",
+]);
+
+async function unavailableAttemptCause(
+  nonceDigest: string,
+  origin: ConsentOrigin,
+  current: Date,
+): Promise<string> {
+  const [attempt] = await db
+    .select({
+      consumedAt: enableBankingAttempts.consumedAt,
+      expiresAt: enableBankingAttempts.expiresAt,
+      callbackOrigin: enableBankingAttempts.callbackOrigin,
+    })
+    .from(enableBankingAttempts)
+    .where(eq(enableBankingAttempts.nonceDigest, nonceDigest));
+  if (!attempt) {
+    return "attempt-not-found";
+  }
+  if (attempt.consumedAt) {
+    return "attempt-already-used";
+  }
+  if (attempt.expiresAt <= current) {
+    return "attempt-expired";
+  }
+  return attempt.callbackOrigin === origin
+    ? "attempt-unclaimed"
+    : "callback-origin-mismatch";
+}
+
 export async function completeEnableBankingConsent(
   input: CallbackInput,
   {
@@ -255,18 +303,33 @@ export async function completeEnableBankingConsent(
     now = () => new Date(),
     secret,
   }: ConsentDependencies,
-): Promise<false | { companyId: string }> {
+): Promise<ConsentCompletion> {
+  const context: FailureContext = { stage: "verify-state" };
+  const failed = (
+    reason: ConsentFailureReason,
+    cause: string,
+    details: FailureContext = {},
+  ): ConsentCompletion => {
+    const entry = { reason, cause, ...context, ...details };
+    if (ownerSideReasons.has(reason)) {
+      logger.warn("[EnableBanking] Bank authorization callback failed", entry);
+    } else {
+      logger.error("[EnableBanking] Bank authorization callback failed", entry);
+    }
+    return { success: false, reason };
+  };
   if (!input.state) {
-    return false;
+    return failed("attemptUnavailable", "missing-state");
   }
   const nonceDigest = verifyConsentState(input.state, secret);
   if (!nonceDigest) {
-    return false;
+    return failed("attemptUnavailable", "invalid-state-signature");
   }
 
   const attempts = enableBankingAttempts;
   const current = now();
   try {
+    context.stage = "claim-attempt";
     const [attempt] = await db
       .update(attempts)
       .set({ consumedAt: current })
@@ -281,14 +344,27 @@ export async function completeEnableBankingConsent(
       .returning();
     // Claim before provider exchange. A replay or an indeterminate network
     // failure never exchanges the bank's one-use authorization code twice.
-    if (
-      !attempt ||
-      input.denied ||
-      !codeSchema.safeParse(input.code).success ||
-      !input.code
-    ) {
-      return false;
+    if (!attempt) {
+      return failed(
+        "attemptUnavailable",
+        await unavailableAttemptCause(nonceDigest, input.origin, current),
+      );
     }
+    context.bankName = attempt.bankName;
+    context.bankCountry = attempt.bankCountry;
+    context.accountType = attempt.personal ? "personal" : "business";
+    if (input.denied) {
+      return failed("denied", "bank-returned-error");
+    }
+    if (!input.code) {
+      return failed("denied", "missing-code");
+    }
+    if (!codeSchema.safeParse(input.code).success) {
+      return failed("providerRejected", "code-format", {
+        codeLength: input.code.length,
+      });
+    }
+    context.stage = "check-access";
     if (
       !(await canManageConsent(
         attempt.actorId,
@@ -297,105 +373,166 @@ export async function completeEnableBankingConsent(
         locale,
       ))
     ) {
-      return false;
+      return failed("forbidden", "not-company-admin");
     }
     const [account] = await db
       .select({ id: accountNodes.id })
       .from(accountNodes)
       .where(activeBankAccount(attempt.companyId, attempt.ledgerAccountId));
     if (!account) {
-      return false;
+      return failed("ledgerAccountUnavailable", "ledger-account-inactive");
     }
 
-    const session = await exchangeConsent(request, input.code);
-    if (
-      !session ||
-      session.aspsp.name !== attempt.bankName ||
-      session.aspsp.country !== attempt.bankCountry ||
-      session.psu_type !== (attempt.personal ? "personal" : "business")
-    ) {
-      return false;
+    context.stage = "exchange-session";
+    const exchanged = await exchangeConsent(request, input.code);
+    if (exchanged.status !== "ready") {
+      return failed(
+        sessionFailureReason(exchanged.status),
+        `session-${exchanged.status}`,
+        { ...exchanged },
+      );
     }
-    const expiry = new Date(session.access.valid_until);
-    if (expiry <= now() || expiry > attempt.requestedUntil) {
-      return false;
+    const session = exchanged.session;
+    context.accountCount = session.accounts.length;
+    context.unreadableAccounts = exchanged.unreadableAccounts;
+    context.sessionAccountType = session.psu_type;
+    if (
+      session.aspsp.name !== attempt.bankName ||
+      session.aspsp.country !== attempt.bankCountry
+    ) {
+      return failed("bankMismatch", "session-bank-differs", {
+        sessionBankName: session.aspsp.name,
+        sessionBankCountry: session.aspsp.country,
+      });
+    }
+    if (session.psu_type !== (attempt.personal ? "personal" : "business")) {
+      return failed("bankMismatch", "session-account-type-differs");
+    }
+    const granted = new Date(session.access.valid_until);
+    if (granted <= now()) {
+      return failed("consentExpired", "session-already-expired", {
+        validUntil: granted.toISOString(),
+      });
+    }
+    // Banks count the consent period from their own authorization time, which can end a little
+    // after what we requested. Keep the owner's chosen end date instead of rejecting the bank.
+    const expiry =
+      granted > attempt.requestedUntil ? attempt.requestedUntil : granted;
+    if (granted > attempt.requestedUntil) {
+      logger.info(
+        "[EnableBanking] Bank granted a longer consent than requested",
+        {
+          ...context,
+          validUntil: granted.toISOString(),
+          requestedUntil: attempt.requestedUntil.toISOString(),
+        },
+      );
     }
     if (
       new Set(session.accounts.map(({ uid }) => uid)).size !==
       session.accounts.length
     ) {
-      return false;
+      return failed("invalidSession", "duplicate-account-uids");
     }
 
     const consentId = randomUUID();
     const companyId = attempt.companyId;
-    return await db.transaction(async (tx) => {
-      if (!(await lockLedgerCompany(tx, companyId))) {
-        return false;
-      }
-      const [ledgerAccount] = await tx
-        .select({ id: accountNodes.id })
-        .from(accountNodes)
-        .where(activeBankAccount(companyId, attempt.ledgerAccountId));
-      if (!ledgerAccount) {
-        return false;
-      }
+    context.stage = "store-consent";
+    const stored = await db.transaction(
+      async (tx): Promise<ConsentCompletion | string> => {
+        if (!(await lockLedgerCompany(tx, companyId))) {
+          return "ledger-lock-unavailable";
+        }
+        const [ledgerAccount] = await tx
+          .select({ id: accountNodes.id })
+          .from(accountNodes)
+          .where(activeBankAccount(companyId, attempt.ledgerAccountId));
+        if (!ledgerAccount) {
+          return "ledger-account-inactive";
+        }
 
-      const matches = await matchReconsentedAccounts(
-        tx,
-        attempt,
-        session.accounts,
-        secret,
-      );
-      if (!matches) {
-        return false;
-      }
-
-      await tx.insert(enableBankingConsents).values({
-        id: consentId,
-        attemptId: attempt.id,
-        actorId: attempt.actorId,
-        companyId,
-        bankName: attempt.bankName,
-        bankCountry: attempt.bankCountry,
-        consentUntil: expiry,
-        sessionEncrypted: encryptConsentValue(
-          session.session_id,
-          ["session", companyId, consentId],
+        const matches = await matchReconsentedAccounts(
+          tx,
+          attempt,
+          session.accounts,
           secret,
-        ),
-      });
-      for (const [
-        index,
-        { currency, ...identifiers },
-      ] of session.accounts.entries()) {
-        const previousId = matches.get(identifiers.uid);
-        const id = previousId ?? randomUUID();
-        const values = {
-          consentId,
-          ordinal: index + 1,
-          currency,
-          identifiersEncrypted: encryptConsentValue(
-            JSON.stringify(identifiers),
-            ["account", companyId, consentId, id],
+        );
+        if (!matches) {
+          return "reconnect-account-match-ambiguous";
+        }
+
+        await tx.insert(enableBankingConsents).values({
+          id: consentId,
+          attemptId: attempt.id,
+          actorId: attempt.actorId,
+          companyId,
+          bankName: attempt.bankName,
+          bankCountry: attempt.bankCountry,
+          consentUntil: expiry,
+          sessionEncrypted: encryptConsentValue(
+            session.session_id,
+            ["session", companyId, consentId],
             secret,
           ),
-        };
-        const accounts = enableBankingConsentAccounts;
-        if (previousId) {
-          // Preserve the local account PK, which anchors mappings and privacy settings.
-          await tx
-            .update(accounts)
-            .set(values)
-            .where(eq(accounts.id, previousId));
-        } else {
-          await tx.insert(accounts).values({ id, ...values });
+        });
+        for (const [
+          index,
+          { currency, ...identifiers },
+        ] of session.accounts.entries()) {
+          const previousId = matches.get(identifiers.uid);
+          const id = previousId ?? randomUUID();
+          const values = {
+            consentId,
+            ordinal: index + 1,
+            currency,
+            identifiersEncrypted: encryptConsentValue(
+              JSON.stringify(identifiers),
+              ["account", companyId, consentId, id],
+              secret,
+            ),
+          };
+          const accounts = enableBankingConsentAccounts;
+          if (previousId) {
+            // Preserve the local account PK, which anchors mappings and privacy settings.
+            await tx
+              .update(accounts)
+              .set(values)
+              .where(eq(accounts.id, previousId));
+            // A fresh authorization reopens the bank's full history for about an hour. Rewind the
+            // feed so the next sync reads from its start day again; already imported movements
+            // are recognized by their identity and skipped.
+            await tx
+              .delete(bankFeedCheckpoints)
+              .where(
+                and(
+                  eq(bankFeedCheckpoints.companyId, companyId),
+                  eq(bankFeedCheckpoints.feedIdentifier, previousId),
+                ),
+              );
+          } else {
+            await tx.insert(accounts).values({ id, ...values });
+          }
         }
-      }
-      return { companyId };
+        return { success: true, companyId };
+      },
+    );
+    if (typeof stored === "string") {
+      return failed(
+        stored === "ledger-account-inactive"
+          ? "ledgerAccountUnavailable"
+          : "unexpected",
+        stored,
+      );
+    }
+    return stored;
+  } catch (error) {
+    logger.error("[EnableBanking] Bank authorization callback crashed", {
+      ...context,
+      ...(error instanceof Error
+        ? { errorName: error.name, ...databaseFailureDiagnostics(error) }
+        : {}),
     });
-  } catch {
-    return false;
+    return { success: false, reason: "unexpected" };
   }
 }
 

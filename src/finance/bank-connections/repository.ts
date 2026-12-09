@@ -15,6 +15,7 @@ import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 
 import { BankReconciliationRepository } from "../bank/repository";
+import type { StatementSourceRow } from "../bank/statement-format";
 import { type BankFeedAdapter, collectBankWindow } from "./adapter";
 import { bankFeedCheckpoints, bankFeedMappings } from "./db";
 import type {
@@ -38,7 +39,7 @@ import { scopedTranslation } from "./i18n";
 import { bankPrivacySettings } from "./privacy/db";
 import { privacyImportLogger, screenBankRows } from "./privacy/repository";
 import { supplierTotals } from "./supplier-totals";
-import { nextBankWindow } from "./window";
+import { BANK_WINDOWS_PER_RUN, nextBankWindow } from "./window";
 
 export async function listBankFeeds(
   companyId: string,
@@ -325,76 +326,104 @@ export async function syncBankFeed(
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
   }
-  const page = await collectBankWindow(adapter, period);
-  if (!page.success) {
-    logger.error("Bank feed sync could not read the statement window", {
-      provider: "enable-banking",
-      stage: "statement-window",
-      reason: page.reason,
-    });
-    return fail({
-      message: t(page.reason),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
-  }
-  const screened = await screenBankRows(
-    {
-      actorId,
-      accountId: input.accountId,
-      companyId: input.companyId,
-      connectionId: input.feedId,
-      dryRun: input.dryRun,
-      matchedOnly: input.matchedOnly,
-      rows: page.data,
-    },
-    logger,
-    locale,
-  );
-  if (!screened.success) {
-    return screened;
-  }
-  const { business, held, privateCount, discardedCount, supplierAttribution } =
-    screened.data;
-  const suppliers = await supplierTotals(
-    input.companyId,
-    actorId,
-    business,
-    supplierAttribution,
-  );
-  let imported = 0;
-  let skipped = 0;
-  let autoMatched = 0;
-  if (business.length) {
-    const statement =
-      await BankReconciliationRepository.importNormalizedStatement(
-        actorId,
-        {
-          companyId: input.companyId,
-          accountId: input.accountId,
-          feedIdentifier: input.feedId,
-          rows: business,
-          dryRun: input.dryRun,
-          autoMatch: true,
-        },
-        privacyImportLogger(logger),
-        locale,
-      );
-    if (!statement.success) {
+  const totals = {
+    providerBookings: 0,
+    eligibleBookings: 0,
+    imported: 0,
+    skipped: 0,
+    autoMatched: 0,
+    held: 0,
+    privateCount: 0,
+    discardedCount: 0,
+  };
+  const business: StatementSourceRow[] = [];
+  const supplierAttribution = new Map<string, string | null>();
+  let covered = period;
+  let through = checkpoint?.through;
+  // A preview reads one window; a sync walks forward until today so the first run after an
+  // authorization reaches the whole history while the bank still serves it.
+  for (let run = 0; run < BANK_WINDOWS_PER_RUN; run++) {
+    const current =
+      run === 0 ? period : nextBankWindow(startDay, through, today);
+    if (!current) {
+      break;
+    }
+    const page = await collectBankWindow(adapter, current);
+    if (!page.success) {
+      logger.error("Bank feed sync could not read the statement window", {
+        provider: "enable-banking",
+        stage: "statement-window",
+        reason: page.reason,
+        windowIndex: run,
+      });
+      if (run > 0) {
+        // Earlier windows are imported and checkpointed; report them and stop here.
+        break;
+      }
       return fail({
-        message: t(
-          statement.errorType.errorCode ===
-            ErrorResponseTypes.CONFLICT.errorCode
-            ? "possibleDuplicateBookings"
-            : "errors.validation.description",
-        ),
-        errorType: statement.errorType,
+        message: t(page.reason),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
-    imported = statement.data.imported;
-    skipped = statement.data.skipped;
-    autoMatched = statement.data.autoMatched ?? 0;
-  }
-  if (!input.dryRun) {
+    const screened = await screenBankRows(
+      {
+        actorId,
+        accountId: input.accountId,
+        companyId: input.companyId,
+        connectionId: input.feedId,
+        dryRun: input.dryRun,
+        matchedOnly: input.matchedOnly,
+        rows: page.data,
+      },
+      logger,
+      locale,
+    );
+    if (!screened.success) {
+      return screened;
+    }
+    totals.providerBookings += page.data.length;
+    totals.eligibleBookings += screened.data.business.length;
+    totals.held += screened.data.held;
+    totals.privateCount += screened.data.privateCount;
+    totals.discardedCount += screened.data.discardedCount;
+    business.push(...screened.data.business);
+    for (const [identity, supplierId] of screened.data.supplierAttribution) {
+      supplierAttribution.set(identity, supplierId);
+    }
+    if (screened.data.business.length) {
+      const statement =
+        await BankReconciliationRepository.importNormalizedStatement(
+          actorId,
+          {
+            companyId: input.companyId,
+            accountId: input.accountId,
+            feedIdentifier: input.feedId,
+            rows: screened.data.business,
+            dryRun: input.dryRun,
+            autoMatch: true,
+          },
+          privacyImportLogger(logger),
+          locale,
+        );
+      if (!statement.success) {
+        return fail({
+          message: t(
+            statement.errorType.errorCode ===
+              ErrorResponseTypes.CONFLICT.errorCode
+              ? "possibleDuplicateBookings"
+              : "errors.validation.description",
+          ),
+          errorType: statement.errorType,
+        });
+      }
+      totals.imported += statement.data.imported;
+      totals.skipped += statement.data.skipped;
+      totals.autoMatched += statement.data.autoMatched ?? 0;
+    }
+    covered = { from: period.from, to: current.to };
+    if (input.dryRun) {
+      break;
+    }
     await db.transaction(async (tx) => {
       await tx
         .insert(bankFeedCheckpoints)
@@ -402,7 +431,7 @@ export async function syncBankFeed(
           companyId: input.companyId,
           accountId: input.accountId,
           feedIdentifier: input.feedId,
-          through: period.to,
+          through: current.to,
         })
         .onConflictDoUpdate({
           target: [
@@ -415,27 +444,30 @@ export async function syncBankFeed(
             updatedAt: now,
           },
         });
-      if (input.daily !== undefined) {
+      if (input.daily !== undefined && run === 0) {
         await tx
           .update(bankFeedMappings)
           .set({ daily: input.daily })
           .where(scope);
       }
     });
+    through = current.to;
+    if (current.to >= today) {
+      break;
+    }
   }
+  const suppliers = await supplierTotals(
+    input.companyId,
+    actorId,
+    business,
+    supplierAttribution,
+  );
   return success({
     result: {
       preview: input.dryRun,
-      ...period,
-      providerBookings: page.data.length,
-      eligibleBookings: business.length,
+      ...covered,
+      ...totals,
       bankAccountName: bankAccount.name,
-      imported,
-      skipped,
-      held,
-      privateCount,
-      discardedCount,
-      autoMatched,
       suppliers,
     },
   });

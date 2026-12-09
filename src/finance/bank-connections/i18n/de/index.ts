@@ -88,6 +88,32 @@ export const translations: typeof enTranslations = {
   connected:
     "4 von 4 · Zugriff freigegeben. Wählen Sie das Konto für Ihre Buchhaltung.",
   failed: "Die Verbindung ist fehlgeschlagen. Verbinden Sie die Bank erneut.",
+  consentFailure: {
+    attemptUnavailable:
+      "Dieser Bank-Login ist abgelaufen oder wurde schon verwendet. Starten Sie mit „Bank verbinden“ einen neuen.",
+    denied:
+      "Der Bank-Login wurde abgebrochen oder abgelehnt. Versuchen Sie es mit „Bank verbinden“ erneut.",
+    noLinkedAccounts:
+      "Die Bank hat kein Konto freigegeben. Wählen Sie in der Freigabe der Bank mindestens ein Konto aus und verbinden Sie erneut.",
+    forbidden:
+      "Nur Unternehmens-Admins können eine Bank verbinden. Bitten Sie einen Admin darum.",
+    ledgerAccountUnavailable:
+      "Das gewählte Bankkonto im Hauptbuch ist inaktiv oder nicht mehr bebuchbar. Wählen Sie ein aktives Konto und verbinden Sie erneut.",
+    bankMismatch:
+      "Die Bank hat eine andere Bank oder Kontoart bestätigt als gewählt. Wählen Sie genau diese Bank und Privat oder Geschäftlich, dann verbinden Sie erneut.",
+    consentExpired:
+      "Die Freigabe der Bank ist bereits abgelaufen. Verbinden Sie erneut, um eine neue Freigabe zu erhalten.",
+    providerUnavailable:
+      "Die Bank oder Enable Banking hat nicht geantwortet. Warten Sie ein paar Minuten und verbinden Sie dann erneut.",
+    providerRejected:
+      "Enable Banking hat die Antwort der Bank abgelehnt. Verbinden Sie erneut. Scheitert es zweimal, melden Sie sich beim Support mit der Uhrzeit des Versuchs.",
+    applicationAccessDenied:
+      "Enable Banking verweigert dieser Anwendung den Zugriff. Prüfen Sie den Anwendungsstatus und verbinden Sie erneut.",
+    invalidSession:
+      "Die Bank hat Kontodaten gesendet, die wir nicht lesen konnten. Die Ursache ist protokolliert. Melden Sie sich beim Support mit der Uhrzeit des Versuchs.",
+    unexpected:
+      "Die Verbindung konnte nicht gespeichert werden. Die Ursache ist protokolliert. Versuchen Sie es in ein paar Minuten erneut.",
+  },
   check: "Anwendung prüfen",
   active: "Die Anwendung ist für Kontoinformationen freigeschaltet.",
   inactive: "Die Anwendung ist für Kontoinformationen nicht freigeschaltet.",

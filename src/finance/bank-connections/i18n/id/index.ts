@@ -86,6 +86,32 @@ export const translations: typeof enTranslations = {
   connected:
     "4 dari 4 · Akses disetujui. Pilih rekening yang akan dihubungkan ke pembukuan.",
   failed: "Koneksi gagal diselesaikan. Coba hubungkan kembali.",
+  consentFailure: {
+    attemptUnavailable:
+      "Tautan login bank ini sudah kedaluwarsa atau sudah dipakai. Pilih Hubungkan bank untuk mulai lagi.",
+    denied:
+      "Login bank dibatalkan atau ditolak. Pilih Hubungkan bank untuk mencoba lagi.",
+    noLinkedAccounts:
+      "Bank tidak membagikan rekening apa pun. Pilih minimal satu rekening di layar persetujuan bank, lalu hubungkan lagi.",
+    forbidden:
+      "Hanya admin perusahaan yang bisa menghubungkan bank. Minta admin untuk melakukannya.",
+    ledgerAccountUnavailable:
+      "Akun bank di buku besar yang dipilih tidak aktif atau tidak bisa lagi dibukukan. Pilih akun aktif, lalu hubungkan lagi.",
+    bankMismatch:
+      "Bank mengonfirmasi bank atau jenis rekening yang berbeda dari pilihan Anda. Pilih bank yang tepat dan Pribadi atau Bisnis, lalu hubungkan lagi.",
+    consentExpired:
+      "Akses dari bank sudah berakhir. Hubungkan lagi untuk mendapat persetujuan baru.",
+    providerUnavailable:
+      "Bank atau Enable Banking tidak merespons. Tunggu beberapa menit, lalu hubungkan lagi.",
+    providerRejected:
+      "Enable Banking menolak respons bank. Hubungkan lagi. Jika gagal dua kali, hubungi dukungan dengan waktu percobaan.",
+    applicationAccessDenied:
+      "Enable Banking menolak akses untuk aplikasi ini. Periksa status aplikasi, lalu hubungkan lagi.",
+    invalidSession:
+      "Bank mengirim data rekening yang tidak bisa kami baca. Penyebabnya sudah dicatat. Hubungi dukungan dengan waktu percobaan.",
+    unexpected:
+      "Koneksi tidak bisa disimpan. Penyebabnya sudah dicatat. Coba lagi dalam beberapa menit.",
+  },
   check: "Periksa aplikasi",
   active: "Aplikasi aktif untuk mengakses informasi rekening.",
   inactive: "Aplikasi tidak aktif untuk mengakses informasi rekening.",

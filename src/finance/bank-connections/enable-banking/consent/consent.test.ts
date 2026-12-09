@@ -8,6 +8,11 @@ import {
   encryptConsentValue,
   verifyConsentState,
 } from "./crypto";
+import {
+  consentFailureReasons,
+  parseConsentFailureReason,
+  sessionFailureReason,
+} from "./failure";
 
 test("verifies a signed state and authenticates stored credential scope", () => {
   const secret = Buffer.alloc(32, 14);
@@ -104,9 +109,10 @@ test("uses only expected authorization paths and returns the reported consent ca
     status: "ready",
     url: "https://tilisy.enablebanking.com/ais/start?sessionid=synthetic",
   });
-  expect(
-    (await exchangeConsent(request, "fixture-code"))?.accounts,
-  ).toHaveLength(1);
+  const exchanged = await exchangeConsent(request, "fixture-code");
+  expect(exchanged.status === "ready" && exchanged.session.accounts).toHaveLength(
+    1,
+  );
   expect(calls).toEqual([
     "/aspsps?country=DE&psu_type=personal",
     "/auth",
@@ -220,4 +226,99 @@ test("German directory entries beyond the first thousand retain their consent li
   expect(
     await consentLimit(request, { country: "DE", name: "C24" }, "business"),
   ).toEqual({ status: "bankUnavailable", upstreamStatus: 200 });
+});
+
+const sessionBody = {
+  session_id: "11111111-1111-4111-8111-111111111111",
+  aspsp: { country: "DE", name: "C24" },
+  access: { valid_until: "2027-06-07T12:18:42.123456+00:00" },
+  psu_type: "personal",
+};
+
+test("keeps readable accounts when the bank omits the uid of another account", async () => {
+  const request = async (): Promise<Response> =>
+    Response.json({
+      ...sessionBody,
+      accounts: [
+        { uid: "22222222-2222-4222-8222-222222222222", currency: "EUR" },
+        { uid: null, currency: "EUR", identification_hash: "pocket" },
+        { currency: "EUR" },
+      ],
+    });
+  const exchanged = await exchangeConsent(request, "fixture-code");
+  expect(exchanged.status).toBe("ready");
+  if (exchanged.status !== "ready") {
+    return;
+  }
+  expect(exchanged.unreadableAccounts).toBe(2);
+  expect(exchanged.session.accounts.map(({ uid }) => uid)).toEqual([
+    "22222222-2222-4222-8222-222222222222",
+  ]);
+});
+
+test("reports no linked accounts when nothing readable was shared", async () => {
+  const onlyPockets = async (): Promise<Response> =>
+    Response.json({ ...sessionBody, accounts: [{ currency: "EUR" }] });
+  expect(await exchangeConsent(onlyPockets, "fixture-code")).toMatchObject({
+    status: "noLinkedAccounts",
+    upstreamStatus: 200,
+  });
+  const empty = async (): Promise<Response> =>
+    Response.json({ ...sessionBody, accounts: [] });
+  expect(await exchangeConsent(empty, "fixture-code")).toMatchObject({
+    status: "noLinkedAccounts",
+  });
+  const refused = async (): Promise<Response> =>
+    Response.json(
+      { error: "NO_ACCOUNTS_ADDED", message: "Synthetic private text" },
+      { status: 422 },
+    );
+  expect(await exchangeConsent(refused, "fixture-code")).toEqual({
+    status: "noLinkedAccounts",
+    upstreamStatus: 422,
+    upstreamError: "NO_ACCOUNTS_ADDED",
+  });
+});
+
+test("names the failing session fields without their values", async () => {
+  const request = async (): Promise<Response> =>
+    Response.json({
+      ...sessionBody,
+      accounts: [
+        { uid: "22222222-2222-4222-8222-222222222222", currency: "euro-secret" },
+      ],
+    });
+  const exchanged = await exchangeConsent(request, "fixture-code");
+  expect(exchanged).toEqual({
+    status: "invalidSession",
+    upstreamStatus: 200,
+    invalidFields: ["accounts.0.currency:invalid_format"],
+  });
+  expect(JSON.stringify(exchanged).includes("euro-secret")).toBe(false);
+  expect(await exchangeConsent(nonJsonFailure, "fixture-code")).toEqual({
+    status: "unavailable",
+    upstreamStatus: 502,
+  });
+});
+
+test.each([
+  ["noLinkedAccounts", "noLinkedAccounts"],
+  ["invalidSession", "invalidSession"],
+  ["applicationAccessDenied", "applicationAccessDenied"],
+  ["redirectNotRegistered", "applicationAccessDenied"],
+  ["bankUnavailable", "bankMismatch"],
+  ["authorizationRequestRejected", "providerRejected"],
+  ["unavailable", "providerUnavailable"],
+  ["directoryUnavailable", "providerUnavailable"],
+  ["invalidAuthorizationResponse", "invalidSession"],
+] as const)("maps session failure %s to %s", (status, reason) => {
+  expect(sessionFailureReason(status)).toBe(reason);
+});
+
+test("accepts only known failure reasons from the callback query", () => {
+  for (const reason of consentFailureReasons) {
+    expect(parseConsentFailureReason(reason)).toBe(reason);
+  }
+  expect(parseConsentFailureReason("<script>")).toBeUndefined();
+  expect(parseConsentFailureReason(null)).toBeUndefined();
 });

@@ -899,4 +899,118 @@ describe("Owner-authorized bank feed", () => {
       ).toBe(true);
     },
   );
+  e2e.it(
+    "backfills a year from the start day in one sync and keeps progress when the bank stops answering",
+    async (fixtures) => {
+      const { companyId, userId, accountId, feedId, date } =
+        await prepareBankFeedFixture(fixtures);
+      const logger = createEndpointLogger(false, E2E_LOCALE);
+      const startDay = new Date(Date.parse(`${date}T00:00:00Z`) - 330 * 86400000)
+        .toISOString()
+        .slice(0, 10);
+      const common = {
+        companyId,
+        accountId,
+        feedId,
+        startDay,
+        matchedOnly: true,
+      };
+      const periods: { from: string; to: string }[] = [];
+      let failAfter: number | undefined = 1;
+      const adapter: BankFeedAdapter = {
+        readPage: async (period) => {
+          if (failAfter !== undefined && periods.length >= failAfter) {
+            return { success: false, reason: "rateLimit" };
+          }
+          periods.push(period);
+          return {
+            success: true,
+            data: {
+              next: null,
+              rows: [
+                {
+                  bookedDate: period.from,
+                  transactionId: `window-${period.from}`,
+                  amount: "-5.0000",
+                  currency: "EUR",
+                  counterparty: "Synthetic Cloud",
+                },
+              ],
+            },
+          };
+        },
+      };
+      const sync = () =>
+        syncBankFeed(
+          userId,
+          { ...common, dryRun: false },
+          logger,
+          E2E_LOCALE,
+          () => adapter,
+        );
+      expect(
+        await syncBankFeed(
+          userId,
+          { ...common, dryRun: true, setupOnly: true },
+          logger,
+          E2E_LOCALE,
+          () => adapter,
+        ),
+      ).toMatchObject({ success: true });
+      expect(
+        (
+          await BankPrivacyRepository.patch(
+            {
+              connectionId: feedId,
+              operation: "set",
+              field: "counterparty",
+              literal: "Synthetic Cloud",
+              match: "equals",
+              result: "business",
+            },
+            userId,
+            E2E_LOCALE,
+            logger,
+          )
+        ).success,
+      ).toBe(true);
+      const checkpoint = async () =>
+        (
+          await db
+            .select({ through: bankFeedCheckpoints.through })
+            .from(bankFeedCheckpoints)
+            .where(eq(bankFeedCheckpoints.feedIdentifier, feedId))
+        ).map(({ through }) => through);
+
+      const partial = await sync();
+      expect(partial).toMatchObject({
+        success: true,
+        data: { result: { from: startDay, imported: 1 } },
+      });
+      expect(periods).toHaveLength(1);
+      const first = periods[0];
+      expect(first?.from).toBe(startDay);
+      expect(await checkpoint()).toEqual([first?.to]);
+
+      failAfter = undefined;
+      const rest = await sync();
+      expect(rest).toMatchObject({ success: true, data: { result: { to: date } } });
+      expect(periods.length).toBeLessThanOrEqual(5);
+      for (const [index, period] of periods.entries()) {
+        const previous = periods[index - 1];
+        if (previous) {
+          expect(period.from <= previous.to).toBe(true);
+          expect(period.to > previous.to).toBe(true);
+        }
+      }
+      expect(periods.at(-1)?.to).toBe(date);
+      expect(await checkpoint()).toEqual([date]);
+      expect(
+        await db
+          .select({ id: bankStatementLines.id })
+          .from(bankStatementLines)
+          .where(eq(bankStatementLines.sourceFeed, feedId)),
+      ).toHaveLength(periods.length);
+    },
+  );
 });

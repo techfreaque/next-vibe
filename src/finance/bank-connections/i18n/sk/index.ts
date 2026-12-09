@@ -87,6 +87,31 @@ export const translations: typeof enTranslations = {
   connected:
     "4 zo 4 · Prístup je povolený. Vyberte účet, ktorý prepojíte s účtovníctvom.",
   failed: "Banku sa nepodarilo pripojiť. Skúste ju pripojiť znova.",
+  consentFailure: {
+    attemptUnavailable:
+      "Tento odkaz na prihlásenie do banky vypršal alebo už bol použitý. Zvoľte Pripojiť banku a začnite znova.",
+    denied:
+      "Prihlásenie do banky bolo zrušené alebo zamietnuté. Zvoľte Pripojiť banku a skúste to znova.",
+    noLinkedAccounts:
+      "Banka nesprístupnila žiadny účet. Na obrazovke súhlasu banky označte aspoň jeden účet a pripojte znova.",
+    forbidden: "Banku môže pripojiť len správca firmy. Požiadajte správcu.",
+    ledgerAccountUnavailable:
+      "Zvolený bankový účet v účtovnej knihe je neaktívny alebo už neprijíma zápisy. Vyberte aktívny účet a pripojte znova.",
+    bankMismatch:
+      "Banka potvrdila inú banku alebo iný typ účtu, než ste zvolili. Vyberte presne túto banku a Osobný alebo Firemný a pripojte znova.",
+    consentExpired:
+      "Prístup udelený bankou už skončil. Pripojte znova a získajte nový súhlas.",
+    providerUnavailable:
+      "Banka alebo Enable Banking neodpovedali. Počkajte pár minút a pripojte znova.",
+    providerRejected:
+      "Enable Banking odmietol odpoveď banky. Pripojte znova. Ak to dvakrát zlyhá, napíšte podpore aj s časom pokusu.",
+    applicationAccessDenied:
+      "Enable Banking odmietol prístup tejto aplikácii. Skontrolujte stav aplikácie a pripojte znova.",
+    invalidSession:
+      "Banka poslala údaje o účte, ktoré nevieme prečítať. Príčinu sme zaznamenali. Napíšte podpore aj s časom pokusu.",
+    unexpected:
+      "Pripojenie sa nepodarilo uložiť. Príčinu sme zaznamenali. Skúste to znova o pár minút.",
+  },
   check: "Overiť aplikáciu",
   active: "Aplikácia má povolený prístup k informáciám o účtoch.",
   inactive: "Prístup aplikácie k informáciám o účtoch nie je aktívny.",

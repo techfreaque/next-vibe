@@ -87,6 +87,32 @@ export const translations: typeof enTranslations = {
   connected:
     "4 de 4 · Acesso autorizado. Escolha a conta que você quer conectar à sua contabilidade.",
   failed: "Não foi possível concluir a conexão. Tente conectar novamente.",
+  consentFailure: {
+    attemptUnavailable:
+      "Este link de acesso ao banco expirou ou já foi usado. Escolha Conectar banco para começar de novo.",
+    denied:
+      "O acesso ao banco foi cancelado ou recusado. Escolha Conectar banco para tentar outra vez.",
+    noLinkedAccounts:
+      "O banco não compartilhou nenhuma conta. Marque pelo menos uma conta na tela de consentimento do banco e conecte de novo.",
+    forbidden:
+      "Só um administrador da empresa pode conectar um banco. Peça a um administrador.",
+    ledgerAccountUnavailable:
+      "A conta bancária escolhida no razão está inativa ou não aceita mais lançamentos. Escolha uma conta ativa e conecte de novo.",
+    bankMismatch:
+      "O banco confirmou outro banco ou outro tipo de conta diferente do escolhido. Escolha exatamente esse banco e Pessoal ou Empresarial, depois conecte de novo.",
+    consentExpired:
+      "O acesso concedido pelo banco já terminou. Conecte de novo para obter um novo consentimento.",
+    providerUnavailable:
+      "O banco ou a Enable Banking não respondeu. Aguarde alguns minutos e conecte de novo.",
+    providerRejected:
+      "A Enable Banking recusou a resposta do banco. Conecte de novo. Se falhar duas vezes, escreva ao suporte com o horário da tentativa.",
+    applicationAccessDenied:
+      "A Enable Banking negou acesso a esta aplicação. Verifique o status da aplicação e conecte de novo.",
+    invalidSession:
+      "O banco enviou dados de conta que não conseguimos ler. Registramos a causa. Escreva ao suporte com o horário da tentativa.",
+    unexpected:
+      "Não foi possível salvar a conexão. Registramos a causa. Tente de novo em alguns minutos.",
+  },
   check: "Verificar aplicativo",
   active: "Aplicativo ativo para consultar dados de contas.",
   inactive: "Aplicativo inativo para consultar dados de contas.",

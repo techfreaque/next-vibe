@@ -88,6 +88,32 @@ export const translations: typeof enTranslations = {
   connected:
     "4 de 4 · Acceso autorizado. Elige la cuenta que vas a vincular con tu contabilidad.",
   failed: "No se pudo completar la conexión. Vuelva a conectar el banco.",
+  consentFailure: {
+    attemptUnavailable:
+      "Este enlace de acceso al banco caducó o ya se usó. Elija Conectar banco para empezar de nuevo.",
+    denied:
+      "El acceso al banco se canceló o se rechazó. Elija Conectar banco para intentarlo otra vez.",
+    noLinkedAccounts:
+      "El banco no compartió ninguna cuenta. Marque al menos una cuenta en la pantalla de consentimiento del banco y vuelva a conectar.",
+    forbidden:
+      "Solo un administrador de la empresa puede conectar un banco. Pídaselo a un administrador.",
+    ledgerAccountUnavailable:
+      "La cuenta bancaria contable elegida está inactiva o ya no admite asientos. Elija una cuenta activa y vuelva a conectar.",
+    bankMismatch:
+      "El banco confirmó otro banco u otro tipo de cuenta distinto del elegido. Elija exactamente ese banco y Personal o Empresa, y vuelva a conectar.",
+    consentExpired:
+      "El acceso que concedió el banco ya terminó. Vuelva a conectar para obtener un nuevo consentimiento.",
+    providerUnavailable:
+      "El banco o Enable Banking no respondió. Espere unos minutos y vuelva a conectar.",
+    providerRejected:
+      "Enable Banking rechazó la respuesta del banco. Vuelva a conectar. Si falla dos veces, escriba a soporte con la hora del intento.",
+    applicationAccessDenied:
+      "Enable Banking denegó el acceso a esta aplicación. Revise el estado de la aplicación y vuelva a conectar.",
+    invalidSession:
+      "El banco envió datos de cuenta que no pudimos leer. Hemos registrado la causa. Escriba a soporte con la hora del intento.",
+    unexpected:
+      "No se pudo guardar la conexión. Hemos registrado la causa. Inténtelo de nuevo en unos minutos.",
+  },
   check: "Comprobar aplicación",
   active: "La aplicación está activa para consultar cuentas.",
   inactive:

@@ -83,6 +83,32 @@ export const translations = {
   connected:
     "4 of 4 · Access approved. Choose the account to connect to your books.",
   failed: "The connection could not be completed. Try connecting again.",
+  consentFailure: {
+    attemptUnavailable:
+      "This bank login link expired or was already used. Choose Connect bank to start a new one.",
+    denied:
+      "The bank login was cancelled or declined. Choose Connect bank to try again.",
+    noLinkedAccounts:
+      "The bank did not share any account. Select at least one account on the bank's consent screen, then connect again.",
+    forbidden:
+      "Only a company admin can connect a bank. Ask an admin to connect it.",
+    ledgerAccountUnavailable:
+      "The ledger bank account you chose is inactive or no longer a postable bank account. Pick an active one and connect again.",
+    bankMismatch:
+      "The bank confirmed a different bank or account type than you picked. Choose the exact bank and Personal or Business, then connect again.",
+    consentExpired:
+      "The bank granted access that has already ended. Connect again to get a new consent.",
+    providerUnavailable:
+      "The bank or Enable Banking did not answer. Wait a few minutes, then connect again.",
+    providerRejected:
+      "Enable Banking rejected the bank's answer. Connect again. If it fails twice, contact support with the time of the attempt.",
+    applicationAccessDenied:
+      "Enable Banking refused access for this application. Check the application status, then connect again.",
+    invalidSession:
+      "The bank sent account details we could not read. We logged the cause. Contact support with the time of the attempt.",
+    unexpected:
+      "The connection could not be saved. We logged the cause. Try again in a few minutes.",
+  },
   check: "Check application",
   active: "Application active for account information.",
   inactive: "Application inactive for account information.",

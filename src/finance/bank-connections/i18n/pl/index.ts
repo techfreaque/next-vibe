@@ -85,6 +85,32 @@ export const translations: typeof enTranslations = {
   connected:
     "4 z 4 · Dostęp przyznany. Wybierz rachunek do połączenia z księgami.",
   failed: "Nie udało się połączyć z bankiem. Spróbuj ponownie.",
+  consentFailure: {
+    attemptUnavailable:
+      "Ten link logowania do banku wygasł lub został już użyty. Wybierz Połącz bank, aby zacząć od nowa.",
+    denied:
+      "Logowanie do banku zostało przerwane lub odrzucone. Wybierz Połącz bank i spróbuj jeszcze raz.",
+    noLinkedAccounts:
+      "Bank nie udostępnił żadnego konta. Na ekranie zgody banku zaznacz co najmniej jedno konto i połącz ponownie.",
+    forbidden:
+      "Bank może połączyć tylko administrator firmy. Poproś administratora.",
+    ledgerAccountUnavailable:
+      "Wybrane konto bankowe w księdze jest nieaktywne albo nie przyjmuje już księgowań. Wybierz aktywne konto i połącz ponownie.",
+    bankMismatch:
+      "Bank potwierdził inny bank lub inny typ konta niż wybrany. Wybierz dokładnie ten bank oraz Prywatne lub Firmowe i połącz ponownie.",
+    consentExpired:
+      "Zgoda udzielona przez bank już wygasła. Połącz ponownie, aby uzyskać nową.",
+    providerUnavailable:
+      "Bank lub Enable Banking nie odpowiedział. Odczekaj kilka minut i połącz ponownie.",
+    providerRejected:
+      "Enable Banking odrzucił odpowiedź banku. Połącz ponownie. Jeśli dwa razy się nie uda, napisz do wsparcia i podaj godzinę próby.",
+    applicationAccessDenied:
+      "Enable Banking odmówił dostępu tej aplikacji. Sprawdź status aplikacji i połącz ponownie.",
+    invalidSession:
+      "Bank przesłał dane konta, których nie umiemy odczytać. Przyczynę zapisaliśmy. Napisz do wsparcia i podaj godzinę próby.",
+    unexpected:
+      "Nie udało się zapisać połączenia. Przyczynę zapisaliśmy. Spróbuj ponownie za kilka minut.",
+  },
   check: "Sprawdź aplikację",
   active: "Aplikacja ma dostęp do informacji o rachunkach.",
   inactive: "Dostęp aplikacji do informacji o rachunkach jest nieaktywny.",

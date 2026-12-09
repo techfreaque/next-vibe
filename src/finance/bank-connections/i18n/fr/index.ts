@@ -87,6 +87,32 @@ export const translations: typeof enTranslations = {
   connected:
     "4 sur 4 · Accès autorisé. Choisissez le compte à relier à votre comptabilité.",
   failed: "La connexion a échoué. Réessayez de connecter la banque.",
+  consentFailure: {
+    attemptUnavailable:
+      "Ce lien de connexion bancaire a expiré ou a déjà servi. Choisissez Connecter une banque pour recommencer.",
+    denied:
+      "La connexion à la banque a été annulée ou refusée. Choisissez Connecter une banque pour réessayer.",
+    noLinkedAccounts:
+      "La banque n'a partagé aucun compte. Cochez au moins un compte sur l'écran d'autorisation de la banque, puis reconnectez.",
+    forbidden:
+      "Seul un administrateur de l'entreprise peut connecter une banque. Demandez-le à un administrateur.",
+    ledgerAccountUnavailable:
+      "Le compte bancaire choisi dans le grand livre est inactif ou n'accepte plus d'écritures. Choisissez un compte actif et reconnectez.",
+    bankMismatch:
+      "La banque a confirmé une autre banque ou un autre type de compte que celui choisi. Choisissez exactement cette banque et Particulier ou Professionnel, puis reconnectez.",
+    consentExpired:
+      "L'accès accordé par la banque a déjà pris fin. Reconnectez pour obtenir une nouvelle autorisation.",
+    providerUnavailable:
+      "La banque ou Enable Banking n'a pas répondu. Attendez quelques minutes, puis reconnectez.",
+    providerRejected:
+      "Enable Banking a refusé la réponse de la banque. Reconnectez. En cas de deuxième échec, écrivez au support avec l'heure de la tentative.",
+    applicationAccessDenied:
+      "Enable Banking refuse l'accès à cette application. Vérifiez le statut de l'application, puis reconnectez.",
+    invalidSession:
+      "La banque a envoyé des données de compte illisibles pour nous. La cause est enregistrée. Écrivez au support avec l'heure de la tentative.",
+    unexpected:
+      "La connexion n'a pas pu être enregistrée. La cause est enregistrée. Réessayez dans quelques minutes.",
+  },
   check: "Vérifier l’application",
   active: "L’application est activée pour consulter les comptes.",
   inactive: "L’accès aux informations sur les comptes est inactif.",

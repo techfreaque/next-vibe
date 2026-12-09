@@ -88,6 +88,32 @@ export const translations: typeof enTranslations = {
   connected:
     "4 di 4 · Accesso autorizzato. Scegli il conto da collegare alla contabilità.",
   failed: "Collegamento non riuscito. Provi a collegare di nuovo la banca.",
+  consentFailure: {
+    attemptUnavailable:
+      "Questo link di accesso alla banca è scaduto o è già stato usato. Scelga Collega banca per ricominciare.",
+    denied:
+      "L'accesso alla banca è stato annullato o rifiutato. Scelga Collega banca per riprovare.",
+    noLinkedAccounts:
+      "La banca non ha condiviso alcun conto. Selezioni almeno un conto nella schermata di consenso della banca e colleghi di nuovo.",
+    forbidden:
+      "Solo un amministratore dell'azienda può collegare una banca. Lo chieda a un amministratore.",
+    ledgerAccountUnavailable:
+      "Il conto bancario scelto in contabilità è inattivo o non accetta più registrazioni. Scelga un conto attivo e colleghi di nuovo.",
+    bankMismatch:
+      "La banca ha confermato una banca o un tipo di conto diverso da quello scelto. Scelga esattamente quella banca e Privato o Aziendale, poi colleghi di nuovo.",
+    consentExpired:
+      "L'accesso concesso dalla banca è già scaduto. Colleghi di nuovo per ottenere un nuovo consenso.",
+    providerUnavailable:
+      "La banca o Enable Banking non ha risposto. Attenda qualche minuto e colleghi di nuovo.",
+    providerRejected:
+      "Enable Banking ha respinto la risposta della banca. Colleghi di nuovo. Se fallisce due volte, scriva al supporto indicando l'ora del tentativo.",
+    applicationAccessDenied:
+      "Enable Banking nega l'accesso a questa applicazione. Controlli lo stato dell'applicazione e colleghi di nuovo.",
+    invalidSession:
+      "La banca ha inviato dati del conto che non riusciamo a leggere. Abbiamo registrato la causa. Scriva al supporto indicando l'ora del tentativo.",
+    unexpected:
+      "Non è stato possibile salvare il collegamento. Abbiamo registrato la causa. Riprovi tra qualche minuto.",
+  },
   check: "Verifica applicazione",
   active: "L’applicazione è attiva per la consultazione dei conti.",
   inactive:

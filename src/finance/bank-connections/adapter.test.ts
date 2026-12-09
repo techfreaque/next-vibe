@@ -81,19 +81,19 @@ describe("bank feed windows", () => {
 });
 
 describe("incremental bank windows", () => {
-  it("backfills in bounded months and revisits recent booking days without crossing the configured start", async () => {
+  it("backfills in bounded quarters and revisits recent booking days without crossing the configured start", async () => {
     const { nextBankWindow } = await import("./window");
-    expect(nextBankWindow("2024-02-01", undefined, "2024-04-12")).toEqual({
+    expect(nextBankWindow("2024-02-01", undefined, "2024-09-12")).toEqual({
       from: "2024-02-01",
-      to: "2024-03-01",
+      to: "2024-05-02",
     });
     expect(nextBankWindow("2024-02-01", "2024-02-02", "2024-02-03")).toEqual({
       from: "2024-02-01",
       to: "2024-02-03",
     });
-    expect(nextBankWindow("2024-02-01", "2024-03-01", "2024-04-12")).toEqual({
-      from: "2024-02-24",
-      to: "2024-03-24",
+    expect(nextBankWindow("2024-02-01", "2024-05-02", "2024-09-12")).toEqual({
+      from: "2024-04-26",
+      to: "2024-07-26",
     });
     expect(nextBankWindow("2024-05-01", undefined, "2024-04-12")).toBeNull();
   });

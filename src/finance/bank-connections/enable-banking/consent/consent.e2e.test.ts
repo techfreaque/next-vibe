@@ -1,7 +1,7 @@
 import "server-only";
 
 import { mkdir } from "node:fs/promises";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -71,6 +71,7 @@ describe("E2E: bank consent", () => {
         Math.floor(now.getTime() / 1000) * 1000 + maximumConsentSeconds * 1000,
       );
       const validUntil = new Date(now.getTime() + 80 * dayMs);
+      let sessionValidUntil = validUntil;
       const ids: string[] = [];
       const companyIds = [companyId, foreignCompanyId];
       let stopFixture: (() => void) | undefined;
@@ -296,7 +297,7 @@ describe("E2E: bank consent", () => {
           return Response.json({
             session_id: providerSession,
             aspsp: bank,
-            access: { valid_until: validUntil.toISOString() },
+            access: { valid_until: sessionValidUntil.toISOString() },
             psu_type: "personal",
             accounts: providerAccounts,
           });
@@ -376,7 +377,7 @@ describe("E2E: bank consent", () => {
       );
       expect(consentOrigin("https://unbottled.ai.evil.test")).toBeUndefined();
       expect((await callback("corrupted")).headers.get("location")).toContain(
-        "bankConsent=failed",
+        "bankConsent=failed&bankConsentReason=attemptUnavailable",
       );
       expect(exchanges).toBe(0);
       const approved = await callback(state);
@@ -677,6 +678,34 @@ describe("E2E: bank consent", () => {
           )
         ).success,
       ).toBe(false);
+
+      // A bank that counts the consent from its own authorization time keeps the requested end.
+      // Later attempts must expire last, or reconnect matching treats the account as ambiguous.
+      expectedRequestedUntil = new Date(requestedUntil.getTime() + 2000);
+      sessionValidUntil = new Date(expectedRequestedUntil.getTime() + 90_000);
+      const latest = { ...options, now: () => new Date(now.getTime() + 2000) };
+      expect((await startEnableBankingConsent(connect, latest)).status).toBe(
+        "started",
+      );
+      expect((await callback(state)).headers.get("location")).toContain(
+        "bankConsent=connected",
+      );
+      const [clamped] = await db
+        .select({ consentUntil: enableBankingConsents.consentUntil })
+        .from(enableBankingConsents)
+        .where(
+          and(
+            eq(enableBankingConsents.companyId, companyId),
+            eq(enableBankingConsents.actorId, actorId),
+          ),
+        )
+        .orderBy(desc(enableBankingConsents.createdAt))
+        .limit(1);
+      expect(clamped?.consentUntil.toISOString()).toBe(
+        expectedRequestedUntil.toISOString(),
+      );
+      sessionValidUntil = validUntil;
+      expectedRequestedUntil = requestedUntil;
 
       providerAccounts = providerAccounts.map((providerAccount) => ({
         ...providerAccount,

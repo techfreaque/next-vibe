@@ -46,30 +46,33 @@ export const accountIdentifiers = z.object({
   identification_hash: z.string().max(1_000).nullish(),
   identification_hashes: z.array(z.string().max(1_000)).max(20).nullish(),
 });
+const sessionAccount = accountIdentifiers.extend({
+  // Enable Banking omits the uid for accounts whose data cannot be fetched (e.g. some pockets).
+  uid: z.uuid().nullish(),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/u)
+    .nullish(),
+});
 const sessionResponse = z.object({
   session_id: z.uuid(),
-  accounts: z
-    .array(
-      accountIdentifiers.extend({
-        currency: z
-          .string()
-          .regex(/^[A-Z]{3}$/u)
-          .nullish(),
-      }),
-    )
-    .min(1)
-    .max(50),
+  accounts: z.array(sessionAccount).min(1).max(50),
   aspsp: bank,
   psu_type: z.enum(["personal", "business"]),
   access: z.object({ valid_until: z.iso.datetime({ offset: true }) }),
 });
+type SessionAccount = z.infer<typeof sessionAccount>;
+type ReadableAccount = SessionAccount & { uid: string };
 
 export type ConsentTransport = (
   path: string,
   init: RequestInit,
 ) => Promise<Response>;
 export type ConsentBank = z.infer<typeof bank>;
-export type BankSession = z.infer<typeof sessionResponse>;
+/** A confirmed session, reduced to the accounts whose transactions can be read. */
+export type BankSession = Omit<z.infer<typeof sessionResponse>, "accounts"> & {
+  accounts: ReadableAccount[];
+};
 export type PsuType = "personal" | "business";
 
 export interface ProviderFailure {
@@ -84,6 +87,14 @@ export interface ProviderFailure {
     | "authorizationRequestRejected";
   upstreamStatus: number;
   upstreamError?: z.infer<typeof providerError>["error"];
+}
+
+/** A /sessions answer we could not accept. */
+export interface SessionFailure {
+  status: "invalidSession" | "noLinkedAccounts";
+  upstreamStatus: number;
+  /** Schema paths and issue codes only: never the rejected values. */
+  invalidFields: string[];
 }
 
 async function providerFailure(
@@ -224,11 +235,49 @@ export async function authorizeConsent(
 export async function exchangeConsent(
   request: ConsentTransport,
   code: string,
-): Promise<BankSession | undefined> {
+): Promise<
+  | { status: "ready"; session: BankSession; unreadableAccounts: number }
+  | ProviderFailure
+  | SessionFailure
+> {
   const response = await request("/sessions", jsonPost({ code }));
   if (!response.ok) {
-    return undefined;
+    return providerFailure(response, "unavailable");
   }
-  const parsed = sessionResponse.safeParse(await response.json());
-  return parsed.success ? parsed.data : undefined;
+  const parsed = sessionResponse.safeParse(
+    await response.json().catch(() => null),
+  );
+  if (parsed.success) {
+    const accounts = parsed.data.accounts.flatMap((account) =>
+      account.uid ? [{ ...account, uid: account.uid }] : [],
+    );
+    const unreadableAccounts = parsed.data.accounts.length - accounts.length;
+    if (!accounts.length) {
+      return {
+        status: "noLinkedAccounts",
+        upstreamStatus: response.status,
+        invalidFields: [`accounts:${unreadableAccounts}-without-uid`],
+      };
+    }
+    return {
+      status: "ready",
+      session: { ...parsed.data, accounts },
+      unreadableAccounts,
+    };
+  }
+  const invalidFields = parsed.error.issues
+    .slice(0, 10)
+    .map(
+      ({ path, code: issue }) =>
+        `${path.map(String).join(".") || "(root)"}:${issue}`,
+    );
+  const noAccounts = parsed.error.issues.some(
+    ({ path, code: issue }) =>
+      path.length === 1 && path[0] === "accounts" && issue === "too_small",
+  );
+  return {
+    status: noAccounts ? "noLinkedAccounts" : "invalidSession",
+    upstreamStatus: response.status,
+    invalidFields,
+  };
 }

@@ -42,6 +42,10 @@ import { DocumentScopePicker } from "@/finance/document-list-ui";
 import { BankAccountPicker } from "../bank/account-picker";
 import { BankPageHeader } from "../bank/page-header";
 import definition from "./definition";
+import {
+  consentFailureParam,
+  parseConsentFailureReason,
+} from "./enable-banking/consent/failure";
 
 export function BankFeedListWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -53,7 +57,9 @@ export function BankFeedListWidget(): JSX.Element {
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const companyId = form.watch("companyId");
-  const notice = useSearchParams().get("bankConsent");
+  const params = useSearchParams();
+  const notice = params.get("bankConsent");
+  const failure = parseConsentFailureReason(params.get(consentFailureParam));
   const accounts = data?.feeds ?? [];
   return (
     <WidgetShell layout="page">
@@ -85,7 +91,9 @@ export function BankFeedListWidget(): JSX.Element {
               : "text-sm text-destructive"
           }
         >
-          {t(notice)}
+          {notice === "failed" && failure
+            ? t(`consentFailure.${failure}`)
+            : t(notice)}
         </P>
       ) : null}
       {interactive && (

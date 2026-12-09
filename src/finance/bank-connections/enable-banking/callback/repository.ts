@@ -4,6 +4,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ConsentTransport } from "../consent/client";
+import { consentFailureParam } from "../consent/failure";
 import {
   completeEnableBankingConsent,
   type ConsentOrigin,
@@ -27,7 +28,8 @@ export async function redirectBankConsent(
   const target = new URL("/tools/bank-connections", origin);
   const states = url.searchParams.getAll("state");
   const codes = url.searchParams.getAll("code");
-  const authorized =
+  const logger = createEndpointLogger(false, defaultLocale);
+  const result =
     upstream && states.length === 1 && codes.length <= 1
       ? await completeEnableBankingConsent(
           {
@@ -38,14 +40,30 @@ export async function redirectBankConsent(
           },
           {
             request: upstream,
-            logger: createEndpointLogger(false, defaultLocale),
+            logger,
             locale: defaultLocale,
           },
         )
-      : false;
-  target.searchParams.set("bankConsent", authorized ? "connected" : "failed");
-  if (authorized) {
-    target.searchParams.set("arg.companyId", authorized.companyId);
+      : undefined;
+  if (!result) {
+    logger.warn("[EnableBanking] Bank authorization callback rejected", {
+      cause: upstream ? "malformed-callback-query" : "provider-unconfigured",
+      stateCount: states.length,
+      codeCount: codes.length,
+    });
+  }
+  target.searchParams.set(
+    "bankConsent",
+    result?.success ? "connected" : "failed",
+  );
+  if (result?.success) {
+    target.searchParams.set("arg.companyId", result.companyId);
+  } else {
+    target.searchParams.set(
+      consentFailureParam,
+      result?.reason ??
+        (upstream ? "attemptUnavailable" : "providerUnavailable"),
+    );
   }
   return new Response(null, {
     status: 303,
