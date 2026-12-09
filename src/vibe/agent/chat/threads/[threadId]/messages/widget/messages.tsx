@@ -76,7 +76,7 @@ import pathDefinitions from "../path/definition";
 import { DetailsDisplayContext, withDetailsDisplay } from "./details-display";
 import { ErrorRetryContext } from "./error-retry-context";
 import { FlatMessageView } from "./flat-view/view";
-import { isGoneThreadResponse, leaveGoneThread } from "./gone-thread";
+import { leaveGoneThread, shouldLeaveThread } from "./gone-thread";
 import { LinearMessageView } from "./linear-view/view";
 import { DebugLinearMessageView } from "./linear-view/view-debug";
 import { LoadingIndicator } from "./loading-indicator";
@@ -400,9 +400,10 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
             }
             setLeafMessageId(resolvedLeaf);
           }
-        } else if (isGoneThreadResponse(response)) {
+        } else if (shouldLeaveThread(response, !user.isPublic)) {
           // Deleted (tombstoned) on the server, e.g. from another device
-          // while this tab slept: leave it instead of waiting for messages.
+          // while this tab slept, or another account's thread: leave it
+          // instead of waiting for messages.
           const navigation = navigationStore.getState();
           void leaveGoneThread({
             threadId: activeThreadId,

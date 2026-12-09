@@ -24,6 +24,27 @@ export function isGoneThreadResponse<TData>(
 }
 
 /**
+ * The thread is gone for this caller: deleted on the server, or a signed-in
+ * caller got 403 for its messages because it belongs to another account
+ * (prod 2026-12-08 08:39: a new account created while the old account's
+ * private thread was open; the read, the subscribe and the send were all
+ * refused correctly, but the chat stayed on the thread with a composer that
+ * could only fail). A guest keeps the thread: a lapsed session reads as a
+ * guest, and signing in again restores access.
+ */
+export function shouldLeaveThread<TData>(
+  response: ResponseType<TData> | undefined,
+  isSignedIn: boolean,
+): boolean {
+  return (
+    isGoneThreadResponse(response) ||
+    (isSignedIn &&
+      response?.success === false &&
+      response.errorType?.errorCode === 403)
+  );
+}
+
+/**
  * Leave a thread the server deleted: drop it from the sidebar lists and the
  * thread store, then open a new chat in the same root folder, the same place
  * deleting the open thread from the sidebar lands. Navigating away unmounts

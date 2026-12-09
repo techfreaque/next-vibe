@@ -32,7 +32,7 @@ import {
 } from "../../../../hooks/use-chat-navigation-store";
 import type definition from "../definition";
 import messagesDefinition from "../definition";
-import { isGoneThreadResponse, leaveGoneThread } from "./gone-thread";
+import { leaveGoneThread, shouldLeaveThread } from "./gone-thread";
 import { LinearMessageView } from "./linear-view/view";
 import { ChatMessages } from "./messages";
 
@@ -70,17 +70,19 @@ function InteractiveMessages(): React.JSX.Element {
 }
 
 /**
- * The list query this widget renders answered `gone`: the thread was deleted
- * (e.g. from another device while this tab slept). Leave it once instead of
- * showing an empty thread that every resume and reconnect asks for again.
+ * The list query this widget renders answered `gone` (the thread was deleted,
+ * e.g. from another device while this tab slept) or a signed-in 403 (another
+ * account's thread). Leave it once instead of showing an empty thread that
+ * every resume and reconnect asks for again.
  */
 function useLeaveGoneThread(): void {
   const response = useWidgetResponse();
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
+  const user = useWidgetUser();
   const navigationStore = useChatNavigationStoreApi();
   const leftThreadIdRef = useRef<string | null>(null);
-  const gone = isGoneThreadResponse(response);
+  const gone = shouldLeaveThread(response, !user.isPublic);
 
   useEffect(() => {
     const navigation = navigationStore.getState();

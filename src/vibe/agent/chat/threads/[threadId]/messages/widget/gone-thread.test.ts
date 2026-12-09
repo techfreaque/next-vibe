@@ -89,6 +89,30 @@ it("tells a deleted thread apart from one that is not written yet", async () => 
   expect(isGoneThreadResponse(undefined)).toBe(false);
 });
 
+it("leaves another account's thread only for a signed-in caller", async () => {
+  const { shouldLeaveThread } = await import("./gone-thread");
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  const forbidden = fail({
+    message: t("get.errors.notFound.title"),
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
+  const notFoundArgs = {
+    message: t("get.errors.notFound.title"),
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  };
+  const notFound = fail(notFoundArgs);
+  // A new account on the old account's private thread (prod 12-08 08:39).
+  expect(shouldLeaveThread(forbidden, true)).toBe(true);
+  // A lapsed session reads as a guest: signing in again restores access.
+  expect(shouldLeaveThread(forbidden, false)).toBe(false);
+  // Not written yet stays; deleted leaves for everyone.
+  expect(shouldLeaveThread(notFound, true)).toBe(false);
+  expect(shouldLeaveThread(fail({ ...notFoundArgs, gone: true }), false)).toBe(
+    true,
+  );
+  expect(shouldLeaveThread(success({ messages: [] }), true)).toBe(false);
+});
+
 it("drops a gone thread from the stores and opens a new chat once", async () => {
   const { leaveGoneThread } = await import("./gone-thread");
   const logger = createEndpointLogger(false, defaultLocale);
