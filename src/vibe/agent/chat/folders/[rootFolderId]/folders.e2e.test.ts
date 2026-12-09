@@ -85,8 +85,10 @@ describe("E2E: chat folder list", () => {
       // Every folder operation in Incognito must stay in browser storage
       const folderRequests: string[] = [];
       page.on("request", (request) => {
-        if (request.url().includes("/agent/chat/folders/")) {
-          folderRequests.push(`${request.method()} ${request.url()}`);
+        const url = request.url();
+        // API calls only; dev-mode module loads share the path
+        if (url.includes("/api/") && url.includes("/agent/chat/folders/")) {
+          folderRequests.push(`${request.method()} ${url}`);
         }
       });
 
