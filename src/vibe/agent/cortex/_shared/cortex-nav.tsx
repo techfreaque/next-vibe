@@ -11,6 +11,7 @@
 
 "use client";
 
+import type { NavigationStackEntry } from "next-vibe/core/definition/endpoint";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Archive } from "next-vibe/ui/components/icons/Archive";
@@ -156,7 +157,15 @@ export function CortexNav({
       }
       case "delete": {
         const def = await import("../delete/definition");
-        navigation.push(def.default.DELETE, { data: merged });
+        // After a successful delete, go back to where the user came from,
+        // skipping views of the deleted node itself (they would 404). A
+        // delete view opened directly is not pushed, so it stays put.
+        const target = typeof merged.path === "string" ? merged.path : "";
+        navigation.push(def.default.DELETE, {
+          data: merged,
+          popNavigationOnSuccess:
+            1 + countTrailingEntriesInside(navigation.stack, target),
+        });
         break;
       }
       case "move": {
@@ -288,4 +297,28 @@ export function AutomaticMediaHint({
       </Span>
     </Div>
   );
+}
+
+/** Trailing stack entries whose `path` is the deleted node or inside it. */
+function countTrailingEntriesInside(
+  stack: NavigationStackEntry[],
+  target: string,
+): number {
+  if (!target) {
+    return 0;
+  }
+  const prefix = target.endsWith("/") ? target : `${target}/`;
+  let count = 0;
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const data = stack[i]?.params.data;
+    const entryPath =
+      data && "path" in data && typeof data.path === "string"
+        ? data.path
+        : undefined;
+    if (!entryPath || (entryPath !== target && !entryPath.startsWith(prefix))) {
+      break;
+    }
+    count++;
+  }
+  return count;
 }
