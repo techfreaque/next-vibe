@@ -80,7 +80,12 @@ afterEach(() => {
 function mockWallet(
   sufficientBalance: boolean,
   deductResponse: ResponseType<{ messageId?: string; deducted?: number }> = success({}),
+  capResponse: ResponseType<void> = success(),
 ): void {
+  const cap = spyOn(
+    CreditRepository,
+    "checkFeatureFreeTierCap",
+  ).mockImplementation(() => Promise.resolve(capResponse));
   const reserve = spyOn(
     CreditRepository,
     "reserveModelRequest",
@@ -121,6 +126,7 @@ function mockWallet(
     return Promise.resolve(deductResponse);
   });
   restores.push(
+    () => cap.mockRestore(),
     () => reserve.mockRestore(),
     () => release.mockRestore(),
     () => deduct.mockRestore(),
@@ -264,6 +270,47 @@ describe("generic handler credit billing", () => {
     );
     expect(infoSpy).not.toHaveBeenCalledWith(
       OperationalOutcome.ENDPOINT_CREDIT_REFUSED,
+      expect.anything(),
+    );
+  });
+
+  it("refuses before the handler runs when the free-tier daily cap is reached", async () => {
+    // Prod 2026-12-08 0rrZvB: fetch-url-content ran, then the newcomer
+    // reserve refused the charge and the fetched page was thrown away.
+    mockWallet(
+      true,
+      success({}),
+      fail({
+        message: sharedT("errorTypes.payment_required"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        allowance: {
+          scope: "newcomers",
+          remaining: 0,
+          resetsAt: "2026-12-09T00:00:00.000Z",
+        },
+      }),
+    );
+    const warnSpy = spyOn(logger, "warn");
+    restores.push(() => warnSpy.mockRestore());
+    let handlerRan = false;
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint,
+      handler: () => {
+        handlerRan = true;
+        return success(endpoint.examples.responses.default);
+      },
+    });
+    const result = await handler({ ...call });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      allowance: { scope: "newcomers" },
+    });
+    expect(handlerRan).toBe(false);
+    expect(deductCalls).toHaveLength(0);
+    expect(releasedHolds).toEqual([["hold-endpoint-1"]]);
+    expect(warnSpy).not.toHaveBeenCalledWith(
+      "Credit deduction refused for endpoint",
       expect.anything(),
     );
   });

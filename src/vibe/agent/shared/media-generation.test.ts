@@ -161,6 +161,40 @@ it("records a local media wallet refusal before generation and accepts the exact
         ImageGenModelId.FLUX_PRO,
       ),
     ).toEqual(exhausted);
+    cap.mockResolvedValueOnce(exhausted);
+    // Pool exhaustion keeps its HTTP warning; the planned newcomer reserve,
+    // shown in Studio's OutOfCreditsCard, is reported once (prod SfUhTa).
+    const studioPool = await checkMediaBalance(
+      user,
+      0.5,
+      "en-GLOBAL",
+      studioLogger,
+      ImageGenModelId.FLUX_PRO,
+    );
+    expect(!studioPool.success && hasReportedHttpRefusal(studioPool)).toBe(
+      false,
+    );
+    cap.mockResolvedValueOnce(
+      fail({
+        message: t("repository.newcomersOnly"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        allowance: {
+          scope: "newcomers",
+          remaining: 0,
+          resetsAt: "2026-12-02T00:00:00.000Z",
+        },
+      }),
+    );
+    const studioNewcomers = await checkMediaBalance(
+      user,
+      0.5,
+      "en-GLOBAL",
+      studioLogger,
+      ImageGenModelId.FLUX_PRO,
+    );
+    expect(
+      !studioNewcomers.success && hasReportedHttpRefusal(studioNewcomers),
+    ).toBe(true);
     wallet.mockResolvedValueOnce(
       success({ ...freeBalance, free: 0, permanent: 0.5 }),
     );
@@ -173,7 +207,7 @@ it("records a local media wallet refusal before generation and accepts the exact
         ImageGenModelId.FLUX_PRO,
       ),
     ).toMatchObject({ success: true });
-    expect(cap).toHaveBeenCalledTimes(2);
+    expect(cap).toHaveBeenCalledTimes(4);
   } finally {
     cap.mockRestore();
     eligible.mockRestore();

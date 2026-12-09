@@ -22,7 +22,10 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
-import { creditPolicyReason } from "@/credits/anti-farming/reason";
+import {
+  creditPolicyReason,
+  isPlannedAllowanceRefusal,
+} from "@/credits/anti-farming/reason";
 import { protectedBalance } from "@/credits/anti-farming/spending";
 import type { UsageAttribution, UsageUpstreamCost } from "@/credits/db";
 import type { CreditsT } from "@/credits/i18n";
@@ -301,13 +304,26 @@ export async function checkMediaBalance(
       locale,
     );
     if (!cap.success) {
-      return withHttpFailureSource(
+      const refusal = withHttpFailureSource(
         logger,
         cap,
         "handler-result",
         "media-daily-allowance",
         { model: model ?? null, requiredCredits: creditCost },
       );
+      // The cap already logged the planned refusal (newcomer reserve, held
+      // credits, a signed-in caller's daily share) at info with its math, and
+      // StudioForm shows OutOfCreditsCard with the reason and reset time:
+      // the HTTP 402 row would only repeat it (prod 2026-12-08 SfUhTa,
+      // newcomers scope on a sound effect). Pool exhaustion and guest caps
+      // keep their warnings.
+      if (
+        isPlannedAllowanceRefusal(cap.allowance, !user.isPublic) &&
+        httpCallerForLogger(logger)?.requestContext?.fetchSite === "same-origin"
+      ) {
+        markHttpRefusalReported(refusal);
+      }
+      return refusal;
     }
   }
 

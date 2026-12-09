@@ -639,6 +639,36 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           await CreditRepository.releaseCreditHolds([holdId], logger);
         }
       };
+
+      // The free-tier daily cap must refuse before the handler runs: checked
+      // only at charge time, the fetch or search was already done and its
+      // result thrown away (prod 2026-12-08 0rrZvB: fetch-url-content ran,
+      // then the newcomer reserve refused the 0.16 credit charge). The charge
+      // still gates again, so a race past this check stays a warning there.
+      const cap = await CreditRepository.checkFeatureFreeTierCap(
+        user,
+        endpointCredits,
+        feature,
+        logger,
+        tCredits,
+        locale,
+      );
+      if (!cap.success) {
+        await releaseEndpointHold();
+        const refusal = withHttpFailureSource(logger, cap, "credit-precheck");
+        const { isPlannedAllowanceRefusal } =
+          await import("@/credits/anti-farming/reason");
+        // PublicCapRepository.recordEvent logged the planned refusal with its
+        // math; the caller shows the reason (OutOfCreditsCard, tool result).
+        if (
+          isPlannedAllowanceRefusal(cap.allowance, !user.isPublic) &&
+          httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+            "same-origin"
+        ) {
+          markHttpRefusalReported(refusal);
+        }
+        return refusal;
+      }
     }
 
     /** Bills the endpoint's credit price; called only on a successful result. */
