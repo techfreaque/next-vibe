@@ -68,7 +68,5 @@ export const translations: typeof enTranslations = {
       title: "Flux annulé",
       description: "Le flux IA a bien été annulé",
     },
-    streamInterrupted:
-      "Génération arrêtée. La réponse partielle a été enregistrée.",
   },
 };

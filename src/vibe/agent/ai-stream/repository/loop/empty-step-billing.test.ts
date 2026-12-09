@@ -414,15 +414,15 @@ describe("cut-off step on abort", () => {
     ]);
   });
 
-  it("a user stop bills what streamed", async () => {
-    const { billed, errorContents, interruptionTypes, loop } = await abortWith(
+  it("a user stop bills what streamed and ends the turn without an error message", async () => {
+    const { billed, errorContents, interruptionTypes } = await abortWith(
       AbortReason.USER_CANCELLED,
       "<think>still thinking",
       false,
     );
     expect(billed()).toBeGreaterThan(0);
-    expect(interruptionTypes()).toEqual([StreamErrorType.STREAM_INTERRUPTED]);
-    expect(errorContents()).toEqual([loop.p.t("info.streamInterrupted")]);
+    expect(interruptionTypes()).toEqual([]);
+    expect(errorContents()).toEqual([]);
   });
 
   it("an abort before the first token bills nothing", async () => {

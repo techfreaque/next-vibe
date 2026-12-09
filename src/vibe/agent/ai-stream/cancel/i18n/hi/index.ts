@@ -68,6 +68,5 @@ export const translations: typeof enTranslations = {
       title: "स्ट्रीम रद्द हुई",
       description: "AI स्ट्रीम सफलतापूर्वक रद्द हो गई",
     },
-    streamInterrupted: "जेनरेशन रोक दिया गया। अधूरा जवाब सेव हो गया है।",
   },
 };

@@ -23,11 +23,8 @@ import { CronTaskStatus } from "next-vibe/tasks/enum";
 
 import type { DefaultFolderId } from "../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../chat/db";
-import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
+import { ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
-import { MessagesRepository } from "../../chat/threads/[threadId]/messages/repository";
-import { StreamErrorType } from "../repository/core/constants";
-import { buildSseMessageRow } from "../repository/core/db-writer/sse-row";
 import {
   clearStreamingState,
   setStreamingStateAborting,
@@ -312,23 +309,15 @@ export class cancelRepository {
               | undefined
           )?.wakeUpToolMessageId ?? null;
 
-        // Track the parentId for the interruption error message
-        let interruptionParentId: string | null = null;
-
         // Write cancelled result to the waiting tool message
         if (wakeUpToolMessageId) {
           try {
             const [existing] = await db
               .select({
                 metadata: chatMessages.metadata,
-                parentId: chatMessages.parentId,
               })
               .from(chatMessages)
               .where(eq(chatMessages.id, wakeUpToolMessageId));
-
-            // Use the tool message's parentId so the interruption error message
-            // lands as a sibling of the tool call (same branch).
-            interruptionParentId = existing?.parentId ?? null;
 
             if (existing?.metadata?.toolCall) {
               const toolCall = existing.metadata.toolCall;
@@ -410,27 +399,6 @@ export class cancelRepository {
           await import("next-vibe/execute-tool/repository/pending-calls");
         PendingCalls.cancelAllForThread(threadId);
 
-        // Emit interruption error message so the UI shows "stopped" indicator.
-        const interruptionContent = t("post.streamInterrupted");
-        const errorMessageId = crypto.randomUUID();
-        try {
-          await MessagesRepository.createErrorMessage({
-            messageId: errorMessageId,
-            threadId,
-            content: interruptionContent,
-            errorType: StreamErrorType.STREAM_INTERRUPTED,
-            parentId: interruptionParentId,
-            user,
-            sequenceId: null,
-            logger,
-          });
-        } catch (msgErr) {
-          logger.warn("[Cancel] Failed to persist interruption error message", {
-            threadId,
-            error: parseError(msgErr).message,
-          });
-        }
-
         // Emit STREAM_FINISHED so the frontend stops showing the streaming
         // state - without this the client stays stuck in aborting/isStreaming.
         await clearStreamingState(threadId, logger, user, undefined);
@@ -439,27 +407,11 @@ export class cancelRepository {
           threadId,
           rootFolderId: thread.rootFolderId,
         });
-        emit("message-created", {
-          responseData: {
-            streamingState: ThreadStreamingState.IDLE,
-            messages: [
-              buildSseMessageRow({
-                id: errorMessageId,
-                threadId,
-                role: ChatMessageRole.ERROR,
-                content: interruptionContent,
-                parentId: interruptionParentId,
-                authorId: "id" in user ? (user.id ?? null) : null,
-                errorType: StreamErrorType.STREAM_INTERRUPTED,
-              }),
-            ],
-          },
-        });
         emit("stream-finished", {
           responseData: { streamingState: ThreadStreamingState.IDLE },
         });
         logger.info(
-          "[Cancel] WAITING thread cleared - cancelled parked tasks, emitted STREAM_INTERRUPTED + STREAM_FINISHED",
+          "[Cancel] WAITING thread cleared - cancelled parked tasks, emitted STREAM_FINISHED",
           { threadId },
         );
       }

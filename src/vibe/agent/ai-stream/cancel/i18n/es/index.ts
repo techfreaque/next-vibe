@@ -68,7 +68,5 @@ export const translations: typeof enTranslations = {
       title: "Corriente cancelada",
       description: "El flujo AI ha sido cancelado con éxito",
     },
-    streamInterrupted:
-      "Se detuvo la generación. Se ha salvado la respuesta parcial.",
   },
 };

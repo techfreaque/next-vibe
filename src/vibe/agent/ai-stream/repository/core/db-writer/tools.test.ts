@@ -15,7 +15,7 @@ import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
 import { deletedThreadNamespaces } from "../../../../chat/storage/storage-purge/db";
 import { ChatModelId, getChatModelById } from "../../../models";
 import { scopedTranslation } from "../../../stream/i18n";
-import { AbortReason, StreamAbortError, StreamErrorType } from "../constants";
+import { AbortReason, StreamAbortError } from "../constants";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -324,7 +324,7 @@ it("createErrorMessage resolves missing parents and skips deleted threads withou
 });
 
 it.each(["live", "deleted", "missing", "recreated"])(
-  "keeps the normal cancel notice path unless deletion is confirmed: %s",
+  "a user cancel ends the turn without an interruption notice: %s",
   async (threadState) => {
     const { AbortErrorHandler } = await import("../../errors/errors");
     const stream = await import("../stream");
@@ -378,12 +378,7 @@ it.each(["live", "deleted", "missing", "recreated"])(
         },
         t: scopedTranslation.scopedT(locale).t,
       })).toEqual({ wasHandled: true });
-      expect(notice).toHaveBeenCalledTimes(threadState === "deleted" ? 0 : 1);
-      if (threadState !== "deleted") {
-        expect(notice.mock.calls[0]?.[0].errorType).toBe(
-          StreamErrorType.STREAM_INTERRUPTED,
-        );
-      }
+      expect(notice).not.toHaveBeenCalled();
       expect(clear).toHaveBeenCalledTimes(1);
     } finally {
       clear.mockRestore();

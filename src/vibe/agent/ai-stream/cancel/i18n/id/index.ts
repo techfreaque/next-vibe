@@ -71,7 +71,5 @@ export const translations: typeof enTranslations = {
       title: "Respons dihentikan",
       description: "AI sudah berhenti menulis respons",
     },
-    streamInterrupted:
-      "AI berhenti menulis. Bagian jawaban yang sudah ada tersimpan.",
   },
 };

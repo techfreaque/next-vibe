@@ -70,7 +70,5 @@ export const translations: typeof enTranslations = {
       title: "Resposta interrompida",
       description: "A geração da resposta da IA foi interrompida",
     },
-    streamInterrupted:
-      "A geração parou. A parte da resposta que já estava pronta foi salva.",
   },
 };

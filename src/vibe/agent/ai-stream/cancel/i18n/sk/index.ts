@@ -68,6 +68,5 @@ export const translations: typeof enTranslations = {
       title: "Odpoveď zastavená",
       description: "Odpoveď AI sa zastavila",
     },
-    streamInterrupted: "Odpoveď sa prerušila. Doterajší text sme uložili.",
   },
 };

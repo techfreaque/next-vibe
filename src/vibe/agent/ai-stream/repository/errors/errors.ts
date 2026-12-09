@@ -12,13 +12,12 @@ import {
   type ModelMessage,
   RetryError,
 } from "ai";
-import { DrizzleQueryError, eq } from "drizzle-orm";
+import { DrizzleQueryError } from "drizzle-orm";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -28,9 +27,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import type { UsageUpstreamCost } from "@/credits/db";
 
 import type { DefaultFolderId } from "../../../../core/execution-context";
-import { chatThreads } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
-import { findDeletedThreadNamespaces } from "../../../chat/storage/storage-purge/thread-deletion";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
@@ -546,10 +543,12 @@ export class AbortErrorHandler {
     // CLIENT_DISCONNECTED: user closed the tab - partial content is preserved but no
     // "Generation was stopped" bubble should appear (nobody is there to read it, and
     // it would create an orphan branch if a confirm/wakeUp stream already updated the thread).
-    // USER_CANCELLED: user hit stop - partial content and error message ARE emitted so
-    // the thread shows the interruption and the AI can acknowledge it on the next turn.
+    // USER_CANCELLED: the user hit stop. A deliberate stop is not a failure: the
+    // partial answer is kept and billed like any cut-off step, the turn ends
+    // cleanly, and no error-role message (or error log row) is written.
     const isNoErrorStop =
-      streamAbort?.reason === AbortReason.CLIENT_DISCONNECTED;
+      streamAbort?.reason === AbortReason.CLIENT_DISCONNECTED ||
+      streamAbort?.reason === AbortReason.USER_CANCELLED;
     // REPETITION_LOOP: the loop guard stopped a model repeating itself. The
     // kept answer is the reply: it is saved with its own finish reason.
     const isRepetitionLoop =
@@ -899,24 +898,10 @@ export class AbortErrorHandler {
           });
         }
 
-        // Deleting a stored thread commits before sending the same cancel
-        // signal as the Stop button. An interruption belongs on a live thread.
-        cleanupPhase = "check-interruption-target";
-        const missingCancelTarget =
-          !isIncognito &&
-          streamAbort?.reason === AbortReason.USER_CANCELLED &&
-          (await findDeletedThreadNamespaces(db, [threadId])).size > 0 &&
-          (
-            await db
-              .select({ id: chatThreads.id })
-              .from(chatThreads)
-              .where(eq(chatThreads.id, threadId))
-              .limit(1)
-          ).length === 0;
-        if (!isNoErrorStop && !missingCancelTarget) {
+        if (!isNoErrorStop) {
           cleanupPhase = "persist-interruption-message";
-          // USER_CANCELLED / SERVER_SHUTDOWN: STREAM_INTERRUPTED so the UI renders
-          // a neutral "stopped" indicator. Provider first-token / stall timeouts
+          // SERVER_SHUTDOWN: STREAM_INTERRUPTED so the UI renders a neutral
+          // "stopped" indicator. Provider first-token / stall timeouts
           // use TIMEOUT_ERROR with a clear actionable message and structured log.
           const isProviderTimeout =
             streamAbort !== null && isProviderTimeoutAbort(streamAbort);
@@ -968,8 +953,7 @@ export class AbortErrorHandler {
             ? StreamErrorType.TIMEOUT_ERROR
             : isRepetitionLoop
               ? StreamErrorType.REPETITION_LOOP
-              : streamAbort?.reason === AbortReason.USER_CANCELLED ||
-                  streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
+              : streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
                 ? StreamErrorType.STREAM_INTERRUPTED
                 : StreamErrorType.STREAM_ERROR;
           if (emitErrorType === StreamErrorType.STREAM_ERROR) {
