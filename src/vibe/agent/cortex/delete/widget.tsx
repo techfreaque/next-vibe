@@ -13,14 +13,20 @@ import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetDisabled,
+  useWidgetForm,
+  useWidgetLogger,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import { useEffect, useMemo } from "react";
 
-import { CortexNav } from "../_shared/cortex-nav";
+import { CortexNav, parentDir } from "../_shared/cortex-nav";
+import cortexListDefinitions from "../list/definition";
 import type definition from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -36,6 +42,7 @@ export function CortexDeleteWidget({
   const isDisabled = useWidgetDisabled();
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
+  const isFile = useIsFileTarget();
 
   return (
     <Div className="flex flex-col gap-4">
@@ -56,10 +63,13 @@ export function CortexDeleteWidget({
       {!isDisabled && (
         <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
           <TextFieldWidget fieldName="path" field={children.path} />
-          <BooleanFieldWidget
-            fieldName="recursive"
-            field={children.recursive}
-          />
+          {/* "Include contents" only means something for a folder */}
+          {!isFile && (
+            <BooleanFieldWidget
+              fieldName="recursive"
+              field={children.recursive}
+            />
+          )}
           <FormAlertWidget field={{}} />
           <Div className="flex gap-2">
             <SubmitButtonWidget<typeof definition.DELETE>
@@ -97,5 +107,54 @@ export function CortexDeleteWidget({
         </Div>
       )}
     </Div>
+  );
+}
+
+/**
+ * True when the path in the form points at an existing file (not a folder).
+ * Looks the node up in its parent folder listing.
+ */
+function useIsFileTarget(): boolean {
+  const form = useWidgetForm<typeof definition.DELETE>();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const rawPath = form?.watch("path");
+  const path = (typeof rawPath === "string" ? rawPath : "").replace(/\/$/, "");
+  const parent = path ? parentDir(path) : "/";
+
+  const listEndpoint = useEndpoint(
+    cortexListDefinitions,
+    useMemo(
+      () => ({
+        read: {
+          initialState: { path: parent },
+          formOptions: { autoSubmit: true, debounceMs: 300 },
+          queryOptions: { staleTime: 0, refetchOnWindowFocus: false },
+        },
+      }),
+      // initial state only; later path changes go through setValue below
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [],
+    ),
+    logger,
+    user,
+  );
+
+  const listForm = listEndpoint.read?.form;
+  useEffect(() => {
+    if (listForm && listForm.getValues("path") !== parent) {
+      listForm.setValue("path", parent, { shouldDirty: true });
+    }
+  }, [listForm, parent]);
+
+  if (!path) {
+    return false;
+  }
+  const entry = (listEndpoint.read?.data?.entries ?? []).find(
+    (e) => e.entryPath === path,
+  );
+  return (
+    entry !== undefined &&
+    (entry.nodeType === "file" || entry.nodeType === "enums.nodeType.file")
   );
 }

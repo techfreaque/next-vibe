@@ -75,7 +75,7 @@ const ACTION_META: Record<
 };
 
 /** Derive parent directory path from a file path */
-function parentDir(path: string): string {
+export function parentDir(path: string): string {
   const parts = path.replace(/\/$/, "").split("/").filter(Boolean);
   if (parts.length <= 1) {
     return "/";
