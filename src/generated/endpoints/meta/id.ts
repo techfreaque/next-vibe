@@ -38639,7 +38639,7 @@ const chunk3: EndpointMeta[] = [
     subCategory: "tasksCron",
     tags: ["Penagihan"],
     examples: {
-      inputs: { default: { batchSize: 50, dryRun: true } },
+      inputs: { default: { batchSize: 500, dryRun: true } },
       responses: {
         default: {
           claimed: 12,

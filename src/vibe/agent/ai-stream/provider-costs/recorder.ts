@@ -145,7 +145,11 @@ export async function settleRefusedJobSoon(
   try {
     await db
       .update(providerGenerationAttempts)
-      .set({ ledgered: false, nextLookupAt: new Date() })
+      // Due since it started: sorts ahead of any backlog of later rows.
+      .set({
+        ledgered: false,
+        nextLookupAt: sql`${providerGenerationAttempts.startedAt}`,
+      })
       .where(
         and(
           eq(providerGenerationAttempts.generationId, generationId),

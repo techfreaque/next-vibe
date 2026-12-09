@@ -60,8 +60,14 @@ export const PROVIDER_ATTEMPT_RETRY_DELAYS_MS: readonly number[] = [
   24 * 60 * 60_000,
 ];
 
-/** Rows handled per task run. */
-export const PROVIDER_ATTEMPT_BATCH_SIZE = 50;
+/**
+ * Rows handled per task run (every 10 min). Most rows already carry their
+ * streamed cost and only need the ledger check; lookups are the few without
+ * one. 50 per run (300/h) fell behind 280-430 attempts/h of chat and
+ * embeddings on 12-08, so due rows waited past the 2 h delay and the hourly
+ * drain check saw spend without its attempts (prod he2xT44SoB-uVypN).
+ */
+export const PROVIDER_ATTEMPT_BATCH_SIZE = 500;
 
 /** Pause between two generation lookups of one run (staggered calls). */
 export const PROVIDER_ATTEMPT_LOOKUP_GAP_MS = 250;
