@@ -18,6 +18,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -27,6 +28,7 @@ import { useEffect, useMemo } from "react";
 
 import { CortexNav, parentDir } from "../_shared/cortex-nav";
 import cortexListDefinitions from "../list/definition";
+import cortexTreeDefinitions from "../tree/definition";
 import type definition from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -43,6 +45,18 @@ export function CortexDeleteWidget({
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
   const isFile = useIsFileTarget();
+  const logger = useWidgetLogger();
+
+  // After a delete, every cached folder listing / tree refetches, so the
+  // view the user returns to no longer shows the deleted node.
+  const deletedPath = value?.responsePath;
+  useEffect(() => {
+    if (!deletedPath) {
+      return;
+    }
+    void apiClient.refetchEndpointVariants(cortexListDefinitions.GET, logger);
+    void apiClient.refetchEndpointVariants(cortexTreeDefinitions.GET, logger);
+  }, [deletedPath, logger]);
 
   return (
     <Div className="flex flex-col gap-4">
