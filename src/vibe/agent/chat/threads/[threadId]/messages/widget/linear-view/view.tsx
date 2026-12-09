@@ -355,7 +355,6 @@ export const LinearMessageView = React.memo(function LinearMessageView({
                           sendMessage={sendMessage}
                           ttsAutoplay={ttsAutoplay}
                           voiceId={voiceId}
-                          className={index === 0 ? "md:mt-10" : undefined}
                           onVote={onVoteMessage}
                           userVote={
                             getVoteStatus(

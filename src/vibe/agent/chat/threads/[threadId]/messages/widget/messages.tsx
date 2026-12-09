@@ -1135,6 +1135,19 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     // If heightDiff <= 0, content not yet rendered - keep ref so next render can adjust.
   });
 
+  // Render window trimming for the linear view: only render from the last
+  // compaction boundary forward to keep DOM size small in long sessions.
+  const linearRenderWindow = computeRenderWindowStart(
+    realPath,
+    renderWindowExpansions,
+  );
+  const showLinearBranding = showBranding && viewMode === ViewMode.LINEAR;
+  // On md+ a right-aligned user message sits on the same line as the logo.
+  // Any other first message (e.g. an AI message opening a public thread) is
+  // left-aligned and would hide behind the logo, so it starts below it.
+  const firstMessageBesideLogo =
+    realPath[linearRenderWindow.startIndex]?.role === ChatMessageRole.USER;
+
   return (
     <ErrorRetryContext.Provider value={errorActions}>
       <Div className="flex flex-col flex-1 min-h-0 relative">
@@ -1150,7 +1163,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
           {/* Uses h-0 overflow-visible so it doesn't push content down on md+ (same line layout) */}
           {/* Below md: content has pt-20 to position below logo (separate line) */}
           {/* z-[1] so message editors (z-10+) appear above the logo */}
-          {showBranding && viewMode === ViewMode.LINEAR && (
+          {showLinearBranding && (
             <Div className="sticky top-0 z-1 h-0 overflow-visible pointer-events-none">
               <Div className="max-w-3xl mx-auto px-4 sm:px-8 md:px-10 pt-15">
                 <Div className="pointer-events-auto flex bg-background/20 backdrop-blur rounded-lg p-2 shadow-sm border border-border/20 w-fit">
@@ -1176,15 +1189,18 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
           Responsive top padding:
           - With branding (LINEAR view):
             - Below md: pt-35 (logo on separate line above)
-            - md+: pt-15 (first message next to logo)
+            - md+: pt-15 when a user message comes first (it sits right of the logo),
+              pt-35 when an AI message comes first (below the logo, no overlap)
           - Without branding (FLAT/THREADED/DEBUG views):
             - pt-15 to clear the top toolbar
         */}
             <Div
               className={cn(
                 "max-w-3xl mx-auto px-4 sm:px-8 md:px-10 flex flex-col gap-5",
-                showBranding && viewMode === ViewMode.LINEAR
-                  ? "pt-35 md:pt-15"
+                showLinearBranding
+                  ? firstMessageBesideLogo || realPath.length === 0
+                    ? "pt-35 md:pt-15"
+                    : "pt-35"
                   : "pt-15",
               )}
             >
@@ -1284,8 +1300,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
                   // Render window trimming: only render from last compaction boundary forward
                   // to keep DOM size small in long sessions with multiple compactions.
                   // Expands backwards compaction-by-compaction on scroll-up.
-                  const { startIndex, hasTrimmedMessages } =
-                    computeRenderWindowStart(realPath, renderWindowExpansions);
+                  const { startIndex, hasTrimmedMessages } = linearRenderWindow;
 
                   const visiblePath =
                     startIndex > 0 ? realPath.slice(startIndex) : realPath;
