@@ -347,6 +347,24 @@ test("logs one error with both attempts when a provider_error persists", async (
   );
 });
 
+test("does not resubmit a content refusal sent as provider_error", async () => {
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { result, calls } = run("flux-pro-1.1", [
+    Response.json(
+      {
+        status: "error",
+        code: "provider_error",
+        message:
+          "For image generation, please try using models that support broader content capabilities, such as Qwen Image Edit or SDXL Facegen.",
+      },
+      { status: 400 },
+    ),
+  ]);
+  expect((await result).success).toBe(false);
+  expect(calls).toHaveLength(1);
+  expect(error).not.toHaveBeenCalled();
+});
+
 test("does not resubmit a final submit rejection", async () => {
   using error = spyOn(logger, "error").mockImplementation(() => undefined);
   const { result, calls } = run("flux-pro-1.1", [

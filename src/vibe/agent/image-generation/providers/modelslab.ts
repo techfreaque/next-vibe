@@ -19,6 +19,10 @@ import { extractModelsLabJobId } from "../../shared/provider-job-id";
 import { prepareInlineFrameImage } from "../../video-generation/providers/inline-frame-image";
 import { modelsLabImageDimensions, snapAspectRatio } from "../aspect-ratio";
 import { scopedTranslation } from "../i18n";
+import {
+  classifyImageProviderError,
+  ImageProviderFailureKind,
+} from "../provider-error";
 
 const modelsLabImageResponse = z.object({
   status: z.string(),
@@ -135,6 +139,14 @@ function isProviderSideFailure(body: {
   code?: string | null;
   message?: string | null;
 }): boolean {
+  // A content refusal arrives as code "provider_error" too; resubmitting
+  // the same prompt only repeats it (prod 12-10 gq_8dcvC, wan-2.7-t2i).
+  if (
+    classifyImageProviderError(body.message ?? "") ===
+    ImageProviderFailureKind.CONTENT_POLICY
+  ) {
+    return false;
+  }
   return (
     body.code === "provider_error" ||
     body.status === "failed" ||
@@ -335,6 +347,21 @@ export async function generateImageWithModelsLab(params: {
             elapsedMs: Math.round(performance.now() - startedAt),
           },
         };
+      }
+      if (
+        body.success &&
+        classifyImageProviderError(body.data.message ?? "") ===
+          ImageProviderFailureKind.CONTENT_POLICY
+      ) {
+        // The provider refused this prompt; the repository answers with the
+        // content-refusal copy (same as the OpenRouter "Request refused").
+        logger.info("[ModelsLab Image] Request refused", {
+          providerModel,
+          status: submitResponse.status,
+          code: body.data.code ?? null,
+          message: body.data.message ?? null,
+        });
+        return { kind: "done", result: failed };
       }
       logger.error("[ModelsLab Image] Failed to submit request", {
         providerModel,
