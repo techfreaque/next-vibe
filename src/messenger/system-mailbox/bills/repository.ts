@@ -62,8 +62,50 @@ import {
   type SupplierReceipt,
 } from "./parser";
 import type syncDefinition from "./sync/definition";
+import { supplierChargesNoTax } from "./zero-tax";
 
 type ErrorType = ErrorResponseTypesElements[keyof ErrorResponseTypesElements];
+
+/**
+ * An earlier review of the same mail that stopped only because the tax was
+ * not shown (same document, or nothing read at all), so a zero-tax reading
+ * may replace it.
+ */
+function reviewAwaitsTax(
+  record: Pick<
+    typeof billMailboxReview.$inferSelect,
+    | "status"
+    | "issue"
+    | "billId"
+    | "reference"
+    | "documentDate"
+    | "currency"
+    | "grossAmount"
+    | "taxAmount"
+  >,
+  document: SupplierDocument,
+): boolean {
+  if (
+    record.status !== "review" ||
+    record.issue !== "missingFields" ||
+    record.billId ||
+    record.taxAmount !== null
+  ) {
+    return false;
+  }
+  const unread =
+    record.reference === null &&
+    record.documentDate === null &&
+    record.currency === null &&
+    record.grossAmount === null;
+  return (
+    unread ||
+    (record.reference === document.reference &&
+      record.documentDate === document.date &&
+      record.currency === document.currency &&
+      record.grossAmount === document.grossAmount)
+  );
+}
 
 export type BillMailboxScan =
   | {
@@ -540,8 +582,19 @@ export class BillMailboxRepository {
         mail.texts,
         binding.nativeCurrency,
         provider.sender === "receipts@openrouter.ai" ? "openRouter" : undefined,
+        mail.date,
       );
-      const extracted = extraction.document;
+      // No tax line from a supplier seated abroad that charges no VAT means
+      // zero tax; the company's own reverse-charge tax comes from its books.
+      const zeroTax =
+        !mail.incomplete &&
+        extraction.issue === "missingFields" &&
+        extraction.noTaxShown &&
+        extraction.receipt &&
+        (await supplierChargesNoTax(db, binding.companyId, binding.vendorId))
+          ? { ...extraction.receipt, taxAmount: "0.0000" }
+          : null;
+      const extracted = extraction.document ?? zeroTax;
       const supported =
         extracted &&
         evidenceCurrencies.safeParse(extracted.currency).success &&
@@ -549,10 +602,12 @@ export class BillMailboxRepository {
         parseEvidenceAmount(extracted.taxAmount) !== null;
       const issue = mail.incomplete
         ? "unsupportedContent"
-        : (extraction.issue ?? (supported ? null : "missingFields"));
+        : ((zeroTax ? null : extraction.issue) ??
+          (supported ? null : "missingFields"));
       const draftEvidence = issue ? null : extracted;
       const pendingReceipt =
         trusted &&
+        !zeroTax &&
         !mail.incomplete &&
         provider.sender === "receipts@openrouter.ai" &&
         extraction.issue === "missingFields" &&
@@ -561,8 +616,7 @@ export class BillMailboxRepository {
           : undefined;
       const receipt = mail.incomplete
         ? undefined
-        : (extraction.document ??
-          (extraction.issue ? extraction.receipt : undefined));
+        : (extracted ?? (extraction.issue ? extraction.receipt : undefined));
 
       const source = {
         namespace: mailbox.namespace,
@@ -580,6 +634,7 @@ export class BillMailboxRepository {
           locale,
           logger,
           prepaidRequired,
+          Boolean(zeroTax),
         );
         if (preview === "skipped") {
           result.skipped++;
@@ -656,7 +711,7 @@ export class BillMailboxRepository {
           })
           .onConflictDoNothing()
           .returning();
-        const [record] = inserted
+        const [stored] = inserted
           ? [inserted]
           : await tx
               .select()
@@ -669,6 +724,16 @@ export class BillMailboxRepository {
                 ),
               )
               .for("update");
+        const record =
+          stored &&
+          zeroTax &&
+          trusted &&
+          stored.companyId === binding.companyId &&
+          stored.vendorId === binding.vendorId &&
+          stored.debitAccountId === binding.debitAccountId &&
+          reviewAwaitsTax(stored, zeroTax)
+            ? await BillMailboxRepository.acceptZeroTax(tx, stored, zeroTax)
+            : stored;
         if (
           !record ||
           record.companyId !== binding.companyId ||
@@ -779,6 +844,7 @@ export class BillMailboxRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     prepaidRequired: boolean,
+    zeroTax: boolean,
   ): Promise<"skipped" | "review" | "existing" | "draft"> {
     return db.transaction(async (tx) => {
       const company = await lockLedgerCompany(tx, binding.companyId);
@@ -828,7 +894,10 @@ export class BillMailboxRepository {
         });
         return pending.outcome;
       }
-      if (!evidence || prior) {
+      if (
+        !evidence ||
+        (prior && !(zeroTax && reviewAwaitsTax(prior, evidence)))
+      ) {
         return "review";
       }
       const result = await BillMailboxRepository.recordEvidence(
@@ -1085,6 +1154,28 @@ export class BillMailboxRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /** Marks a review that only lacked the tax as ready with zero tax. */
+  private static async acceptZeroTax(
+    tx: LedgerTransaction,
+    record: typeof billMailboxReview.$inferSelect,
+    document: SupplierDocument,
+  ): Promise<typeof billMailboxReview.$inferSelect> {
+    const fields = {
+      status: "ready" as const,
+      issue: null,
+      reference: document.reference,
+      documentDate: document.date,
+      currency: document.currency,
+      grossAmount: document.grossAmount,
+      taxAmount: document.taxAmount,
+    };
+    await tx
+      .update(billMailboxReview)
+      .set(fields)
+      .where(eq(billMailboxReview.id, record.id));
+    return { ...record, ...fields };
   }
 
   private static async recordEvidence(

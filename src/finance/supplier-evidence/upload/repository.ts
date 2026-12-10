@@ -23,6 +23,7 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import { readPdfText } from "@/messenger/system-mailbox/bills/attachments";
 import { extractSupplierDocument } from "@/messenger/system-mailbox/bills/parser";
+import { supplierChargesNoTax } from "@/messenger/system-mailbox/bills/zero-tax";
 import { paymentBills } from "@/payment/db";
 import {
   purchasingVendorMailBindings,
@@ -152,7 +153,10 @@ export class SupplierInvoiceUploadRepository {
         taxAmount:
           data.taxAmount ??
           extraction?.document?.taxAmount ??
-          (extraction?.document === null && extraction.taxUndisclosed
+          (extraction?.document === null &&
+          (extraction.taxUndisclosed ||
+            (extraction.noTaxShown &&
+              (await supplierChargesNoTax(db, data.companyId, vendor.id))))
             ? "0"
             : null),
         debitAccountId,

@@ -21,6 +21,7 @@ import {
   prepareAtlasCompany,
   saveWorkflowScreenshots,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+import { companies } from "@/companies/db";
 import { hasSupplierBillCandidate } from "@/finance/bank/followup/bill-provenance";
 import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import { SupplierEvidenceRepository } from "@/finance/supplier-evidence/repository";
@@ -1011,6 +1012,143 @@ describe("E2E: email supplier bill review", () => {
           });
         }),
       ).toEqual({ outcome: "review" });
+    },
+  );
+  e2e.it(
+    "drafts a renewal mail without invoice number at zero tax only for a supplier seated abroad",
+    async (fixtures) => {
+      const { cleanup } = fixtures;
+      const { companyId, accountId, userId } =
+        await prepareMailboxCompany(fixtures);
+      const foreignId = randomUUID();
+      const domesticId = randomUUID();
+      const namespace = randomUUID();
+      cleanup(async () => {
+        await db
+          .delete(billMailboxReview)
+          .where(eq(billMailboxReview.namespace, namespace));
+        await db
+          .delete(supplierEvidenceRecords)
+          .where(eq(supplierEvidenceRecords.companyId, companyId));
+        await db
+          .delete(paymentBills)
+          .where(eq(paymentBills.companyId, companyId));
+        await db
+          .delete(purchasingVendors)
+          .where(eq(purchasingVendors.companyId, companyId));
+      });
+      await db
+        .update(companies)
+        .set({ country: "DE" })
+        .where(eq(companies.id, companyId));
+      await db.insert(purchasingVendors).values([
+        {
+          id: foreignId,
+          companyId,
+          name: "Synthetic renewal supplier",
+          country: "US",
+          reverseChargeServices: true,
+        },
+        {
+          id: domesticId,
+          companyId,
+          name: "Synthetic domestic renewal supplier",
+          country: "DE",
+        },
+      ]);
+      const renewal = (sender: string, day: string) =>
+        Buffer.from(
+          [
+            `From: Supplier <${sender}>`,
+            "To: bills@example.test",
+            "Subject: Subscription renewed",
+            `Date: ${day}`,
+            "Content-Type: text/plain; charset=utf-8",
+            "",
+            "SUBSCRIPTION RENEWED",
+            "$10.00 was successfully charged and your credits have been reset.",
+          ].join("\r\n"),
+        );
+      const binding = (vendorId: string, sender: string): MailboxBinding => ({
+        sender,
+        recipient: "bills@example.test",
+        providerSender: sender,
+        providerSubjectPrefix: "Subscription renewed",
+        nativeCurrency: "USD",
+        autoDraft: true,
+        companyId,
+        vendorId,
+        debitAccountId: accountId,
+      });
+      const mails: Record<number, Buffer> = {
+        1: renewal("renewals@abroad.example.test", "Mon, 16 Nov 2026 12:02:44 +0000"),
+        2: renewal("renewals@abroad.example.test", "Wed, 16 Dec 2026 12:02:44 +0000"),
+        3: renewal("renewals@home.example.test", "Mon, 16 Nov 2026 12:02:44 +0000"),
+      };
+      const mailbox: BillMailbox = {
+        namespace,
+        uidValidity: "7",
+        uids: [1, 2, 3],
+        read: (uid) => Promise.resolve({ uid, raw: mails[uid] ?? null }),
+        markProcessed: () => Promise.resolve(true),
+        close: () => undefined,
+      };
+      const logger = createEndpointLogger(false, E2E_LOCALE);
+      const scan = (dryRun: boolean) =>
+        BillMailboxRepository.scan(
+          mailbox,
+          [
+            binding(foreignId, "renewals@abroad.example.test"),
+            binding(domesticId, "renewals@home.example.test"),
+          ],
+          dryRun,
+          userId,
+          E2E_LOCALE,
+          logger,
+        );
+      expect(await scan(true)).toMatchObject({ ready: 2, review: 1 });
+      expect(await scan(false)).toMatchObject({
+        ready: 2,
+        review: 1,
+        persisted: 3,
+      });
+      expect(await scan(false)).toMatchObject({
+        ready: 2,
+        existing: 2,
+        persisted: 0,
+      });
+      const rows = await db
+        .select()
+        .from(billMailboxReview)
+        .where(eq(billMailboxReview.namespace, namespace));
+      const byUid = new Map(rows.map((row) => [row.uid, row]));
+      expect(byUid.get("1")).toMatchObject({
+        status: "posted",
+        reference: "CHG-20261116-USD1000",
+        taxAmount: "0.0000",
+      });
+      expect(byUid.get("2")).toMatchObject({
+        status: "posted",
+        reference: "CHG-20261216-USD1000",
+      });
+      expect(byUid.get("3")).toMatchObject({
+        status: "review",
+        issue: "missingFields",
+        billId: null,
+      });
+      const bills = await db
+        .select()
+        .from(paymentBills)
+        .where(eq(paymentBills.companyId, companyId));
+      expect(bills).toHaveLength(2);
+      for (const bill of bills) {
+        expect(bill).toMatchObject({
+          status: BillStatus.DRAFT,
+          total: 10,
+          currency: "USD",
+        });
+        expect(bill.taxAmount ?? 0).toBe(0);
+      }
     },
   );
 });
