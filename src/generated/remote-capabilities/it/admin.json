@@ -44575,7 +44575,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Data di messa in servizio",
-          "description": "Usa AAAA-MM-GG.",
           "schema": {
             "def": {
               "type": "string",
@@ -44603,7 +44602,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Decorrenza dell’ammortamento contabile",
-          "description": "Usa AAAA-MM-GG.",
           "schema": {
             "def": {
               "type": "string",
@@ -45604,7 +45602,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Data di acquisto",
-          "description": "Usa AAAA-MM-GG.",
           "schema": {
             "def": {
               "type": "optional",
@@ -45751,7 +45748,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Data di dismissione",
-          "description": "Usa AAAA-MM-GG.",
           "schema": {
             "def": {
               "type": "string",
@@ -45976,7 +45972,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Data di acquisto",
-          "description": "Usa AAAA-MM-GG.",
           "schema": {
             "def": {
               "type": "string",
@@ -153366,7 +153361,7 @@
   {
     "toolName": "credits-balance",
     "title": "Consulta il saldo crediti",
-    "titleShort": "Saldo",
+    "titleShort": "Saldo crediti",
     "description": "Consulta il saldo crediti dell’utente e la sua composizione",
     "fields": {
       "usage": {
@@ -227068,13 +227063,49 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "text",
-              "label": "Stato",
+              "type": "badge",
+              "text": "transferCancel.post.response.status",
+              "options": [
+                {
+                  "value": "enums.transferStatus.draft",
+                  "label": "enums.transferStatus.draft"
+                },
+                {
+                  "value": "enums.transferStatus.inTransit",
+                  "label": "enums.transferStatus.inTransit"
+                },
+                {
+                  "value": "enums.transferStatus.received",
+                  "label": "enums.transferStatus.received"
+                },
+                {
+                  "value": "enums.transferStatus.cancelled",
+                  "label": "enums.transferStatus.cancelled"
+                }
+              ],
               "schema": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "enums.transferStatus.draft": "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received": "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                },
+                "options": [
+                  "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled"
+                ]
               },
               "usage": {
                 "response": true
@@ -227153,13 +227184,49 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "text",
-              "label": "Stato",
+              "type": "badge",
+              "text": "transferDispatch.post.response.status",
+              "options": [
+                {
+                  "value": "enums.transferStatus.draft",
+                  "label": "enums.transferStatus.draft"
+                },
+                {
+                  "value": "enums.transferStatus.inTransit",
+                  "label": "enums.transferStatus.inTransit"
+                },
+                {
+                  "value": "enums.transferStatus.received",
+                  "label": "enums.transferStatus.received"
+                },
+                {
+                  "value": "enums.transferStatus.cancelled",
+                  "label": "enums.transferStatus.cancelled"
+                }
+              ],
               "schema": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "enums.transferStatus.draft": "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received": "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                },
+                "options": [
+                  "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled"
+                ]
               },
               "usage": {
                 "response": true
@@ -227337,13 +227404,49 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "text",
-              "label": "Stato",
+              "type": "badge",
+              "text": "transferGet.get.response.status",
+              "options": [
+                {
+                  "value": "enums.transferStatus.draft",
+                  "label": "enums.transferStatus.draft"
+                },
+                {
+                  "value": "enums.transferStatus.inTransit",
+                  "label": "enums.transferStatus.inTransit"
+                },
+                {
+                  "value": "enums.transferStatus.received",
+                  "label": "enums.transferStatus.received"
+                },
+                {
+                  "value": "enums.transferStatus.cancelled",
+                  "label": "enums.transferStatus.cancelled"
+                }
+              ],
               "schema": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "enums.transferStatus.draft": "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received": "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                },
+                "options": [
+                  "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled"
+                ]
               },
               "usage": {
                 "response": true
@@ -227601,13 +227704,49 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "text",
-              "label": "Stato",
+              "type": "badge",
+              "text": "transferReceive.post.response.status",
+              "options": [
+                {
+                  "value": "enums.transferStatus.draft",
+                  "label": "enums.transferStatus.draft"
+                },
+                {
+                  "value": "enums.transferStatus.inTransit",
+                  "label": "enums.transferStatus.inTransit"
+                },
+                {
+                  "value": "enums.transferStatus.received",
+                  "label": "enums.transferStatus.received"
+                },
+                {
+                  "value": "enums.transferStatus.cancelled",
+                  "label": "enums.transferStatus.cancelled"
+                }
+              ],
               "schema": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "enums.transferStatus.draft": "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received": "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                },
+                "options": [
+                  "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled"
+                ]
               },
               "usage": {
                 "response": true
@@ -227859,13 +227998,49 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "text",
-              "label": "Stato",
+              "type": "badge",
+              "text": "transferCreate.post.response.status",
+              "options": [
+                {
+                  "value": "enums.transferStatus.draft",
+                  "label": "enums.transferStatus.draft"
+                },
+                {
+                  "value": "enums.transferStatus.inTransit",
+                  "label": "enums.transferStatus.inTransit"
+                },
+                {
+                  "value": "enums.transferStatus.received",
+                  "label": "enums.transferStatus.received"
+                },
+                {
+                  "value": "enums.transferStatus.cancelled",
+                  "label": "enums.transferStatus.cancelled"
+                }
+              ],
               "schema": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "enums.transferStatus.draft": "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received": "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                },
+                "options": [
+                  "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled"
+                ]
               },
               "usage": {
                 "response": true
@@ -228147,13 +228322,49 @@
                 "schemaType": "primitive"
               },
               "status": {
-                "type": "text",
-                "label": "Stato",
+                "type": "badge",
+                "text": "transferList.get.response.status",
+                "options": [
+                  {
+                    "value": "enums.transferStatus.draft",
+                    "label": "enums.transferStatus.draft"
+                  },
+                  {
+                    "value": "enums.transferStatus.inTransit",
+                    "label": "enums.transferStatus.inTransit"
+                  },
+                  {
+                    "value": "enums.transferStatus.received",
+                    "label": "enums.transferStatus.received"
+                  },
+                  {
+                    "value": "enums.transferStatus.cancelled",
+                    "label": "enums.transferStatus.cancelled"
+                  }
+                ],
                 "schema": {
                   "def": {
-                    "type": "string"
+                    "type": "enum",
+                    "entries": {
+                      "enums.transferStatus.draft": "enums.transferStatus.draft",
+                      "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                      "enums.transferStatus.received": "enums.transferStatus.received",
+                      "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                    }
                   },
-                  "type": "string"
+                  "type": "enum",
+                  "enum": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  },
+                  "options": [
+                    "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled"
+                  ]
                 },
                 "usage": {
                   "response": true
@@ -411571,8 +411782,8 @@
   },
   {
     "toolName": "payment-estimate-list",
-    "title": "Stime di vendita",
-    "titleShort": "Stime di vendita",
+    "title": "Preventivi",
+    "titleShort": "Preventivi",
     "description": "Stime di ricerca per riferimento, cliente, e-mail, titolo o stima ID, e filtro per società o stato.",
     "fields": {
       "usage": {
@@ -440339,7 +440550,7 @@
   {
     "toolName": "pos-dashboard",
     "title": "Casse e vendite del giorno",
-    "titleShort": "Casse",
+    "titleShort": "Panoramica",
     "description": "Apri e chiudi le casse, controlla i turni e consulta vendite e rimborsi per valuta.",
     "fields": {
       "usage": {
@@ -483080,7 +483291,7 @@
   {
     "toolName": "referral-stats",
     "title": "Statistiche degli inviti",
-    "titleShort": "Stat",
+    "titleShort": "Programma referral",
     "description": "Ricevi le statistiche del programma di riferimento",
     "fields": {
       "usage": {

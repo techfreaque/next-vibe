@@ -6850,6 +6850,7 @@ const chunk0: EndpointMeta[] = [
             request: { status: "enums.partnerStatusFilter.archived" },
           },
         ],
+        empty: { title: "widget.empty", hint: "widget.emptyHint" },
         open: {
           method: "GET",
           path: ["contacts", "partner", "[partnerId]", "get"],
@@ -7999,7 +8000,7 @@ const chunk0: EndpointMeta[] = [
     ],
     aliases: ["credits"],
     title: "Credit-Guthaben abrufen",
-    titleShort: "Guthaben",
+    titleShort: "Credit-Guthaben",
     description: "Aktuelles Credit-Guthaben mit Aufschlüsselung abrufen",
     icon: "coins",
     category: "credits",
@@ -8047,8 +8048,9 @@ const chunk0: EndpointMeta[] = [
       "enums.userRole.admin",
     ],
     aliases: [],
+    ui: { scope: "self" },
     title: "Credit-Verlauf abrufen",
-    titleShort: "Verlauf",
+    titleShort: "Credit-Verlauf",
     description: "Paginierten Credit-Transaktionsverlauf abrufen",
     icon: "wallet",
     category: "credits",
@@ -8461,6 +8463,7 @@ const chunk0: EndpointMeta[] = [
             request: { due: "enums.activityDue.week" },
           },
         ],
+        empty: { title: "activityList.widget.empty" },
         open: {
           method: "GET",
           path: ["crm", "opportunity", "[opportunityId]", "get"],
@@ -8471,6 +8474,8 @@ const chunk0: EndpointMeta[] = [
             method: "POST",
             path: ["crm", "activity", "[activityId]", "done"],
             bind: { urlPathParams: { activityId: "id" } },
+            placement: "button",
+            when: { field: "doneAt", in: [null] },
           },
         ],
       },
@@ -8990,6 +8995,7 @@ const chunk0: EndpointMeta[] = [
           appliedPage: "currentPage",
           appliedPageSize: "pageSizeApplied",
         },
+        defaultLayout: "group",
         group: { field: "stageName", counts: "stageCounts" },
         calendar: { basis: "date", field: "expectedCloseDate" },
         sums: [
@@ -9023,6 +9029,10 @@ const chunk0: EndpointMeta[] = [
             request: { status: "enums.opportunityStatus.lost" },
           },
         ],
+        empty: {
+          title: "opportunityList.widget.empty",
+          hint: "opportunityList.widget.emptyHint",
+        },
         open: {
           method: "GET",
           path: ["crm", "opportunity", "[opportunityId]", "get"],
@@ -9352,6 +9362,7 @@ const chunk0: EndpointMeta[] = [
         columns: ["name", "probability", "isWonStage", "isFolded", "openCount"],
         paging: { kind: "complete", max: 100 },
         company: { request: "companyId", response: "selectedCompanyId" },
+        empty: { title: "stageList.widget.empty" },
         actions: [
           {
             method: "PATCH",
@@ -10360,6 +10371,7 @@ const chunk1: EndpointMeta[] = [
             request: { scope: "enums.reportScope.mine" },
           },
         ],
+        empty: { title: "widget.empty", hint: "widget.emptyHint" },
       },
       recordOf: "expense-report",
       scope: "company",
@@ -13190,6 +13202,10 @@ const chunk1: EndpointMeta[] = [
             request: { status: "enums.statusFilter.archived" },
           },
         ],
+        empty: {
+          title: "widget.emptyDepartments",
+          hint: "widget.emptyDepartmentsHint",
+        },
       },
       recordOf: "hr-department",
       scope: "company",
@@ -13487,6 +13503,10 @@ const chunk1: EndpointMeta[] = [
             request: { status: "enums.statusFilter.archived" },
           },
         ],
+        empty: {
+          title: "widget.emptyEmployees",
+          hint: "widget.emptyEmployeesHint",
+        },
         open: {
           method: "GET",
           path: ["hr", "employee", "[employeeId]", "get"],
@@ -13623,6 +13643,10 @@ const chunk1: EndpointMeta[] = [
         },
         group: { field: "typeName" },
         company: { request: "companyId", response: "selectedCompanyId" },
+        empty: {
+          title: "widget.emptyAllocations",
+          hint: "widget.emptyAllocationsHint",
+        },
       },
       recordOf: "hr-time-off-allocation",
       scope: "company",
@@ -13997,6 +14021,7 @@ const chunk1: EndpointMeta[] = [
             request: { status: "enums.timeOffStatus.approved" },
           },
         ],
+        empty: { title: "widget.emptyRequests" },
       },
       recordOf: "hr-time-off-request",
       scope: "company",
@@ -14172,6 +14197,7 @@ const chunk1: EndpointMeta[] = [
         },
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["status"],
+        empty: { title: "widget.emptyTypes" },
       },
       recordOf: "hr-time-off-type",
       scope: "company",
@@ -15359,7 +15385,7 @@ const chunk1: EndpointMeta[] = [
         default: {
           result: {
             id: "ddee1122-e89b-12d3-a456-426614174001",
-            status: "CANCELLED",
+            status: "enums.transferStatus.cancelled",
           },
         },
       },
@@ -15392,7 +15418,7 @@ const chunk1: EndpointMeta[] = [
         default: {
           result: {
             id: "ddee1122-e89b-12d3-a456-426614174001",
-            status: "IN_TRANSIT",
+            status: "enums.transferStatus.inTransit",
           },
         },
       },
@@ -15429,7 +15455,7 @@ const chunk1: EndpointMeta[] = [
             fromWarehouseName: "Main Warehouse",
             toWarehouseId: "aabbccdd-e89b-12d3-a456-426614174002",
             toWarehouseName: "Branch Office",
-            status: "DRAFT",
+            status: "enums.transferStatus.draft",
             canManage: true,
             reference: "TR-2024-001",
             notes: null,
@@ -15476,7 +15502,7 @@ const chunk1: EndpointMeta[] = [
         default: {
           result: {
             id: "ddee1122-e89b-12d3-a456-426614174001",
-            status: "RECEIVED",
+            status: "enums.transferStatus.received",
             completedAt: "2024-01-02T12:00:00.000Z",
           },
         },
@@ -15521,7 +15547,7 @@ const chunk1: EndpointMeta[] = [
         default: {
           result: {
             id: "ddee1122-e89b-12d3-a456-426614174001",
-            status: "DRAFT",
+            status: "enums.transferStatus.draft",
             reference: "TR-2024-001",
             fromWarehouseId: "aabbccdd-e89b-12d3-a456-426614174001",
             toWarehouseId: "aabbccdd-e89b-12d3-a456-426614174002",
@@ -15568,7 +15594,7 @@ const chunk1: EndpointMeta[] = [
               fromWarehouseName: "Main Warehouse",
               toWarehouseId: "aabbccdd-e89b-12d3-a456-426614174002",
               toWarehouseName: "Secondary Warehouse",
-              status: "DRAFT",
+              status: "enums.transferStatus.draft",
               reference: "TR-2024-001",
               createdAt: "2024-01-01T00:00:00.000Z",
               completedAt: null,
@@ -22926,6 +22952,7 @@ const chunk2: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { kind: "collection", scope: "self" },
     title: "Benachrichtigungen",
     titleShort: "Benachrichtigungen",
     description:
@@ -25657,6 +25684,96 @@ const chunk2: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: {
+      kind: "collection",
+      view: {
+        rows: "estimates",
+        identity: "id",
+        title: "estimateNumber",
+        columns: [
+          "estimateNumber",
+          "customerName",
+          "createdAt",
+          "validUntil",
+          "status",
+          "total",
+        ],
+        filters: ["search", "status", "partnerId"],
+        paging: {
+          kind: "page",
+          page: "page",
+          pageSize: "pageSize",
+          total: "total",
+          appliedPage: "currentPage",
+          appliedPageSize: "pageSizeApplied",
+        },
+        group: { field: "status", filter: "status" },
+        calendar: { basis: "date", field: "validUntil" },
+        sums: [{ field: "total", currency: "currency" }],
+        company: { request: "companyId", response: "selectedCompanyId" },
+        savable: ["status"],
+        presets: [
+          {
+            id: "waiting",
+            title: "widget.presetWaiting",
+            request: { status: "enums.estimateStatus.SENT" },
+          },
+          {
+            id: "to-invoice",
+            title: "widget.presetToInvoice",
+            request: { status: "enums.estimateStatus.ACCEPTED" },
+          },
+        ],
+        empty: { title: "widget.empty.title", hint: "widget.empty.hint" },
+        open: {
+          method: "GET",
+          path: ["payment", "estimate", "[estimateId]", "get"],
+          bind: { urlPathParams: { estimateId: "id" } },
+        },
+        actions: [
+          {
+            method: "POST",
+            path: ["payment", "estimate", "[estimateId]", "send"],
+            bind: { urlPathParams: { estimateId: "id" } },
+            placement: "button",
+            when: { field: "status", in: ["enums.estimateStatus.DRAFT"] },
+          },
+          {
+            method: "POST",
+            path: ["payment", "estimate", "[estimateId]", "accept"],
+            bind: { urlPathParams: { estimateId: "id" } },
+            when: { field: "status", in: ["enums.estimateStatus.SENT"] },
+          },
+          {
+            method: "POST",
+            path: ["payment", "estimate", "[estimateId]", "decline"],
+            bind: { urlPathParams: { estimateId: "id" } },
+            when: { field: "status", in: ["enums.estimateStatus.SENT"] },
+          },
+          {
+            method: "POST",
+            path: ["payment", "estimate", "[estimateId]", "convert-to-invoice"],
+            bind: { urlPathParams: { estimateId: "id" } },
+            placement: "button",
+            when: {
+              field: "status",
+              in: [
+                "enums.estimateStatus.SENT",
+                "enums.estimateStatus.ACCEPTED",
+              ],
+            },
+          },
+          {
+            method: "POST",
+            path: ["payment", "estimate", "[estimateId]", "duplicate"],
+            bind: { urlPathParams: { estimateId: "id" } },
+          },
+        ],
+      },
+      job: "get-paid",
+      recordOf: "estimate",
+      scope: "company",
+    },
     uiHints: { companyInput: true, paged: true },
     title: "Angebote",
     titleShort: "Angebote",
@@ -28742,7 +28859,7 @@ const chunk2: EndpointMeta[] = [
     aliases: [],
     uiHints: { companyInput: true },
     title: "Kassen und Tagesumsatz",
-    titleShort: "Kassen",
+    titleShort: "Übersicht",
     description:
       "Kassen öffnen und schließen, Schichten prüfen und Verkäufe sowie Erstattungen je Währung ansehen.",
     icon: "shopping-cart",
@@ -30332,6 +30449,10 @@ const chunk3: EndpointMeta[] = [
             request: { scope: "enums.scope.mine" },
           },
         ],
+        empty: {
+          title: "widget.emptyProjects",
+          hint: "widget.emptyProjectsHint",
+        },
         open: {
           method: "GET",
           path: ["projects", "project", "[projectId]", "get"],
@@ -30617,6 +30738,7 @@ const chunk3: EndpointMeta[] = [
             request: { status: "enums.taskStatus.review" },
           },
         ],
+        empty: { title: "widget.emptyTasks", hint: "widget.emptyTasksHint" },
         open: {
           method: "GET",
           path: ["projects", "task", "[taskId]", "get"],
@@ -30853,6 +30975,10 @@ const chunk3: EndpointMeta[] = [
             request: { billingState: "enums.billingState.toInvoice" },
           },
         ],
+        empty: {
+          title: "widget.emptyTimesheets",
+          hint: "widget.emptyTimesheetsHint",
+        },
       },
       recordOf: "timesheet-entry",
       scope: "company",
@@ -31368,10 +31494,10 @@ const chunk3: EndpointMeta[] = [
         columns: [
           "poNumber",
           "vendorName",
-          "createdAt",
           "expectedDeliveryDate",
-          "status",
           "total",
+          "status",
+          "createdAt",
         ],
         filters: ["search", "status", "overdue"],
         paging: { kind: "complete", max: 2000 },
@@ -33299,6 +33425,7 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self" },
     title: "Meine Tracking-Links",
     titleShort: "Tracking-Links",
     description:
@@ -33392,6 +33519,7 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self" },
     title: "Ihre Einnahmen",
     titleShort: "Meine Einnahmen",
     description: "Ihre Empfehlungseinnahmen und Auszahlungshistorie anzeigen",
@@ -33457,7 +33585,7 @@ const chunk3: EndpointMeta[] = [
     aliases: [],
     ui: { scope: "self", webPage: { path: "user/referral" } },
     title: "Empfehlungsstatistiken",
-    titleShort: "Statistiken",
+    titleShort: "Empfehlungsprogramm",
     description:
       "Deine Empfehlungen, Anmeldungen und Provisionen im Überblick.",
     icon: "trending-up",
@@ -34100,6 +34228,7 @@ const chunk3: EndpointMeta[] = [
             request: { invoiceStatus: "enums.invoiceStatus.toInvoice" },
           },
         ],
+        empty: { title: "orderList.widget.empty" },
         open: {
           method: "GET",
           path: ["sales", "order", "[orderId]", "get"],
@@ -34466,6 +34595,7 @@ const chunk3: EndpointMeta[] = [
         columns: ["name", "currency", "isDefault", "itemCount"],
         paging: { kind: "complete", max: 200 },
         company: { request: "companyId", response: "selectedCompanyId" },
+        empty: { title: "list.widget.empty" },
         open: {
           method: "GET",
           path: ["sales", "pricelist", "[pricelistId]", "get"],
@@ -37390,6 +37520,7 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self" },
     title: "Rechnungsadressen",
     titleShort: "Meine Adressen",
     description: "Gespeicherte Adressen anzeigen",
@@ -37693,6 +37824,7 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: { scope: "self" },
     title: "Meine Daten exportieren",
     titleShort: "Daten exportieren",
     description:
@@ -37873,6 +38005,7 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.aiToolOff",
     ],
     aliases: [],
+    ui: { scope: "self" },
     title: "Angemeldete Geräte",
     titleShort: "Meine Sitzungen",
     description: "Alle aktiven Sitzungen für Ihr Konto auflisten",

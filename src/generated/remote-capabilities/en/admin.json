@@ -44575,7 +44575,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Date placed in service",
-          "description": "Use YYYY-MM-DD.",
           "schema": {
             "def": {
               "type": "string",
@@ -44603,7 +44602,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Book depreciation start",
-          "description": "Use YYYY-MM-DD.",
           "schema": {
             "def": {
               "type": "string",
@@ -45604,7 +45602,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Acquisition date",
-          "description": "Use YYYY-MM-DD.",
           "schema": {
             "def": {
               "type": "optional",
@@ -45751,7 +45748,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Retirement date",
-          "description": "Use YYYY-MM-DD.",
           "schema": {
             "def": {
               "type": "string",
@@ -45976,7 +45972,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Acquisition date",
-          "description": "Use YYYY-MM-DD.",
           "schema": {
             "def": {
               "type": "string",
@@ -112297,7 +112292,7 @@
             },
             "isVendor": {
               "type": "text",
-              "label": "Vendor",
+              "label": "Supplier",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -112679,7 +112674,7 @@
         },
         "parentName": {
           "type": "text",
-          "label": "Company",
+          "label": "Part of",
           "schema": {
             "def": {
               "type": "nullable",
@@ -113013,7 +113008,7 @@
         },
         "isVendor": {
           "type": "text",
-          "label": "Vendor",
+          "label": "Supplier",
           "schema": {
             "def": {
               "type": "boolean"
@@ -113069,7 +113064,7 @@
         },
         "vendorPaymentTermsDays": {
           "type": "text",
-          "label": "Vendor payment terms (days)",
+          "label": "Supplier payment terms (days)",
           "schema": {
             "def": {
               "type": "nullable",
@@ -113181,7 +113176,7 @@
         },
         "vendorPaymentTermsId": {
           "type": "text",
-          "label": "Vendor payment terms",
+          "label": "Supplier payment terms",
           "hidden": true,
           "schema": {
             "def": {
@@ -113206,7 +113201,7 @@
         },
         "vendorPaymentTermsName": {
           "type": "text",
-          "label": "Vendor payment terms",
+          "label": "Supplier payment terms",
           "schema": {
             "def": {
               "type": "nullable",
@@ -113618,7 +113613,7 @@
         },
         "billCount": {
           "type": "text",
-          "label": "Vendor bills",
+          "label": "Supplier bills",
           "schema": {
             "def": {
               "type": "number",
@@ -113634,7 +113629,7 @@
         },
         "vendorId": {
           "type": "text",
-          "label": "Vendor record",
+          "label": "Supplier record",
           "schema": {
             "def": {
               "type": "nullable",
@@ -114570,7 +114565,7 @@
         "isVendor": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Vendor",
+          "label": "Supplier",
           "description": "You buy from this contact.",
           "columns": 6,
           "schema": {
@@ -114663,8 +114658,8 @@
         "vendorPaymentTermsDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Vendor payment terms (days)",
-          "description": "Days you have to pay this vendor's bills.",
+          "label": "Supplier payment terms (days)",
+          "description": "Days you have to pay this supplier's bills.",
           "placeholder": "30",
           "columns": 4,
           "schema": {
@@ -114778,8 +114773,8 @@
         "vendorPaymentTermsId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Vendor payment terms",
-          "description": "Sets the due date of new bills from this vendor. Overrides the days above.",
+          "label": "Supplier payment terms",
+          "description": "Sets the due date of new bills from this supplier. Overrides the days above.",
           "placeholder": "Use the days",
           "columns": 4,
           "schema": {
@@ -115101,7 +115096,7 @@
             },
             "isVendor": {
               "type": "text",
-              "label": "Vendor",
+              "label": "Supplier",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -115276,7 +115271,7 @@
     "toolName": "contacts-partner-create",
     "title": "New contact",
     "titleShort": "New contact",
-    "description": "Add a customer, vendor, person or address to your company's address book.",
+    "description": "Add a customer, supplier, person or address to your company's address book.",
     "fields": {
       "usage": {
         "request": "data",
@@ -115863,7 +115858,7 @@
         "isVendor": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Vendor",
+          "label": "Supplier",
           "description": "You buy from this contact.",
           "columns": 6,
           "schema": {
@@ -115956,8 +115951,8 @@
         "vendorPaymentTermsDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Vendor payment terms (days)",
-          "description": "Days you have to pay this vendor's bills.",
+          "label": "Supplier payment terms (days)",
+          "description": "Days you have to pay this supplier's bills.",
           "placeholder": "30",
           "columns": 4,
           "schema": {
@@ -116071,8 +116066,8 @@
         "vendorPaymentTermsId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Vendor payment terms",
-          "description": "Sets the due date of new bills from this vendor. Overrides the days above.",
+          "label": "Supplier payment terms",
+          "description": "Sets the due date of new bills from this supplier. Overrides the days above.",
           "placeholder": "Use the days",
           "columns": 4,
           "schema": {
@@ -116394,7 +116389,7 @@
             },
             "isVendor": {
               "type": "text",
-              "label": "Vendor",
+              "label": "Supplier",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -116569,7 +116564,7 @@
     "toolName": "contacts-partners",
     "title": "Contacts",
     "titleShort": "Contacts",
-    "description": "Customers and vendors of your company in one address book. Search by name, reference, email or VAT ID.",
+    "description": "Customers and suppliers of your company in one address book. Search by name, reference, email or VAT ID.",
     "fields": {
       "usage": {
         "request": "data",
@@ -116630,8 +116625,8 @@
         "role": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Customers or vendors",
-          "description": "Show customers, vendors or both.",
+          "label": "Customers or suppliers",
+          "description": "Show customers, suppliers or both.",
           "columns": 4,
           "options": [
             {
@@ -117177,7 +117172,7 @@
               },
               "parentName": {
                 "type": "text",
-                "label": "Company",
+                "label": "Part of",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -117417,7 +117412,7 @@
               },
               "isVendor": {
                 "type": "text",
-                "label": "Vendor",
+                "label": "Supplier",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -153358,7 +153353,7 @@
   {
     "toolName": "credits-balance",
     "title": "Get Credit Balance",
-    "titleShort": "Balance",
+    "titleShort": "Credit balance",
     "description": "Retrieve current user's credit balance with breakdown",
     "fields": {
       "usage": {
@@ -153667,7 +153662,7 @@
   {
     "toolName": "credits-history",
     "title": "Get Credit History",
-    "titleShort": "Credit History",
+    "titleShort": "Credit history",
     "description": "Retrieve paginated credit transaction history",
     "fields": {
       "usage": {
@@ -163477,7 +163472,7 @@
   {
     "toolName": "crm-pipeline-report",
     "title": "Pipeline analysis",
-    "titleShort": "Analysis",
+    "titleShort": "Pipeline report",
     "description": "Open pipeline by stage, won and lost deals in a period, win rate and days to win, per salesperson.",
     "fields": {
       "usage": {
@@ -165012,7 +165007,7 @@
             },
             "isFolded": {
               "type": "text",
-              "label": "Folded",
+              "label": "Collapsed column",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -165178,8 +165173,8 @@
         "isFolded": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Folded",
-          "description": "Show the column folded in the kanban.",
+          "label": "Collapsed column",
+          "description": "Show this stage as a narrow, collapsed column on the board.",
           "columns": 6,
           "schema": {
             "def": {
@@ -165329,7 +165324,7 @@
             },
             "isFolded": {
               "type": "text",
-              "label": "Folded",
+              "label": "Collapsed column",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -165490,8 +165485,8 @@
         "isFolded": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Folded",
-          "description": "Show the column folded in the kanban.",
+          "label": "Collapsed column",
+          "description": "Show this stage as a narrow, collapsed column on the board.",
           "columns": 6,
           "schema": {
             "def": {
@@ -165641,7 +165636,7 @@
             },
             "isFolded": {
               "type": "text",
-              "label": "Folded",
+              "label": "Collapsed column",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -165877,7 +165872,7 @@
               },
               "isFolded": {
                 "type": "text",
-                "label": "Folded",
+                "label": "Collapsed column",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -227060,13 +227055,49 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "text",
-              "label": "Status",
+              "type": "badge",
+              "text": "transferCancel.post.response.status",
+              "options": [
+                {
+                  "value": "enums.transferStatus.draft",
+                  "label": "enums.transferStatus.draft"
+                },
+                {
+                  "value": "enums.transferStatus.inTransit",
+                  "label": "enums.transferStatus.inTransit"
+                },
+                {
+                  "value": "enums.transferStatus.received",
+                  "label": "enums.transferStatus.received"
+                },
+                {
+                  "value": "enums.transferStatus.cancelled",
+                  "label": "enums.transferStatus.cancelled"
+                }
+              ],
               "schema": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "enums.transferStatus.draft": "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received": "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                },
+                "options": [
+                  "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled"
+                ]
               },
               "usage": {
                 "response": true
@@ -227145,13 +227176,49 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "text",
-              "label": "Status",
+              "type": "badge",
+              "text": "transferDispatch.post.response.status",
+              "options": [
+                {
+                  "value": "enums.transferStatus.draft",
+                  "label": "enums.transferStatus.draft"
+                },
+                {
+                  "value": "enums.transferStatus.inTransit",
+                  "label": "enums.transferStatus.inTransit"
+                },
+                {
+                  "value": "enums.transferStatus.received",
+                  "label": "enums.transferStatus.received"
+                },
+                {
+                  "value": "enums.transferStatus.cancelled",
+                  "label": "enums.transferStatus.cancelled"
+                }
+              ],
               "schema": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "enums.transferStatus.draft": "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received": "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                },
+                "options": [
+                  "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled"
+                ]
               },
               "usage": {
                 "response": true
@@ -227329,13 +227396,49 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "text",
-              "label": "Status",
+              "type": "badge",
+              "text": "transferGet.get.response.status",
+              "options": [
+                {
+                  "value": "enums.transferStatus.draft",
+                  "label": "enums.transferStatus.draft"
+                },
+                {
+                  "value": "enums.transferStatus.inTransit",
+                  "label": "enums.transferStatus.inTransit"
+                },
+                {
+                  "value": "enums.transferStatus.received",
+                  "label": "enums.transferStatus.received"
+                },
+                {
+                  "value": "enums.transferStatus.cancelled",
+                  "label": "enums.transferStatus.cancelled"
+                }
+              ],
               "schema": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "enums.transferStatus.draft": "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received": "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                },
+                "options": [
+                  "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled"
+                ]
               },
               "usage": {
                 "response": true
@@ -227593,13 +227696,49 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "text",
-              "label": "Status",
+              "type": "badge",
+              "text": "transferReceive.post.response.status",
+              "options": [
+                {
+                  "value": "enums.transferStatus.draft",
+                  "label": "enums.transferStatus.draft"
+                },
+                {
+                  "value": "enums.transferStatus.inTransit",
+                  "label": "enums.transferStatus.inTransit"
+                },
+                {
+                  "value": "enums.transferStatus.received",
+                  "label": "enums.transferStatus.received"
+                },
+                {
+                  "value": "enums.transferStatus.cancelled",
+                  "label": "enums.transferStatus.cancelled"
+                }
+              ],
               "schema": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "enums.transferStatus.draft": "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received": "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                },
+                "options": [
+                  "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled"
+                ]
               },
               "usage": {
                 "response": true
@@ -227851,13 +227990,49 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "text",
-              "label": "Status",
+              "type": "badge",
+              "text": "transferCreate.post.response.status",
+              "options": [
+                {
+                  "value": "enums.transferStatus.draft",
+                  "label": "enums.transferStatus.draft"
+                },
+                {
+                  "value": "enums.transferStatus.inTransit",
+                  "label": "enums.transferStatus.inTransit"
+                },
+                {
+                  "value": "enums.transferStatus.received",
+                  "label": "enums.transferStatus.received"
+                },
+                {
+                  "value": "enums.transferStatus.cancelled",
+                  "label": "enums.transferStatus.cancelled"
+                }
+              ],
               "schema": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  }
                 },
-                "type": "string"
+                "type": "enum",
+                "enum": {
+                  "enums.transferStatus.draft": "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received": "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                },
+                "options": [
+                  "enums.transferStatus.draft",
+                  "enums.transferStatus.inTransit",
+                  "enums.transferStatus.received",
+                  "enums.transferStatus.cancelled"
+                ]
               },
               "usage": {
                 "response": true
@@ -228139,13 +228314,49 @@
                 "schemaType": "primitive"
               },
               "status": {
-                "type": "text",
-                "label": "Status",
+                "type": "badge",
+                "text": "transferList.get.response.status",
+                "options": [
+                  {
+                    "value": "enums.transferStatus.draft",
+                    "label": "enums.transferStatus.draft"
+                  },
+                  {
+                    "value": "enums.transferStatus.inTransit",
+                    "label": "enums.transferStatus.inTransit"
+                  },
+                  {
+                    "value": "enums.transferStatus.received",
+                    "label": "enums.transferStatus.received"
+                  },
+                  {
+                    "value": "enums.transferStatus.cancelled",
+                    "label": "enums.transferStatus.cancelled"
+                  }
+                ],
                 "schema": {
                   "def": {
-                    "type": "string"
+                    "type": "enum",
+                    "entries": {
+                      "enums.transferStatus.draft": "enums.transferStatus.draft",
+                      "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                      "enums.transferStatus.received": "enums.transferStatus.received",
+                      "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                    }
                   },
-                  "type": "string"
+                  "type": "enum",
+                  "enum": {
+                    "enums.transferStatus.draft": "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received": "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
+                  },
+                  "options": [
+                    "enums.transferStatus.draft",
+                    "enums.transferStatus.inTransit",
+                    "enums.transferStatus.received",
+                    "enums.transferStatus.cancelled"
+                  ]
                 },
                 "usage": {
                   "response": true
@@ -406053,7 +406264,7 @@
   {
     "toolName": "payment_estimate_estimateId_accept_POST",
     "title": "Accept estimate",
-    "titleShort": "Accept estimate",
+    "titleShort": "Mark as accepted",
     "description": "Mark estimate as accepted by customer",
     "fields": {
       "usage": {
@@ -406322,7 +406533,7 @@
   {
     "toolName": "payment_estimate_estimateId_decline_POST",
     "title": "Decline estimate",
-    "titleShort": "Decline estimate",
+    "titleShort": "Mark as declined",
     "description": "Mark estimate as declined by customer",
     "fields": {
       "usage": {
@@ -406400,7 +406611,7 @@
   {
     "toolName": "payment_estimate_estimateId_duplicate_POST",
     "title": "Duplicate estimate",
-    "titleShort": "Duplicate estimate",
+    "titleShort": "Duplicate",
     "description": "Clone this estimate to a new draft",
     "fields": {
       "usage": {
@@ -406506,7 +406717,7 @@
   {
     "toolName": "payment-estimate-get",
     "title": "Get estimate",
-    "titleShort": "Get estimate",
+    "titleShort": "Quote",
     "description": "Get a single estimate with all its lines",
     "fields": {
       "usage": {
@@ -409517,7 +409728,7 @@
   {
     "toolName": "payment_estimate_estimateId_send_POST",
     "title": "Mark estimate as sent",
-    "titleShort": "Mark estimate as sent",
+    "titleShort": "Mark as sent",
     "description": "Mark estimate as sent to customer",
     "fields": {
       "usage": {
@@ -409629,7 +409840,7 @@
   {
     "toolName": "payment_estimate_create_POST",
     "title": "Create estimate",
-    "titleShort": "Create estimate",
+    "titleShort": "New quote",
     "description": "Create a new sales estimate or quote in draft status",
     "fields": {
       "usage": {
@@ -411536,8 +411747,8 @@
   },
   {
     "toolName": "payment-estimate-list",
-    "title": "Sales estimates",
-    "titleShort": "Sales estimates",
+    "title": "Quotes",
+    "titleShort": "Quotes",
     "description": "Search estimates by reference, customer, email, title or estimate ID, and filter by company or status.",
     "fields": {
       "usage": {
@@ -411584,7 +411795,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Search documents",
-          "placeholder": "Estimate number, customer or title",
+          "placeholder": "Quote number, customer or title",
           "description": "Search estimates by reference, customer, email, title or estimate ID, and filter by company or status.",
           "schema": {
             "def": {
@@ -412004,7 +412215,7 @@
               },
               "estimateNumber": {
                 "type": "text",
-                "label": "Estimate number",
+                "label": "Quote number",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -412128,7 +412339,7 @@
               },
               "customerName": {
                 "type": "text",
-                "label": "Customer name",
+                "label": "Customer",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -412330,7 +412541,7 @@
               },
               "createdAt": {
                 "type": "text",
-                "label": "Created at",
+                "label": "Date",
                 "schema": {
                   "def": {
                     "type": "pipe",
@@ -440304,7 +440515,7 @@
   {
     "toolName": "pos-dashboard",
     "title": "Tills and day sales",
-    "titleShort": "Tills",
+    "titleShort": "Overview",
     "description": "Open or close a till, check a shift and see sales and refunds by currency.",
     "fields": {
       "usage": {
@@ -483045,7 +483256,7 @@
   {
     "toolName": "referral-stats",
     "title": "Referral Statistics",
-    "titleShort": "Stats",
+    "titleShort": "Referral program",
     "description": "Get your referral program statistics",
     "fields": {
       "usage": {
@@ -491989,8 +492200,8 @@
   },
   {
     "toolName": "sales-pricelists",
-    "title": "Pricelists",
-    "titleShort": "Pricelists",
+    "title": "Price lists",
+    "titleShort": "Price lists",
     "description": "Customer and volume prices. New quote, order and invoice lines take the price from the customer's pricelist.",
     "fields": {
       "usage": {
@@ -516369,7 +516580,7 @@
         },
         "workspaceMethod": {
           "type": "badge",
-          "label": "Workspace method",
+          "label": "Record method",
           "schema": {
             "def": {
               "type": "nullable",
@@ -517290,7 +517501,7 @@
     "toolName": "tax-record-method",
     "title": "Choose the record method",
     "titleShort": "Choose the record method",
-    "description": "Choose once for the selected calendar year. Use the workspace to track cash transactions.",
+    "description": "Choose once per calendar year. Then record every payment you receive or make.",
     "fields": {
       "usage": {
         "request": "data",
@@ -517359,7 +517570,7 @@
         "method": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Workspace method",
+          "label": "Record method",
           "options": [
             {
               "value": "methods.actual",
@@ -517469,7 +517680,7 @@
         },
         "workspaceMethod": {
           "type": "badge",
-          "label": "Workspace method",
+          "label": "Record method",
           "enumOptions": [
             {
               "value": "methods.actual",
@@ -536793,7 +537004,7 @@
         },
         "email": {
           "type": "text",
-          "label": "Email Address",
+          "label": "Email address",
           "schema": {
             "def": {
               "type": "string",
@@ -536811,7 +537022,7 @@
         },
         "privateName": {
           "type": "text",
-          "label": "Private Name",
+          "label": "Your name",
           "schema": {
             "def": {
               "type": "string"
@@ -536825,7 +537036,7 @@
         },
         "publicName": {
           "type": "text",
-          "label": "Public Name",
+          "label": "Display name",
           "schema": {
             "def": {
               "type": "string"
@@ -538820,8 +539031,8 @@
             "privateName": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Private Name",
-              "description": "Your internal/private name",
+              "label": "Your name",
+              "description": "Your own name. Not shown in public.",
               "placeholder": "Enter your private name",
               "columns": 6,
               "schema": {
@@ -538845,8 +539056,8 @@
             "publicName": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Public Name",
-              "description": "Your public display name",
+              "label": "Display name",
+              "description": "The name other people see.",
               "placeholder": "Enter your public name",
               "columns": 6,
               "schema": {
@@ -538870,7 +539081,7 @@
             "email": {
               "type": "form_field",
               "fieldType": "email",
-              "label": "Email Address",
+              "label": "Email address",
               "description": "Your login address. A new one only takes over after you click the link we send to it.",
               "placeholder": "Enter your email address",
               "columns": 12,
@@ -540057,7 +540268,7 @@
             },
             "email": {
               "type": "text",
-              "label": "Email Address",
+              "label": "Email address",
               "schema": {
                 "def": {
                   "type": "union",
@@ -540111,7 +540322,7 @@
             },
             "privateName": {
               "type": "text",
-              "label": "Private Name",
+              "label": "Your name",
               "schema": {
                 "def": {
                   "type": "string"
@@ -540125,7 +540336,7 @@
             },
             "publicName": {
               "type": "text",
-              "label": "Public Name",
+              "label": "Display name",
               "schema": {
                 "def": {
                   "type": "string"
