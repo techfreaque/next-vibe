@@ -69,6 +69,7 @@ import {
   toggleCollectionSelection,
 } from "./model";
 import { useCollectionPage } from "./page-context";
+import { EmptyState, type ResourceEmptyView } from "./empty-state";
 
 export interface CollectionRow {
   record: CollectionRecord;
@@ -141,6 +142,12 @@ export interface CollectionWorkspaceProps {
   renderRows?: SenseTableProps["renderRows"];
   preferenceControls?: CollectionPreference;
   selectionMode?: "multiple" | "picker";
+  /**
+   * Nothing exists yet (not filtered): show the shared "nothing yet" state
+   * with the create action instead of an empty table. Filtered results keep
+   * the table's own "no matching rows" with Edit filters.
+   */
+  empty?: ResourceEmptyView;
   bulkActions?: (
     records: readonly CollectionRecord[],
   ) => readonly CollectionBulkAction[];
@@ -227,6 +234,7 @@ export function CollectionWorkspace({
   preferenceControls,
   selectionMode,
   bulkActions,
+  empty,
 }: CollectionWorkspaceProps): JSX.Element {
   const frame = useToolPageFrame();
   const { t } = scopedTranslation.scopedT(locale);
@@ -740,6 +748,9 @@ export function CollectionWorkspace({
               className="min-w-0 [&_tr:focus-within]:outline [&_tr:focus-within]:-outline-offset-2 [&_tr:focus-within]:outline-ring"
               onKeyDown={handleKeys}
             >
+              {empty && !empty.filtered && !loading && rows.length === 0 ? (
+                <EmptyState locale={locale} empty={empty} />
+              ) : (
               <SenseTable
                 locale={locale}
                 appearance={workspace ? "collection" : undefined}
@@ -976,6 +987,7 @@ export function CollectionWorkspace({
                 exportFilename={`${viewId}.csv`}
                 exportScope={dataset}
               />
+              )}
               {paging}
               {footer}
             </Div>

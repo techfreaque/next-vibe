@@ -45,6 +45,9 @@ export const translations: typeof enTranslations = {
     transactions: "रकम की आवक और भुगतान",
     recordCount: "मिले हुए रिकॉर्ड: {{count}}",
     chooseCompany: "जिस कंपनी के रिकॉर्ड देखने हैं, उसे चुनें।",
+    empty: "इस अवधि में अभी कोई रिकॉर्ड नहीं है",
+    emptyHint:
+      "हर मिली और चुकाई गई रकम तारीख और रसीद नंबर के साथ जोड़ें।",
     noMethod: "इस वर्ष के लिए रिकॉर्ड रखने का तरीका चुनें।",
     summary: "हर मुद्रा का अलग कुल",
     income: "कुल प्राप्त आमदनी",

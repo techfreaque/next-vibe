@@ -46,6 +46,9 @@ export const translations: typeof enTranslations = {
     transactions: "Cobros y pagos",
     recordCount: "Registros encontrados: {{count}}",
     chooseCompany: "Selecciona la empresa cuyos registros quieres consultar.",
+    empty: "Todavía no hay registros en este periodo",
+    emptyHint:
+      "Añade cada cobro y pago con su fecha y la referencia del justificante.",
     noMethod: "Elige el método de registro para este año.",
     summary: "Totales por moneda",
     income: "Total de ingresos cobrados",

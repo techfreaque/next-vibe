@@ -47,6 +47,9 @@ export const translations: typeof enTranslations = {
     recordCount: "Gefundene Einträge: {{count}}",
     chooseCompany:
       "Wählen Sie das Unternehmen aus, dessen Aufzeichnungen Sie sehen möchten.",
+    empty: "Für diesen Zeitraum gibt es noch keine Einträge",
+    emptyHint:
+      "Erfassen Sie jede Einnahme und Ausgabe mit Datum und Belegnummer.",
     noMethod: "Legen Sie die Aufzeichnungsmethode für dieses Jahr fest.",
     summary: "Zahlungssummen je Währung",
     income: "Alle eingegangenen Zahlungen",

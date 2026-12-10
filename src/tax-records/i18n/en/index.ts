@@ -19,7 +19,7 @@ export const translations = {
       "Enter a receipt, bank payment or document reference. Use a distinct reference for each payment or split line.",
     from: "From",
     until: "Before",
-    method: "Workspace method",
+    method: "Record method",
   },
   methods: {
     actual: "Actual expenses",
@@ -44,7 +44,10 @@ export const translations = {
     transactions: "Cash transactions",
     recordCount: "Records found: {{count}}",
     chooseCompany: "Choose the company whose records you want to see.",
-    noMethod: "Choose a workspace method for this year.",
+    empty: "No records for this period yet",
+    emptyHint:
+      "Add money you received or paid, with the day and a receipt reference.",
+    noMethod: "Choose how you keep records for this year.",
     summary: "Cash totals by currency",
     income: "All income received",
     taxableIncome: "Taxable income received",
@@ -54,7 +57,7 @@ export const translations = {
       "Flat-rate rules have not been verified for this company’s country and year. Actual-expense records are available for manual tracking.",
     estimate: "Annual flat-rate estimate",
     estimateScope:
-      "Based on the payments entered in this workspace and your eligibility confirmation. Use the complete records to prepare your return.",
+      "Based on the payments entered here and your eligibility confirmation. Use the complete records to prepare your return.",
     estimateBlocked:
       "Estimate unavailable. Check the country profile and whether eligible receipts or contributions need a verified EUR conversion.",
     annualOnly: "Clear the month to see the annual flat-rate estimate.",
@@ -64,13 +67,13 @@ export const translations = {
   method: {
     title: "Choose the record method",
     description:
-      "Choose once for the selected calendar year. Use the workspace to track cash transactions.",
+      "Choose once per calendar year. Then record every payment you receive or make.",
     confirmEligibility:
       "I confirm the eligibility conditions for the full selected year",
     eligibilityDetails:
       "Confirm that you are an individual with income under § 6(1) or (2) for the ordinary calendar tax year, were a VAT payer for at most part of the year, and will use flat-rate expenses for those earnings.",
     eligibilityReference: "Eligibility evidence reference",
-    saved: "Workspace method saved",
+    saved: "Record method saved",
   },
   entry: {
     title: "Add a cash record",
@@ -86,7 +89,7 @@ export const translations = {
     forbidden:
       "You need an active company membership with permission for this action.",
     methodRequired:
-      "A company admin must choose a workspace method for the year of this payment.",
+      "A company admin must choose the record method for the year of this payment.",
     methodConflict:
       "A different choice or evidence reference already exists for this year.",
     server: "The tax records could not be processed.",

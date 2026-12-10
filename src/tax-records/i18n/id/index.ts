@@ -46,6 +46,9 @@ export const translations: typeof enTranslations = {
     transactions: "Penerimaan dan pembayaran",
     recordCount: "Catatan ditemukan: {{count}}",
     chooseCompany: "Pilih perusahaan yang catatannya ingin Anda lihat.",
+    empty: "Belum ada catatan untuk periode ini",
+    emptyHint:
+      "Catat setiap uang masuk dan keluar beserta tanggal dan nomor buktinya.",
     noMethod: "Pilih metode pencatatan untuk tahun ini.",
     summary: "Total per mata uang",
     income: "Seluruh penghasilan yang diterima",

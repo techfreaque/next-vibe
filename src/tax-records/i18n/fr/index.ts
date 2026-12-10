@@ -48,6 +48,9 @@ export const translations: typeof enTranslations = {
     recordCount: "Écritures trouvées : {{count}}",
     chooseCompany:
       "Choisissez l’entreprise dont vous souhaitez consulter les écritures.",
+    empty: "Aucune écriture pour cette période",
+    emptyHint:
+      "Saisissez chaque encaissement et décaissement avec sa date et la référence du justificatif.",
     noMethod: "Choisissez la méthode de suivi pour cette année.",
     summary: "Totaux par devise",
     income: "Total des recettes encaissées",

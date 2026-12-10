@@ -124,7 +124,7 @@ export function TaxRecordsWidget(): JSX.Element {
         }
       />
       {interactive && (
-        <Div className="flex flex-row flex-wrap items-end gap-3">
+        <Div className="flex flex-row flex-wrap items-start gap-3">
           <ReportCompanyPicker
             label={t("fields.company")}
             selectedId={companyId}
@@ -413,6 +413,22 @@ export function TaxRecordsWidget(): JSX.Element {
                 form.setValue("page", query.page ?? 1, { shouldDirty: true })
               }
               loading={read?.isFetching}
+              empty={{
+                filtered: false,
+                title: t("list.empty"),
+                hint: t("list.emptyHint"),
+                action: interactive && data.canAddRecord && (
+                  <Button
+                    onClick={() =>
+                      navigation.push(definition.POST, {
+                        data: { companyId: data.company.id },
+                      })
+                    }
+                  >
+                    {t("entry.title")}
+                  </Button>
+                ),
+              }}
             />
           )}
         </>

@@ -46,6 +46,9 @@ export const translations: typeof enTranslations = {
     transactions: "Recebimentos e pagamentos",
     recordCount: "Lançamentos encontrados: {{count}}",
     chooseCompany: "Escolha a empresa cujos registros você quer consultar.",
+    empty: "Ainda não há lançamentos neste período",
+    emptyHint:
+      "Registre cada recebimento e pagamento com a data e a referência do comprovante.",
     noMethod: "Escolha um método de registro para este ano.",
     summary: "Totais por moeda",
     income: "Total de receitas recebidas",

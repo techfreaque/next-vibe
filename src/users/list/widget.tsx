@@ -1774,6 +1774,15 @@ export function UsersListContainer({
           (data?.collectionScope && data.collectionScope !== scopeKey),
         )}
         selectionMode="multiple"
+        empty={{
+          filtered: search.trim() !== "" || chips.length > 0,
+          action: (
+            <Button type="button" onClick={handleCreate}>
+              <UserPlus className="h-4 w-4 shrink-0" />
+              {t("widget.actions.newUser")}
+            </Button>
+          ),
+        }}
       />
     );
   }

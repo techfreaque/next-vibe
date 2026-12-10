@@ -53,6 +53,7 @@ import {
   type ResourceSumValue,
 } from "./list-totals";
 import { type ResourceRowAction, ResourceRowActions } from "./row-actions";
+import { EmptyState, type ResourceEmptyView } from "./empty-state";
 import { formatCollectionAmount } from "./workspace";
 
 export interface ResourceColumnView {
@@ -191,45 +192,6 @@ function SelectBox({
         )}
         onCheckedChange={onChange}
       />
-    </Div>
-  );
-}
-
-export interface ResourceEmptyView {
-  /** A search or filter is active: nothing matches it. */
-  filtered: boolean;
-  /** Nothing exists yet: the definition's own words ("No invoices yet"). */
-  title?: string;
-  hint?: string;
-  /** The create action, shown under the text when nothing exists yet. */
-  action?: ReactNode;
-}
-
-function EmptyState({
-  locale,
-  empty,
-}: {
-  locale: CountryLanguage;
-  empty?: ResourceEmptyView;
-}): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
-  const fresh = empty !== undefined && !empty.filtered;
-  const title = fresh ? (empty.title ?? t("nothingYet")) : t("noRecords");
-  const hint = fresh
-    ? (empty.hint ?? (empty.action ? undefined : t("nothingYetReadOnly")))
-    : t("noRecordsHint");
-  return (
-    <Div
-      className="flex min-h-64 flex-col items-center justify-center gap-1 px-6 py-16 text-center"
-      data-resource-empty={fresh ? "fresh" : "filtered"}
-    >
-      <P className="text-base font-medium">{title}</P>
-      {hint && <P className="max-w-sm text-sm text-muted-foreground">{hint}</P>}
-      {fresh && empty.action && (
-        <Div className="mt-3 flex flex-row flex-wrap justify-center gap-2">
-          {empty.action}
-        </Div>
-      )}
     </Div>
   );
 }

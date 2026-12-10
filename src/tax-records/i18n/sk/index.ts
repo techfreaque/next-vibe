@@ -46,6 +46,9 @@ export const translations: typeof enTranslations = {
     transactions: "Príjmy a úhrady",
     recordCount: "Počet nájdených záznamov: {{count}}",
     chooseCompany: "Vyberte subjekt, ktorého evidenciu chcete zobraziť.",
+    empty: "V tomto období zatiaľ nie sú žiadne záznamy",
+    emptyHint:
+      "Zapíšte každý príjem a výdavok s dátumom a číslom dokladu.",
     noMethod: "Zvoľte spôsob evidencie na tento rok.",
     summary: "Súčty podľa meny",
     income: "Všetky prijaté príjmy",
