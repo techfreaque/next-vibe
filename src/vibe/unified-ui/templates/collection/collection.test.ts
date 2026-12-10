@@ -17,6 +17,7 @@ import {
   paymentCollectionDestination,
   paymentCollectionScope,
 } from "@/payment/processor/collection-model";
+import invoiceList from "@/payment/invoice/list/definition";
 import processor from "@/payment/processor/definition";
 import { canStartStripeRefund } from "@/payment/refund/eligibility";
 import { userCollectionDestination } from "@/users/list/collection";
@@ -32,6 +33,10 @@ import {
   eligibleCollectionBulkAction,
   toggleCollectionSelection,
 } from "./model";
+import {
+  collectionSearchParams,
+  expandResourcePreset,
+} from "./resource-request";
 import { formatCollectionAmount } from "./workspace";
 
 const personA = "22cca261-5789-4d02-aa9c-26d1b6b986af";
@@ -263,5 +268,38 @@ describe("collection workspace", () => {
     expect(
       formatCollectionAmount({ currency: "EUR", amount: "0.0099" }, "en-US"),
     ).toBe("EUR\u00a00.0099");
+  });
+});
+
+describe("collection deep links", () => {
+  it("expands ?preset=<id> into the preset's request fields", () => {
+    expect(
+      expandResourcePreset(invoiceList.GET, { preset: "overdue", page: "2" }),
+    ).toEqual({ status: "overdue", page: "2" });
+    // Explicit fields win over the preset; unknown presets are dropped.
+    expect(
+      expandResourcePreset(invoiceList.GET, {
+        preset: "overdue",
+        status: "enums.invoiceStatus.paid",
+      }),
+    ).toEqual({ status: "enums.invoiceStatus.paid" });
+    expect(expandResourcePreset(invoiceList.GET, { preset: "nope" })).toEqual(
+      {},
+    );
+  });
+
+  it("drops the preset link once the list writes its own filters", () => {
+    const view = invoiceList.GET.ui?.view;
+    expect(view).toBeDefined();
+    if (!view) {
+      return;
+    }
+    const next = collectionSearchParams(
+      new URLSearchParams("preset=overdue"),
+      view,
+      { status: "overdue" },
+    );
+    expect(next.get("preset")).toBeNull();
+    expect(next.get("arg.status")).toBe("overdue");
   });
 });

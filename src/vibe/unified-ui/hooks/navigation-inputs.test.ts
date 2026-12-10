@@ -103,4 +103,33 @@ describe("admin tool URL inputs", () => {
       paginationInfo: { page: 2, limit: 1 },
     });
   });
+  it("matches hand-written enum short names to the stored option value", () => {
+    const schema = z.object({
+      status: z
+        .enum(["enums.poStatus.partiallyReceived", "enums.poStatus.received"])
+        .optional(),
+      kinds: z.array(z.enum(["enums.kind.goods", "enums.kind.service"])),
+      note: z.string().optional(),
+    });
+    expect(
+      deserializeNavigationData(
+        {
+          status: "PARTIALLY_RECEIVED",
+          "kinds[]": JSON.stringify(["SERVICE", "enums.kind.goods"]),
+          note: "RECEIVED",
+        },
+        schema,
+      ),
+    ).toEqual({
+      status: "enums.poStatus.partiallyReceived",
+      kinds: ["enums.kind.service", "enums.kind.goods"],
+      note: "RECEIVED",
+    });
+    expect(
+      deserializeNavigationData({ status: "enums.poStatus.received" }, schema),
+    ).toEqual({ status: "enums.poStatus.received" });
+    expect(deserializeNavigationData({ status: "unknown" }, schema)).toEqual({
+      status: "unknown",
+    });
+  });
 });

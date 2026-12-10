@@ -154,6 +154,11 @@ export const resourceViewSchema = z.strictObject({
     .max(16)
     .optional(),
   savable: fieldPathList.optional(),
+  /**
+   * Named filters in the control panel. A list link selects one with
+   * `?preset=<id>`; single fields with `?arg.<field>=<value>` (see
+   * `deserializeNavigationData` for booleans, arrays and nested fields).
+   */
   presets: z.array(presetSchema).max(64).optional(),
   /**
    * Empty state when nothing exists yet (no search, no filter): translation

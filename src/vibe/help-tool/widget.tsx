@@ -167,6 +167,7 @@ import {
   useUrlNavStack,
 } from "../unified-ui/hooks/use-url-nav-stack";
 import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
+import { expandResourcePreset } from "../unified-ui/templates/collection/resource-request";
 import { ControlPanel } from "../unified-ui/templates/control-panel";
 import {
   ToolTrailContext,
@@ -256,7 +257,9 @@ function splitToolInputs(
   );
   const urlPathParams: Record<string, string> = {};
   const data: Record<string, string> = {};
-  for (const [key, value] of Object.entries(args)) {
+  for (const [key, value] of Object.entries(
+    expandResourcePreset(endpoint, args),
+  )) {
     (pathParamKeys.has(key) ? urlPathParams : data)[key] = value;
   }
   return {

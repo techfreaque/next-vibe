@@ -104,6 +104,52 @@ export function navigationField(
   return field;
 }
 
+/** "enums.poStatus.partiallyReceived", "PARTIALLY_RECEIVED", "partially-received" -> "partiallyreceived". */
+function looseEnumKey(value: string): string {
+  return (value.split(".").at(-1) ?? value).replaceAll(/[-_\s]/gu, "").toLowerCase();
+}
+
+/**
+ * Hand-written links may name an enum option by its short name
+ * (`?status=RECEIVED`) instead of its stored value
+ * (`enums.poStatus.received`). An exact value always wins; otherwise the one
+ * option whose last dot segment matches, ignoring case, `_` and `-`.
+ */
+function matchEnumOption(
+  schema: z.core.$ZodType | undefined,
+  value: string,
+): string {
+  if (!(schema instanceof z.ZodEnum)) {
+    return value;
+  }
+  const options = schema.options.filter(
+    (option): option is string => typeof option === "string",
+  );
+  if (options.includes(value)) {
+    return value;
+  }
+  const wanted = looseEnumKey(value);
+  const matches = options.filter((option) => looseEnumKey(option) === wanted);
+  return matches.length === 1 ? (matches[0] ?? value) : value;
+}
+
+function enumItemSchema(
+  schema: z.core.$ZodType | undefined,
+): z.core.$ZodType | undefined {
+  return schema instanceof z.ZodArray
+    ? unwrapNavigationField(schema.element)
+    : schema;
+}
+
+/**
+ * Reads tool URL arguments back into request data. The format, written by
+ * `serializeNavigationData` and accepted from hand-written links:
+ * - `arg.<field>=<value>` (bare `<field>=<value>` also works on /tools)
+ * - `arg.<field>:bool=true|false` booleans (plain `true|false` for a boolean field)
+ * - `arg.<field>[]=["a","b"]` multi-selects as a JSON string array
+ * - `arg.<group>.<field>=<value>` one container deep
+ * Enum values may use the option's short name (`RECEIVED`, `overdue`).
+ */
 export function deserializeNavigationData(
   args: Record<string, string>,
   schema?: z.ZodType,
@@ -140,7 +186,8 @@ export function deserializeNavigationData(
         ) {
           continue;
         }
-        argument = parsed;
+        const item = enumItemSchema(field);
+        argument = parsed.map((entry) => matchEnumOption(item, entry));
       } catch {
         // Skip malformed multi-select values in manually edited URLs.
         continue;
@@ -157,6 +204,8 @@ export function deserializeNavigationData(
       Number.isFinite(Number(value))
     ) {
       argument = Number(value);
+    } else {
+      argument = matchEnumOption(field, value);
     }
 
     // React Hook Form submits nested fields as objects. Store declared

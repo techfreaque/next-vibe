@@ -74,6 +74,88 @@ function navigationRequestKeys(view: ResourceView): string[] {
   ];
 }
 
+function requestFieldSchema(
+  schema: z.core.$ZodType | undefined,
+  path: string,
+): z.core.$ZodType | undefined {
+  let field = schema;
+  for (const segment of path.split(".")) {
+    let container = field;
+    while (
+      container instanceof z.ZodOptional ||
+      container instanceof z.ZodNullable ||
+      container instanceof z.ZodDefault ||
+      container instanceof z.ZodPrefault
+    ) {
+      container = container.unwrap();
+    }
+    if (
+      !(container instanceof z.ZodObject) ||
+      !Object.hasOwn(container.shape, segment)
+    ) {
+      return undefined;
+    }
+    field = container.shape[segment];
+  }
+  return field;
+}
+
+/**
+ * The value a request field has when nobody touched it: its schema default
+ * (`.default("createdAt")`), or nothing. A list whose filters all hold these
+ * values is not filtered by the user, so it shows "No X yet", not "No match".
+ */
+export function isDefaultRequestValue(
+  endpoint: CreateApiEndpointAny,
+  key: string,
+  value: WidgetData,
+): boolean {
+  const field = requestFieldSchema(endpoint.requestSchema, key);
+  if (!(field instanceof z.ZodType)) {
+    return false;
+  }
+  const fallback = field.safeParse(undefined);
+  if (!fallback.success || fallback.data === undefined) {
+    return false;
+  }
+  const normalize = (item: WidgetData): string =>
+    JSON.stringify(item instanceof Date ? item.toISOString() : item);
+  const parsed = WidgetDataSchema.safeParse(fallback.data);
+  return parsed.success && normalize(parsed.data) === normalize(value);
+}
+
+/**
+ * A list link may name one of the view's presets: `?preset=<id>` lands with
+ * that preset's filters applied, as if the user picked it. Request fields
+ * still win (`?preset=late&arg.vendorId=...`). Only used when the endpoint
+ * has no request field of that name.
+ */
+export const RESOURCE_PRESET_PARAM = "preset";
+
+export function expandResourcePreset(
+  endpoint: CreateApiEndpointAny,
+  args: Record<string, string>,
+): Record<string, string> {
+  const id = Object.hasOwn(args, RESOURCE_PRESET_PARAM)
+    ? args[RESOURCE_PRESET_PARAM]
+    : undefined;
+  if (
+    id === undefined ||
+    navigationField(endpoint.requestSchema, RESOURCE_PRESET_PARAM)
+  ) {
+    return args;
+  }
+  const rest = Object.fromEntries(
+    Object.entries(args).filter(([key]) => key !== RESOURCE_PRESET_PARAM),
+  );
+  const preset = endpoint.ui?.view?.presets?.find(
+    (candidate) => candidate.id === id,
+  );
+  return preset
+    ? { ...serializeNavigationData(preset.request), ...rest }
+    : rest;
+}
+
 export function collectionSearchParams(
   search: URLSearchParams,
   view: ResourceView,
@@ -91,6 +173,11 @@ export function collectionSearchParams(
     keys.delete(companyKey);
   }
   const next = new URLSearchParams(search);
+  // The preset link was expanded into request fields on arrival; the fields
+  // written below are the truth from now on.
+  if (!keys.has(RESOURCE_PRESET_PARAM)) {
+    next.delete(RESOURCE_PRESET_PARAM);
+  }
   const catalogFields = copyCatalogSearchParams(search);
   const argumentsToWrite: Record<string, WidgetData> = {};
   for (const key of keys) {
