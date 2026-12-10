@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "{{scale}}x अपस्केल",
     dynamicTitleSize: "{{width}} x {{height}} तक बड़ा करें",
     description:
-      "किसी इमेज को उसके कंटेंट को बदले बिना 2x या 4x बड़ा करता है और बारीक डिटेल शार्प करता है, या किसी तय साइज़ पर लाता है। inputMediaUrl (generate_image से मिला imageUrl, पूरा HTTP(S) इमेज URL, या storage या Cortex upload path) और scale (2 या 4, डिफ़ॉल्ट 2) भेजें। तय साइज़ के लिए targetWidth और/या targetHeight (8192 तक) भेजें: जो सबसे छोटा फ़ैक्टर वहाँ तक पहुँचे वही लगता है, फिर नतीजा ठीक उसी साइज़ पर आता है (बीच का हिस्सा रहता है, शेप अलग हो तो किनारे बराबर कटते हैं; सिर्फ़ एक साइड देने पर शेप वही रहती है)। अगर टारगेट इमेज से बड़ा नहीं है तो सिर्फ़ resize होता है: मुफ़्त। format png (डिफ़ॉल्ट) या webp। AI स्टेप के लिए कम से कम 256x256 पिक्सेल चाहिए। imageUrl, width, height, appliedScale और creditCost लौटाता है।",
+      "किसी इमेज को उसके कंटेंट को बदले बिना 2x या 4x बड़ा करता है और बारीक डिटेल शार्प करता है, या किसी तय साइज़ पर लाता है। inputMediaUrl (generate_image से मिला imageUrl, पूरा HTTP(S) इमेज URL, या storage या Cortex upload path) और scale (2 या 4, डिफ़ॉल्ट 2) भेजें। तय साइज़ के लिए targetWidth और/या targetHeight (8192 तक) भेजें: जो सबसे छोटा फ़ैक्टर वहाँ तक पहुँचे वही लगता है, फिर नतीजा ठीक उसी साइज़ पर आता है (बीच का हिस्सा रहता है, शेप अलग हो तो किनारे बराबर कटते हैं; सिर्फ़ एक साइड देने पर शेप वही रहती है)। अगर टारगेट इमेज से बड़ा नहीं है तो सिर्फ़ resize होता है: मुफ़्त। format webp (डिफ़ॉल्ट) या png। AI स्टेप के लिए कम से कम 256x256 पिक्सेल चाहिए। imageUrl, width, height, appliedScale और creditCost लौटाता है।",
     form: {
       title: "इमेज अपस्केल करें",
       description: "इमेज और फ़ैक्टर चुनें",

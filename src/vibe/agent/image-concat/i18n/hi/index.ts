@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "इमेज जोड़ें",
     dynamicTitle: "{{count}} इमेज जोड़ें",
     description:
-      "2 से 12 इमेज को दिए गए क्रम में एक इमेज में जोड़ता है: साथ-साथ (layout horizontal, डिफ़ॉल्ट), ऊपर-नीचे (vertical) या रो और कॉलम में (grid, columns वैकल्पिक)। सभी इमेज सबसे छोटी इमेज की ऊँचाई (horizontal, grid) या चौड़ाई (vertical) पर लाई जाती हैं; कुछ भी काटा नहीं जाता। वैकल्पिक: पिक्सेल में gap (0-400) और background #rrggbb, #rrggbbaa या transparent (डिफ़ॉल्ट #000000)। format png (डिफ़ॉल्ट) या webp। imageUrls भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज के सटीक imageUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। बिना AI, मुफ़्त। नतीजा generate_image के लिए एक inputMediaUrl के तौर पर काम करता है। imageUrl, width, height और imageCount लौटाता है।",
+      "2 से 12 इमेज को दिए गए क्रम में एक इमेज में जोड़ता है: साथ-साथ (layout horizontal, डिफ़ॉल्ट), ऊपर-नीचे (vertical) या रो और कॉलम में (grid, columns वैकल्पिक)। सभी इमेज सबसे छोटी इमेज की ऊँचाई (horizontal, grid) या चौड़ाई (vertical) पर लाई जाती हैं; कुछ भी काटा नहीं जाता। वैकल्पिक: पिक्सेल में gap (0-400) और background #rrggbb, #rrggbbaa या transparent (डिफ़ॉल्ट #000000)। format webp (डिफ़ॉल्ट) या png। imageUrls भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज के सटीक imageUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। बिना AI, मुफ़्त। नतीजा generate_image के लिए एक inputMediaUrl के तौर पर काम करता है। imageUrl, width, height और imageCount लौटाता है।",
     imageUrls: {
       label: "क्रम में इमेज",
       description:

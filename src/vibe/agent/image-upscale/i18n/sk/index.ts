@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "Zväčšenie {{scale}}x",
     dynamicTitleSize: "Zväčšiť na {{width}} x {{height}}",
     description:
-      "Zväčší obrázok 2x alebo 4x a zostrí jemné detaily bez zmeny obsahu, alebo na presný rozmer. Zadaj inputMediaUrl (imageUrl z generate_image, absolútnu HTTP(S) adresu obrázka alebo cestu k súboru v úložisku či z Cortexu) a scale (2 alebo 4, predvolene 2). Pre presný rozmer zadaj targetWidth a/alebo targetHeight (do 8192): použije sa najmenší dostatočný faktor a výsledok sa presne prispôsobí (stred zostane, pri iných pomeroch strán sa okraje orežú rovnomerne; jedna strana sama zachová tvar). Cieľ, ktorý nie je väčší ako obrázok, je len zmena veľkosti: zadarmo. format png (predvolene) alebo webp. Krok s AI potrebuje aspoň 256x256 pixelov. Vracia imageUrl, width, height, appliedScale a creditCost.",
+      "Zväčší obrázok 2x alebo 4x a zostrí jemné detaily bez zmeny obsahu, alebo na presný rozmer. Zadaj inputMediaUrl (imageUrl z generate_image, absolútnu HTTP(S) adresu obrázka alebo cestu k súboru v úložisku či z Cortexu) a scale (2 alebo 4, predvolene 2). Pre presný rozmer zadaj targetWidth a/alebo targetHeight (do 8192): použije sa najmenší dostatočný faktor a výsledok sa presne prispôsobí (stred zostane, pri iných pomeroch strán sa okraje orežú rovnomerne; jedna strana sama zachová tvar). Cieľ, ktorý nie je väčší ako obrázok, je len zmena veľkosti: zadarmo. format webp (predvolene) alebo png. Krok s AI potrebuje aspoň 256x256 pixelov. Vracia imageUrl, width, height, appliedScale a creditCost.",
     form: {
       title: "Zväčšiť obrázok",
       description: "Vyber obrázok a mieru zväčšenia",

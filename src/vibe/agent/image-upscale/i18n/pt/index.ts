@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "Ampliação {{scale}}x",
     dynamicTitleSize: "Ampliar para {{width}} x {{height}}",
     description:
-      "Amplia uma imagem 2x ou 4x e deixa os detalhes mais nítidos sem mudar o conteúdo, ou para um tamanho exato. Envie inputMediaUrl (uma imageUrl do generate_image, uma URL HTTP(S) absoluta de imagem ou um caminho de storage ou de upload do Cortex) e scale (2 ou 4, padrão 2). Para um tamanho exato envie targetWidth e/ou targetHeight (até 8192): usa-se o menor fator que chega lá e depois o resultado é redimensionado com exatidão (o centro fica, se a proporção mudar as bordas são cortadas por igual; um lado só mantém a forma). Um alvo que não é maior que a imagem é só redimensionamento: grátis. format png (padrão) ou webp. A etapa com IA precisa de pelo menos 256x256 pixels. Retorna imageUrl, width, height, appliedScale e creditCost.",
+      "Amplia uma imagem 2x ou 4x e deixa os detalhes mais nítidos sem mudar o conteúdo, ou para um tamanho exato. Envie inputMediaUrl (uma imageUrl do generate_image, uma URL HTTP(S) absoluta de imagem ou um caminho de storage ou de upload do Cortex) e scale (2 ou 4, padrão 2). Para um tamanho exato envie targetWidth e/ou targetHeight (até 8192): usa-se o menor fator que chega lá e depois o resultado é redimensionado com exatidão (o centro fica, se a proporção mudar as bordas são cortadas por igual; um lado só mantém a forma). Um alvo que não é maior que a imagem é só redimensionamento: grátis. format webp (padrão) ou png. A etapa com IA precisa de pelo menos 256x256 pixels. Retorna imageUrl, width, height, appliedScale e creditCost.",
     form: {
       title: "Ampliar imagem",
       description: "Escolha uma imagem e um fator",

@@ -9,7 +9,7 @@ export const translations = {
     titleShort: "Combine Images",
     dynamicTitle: "Combine {{count}} images",
     description:
-      "Combine 2 to 12 images into one image, in the order given: side by side (layout horizontal, default), stacked (vertical) or in rows and columns (grid, optional columns). Images are scaled to the same height (horizontal, grid) or width (vertical) of the smallest one; nothing is cropped. Optional gap in pixels (0-400) and background as #rrggbb, #rrggbbaa or transparent (default #000000). format png (default) or webp. Pass imageUrls: the exact imageUrl values of images made here or uploaded by this user (other people's files and outside links are refused). No AI, free. The result works as one inputMediaUrl for generate_image. Returns imageUrl, width, height and imageCount.",
+      "Combine 2 to 12 images into one image, in the order given: side by side (layout horizontal, default), stacked (vertical) or in rows and columns (grid, optional columns). Images are scaled to the same height (horizontal, grid) or width (vertical) of the smallest one; nothing is cropped. Optional gap in pixels (0-400) and background as #rrggbb, #rrggbbaa or transparent (default #000000). format webp (default) or png. Pass imageUrls: the exact imageUrl values of images made here or uploaded by this user (other people's files and outside links are refused). No AI, free. The result works as one inputMediaUrl for generate_image. Returns imageUrl, width, height and imageCount.",
     imageUrls: {
       label: "Images in order",
       description:

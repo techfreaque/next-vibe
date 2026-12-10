@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Gabungkan gambar",
     dynamicTitle: "Gabungkan {{count}} gambar",
     description:
-      "Menggabungkan 2 sampai 12 gambar menjadi satu, sesuai urutan: berdampingan (layout horizontal, default), bertumpuk (vertical), atau dalam baris dan kolom (grid, columns opsional). Semua gambar disamakan dengan tinggi (horizontal, grid) atau lebar (vertical) gambar terkecil; tidak ada yang dipotong. Opsional: gap dalam piksel (0-400) dan background sebagai #rrggbb, #rrggbbaa, atau transparent (default #000000). format png (default) atau webp. Kirim imageUrls: nilai imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (file orang lain dan tautan luar ditolak). Tanpa AI, gratis. Hasilnya bisa dipakai sebagai satu inputMediaUrl untuk generate_image. Mengembalikan imageUrl, width, height, dan imageCount.",
+      "Menggabungkan 2 sampai 12 gambar menjadi satu, sesuai urutan: berdampingan (layout horizontal, default), bertumpuk (vertical), atau dalam baris dan kolom (grid, columns opsional). Semua gambar disamakan dengan tinggi (horizontal, grid) atau lebar (vertical) gambar terkecil; tidak ada yang dipotong. Opsional: gap dalam piksel (0-400) dan background sebagai #rrggbb, #rrggbbaa, atau transparent (default #000000). format webp (default) atau png. Kirim imageUrls: nilai imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (file orang lain dan tautan luar ditolak). Tanpa AI, gratis. Hasilnya bisa dipakai sebagai satu inputMediaUrl untuk generate_image. Mengembalikan imageUrl, width, height, dan imageCount.",
     imageUrls: {
       label: "Gambar sesuai urutan",
       description:

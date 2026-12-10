@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "Perbesar {{scale}}x",
     dynamicTitleSize: "Perbesar ke {{width}} x {{height}}",
     description:
-      "Memperbesar gambar 2x atau 4x dan mempertajam detail tanpa mengubah isinya, atau ke ukuran yang pas. Kirim inputMediaUrl (imageUrl dari generate_image, URL gambar HTTP(S) absolut, atau path storage atau unggahan Cortex) dan scale (2 atau 4, default 2). Untuk ukuran pas kirim targetWidth dan/atau targetHeight (sampai 8192): dipakai faktor terkecil yang mencapainya, lalu hasilnya diubah ke ukuran itu persis (bagian tengah tetap, kalau rasionya beda tepinya dipotong rata; satu sisi saja menjaga bentuk). Target yang tidak lebih besar dari gambar cukup diubah ukurannya: gratis. format png (default) atau webp. Langkah AI butuh minimal 256x256 piksel. Mengembalikan imageUrl, width, height, appliedScale, dan creditCost.",
+      "Memperbesar gambar 2x atau 4x dan mempertajam detail tanpa mengubah isinya, atau ke ukuran yang pas. Kirim inputMediaUrl (imageUrl dari generate_image, URL gambar HTTP(S) absolut, atau path storage atau unggahan Cortex) dan scale (2 atau 4, default 2). Untuk ukuran pas kirim targetWidth dan/atau targetHeight (sampai 8192): dipakai faktor terkecil yang mencapainya, lalu hasilnya diubah ke ukuran itu persis (bagian tengah tetap, kalau rasionya beda tepinya dipotong rata; satu sisi saja menjaga bentuk). Target yang tidak lebih besar dari gambar cukup diubah ukurannya: gratis. format webp (default) atau png. Langkah AI butuh minimal 256x256 piksel. Mengembalikan imageUrl, width, height, appliedScale, dan creditCost.",
     form: {
       title: "Perbesar gambar",
       description: "Pilih gambar dan faktor perbesaran",

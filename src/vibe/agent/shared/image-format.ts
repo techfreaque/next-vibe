@@ -8,7 +8,7 @@
 /** Formats an image tool can write. PNG is lossless, WebP is smaller. */
 export const IMAGE_OUTPUT_FORMATS = ["png", "webp"] as const;
 export type ImageOutputFormat = (typeof IMAGE_OUTPUT_FORMATS)[number];
-export const DEFAULT_IMAGE_OUTPUT_FORMAT: ImageOutputFormat = "png";
+export const DEFAULT_IMAGE_OUTPUT_FORMAT: ImageOutputFormat = "webp";
 
 /** Longest side any tool writes (WebP stops at 16383). */
 export const IMAGE_TOOL_MAX_SIDE = 16_000;

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Assembler des images",
     dynamicTitle: "Assembler {{count}} images",
     description:
-      "Assemble 2 à 12 images en une seule, dans l'ordre donné : côte à côte (layout horizontal, par défaut), empilées (vertical) ou en lignes et colonnes (grid, columns en option). Les images sont mises à la hauteur (horizontal, grid) ou à la largeur (vertical) de la plus petite ; rien n'est rogné. En option : gap en pixels (0-400) et background en #rrggbb, #rrggbbaa ou transparent (#000000 par défaut). format png (par défaut) ou webp. Passe imageUrls : les valeurs exactes d'imageUrl d'images créées ici ou importées par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Sans IA, gratuit. Le résultat sert d'inputMediaUrl unique pour generate_image. Renvoie imageUrl, width, height et imageCount.",
+      "Assemble 2 à 12 images en une seule, dans l'ordre donné : côte à côte (layout horizontal, par défaut), empilées (vertical) ou en lignes et colonnes (grid, columns en option). Les images sont mises à la hauteur (horizontal, grid) ou à la largeur (vertical) de la plus petite ; rien n'est rogné. En option : gap en pixels (0-400) et background en #rrggbb, #rrggbbaa ou transparent (#000000 par défaut). format webp (par défaut) ou png. Passe imageUrls : les valeurs exactes d'imageUrl d'images créées ici ou importées par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Sans IA, gratuit. Le résultat sert d'inputMediaUrl unique pour generate_image. Renvoie imageUrl, width, height et imageCount.",
     imageUrls: {
       label: "Images dans l'ordre",
       description:

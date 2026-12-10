@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Unisci immagini",
     dynamicTitle: "Unisci {{count}} immagini",
     description:
-      "Unisce da 2 a 12 immagini in una sola, nell'ordine dato: affiancate (layout horizontal, predefinito), impilate (vertical) o in righe e colonne (grid, columns facoltativo). Le immagini vengono portate all'altezza (horizontal, grid) o alla larghezza (vertical) della più piccola; nulla viene tagliato. Facoltativi: gap in pixel (0-400) e background come #rrggbb, #rrggbbaa o transparent (predefinito #000000). format png (predefinito) o webp. Passa imageUrls: i valori esatti di imageUrl di immagini create qui o caricate da questo utente (file altrui e link esterni vengono rifiutati). Senza IA, gratis. Il risultato funziona come unico inputMediaUrl per generate_image. Restituisce imageUrl, width, height e imageCount.",
+      "Unisce da 2 a 12 immagini in una sola, nell'ordine dato: affiancate (layout horizontal, predefinito), impilate (vertical) o in righe e colonne (grid, columns facoltativo). Le immagini vengono portate all'altezza (horizontal, grid) o alla larghezza (vertical) della più piccola; nulla viene tagliato. Facoltativi: gap in pixel (0-400) e background come #rrggbb, #rrggbbaa o transparent (predefinito #000000). format webp (predefinito) o png. Passa imageUrls: i valori esatti di imageUrl di immagini create qui o caricate da questo utente (file altrui e link esterni vengono rifiutati). Senza IA, gratis. Il risultato funziona come unico inputMediaUrl per generate_image. Restituisce imageUrl, width, height e imageCount.",
     imageUrls: {
       label: "Immagini in ordine",
       description:

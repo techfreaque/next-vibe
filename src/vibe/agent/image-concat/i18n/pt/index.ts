@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Combinar imagens",
     dynamicTitle: "Combinar {{count}} imagens",
     description:
-      "Combina de 2 a 12 imagens numa só, na ordem dada: lado a lado (layout horizontal, padrão), empilhadas (vertical) ou em linhas e colunas (grid, columns opcional). As imagens ficam com a altura (horizontal, grid) ou a largura (vertical) da menor; nada é cortado. Opcional: gap em pixels (0-400) e background como #rrggbb, #rrggbbaa ou transparent (padrão #000000). format png (padrão) ou webp. Envie imageUrls: os valores exatos de imageUrl de imagens criadas aqui ou enviadas por este usuário (arquivos de outras pessoas e links externos são recusados). Sem IA, grátis. O resultado serve como um único inputMediaUrl para o generate_image. Retorna imageUrl, width, height e imageCount.",
+      "Combina de 2 a 12 imagens numa só, na ordem dada: lado a lado (layout horizontal, padrão), empilhadas (vertical) ou em linhas e colunas (grid, columns opcional). As imagens ficam com a altura (horizontal, grid) ou a largura (vertical) da menor; nada é cortado. Opcional: gap em pixels (0-400) e background como #rrggbb, #rrggbbaa ou transparent (padrão #000000). format webp (padrão) ou png. Envie imageUrls: os valores exatos de imageUrl de imagens criadas aqui ou enviadas por este usuário (arquivos de outras pessoas e links externos são recusados). Sem IA, grátis. O resultado serve como um único inputMediaUrl para o generate_image. Retorna imageUrl, width, height e imageCount.",
     imageUrls: {
       label: "Imagens em ordem",
       description:

@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     dynamicTitle: "Powiększenie {{scale}}x",
     dynamicTitleSize: "Powiększenie do {{width}} x {{height}}",
     description:
-      "Powiększa obraz 2x lub 4x i wyostrza drobne detale bez zmiany treści albo do dokładnego rozmiaru. Podaj inputMediaUrl (imageUrl z generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku ze storage lub Cortex) i scale (2 lub 4, domyślnie 2). Dla dokładnego rozmiaru podaj targetWidth i/lub targetHeight (do 8192): użyty zostanie najmniejszy wystarczający współczynnik, a wynik zostanie dokładnie przeskalowany (środek zostaje, przy innych proporcjach krawędzie są równo przycinane; jeden bok zachowuje proporcje). Cel nie większy od obrazu to zwykłe skalowanie: za darmo. format png (domyślnie) lub webp. Krok AI wymaga co najmniej 256x256 pikseli. Zwraca imageUrl, width, height, appliedScale i creditCost.",
+      "Powiększa obraz 2x lub 4x i wyostrza drobne detale bez zmiany treści albo do dokładnego rozmiaru. Podaj inputMediaUrl (imageUrl z generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku ze storage lub Cortex) i scale (2 lub 4, domyślnie 2). Dla dokładnego rozmiaru podaj targetWidth i/lub targetHeight (do 8192): użyty zostanie najmniejszy wystarczający współczynnik, a wynik zostanie dokładnie przeskalowany (środek zostaje, przy innych proporcjach krawędzie są równo przycinane; jeden bok zachowuje proporcje). Cel nie większy od obrazu to zwykłe skalowanie: za darmo. format webp (domyślnie) lub png. Krok AI wymaga co najmniej 256x256 pikseli. Zwraca imageUrl, width, height, appliedScale i creditCost.",
     form: {
       title: "Powiększ obraz",
       description: "Wybierz obraz i skalę",

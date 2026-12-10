@@ -9,7 +9,7 @@ export const translations = {
     titleShort: "Crop Image",
     dynamicTitle: "Crop to {{ratio}}",
     description:
-      "Crop and resize an image without AI. Free. Pass inputMediaUrl: the exact imageUrl of an image made here or uploaded by this user (outside links are refused). Optional steps, applied in this order: 1) cut out a box with x, y (top-left corner, default 0), cropWidth and cropHeight in source pixels. 2) aspectRatio as W:H (e.g. 9:16) and/or targetWidth/targetHeight (up to 8192). fit decides how a new shape is reached: crop (default) cuts the edges evenly and keeps the centre, pad fits the whole image and fills the rest with background (#rrggbb, #rrggbbaa or transparent), stretch scales width and height apart. One target side alone keeps the shape. format png (default) or webp. Returns imageUrl, width, height, sourceWidth and sourceHeight.",
+      "Crop and resize an image without AI. Free. Pass inputMediaUrl: the exact imageUrl of an image made here or uploaded by this user (outside links are refused). Optional steps, applied in this order: 1) cut out a box with x, y (top-left corner, default 0), cropWidth and cropHeight in source pixels. 2) aspectRatio as W:H (e.g. 9:16) and/or targetWidth/targetHeight (up to 8192). fit decides how a new shape is reached: crop (default) cuts the edges evenly and keeps the centre, pad fits the whole image and fills the rest with background (#rrggbb, #rrggbbaa or transparent), stretch scales width and height apart. One target side alone keeps the shape. format webp (default) or png. Returns imageUrl, width, height, sourceWidth and sourceHeight.",
     inputMediaUrl: {
       label: "Image",
       description:

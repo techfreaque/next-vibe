@@ -315,6 +315,7 @@ describe("crop_image (repository + storage + sharp)", () => {
         aspectRatio: "1:1",
         fit: "pad",
         background: "#ffffff",
+        format: "png",
       },
       owner.user,
     );

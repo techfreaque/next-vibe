@@ -20,6 +20,7 @@ import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import {
+  DEFAULT_IMAGE_OUTPUT_FORMAT,
   IMAGE_TOOL_MAX_PIXELS,
   IMAGE_TOOL_MAX_SIDE,
 } from "../shared/image-format";
@@ -238,6 +239,7 @@ describe("concat_image (repository + storage + sharp)", () => {
         imageUrls: [urls.red, urls.blue],
         gap: 10,
         background: "#00ff00",
+        format: "png",
       },
       owner.user,
     );
@@ -276,12 +278,12 @@ describe("concat_image (repository + storage + sharp)", () => {
     }
   }, 60_000);
 
-  it("stacks images as WebP at one width", async () => {
+  it("stacks images at one width as WebP by default", async () => {
     if (!owner) {
       expect.unreachable("owner not created");
     }
     const result = await run(
-      { imageUrls: [urls.red, urls.blue], layout: "vertical", format: "webp" },
+      { imageUrls: [urls.red, urls.blue], layout: "vertical" },
       owner.user,
     );
     expect(result.success, JSON.stringify(result).slice(0, 400)).toBe(true);
@@ -292,7 +294,7 @@ describe("concat_image (repository + storage + sharp)", () => {
     expect(result.data).toMatchObject({ width: 60, height: 150 });
     const bytes = await readResult(result.data.imageUrl, owner.user);
     const meta = await sharp(bytes).metadata();
-    expect(meta.format).toBe("webp");
+    expect(meta.format).toBe(DEFAULT_IMAGE_OUTPUT_FORMAT);
     expect({ width: meta.width, height: meta.height }).toEqual({
       width: 60,
       height: 150,
