@@ -21,6 +21,7 @@ import {
   responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { collectionAmountSchema } from "next-vibe/unified-ui/templates/collection/model";
 import { z } from "zod";
 
 import { purchasingAllowedRoles } from "@/purchasing/allowed-roles";
@@ -72,11 +73,7 @@ const fields = customWidgetObject({
       fieldType: FieldDataType.SELECT,
       label: "orderList.get.status.label" as const,
       description: "orderList.get.status.description" as const,
-      // The column stores the raw status, so the choices carry those values.
-      options: PurchaseOrderStatusDB.map((value) => ({
-        value,
-        label: PurchaseOrderStatus[value],
-      })),
+      options: PurchaseOrderStatusOptions,
       schema: z.enum(PurchaseOrderStatusDB).optional(),
     }),
     overdue: requestField(scopedTranslation, {
@@ -91,6 +88,18 @@ const fields = customWidgetObject({
       label: "orderList.get.companyId.label" as const,
       hidden: true,
       schema: z.uuid().nullable().optional(),
+    }),
+    totals: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "orderList.get.response.total" as const,
+      hidden: true,
+      schema: z.array(collectionAmountSchema).optional(),
+    }),
+    statusCounts: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "orderList.get.response.status" as const,
+      hidden: true,
+      schema: z.record(z.string(), z.number()).optional(),
     }),
     result: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
@@ -122,16 +131,10 @@ const fields = customWidgetObject({
             schema: z.string(),
           }),
           status: responseField(scopedTranslation, {
-            type: WidgetType.TEXT,
-            label: "orderList.get.response.status" as const,
-            hidden: true,
-            schema: z.enum(PurchaseOrderStatusDB),
-          }),
-          displayStatus: responseField(scopedTranslation, {
             type: WidgetType.BADGE,
             text: "orderList.get.response.status" as const,
             options: PurchaseOrderStatusOptions,
-            schema: z.enum(PurchaseOrderStatus),
+            schema: z.enum(PurchaseOrderStatusDB),
           }),
           currency: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -195,14 +198,15 @@ const { GET } = createEndpoint({
         "vendorName",
         "createdAt",
         "expectedDeliveryDate",
-        "displayStatus",
+        "status",
         "total",
       ],
       filters: ["search", "status", "overdue"],
       paging: { kind: "complete", max: 2000 },
       company: { request: "companyId", response: "selectedCompanyId" },
-      group: { field: "displayStatus" },
-      sums: [{ field: "total", currency: "currency" }],
+      group: { field: "status", filter: "status", counts: "statusCounts" },
+      // Cancelled orders stay out of the totals unless that status is picked.
+      sums: [{ field: "total", currency: "currency", total: "totals" }],
       calendar: { field: "expectedDeliveryDate", basis: "date" },
       savable: ["status", "overdue"],
       presets: [
@@ -214,7 +218,7 @@ const { GET } = createEndpoint({
         {
           id: "ready-to-bill",
           title: "orderList.get.widget.readyToBill",
-          request: { status: "RECEIVED" as const },
+          request: { status: PurchaseOrderStatus.RECEIVED },
         },
       ],
       empty: { title: "orderList.get.widget.empty" },
@@ -285,14 +289,15 @@ const { GET } = createEndpoint({
     responses: {
       default: {
         selectedCompanyId: null,
+        totals: [{ currency: "EUR", amount: "1190.0000" }],
+        statusCounts: { [PurchaseOrderStatus.DRAFT]: 1 },
         result: [
           {
             id: "789e1234-e89b-12d3-a456-426614174000",
             poNumber: "PO-2024-0001",
             vendorId: "456e7890-e89b-12d3-a456-426614174000",
             vendorName: "Acme GmbH",
-            status: "DRAFT" as const,
-            displayStatus: PurchaseOrderStatus.DRAFT,
+            status: PurchaseOrderStatus.DRAFT,
             currency: "EUR",
             total: 1190.0,
             expectedDeliveryDate: null,

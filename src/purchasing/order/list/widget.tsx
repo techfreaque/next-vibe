@@ -36,7 +36,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
-import { PurchaseOrderStatusDB } from "../../enum";
+import { PurchaseOrderStatus, PurchaseOrderStatusDB } from "../../enum";
 import { isPurchaseDeliveryOverdue, purchaseOrderStatus } from "../status";
 import type definition from "./definition";
 import type { OrderListResponseOutput } from "./definition";
@@ -138,10 +138,13 @@ export function OrderListWidget(): JSX.Element {
   const title = t("orderList.get.title");
   const filterLabel = t("orderList.get.widget.statusAll");
   const ready = data !== undefined && !read?.isLoadingFresh;
-  const readyToBill = orders.filter(({ status }) => status === "RECEIVED");
+  const readyToBill = orders.filter(
+    ({ status }) => status === PurchaseOrderStatus.RECEIVED,
+  );
   const overdueOrders = orders.filter(
     (order) =>
-      (order.status === "CONFIRMED" || order.status === "PARTIALLY_RECEIVED") &&
+      (order.status === PurchaseOrderStatus.CONFIRMED ||
+        order.status === PurchaseOrderStatus.PARTIALLY_RECEIVED) &&
       isPurchaseDeliveryOverdue(order.expectedDeliveryDate, order.status),
   );
   const attention = readyToBill.length + overdueOrders.length;

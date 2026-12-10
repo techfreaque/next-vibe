@@ -22,6 +22,11 @@ import { z } from "zod";
 
 import { purchasingAllowedRoles } from "@/purchasing/allowed-roles";
 
+import {
+  PurchaseOrderStatus,
+  PurchaseOrderStatusDB,
+  PurchaseOrderStatusOptions,
+} from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 
 const OrderSendWidgetLazy = lazyWidget(() =>
@@ -73,9 +78,10 @@ const { POST } = createEndpoint({
             schema: z.uuid(),
           }),
           status: responseField(scopedTranslation, {
-            type: WidgetType.TEXT,
-            label: "orderSend.post.response.status" as const,
-            schema: z.string(),
+            type: WidgetType.BADGE,
+            text: "orderSend.post.response.status" as const,
+            options: PurchaseOrderStatusOptions,
+            schema: z.enum(PurchaseOrderStatusDB),
           }),
         },
       }),
@@ -134,7 +140,7 @@ const { POST } = createEndpoint({
       default: {
         result: {
           id: "789e1234-e89b-12d3-a456-426614174000",
-          status: "SENT",
+          status: PurchaseOrderStatus.SENT,
         },
       },
     },

@@ -34,6 +34,7 @@ import { type JSX, useEffect, useId, useMemo } from "react";
 
 import { ValuationNotice } from "@/inventory/stock/valuation-notice";
 
+import { PurchaseOrderStatus } from "../../../enum";
 import detailDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -95,7 +96,7 @@ export function OrderReceiveWidget({
   };
 
   if (result !== undefined) {
-    const partial = result.status === "PARTIALLY_RECEIVED";
+    const partial = result.status === PurchaseOrderStatus.PARTIALLY_RECEIVED;
     return (
       <AdminForm
         title={t("orderReceive.post.success.title")}

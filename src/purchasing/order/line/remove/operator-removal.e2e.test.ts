@@ -84,8 +84,8 @@ describe("Purchase order line removal", () => {
       });
       const order = { companyId, vendorId, currency: "EUR", createdByUserId: userId };
       await db.insert(purchaseOrders).values([
-        { ...order, id: poId, poNumber: orderNumber, status: "DRAFT", subtotal: 16.625, taxAmount: 3.325, total: 19.95 },
-        { ...order, id: sentId, poNumber: "E2E-PO-SENT", status: "SENT", subtotal: 6, taxAmount: 1.2, total: 7.2 },
+        { ...order, id: poId, poNumber: orderNumber, status: "enums.poStatus.draft", subtotal: 16.625, taxAmount: 3.325, total: 19.95 },
+        { ...order, id: sentId, poNumber: "E2E-PO-SENT", status: "enums.poStatus.sent", subtotal: 6, taxAmount: 1.2, total: 7.2 },
       ]);
       const keepLine = { description: other, quantity: 2, unitPrice: 3, taxRate: 0.2, taxAmount: 1.2, lineTotal: 7.2 };
       await db.insert(purchaseOrderLines).values([

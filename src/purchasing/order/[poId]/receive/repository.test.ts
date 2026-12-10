@@ -46,7 +46,7 @@ async function newOrder(
 ): Promise<{ orderId: string; lines: string[] }> {
   const orderId = crypto.randomUUID();
   await pg.query(
-    "INSERT INTO purchase_orders VALUES ($1,$2,'SENT',$3,'PO-8',$4,null,now())",
+    "INSERT INTO purchase_orders VALUES ($1,$2,'enums.poStatus.sent',$3,'PO-8',$4,null,now())",
     [orderId, company, warehouse, currency],
   );
   const lines: string[] = [];
@@ -131,7 +131,7 @@ test("concurrent final receipts create one movement and weight costs by units re
         order.orderId,
       ])
     ).rows,
-  ).toEqual([{ status: "RECEIVED" }]);
+  ).toEqual([{ status: "enums.poStatus.received" }]);
 });
 test("warehouse transfers carry cost, reject duplicate dispatch, and roll back on a failed second line", async () => {
   const { InventoryTransferCreateRepository } =

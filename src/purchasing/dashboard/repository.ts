@@ -34,6 +34,7 @@ import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 
 import { purchaseOrderLines, purchaseOrders, purchasingVendors } from "../db";
+import { PurchaseOrderStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 import type {
   PurchasingDashboardRequestOutput,
@@ -81,20 +82,20 @@ export class PurchasingDashboardRepository {
       );
       const orderScope = inArray(purchaseOrders.companyId, companyIds);
       const openOrder = inArray(purchaseOrders.status, [
-        "SENT",
-        "CONFIRMED",
-        "PARTIALLY_RECEIVED",
+        PurchaseOrderStatus.SENT,
+        PurchaseOrderStatus.CONFIRMED,
+        PurchaseOrderStatus.PARTIALLY_RECEIVED,
       ]);
       const [counts, vendors, openValues, settled, upcoming] =
         await Promise.all([
           db
             .select({
               draft:
-                sql<number>`count(*) filter (where ${purchaseOrders.status} = 'DRAFT')`.mapWith(
+                sql<number>`count(*) filter (where ${eq(purchaseOrders.status, PurchaseOrderStatus.DRAFT)})`.mapWith(
                   Number,
                 ),
               confirmed:
-                sql<number>`count(*) filter (where ${purchaseOrders.status} = 'CONFIRMED')`.mapWith(
+                sql<number>`count(*) filter (where ${eq(purchaseOrders.status, PurchaseOrderStatus.CONFIRMED)})`.mapWith(
                   Number,
                 ),
               awaiting:

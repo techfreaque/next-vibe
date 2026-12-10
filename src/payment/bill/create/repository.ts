@@ -30,6 +30,7 @@ import {
   purchaseOrders,
   purchasingVendors,
 } from "@/purchasing/db";
+import { PurchaseOrderStatus } from "@/purchasing/enum";
 import { refreshPurchaseOrderBilling } from "@/purchasing/order/three-way-match";
 import {
   LINE_SETTLEMENT_V1,
@@ -47,12 +48,12 @@ import type {
 import { scopedTranslation } from "./i18n";
 
 /** Purchase orders a supplier bill may reference. */
-const BILLABLE_PO_STATUSES = new Set([
-  "CONFIRMED",
-  "SENT",
-  "PARTIALLY_RECEIVED",
-  "RECEIVED",
-  "BILLED",
+const BILLABLE_PO_STATUSES = new Set<string>([
+  PurchaseOrderStatus.CONFIRMED,
+  PurchaseOrderStatus.SENT,
+  PurchaseOrderStatus.PARTIALLY_RECEIVED,
+  PurchaseOrderStatus.RECEIVED,
+  PurchaseOrderStatus.BILLED,
 ]);
 
 export class BillCreateRepository {

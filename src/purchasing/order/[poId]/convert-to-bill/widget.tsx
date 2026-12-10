@@ -10,6 +10,7 @@ import {
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { PurchaseOrderStatus } from "../../../enum";
 import { PurchaseOrderActionConfirm } from "../../action-confirm";
 import type definition from "./definition";
 
@@ -37,7 +38,10 @@ export function OrderConvertToBillWidget(_props: {
       title={t("orderConvertToBill.post.title")}
       consequence={t("orderConvertToBill.post.widget.consequence")}
       tone="info"
-      allowedStatuses={["PARTIALLY_RECEIVED", "RECEIVED"]}
+      allowedStatuses={[
+        PurchaseOrderStatus.PARTIALLY_RECEIVED,
+        PurchaseOrderStatus.RECEIVED,
+      ]}
       blockedMessage={t("orderConvertToBill.post.widget.blocked")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>

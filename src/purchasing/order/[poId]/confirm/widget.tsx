@@ -8,6 +8,7 @@ import {
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { PurchaseOrderStatus } from "../../../enum";
 import { PurchaseOrderActionConfirm } from "../../action-confirm";
 import type definition from "./definition";
 
@@ -25,7 +26,7 @@ export function OrderConfirmWidget(_props: {
       title={t("orderConfirm.post.title")}
       consequence={t("orderConfirm.post.widget.consequence")}
       tone="info"
-      allowedStatuses={["SENT"]}
+      allowedStatuses={[PurchaseOrderStatus.SENT]}
       blockedMessage={t("orderConfirm.post.widget.blocked")}
       primaryAction={
         <SubmitButtonWidget<typeof definition.POST>

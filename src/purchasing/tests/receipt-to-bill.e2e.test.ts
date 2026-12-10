@@ -78,7 +78,7 @@ describe("Purchasing receipt and supplier bill", () => {
         vendorId,
         deliveryWarehouseId: warehouseId,
         poNumber: "E2E-PO-01",
-        status: "SENT",
+        status: "enums.poStatus.sent",
         currency: "EUR",
         createdByUserId: userId,
         subtotal: 50,
@@ -211,7 +211,7 @@ describe("Purchasing receipt and supplier bill", () => {
         .select()
         .from(purchaseOrders)
         .where(eq(purchaseOrders.id, poId));
-      expect(partiallyReceived?.status).toBe("PARTIALLY_RECEIVED");
+      expect(partiallyReceived?.status).toBe("enums.poStatus.partiallyReceived");
       expect(
         await db.select().from(paymentBills).where(eq(paymentBills.companyId, companyId)),
       ).toHaveLength(0);

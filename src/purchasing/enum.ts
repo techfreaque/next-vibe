@@ -25,14 +25,21 @@ export const {
   CANCELLED: "enums.poStatus.cancelled",
 });
 
-// DB enum arrays for Drizzle
-// Note: Raw string literals to remain compatible with drizzle-kit's CJS evaluation.
+// DB enum array for Drizzle: the column stores the translation-key values.
 export const PurchaseOrderStatusDB = [
-  "DRAFT",
-  "SENT",
-  "CONFIRMED",
-  "PARTIALLY_RECEIVED",
-  "RECEIVED",
-  "BILLED",
-  "CANCELLED",
+  PurchaseOrderStatus.DRAFT,
+  PurchaseOrderStatus.SENT,
+  PurchaseOrderStatus.CONFIRMED,
+  PurchaseOrderStatus.PARTIALLY_RECEIVED,
+  PurchaseOrderStatus.RECEIVED,
+  PurchaseOrderStatus.BILLED,
+  PurchaseOrderStatus.CANCELLED,
+] as const;
+
+/** Orders still waiting for goods: they count as open commitments. */
+export const PURCHASE_ORDER_OPEN_STATUSES = [
+  PurchaseOrderStatus.DRAFT,
+  PurchaseOrderStatus.SENT,
+  PurchaseOrderStatus.CONFIRMED,
+  PurchaseOrderStatus.PARTIALLY_RECEIVED,
 ] as const;

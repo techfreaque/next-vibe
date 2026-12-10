@@ -29,10 +29,10 @@ beforeAll(async () => {
     insert into company_members(company_id,user_id,role,is_active) values ('${company}','${viewer}','${CompanyMemberRole.VIEWER}',true);
     insert into purchasing_vendors values ('${vendor}','${company}','Mill',true);
     insert into purchase_orders(id,company_id,vendor_id,po_number,status,currency,expected_delivery_date,total) values
-      ('${order}','${company}','${vendor}','PO-1','PARTIALLY_RECEIVED','EUR',current_date,36.9),
-      ('${openUsd}','${company}','${vendor}','PO-2','SENT','USD',current_date + 7,46);
+      ('${order}','${company}','${vendor}','PO-1','enums.poStatus.partiallyReceived','EUR',current_date,36.9),
+      ('${openUsd}','${company}','${vendor}','PO-2','enums.poStatus.sent','USD',current_date + 7,46);
     insert into purchase_orders(company_id,status,currency,expected_delivery_date,total) values
-      ('${company}','DRAFT','EUR',current_date,1000),('${other}','CONFIRMED','EUR',current_date,9000);
+      ('${company}','enums.poStatus.draft','EUR',current_date,1000),('${other}','enums.poStatus.confirmed','EUR',current_date,9000);
     insert into purchase_order_lines values ('${order}',3,1,36.9),('${openUsd}',2,0,46);
     insert into payment_bills values ('${company}','${BillStatus.PAID}',now(),'EUR',11.19),('${company}','${BillStatus.APPROVED}',now(),'EUR',12),('${other}','${BillStatus.PAID}',now(),'EUR',100),('${company}','${BillStatus.PAID}',date_trunc('month',now())-interval '1 day','EUR',7);
   `);

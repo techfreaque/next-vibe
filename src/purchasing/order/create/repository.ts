@@ -22,6 +22,7 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
+import { PurchaseOrderStatus } from "../../enum";
 import { purchaseOrders } from "../../db";
 import { scopedTranslation } from "../../i18n";
 import { validOrderReferences } from "../draft";
@@ -89,7 +90,7 @@ export class OrderCreateRepository {
             companyId: data.companyId,
             vendorId: data.vendorId,
             poNumber,
-            status: "DRAFT",
+            status: PurchaseOrderStatus.DRAFT,
             currency: data.currency,
             expectedDeliveryDate: data.expectedDeliveryDate ?? null,
             deliveryWarehouseId: data.deliveryWarehouseId ?? null,

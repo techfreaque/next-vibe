@@ -143,7 +143,7 @@ describe("Warehouse and vendor record details", () => {
           vendorId,
           poNumber: "RECORD-01",
           currency: "EUR",
-          status: "SENT",
+          status: "enums.poStatus.sent",
           createdByUserId: userId,
         },
         {
@@ -152,7 +152,7 @@ describe("Warehouse and vendor record details", () => {
           vendorId,
           poNumber: "RECORD-02",
           currency: "EUR",
-          status: "RECEIVED",
+          status: "enums.poStatus.received",
           createdByUserId: userId,
         },
         {
@@ -161,7 +161,7 @@ describe("Warehouse and vendor record details", () => {
           vendorId: otherVendor,
           poNumber: "UNRELATED-01",
           currency: "EUR",
-          status: "SENT",
+          status: "enums.poStatus.sent",
           createdByUserId: userId,
         },
         {
@@ -170,7 +170,7 @@ describe("Warehouse and vendor record details", () => {
           vendorId: outsideVendor,
           poNumber: "OUTSIDE-01",
           currency: "EUR",
-          status: "SENT",
+          status: "enums.poStatus.sent",
           createdByUserId: userId,
         },
       ]);

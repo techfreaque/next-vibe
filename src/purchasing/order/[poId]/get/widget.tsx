@@ -26,25 +26,35 @@ import type { JSX } from "react";
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
 
+import { PurchaseOrderStatus } from "../../../enum";
 import { isPurchaseDeliveryOverdue, purchaseOrderStatus } from "../../status";
 import type definition from "./definition";
 
 const MULTIPLY_SIGN = "\u00D7";
 
 // Only DRAFT and SENT can be cancelled
-const CANCELLABLE_STATUSES = new Set(["DRAFT", "SENT"]);
+const CANCELLABLE_STATUSES = new Set<string>([
+  PurchaseOrderStatus.DRAFT,
+  PurchaseOrderStatus.SENT,
+]);
 // Only DRAFT can be edited
-const EDITABLE_STATUSES = new Set(["DRAFT"]);
+const EDITABLE_STATUSES = new Set<string>([PurchaseOrderStatus.DRAFT]);
 // Only DRAFT can be sent to vendor (and have lines added)
-const SENDABLE_STATUSES = new Set(["DRAFT"]);
+const SENDABLE_STATUSES = new Set<string>([PurchaseOrderStatus.DRAFT]);
 // Only SENT can be confirmed
-const CONFIRMABLE_STATUSES = new Set(["SENT"]);
+const CONFIRMABLE_STATUSES = new Set<string>([PurchaseOrderStatus.SENT]);
 // CONFIRMED and PARTIALLY_RECEIVED can record receipt
-const RECEIVABLE_STATUSES = new Set(["CONFIRMED", "PARTIALLY_RECEIVED"]);
+const RECEIVABLE_STATUSES = new Set<string>([
+  PurchaseOrderStatus.CONFIRMED,
+  PurchaseOrderStatus.PARTIALLY_RECEIVED,
+]);
 // Received quantities not billed yet can be billed, one bill per delivery if needed
-const BILLABLE_STATUSES = new Set(["PARTIALLY_RECEIVED", "RECEIVED"]);
+const BILLABLE_STATUSES = new Set<string>([
+  PurchaseOrderStatus.PARTIALLY_RECEIVED,
+  PurchaseOrderStatus.RECEIVED,
+]);
 // Only DRAFT can have lines added
-const LINE_EDITABLE_STATUSES = new Set(["DRAFT"]);
+const LINE_EDITABLE_STATUSES = new Set<string>([PurchaseOrderStatus.DRAFT]);
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function OrderGetWidget({

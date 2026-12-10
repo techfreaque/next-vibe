@@ -17,6 +17,7 @@ import { DEMO_MAIN_WAREHOUSE_CODE } from "@/inventory/demo-warehouse";
 import { DEMO_STOCK_SKU } from "@/products/catalog/demo-products";
 import { catalogProducts } from "@/products/db";
 
+import { PurchaseOrderStatus } from "./enum";
 import { purchaseOrderLines, purchaseOrders, purchasingVendors } from "./db";
 import { OrderReceiveRepository } from "./order/[poId]/receive/repository";
 
@@ -166,7 +167,7 @@ export async function dev(
         vendorId: vendor.id,
         poNumber: "DEMO-PO-001",
         currency: "EUR",
-        status: "CONFIRMED",
+        status: PurchaseOrderStatus.CONFIRMED,
         confirmedAt: now,
         expectedDeliveryDate: now,
         deliveryWarehouseId: warehouse.id,
@@ -195,7 +196,7 @@ export async function dev(
     .select({ status: purchaseOrders.status })
     .from(purchaseOrders)
     .where(eq(purchaseOrders.id, id));
-  if (order?.status === "CONFIRMED") {
+  if (order?.status === PurchaseOrderStatus.CONFIRMED) {
     const receipt = await OrderReceiveRepository.receiveOrder(
       id,
       company.adminId,

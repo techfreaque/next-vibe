@@ -413,7 +413,7 @@ describe("Vendor prices and replenishment", () => {
         .from(purchaseOrders)
         .where(eq(purchaseOrders.id, poId));
       expect(po).toMatchObject({
-        status: "DRAFT",
+        status: "enums.poStatus.draft",
         vendorId: ids.vendorB,
         deliveryWarehouseId: ids.warehouse,
         currency: "EUR",

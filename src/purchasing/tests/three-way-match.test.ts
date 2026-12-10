@@ -120,7 +120,7 @@ async function newOrder(
   const poId = crypto.randomUUID();
   await pg.query(
     `INSERT INTO purchase_orders (id, company_id, vendor_id, po_number, status, currency, delivery_warehouse_id)
-     VALUES ($1, $2, $3, $4, 'CONFIRMED', 'EUR', $5)`,
+     VALUES ($1, $2, $3, $4, 'enums.poStatus.confirmed', 'EUR', $5)`,
     [poId, company, vendor, `PO-${poId.slice(0, 6)}`, warehouse],
   );
   const lineIds: string[] = [];
@@ -286,7 +286,7 @@ describe("purchase three-way match", () => {
 
     // Receive the remaining 4: PO fully received.
     const second = await receive(poId, [{ poLineId, quantityReceived: 4 }]);
-    expect(second.success && second.data.result.status).toBe("RECEIVED");
+    expect(second.success && second.data.result.status).toBe("enums.poStatus.received");
 
     // Bill the 4, the supplier charges 5.20 instead of 5.00.
     const secondBill = await convert(poId);
@@ -346,7 +346,7 @@ describe("purchase three-way match", () => {
       [poId],
     );
     expect(order).toEqual([
-      { status: "BILLED", bill_id: secondBillId, billed: 10 },
+      { status: "enums.poStatus.billed", bill_id: secondBillId, billed: 10 },
     ]);
 
     // Trial balance: GRNI 0, Inventory = 10 x 5.08, AP = 36 + 24.96.

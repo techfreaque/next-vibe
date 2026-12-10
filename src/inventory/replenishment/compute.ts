@@ -4,7 +4,7 @@
  * order and the vendor to order from.
  *
  * "On order" is computed from open purchase orders delivering to the
- * warehouse (DRAFT, SENT, CONFIRMED, PARTIALLY_RECEIVED; ordered minus
+ * warehouse (draft, sent, confirmed, partly received; ordered minus
  * received). Drafts count, so creating draft orders from this report and
  * running it again proposes nothing twice. The `stock_levels.quantity_on_order`
  * column is not maintained by the purchase flow and is not used.
@@ -17,7 +17,7 @@ import type { db } from "next-vibe/database";
 
 import { catalogProducts } from "@/products/db";
 import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
-import type { PurchaseOrderStatusDB } from "@/purchasing/enum";
+import { PURCHASE_ORDER_OPEN_STATUSES } from "@/purchasing/enum";
 import {
   addDays,
   calendarDay,
@@ -28,13 +28,6 @@ import { loadPriceCandidates } from "@/purchasing/vendor-price/shared";
 import { stockLevels, warehouses } from "../db";
 
 type SelectClient = Pick<typeof db, "select">;
-
-const OPEN_STATUSES: (typeof PurchaseOrderStatusDB)[number][] = [
-  "DRAFT",
-  "SENT",
-  "CONFIRMED",
-  "PARTIALLY_RECEIVED",
-];
 
 export interface ReplenishmentRow {
   id: string;
@@ -91,7 +84,7 @@ export async function openOrderQuantities(
     .where(
       and(
         eq(purchaseOrders.companyId, companyId),
-        inArray(purchaseOrders.status, OPEN_STATUSES),
+        inArray(purchaseOrders.status, [...PURCHASE_ORDER_OPEN_STATUSES]),
         isNotNull(purchaseOrders.deliveryWarehouseId),
         isNotNull(purchaseOrderLines.productId),
       ),

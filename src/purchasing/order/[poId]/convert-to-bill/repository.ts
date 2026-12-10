@@ -27,6 +27,7 @@ import {
   purchaseOrders,
   purchasingVendors,
 } from "../../../db";
+import { PurchaseOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import {
   billedByPoLine,
@@ -36,7 +37,10 @@ import {
 import type definition from "./definition";
 
 /** A bill can be raised once goods (or services) were received. */
-const BILLABLE_STATUSES = new Set(["PARTIALLY_RECEIVED", "RECEIVED"]);
+const BILLABLE_STATUSES = new Set<string>([
+  PurchaseOrderStatus.PARTIALLY_RECEIVED,
+  PurchaseOrderStatus.RECEIVED,
+]);
 
 const UNITS = 10_000;
 const round2 = (value: number): number => Math.round(value * 100) / 100;

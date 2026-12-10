@@ -361,7 +361,7 @@ describe("category landing primary actions", () => {
           createdByUserId: company.userId,
           vendorId,
           poNumber: "PO-KPI-101",
-          status: "CONFIRMED",
+          status: "enums.poStatus.confirmed",
           currency: "EUR",
           subtotal: 123_456.78,
           total: 123_456.78,

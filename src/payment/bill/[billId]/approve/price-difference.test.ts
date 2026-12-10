@@ -125,7 +125,7 @@ async function newOrder(
   const poId = crypto.randomUUID();
   await pg.query(
     `INSERT INTO purchase_orders (id, company_id, vendor_id, po_number, status, currency, delivery_warehouse_id)
-     VALUES ($1, $2, $3, $4, 'CONFIRMED', 'EUR', $5)`,
+     VALUES ($1, $2, $3, $4, 'enums.poStatus.confirmed', 'EUR', $5)`,
     [poId, company, vendor, `PO-${poId.slice(0, 6)}`, warehouse],
   );
   const lineIds: string[] = [];

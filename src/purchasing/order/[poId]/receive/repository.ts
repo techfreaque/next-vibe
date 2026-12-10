@@ -44,11 +44,18 @@ import {
   purchaseReceiptLines,
   purchaseReceipts,
 } from "../../../db";
+import { PurchaseOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import type {
   OrderReceiveRequestOutput,
   OrderReceiveResponseOutput,
 } from "./definition";
+
+const RECEIVABLE_STATUSES = new Set<string>([
+  PurchaseOrderStatus.CONFIRMED,
+  PurchaseOrderStatus.SENT,
+  PurchaseOrderStatus.PARTIALLY_RECEIVED,
+]);
 
 export class OrderReceiveRepository {
   static async receiveOrder(
@@ -159,8 +166,8 @@ export class OrderReceiveRepository {
                   receiptId: existing.id,
                   status:
                     po.receivedAt?.getTime() === existing.receivedAt.getTime()
-                      ? "RECEIVED"
-                      : "PARTIALLY_RECEIVED",
+                      ? PurchaseOrderStatus.RECEIVED
+                      : PurchaseOrderStatus.PARTIALLY_RECEIVED,
                   receivedAt: existing.receivedAt,
                   valuation: existing.journalEntryId
                     ? {
@@ -173,9 +180,7 @@ export class OrderReceiveRepository {
               });
             }
           }
-          if (
-            !["CONFIRMED", "SENT", "PARTIALLY_RECEIVED"].includes(po.status)
-          ) {
+          if (!RECEIVABLE_STATUSES.has(po.status)) {
             return conflict;
           }
           if (warehouseId) {
@@ -382,7 +387,9 @@ export class OrderReceiveRepository {
                 Math.round((requested.get(line.id) ?? 0) * 10_000) ===
               Math.round(line.quantity * 10_000),
           );
-          const status = receivedAll ? "RECEIVED" : "PARTIALLY_RECEIVED";
+          const status = receivedAll
+            ? PurchaseOrderStatus.RECEIVED
+            : PurchaseOrderStatus.PARTIALLY_RECEIVED;
           await tx
             .update(purchaseOrders)
             .set({

@@ -20,7 +20,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
 import { companies } from "../companies/db";
-import { PurchaseOrderStatusDB } from "./enum";
+import { PurchaseOrderStatus, PurchaseOrderStatusDB } from "./enum";
 import { VENDOR_MAIL_COST_DOCUMENTS } from "./vendor/mail-cost-documents";
 
 /**
@@ -135,7 +135,7 @@ export const purchaseOrders = pgTable(
     poNumber: text("po_number").notNull(),
     status: text("status", { enum: PurchaseOrderStatusDB })
       .notNull()
-      .default("DRAFT"),
+      .default(PurchaseOrderStatus.DRAFT),
     currency: text("currency").notNull(),
     expectedDeliveryDate: timestamp("expected_delivery_date"),
     // Soft ref to inventory/warehouses — no FK to avoid cross-module deps

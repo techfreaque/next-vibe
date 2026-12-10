@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
+import { PurchaseOrderStatus } from "../../../enum";
 import { purchaseOrderLines, purchaseOrders } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 
@@ -55,7 +56,7 @@ export class OrderSendRepository {
         });
       }
 
-      if (po.status !== "DRAFT") {
+      if (po.status !== PurchaseOrderStatus.DRAFT) {
         return fail({
           message: t("orderSend.post.errors.conflict.title"),
           errorType: ErrorResponseTypes.CONFLICT,
@@ -90,12 +91,12 @@ export class OrderSendRepository {
 
       const [updated] = await db
         .update(purchaseOrders)
-        .set({ status: "SENT", updatedAt: new Date() })
+        .set({ status: PurchaseOrderStatus.SENT, updatedAt: new Date() })
         .where(
           and(
             eq(purchaseOrders.id, poId),
             eq(purchaseOrders.companyId, po.companyId),
-            inArray(purchaseOrders.status, ["DRAFT"]),
+            inArray(purchaseOrders.status, [PurchaseOrderStatus.DRAFT]),
           ),
         )
         .returning({ id: purchaseOrders.id, status: purchaseOrders.status });

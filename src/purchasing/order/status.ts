@@ -4,13 +4,13 @@ import { PurchaseOrderStatus, PurchaseOrderStatusDB } from "../enum";
 import type { PurchasingT } from "../i18n";
 
 const variants = {
-  DRAFT: "muted",
-  SENT: "info",
-  CONFIRMED: "info",
-  PARTIALLY_RECEIVED: "warning",
-  RECEIVED: "success",
-  BILLED: "success",
-  CANCELLED: "muted",
+  [PurchaseOrderStatus.DRAFT]: "muted",
+  [PurchaseOrderStatus.SENT]: "info",
+  [PurchaseOrderStatus.CONFIRMED]: "info",
+  [PurchaseOrderStatus.PARTIALLY_RECEIVED]: "warning",
+  [PurchaseOrderStatus.RECEIVED]: "success",
+  [PurchaseOrderStatus.BILLED]: "success",
+  [PurchaseOrderStatus.CANCELLED]: "muted",
 } satisfies Record<(typeof PurchaseOrderStatusDB)[number], StatusPillVariant>;
 
 export function purchaseOrderStatus(
@@ -20,17 +20,23 @@ export function purchaseOrderStatus(
   const recognized = PurchaseOrderStatusDB.find((key) => key === status);
   return recognized
     ? {
-        label: t(PurchaseOrderStatus[recognized]),
+        label: t(recognized),
         variant: variants[recognized],
       }
     : { label: status, variant: "muted" };
 }
 
+const CLOSED_STATUSES = [
+  PurchaseOrderStatus.RECEIVED,
+  PurchaseOrderStatus.BILLED,
+  PurchaseOrderStatus.CANCELLED,
+];
+
 export function isPurchaseDeliveryOverdue(
   date: Date | null,
   status: string,
 ): boolean {
-  if (!date || ["RECEIVED", "BILLED", "CANCELLED"].includes(status)) {
+  if (!date || CLOSED_STATUSES.some((closed) => closed === status)) {
     return false;
   }
   return (

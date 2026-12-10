@@ -24,6 +24,11 @@ import { z } from "zod";
 import { stockValuationSchema } from "@/inventory/stock/valuation-enum";
 import { purchasingAllowedRoles } from "@/purchasing/allowed-roles";
 
+import {
+  PurchaseOrderStatus,
+  PurchaseOrderStatusDB,
+  PurchaseOrderStatusOptions,
+} from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 
 const OrderReceiveWidgetLazy = lazyWidget(() =>
@@ -114,9 +119,10 @@ const { POST } = createEndpoint({
             schema: z.uuid(),
           }),
           status: responseField(scopedTranslation, {
-            type: WidgetType.TEXT,
-            label: "orderReceive.post.response.status" as const,
-            schema: z.string(),
+            type: WidgetType.BADGE,
+            text: "orderReceive.post.response.status" as const,
+            options: PurchaseOrderStatusOptions,
+            schema: z.enum(PurchaseOrderStatusDB),
           }),
           receivedAt: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -200,7 +206,7 @@ const { POST } = createEndpoint({
       default: {
         result: {
           receiptId: "bbb22222-e89b-12d3-a456-426614174000",
-          status: "PARTIALLY_RECEIVED",
+          status: PurchaseOrderStatus.PARTIALLY_RECEIVED,
           receivedAt: new Date("2024-06-05"),
           valuation: {
             posted: true,

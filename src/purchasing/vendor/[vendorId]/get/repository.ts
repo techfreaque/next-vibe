@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -24,6 +24,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { taxRates } from "@/tax/db";
 
 import { purchaseOrders, purchasingVendors } from "../../../db";
+import { PurchaseOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import type { VendorGetResponseOutput } from "./definition";
 
@@ -72,7 +73,7 @@ export class VendorGetRepository {
         db
           .select({
             orderCount: sql<number>`count(*)::int`,
-            receivingCount: sql<number>`count(*) filter (where ${purchaseOrders.status} in ('SENT', 'CONFIRMED', 'PARTIALLY_RECEIVED'))::int`,
+            receivingCount: sql<number>`count(*) filter (where ${inArray(purchaseOrders.status, [PurchaseOrderStatus.SENT, PurchaseOrderStatus.CONFIRMED, PurchaseOrderStatus.PARTIALLY_RECEIVED])})::int`,
           })
           .from(purchaseOrders)
           .where(

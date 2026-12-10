@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
+import { PurchaseOrderStatus } from "../../../enum";
 import { purchaseOrders } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 
@@ -55,8 +56,11 @@ export class OrderCancelRepository {
         });
       }
 
-      const cancellableStatuses = ["DRAFT", "SENT"];
-      if (!cancellableStatuses.includes(po.status)) {
+      const cancellableStatuses = new Set<string>([
+        PurchaseOrderStatus.DRAFT,
+        PurchaseOrderStatus.SENT,
+      ]);
+      if (!cancellableStatuses.has(po.status)) {
         return fail({
           message: t("orderCancel.post.errors.conflict.title"),
           errorType: ErrorResponseTypes.CONFLICT,
@@ -79,12 +83,15 @@ export class OrderCancelRepository {
 
       const [updated] = await db
         .update(purchaseOrders)
-        .set({ status: "CANCELLED", updatedAt: new Date() })
+        .set({ status: PurchaseOrderStatus.CANCELLED, updatedAt: new Date() })
         .where(
           and(
             eq(purchaseOrders.id, poId),
             eq(purchaseOrders.companyId, po.companyId),
-            inArray(purchaseOrders.status, ["DRAFT", "SENT"]),
+            inArray(purchaseOrders.status, [
+              PurchaseOrderStatus.DRAFT,
+              PurchaseOrderStatus.SENT,
+            ]),
           ),
         )
         .returning({ id: purchaseOrders.id, status: purchaseOrders.status });

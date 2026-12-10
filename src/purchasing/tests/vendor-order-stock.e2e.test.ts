@@ -172,7 +172,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
       expect(draft).toMatchObject({
         vendorId: vendor.id,
         deliveryWarehouseId: warehouseId,
-        status: "DRAFT",
+        status: "enums.poStatus.draft",
         currency: "EUR",
       });
       if (!draft) return;
@@ -290,7 +290,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         .from(purchaseOrders)
         .where(eq(purchaseOrders.id, draft.id));
       expect(received).toMatchObject({
-        status: "RECEIVED",
+        status: "enums.poStatus.received",
         subtotal: stockValue,
         taxAmount: 9.9,
         total: orderGross,
@@ -301,7 +301,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         companyId,
         vendorId: draft.vendorId,
         poNumber: lateNumber,
-        status: "CONFIRMED",
+        status: "enums.poStatus.confirmed",
         currency: "EUR",
         createdByUserId: userId,
         expectedDeliveryDate: new Date("2020-01-01"),
@@ -345,7 +345,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         };
         const listQuery = new URLSearchParams({
           "arg.companyId": companyId,
-          "arg.status": "RECEIVED",
+          "arg.status": "enums.poStatus.received",
         });
         await fixtures.goto(`/tools/${endpointToUrlSegment(listOrders.GET)}?${listQuery}`, locale);
         await page.setViewportSize({ width: 390, height: 844 });
@@ -428,7 +428,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         .select()
         .from(purchaseOrders)
         .where(eq(purchaseOrders.id, draft.id));
-      expect(billedOrder?.status).toBe("BILLED");
+      expect(billedOrder?.status).toBe("enums.poStatus.billed");
       expect(billedOrder?.billId).toBeTruthy();
       const bills = await db.select().from(paymentBills).where(eq(paymentBills.companyId, companyId));
       expect(bills).toHaveLength(1);
@@ -450,7 +450,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
       const [second] = await db
         .select()
         .from(purchaseOrders)
-        .where(and(eq(purchaseOrders.companyId, companyId), eq(purchaseOrders.status, "DRAFT")));
+        .where(and(eq(purchaseOrders.companyId, companyId), eq(purchaseOrders.status, "enums.poStatus.draft")));
       expect(second).toBeTruthy();
       if (!second) return;
       expect((await postAtlas(fixtures, `purchasing/order/${second.id}/send`, {})).ok).toBe(false);
@@ -466,7 +466,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         .select()
         .from(purchaseOrders)
         .where(eq(purchaseOrders.id, second.id));
-      expect(cancelled?.status).toBe("CANCELLED");
+      expect(cancelled?.status).toBe("enums.poStatus.cancelled");
 
       // Deactivate the vendor, prove new orders refuse it, then reactivate it.
       await fixtures.open(deactivateVendor.POST, {

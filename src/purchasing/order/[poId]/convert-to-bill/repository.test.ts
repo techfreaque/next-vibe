@@ -49,7 +49,7 @@ async function order(
 }
 test("concurrent conversion creates one received bill, preserves agreed line amounts and supplier terms", async () => {
   const { OrderConvertToBillRepository } = await import("./repository");
-  const id = await order("RECEIVED", "EUR");
+  const id = await order("enums.poStatus.received", "EUR");
   const convert = (): ReturnType<
     typeof OrderConvertToBillRepository.convertToBill
   > => OrderConvertToBillRepository.convertToBill(id, user, logger);
@@ -78,12 +78,12 @@ test("concurrent conversion creates one received bill, preserves agreed line amo
       )
     ).rows,
   ).toEqual([
-    { status: "BILLED", vendor_id: vendor, purchase_order_id: id, billed: 2 },
+    { status: "enums.poStatus.billed", vendor_id: vendor, purchase_order_id: id, billed: 2 },
   ]);
 });
 test("a partial receipt bills only the received share, the rest follows on a second bill", async () => {
   const { OrderConvertToBillRepository } = await import("./repository");
-  const id = await order("PARTIALLY_RECEIVED", "EUR", "Stock", 1);
+  const id = await order("enums.poStatus.partiallyReceived", "EUR", "Stock", 1);
   const first = await OrderConvertToBillRepository.convertToBill(
     id,
     user,
@@ -98,7 +98,7 @@ test("a partial receipt bills only the received share, the rest follows on a sec
     "UPDATE purchase_order_lines SET quantity_received=2 WHERE po_id=$1",
     [id],
   );
-  await pg.query("UPDATE purchase_orders SET status='RECEIVED' WHERE id=$1", [
+  await pg.query("UPDATE purchase_orders SET status='enums.poStatus.received' WHERE id=$1", [
     id,
   ]);
   const second = await OrderConvertToBillRepository.convertToBill(
@@ -118,16 +118,16 @@ test("a partial receipt bills only the received share, the rest follows on a sec
   expect(
     (await pg.query("SELECT status FROM purchase_orders WHERE id=$1", [id]))
       .rows,
-  ).toEqual([{ status: "BILLED" }]);
+  ).toEqual([{ status: "enums.poStatus.billed" }]);
 });
 test("rejects an unreceived order and unsupported currency, rolls back a failed line insert", async () => {
   const { OrderConvertToBillRepository } = await import("./repository");
   for (const id of [
-    await order("DRAFT", "EUR"),
-    await order("SENT", "EUR", "Stock", 0),
-    await order("PARTIALLY_RECEIVED", "EUR", "Stock", 0),
-    await order("RECEIVED", "CZK"),
-    await order("RECEIVED", "EUR", "broken"),
+    await order("enums.poStatus.draft", "EUR"),
+    await order("enums.poStatus.sent", "EUR", "Stock", 0),
+    await order("enums.poStatus.partiallyReceived", "EUR", "Stock", 0),
+    await order("enums.poStatus.received", "CZK"),
+    await order("enums.poStatus.received", "EUR", "broken"),
   ]) {
     const result = await OrderConvertToBillRepository.convertToBill(
       id,

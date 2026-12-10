@@ -23,6 +23,11 @@ import { z } from "zod";
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
 import { purchasingAllowedRoles } from "@/purchasing/allowed-roles";
 
+import {
+  PurchaseOrderStatus,
+  PurchaseOrderStatusDB,
+  PurchaseOrderStatusOptions,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
 
 const OrderCreateWidgetLazy = lazyWidget(() =>
@@ -134,9 +139,10 @@ const { POST } = createEndpoint({
             schema: z.string(),
           }),
           status: responseField(scopedTranslation, {
-            type: WidgetType.TEXT,
-            label: "orderCreate.post.response.status" as const,
-            schema: z.string(),
+            type: WidgetType.BADGE,
+            text: "orderCreate.post.response.status" as const,
+            options: PurchaseOrderStatusOptions,
+            schema: z.enum(PurchaseOrderStatusDB),
           }),
           subtotal: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -228,7 +234,7 @@ const { POST } = createEndpoint({
         result: {
           id: "789e1234-e89b-12d3-a456-426614174000",
           poNumber: "PO-2024-0001",
-          status: "DRAFT",
+          status: PurchaseOrderStatus.DRAFT,
           subtotal: 0,
           taxAmount: 0,
           total: 0,

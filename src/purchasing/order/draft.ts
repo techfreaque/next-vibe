@@ -17,6 +17,7 @@ import { warehouses } from "@/inventory/db";
 import { catalogProducts } from "@/products/db";
 import { TaxCalculator } from "@/tax/calculator";
 
+import { PurchaseOrderStatus } from "../enum";
 import { purchaseOrderLines, purchaseOrders, purchasingVendors } from "../db";
 
 type PurchaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -60,7 +61,7 @@ export async function withDraftOrder<T>(
         ),
       )
       .for("update");
-    if (!order || order.status !== "DRAFT") {
+    if (!order || order.status !== PurchaseOrderStatus.DRAFT) {
       return fail({
         message: messages.conflict,
         errorType: ErrorResponseTypes.CONFLICT,

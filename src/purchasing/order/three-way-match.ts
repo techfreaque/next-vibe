@@ -32,6 +32,7 @@ import {
   purchaseReceiptLines,
   purchaseReceipts,
 } from "../db";
+import { PurchaseOrderStatus } from "../enum";
 
 type MatchTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -548,12 +549,13 @@ export async function refreshPurchaseOrderBilling(
   }
   const billedStatus =
     fullyBilled &&
-    (order.status === "PARTIALLY_RECEIVED" || order.status === "RECEIVED");
+    (order.status === PurchaseOrderStatus.PARTIALLY_RECEIVED ||
+      order.status === PurchaseOrderStatus.RECEIVED);
   await tx
     .update(purchaseOrders)
     .set({
       billId: opts.latestBillId,
-      status: billedStatus ? "BILLED" : order.status,
+      status: billedStatus ? PurchaseOrderStatus.BILLED : order.status,
       updatedAt: new Date(),
     })
     .where(eq(purchaseOrders.id, opts.poId));
