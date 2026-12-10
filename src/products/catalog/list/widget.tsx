@@ -36,7 +36,8 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useState } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { type JSX, type ReactNode, useState } from "react";
 
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
@@ -73,6 +74,84 @@ const SENTINEL_ALL = "__all__";
 const SENTINEL_ACTIVE = "__active__";
 const SENTINEL_INACTIVE = "__inactive__";
 
+/**
+ * The platform's own plans and credit packs with their checkout references.
+ * Only platform admins see it; company catalogs never list these offers.
+ */
+function PlatformCheckoutReference(): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const { t: productT } = productsTranslation.scopedT(locale);
+  const checkout = [...SUBSCRIPTION_TIER_PRODUCT_IDS, ...CREDIT_PACK_PRODUCT_IDS]
+    .filter((id) => productsRepository.canPurchase(id))
+    .map((id) => productsRepository.getProduct(id, locale));
+  return (
+    <SectionGroup title={t("get.widget.checkout")}>
+      <Span className="text-sm text-muted-foreground">
+        {t("get.widget.checkoutHint")}
+      </Span>
+      {checkout.map((offer) => (
+        <Div key={offer.id} className="rounded-md border p-3">
+          <Span className="text-sm font-semibold">
+            {productT(offer.name)}
+          </Span>
+          <DetailGrid columns={3}>
+            <DetailField
+              label={t("get.widget.checkoutReference")}
+              value={offer.id}
+            />
+            <DetailField
+              label={t("get.widget.checkoutCredits")}
+              value={new Intl.NumberFormat(locale).format(offer.credits)}
+            />
+            {offer.allowedIntervals.map((interval) => {
+              const price = productsRepository.getProduct(
+                offer.id,
+                locale,
+                interval,
+              );
+              return (
+                <DetailField
+                  key={interval}
+                  label={t(
+                    interval === "year"
+                      ? "get.widget.billingYearly"
+                      : interval === "month"
+                        ? "get.widget.billingMonthly"
+                        : "get.widget.oneTime",
+                  )}
+                  value={formatMoney(price.price, price.currency, locale)}
+                />
+              );
+            })}
+          </DetailGrid>
+        </Div>
+      ))}
+    </SectionGroup>
+  );
+}
+
+/**
+ * Shared list extras: platform admins get the checkout reference of the
+ * platform's own offers under the product list.
+ */
+export function CatalogCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const user = useWidgetUser();
+  const isPlatformAdmin =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  return (
+    <CollectionSlots
+      footer={isPlatformAdmin ? <PlatformCheckoutReference /> : undefined}
+    >
+      {children}
+    </CollectionSlots>
+  );
+}
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function CatalogListWidget(_props: {
   field: (typeof definition.GET)["fields"];
@@ -91,7 +170,6 @@ export function CatalogListWidget(_props: {
   const isPlatformAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   const [search, setSearch] = useState("");
-  const { t: productT } = productsTranslation.scopedT(locale);
   const companyId = form.watch("filters.companyId");
   const page = form.watch("page") ?? 1;
   const pageSize = form.watch("pageSize") ?? 20;
@@ -166,12 +244,6 @@ export function CatalogListWidget(_props: {
       .toLocaleLowerCase(locale)
       .includes(searchTerm),
   );
-  const checkout = [
-    ...SUBSCRIPTION_TIER_PRODUCT_IDS,
-    ...CREDIT_PACK_PRODUCT_IDS,
-  ]
-    .filter((id) => productsRepository.canPurchase(id))
-    .map((id) => productsRepository.getProduct(id, locale));
   const chooseCompany = (id?: string): void => {
     form.setValue("filters.companyId", id, { shouldDirty: true });
     form.setValue("page", 1, { shouldDirty: true });
@@ -303,50 +375,7 @@ export function CatalogListWidget(_props: {
           ) : undefined
         }
       />
-      {isPlatformAdmin && showCheckout && (
-        <SectionGroup title={t("get.widget.checkout")}>
-          <Span className="text-sm text-muted-foreground">
-            {t("get.widget.checkoutHint")}
-          </Span>
-          {checkout.map((offer) => (
-            <Div key={offer.id} className="rounded-md border p-3">
-              <Span className="text-sm font-semibold">
-                {productT(offer.name)}
-              </Span>
-              <DetailGrid columns={3}>
-                <DetailField
-                  label={t("get.widget.checkoutReference")}
-                  value={offer.id}
-                />
-                <DetailField
-                  label={t("get.widget.checkoutCredits")}
-                  value={new Intl.NumberFormat(locale).format(offer.credits)}
-                />
-                {offer.allowedIntervals.map((interval) => {
-                  const price = productsRepository.getProduct(
-                    offer.id,
-                    locale,
-                    interval,
-                  );
-                  return (
-                    <DetailField
-                      key={interval}
-                      label={t(
-                        interval === "year"
-                          ? "get.widget.billingYearly"
-                          : interval === "month"
-                            ? "get.widget.billingMonthly"
-                            : "get.widget.oneTime",
-                      )}
-                      value={formatMoney(price.price, price.currency, locale)}
-                    />
-                  );
-                })}
-              </DetailGrid>
-            </Div>
-          ))}
-        </SectionGroup>
-      )}
+      {isPlatformAdmin && showCheckout && <PlatformCheckoutReference />}
 
       {/* Filter bar — full mode only */}
       {interactive && !isPickerMode ? (

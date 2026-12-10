@@ -17,11 +17,11 @@ export const translations = {
     description:
       "Retrieve all products in your catalog. Filter by company, category, type, or active status.",
     companyId: {
-      label: "Company ID",
+      label: "Company",
       description: "Filter products belonging to this company",
     },
     categoryId: {
-      label: "Category ID",
+      label: "Category",
       description: "Filter products in this category",
     },
     type: {

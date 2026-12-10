@@ -3,7 +3,7 @@
  * Updates fields on an existing catalog product
  */
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -37,18 +37,21 @@ export class CatalogUpdateRepository {
       const { fields } = data;
 
       // Read the product's companyId for auth check
+      // Company products belong to the company: its admins manage them,
+      // whoever created them. Personal products only their owner.
       const [existing] = await db
-        .select({ companyId: catalogProducts.companyId })
+        .select({
+          companyId: catalogProducts.companyId,
+          ownerUserId: catalogProducts.ownerUserId,
+        })
         .from(catalogProducts)
-        .where(
-          and(
-            eq(catalogProducts.id, productId),
-            eq(catalogProducts.ownerUserId, userId),
-          ),
-        )
+        .where(eq(catalogProducts.id, productId))
         .limit(1);
 
-      if (!existing) {
+      if (
+        !existing ||
+        (!existing.companyId && existing.ownerUserId !== userId)
+      ) {
         return fail({
           message: t("patch.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
@@ -121,12 +124,7 @@ export class CatalogUpdateRepository {
           ...updateValues,
           updatedAt: new Date(),
         })
-        .where(
-          and(
-            eq(catalogProducts.id, productId),
-            eq(catalogProducts.ownerUserId, userId),
-          ),
-        )
+        .where(eq(catalogProducts.id, productId))
         .returning({ id: catalogProducts.id, name: catalogProducts.name });
 
       if (!product) {

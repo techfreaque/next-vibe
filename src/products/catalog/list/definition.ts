@@ -4,6 +4,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -26,12 +27,185 @@ import { z } from "zod";
 import { productsAllowedRoles } from "@/products/allowed-roles";
 
 import { ProductType, ProductTypeOptions } from "../../enum";
+import productDeactivate from "../[productId]/deactivate/definition";
+import productGet from "../[productId]/get/definition";
 import { PRODUCTS_CATALOG_LIST_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
 const CatalogListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.CatalogListWidget })),
 );
+const CatalogCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.CatalogCollectionControls })),
+);
+
+const fields = customWidgetObject({
+  usage: { request: "data", response: true },
+  render: CatalogListWidget,
+  children: {
+    // === REQUEST FILTERS ===
+    filters: objectOptionalField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      layoutType: LayoutType.GRID_2_COLUMNS,
+      usage: { request: "data" },
+      children: {
+        search: requestField(scopedTranslation, {
+          type: WidgetType.FORM_FIELD,
+          fieldType: FieldDataType.TEXT,
+          label: "get.widget.searchPage",
+          placeholder: "get.widget.searchPage",
+          schema: z.string().trim().max(100).optional(),
+        }),
+        companyId: requestField(scopedTranslation, {
+          type: WidgetType.FORM_FIELD,
+          fieldType: FieldDataType.ENTITY_PICKER,
+          listEndpoint: async () =>
+            (await import("@/companies/list/definition")).default.GET,
+          labelField: "name",
+          label: "get.companyId.label",
+          description: "get.companyId.description",
+          schema: z.uuid().optional(),
+        }),
+        categoryId: requestField(scopedTranslation, {
+          type: WidgetType.FORM_FIELD,
+          fieldType: FieldDataType.ENTITY_PICKER,
+          listEndpoint: async () =>
+            (await import("@/products/category/list/definition")).default.GET,
+          labelField: "name",
+          label: "get.categoryId.label",
+          description: "get.categoryId.description",
+          schema: z.uuid().optional(),
+        }),
+        type: requestField(scopedTranslation, {
+          type: WidgetType.FORM_FIELD,
+          fieldType: FieldDataType.SELECT,
+          label: "get.type.label",
+          description: "get.type.description",
+          placeholder: "get.type.placeholder",
+          options: ProductTypeOptions,
+          schema: z.enum(ProductType).optional(),
+        }),
+        isActive: requestField(scopedTranslation, {
+          type: WidgetType.FORM_FIELD,
+          fieldType: FieldDataType.BOOLEAN,
+          label: "get.isActive.label",
+          description: "get.isActive.description",
+          schema: z.boolean().optional(),
+        }),
+      },
+    }),
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "get.page.label",
+      description: "get.page.description",
+      schema: z.number().int().min(1).optional(),
+    }),
+    pageSize: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "get.pageSize.label",
+      description: "get.pageSize.description",
+      schema: z.number().int().min(1).max(100).optional(),
+    }),
+
+    // === RESPONSE FIELDS ===
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.total",
+      schema: z.number(),
+    }),
+    typeCounts: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.type",
+      hidden: true,
+      schema: z.record(z.string(), z.number()).optional(),
+    }),
+    companyName: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.companyId.label",
+      hidden: true,
+      schema: z.string().optional(),
+    }),
+    products: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.GRID_2_COLUMNS,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.id",
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          name: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.name",
+            schema: z.string(),
+          }),
+          type: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "get.response.type",
+            enumOptions: ProductTypeOptions,
+            schema: z.enum(ProductType),
+          }),
+          sku: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.sku",
+            schema: z.string().nullable(),
+          }),
+          basePrice: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.basePrice",
+            fieldType: FieldDataType.NUMBER,
+            schema: z.number(),
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.currency",
+            schema: z.string(),
+          }),
+          unit: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.unit",
+            schema: z.string().nullable(),
+          }),
+          isActive: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.isActive",
+            schema: z.boolean(),
+          }),
+          isSubscription: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.isSubscription",
+            hidden: true,
+            schema: z.boolean(),
+          }),
+          billingInterval: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.billingInterval",
+            hidden: true,
+            schema: z.string().nullable(),
+          }),
+          categoryId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.categoryId",
+            hidden: true,
+            schema: z.uuid().nullable(),
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.createdAt",
+            fieldType: FieldDataType.DATETIME,
+            schema: z.coerce.date(),
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -48,160 +222,66 @@ const { GET } = createEndpoint({
   defaultWebPinned: [UserRole.ADMIN],
   icon: "package",
 
-  fields: customWidgetObject({
-    usage: { request: "data", response: true },
-    render: CatalogListWidget,
-    children: {
-      // === REQUEST FILTERS ===
-      filters: objectOptionalField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        layoutType: LayoutType.GRID_2_COLUMNS,
-        usage: { request: "data" },
-        children: {
-          companyId: requestField(scopedTranslation, {
-            type: WidgetType.FORM_FIELD,
-            fieldType: FieldDataType.ENTITY_PICKER,
-            listEndpoint: async () =>
-              (await import("@/companies/list/definition")).default.GET,
-            labelField: "name",
-            label: "get.companyId.label",
-            description: "get.companyId.description",
-            schema: z.uuid().optional(),
-          }),
-          categoryId: requestField(scopedTranslation, {
-            type: WidgetType.FORM_FIELD,
-            fieldType: FieldDataType.ENTITY_PICKER,
-            listEndpoint: async () =>
-              (await import("@/products/category/list/definition")).default.GET,
-            labelField: "name",
-            label: "get.categoryId.label",
-            description: "get.categoryId.description",
-            schema: z.uuid().optional(),
-          }),
-          type: requestField(scopedTranslation, {
-            type: WidgetType.FORM_FIELD,
-            fieldType: FieldDataType.SELECT,
-            label: "get.type.label",
-            description: "get.type.description",
-            placeholder: "get.type.placeholder",
-            options: ProductTypeOptions,
-            schema: z.enum(ProductType).optional(),
-          }),
-          isActive: requestField(scopedTranslation, {
-            type: WidgetType.FORM_FIELD,
-            fieldType: FieldDataType.BOOLEAN,
-            label: "get.isActive.label",
-            description: "get.isActive.description",
-            schema: z.boolean().optional(),
-          }),
+  fields,
+  ui: {
+    kind: "collection",
+    job: "operations",
+    recordOf: "catalog-product",
+    scope: "company",
+    view: {
+      rows: "products",
+      identity: "id",
+      title: "name",
+      columns: ["name", "sku", "type", "basePrice", "unit", "isActive"],
+      filters: [
+        "filters.search",
+        "filters.type",
+        "filters.isActive",
+        "filters.categoryId",
+      ],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "total",
+      },
+      company: { request: "filters.companyId" },
+      group: { field: "type", filter: "filters.type", counts: "typeCounts" },
+      money: [{ field: "basePrice", currency: "currency" }],
+      savable: ["filters.type", "filters.isActive"],
+      presets: [
+        {
+          id: "active",
+          title: "get.widget.active",
+          request: { "filters.isActive": true },
         },
+        {
+          id: "inactive",
+          title: "get.widget.inactive",
+          request: { "filters.isActive": false },
+        },
+      ],
+      empty: { title: "get.widget.emptyTitle", hint: "get.widget.emptyMessage" },
+      controls: CatalogCollectionControls,
+      open: resourceViewRef(fields, "products", productGet.GET, {
+        urlPathParams: { productId: "id" },
       }),
-      page: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "get.page.label",
-        description: "get.page.description",
-        schema: z.number().int().min(1).optional(),
-      }),
-      pageSize: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "get.pageSize.label",
-        description: "get.pageSize.description",
-        schema: z.number().int().min(1).max(100).optional(),
-      }),
-
-      // === RESPONSE FIELDS ===
-      total: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.total",
-        schema: z.number(),
-      }),
-      companyName: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.companyId.label",
-        hidden: true,
-        schema: z.string().optional(),
-      }),
-      products: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          layoutType: LayoutType.GRID_2_COLUMNS,
-          usage: { response: true },
-          children: {
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.id",
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            name: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.name",
-              schema: z.string(),
-            }),
-            type: responseField(scopedTranslation, {
-              type: WidgetType.BADGE,
-              text: "get.response.type",
-              enumOptions: ProductTypeOptions,
-              schema: z.enum(ProductType),
-            }),
-            sku: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.sku",
-              schema: z.string().nullable(),
-            }),
-            basePrice: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.basePrice",
-              fieldType: FieldDataType.NUMBER,
-              schema: z.number(),
-            }),
-            currency: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.currency",
-              schema: z.string(),
-            }),
-            unit: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.unit",
-              schema: z.string().nullable(),
-            }),
-            isActive: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.isActive",
-              schema: z.boolean(),
-            }),
-            isSubscription: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.isSubscription",
-              hidden: true,
-              schema: z.boolean(),
-            }),
-            billingInterval: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.billingInterval",
-              hidden: true,
-              schema: z.string().nullable(),
-            }),
-            categoryId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.categoryId",
-              hidden: true,
-              schema: z.uuid().nullable(),
-            }),
-            createdAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.createdAt",
-              fieldType: FieldDataType.DATETIME,
-              schema: z.coerce.date(),
-            }),
-          },
-        }),
-      }),
+      actions: [
+        // Deactivating keeps the product on past documents; only active ones.
+        resourceViewRef(
+          fields,
+          "products",
+          productDeactivate.POST,
+          { urlPathParams: { productId: "id" } },
+          { when: { field: "isActive", in: [true] } },
+        ),
+      ],
     },
-  }),
+  },
+
+  options: {
+    formOptions: { autoSubmit: true, debounceMs: 300, persistForm: false },
+  },
 
   errorTypes: {
     [EndpointErrorTypes.VALIDATION_FAILED]: {

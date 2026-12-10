@@ -3,7 +3,7 @@
  * Soft-deletes a catalog product by setting isActive = false
  */
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -33,18 +33,21 @@ export class CatalogDeactivateRepository {
 
     try {
       // Read the product's companyId for auth check
+      // Company products belong to the company: its admins manage them,
+      // whoever created them. Personal products only their owner.
       const [existing] = await db
-        .select({ companyId: catalogProducts.companyId })
+        .select({
+          companyId: catalogProducts.companyId,
+          ownerUserId: catalogProducts.ownerUserId,
+        })
         .from(catalogProducts)
-        .where(
-          and(
-            eq(catalogProducts.id, productId),
-            eq(catalogProducts.ownerUserId, userId),
-          ),
-        )
+        .where(eq(catalogProducts.id, productId))
         .limit(1);
 
-      if (!existing) {
+      if (
+        !existing ||
+        (!existing.companyId && existing.ownerUserId !== userId)
+      ) {
         return fail({
           message: t("post.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
@@ -71,12 +74,7 @@ export class CatalogDeactivateRepository {
           isActive: false,
           updatedAt: new Date(),
         })
-        .where(
-          and(
-            eq(catalogProducts.id, productId),
-            eq(catalogProducts.ownerUserId, userId),
-          ),
-        )
+        .where(eq(catalogProducts.id, productId))
         .returning({
           id: catalogProducts.id,
           isActive: catalogProducts.isActive,

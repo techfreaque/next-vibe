@@ -19,11 +19,11 @@ export const translations: typeof enTranslations = {
     description:
       "Načítať všetky produkty z katalógu. Filtrovať možno podľa firmy, kategórie, typu alebo stavu aktivity.",
     companyId: {
-      label: "ID firmy",
+      label: "Firma",
       description: "Filtrovať produkty podľa tejto firmy",
     },
     categoryId: {
-      label: "ID kategórie",
+      label: "Kategória",
       description: "Filtrovať produkty podľa tejto kategórie",
     },
     type: {

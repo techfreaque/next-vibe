@@ -19,11 +19,11 @@ export const translations: typeof enTranslations = {
     description:
       "अपने कैटलॉग के सभी प्रोडक्ट पाएँ। कंपनी, कैटेगरी, टाइप या एक्टिव स्टेटस से फ़िल्टर करें।",
     companyId: {
-      label: "कंपनी ID",
+      label: "कंपनी",
       description: "इस कंपनी के प्रोडक्ट फ़िल्टर करें",
     },
     categoryId: {
-      label: "कैटेगरी ID",
+      label: "कैटेगरी",
       description: "इस कैटेगरी के प्रोडक्ट फ़िल्टर करें",
     },
     type: {

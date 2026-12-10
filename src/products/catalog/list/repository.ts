@@ -3,7 +3,7 @@
  * Fetches catalog products with optional filters and pagination
  */
 
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, ilike, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -26,6 +26,10 @@ import type {
   CatalogListGetResponseOutput,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
+
+function escapeLike(value: string): string {
+  return value.replaceAll(/[\\%_]/gu, (match) => `\\${match}`);
+}
 
 export class CatalogListRepository {
   static async listProducts(
@@ -58,9 +62,21 @@ export class CatalogListRepository {
           ? eq(catalogProducts.companyId, filters.companyId)
           : eq(catalogProducts.ownerUserId, userId),
       ];
+      if (filters?.search) {
+        const term = `%${escapeLike(filters.search)}%`;
+        const match = or(
+          ilike(catalogProducts.name, term),
+          ilike(catalogProducts.sku, term),
+        );
+        if (match) {
+          conditions.push(match);
+        }
+      }
       if (filters?.categoryId) {
         conditions.push(eq(catalogProducts.categoryId, filters.categoryId));
       }
+      // Counts per type ignore the type filter, so every group keeps its total.
+      const typeWhere = and(...conditions);
       if (filters?.type) {
         conditions.push(eq(catalogProducts.type, filters.type));
       }
@@ -69,6 +85,21 @@ export class CatalogListRepository {
       }
 
       const where = and(...conditions);
+      const typeRows = await db
+        .select({ type: catalogProducts.type, value: count() })
+        .from(catalogProducts)
+        .where(
+          and(
+            typeWhere,
+            filters?.isActive === undefined
+              ? undefined
+              : eq(catalogProducts.isActive, filters.isActive),
+          ),
+        )
+        .groupBy(catalogProducts.type);
+      const typeCounts = Object.fromEntries(
+        typeRows.map(({ type, value }) => [type, value]),
+      );
 
       const [{ value: total }] = await db
         .select({ value: count() })
@@ -114,6 +145,7 @@ export class CatalogListRepository {
         : [];
       return success({
         total: total ?? 0,
+        typeCounts,
         products,
         companyName: company?.name,
       });

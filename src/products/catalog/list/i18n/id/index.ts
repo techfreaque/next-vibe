@@ -19,11 +19,11 @@ export const translations: typeof enTranslations = {
     description:
       "Tampilkan semua produk di katalog. Saring berdasarkan perusahaan, kategori, jenis, atau status aktif.",
     companyId: {
-      label: "ID perusahaan",
+      label: "Perusahaan",
       description: "Tampilkan produk dari perusahaan ini saja",
     },
     categoryId: {
-      label: "ID kategori",
+      label: "Kategori",
       description: "Tampilkan produk dari kategori ini saja",
     },
     type: {

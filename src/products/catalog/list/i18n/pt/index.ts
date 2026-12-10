@@ -19,11 +19,11 @@ export const translations: typeof enTranslations = {
     description:
       "Consulte todos os produtos do catálogo. Filtre por empresa, categoria, tipo ou status.",
     companyId: {
-      label: "ID da empresa",
+      label: "Empresa",
       description: "Mostre os produtos desta empresa.",
     },
     categoryId: {
-      label: "ID da categoria",
+      label: "Categoria",
       description: "Mostre os produtos desta categoria.",
     },
     type: {
