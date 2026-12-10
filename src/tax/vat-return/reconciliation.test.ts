@@ -768,3 +768,201 @@ it("reports invalid dated rates and unavailable evidence without inventing a tax
     },
   });
 });
+
+it("accepts 0% small-business invoices without a legal snapshot and compares a replaced posting through its replacement", async () => {
+  const { makeVatAccounts } = await import("./reconciliation-fixture");
+  const companyId = await company("DE");
+  const accounts = await makeVatAccounts(
+    companyId,
+    at("2026-01-01"),
+    at("2026-12-31"),
+  );
+  await database.insert(companyTaxRegimes).values({
+    companyId,
+    regime: CompanyTaxRegime.DE_SMALL_BUSINESS,
+    effectiveFrom: "2025-01-01",
+  });
+  const chain = crypto.randomUUID();
+  const plain = crypto.randomUUID();
+  const taxed = crypto.randomUUID();
+  const original = crypto.randomUUID();
+  const reversal = crypto.randomUUID();
+  const replacement = crypto.randomUUID();
+  const plainEntry = crypto.randomUUID();
+  const taxedEntry = crypto.randomUUID();
+  // Shape of invoices booked from accounting evidence before legal
+  // snapshots existed: only the exemption notice is stored.
+  const metadata = {
+    taxExemptionNotice: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+  };
+  await database.insert(paymentInvoices).values([
+    {
+      id: chain,
+      companyId,
+      providerInvoiceId: "INV-CHAIN",
+      invoiceNumber: "INV-CHAIN",
+      amount: "8.00",
+      status: InvoiceStatus.PAID,
+      currency: "EUR",
+      journalEntryId: replacement,
+      metadata,
+    },
+    {
+      id: plain,
+      companyId,
+      providerInvoiceId: "INV-PLAIN",
+      invoiceNumber: "INV-PLAIN",
+      amount: "20.00",
+      status: InvoiceStatus.PAID,
+      currency: "EUR",
+      journalEntryId: plainEntry,
+      metadata,
+    },
+    {
+      id: taxed,
+      companyId,
+      providerInvoiceId: "INV-TAXED",
+      invoiceNumber: "INV-TAXED",
+      amount: "9.52",
+      status: InvoiceStatus.PAID,
+      currency: "EUR",
+      journalEntryId: taxedEntry,
+      metadata,
+    },
+  ]);
+  await database.insert(paymentInvoiceLines).values([
+    {
+      invoiceId: chain,
+      description: "Subscription (monthly)",
+      quantity: 1,
+      unitPrice: 8,
+      taxRate: 0,
+      taxAmount: 0,
+      lineTotal: 8,
+    },
+    {
+      invoiceId: plain,
+      description: "Subscription (monthly)",
+      quantity: 1,
+      unitPrice: 20,
+      taxRate: 0,
+      taxAmount: 0,
+      lineTotal: 20,
+    },
+    {
+      invoiceId: taxed,
+      description: "Subscription (monthly)",
+      quantity: 1,
+      unitPrice: 8,
+      taxRate: 0.19,
+      taxAmount: 1.52,
+      lineTotal: 9.52,
+    },
+  ]);
+  const entry = (
+    id: string,
+    entryNumber: string,
+    date: string,
+    extra: Partial<typeof journalEntries.$inferInsert>,
+  ): typeof journalEntries.$inferInsert => ({
+    id,
+    companyId,
+    periodId: accounts.period,
+    entryNumber,
+    description: "Subscription (monthly)",
+    date: at(date),
+    sourceType: JournalSourceType.AR_INVOICE,
+    status: JournalEntryStatus.POSTED,
+    ...extra,
+  });
+  await database.insert(journalEntries).values([
+    entry(original, "JE-1", "2026-02-01", {
+      sourceId: chain,
+      status: JournalEntryStatus.REVERSED,
+      reversedById: reversal,
+    }),
+    entry(reversal, "JE-2", "2026-02-01", { reversalOfId: original }),
+    entry(replacement, "JE-3", "2026-02-01", { sourceId: chain }),
+    entry(plainEntry, "JE-4", "2026-03-01", { sourceId: plain }),
+    entry(taxedEntry, "JE-5", "2026-04-01", { sourceId: taxed }),
+  ]);
+  const leg = (
+    journalEntryId: string,
+    accountId: string,
+    type: typeof LineType.DEBIT | typeof LineType.CREDIT,
+    amount: number,
+  ): typeof journalEntryLines.$inferInsert => ({
+    journalEntryId,
+    accountId,
+    type,
+    amount,
+    currency: "EUR",
+  });
+  await database
+    .insert(journalEntryLines)
+    .values([
+      leg(original, accounts.receivable, LineType.DEBIT, 8),
+      leg(original, accounts.payable, LineType.CREDIT, 8),
+      leg(reversal, accounts.receivable, LineType.CREDIT, 8),
+      leg(reversal, accounts.payable, LineType.DEBIT, 8),
+      leg(replacement, accounts.receivable, LineType.DEBIT, 8),
+      leg(replacement, accounts.revenue, LineType.CREDIT, 8),
+      leg(plainEntry, accounts.receivable, LineType.DEBIT, 20),
+      leg(plainEntry, accounts.revenue, LineType.CREDIT, 20),
+      leg(taxedEntry, accounts.receivable, LineType.DEBIT, 9.52),
+      leg(taxedEntry, accounts.revenue, LineType.CREDIT, 8),
+      leg(taxedEntry, accounts.output, LineType.CREDIT, 1.52),
+    ]);
+  const report = await prepare(companyId, "2026");
+  expect(report.success, report.success ? "" : report.message).toBe(true);
+  if (!report.success) {
+    return;
+  }
+  const { reconciliation } = report.data;
+  expect(reconciliation).toMatchObject({ checked: 5, affected: 1 });
+  expect(
+    reconciliation.findings.map(({ reason, reference, kind }) => ({
+      reason,
+      reference,
+      kind,
+    })),
+  ).toEqual([
+    { reason: "unresolvedRate", reference: "INV-TAXED", kind: "review" },
+    { reason: "sourceAmount", reference: "INV-TAXED", kind: "source" },
+    { reason: "postedAmount", reference: "INV-TAXED", kind: "output" },
+  ]);
+
+  // A reversal that does not mirror the reversed posting stays a finding.
+  await database
+    .update(journalEntryLines)
+    .set({ accountId: accounts.output })
+    .where(
+      and(
+        eq(journalEntryLines.journalEntryId, reversal),
+        eq(journalEntryLines.accountId, accounts.payable),
+      ),
+    );
+  expect(await prepare(companyId, "2026")).toMatchObject({
+    success: true,
+    data: {
+      reconciliation: {
+        checked: 5,
+        affected: 2,
+        findings: [
+          {
+            reason: "reversalAmount",
+            sourceId: chain,
+            journalEntryId: reversal,
+            reversal: true,
+            kind: "output",
+            expected: 0,
+            actual: -8,
+          },
+          { reason: "unresolvedRate", reference: "INV-TAXED" },
+          { reason: "sourceAmount", reference: "INV-TAXED" },
+          { reason: "postedAmount", reference: "INV-TAXED" },
+        ],
+      },
+    },
+  });
+});

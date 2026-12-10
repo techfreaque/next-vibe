@@ -156,6 +156,8 @@ function reviewLines(params: {
 function invoiceLegs(
   invoice: Invoice,
   credit: boolean,
+  companyProfile: CountryProfile,
+  taxDate: string,
   evidence: VatEvidence,
   add: AddFinding,
 ): TaxLeg[] {
@@ -181,13 +183,28 @@ function invoiceLegs(
     profile?.invoice.treatments[regime]?.includes(legal.treatment)
       ? legal.treatment
       : undefined;
-  if (!legal || !regime || !treatment || profile?.country === "XX") {
+  // Documents issued before legal snapshots existed still follow the regime
+  // the company had elected on their date. Every regime other than STANDARD
+  // (small business, non-payer) charges no VAT, so 0% is the only valid rate.
+  const elected = legal
+    ? undefined
+    : evidence.elections.findLast(({ from }) => from <= taxDate)?.regime;
+  const exemptByElection =
+    elected !== undefined &&
+    elected !== CompanyTaxRegime.STANDARD &&
+    companyProfile.country !== "XX" &&
+    companyProfile.regimes.includes(elected);
+  if (
+    !exemptByElection &&
+    (!legal || !regime || !treatment || profile?.country === "XX")
+  ) {
     add("missingHistory");
   }
   const zeroTax =
-    treatment !== undefined &&
-    (treatment !== VatTreatment.DOMESTIC ||
-      regime !== CompanyTaxRegime.STANDARD);
+    exemptByElection ||
+    (treatment !== undefined &&
+      (treatment !== VatTreatment.DOMESTIC ||
+        regime !== CompanyTaxRegime.STANDARD));
   const originalRates = new Set(
     (originalUsable ? (evidence.invoiceLines.get(original.id) ?? []) : []).map(
       ({ taxRate }) => taxRate,
@@ -488,6 +505,7 @@ export async function reconcileVat(
   let checked = 0;
   let affected = 0;
   const seen = new Set<string>();
+  const loaded = new Set(evidence.entries.map(({ id }) => id));
   const from = day(start);
   const until = day(end);
 
@@ -542,6 +560,15 @@ export async function reconcileVat(
       return;
     }
     const sourceRecord = bill ?? invoice;
+    // A posting that was reversed after its source moved on to a newer
+    // posting is superseded: the invoice or bill is compared to the
+    // replacement, and the reversed pair only has to cancel out.
+    const replacedBy = (posting: { id: string } | undefined): boolean =>
+      Boolean(
+        posting &&
+        sourceRecord?.hasPosting &&
+        sourceRecord.journalEntryId !== posting.id,
+      );
     if (sourceRecord) {
       seen.add(sourceRecord.id);
     }
@@ -595,7 +622,7 @@ export async function reconcileVat(
         parent.reversalOfId ||
         parent.reversedById !== entry?.id ||
         parent.sourceType !== entry?.sourceType ||
-        (bill ?? invoice)?.journalEntryId !== parent.id ||
+        (sourceRecord?.journalEntryId !== parent.id && !replacedBy(parent)) ||
         (entry?.sourceId && entry.sourceId !== parent.sourceId) ||
         !parent.periodValid
       ) {
@@ -617,13 +644,27 @@ export async function reconcileVat(
           );
         }
       }
-    } else {
+    } else if (
+      !entry?.reversedById ||
+      !replacedBy(entry) ||
+      !loaded.has(entry.reversedById)
+    ) {
+      // A superseded posting whose reversal lands in a later period still
+      // stands in this one and is compared like a regular posting.
+      const superseded = Boolean(entry?.reversedById && replacedBy(entry));
       const expected = bill
         ? billLegs(bill, profile, evidence, add)
         : invoice
-          ? invoiceLegs(invoice, credit, evidence, add)
+          ? invoiceLegs(
+              invoice,
+              credit,
+              profile,
+              taxDate ?? date,
+              evidence,
+              add,
+            )
           : [];
-      if (entry && (bill ?? invoice)?.journalEntryId !== entry.id) {
+      if (entry && sourceRecord?.journalEntryId !== entry.id && !superseded) {
         add("postingLink");
       } else if (entry && expected.length) {
         const legs = evidence.legs.get(entry.id) ?? [];
