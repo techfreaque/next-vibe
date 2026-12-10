@@ -45,8 +45,27 @@ export const translations: typeof enTranslations = {
       "Masukkan dasar pengenaan dan tarif yang sudah dipastikan pada tagihan yang diterima di bawah skema usaha kecil Jerman.",
     cost: "PPN reverse-charge yang tidak dapat dikreditkan",
   },
+  existingBooking: {
+    title: "Pembayaran sudah dicatat",
+    choice: "Pembayaran bank untuk faktur ini",
+    choiceHelp:
+      "Beberapa pembayaran yang sudah dicatat cocok dengan faktur ini. Pilih yang benar.",
+    chooseRequired:
+      "Ada beberapa pembayaran tercatat yang cocok. Pilih satu, lalu setujui lagi.",
+    choiceUnavailable:
+      "Pembayaran itu tidak lagi cocok dengan faktur. Muat ulang tagihan dan pilih lagi.",
+    onApproval:
+      "Dibayar {{date}} ({{amount}}) dan sudah dicatat dari bank. Persetujuan melampirkan faktur ini ke jurnal itu sebagai bukti. Tidak ada yang dicatat dua kali.",
+    linkedResult:
+      "Faktur dilampirkan ke pembayaran {{date}} ({{amount}}). Tanpa jurnal baru.",
+    pick: "{{date}} · {{amount}} · {{counterparty}}",
+  },
   tags: { payment: "pembayaran", bill: "tagihan", ap: "utang-usaha" },
   enums: {
+    billSettlement: {
+      LEDGER: "Dicatat sebagai tagihan pemasok",
+      EXISTING_BOOKING: "Dilampirkan ke jurnal bank",
+    },
     billStatus: {
       DRAFT: "Draf",
       RECEIVED: "Diterima",

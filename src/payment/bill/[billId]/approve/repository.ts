@@ -70,6 +70,11 @@ import { reverseChargeDecision } from "@/tax/regime/reverse-charge";
 import { paymentBillLines, paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
 import { hasPostedBillDuplicate } from "../../duplicates";
+import { findExistingBankBookings } from "../../existing-booking";
+import {
+  type ExistingBookingLink,
+  pickExistingBooking,
+} from "../../existing-booking-match";
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
 import { getBillReverseChargeSupplier } from "../../reverse-charge";
 import type {
@@ -77,6 +82,7 @@ import type {
   BillApproveResponseOutput,
   BillApproveUrlPathParams,
 } from "./definition";
+import { BillSettlement } from "./enum";
 import { scopedTranslation } from "./i18n";
 
 export class BillApproveRepository {
@@ -209,6 +215,75 @@ export class BillApproveRepository {
         const bankOrigin = readBankBillOrigin(bill);
         const missingDocument =
           bankOrigin?.originalSupplierInvoicePending === true;
+        // Evidence mode: the bank payment of this invoice is already booked
+        // straight to an expense or prepaid account. The invoice becomes the
+        // evidence of that booking; nothing is posted a second time. Reverse
+        // charge keeps coming from the bank booking of a flagged vendor.
+        if (status === BillStatus.APPROVED && !bankOrigin) {
+          const pick = pickExistingBooking(
+            await findExistingBankBookings(tx, bill),
+            taxInputs.existingBankLineId,
+          );
+          if (pick.kind === "choose") {
+            return fail({
+              message: t("existingBooking.chooseRequired"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
+          if (pick.kind === "unknownChoice") {
+            return fail({
+              message: t("existingBooking.choiceUnavailable"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+          if (pick.kind === "one") {
+            const { candidate } = pick;
+            const link: ExistingBookingLink = {
+              bankStatementLineId: candidate.lineId,
+              journalEntryIds: candidate.journalEntries.map(({ id }) => id),
+              bookedDate: candidate.bookedDate,
+              amount: candidate.amount,
+              currency: candidate.currency,
+              linkedAt: new Date().toISOString(),
+              linkedBy: userId,
+            };
+            await tx
+              .update(paymentBills)
+              .set({
+                status: BillStatus.PAID,
+                paidAt: new Date(`${candidate.bookedDate}T00:00:00.000Z`),
+                updatedAt: new Date(),
+                metadata: sql`coalesce(${paymentBills.metadata}, '{}'::jsonb) || ${JSON.stringify(
+                  {
+                    // The bank booking carries the gross cost; no input VAT
+                    // and no reverse charge come from this bill.
+                    inputVatDeductible: false,
+                    reverseCharge: null,
+                    settledByExistingBooking: link,
+                  },
+                )}::jsonb`,
+              })
+              .where(eq(paymentBills.id, bill.id));
+            logger.info("AP bill attached to its existing bank booking", {
+              billId: bill.id,
+              bankStatementLineId: candidate.lineId,
+            });
+            return success({
+              status: BillStatus.PAID,
+              journalEntryId: null,
+              settlement: BillSettlement.EXISTING_BOOKING,
+              existingBooking: {
+                bankStatementLineId: candidate.lineId,
+                bookedDate: candidate.bookedDate,
+                amount: candidate.amount,
+                currency: candidate.currency,
+                journalNumbers: candidate.journalEntries.flatMap(({ number }) =>
+                  number ? [number] : [],
+                ),
+              },
+            });
+          }
+        }
         if (
           status === BillStatus.APPROVED &&
           missingDocument &&
@@ -709,7 +784,13 @@ export class BillApproveRepository {
           journalEntryId,
         });
 
-        return success({ status, journalEntryId });
+        return success({
+          status,
+          journalEntryId,
+          settlement:
+            status === BillStatus.APPROVED ? BillSettlement.LEDGER : undefined,
+          existingBooking: null,
+        });
       });
     } catch (error) {
       logger.error("Failed to approve AP bill", parseError(error));

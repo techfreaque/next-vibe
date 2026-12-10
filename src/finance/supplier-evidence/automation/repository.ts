@@ -31,7 +31,9 @@ import { hasSupplierBillCandidate } from "@/finance/bank/followup/bill-provenanc
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { BillMailboxRepository } from "@/messenger/system-mailbox/bills/repository";
 import { paymentAccountingEvidence } from "@/payment/accounting/db";
+import { BillSettlement } from "@/payment/bill/[billId]/approve/enum";
 import { BillApproveRepository } from "@/payment/bill/[billId]/approve/repository";
+import { readExistingBookingLink } from "@/payment/bill/existing-booking-match";
 import { getBillReverseChargeSupplier } from "@/payment/bill/reverse-charge";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus, PaymentProvider } from "@/payment/enum";
@@ -183,7 +185,12 @@ export class SupplierCostAutomationRepository {
               }
             : {},
         );
-        if (result.success && result.data.journalEntryId) {
+        // A bill attached to its already booked bank payment is done too.
+        if (
+          result.success &&
+          (result.data.journalEntryId ||
+            result.data.settlement === BillSettlement.EXISTING_BOOKING)
+        ) {
           approvals.posted++;
         } else if ((await inspect()) === "replayed") {
           approvals.replayed++;
@@ -548,6 +555,12 @@ export class SupplierCostAutomationRepository {
           postedTaxDate === expectedTaxDate
           ? "replayed"
           : "blocked";
+      }
+      if (
+        bill.status === BillStatus.PAID &&
+        readExistingBookingLink(bill.metadata)
+      ) {
+        return "replayed";
       }
       if (bill.status !== BillStatus.RECEIVED) {
         return "blocked";

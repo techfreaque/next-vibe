@@ -47,8 +47,27 @@ export const translations: typeof enTranslations = {
       "Geben Sie bei einer empfangenen Rechnung eines deutschen Kleinunternehmers die bestätigte Bemessungsgrundlage und den Steuersatz an.",
     cost: "Nicht abzugsfähige Umsatzsteuer nach § 13b",
   },
+  existingBooking: {
+    title: "Zahlung bereits gebucht",
+    choice: "Bankzahlung zu dieser Rechnung",
+    choiceHelp:
+      "Mehrere gebuchte Bankzahlungen passen zu dieser Rechnung. Wähle die richtige aus.",
+    chooseRequired:
+      "Mehrere gebuchte Bankzahlungen passen. Wähle eine aus und gib die Rechnung erneut frei.",
+    choiceUnavailable:
+      "Diese Bankzahlung passt nicht mehr zur Rechnung. Lade die Rechnung neu und wähle erneut.",
+    onApproval:
+      "Am {{date}} bezahlt ({{amount}}) und vom Konto bereits gebucht. Die Freigabe hängt die Rechnung als Beleg an diese Buchung. Doppelt gebucht wird nichts.",
+    linkedResult:
+      "Rechnung als Beleg an die Bankzahlung vom {{date}} ({{amount}}) angehängt. Keine neue Buchung.",
+    pick: "{{date}} · {{amount}} · {{counterparty}}",
+  },
   tags: { payment: "zahlung", bill: "rechnung", ap: "kreditorenbuchhaltung" },
   enums: {
+    billSettlement: {
+      LEDGER: "Als Lieferantenrechnung gebucht",
+      EXISTING_BOOKING: "An Bankbuchung angehängt",
+    },
     billStatus: {
       DRAFT: "Entwurf",
       RECEIVED: "Eingegangen",

@@ -45,8 +45,27 @@ export const translations: typeof enTranslations = {
       "Informe uma base e uma alíquota confirmadas para uma conta recebida sob o regime alemão de pequena empresa.",
     cost: "IVA não dedutível por inversão do sujeito passivo",
   },
+  existingBooking: {
+    title: "Pagamento já lançado",
+    choice: "Pagamento bancário desta fatura",
+    choiceHelp:
+      "Vários pagamentos já lançados batem com esta fatura. Escolha o certo.",
+    chooseRequired:
+      "Vários pagamentos lançados batem. Escolha um e aprove de novo.",
+    choiceUnavailable:
+      "Esse pagamento já não bate com a fatura. Recarregue a fatura e escolha outra vez.",
+    onApproval:
+      "Paga em {{date}} ({{amount}}) e já lançada a partir do banco. Ao aprovar, a fatura fica como comprovante desse lançamento. Nada é lançado duas vezes.",
+    linkedResult:
+      "Fatura anexada ao pagamento de {{date}} ({{amount}}). Sem novo lançamento.",
+    pick: "{{date}} · {{amount}} · {{counterparty}}",
+  },
   tags: { payment: "pagamento", bill: "conta", ap: "contas-a-pagar" },
   enums: {
+    billSettlement: {
+      LEDGER: "Lançada como fatura de fornecedor",
+      EXISTING_BOOKING: "Anexada ao lançamento bancário",
+    },
     billStatus: {
       DRAFT: "Rascunho",
       RECEIVED: "Recebida",

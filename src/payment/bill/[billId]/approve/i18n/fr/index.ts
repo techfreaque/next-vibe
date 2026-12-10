@@ -46,12 +46,31 @@ export const translations: typeof enTranslations = {
       "Indiquez la base et le taux confirmés pour une facture reçue sous le régime allemand des petites entreprises.",
     cost: "TVA autoliquidée non déductible",
   },
+  existingBooking: {
+    title: "Paiement déjà comptabilisé",
+    choice: "Paiement bancaire de cette facture",
+    choiceHelp:
+      "Plusieurs paiements déjà comptabilisés correspondent. Choisissez le bon.",
+    chooseRequired:
+      "Plusieurs paiements comptabilisés correspondent. Choisissez-en un, puis validez à nouveau.",
+    choiceUnavailable:
+      "Ce paiement ne correspond plus à la facture. Rechargez la facture et choisissez à nouveau.",
+    onApproval:
+      "Payée le {{date}} ({{amount}}) et déjà comptabilisée depuis la banque. La validation rattache la facture à cette écriture comme justificatif. Rien n'est comptabilisé deux fois.",
+    linkedResult:
+      "Facture rattachée au paiement du {{date}} ({{amount}}). Aucune nouvelle écriture.",
+    pick: "{{date}} · {{amount}} · {{counterparty}}",
+  },
   tags: {
     payment: "paiement",
     bill: "facture-fournisseur",
     ap: "comptabilité-fournisseurs",
   },
   enums: {
+    billSettlement: {
+      LEDGER: "Comptabilisée comme facture fournisseur",
+      EXISTING_BOOKING: "Rattachée à l'écriture bancaire",
+    },
     billStatus: {
       DRAFT: "Brouillon",
       RECEIVED: "Reçue",

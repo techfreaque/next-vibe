@@ -44,8 +44,27 @@ export const translations: typeof enTranslations = {
       "Indique la base y el tipo confirmados de una factura recibida bajo el régimen alemán de pequeñas empresas.",
     cost: "IVA no deducible por inversión del sujeto pasivo",
   },
+  existingBooking: {
+    title: "Pago ya contabilizado",
+    choice: "Pago bancario de esta factura",
+    choiceHelp:
+      "Varios pagos ya contabilizados encajan con esta factura. Elige el suyo.",
+    chooseRequired:
+      "Encajan varios pagos contabilizados. Elige uno y vuelve a aprobar.",
+    choiceUnavailable:
+      "Ese pago ya no encaja con la factura. Recarga la factura y elige de nuevo.",
+    onApproval:
+      "Pagada el {{date}} ({{amount}}) y ya contabilizada desde el banco. Al aprobar, la factura queda como justificante de ese asiento. Nada se contabiliza dos veces.",
+    linkedResult:
+      "Factura adjunta al pago del {{date}} ({{amount}}). Sin asiento nuevo.",
+    pick: "{{date}} · {{amount}} · {{counterparty}}",
+  },
   tags: { payment: "pago", bill: "factura", ap: "cuentas pagaderas" },
   enums: {
+    billSettlement: {
+      LEDGER: "Contabilizada como factura de proveedor",
+      EXISTING_BOOKING: "Adjunta al asiento del banco",
+    },
     billStatus: {
       DRAFT: "Proyecto",
       RECEIVED: "Recibidos",

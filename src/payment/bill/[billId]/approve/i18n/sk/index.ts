@@ -44,8 +44,27 @@ export const translations: typeof enTranslations = {
       "Zadajte potvrdený základ a sadzbu dane pre prijatú faktúru v nemeckom režime malého podniku.",
     cost: "Neodpočítateľná DPH pri prenesení daňovej povinnosti",
   },
+  existingBooking: {
+    title: "Platba je už zaúčtovaná",
+    choice: "Banková platba k tejto faktúre",
+    choiceHelp:
+      "K tejto faktúre sedí viac zaúčtovaných platieb. Vyberte tú správnu.",
+    chooseRequired:
+      "Sedí viac zaúčtovaných platieb. Vyberte jednu a schváľte znova.",
+    choiceUnavailable:
+      "Táto platba už k faktúre nesedí. Načítajte faktúru znova a vyberte ešte raz.",
+    onApproval:
+      "Zaplatená {{date}} ({{amount}}) a už zaúčtovaná z banky. Schválením sa faktúra pripojí k tomuto zápisu ako doklad. Nič sa nezaúčtuje dvakrát.",
+    linkedResult:
+      "Faktúra pripojená k platbe z {{date}} ({{amount}}). Bez nového zápisu.",
+    pick: "{{date}} · {{amount}} · {{counterparty}}",
+  },
   tags: { payment: "platba", bill: "prijatá faktúra", ap: "záväzky" },
   enums: {
+    billSettlement: {
+      LEDGER: "Zaúčtovaná ako dodávateľská faktúra",
+      EXISTING_BOOKING: "Pripojená k bankovému zápisu",
+    },
     billStatus: {
       DRAFT: "Koncept",
       RECEIVED: "Prijatá",

@@ -44,12 +44,31 @@ export const translations: typeof enTranslations = {
       "Indica base e aliquota confermate per una fattura ricevuta nel regime tedesco delle piccole imprese.",
     cost: "IVA indetraibile da inversione contabile",
   },
+  existingBooking: {
+    title: "Pagamento già registrato",
+    choice: "Pagamento bancario di questa fattura",
+    choiceHelp:
+      "Più pagamenti già registrati corrispondono a questa fattura. Scegli quello giusto.",
+    chooseRequired:
+      "Corrispondono più pagamenti registrati. Scegline uno e approva di nuovo.",
+    choiceUnavailable:
+      "Quel pagamento non corrisponde più alla fattura. Ricarica la fattura e scegli di nuovo.",
+    onApproval:
+      "Pagata il {{date}} ({{amount}}) e già registrata dalla banca. Approvando, la fattura diventa il giustificativo di quella registrazione. Nulla viene registrato due volte.",
+    linkedResult:
+      "Fattura collegata al pagamento del {{date}} ({{amount}}). Nessuna nuova registrazione.",
+    pick: "{{date}} · {{amount}} · {{counterparty}}",
+  },
   tags: {
     payment: "pagamento",
     bill: "fatturazione",
     ap: "contabilità-pagabile",
   },
   enums: {
+    billSettlement: {
+      LEDGER: "Registrata come fattura fornitore",
+      EXISTING_BOOKING: "Collegata alla registrazione bancaria",
+    },
     billStatus: {
       DRAFT: "Progetto",
       RECEIVED: "Ricevuto.",

@@ -22,6 +22,11 @@ import {
 import { z } from "zod";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../../enum";
+import {
+  BillSettlement,
+  BillSettlementDB,
+  BillSettlementOptions,
+} from "./enum";
 import { scopedTranslation } from "./i18n";
 
 const BillApproveWidgetLazy = lazyWidget(() =>
@@ -123,6 +128,14 @@ const { POST } = createEndpoint({
         description: "threeWayMatch.acceptHelp",
         schema: z.boolean().optional(),
       }),
+      existingBankLineId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "existingBooking.choice",
+        description: "existingBooking.choiceHelp",
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
       // RESPONSE FIELDS
       status: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
@@ -134,6 +147,25 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "post.response.journalEntryId" as const,
         schema: z.uuid().nullable(),
+      }),
+      settlement: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        enumOptions: BillSettlementOptions,
+        schema: z.enum(BillSettlementDB).optional(),
+      }),
+      existingBooking: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "existingBooking.title",
+        schema: z
+          .object({
+            bankStatementLineId: z.uuid(),
+            bookedDate: z.string(),
+            amount: z.string(),
+            currency: z.string(),
+            journalNumbers: z.array(z.string()),
+          })
+          .nullable()
+          .optional(),
       }),
     },
   }),
@@ -191,6 +223,8 @@ const { POST } = createEndpoint({
       default: {
         status: BillStatus.APPROVED,
         journalEntryId: "789e0123-e89b-12d3-a456-426614174000",
+        settlement: BillSettlement.LEDGER,
+        existingBooking: null,
       },
     },
   },

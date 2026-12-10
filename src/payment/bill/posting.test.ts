@@ -789,3 +789,139 @@ it("schedules a company-scoped duplicate snapshot once a day and exposes it only
     lineCount: 0,
   });
 });
+
+it("attaches a bill to its already booked bank payment instead of posting it twice", async () => {
+  const { BillApproveRepository } =
+    await import("./[billId]/approve/repository");
+  const { BillSettlement } = await import("./[billId]/approve/enum");
+  async function bookedBankPayment(
+    day: string,
+    number: string,
+  ): Promise<string> {
+    const lineId = crypto.randomUUID();
+    const entryId = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO journal_entries (id, company_id, entry_number, status, source_type)
+        VALUES ($1, $2, $3, $4, 'enums.journalSourceType.BANK')`,
+      [entryId, companyId, number, JournalEntryStatus.POSTED],
+    );
+    await pg.query(
+      `INSERT INTO bank_statement_lines (id, company_id, booked_date, amount, currency, counterparty)
+        VALUES ($1, $2, $3, '-20.0000', 'EUR', 'ROUTER EVIDENCE INC')`,
+      [lineId, companyId, day],
+    );
+    await pg.query(
+      `INSERT INTO bank_statement_line_splits
+        (bank_statement_line_id, company_id, target_type, account_id, amount, created_journal_entry_id)
+        VALUES ($1, $2, 'account', $3, '-20.0000', $4)`,
+      [lineId, companyId, expenseId, entryId],
+    );
+    return lineId;
+  }
+  async function receivedBill(): Promise<string> {
+    const id = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO payment_bills
+        (id, company_id, supplier_name, bill_number, bill_date, currency, status, subtotal, tax_amount, total)
+        VALUES ($1, $2, 'Router Evidence', $3, '2026-11-20T00:00:00Z', 'EUR', $4, 20, 0, 20)`,
+      [id, companyId, `R-${id.slice(0, 6)}`, BillStatus.RECEIVED],
+    );
+    await pg.query(
+      `INSERT INTO payment_bill_lines (bill_id, description, expense_account_id, tax_amount, line_total)
+        VALUES ($1, 'Credits', $2, 0, 20)`,
+      [id, expenseId],
+    );
+    return id;
+  }
+
+  const first = await bookedBankPayment("2026-11-22", "BNK-1");
+  const second = await bookedBankPayment("2026-11-18", "BNK-2");
+  const billId = await receivedBill();
+  // Both payments are two days away: the approver has to pick one.
+  expect(
+    await BillApproveRepository.approveBill(userId, { billId }, logger),
+  ).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+  expect(
+    await BillApproveRepository.approveBill(
+      userId,
+      { billId },
+      logger,
+      defaultLocale,
+      {
+        existingBankLineId: crypto.randomUUID(),
+      },
+    ),
+  ).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+
+  const linked = await BillApproveRepository.approveBill(
+    userId,
+    { billId },
+    logger,
+    defaultLocale,
+    { existingBankLineId: first },
+  );
+  expect(linked).toMatchObject({
+    success: true,
+    data: {
+      status: BillStatus.PAID,
+      journalEntryId: null,
+      settlement: BillSettlement.EXISTING_BOOKING,
+      existingBooking: {
+        bankStatementLineId: first,
+        bookedDate: "2026-11-22",
+        journalNumbers: ["BNK-1"],
+      },
+    },
+  });
+  expect(await getBillPosting(billId)).toEqual({
+    status: BillStatus.PAID,
+    entryCount: 0,
+    lineCount: 0,
+  });
+  const { rows } = await pg.query<{ metadata: Record<string, unknown> }>(
+    "SELECT metadata FROM payment_bills WHERE id = $1",
+    [billId],
+  );
+  expect(rows[0]?.metadata).toMatchObject({
+    inputVatDeductible: false,
+    reverseCharge: null,
+    settledByExistingBooking: { bankStatementLineId: first },
+  });
+
+  // The next invoice takes the remaining payment without asking.
+  const nextBill = await receivedBill();
+  expect(
+    await BillApproveRepository.approveBill(
+      userId,
+      { billId: nextBill },
+      logger,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: { existingBooking: { bankStatementLineId: second } },
+  });
+
+  // With every payment taken, a third invoice posts to payables as usual.
+  const thirdBill = await receivedBill();
+  expect(
+    await BillApproveRepository.approveBill(
+      userId,
+      { billId: thirdBill },
+      logger,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: {
+      status: BillStatus.APPROVED,
+      settlement: BillSettlement.LEDGER,
+      existingBooking: null,
+    },
+  });
+  expect((await getBillPosting(thirdBill))?.entryCount).toBe(1);
+});

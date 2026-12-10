@@ -46,8 +46,27 @@ export const translations: typeof enTranslations = {
       "Podaj potwierdzoną podstawę i stawkę dla otrzymanej faktury niemieckiej firmy zwolnionej z VAT.",
     cost: "Nieodliczalny VAT z odwrotnego obciążenia",
   },
+  existingBooking: {
+    title: "Płatność już zaksięgowana",
+    choice: "Płatność bankowa za tę fakturę",
+    choiceHelp:
+      "Do tej faktury pasuje kilka zaksięgowanych płatności. Wybierz właściwą.",
+    chooseRequired:
+      "Pasuje kilka zaksięgowanych płatności. Wybierz jedną i zatwierdź ponownie.",
+    choiceUnavailable:
+      "Ta płatność już nie pasuje do faktury. Odśwież fakturę i wybierz jeszcze raz.",
+    onApproval:
+      "Opłacona {{date}} ({{amount}}) i już zaksięgowana z wyciągu. Zatwierdzenie dołączy fakturę do tego księgowania jako dowód. Nic nie zostanie zaksięgowane dwa razy.",
+    linkedResult:
+      "Faktura dołączona do płatności z {{date}} ({{amount}}). Bez nowego księgowania.",
+    pick: "{{date}} · {{amount}} · {{counterparty}}",
+  },
   tags: { payment: "płatność", bill: "faktura", ap: "zobowiązania" },
   enums: {
+    billSettlement: {
+      LEDGER: "Zaksięgowano jako fakturę dostawcy",
+      EXISTING_BOOKING: "Dołączono do księgowania z banku",
+    },
     billStatus: {
       DRAFT: "Szkic",
       RECEIVED: "Otrzymana",

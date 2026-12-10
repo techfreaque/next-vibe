@@ -4,14 +4,26 @@
  * (`getInvoicePaymentsSubquery` / `getBillPaymentsSubquery` in
  * src/finance/document-balance.ts), so any test schema with invoices or bills
  * needs these columns. Bill open balances also subtract live supplier credit
- * note allocations, so the vendor credit tables are included. Idempotent:
+ * note allocations, so the vendor credit tables are included. Bill approval
+ * looks for an already booked bank payment of the supplier (evidence mode),
+ * so the bank line, split account and vendor bank names are included too.
+ * Idempotent:
  * completes partial test tables.
  */
 export const BANK_SPLIT_LEDGER_TEST_DDL = `
   CREATE TABLE IF NOT EXISTS bank_statement_lines (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid()
   );
-  ALTER TABLE bank_statement_lines ADD COLUMN IF NOT EXISTS currency text;
+  ALTER TABLE bank_statement_lines
+    ADD COLUMN IF NOT EXISTS currency text,
+    ADD COLUMN IF NOT EXISTS company_id uuid,
+    ADD COLUMN IF NOT EXISTS booked_date date,
+    ADD COLUMN IF NOT EXISTS amount numeric(14, 4),
+    ADD COLUMN IF NOT EXISTS native_amount numeric(14, 4),
+    ADD COLUMN IF NOT EXISTS native_currency text,
+    ADD COLUMN IF NOT EXISTS counterparty text,
+    ADD COLUMN IF NOT EXISTS description text,
+    ADD COLUMN IF NOT EXISTS supplier_bill_id uuid;
   CREATE TABLE IF NOT EXISTS bank_statement_line_splits (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid()
   );
@@ -22,7 +34,15 @@ export const BANK_SPLIT_LEDGER_TEST_DDL = `
     ADD COLUMN IF NOT EXISTS invoice_id uuid,
     ADD COLUMN IF NOT EXISTS bill_id uuid,
     ADD COLUMN IF NOT EXISTS amount numeric(14, 4),
+    ADD COLUMN IF NOT EXISTS account_id uuid,
     ADD COLUMN IF NOT EXISTS created_journal_entry_id uuid;
+  CREATE TABLE IF NOT EXISTS purchasing_vendors (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+  );
+  ALTER TABLE purchasing_vendors
+    ADD COLUMN IF NOT EXISTS company_id uuid,
+    ADD COLUMN IF NOT EXISTS name text,
+    ADD COLUMN IF NOT EXISTS bank_counterparty_names jsonb NOT NULL DEFAULT '[]'::jsonb;
   CREATE TABLE IF NOT EXISTS vendor_credit_notes (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid()
   );

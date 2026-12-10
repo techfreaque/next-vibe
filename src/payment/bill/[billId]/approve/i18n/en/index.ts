@@ -43,8 +43,27 @@ export const translations = {
       "Enter a confirmed base and rate on a received bill under the German small-business regime.",
     cost: "Non-deductible reverse-charge VAT",
   },
+  existingBooking: {
+    title: "Bank payment already booked",
+    choice: "Bank payment of this invoice",
+    choiceHelp:
+      "Several booked bank payments fit this invoice. Pick the one it belongs to.",
+    chooseRequired:
+      "Several booked bank payments fit this invoice. Pick one, then approve again.",
+    choiceUnavailable:
+      "That bank payment no longer fits this invoice. Reload the bill and pick again.",
+    onApproval:
+      "Already paid on {{date}} ({{amount}}) and booked from the bank. Approving attaches this invoice to that booking as proof. Nothing gets booked twice.",
+    linkedResult:
+      "Invoice attached to the bank payment of {{date}} ({{amount}}). No new booking.",
+    pick: "{{date}} · {{amount}} · {{counterparty}}",
+  },
   tags: { payment: "payment", bill: "bill", ap: "accounts-payable" },
   enums: {
+    billSettlement: {
+      LEDGER: "Booked as a supplier bill",
+      EXISTING_BOOKING: "Attached to the bank booking",
+    },
     billStatus: {
       DRAFT: "Draft",
       RECEIVED: "Received",
