@@ -1594,6 +1594,12 @@ export function UsersListContainer({
         defaultHidden: true,
       },
     ];
+    const emptyAction = (
+      <Button type="button" onClick={handleCreate}>
+        <UserPlus className="h-4 w-4 shrink-0" />
+        {t("widget.actions.newUser")}
+      </Button>
+    );
     return (
       <CollectionWorkspace
         viewId={USERS_LIST_ALIAS}
@@ -1776,12 +1782,7 @@ export function UsersListContainer({
         selectionMode="multiple"
         empty={{
           filtered: search.trim() !== "" || chips.length > 0,
-          action: (
-            <Button type="button" onClick={handleCreate}>
-              <UserPlus className="h-4 w-4 shrink-0" />
-              {t("widget.actions.newUser")}
-            </Button>
-          ),
+          action: emptyAction,
         }}
       />
     );

@@ -50,10 +50,7 @@ const { POST } = createEndpoint({
       companyId: assetCompanyField(assetIdSchema),
       assetId: assetIdField,
       revision: revisionField,
-      retiredOn: assetTextInput(
-        "fields.retiredOn",
-        assetDateSchema,
-      ),
+      retiredOn: assetTextInput("fields.retiredOn", assetDateSchema),
       retirementReason: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,

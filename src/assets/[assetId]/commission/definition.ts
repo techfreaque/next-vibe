@@ -51,10 +51,7 @@ const { POST } = createEndpoint({
       companyId: assetCompanyField(assetIdSchema),
       assetId: assetIdField,
       revision: revisionField,
-      commissionedOn: assetTextInput(
-        "fields.commissionedOn",
-        assetDateSchema,
-      ),
+      commissionedOn: assetTextInput("fields.commissionedOn", assetDateSchema),
       depreciationStartOn: assetTextInput(
         "fields.depreciationStartOn",
         assetDateSchema,

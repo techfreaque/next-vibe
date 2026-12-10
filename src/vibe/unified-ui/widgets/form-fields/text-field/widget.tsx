@@ -25,6 +25,7 @@ import {
 } from "../../../_shared/use-widget-context";
 import { scopedTranslation as unifiedInterfaceScopedTranslation } from "../../../hooks/i18n";
 import { getTheme } from "../_shared/constants";
+import { parseFormDate } from "../_shared/date-value";
 import { FieldFrame } from "../_shared/field-frame";
 import {
   FieldValue,
@@ -33,7 +34,6 @@ import {
 } from "../_shared/field-value";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
-import { parseFormDate } from "../_shared/date-value";
 import { getFieldValidationState } from "../_shared/validation";
 import { isIsoDateSchema, isoDayFromPickerDate } from "./iso-date";
 import type { TextFieldWidgetConfig } from "./types";

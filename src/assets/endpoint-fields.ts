@@ -142,10 +142,7 @@ export const acquisitionFields = {
     assetCurrencySchema,
     "format.currency",
   ),
-  acquiredOn: assetTextInput(
-    "fields.acquiredOn",
-    assetDateSchema,
-  ),
+  acquiredOn: assetTextInput("fields.acquiredOn", assetDateSchema),
 };
 
 export const assetWriteResult = assetTextOutput("fields.id", assetIdSchema);

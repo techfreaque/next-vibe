@@ -45,6 +45,7 @@ import {
   ResourceBulkDialog,
   type ResourceRowBulkAction,
 } from "./bulk-actions";
+import { EmptyState, type ResourceEmptyView } from "./empty-state";
 import { scopedTranslation as collectionTranslation } from "./i18n";
 import {
   type ResourceColumnSum,
@@ -53,7 +54,6 @@ import {
   type ResourceSumValue,
 } from "./list-totals";
 import { type ResourceRowAction, ResourceRowActions } from "./row-actions";
-import { EmptyState, type ResourceEmptyView } from "./empty-state";
 import { formatCollectionAmount } from "./workspace";
 
 export interface ResourceColumnView {

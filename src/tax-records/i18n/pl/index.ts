@@ -47,8 +47,7 @@ export const translations: typeof enTranslations = {
     recordCount: "Liczba znalezionych wpisów: {{count}}",
     chooseCompany: "Wybierz firmę, której ewidencję chcesz zobaczyć.",
     empty: "W tym okresie nie ma jeszcze wpisów",
-    emptyHint:
-      "Dodaj każdy wpływ i wydatek z datą i numerem dowodu.",
+    emptyHint: "Dodaj każdy wpływ i wydatek z datą i numerem dowodu.",
     noMethod: "Wybierz metodę ewidencji na ten rok.",
     summary: "Sumy według waluty",
     income: "Wszystkie otrzymane przychody",

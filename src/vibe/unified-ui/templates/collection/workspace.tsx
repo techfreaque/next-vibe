@@ -58,6 +58,7 @@ import {
 
 import { useToolPageFrame } from "../control-panel/context";
 import { ToolPageCaption } from "../control-panel/frame";
+import { EmptyState, type ResourceEmptyView } from "./empty-state";
 import { scopedTranslation } from "./i18n";
 import {
   type CollectionAmount,
@@ -69,7 +70,6 @@ import {
   toggleCollectionSelection,
 } from "./model";
 import { useCollectionPage } from "./page-context";
-import { EmptyState, type ResourceEmptyView } from "./empty-state";
 
 export interface CollectionRow {
   record: CollectionRecord;
@@ -751,242 +751,249 @@ export function CollectionWorkspace({
               {empty && !empty.filtered && !loading && rows.length === 0 ? (
                 <EmptyState locale={locale} empty={empty} />
               ) : (
-              <SenseTable
-                locale={locale}
-                appearance={workspace ? "collection" : undefined}
-                pageSize={pageSize}
-                columns={columns}
-                identityColumn={identityColumn}
-                capabilities={capabilities}
-                query={query}
-                result={{
-                  ...result,
-                  rows: [...recordsByKey].map(([key, { table }]) => ({
-                    ...table,
-                    key,
-                  })),
-                }}
-                onChange={updateQuery}
-                totalLabel={summary}
-                renderToolbar={({ search, options, counts, selectPage }) => (
-                  <Div
-                    className={cn(
-                      "flex min-w-0 flex-col gap-2 pb-2",
-                      !workspace && "border-b",
-                    )}
-                  >
-                    {savedViews(false)}
-                    {layoutOptions}
-                    {toolbarLeading && (
-                      <Div
-                        className={cn(
-                          "flex min-w-0 flex-wrap items-center gap-2",
-                          workspace &&
-                            "@max-md:[&>div:not(:has(>:not(button)))]:flex-nowrap @max-md:[&>div:not(:has(>:not(button)))]:overflow-x-auto @max-md:[&>div:not(:has(>:not(button)))>button]:shrink-0",
-                        )}
-                      >
-                        {toolbarLeading}
-                      </Div>
-                    )}
-                    <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2 empty:hidden max-[359px]:flex-col max-[359px]:items-stretch">
-                      {search}
-                      {(filters || options || canSaveView) && (
-                        <Button
-                          id={`${id}-options`}
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="min-h-11 max-w-full shrink-0 whitespace-normal text-start max-[359px]:self-start"
-                          aria-expanded={optionsOpen}
-                          {...{ "aria-controls": panelId }}
-                          onClick={() => setOptionsOpen(!optionsOpen)}
-                        >
-                          <Filter className="size-4" aria-hidden="true" />
-                          {t("options")}
-                        </Button>
-                      )}
-                    </Div>
-                    {/* Keep legacy filter fields in the current form while the panel is closed. */}
-                    <Div
-                      id={panelId}
-                      className={
-                        optionsOpen
-                          ? "flex min-w-0 flex-col gap-3 rounded-lg border p-3"
-                          : "hidden"
-                      }
-                    >
-                      {filters}
-                      {options}
-                      {canSaveView && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="min-h-11 self-start"
-                          disabled={!preference.loaded}
-                          onClick={saveView}
-                        >
-                          {t("saveView")}
-                        </Button>
-                      )}
-                      {rowKeys.length > 1 && (
-                        <P className="text-xs text-muted-foreground">
-                          {t(workspace ? "workspaceRowKeys" : "rowKeys")}
-                        </P>
-                      )}
-                    </Div>
-                    <Div className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 empty:hidden">
-                      {!workspace && counts}
-                      {selectPage}
-                    </Div>
+                <SenseTable
+                  locale={locale}
+                  appearance={workspace ? "collection" : undefined}
+                  pageSize={pageSize}
+                  columns={columns}
+                  identityColumn={identityColumn}
+                  capabilities={capabilities}
+                  query={query}
+                  result={{
+                    ...result,
+                    rows: [...recordsByKey].map(([key, { table }]) => ({
+                      ...table,
+                      key,
+                    })),
+                  }}
+                  onChange={updateQuery}
+                  totalLabel={summary}
+                  renderToolbar={({ search, options, counts, selectPage }) => (
                     <Div
                       className={cn(
-                        workspace &&
-                          records.length > 0 &&
-                          !loading &&
-                          "rounded-lg border border-primary/30 bg-primary/5 p-3",
+                        "flex min-w-0 flex-col gap-2 pb-2",
+                        !workspace && "border-b",
                       )}
                     >
+                      {savedViews(false)}
+                      {layoutOptions}
+                      {toolbarLeading && (
+                        <Div
+                          className={cn(
+                            "flex min-w-0 flex-wrap items-center gap-2",
+                            workspace &&
+                              "@max-md:[&>div:not(:has(>:not(button)))]:flex-nowrap @max-md:[&>div:not(:has(>:not(button)))]:overflow-x-auto @max-md:[&>div:not(:has(>:not(button)))>button]:shrink-0",
+                          )}
+                        >
+                          {toolbarLeading}
+                        </Div>
+                      )}
+                      <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2 empty:hidden max-[359px]:flex-col max-[359px]:items-stretch">
+                        {search}
+                        {(filters || options || canSaveView) && (
+                          <Button
+                            id={`${id}-options`}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11 max-w-full shrink-0 whitespace-normal text-start max-[359px]:self-start"
+                            aria-expanded={optionsOpen}
+                            {...{ "aria-controls": panelId }}
+                            onClick={() => setOptionsOpen(!optionsOpen)}
+                          >
+                            <Filter className="size-4" aria-hidden="true" />
+                            {t("options")}
+                          </Button>
+                        )}
+                      </Div>
+                      {/* Keep legacy filter fields in the current form while the panel is closed. */}
                       <Div
-                        {...{ "aria-live": "polite", "aria-atomic": true }}
+                        id={panelId}
                         className={
-                          records.length && !loading ? "text-sm" : "sr-only"
+                          optionsOpen
+                            ? "flex min-w-0 flex-col gap-3 rounded-lg border p-3"
+                            : "hidden"
                         }
                       >
-                        {records.length > 0 &&
-                          !loading &&
-                          t("selected", {
-                            count: number.format(records.length),
-                          })}
-                      </Div>
-                      {records.length > 0 && !loading && (
-                        <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
-                          {selectedTotals.length > 0 && (
-                            <Span className="text-sm tabular-nums">
-                              {money(selectedTotals)}
-                            </Span>
-                          )}
-                          {actions.map((action) => (
-                            <Div key={action.label} className="min-w-0">
-                              {eligibleCollectionBulkAction(
-                                records,
-                                action.request,
-                                action.evaluation,
-                              ) && (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  className="min-h-11"
-                                  onClick={action.run}
-                                >
-                                  {action.label}
-                                </Button>
-                              )}
-                              {action.skipped && action.skipped.length > 0 && (
-                                <P className="text-xs text-muted-foreground">
-                                  {t("skipped", {
-                                    names: list.format(action.skipped),
-                                  })}
-                                </P>
-                              )}
-                            </Div>
-                          ))}
+                        {filters}
+                        {options}
+                        {canSaveView && (
                           <Button
                             type="button"
                             size="sm"
-                            variant="ghost"
-                            className="min-h-11"
-                            onClick={() => setSelected(new Set())}
+                            variant="outline"
+                            className="min-h-11 self-start"
+                            disabled={!preference.loaded}
+                            onClick={saveView}
                           >
-                            {t("clearSelection")}
+                            {t("saveView")}
                           </Button>
+                        )}
+                        {rowKeys.length > 1 && (
+                          <P className="text-xs text-muted-foreground">
+                            {t(workspace ? "workspaceRowKeys" : "rowKeys")}
+                          </P>
+                        )}
+                      </Div>
+                      <Div className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 empty:hidden">
+                        {!workspace && counts}
+                        {selectPage}
+                      </Div>
+                      <Div
+                        className={cn(
+                          workspace &&
+                            records.length > 0 &&
+                            !loading &&
+                            "rounded-lg border border-primary/30 bg-primary/5 p-3",
+                        )}
+                      >
+                        <Div
+                          {...{ "aria-live": "polite", "aria-atomic": true }}
+                          className={
+                            records.length && !loading ? "text-sm" : "sr-only"
+                          }
+                        >
+                          {records.length > 0 &&
+                            !loading &&
+                            t("selected", {
+                              count: number.format(records.length),
+                            })}
                         </Div>
-                      )}
+                        {records.length > 0 && !loading && (
+                          <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
+                            {selectedTotals.length > 0 && (
+                              <Span className="text-sm tabular-nums">
+                                {money(selectedTotals)}
+                              </Span>
+                            )}
+                            {actions.map((action) => (
+                              <Div key={action.label} className="min-w-0">
+                                {eligibleCollectionBulkAction(
+                                  records,
+                                  action.request,
+                                  action.evaluation,
+                                ) && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    className="min-h-11"
+                                    onClick={action.run}
+                                  >
+                                    {action.label}
+                                  </Button>
+                                )}
+                                {action.skipped &&
+                                  action.skipped.length > 0 && (
+                                    <P className="text-xs text-muted-foreground">
+                                      {t("skipped", {
+                                        names: list.format(action.skipped),
+                                      })}
+                                    </P>
+                                  )}
+                              </Div>
+                            ))}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="min-h-11"
+                              onClick={() => setSelected(new Set())}
+                            >
+                              {t("clearSelection")}
+                            </Button>
+                          </Div>
+                        )}
+                      </Div>
                     </Div>
-                  </Div>
-                )}
-                rowIdentity={({ key }) => {
-                  const row = recordsByKey.get(key);
-                  if (!row) {
-                    return undefined;
-                  }
-                  const open = selectionMode === "picker" ? row.pick : row.open;
-                  return {
-                    title: row.title,
-                    detail: row.detail,
-                    summary: row.compactSummary,
-                    active: peek === row,
-                    open: open && {
-                      id: (compact) => rowId(key, compact, "open"),
-                      label: t(
-                        selectionMode === "picker" ? "pickNamed" : "openNamed",
-                        {
-                          name: row.title,
+                  )}
+                  rowIdentity={({ key }) => {
+                    const row = recordsByKey.get(key);
+                    if (!row) {
+                      return undefined;
+                    }
+                    const open =
+                      selectionMode === "picker" ? row.pick : row.open;
+                    return {
+                      title: row.title,
+                      detail: row.detail,
+                      summary: row.compactSummary,
+                      active: peek === row,
+                      open: open && {
+                        id: (compact) => rowId(key, compact, "open"),
+                        label: t(
+                          selectionMode === "picker"
+                            ? "pickNamed"
+                            : "openNamed",
+                          {
+                            name: row.title,
+                          },
+                        ),
+                        run: () => {
+                          if (returnFocus) {
+                            rememberRecordFocus(dataset, key);
+                          }
+                          open();
                         },
-                      ),
-                      run: () => {
-                        if (returnFocus) {
-                          rememberRecordFocus(dataset, key);
-                        }
-                        open();
                       },
-                    },
-                    peek:
-                      row.facts.length || row.detail || row.actions
-                        ? {
-                            label: t("peekNamed", { name: row.title }),
-                            id: (compact) => rowId(key, compact, "peek"),
-                            run: () => revealPeek(key),
-                          }
-                        : undefined,
-                  };
-                }}
-                rowSelection={
-                  selectionMode === "multiple"
-                    ? ({ key }) => {
-                        const row = recordsByKey.get(key);
-                        return (
-                          row && {
-                            label: t("selectRow", { name: row.title }),
-                            checked: visibleSelected.includes(key),
-                            onChange: () =>
-                              setSelected((previous) =>
-                                toggleCollectionSelection(previous, row.record),
-                              ),
-                          }
-                        );
-                      }
-                    : undefined
-                }
-                pageSelection={
-                  selectionMode === "multiple"
-                    ? {
-                        label: t("selectPage"),
-                        checked: allSelected,
-                        onChange: () =>
-                          setSelected(new Set(allSelected ? [] : rowKeys)),
-                      }
-                    : undefined
-                }
-                renderCell={renderCell}
-                renderRows={renderRows}
-                searchField={searchField}
-                emptyAction={
-                  filters
-                    ? {
-                        label: t("editFilters"),
-                        onClick: () => {
-                          setOptionsOpen(true);
-                          getElementById(`${id}-options`)?.focus();
-                        },
-                      }
-                    : undefined
-                }
-                isLoading={loading}
-                exportError={exportError}
-                exportFilename={`${viewId}.csv`}
-                exportScope={dataset}
-              />
+                      peek:
+                        row.facts.length || row.detail || row.actions
+                          ? {
+                              label: t("peekNamed", { name: row.title }),
+                              id: (compact) => rowId(key, compact, "peek"),
+                              run: () => revealPeek(key),
+                            }
+                          : undefined,
+                    };
+                  }}
+                  rowSelection={
+                    selectionMode === "multiple"
+                      ? ({ key }) => {
+                          const row = recordsByKey.get(key);
+                          return (
+                            row && {
+                              label: t("selectRow", { name: row.title }),
+                              checked: visibleSelected.includes(key),
+                              onChange: () =>
+                                setSelected((previous) =>
+                                  toggleCollectionSelection(
+                                    previous,
+                                    row.record,
+                                  ),
+                                ),
+                            }
+                          );
+                        }
+                      : undefined
+                  }
+                  pageSelection={
+                    selectionMode === "multiple"
+                      ? {
+                          label: t("selectPage"),
+                          checked: allSelected,
+                          onChange: () =>
+                            setSelected(new Set(allSelected ? [] : rowKeys)),
+                        }
+                      : undefined
+                  }
+                  renderCell={renderCell}
+                  renderRows={renderRows}
+                  searchField={searchField}
+                  emptyAction={
+                    filters
+                      ? {
+                          label: t("editFilters"),
+                          onClick: () => {
+                            setOptionsOpen(true);
+                            getElementById(`${id}-options`)?.focus();
+                          },
+                        }
+                      : undefined
+                  }
+                  isLoading={loading}
+                  exportError={exportError}
+                  exportFilename={`${viewId}.csv`}
+                  exportScope={dataset}
+                />
               )}
               {paging}
               {footer}
