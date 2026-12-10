@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { and, desc, eq, lte } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -231,6 +231,75 @@ export async function lookupExchangeRate(
   }
 
   return null;
+}
+
+/**
+ * `1 fromCurrency = rate toCurrency` as the average of the ECB reference
+ * rates of one calendar month (`YYYY-MM`), rounded to four decimals. This is
+ * how monthly VAT conversion rates are published (DE BMF
+ * Umsatzsteuer-Umrechnungskurse, § 16 Abs. 6 UStG). Null without any rate.
+ */
+export async function lookupMonthlyAverageRate(
+  reader: RateDbClient,
+  fromCurrency: string,
+  toCurrency: string,
+  month: string,
+): Promise<ResolvedExchangeRate | null> {
+  const from = fromCurrency.trim().toUpperCase();
+  const to = toCurrency.trim().toUpperCase();
+  if (from === to) {
+    return {
+      fromCurrency: from,
+      toCurrency: to,
+      rate: 1,
+      rateDate: `${month}-01`,
+      source: "IDENTITY",
+    };
+  }
+  const eurPer = async (currency: string): Promise<number | null> => {
+    if (currency === "EUR") {
+      return 1;
+    }
+    const [row] = await reader
+      .select({
+        average: sql<number | null>`avg(${exchangeRates.rate})`.mapWith(
+          (value: string | null) => (value === null ? null : Number(value)),
+        ),
+      })
+      .from(exchangeRates)
+      .where(
+        and(
+          eq(exchangeRates.baseCurrency, "EUR"),
+          eq(exchangeRates.quoteCurrency, currency),
+          eq(exchangeRates.source, "ECB"),
+          gte(exchangeRates.rateDate, `${month}-01`),
+          lt(exchangeRates.rateDate, nextMonthStart(month)),
+        ),
+      );
+    const average = row?.average ?? null;
+    return average && average > 0
+      ? Math.round(average * 10_000) / 10_000
+      : null;
+  };
+  const fromPerEur = await eurPer(from);
+  const toPerEur = await eurPer(to);
+  if (fromPerEur === null || toPerEur === null) {
+    return null;
+  }
+  return {
+    fromCurrency: from,
+    toCurrency: to,
+    rate: roundExchangeRate(toPerEur / fromPerEur),
+    rateDate: `${month}-01`,
+    source: "ECB",
+  };
+}
+
+function nextMonthStart(month: string): string {
+  const next = new Date(
+    Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1),
+  );
+  return next.toISOString().slice(0, 10);
 }
 
 /** The pair and day a posting needed but found no rate for. */

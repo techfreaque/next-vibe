@@ -55,6 +55,7 @@ import {
 } from "../report/enum";
 import { TaxReportRepository } from "../report/repository";
 import { buildAtUva } from "./at-uva";
+import { loadBankReverseCharge } from "./bank-reverse-charge";
 import { loadGermanReverseCharge, loadGermanVatPayments } from "./de-purchases";
 import {
   buildDeSmallBusinessAnnual,
@@ -237,9 +238,25 @@ export class VatReturnRepository {
         start,
         end,
       );
-      const deCharges = isGerman
+      const deBills = isGerman
         ? await loadGermanReverseCharge(company.id, start, end)
         : { rows: [], bookedExpense: 0 };
+      const bankCharges = await loadBankReverseCharge({
+        companyId: company.id,
+        companyCountry: country,
+        companyCurrency: currency,
+        profile,
+        deductible: !regime.exempt,
+        smallBusiness: regime.exempt,
+        start,
+        end,
+      });
+      const deCharges = isGerman
+        ? {
+            rows: [...deBills.rows, ...bankCharges.rows],
+            bookedExpense: deBills.bookedExpense,
+          }
+        : deBills;
       const deIdentity = {
         companyName: company.name,
         steuernummer: company.taxId,
@@ -397,12 +414,15 @@ export class VatReturnRepository {
       if (!report.success) {
         return report;
       }
-      const rows: VatReportRow[] = report.data.rows.map((row) => ({
-        direction: DIRECTIONS[row.direction],
-        rate: row.rate,
-        taxableAmount: row.taxableAmount,
-        taxAmount: row.taxAmount,
-      }));
+      const rows: VatReportRow[] = [
+        ...report.data.rows.map((row) => ({
+          direction: DIRECTIONS[row.direction],
+          rate: row.rate,
+          taxableAmount: row.taxableAmount,
+          taxAmount: row.taxAmount,
+        })),
+        ...(isGerman ? [] : bankCharges.rows),
+      ];
 
       // ---- Issued documents (for zero-rated classification & SK KV) ----
       const documentDate = sql<Date>`coalesce(${journalEntries.date}, ${paymentInvoices.createdAt})`;

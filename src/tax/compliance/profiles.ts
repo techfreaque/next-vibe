@@ -96,6 +96,21 @@ export interface CountryProfile {
   ecSales: EcSalesProfile;
   /** Statutory financial statement layout prepared by the ERP. */
   statements: "SK_MUJ" | "DE_HGB" | "AT_UGB" | "IFRS";
+  /**
+   * Services bought from businesses seated abroad where the buyer owes the
+   * VAT (reverse charge), also for costs paid straight from the bank.
+   */
+  reverseChargePurchases: {
+    /** The buyer owes VAT on standard-rated services from foreign suppliers. */
+    foreignServices: boolean;
+    /** Small-business regimes owe it too, without input tax deduction. */
+    smallBusinessOwes: boolean;
+    /**
+     * How foreign-currency amounts convert: the published monthly average
+     * of the month the tax arises, or the reference rate of the day.
+     */
+    fxRate: "monthlyAverage" | "daily";
+  };
 }
 
 const ALL_TREATMENTS = [
@@ -227,6 +242,13 @@ const SK_PROFILE: CountryProfile = {
   vatFilingXmlVersions: [{ id: "KVDPHv25", validFrom: "2025-01-01" }],
   ecSales: skEcSales,
   statements: "SK_MUJ",
+  // Zákon 222/2004 § 69 ods. 3: the buyer owes the tax on services from
+  // foreign persons, also when not VAT registered (§ 7a registration).
+  reverseChargePurchases: {
+    foreignServices: true,
+    smallBusinessOwes: true,
+    fxRate: "daily",
+  },
 };
 
 const DE_PROFILE: CountryProfile = {
@@ -300,6 +322,13 @@ const DE_PROFILE: CountryProfile = {
   vatFilingXmlVersions: [],
   ecSales: deEcSales,
   statements: "DE_HGB",
+  // § 13b Abs. 1, 2 Nr. 1 and 5 UStG; UStAE 13b.1 Abs. 1: § 19 companies owe
+  // it without deduction. § 16 Abs. 6 UStG: BMF monthly average rates.
+  reverseChargePurchases: {
+    foreignServices: true,
+    smallBusinessOwes: true,
+    fxRate: "monthlyAverage",
+  },
 };
 
 const AT_PROFILE: CountryProfile = {
@@ -382,6 +411,13 @@ const AT_PROFILE: CountryProfile = {
   vatFilingXmlVersions: [],
   ecSales: atEcSales,
   statements: "AT_UGB",
+  // § 19 Abs. 1 UStG 1994: the recipient owes the tax, small businesses
+  // included (§ 6 Abs. 1 Z 27 exempts only their own supplies).
+  reverseChargePurchases: {
+    foreignServices: true,
+    smallBusinessOwes: true,
+    fxRate: "monthlyAverage",
+  },
 };
 
 const GENERIC_PROFILE: CountryProfile = {
@@ -442,6 +478,11 @@ const GENERIC_PROFILE: CountryProfile = {
   vatFilingXmlVersions: [],
   ecSales: genericEcSales,
   statements: "IFRS",
+  reverseChargePurchases: {
+    foreignServices: false,
+    smallBusinessOwes: false,
+    fxRate: "daily",
+  },
 };
 
 const PROFILES: Record<ProfileCountry, CountryProfile> = {
