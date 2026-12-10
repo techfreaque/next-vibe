@@ -331,6 +331,7 @@ const { GET } = createEndpoint({
           request: { status: PartnerStatusFilter.ARCHIVED },
         },
       ],
+      empty: { title: "widget.empty", hint: "widget.emptyHint" },
       open: resourceViewRef(fields, "partners", partnerDetail.GET, {
         urlPathParams: { partnerId: "id" },
       }),

@@ -18,9 +18,9 @@ export const translations = {
       other: "Other address",
     },
     partnerRoleFilter: {
-      all: "Customers and vendors",
+      all: "Customers and suppliers",
       customer: "Customers",
-      vendor: "Vendors",
+      vendor: "Suppliers",
     },
     partnerStatusFilter: {
       active: "Active",
@@ -137,7 +137,7 @@ export const translations = {
       description: "You sell to this contact.",
     },
     isVendor: {
-      label: "Vendor",
+      label: "Supplier",
       description: "You buy from this contact.",
     },
     defaultCurrency: {
@@ -152,8 +152,8 @@ export const translations = {
       placeholder: "14",
     },
     vendorPaymentTermsDays: {
-      label: "Vendor payment terms (days)",
-      description: "Days you have to pay this vendor's bills.",
+      label: "Supplier payment terms (days)",
+      description: "Days you have to pay this supplier's bills.",
       placeholder: "30",
     },
     pricelistId: {
@@ -169,9 +169,9 @@ export const translations = {
       placeholder: "Use the days",
     },
     vendorPaymentTermsId: {
-      label: "Vendor payment terms",
+      label: "Supplier payment terms",
       description:
-        "Sets the due date of new bills from this vendor. Overrides the days above.",
+        "Sets the due date of new bills from this supplier. Overrides the days above.",
       placeholder: "Use the days",
     },
     iban: {
@@ -208,8 +208,8 @@ export const translations = {
       placeholder: "Search contacts",
     },
     role: {
-      label: "Customers or vendors",
-      description: "Show customers, vendors or both.",
+      label: "Customers or suppliers",
+      description: "Show customers, suppliers or both.",
     },
     status: {
       label: "Status",
@@ -231,14 +231,14 @@ export const translations = {
   response: {
     id: "Contact ID",
     displayName: "Contact",
-    parentName: "Company",
+    parentName: "Part of",
     partner: "Contact",
     children: "People and addresses",
     total: "Contacts",
     quoteCount: "Quotes",
     invoiceCount: "Invoices",
-    billCount: "Vendor bills",
-    vendorId: "Vendor record",
+    billCount: "Supplier bills",
+    vendorId: "Supplier record",
     createdAt: "Created",
     updatedAt: "Updated",
     canEdit: "Can edit",
@@ -301,7 +301,7 @@ export const translations = {
     title: "New contact",
     titleShort: "New contact",
     description:
-      "Add a customer, vendor, person or address to your company's address book.",
+      "Add a customer, supplier, person or address to your company's address book.",
     success: {
       title: "Contact saved",
       description: "You can now pick it on quotes, invoices and orders.",
@@ -311,7 +311,7 @@ export const translations = {
     title: "Contacts",
     titleShort: "Contacts",
     description:
-      "Customers and vendors of your company in one address book. Search by name, reference, email or VAT ID.",
+      "Customers and suppliers of your company in one address book. Search by name, reference, email or VAT ID.",
     success: {
       title: "Contacts loaded",
       description: "The address book is up to date.",
@@ -367,7 +367,7 @@ export const translations = {
     retry: "Try again",
     empty: "No contacts yet",
     emptyHint:
-      "Add your first customer or vendor. Quotes and invoices pick them from here.",
+      "Add your first customer or supplier. Quotes and invoices pick them from here.",
     noMatch: "No contact matches these filters",
     clearFilters: "Clear filters",
     select: "Open",
@@ -378,7 +378,7 @@ export const translations = {
     sectionTerms: "Terms and bank",
     sectionNotes: "Notes",
     customerBadge: "Customer",
-    vendorBadge: "Vendor",
+    vendorBadge: "Supplier",
     archivedBadge: "Archived",
     activeBadge: "Active",
     colName: "Name",
@@ -394,7 +394,7 @@ export const translations = {
     documentsTitle: "Documents",
     quotes: "Quotes",
     invoices: "Invoices",
-    bills: "Vendor bills",
+    bills: "Supplier bills",
     supplierSettings: "Purchasing settings",
     archiveTitle: "Archive {{name}}?",
     archiveMessage:
