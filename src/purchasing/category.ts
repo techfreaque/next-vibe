@@ -165,6 +165,12 @@ export const category: CategoryDefinition = {
         },
       ],
     },
+    appMenuProducts: {
+      icon: "package",
+      order: 3,
+      label: appMenuWords.products,
+      items: ["products-catalog-list"],
+    },
     "Purchasing: Orders": {
       icon: "file-plus",
       order: 0,
