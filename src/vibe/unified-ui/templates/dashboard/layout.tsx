@@ -22,8 +22,8 @@ function deduplicateCaption(
     return null;
   }
   const combined = [scopeText, scopeDetail].filter(Boolean).join(" ");
-  const hasTimestampUtc =
-    caption.scope.sourceTime !== undefined || caption.updatedAt !== undefined;
+  // Dashboards no longer show the query time; only a source time carries UTC.
+  const hasTimestampUtc = caption.scope.sourceTime !== undefined;
   const currency =
     caption.scope.currency && combined.includes(caption.scope.currency)
       ? undefined

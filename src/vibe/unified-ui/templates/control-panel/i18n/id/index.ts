@@ -35,6 +35,8 @@ export const translations: typeof enTranslations = {
   optionalColumns: "Kolom opsional",
   noRecords: "Tidak ada data yang cocok dengan pencarian ini",
   noRecordsHint: "Hapus salah satu filter atau cari kata lain.",
+  nothingYet: "Belum ada data",
+  nothingYetReadOnly: "Data akan muncul di sini begitu tersedia.",
   notOnPage: "Tidak ada di halaman ini",
   loadMore: "Muat lebih banyak",
   columnFailed: "Kolom ini gagal dimuat.",

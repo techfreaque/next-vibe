@@ -35,6 +35,8 @@ export const translations: typeof enTranslations = {
   optionalColumns: "Voliteľné stĺpce",
   noRecords: "Tomuto vyhľadávaniu nezodpovedá žiadny záznam",
   noRecordsHint: "Odstráňte filter alebo hľadajte niečo iné.",
+  nothingYet: "Zatiaľ tu nič nie je",
+  nothingYetReadOnly: "Záznamy sa tu zobrazia hneď, ako nejaké budú.",
   notOnPage: "Nie sú na tejto stránke",
   loadMore: "Načítať ďalšie",
   columnFailed: "Tento stĺpec sa nepodarilo načítať.",

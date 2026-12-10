@@ -35,6 +35,8 @@ export const translations: typeof enTranslations = {
   optionalColumns: "अतिरिक्त कॉलम",
   noRecords: "इस खोज से कोई रिकॉर्ड नहीं मिला",
   noRecordsHint: "कोई फ़िल्टर हटाएं या कुछ और खोजें।",
+  nothingYet: "अभी यहाँ कुछ नहीं है",
+  nothingYetReadOnly: "जैसे ही रिकॉर्ड आएंगे, वे यहाँ दिखेंगे।",
   notOnPage: "इस पेज पर नहीं",
   loadMore: "और दिखाएं",
   columnFailed: "यह कॉलम लोड नहीं हो सका।",

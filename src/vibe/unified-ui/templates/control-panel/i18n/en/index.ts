@@ -33,6 +33,8 @@ export const translations = {
   optionalColumns: "Optional columns",
   noRecords: "No records match this search",
   noRecordsHint: "Remove a filter or search for something else.",
+  nothingYet: "Nothing here yet",
+  nothingYetReadOnly: "Entries show up here as soon as there are any.",
   notOnPage: "Not on this page",
   loadMore: "Load more",
   columnFailed: "Could not load this column.",

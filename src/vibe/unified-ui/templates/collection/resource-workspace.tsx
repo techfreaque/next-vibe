@@ -146,6 +146,8 @@ export interface ResourceWorkspaceProps {
   onExport?: (keys: readonly string[], columns: readonly string[]) => void;
   /** A bulk run ended; reload the list. */
   onBulkSettled?: () => void;
+  /** Tells "nothing yet" apart from "nothing matches". */
+  empty?: ResourceEmptyView;
 }
 
 /**
@@ -188,14 +190,41 @@ function SelectBox({
   );
 }
 
-function EmptyState({ locale }: { locale: CountryLanguage }): JSX.Element {
+export interface ResourceEmptyView {
+  /** A search or filter is active: nothing matches it. */
+  filtered: boolean;
+  /** Nothing exists yet: the definition's own words ("No invoices yet"). */
+  title?: string;
+  hint?: string;
+  /** The create action, shown under the text when nothing exists yet. */
+  action?: ReactNode;
+}
+
+function EmptyState({
+  locale,
+  empty,
+}: {
+  locale: CountryLanguage;
+  empty?: ResourceEmptyView;
+}): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const fresh = empty !== undefined && !empty.filtered;
+  const title = fresh ? (empty.title ?? t("nothingYet")) : t("noRecords");
+  const hint = fresh
+    ? (empty.hint ?? (empty.action ? undefined : t("nothingYetReadOnly")))
+    : t("noRecordsHint");
   return (
-    <Div className="flex min-h-64 flex-col items-center justify-center gap-1 px-6 py-16 text-center">
-      <P className="text-base font-medium">{t("noRecords")}</P>
-      <P className="max-w-sm text-sm text-muted-foreground">
-        {t("noRecordsHint")}
-      </P>
+    <Div
+      className="flex min-h-64 flex-col items-center justify-center gap-1 px-6 py-16 text-center"
+      data-resource-empty={fresh ? "fresh" : "filtered"}
+    >
+      <P className="text-base font-medium">{title}</P>
+      {hint && <P className="max-w-sm text-sm text-muted-foreground">{hint}</P>}
+      {fresh && empty.action && (
+        <Div className="mt-3 flex flex-row flex-wrap justify-center gap-2">
+          {empty.action}
+        </Div>
+      )}
     </Div>
   );
 }
@@ -562,6 +591,7 @@ export function ResourceWorkspace({
   completeTotals,
   onExport,
   onBulkSettled,
+  empty,
 }: ResourceWorkspaceProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: collectionT } = collectionTranslation.scopedT(locale);
@@ -976,7 +1006,7 @@ export function ResourceWorkspace({
   ) : loading && rows.length === 0 ? (
     <LoadingRows />
   ) : rows.length === 0 ? (
-    <EmptyState locale={locale} />
+    <EmptyState locale={locale} empty={empty} />
   ) : mode === "group" && groups ? (
     <Kanban
       locale={locale}

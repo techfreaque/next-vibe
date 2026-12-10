@@ -216,7 +216,7 @@ test("tool captions identify the scope even when no query has finished", () => {
     </ToolReadCaptionContext.Provider>,
   );
   expect(unread).toContain("Example Books");
-  expect(unread).toContain("Period not reported");
+  expect(unread).not.toContain("Period not reported");
   expect(unread).toContain("Not loaded yet");
   expect(unread).not.toContain("Query updated");
   expect(unread).not.toContain("No completed read");

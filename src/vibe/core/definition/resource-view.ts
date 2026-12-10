@@ -155,6 +155,17 @@ export const resourceViewSchema = z.strictObject({
     .optional(),
   savable: fieldPathList.optional(),
   presets: z.array(presetSchema).max(64).optional(),
+  /**
+   * Empty state when nothing exists yet (no search, no filter): translation
+   * keys of the owning endpoint, e.g. "No invoices yet". A filtered empty
+   * list always says that nothing matches.
+   */
+  empty: z
+    .strictObject({
+      title: presetSchema.shape.title,
+      hint: presetSchema.shape.title.optional(),
+    })
+    .optional(),
   open: resourceReadRefSchema.optional(),
   related: z.array(resourceReadRefSchema).max(32).optional(),
   actions: z.array(resourceViewRefSchema).max(32).optional(),
@@ -392,6 +403,8 @@ type AuthoredView<
       [P in MatchingPath<TRequest, PresetInput>]?: PathValue<TRequest, P>;
     };
   }[];
+  /** Empty state before the first record exists: "No invoices yet". */
+  empty?: { title: TKey; hint?: TKey };
   open?: TRead;
   related?: TRead[];
   actions?: TAction[];

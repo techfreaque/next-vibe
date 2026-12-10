@@ -32,6 +32,7 @@ import {
   readFieldVisibility,
   withValueNonStrict,
 } from "../../_shared/field-helpers";
+import { formatMoney } from "../../_shared/format-money";
 import { isRequestField } from "../../_shared/type-guards";
 import {
   useWidgetLogger,
@@ -218,6 +219,20 @@ function FilterFields({
         {applyLabel}
       </Button>
     </Div>
+  );
+}
+
+/** A Date or ISO timestamp at exactly UTC midnight: a calendar day. */
+function isCalendarDay(value: WidgetData): value is Date | string {
+  if (value instanceof Date) {
+    return (
+      !Number.isNaN(value.getTime()) &&
+      value.toISOString().endsWith("T00:00:00.000Z")
+    );
+  }
+  return (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}T00:00:00(?:\.0{1,3})?Z$/u.test(value)
   );
 }
 
@@ -676,8 +691,11 @@ export function DefinitionWorkspace({
       ? { ok: true }
       : { ok: false, reason: response.message };
   };
+  // Date-only values are calendar days stored at UTC midnight: format them in
+  // UTC so no viewer sees the previous day or a stray "1:00 AM".
   const dayFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
     dateStyle: "medium",
+    timeZone: "UTC",
   });
   const dateTimeFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
     dateStyle: "medium",
@@ -698,8 +716,31 @@ export function DefinitionWorkspace({
         <Span className="text-muted-foreground/60">{panelT("empty")}</Span>
       );
     }
+    // Summed money columns: the amount in its row's currency ("€71.40").
+    const money = sumSpecs.find((spec) => spec.field === key)?.currency;
+    const code = money ? readResourceField(row, money) : undefined;
+    if (
+      typeof code === "string" &&
+      code &&
+      toResourceDecimal(value) !== undefined &&
+      (typeof value === "number" || typeof value === "string")
+    ) {
+      return (
+        <Span className="tabular-nums whitespace-nowrap">
+          {formatMoney(value, code, toIntlLocale(locale))}
+        </Span>
+      );
+    }
     if (field.type === WidgetType.TEXT) {
       const dateKind = "fieldType" in field ? field.fieldType : undefined;
+      // A plain text field holding a calendar day (UTC midnight) is a date.
+      if (dateKind === undefined && isCalendarDay(value)) {
+        return (
+          <Span className="tabular-nums whitespace-nowrap">
+            {dayFormat.format(new Date(value))}
+          </Span>
+        );
+      }
       if (
         (dateKind === FieldDataType.DATE ||
           dateKind === FieldDataType.DATETIME) &&
@@ -1249,20 +1290,31 @@ export function DefinitionWorkspace({
     );
   };
 
+  const primary =
+    slots.buttons ??
+    (createAction ? (
+      <ControlPanelNewButton
+        locale={locale}
+        onClick={createAction.open}
+        disabled={loading}
+      />
+    ) : undefined);
+  // "Nothing yet" only when no search, filter or preset narrows the list.
+  const filtered =
+    facets.some((facet) => facet.kind === "filter") ||
+    (typeof requestSearch === "string" && requestSearch.trim() !== "");
+
   return (
     <ResourceWorkspace
       locale={locale}
       title={title}
-      primary={
-        slots.buttons ??
-        (createAction ? (
-          <ControlPanelNewButton
-            locale={locale}
-            onClick={createAction.open}
-            disabled={loading}
-          />
-        ) : undefined)
-      }
+      primary={primary}
+      empty={{
+        filtered,
+        title: view.empty ? ownerT(view.empty.title) : undefined,
+        hint: view.empty?.hint ? ownerT(view.empty.hint) : undefined,
+        action: primary,
+      }}
       actions={slots.toolbarLeading}
       search={search}
       pager={groupFilter ? undefined : pager}

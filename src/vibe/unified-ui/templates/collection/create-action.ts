@@ -28,8 +28,8 @@ function sharedPrefix(
 
 /**
  * The collection's "New" button: the first create action its category
- * declares (category.ts createActions) that lives next to the list and that
- * the viewer may run.
+ * declares (category.ts createActions) that lives next to the list, else the
+ * list's own `create` sibling, that the viewer may run.
  */
 export function useCollectionCreateAction(
   endpoint: CreateApiEndpointAny,
@@ -57,7 +57,17 @@ export function useCollectionCreateAction(
         ({ key }) => key === endpoint.category,
       );
       const minimum = Math.max(1, endpoint.path.length - 1);
-      for (const alias of category?.createActions ?? []) {
+      // Then the list's own create sibling: payment/vendor-credit/list ->
+      // payment/vendor-credit/create.
+      const sibling =
+        endpoint.path.length > 1
+          ? [...endpoint.path.slice(0, -1), "create", "POST"].join("/")
+          : undefined;
+      const candidates = [
+        ...(category?.createActions ?? []),
+        ...(sibling ? [sibling] : []),
+      ];
+      for (const alias of candidates) {
         const candidate = await resolveEndpoint(alias);
         if (controller.signal.aborted) {
           return;

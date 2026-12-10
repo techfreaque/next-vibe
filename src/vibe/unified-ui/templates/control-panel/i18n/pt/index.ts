@@ -35,6 +35,8 @@ export const translations: typeof enTranslations = {
   optionalColumns: "Colunas opcionais",
   noRecords: "Nenhum registro corresponde a esta pesquisa",
   noRecordsHint: "Remova um filtro ou pesquise outra coisa.",
+  nothingYet: "Ainda não há nada aqui",
+  nothingYetReadOnly: "Os registros aparecem aqui assim que houver algum.",
   notOnPage: "Não estão nesta página",
   loadMore: "Carregar mais",
   columnFailed: "Não foi possível carregar esta coluna.",

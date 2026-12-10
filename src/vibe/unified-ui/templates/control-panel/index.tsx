@@ -484,6 +484,47 @@ export function ControlPanelView({
   );
 }
 
+/**
+ * Odoo's gear menu next to the breadcrumb: secondary page actions (imports,
+ * reviews, reports) that should not compete with the primary button.
+ */
+export function ControlPanelActionsMenu({
+  locale,
+  actions,
+}: {
+  locale: CountryLanguage;
+  actions: readonly { id: string; label: string; run: () => void }[];
+}): JSX.Element | null {
+  const { t } = scopedTranslation.scopedT(locale);
+  if (actions.length === 0) {
+    return null;
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="unset"
+          className="size-8 p-0 text-muted-foreground @max-lg/cp:size-10"
+          aria-label={t("actions")}
+          title={t("actions")}
+          data-control-panel-page-actions=""
+        >
+          <Settings className="size-4" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-56 max-w-80">
+        {actions.map((action) => (
+          <DropdownMenuItem key={action.id} onSelect={action.run}>
+            <Span className="min-w-0 truncate">{action.label}</Span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 /** Odoo's primary "New" button. */
 export function ControlPanelNewButton({
   locale,
