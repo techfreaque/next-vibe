@@ -197,7 +197,7 @@ export const translations: typeof enTranslations = {
   },
   get: {
     title: "Získať zostatok kreditov",
-    titleShort: "Zostatok",
+    titleShort: "Zostatok kreditov",
     description: "Načíta aktuálny zostatok kreditov podľa zdrojov",
     response: {
       title: "Zostatok kreditov",

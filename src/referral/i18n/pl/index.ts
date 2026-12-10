@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
   stats: {
     get: {
       title: "Statystyki poleceń",
-      titleShort: "Statystyki",
+      titleShort: "Program poleceń",
       description: "Pobierz statystyki swojego programu poleceń",
       form: {
         title: "Twoje statystyki poleceń",

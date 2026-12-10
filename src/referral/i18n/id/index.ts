@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
   stats: {
     get: {
       title: "Statistik rujukan",
-      titleShort: "Statistik",
+      titleShort: "Program referral",
       description: "Ambil statistik program rujukan Anda",
       form: {
         title: "Statistik rujukan Anda",

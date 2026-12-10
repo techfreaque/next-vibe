@@ -201,7 +201,7 @@ export const translations: typeof enTranslations = {
   },
   get: {
     title: "Voir le solde de crédits",
-    titleShort: "Solde",
+    titleShort: "Solde de crédits",
     description:
       "Récupérer le solde de crédits de l'utilisateur, avec le détail",
     response: {

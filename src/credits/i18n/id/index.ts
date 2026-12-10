@@ -193,7 +193,7 @@ export const translations: typeof enTranslations = {
   },
   get: {
     title: "Ambil saldo kredit",
-    titleShort: "Saldo",
+    titleShort: "Saldo kredit",
     description: "Ambil saldo kredit pengguna saat ini beserta rinciannya",
     response: {
       title: "Saldo kredit",

@@ -190,7 +190,7 @@ export const translations: typeof enTranslations = {
   },
   get: {
     title: "क्रेडिट बैलेंस देखें",
-    titleShort: "बैलेंस",
+    titleShort: "क्रेडिट बैलेंस",
     description: "मौजूदा यूज़र का क्रेडिट बैलेंस पूरी जानकारी के साथ देखें",
     response: {
       title: "क्रेडिट बैलेंस",

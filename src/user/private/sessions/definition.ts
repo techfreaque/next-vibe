@@ -93,6 +93,8 @@ const { GET } = createEndpoint({
   icon: "key",
   category: "account",
   tags: ["list.tag"],
+  // Own data: listed in Settings for every signed-in user.
+  ui: { scope: "self" },
   allowedRoles: ALLOWED_ROLES,
   defaultWebPinned: ALLOWED_ROLES,
   fields: customWidgetObject({

@@ -271,7 +271,7 @@ export const translations: typeof enTranslations = {
   },
   get: {
     title: "Credit-Guthaben abrufen",
-    titleShort: "Guthaben",
+    titleShort: "Credit-Guthaben",
     description: "Aktuelles Credit-Guthaben mit Aufschlüsselung abrufen",
     response: {
       title: "Credit-Guthaben",
@@ -482,7 +482,7 @@ export const translations: typeof enTranslations = {
       entryBalance: "Saldo nach Buchung: {{count}} Credits",
       emptyHint: "Jeder Credit, der rein- oder rausgeht, landet hier.",
       title: "Credit-Verlauf abrufen",
-      titleShort: "Verlauf",
+      titleShort: "Credit-Verlauf",
       description: "Paginierten Credit-Transaktionsverlauf abrufen",
       container: {
         title: "Credit-Verlauf",

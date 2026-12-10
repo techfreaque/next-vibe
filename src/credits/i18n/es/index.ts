@@ -202,7 +202,7 @@ export const translations: typeof enTranslations = {
   },
   get: {
     title: "Consultar saldo de créditos",
-    titleShort: "Saldo",
+    titleShort: "Saldo de créditos",
     description: "Consulta el saldo de créditos del usuario y su desglose",
     response: {
       title: "Saldo de créditos",

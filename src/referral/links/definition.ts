@@ -110,6 +110,8 @@ const { GET } = createEndpoint({
   subCategory: "Program",
   tags: ["tags.referral", "tags.links"],
   aliases: [REFERRAL_LINKS_ALIAS],
+  // Own data: listed in Settings for every signed-in user.
+  ui: { scope: "self" },
   allowedRoles,
 
   fields: customWidgetObject({

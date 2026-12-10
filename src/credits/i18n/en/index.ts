@@ -189,7 +189,7 @@ export const translations = {
   },
   get: {
     title: "Get Credit Balance",
-    titleShort: "Balance",
+    titleShort: "Credit balance",
     description: "Retrieve current user's credit balance with breakdown",
     response: {
       title: "Credit Balance",
@@ -398,7 +398,7 @@ export const translations = {
       entryBalance: "Balance after entry: {{count}} credits",
       emptyHint: "Every credit in and out lands here.",
       title: "Get Credit History",
-      titleShort: "Credit History",
+      titleShort: "Credit history",
       description: "Retrieve paginated credit transaction history",
       container: {
         title: "Credit History",

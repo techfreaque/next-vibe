@@ -80,7 +80,7 @@ export const translations = {
       loading: "Loading company...",
       edit: "Edit",
       members: "Members",
-      invite: "Invite Member",
+      invite: "Invite member",
       chartOfAccounts: "Chart of Accounts",
       viewInvoices: "View Invoices",
       viewTerminals: "View POS Terminals",

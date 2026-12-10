@@ -58,6 +58,8 @@ export const { GET } = createEndpoint({
   subCategory: "Payouts" as const,
   icon: "wallet" as const,
   tags: ["tags.referral", "tags.get"],
+  // Own data: listed in Settings for every signed-in user.
+  ui: { scope: "self" },
   allowedRoles,
 
   fields: customWidgetObject({

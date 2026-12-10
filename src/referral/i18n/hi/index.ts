@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
   stats: {
     get: {
       title: "रेफ़रल आँकड़े",
-      titleShort: "आँकड़े",
+      titleShort: "रेफ़रल प्रोग्राम",
       description: "अपने रेफ़रल प्रोग्राम के आँकड़े देखें",
       form: {
         title: "आपके रेफ़रल आँकड़े",

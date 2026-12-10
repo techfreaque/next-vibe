@@ -47,6 +47,8 @@ const { GET } = createEndpoint({
   icon: "list",
   category: "account",
   tags: ["tag" as const],
+  // Own data: listed in Settings for every signed-in user.
+  ui: { scope: "self" },
   allowedRoles: [
     UserRole.CUSTOMER,
     UserRole.ADMIN,

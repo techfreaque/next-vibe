@@ -52,6 +52,8 @@ const { GET } = createEndpoint({
   subCategory: "Credits" as const,
   tags: ["tags.credits" as const, "tags.balance" as const],
   icon: "wallet" as const,
+  // Own data: listed in Settings for every signed-in user.
+  ui: { scope: "self" },
   allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN] as const,
   defaultWebPinned: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
 

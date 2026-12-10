@@ -156,7 +156,7 @@ export const translations = {
   stats: {
     get: {
       title: "Referral Statistics",
-      titleShort: "Stats",
+      titleShort: "Referral program",
       description: "Get your referral program statistics",
       form: {
         title: "Your Referral Stats",

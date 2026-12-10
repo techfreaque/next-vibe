@@ -29,6 +29,8 @@ export const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["user", "private", "me", "export"] as const,
   aliases: [USER_EXPORT_ALIAS] as const,
+  // Own data: listed in Settings for every signed-in user.
+  ui: { scope: "self" },
   allowedRoles: [
     UserRole.CUSTOMER,
     UserRole.ADMIN,

@@ -38,6 +38,8 @@ const { GET } = createEndpoint({
   category: "notifications" as const,
   icon: "bell" as const,
   tags: ["tags.notifications" as const, "tags.list" as const],
+  // Per-user inbox: listed in the Messages app for every signed-in user.
+  ui: { kind: "collection", scope: "self" },
   allowedRoles: [
     UserRole.CUSTOMER,
     UserRole.ADMIN,

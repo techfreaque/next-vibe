@@ -270,7 +270,7 @@ export const translations: typeof enTranslations = {
   },
   get: {
     title: "Pobierz saldo kredytów",
-    titleShort: "Saldo",
+    titleShort: "Saldo kredytów",
     description: "Pobierz aktualne saldo kredytów z podziałem",
     response: {
       title: "Saldo kredytów",
@@ -482,7 +482,7 @@ export const translations: typeof enTranslations = {
       entryBalance: "Saldo po operacji: {{count}} kred.",
       emptyHint: "Każdy kredyt na plus i na minus trafi tutaj.",
       title: "Pobierz historię kredytów",
-      titleShort: "Historia",
+      titleShort: "Historia kredytów",
       description: "Pobierz stronicowaną historię transakcji kredytowych",
       container: {
         title: "Historia kredytów",
