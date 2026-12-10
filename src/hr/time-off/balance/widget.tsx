@@ -71,6 +71,8 @@ export function TimeOffBalanceWidget(): JSX.Element {
       ]}
       rows={rows}
       emptyTitle={t("widget.emptyBalances")}
+      // Balances only exist once leave is allocated for the year.
+      emptyHint={t("widget.emptyAllocationsHint")}
     />
   );
 }
