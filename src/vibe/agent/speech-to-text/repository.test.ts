@@ -546,3 +546,22 @@ describe("STT wallet refusal", () => {
     expect(provider).not.toHaveBeenCalled();
   });
 });
+
+describe("STT upload type", () => {
+  it("accepts a Chrome mp4 recording that Bun types by its extension as video/mp4", () => {
+    // Bun ignores the part's audio/mp4;codecs=opus header and types
+    // "recording.mp4" as video/mp4 (prod 12-10 ZbsOflqW).
+    const parsed = sttEndpoints.POST.requestSchema.safeParse({
+      fileUpload: {
+        files: [
+          new File([new Uint8Array(16)], "recording.mp4", {
+            type: "video/mp4",
+          }),
+        ],
+      },
+      modelId: SttModelId.WHISPER_LARGE_V3,
+      language: "en",
+    });
+    expect(parsed.success).toBe(true);
+  });
+});

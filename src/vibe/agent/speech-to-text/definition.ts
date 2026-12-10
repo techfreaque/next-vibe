@@ -108,9 +108,13 @@ const { POST } = createEndpoint({
                     (file) => {
                       // Note: Bun reports audio/webm recordings as "video/webm" (strips codecs param)
                       // Firefox records Opus as audio/ogg or video/ogg
+                      // Bun types a multipart part by its file extension, so
+                      // Chrome's "recording.mp4" (audio/mp4;codecs=opus)
+                      // arrives as video/mp4 (prod 12-10 ZbsOflqW, DsH3QPoF)
                       const allowedTypes = [
                         "audio/",
                         "video/webm",
+                        "video/mp4",
                         "video/ogg",
                         "application/ogg",
                         "application/octet-stream",

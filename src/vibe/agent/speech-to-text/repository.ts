@@ -1048,7 +1048,9 @@ export class SpeechToTextRepository {
         ? "audio/webm"
         : baseType === "video/ogg"
           ? "audio/ogg"
-          : baseType;
+          : baseType === "video/mp4"
+            ? "audio/mp4"
+            : baseType;
     const normalizedFile =
       normalizedMime === file.type
         ? file
@@ -1239,7 +1241,9 @@ export class SpeechToTextRepository {
         ? "audio/webm"
         : baseType === "video/ogg"
           ? "audio/ogg"
-          : baseType;
+          : baseType === "video/mp4"
+            ? "audio/mp4"
+            : baseType;
 
     const ext = MIME_TO_EXT[mimeType] ?? mimeType.split("/")[1] ?? "webm";
     const normalizedFileName = `audio.${ext}`;
