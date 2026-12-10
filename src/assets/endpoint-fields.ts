@@ -1,3 +1,4 @@
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -99,7 +100,8 @@ export const assetIdField = requestUrlPathParamsField(scopedTranslation, {
   fieldType: FieldDataType.ENTITY_PICKER,
   label: "fields.name",
   schema: assetIdSchema,
-  listEndpoint: async () => (await import("./list/definition")).default.GET,
+  listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+    (await import("./list/definition")).default.GET,
   labelField: "name",
 });
 

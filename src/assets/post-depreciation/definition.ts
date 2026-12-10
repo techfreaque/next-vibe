@@ -1,4 +1,5 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -55,7 +56,8 @@ const assetId = requestField(scopedTranslation, {
   label: "asset",
   schema: assetIdSchema,
   includeInCacheKey: true,
-  listEndpoint: async () => (await import("../list/definition")).default.GET,
+  listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+    (await import("../list/definition")).default.GET,
   labelField: "name",
 });
 const month = requestField(scopedTranslation, {
