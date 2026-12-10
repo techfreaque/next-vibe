@@ -3,6 +3,7 @@ import type {
   UiActionEvaluation,
   UiActionRequest,
 } from "next-vibe/core/definition/ui-action-result";
+import { resourceActionApplies } from "next-vibe/core/definition/resource-view";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -22,6 +23,7 @@ import opportunityLost from "@/crm/opportunity/[opportunityId]/lost/definition";
 import opportunityReopen from "@/crm/opportunity/[opportunityId]/reopen/definition";
 import opportunityWon from "@/crm/opportunity/[opportunityId]/won/definition";
 import opportunityList from "@/crm/opportunity/list/definition";
+import { OpportunityStatus } from "@/crm/enum";
 import {
   bindResourceViewRef,
   resolveResourceView,
@@ -371,5 +373,36 @@ describe("collection row actions", () => {
     expect(
       bindResourceViewRef(plain, opportunityLost.POST, row, {}).ok,
     ).toBe(false);
+  });
+
+  it("shows an action only on the rows its condition names", () => {
+    const shown = (status: string): (string | undefined)[] =>
+      (view?.actions ?? [])
+        .filter(({ when }) => resourceActionApplies(when, status))
+        .map(({ path }) => path.at(-1));
+    expect(shown(OpportunityStatus.OPEN)).toEqual(["won", "lost"]);
+    expect(shown(OpportunityStatus.WON)).toEqual(["reopen"]);
+    expect(shown(OpportunityStatus.LOST)).toEqual(["reopen"]);
+    expect(resourceActionApplies(undefined, "anything")).toBe(true);
+    // A missing value counts as null.
+    expect(resourceActionApplies({ field: "status", in: [null] }, undefined)).toBe(
+      true,
+    );
+    expect(resourceActionApplies({ field: "status", in: [1] }, "1")).toBe(false);
+  });
+
+  it("rejects a condition on a field the rows do not have", () => {
+    expect(view).toBeDefined();
+    if (!view) {
+      return;
+    }
+    const broken = {
+      ...view,
+      actions: [{ ...view.actions?.[0], when: { field: "nope", in: ["x"] } }],
+    };
+    const resolved = resolveResourceView(opportunityList.GET, broken);
+    expect(resolved.ok ? [] : resolved.issues.map(({ path }) => path)).toContain(
+      "actions.0.when",
+    );
   });
 });

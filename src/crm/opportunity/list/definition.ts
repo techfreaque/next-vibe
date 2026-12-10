@@ -384,7 +384,10 @@ const { GET } = createEndpoint({
           "opportunities",
           opportunityWon.POST,
           { urlPathParams: { opportunityId: "id" } },
-          { placement: "button" },
+          {
+            placement: "button",
+            when: { field: "status", in: [OpportunityStatus.OPEN] },
+          },
         ),
         // Losing a deal needs a reason the row cannot give: asked in a dialog.
         resourceViewRef(
@@ -392,11 +395,23 @@ const { GET } = createEndpoint({
           "opportunities",
           opportunityLost.POST,
           { urlPathParams: { opportunityId: "id" } },
-          { ask: ["lostReason"] },
+          {
+            ask: ["lostReason"],
+            when: { field: "status", in: [OpportunityStatus.OPEN] },
+          },
         ),
-        resourceViewRef(fields, "opportunities", opportunityReopen.POST, {
-          urlPathParams: { opportunityId: "id" },
-        }),
+        resourceViewRef(
+          fields,
+          "opportunities",
+          opportunityReopen.POST,
+          { urlPathParams: { opportunityId: "id" } },
+          {
+            when: {
+              field: "status",
+              in: [OpportunityStatus.WON, OpportunityStatus.LOST],
+            },
+          },
+        ),
       ],
     },
   },

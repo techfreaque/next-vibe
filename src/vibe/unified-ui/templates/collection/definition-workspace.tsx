@@ -17,6 +17,10 @@ import { z } from "zod";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import { FieldDataType, WidgetType } from "../../../core/definition/enums";
 import {
+  type ResourceActionRef,
+  resourceActionApplies,
+} from "../../../core/definition/resource-view";
+import {
   hasCompleteResourceViewPopulation,
   readResourceViewRowFields,
   type ResourceViewMode,
@@ -854,6 +858,11 @@ export function DefinitionWorkspace({
           ? number.format(first)
           : fallback);
     const open = view.open && resolveLink(view.open, row, boundRequest);
+    const actionApplies = (ref: ResourceActionRef): boolean =>
+      resourceActionApplies(
+        ref.when,
+        ref.when ? readResourceField(row, ref.when.field) : null,
+      );
     const references = [
       ...(view.related ?? []),
       ...(view.activity ? [view.activity] : []),
@@ -904,6 +913,9 @@ export function DefinitionWorkspace({
       sums: sumSpecs.length > 0 ? rowSums(row) : undefined,
       actions: (view.actions ?? []).flatMap(
         (ref, index): ResourceRowAction[] => {
+          if (!actionApplies(ref)) {
+            return [];
+          }
           const link = resolveLink(ref, row, boundRequest);
           if (!link) {
             return [];
@@ -937,7 +949,10 @@ export function DefinitionWorkspace({
       // Only actions that need no input run on a whole selection.
       bulk: (view.actions ?? []).flatMap((ref, index) => {
         const actionMode = resourceActionMode(ref.method, ref.ask);
-        if (actionMode !== "run" && actionMode !== "confirm") {
+        if (
+          (actionMode !== "run" && actionMode !== "confirm") ||
+          !actionApplies(ref)
+        ) {
           return [];
         }
         const link = resolveLink(ref, row, boundRequest);

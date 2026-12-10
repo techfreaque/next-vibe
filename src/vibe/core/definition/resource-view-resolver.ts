@@ -598,6 +598,15 @@ export function resolveResourceView(
       "Expected string company scope fields",
     );
   }
+  view.actions?.forEach(({ when }, index) => {
+    if (when) {
+      check(
+        scalarMatches(own(row, when.field), ["string", "number", "boolean"], true),
+        `actions.${index}.when`,
+        "Expected a scalar row field",
+      );
+    }
+  });
   if (view.group) {
     check(
       scalarMatches(

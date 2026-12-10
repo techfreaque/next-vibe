@@ -62,12 +62,35 @@ const resourceReadRefSchema = uiReadRefSchema.extend({ bind: bindSchema });
  * DELETE actions always confirm first; PATCH/PUT without `ask` open the
  * target's form instead of running in place.
  */
+const presetValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+/**
+ * Row condition of an action: it shows only on rows whose `field` holds one
+ * of `in` (Dispose only on active assets, Won/Lost only on open deals).
+ * A missing value counts as null.
+ */
+const actionWhenSchema = z.strictObject({
+  field: fieldKey,
+  in: z.array(presetValue).min(1).max(32),
+});
 export const resourceActionRefSchema = resourceViewRefSchema.extend({
   ask: z.array(fieldKey).min(1).max(16).optional(),
   placement: z.enum(["button", "menu"]).optional(),
+  when: actionWhenSchema.optional(),
 });
+export type ResourceActionWhen = z.infer<typeof actionWhenSchema>;
 
-const presetValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+/** Whether a row action applies to this row (see `when`). */
+export function resourceActionApplies(
+  when: ResourceActionWhen | undefined,
+  value: WidgetData,
+): boolean {
+  if (!when) {
+    return true;
+  }
+  const current =
+    value instanceof Date ? value.toISOString() : (value ?? null);
+  return when.in.some((candidate) => candidate === current);
+}
 const presetSchema = z.strictObject({
   id: uiIdSchema,
   title: z
@@ -323,6 +346,7 @@ type AuthoredRef<TMethod extends ResourceViewRef["method"], TRows, TBind> = {
   bind: TBind;
   ask?: string[];
   placement?: ResourceActionPlacement;
+  when?: ResourceActionWhen;
   [sourceRows]: TRows;
 };
 
@@ -522,7 +546,8 @@ type TargetBind<
  * Values are read from the selected row or the active request. No endpoint is
  * executed here. Row actions (`view.actions`) may pass `options`: `ask` lists
  * target request fields the user fills in when running the action (they need
- * no binding), `placement` puts the action on the row as a button.
+ * no binding), `placement` puts the action on the row as a button, `when`
+ * limits it to rows whose field holds one of the listed values.
  */
 export function resourceViewRef<
   const TFields,
@@ -533,6 +558,10 @@ export function resourceViewRef<
   const TTarget extends CreateApiEndpointAny,
   const TBind extends Bind,
   const TAsk extends StringKey<TTarget["types"]["RequestInput"]> = never,
+  const TWhen extends MatchingKey<
+    RowAt<InferResponseOutput<NoInfer<TFields>>, TRows>,
+    string | number | boolean | null | undefined
+  > = never,
 >(
   fields: TFields,
   rows: TRows,
@@ -562,6 +591,17 @@ export function resourceViewRef<
   options?: {
     ask?: readonly TAsk[];
     placement?: ResourceActionPlacement;
+    /** Show the action only on rows whose field holds one of these values. */
+    when?: {
+      field: TWhen;
+      in: readonly (
+        | Extract<
+            RowAt<InferResponseOutput<NoInfer<TFields>>, TRows>[TWhen],
+            string | number | boolean
+          >
+        | null
+      )[];
+    };
   },
 ): AuthoredRef<TTarget["method"], TRows, TBind> {
   // The field tree supplies the source binding types.
@@ -572,6 +612,9 @@ export function resourceViewRef<
     bind,
     ...(options?.ask?.length && { ask: [...options.ask] }),
     ...(options?.placement && { placement: options.placement }),
+    ...(options?.when && {
+      when: { field: options.when.field, in: [...options.when.in] },
+    }),
     [sourceRows]: rows,
   };
 }
