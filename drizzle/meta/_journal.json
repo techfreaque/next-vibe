@@ -2004,6 +2004,13 @@
       "when": 1796894178630,
       "tag": "20261210091618_vendor_bank_names_mail_bindings",
       "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1796904528788,
+      "tag": "20261210120848_payment_accounting_capture_retries",
+      "breakpoints": true
     }
   ]
 }

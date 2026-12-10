@@ -738,6 +738,11 @@ export class PaymentRepository {
     }
   }
 
+  /**
+   * Save verified accounting evidence and post it. A delivery that cannot
+   * finish yet (e.g. Whop's ledger does not show the sale) is stored and
+   * re-captured by the payment-accounting-capture-retry task.
+   */
   private static async captureAndPostAccounting(
     provider: typeof PaymentProviderValue,
     body: string,
@@ -747,78 +752,26 @@ export class PaymentRepository {
     locale: CountryLanguage,
   ): Promise<void> {
     try {
-      const { paymentAccountingEnv } = await import("./accounting/env");
+      const { PaymentAccountingCaptureRepository } =
+        await import("./accounting/capture-retry/repository");
       if (
         withheld ||
-        paymentAccountingEnv.PAYMENT_ACCOUNTING_WEBHOOK_CAPTURE !== "true"
+        !(await PaymentAccountingCaptureRepository.captureEnabled())
       ) {
         return;
       }
-      const { captureVerifiedAccountingEvidence } =
-        await import("./accounting/capture");
-      const evidenceId = await captureVerifiedAccountingEvidence(
+      await PaymentAccountingCaptureRepository.captureOnDelivery(
         provider,
         body,
         event,
+        logger,
+        locale,
       );
-      if (evidenceId) {
-        await this.postAccountingEvidence(evidenceId, logger, locale);
-      } else if (
-        provider === PaymentProvider.WHOP &&
-        [
-          "checkout.session.completed",
-          "invoice.paid",
-          "charge.refunded",
-          "charge.dispute.closed",
-        ].includes(event.type)
-      ) {
-        logger.warn(
-          "Whop accounting capture skipped without verified merchant evidence",
-          {
-            eventType: event.type,
-            eventId: event.id,
-          },
-        );
-      }
     } catch (error) {
       logger.error("Verified payment accounting evidence could not be saved", {
         provider,
         eventType: event.type,
         eventId: event.id,
-        error: parseError(error),
-      });
-    }
-  }
-
-  private static async postAccountingEvidence(
-    evidenceId: string,
-    logger: EndpointLogger,
-    locale: CountryLanguage,
-  ): Promise<void> {
-    try {
-      const { SalesAccountingRepository } =
-        await import("./accounting/repository");
-      const { status } = await SalesAccountingRepository.postConfigured(
-        evidenceId,
-        logger,
-        locale,
-      );
-      if (
-        status !== "posted" &&
-        status !== "alreadyPosted" &&
-        status !== "feeNeedsBill"
-      ) {
-        logger.warn(
-          "Verified accounting evidence is waiting for reconciliation",
-          {
-            evidenceId,
-            status,
-          },
-        );
-      }
-    } catch (error) {
-      logger.error("Verified accounting evidence could not be posted", {
-        evidenceId,
         error: parseError(error),
       });
     }
