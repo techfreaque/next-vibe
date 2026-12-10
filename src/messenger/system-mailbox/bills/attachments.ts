@@ -147,6 +147,14 @@ function forwardedDocument(
 }
 
 /**
+ * Stripe invoice PDFs draw dashes with a glyph that has no Unicode mapping and
+ * the reader returns NUL for it, which hid "INV-0047" style invoice numbers.
+ */
+export function cleanPdfText(text: string): string {
+  return text.replaceAll("\u0000", "-");
+}
+
+/**
  * Text of the first five pages of a supplier PDF, as mail intake and manual
  * uploads read it. Null when the file is not a readable PDF.
  */
@@ -161,7 +169,7 @@ export async function readPdfText(
   try {
     const parsed = await parser.getText({ first: 5 });
     return {
-      text: parsed.text.slice(0, maxTextLength),
+      text: cleanPdfText(parsed.text).slice(0, maxTextLength),
       incomplete: parsed.total > 5 || parsed.text.length > maxTextLength,
     };
   } catch {

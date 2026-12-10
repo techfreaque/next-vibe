@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import {
+  cleanPdfText,
   decryptEvidence,
   encryptEvidence,
   readSupplierMail,
@@ -144,6 +145,16 @@ test("reads native amounts from a bounded synthetic PDF attachment", async () =>
   expect(extractSupplierDocument(mail.texts).document?.grossAmount).toBe(
     "1240.7200",
   );
+});
+
+test("reads an invoice number whose dash the PDF draws as an unmapped glyph", () => {
+  const text = cleanPdfText("Invoice number RRBMDEMO\u00000047\nTotal\t$11.45");
+  expect(text).not.toContain("\u0000");
+  expect(
+    extractSupplierDocument([
+      `${text}\nDate of issue December 1, 2026\nTax\t$0.00`,
+    ], "USD").document?.reference,
+  ).toBe("RRBMDEMO-0047");
 });
 
 const openRouterLayout = [
