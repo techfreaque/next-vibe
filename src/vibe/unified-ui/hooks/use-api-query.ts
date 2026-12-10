@@ -1,7 +1,17 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 
 import type { EndpointReadOptions } from "../../core/definition/create";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -51,6 +61,11 @@ export function isNoHttpResponseFailure<TData>(
 ): boolean {
   return data?.success === false && data.noHttpResponse === true;
 }
+
+const noopUnsubscribe = (): void => undefined;
+const subscribeNever = (): (() => void) => noopUnsubscribe;
+const isNotHydrating = (): boolean => false;
+const isHydrating = (): boolean => true;
 
 /**
  * React Query hook for API queries
@@ -340,6 +355,26 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     initialDataUpdatedAt: initialData ? (): number => Date.now() : undefined,
   });
 
+  // Hydration must render what the server rendered. The server's per-request
+  // cache only ever holds initialData; a client fetch or cache write that lands
+  // while the page is still hydrating (a lazy widget's boundary waits for its
+  // chunk while an already-hydrated sibling's read of the same key resolves)
+  // would otherwise hydrate the widget with data the server HTML lacks: React
+  // #418 on /user/settings and the chat (prod 2026-12-10). Such data is shown
+  // one render later, right after hydration.
+  const hydrating = useSyncExternalStore(
+    subscribeNever,
+    isNotHydrating,
+    isHydrating,
+  );
+  const activeClient = useQueryClient();
+  const hideClientData =
+    hydrating &&
+    typeof window !== "undefined" &&
+    query.data !== undefined &&
+    (activeClient.getQueryCache().find({ queryKey, exact: true })?.state
+      .dataUpdateCount ?? 0) > 0;
+
   // Stable refetch function - use ref to avoid depending on query object (new every render)
   const queryRef = useRef(query);
   // refetch() bypasses React Query's `enabled`. A path param that is still
@@ -387,12 +422,14 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     // `responseData.success === false` would not narrow to the error arm.
     const responseData:
       | ResponseType<TEndpoint["types"]["ResponseOutput"]>
-      | undefined = query.data;
+      | undefined = hideClientData ? undefined : query.data;
     const data = responseData?.success ? responseData.data : undefined;
     const error = responseData?.success === false ? responseData : undefined;
 
+    // While hydrating with hidden client data: the server's view, a pending
+    // read that fetches on mount when enabled.
     const status: QueryStatus =
-      query.status === "pending"
+      hideClientData || query.status === "pending"
         ? "loading"
         : query.status === "error"
           ? "error"
@@ -400,16 +437,25 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
             ? "success"
             : "idle";
 
-    const isLoading = query.isLoading || query.isFetching;
-    const isFetching = query.isFetching;
+    const isFetching = hideClientData ? enabled : query.isFetching;
+    const isLoading = hideClientData
+      ? enabled
+      : query.isLoading || query.isFetching;
     // isLoadingFresh = true when: genuinely loading (no cache hit), OR showing placeholder
     // data from a previous query key (keepPreviousData active during key change).
     // Widgets use isLoadingFresh to decide whether to show a spinner vs. stale data.
-    const isLoadingFresh = query.isLoading || query.isPlaceholderData;
+    const isLoadingFresh = hideClientData
+      ? enabled
+      : query.isLoading || query.isPlaceholderData;
     const isCachedData =
-      !!query.data && !query.isLoading && !query.isPlaceholderData;
-    const isError = query.isError || responseData?.success === false;
-    const isSuccess = query.isSuccess && responseData?.success === true;
+      !hideClientData &&
+      !!query.data &&
+      !query.isLoading &&
+      !query.isPlaceholderData;
+    const isError =
+      !hideClientData && (query.isError || responseData?.success === false);
+    const isSuccess =
+      !hideClientData && query.isSuccess && responseData?.success === true;
 
     const statusMessage = (
       !enabled
@@ -443,6 +489,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
       cacheKey: queryKey[0],
     };
   }, [
+    hideClientData,
     query.data,
     query.status,
     query.isLoading,
