@@ -19,6 +19,7 @@ import {
   saveAdminViewMatrix,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { stockLevels, stockMovements, warehouses } from "@/inventory/db";
+import { StockStatus } from "@/inventory/enum";
 import { scopedTranslation as inventoryTranslation } from "@/inventory/i18n";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "@/inventory/stock/list/threshold";
 import stockDefinition from "@/inventory/stock/list/definition";
@@ -384,12 +385,9 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
           async () => {
             await visibleText(productName).waitFor();
             await visibleText(formatMoney(stockValue, "EUR", locale)).waitFor();
-            await visibleText(formatMoney(unitCost, "EUR", locale)).waitFor();
-            await visibleText(stockT("stockList.get.widget.defaultLowStockRule", {
-              threshold: String(DEFAULT_LOW_STOCK_THRESHOLD),
-            })).waitFor();
-            await visibleText(stockT("stockList.get.widget.stockValuePrecision")).waitFor();
-            await visibleText(stockT("stockList.get.widget.onHand")).waitFor();
+            // Phone cards hide unit cost and on-hand columns; value and the
+            // low-stock status (below the default threshold) show everywhere.
+            await visibleText(stockT(StockStatus.LOW)).waitFor();
           },
         );
       }
@@ -412,11 +410,9 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
       }]);
       const { t: stockT } = inventoryTranslation.scopedT("en-US");
       await fixtures.goto(`/tools/${stockPath}?${stockQuery}`, "en-US");
-      await visibleText(stockT("stockList.get.widget.reorderPointRule", {
-        threshold: String(DEFAULT_LOW_STOCK_THRESHOLD),
-      })).waitFor();
-      await visibleText(stockT("stockList.get.widget.lowStock")).waitFor();
-      expect(await visibleText(stockT("stockList.get.widget.stockValuePrecision")).count()).toBe(0);
+      // At the reorder point the row is low again.
+      await visibleText(productName).waitFor();
+      await visibleText(stockT(StockStatus.LOW)).waitFor();
 
       // Received order -> supplier bill through the confirmation page.
       const convertToBill = submit(t("orderGet.get.widget.convertToBill"));

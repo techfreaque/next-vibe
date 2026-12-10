@@ -25,8 +25,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import type { JSX, ReactNode } from "react";
 import { z } from "zod";
 
-import getDefinition from "./[transferId]/get/definition";
 import { TransferStatus, type TransferStatusDbValue } from "../enum";
+import getDefinition from "./[transferId]/get/definition";
 import { transferStatusVariant } from "./status";
 
 export function TransferAction({

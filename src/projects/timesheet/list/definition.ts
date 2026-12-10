@@ -246,7 +246,10 @@ const { GET } = createEndpoint({
       calendar: { field: "entryDate", basis: "date" },
       sums: [{ field: "hours" }],
       savable: ["scope", "period", "billingState"],
-      empty: { title: "widget.emptyTimesheets", hint: "widget.emptyTimesheetsHint" },
+      empty: {
+        title: "widget.emptyTimesheets",
+        hint: "widget.emptyTimesheetsHint",
+      },
       presets: [
         {
           id: "this-week",

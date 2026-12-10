@@ -161,7 +161,10 @@ const { GET } = createEndpoint({
       company: HR_COMPANY_BINDING,
       group: { field: "parentName" },
       savable: ["status"],
-      empty: { title: "widget.emptyDepartments", hint: "widget.emptyDepartmentsHint" },
+      empty: {
+        title: "widget.emptyDepartments",
+        hint: "widget.emptyDepartmentsHint",
+      },
       presets: [
         {
           id: "archived",
