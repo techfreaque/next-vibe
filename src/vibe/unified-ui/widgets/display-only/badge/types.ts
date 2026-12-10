@@ -8,6 +8,7 @@ import type { z } from "zod";
 
 import type { WidgetType } from "../../../../core/definition/enums";
 import type { WidgetData } from "../../../../core/utils/json";
+import type { EnumTone } from "../../../_shared/enum";
 import type {
   EnumWidgetSchema,
   NumberWidgetSchema,
@@ -57,6 +58,12 @@ export interface BadgeWidgetConfig<
   /** Enum options for dynamic value mapping - use for enum fields */
   enumOptions?: Array<BadgeEnumOption<TKey>>;
 
+  /**
+   * Same as enumOptions, named like select fields so collection views read
+   * the labels too. The badge takes each option's tone from here as well.
+   */
+  options?: Array<BadgeEnumOption<TKey>>;
+
   /** Semantic variant for badge color */
   variant?: BadgeVariant;
 
@@ -79,4 +86,6 @@ export interface BadgeWidgetConfig<
 export interface BadgeEnumOption<TKey extends string> {
   label: NoInfer<TKey>;
   value: string | number;
+  /** Explicit colour from createEnumOptions; wins over the derived default. */
+  tone?: EnumTone;
 }

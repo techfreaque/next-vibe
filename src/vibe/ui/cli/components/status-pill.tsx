@@ -19,6 +19,7 @@ const VARIANT_COLOR: Record<StatusPillVariant, string | undefined> = {
   danger: "red",
   info: "blue",
   muted: undefined,
+  cancelled: undefined,
 };
 
 export function StatusPill({
@@ -34,7 +35,7 @@ export function StatusPill({
   }
 
   const color = VARIANT_COLOR[variant];
-  const dimColor = variant === "muted";
+  const dimColor = variant === "muted" || variant === "cancelled";
 
   return (
     <Text color={color} dimColor={dimColor}>

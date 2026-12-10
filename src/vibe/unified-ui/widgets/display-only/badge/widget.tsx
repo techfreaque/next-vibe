@@ -20,7 +20,7 @@ import {
   useWidgetContext,
   useWidgetForm,
 } from "../../../_shared/use-widget-context";
-import { findEnumLabel } from "./shared";
+import { findEnumLabel, findEnumToneClass } from "./shared";
 import type { BadgeWidgetConfig, BadgeWidgetSchema } from "./types";
 
 /**
@@ -100,13 +100,16 @@ export function BadgeWidget<
   const form = useWidgetForm();
   const {
     text: staticText,
-    enumOptions,
-    variant: badgeVariant = "outline",
+    enumOptions: declaredEnumOptions,
+    options: declaredOptions,
+    variant: declaredVariant,
     size,
     className,
   } = field;
   const usage = "usage" in field ? field.usage : undefined;
 
+  const enumOptions = declaredEnumOptions ?? declaredOptions;
+  const badgeVariant = declaredVariant ?? "outline";
   const sizeClass = getBadgeSizeClass(size);
 
   // Get value from form for request fields, otherwise from value
@@ -124,8 +127,15 @@ export function BadgeWidget<
   const getToneClass:
     | ((value: z.output<BadgeWidgetSchema>) => string)
     | undefined = field.getClassName;
+  // Otherwise the enum's semantic colour (explicit option tone, or derived
+  // from the value: draft grey, paid green, overdue red, ...). A definition
+  // that sets its own variant keeps it.
   const toneClass =
-    value !== undefined && getToneClass ? getToneClass(value) : undefined;
+    value !== undefined && getToneClass
+      ? getToneClass(value)
+      : declaredVariant === undefined
+        ? findEnumToneClass(value, enumOptions)
+        : undefined;
 
   // Boolean flag with a static label ("Enabled", "2FA Required"): the label
   // states the flag, so it shows only when the flag is true.

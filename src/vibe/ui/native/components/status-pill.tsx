@@ -22,6 +22,7 @@ const variantClasses: Record<StatusPillVariant, string> = {
   danger: "bg-destructive/10",
   info: "bg-info/10",
   muted: "bg-muted",
+  cancelled: "border border-dashed border-border",
 };
 
 const textClasses: Record<StatusPillVariant, string> = {
@@ -30,7 +31,8 @@ const textClasses: Record<StatusPillVariant, string> = {
   warning: "text-warning",
   danger: "text-destructive",
   info: "text-info",
-  muted: "text-muted-foreground",
+  muted: "text-foreground/75",
+  cancelled: "text-muted-foreground line-through",
 };
 
 export function StatusPill({

@@ -280,7 +280,10 @@ export const {
   APPROVED: "enums.billStatus.APPROVED",
   PAID: "enums.billStatus.PAID",
   DISPUTED: "enums.billStatus.DISPUTED",
-} as const);
+} as const,
+  // A received bill is still waiting for approval and payment.
+  { RECEIVED: "info" },
+);
 
 export const BillStatusDB = [
   BillStatus.DRAFT,

@@ -1,7 +1,21 @@
 import type { StatusPillVariant } from "next-vibe/ui/components/status-pill";
+import {
+  type EnumTone,
+  resolveEnumTone,
+} from "next-vibe/unified-ui/_shared/enum";
 
-import { BillStatus, EstimateStatus, InvoiceStatus } from "@/payment/enum";
+import { BillStatusOptions } from "@/payment/enum";
 
+const PILL_BY_TONE: Readonly<Record<EnumTone, StatusPillVariant>> = {
+  neutral: "muted",
+  info: "info",
+  success: "success",
+  warning: "warning",
+  danger: "danger",
+  muted: "cancelled",
+};
+
+/** Pill colour for an invoice, bill or estimate status (enum tone). */
 export function documentStatusVariant(
   status: string,
   attention?: { overdue?: boolean; partialPayment?: boolean },
@@ -12,23 +26,9 @@ export function documentStatusVariant(
   if (attention?.partialPayment) {
     return "warning";
   }
-  switch (status) {
-    case InvoiceStatus.OPEN:
-    case EstimateStatus.SENT:
-      return "info";
-    case BillStatus.RECEIVED:
-      return "warning";
-    case InvoiceStatus.PAID:
-    case BillStatus.APPROVED:
-    case BillStatus.PAID:
-    case EstimateStatus.ACCEPTED:
-    case EstimateStatus.CONVERTED:
-      return "success";
-    case InvoiceStatus.UNCOLLECTIBLE:
-    case BillStatus.DISPUTED:
-    case EstimateStatus.DECLINED:
-      return "danger";
-    default:
-      return "muted";
-  }
+  const explicit = BillStatusOptions.find(
+    (option) => option.value === status,
+  )?.tone;
+  const tone = resolveEnumTone(status, explicit);
+  return tone ? PILL_BY_TONE[tone] : "muted";
 }
