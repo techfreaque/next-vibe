@@ -339,7 +339,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
           await visibleText(draft.poNumber).waitFor();
           const badge = visibleText(localized("enums.poStatus.received"));
           await badge.waitFor();
-          expect(await badge.getAttribute("class")).toContain("bg-success");
+          expect(await badge.getAttribute("class")).toContain("bg-emerald-50");
           await visibleText(localized("orderGet.get.widget.precision")).waitFor();
           await visibleText(formatMoney(orderGross, "EUR", locale)).waitFor();
         };
