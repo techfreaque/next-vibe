@@ -10,7 +10,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX, ReactNode } from "react";
 
-import { JournalSourceType } from "@/chart-of-accounts/enum";
+import {
+  JournalSourceType,
+  type JournalSourceTypeValue,
+} from "@/chart-of-accounts/enum";
 
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { formatDocDate } from "../../_shared/format-money";
@@ -175,7 +178,7 @@ export function ReportStatement({
     })();
   };
 
-  const openJournal = (sourceType?: string): void => {
+  const openJournal = (sourceType?: typeof JournalSourceTypeValue): void => {
     void import("@/chart-of-accounts/journal/list/definition").then((mod) =>
       navigation.push(mod.default.GET, {
         data: {

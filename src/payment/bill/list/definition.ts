@@ -371,7 +371,7 @@ const { GET } = createEndpoint({
       },
     ],
     view: {
-      rows: "bills",
+      rows: "bills" as const,
       identity: "id",
       title: "billNumber",
       columns: [
