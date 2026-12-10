@@ -1,0 +1,171 @@
+import { describe, expect, it } from "bun:test";
+
+import { readPdfText } from "@/messenger/system-mailbox/bills/attachments";
+import { extractSupplierDocument } from "@/messenger/system-mailbox/bills/parser";
+
+import {
+  type BankLineCandidate,
+  classifyBankLine,
+  matchesCounterparty,
+  rankBankMatches,
+} from "./bank-match";
+import { BankMatchKind } from "./enum";
+
+const invoice = { date: "2026-11-30", currency: "EUR", gross: 119 };
+
+function line(overrides: Partial<BankLineCandidate>): BankLineCandidate {
+  return {
+    id: "00000000-0000-4000-8000-000000000001",
+    bookedDate: "2026-12-02",
+    amount: "-119.0000",
+    currency: "EUR",
+    nativeAmount: null,
+    nativeCurrency: null,
+    counterparty: "ACME CLOUD GMBH",
+    description: "Card payment",
+    pendingBillId: null,
+    ...overrides,
+  };
+}
+
+/** A one-page PDF with the given text lines, xref offsets computed. */
+function pdf(lines: readonly string[]): Buffer {
+  const stream = [
+    "BT /F1 11 Tf 50 750 Td 14 TL",
+    ...lines.map((text) => `(${text}) Tj T*`),
+    "ET",
+  ].join("\n");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let body = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((object, index) => {
+    offsets.push(body.length);
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xref = body.length;
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) {
+    body += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  }
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, "latin1");
+}
+
+describe("supplier invoice bank match", () => {
+  it("matches the supplier by any of its bank names", () => {
+    expect(matchesCounterparty(line({}), ["Acme Cloud"])).toBe(true);
+    expect(
+      matchesCounterparty(line({ counterparty: "Other Ltd" }), ["Acme"]),
+    ).toBe(false);
+    expect(
+      matchesCounterparty(
+        line({ counterparty: null, description: "PAYPAL *ACME" }),
+        ["acme"],
+      ),
+    ).toBe(true);
+  });
+
+  it("takes the same amount in the same currency inside the window", () => {
+    expect(classifyBankLine(line({}), invoice, null)).toEqual({
+      kind: BankMatchKind.EXACT,
+      dayDistance: 2,
+    });
+    expect(
+      classifyBankLine(line({ bookedDate: "2027-02-15" }), invoice, null),
+    ).toBeNull();
+    expect(
+      classifyBankLine(line({ bookedDate: "2026-11-10" }), invoice, null),
+    ).toBeNull();
+    expect(
+      classifyBankLine(line({ amount: "119.0000" }), invoice, null),
+    ).toBeNull();
+    expect(
+      classifyBankLine(line({ amount: "-118.9900" }), invoice, null),
+    ).toBeNull();
+  });
+
+  it("uses the native amount of a converted card payment", () => {
+    expect(
+      classifyBankLine(
+        line({
+          amount: "-110.2000",
+          currency: "EUR",
+          nativeAmount: "-119.0000",
+          nativeCurrency: "USD",
+        }),
+        { ...invoice, currency: "USD" },
+        null,
+      )?.kind,
+    ).toBe(BankMatchKind.EXACT);
+  });
+
+  it("accepts another currency within the FX tolerance only", () => {
+    const usd = { ...invoice, currency: "USD" };
+    expect(
+      classifyBankLine(line({ amount: "-110.0000" }), usd, 0.92)?.kind,
+    ).toBe(BankMatchKind.FX);
+    expect(classifyBankLine(line({ amount: "-100.0000" }), usd, 0.92)).toBeNull();
+    expect(classifyBankLine(line({ amount: "-110.0000" }), usd, null)).toBeNull();
+  });
+
+  it("puts a bank-booked bill waiting for its invoice first", () => {
+    const pendingBillId = "00000000-0000-4000-8000-0000000000aa";
+    const matches = rankBankMatches(
+      [
+        line({ id: "00000000-0000-4000-8000-000000000002" }),
+        line({
+          id: "00000000-0000-4000-8000-000000000003",
+          bookedDate: "2026-12-20",
+          pendingBillId,
+        }),
+        line({
+          id: "00000000-0000-4000-8000-000000000004",
+          counterparty: "Someone else",
+        }),
+      ],
+      invoice,
+      ["acme cloud"],
+      new Map(),
+    );
+    expect(matches.map((match) => match.kind)).toEqual([
+      BankMatchKind.BANK_DRAFT,
+      BankMatchKind.EXACT,
+    ]);
+    expect(matches[0]?.billId).toBe(pendingBillId);
+    expect(matches[1]?.billId).toBeNull();
+  });
+});
+
+describe("supplier invoice PDF reading", () => {
+  it("reads the fields of a plain text PDF", async () => {
+    const text = await readPdfText(
+      pdf([
+        "Acme Cloud GmbH",
+        "Invoice number: INV-2026-104",
+        "Date: November 30, 2026",
+        "Subtotal: EUR 100.00",
+        "VAT: EUR 19.00",
+        "Total: EUR 119.00",
+      ]),
+    );
+    expect(text).not.toBeNull();
+    const extraction = extractSupplierDocument([text?.text ?? ""]);
+    expect(extraction.document).toEqual({
+      reference: "INV-2026-104",
+      date: "2026-11-30",
+      currency: "EUR",
+      grossAmount: "119.0000",
+      taxAmount: "19.0000",
+    });
+  });
+
+  it("rejects files that are not PDFs", async () => {
+    expect(await readPdfText(Buffer.from("hello"))).toBeNull();
+  });
+});

@@ -1,0 +1,169 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Carica fattura fornitore",
+  titleShort: "Carica fattura",
+  description:
+    "Carica la fattura PDF di un fornitore. Viene letta, salvata come bozza e abbinata al pagamento bancario che l'ha saldata.",
+  tags: {
+    finance: "finanza",
+    suppliers: "fornitori",
+  },
+  success: {
+    title: "Fattura letta",
+    description: "Controlla i campi e il pagamento abbinato.",
+  },
+  fields: {
+    companyId: {
+      label: "Azienda",
+      description: "L'azienda che ha ricevuto la fattura.",
+    },
+    vendorId: {
+      label: "Fornitore",
+      description: "Il fornitore che ha emesso la fattura.",
+    },
+    file: {
+      label: "Fattura PDF",
+      description: "La fattura del fornitore in PDF, fino a 2 MB.",
+    },
+    filename: {
+      label: "Nome file",
+      description: "Nome con cui viene archiviato l'originale.",
+    },
+    debitAccountId: {
+      label: "Registra sul conto",
+      description:
+        "Conto di costo di questa fattura oppure, per le ricariche, il conto del credito prepagato. Vuoto usa il conto del mittente e-mail del fornitore.",
+    },
+    dryRun: {
+      label: "Solo leggi, non salvare",
+      description:
+        "Mostra la lettura e il pagamento abbinato senza salvare la fattura.",
+    },
+    reference: {
+      label: "Numero fattura",
+      description: "Correggilo se la lettura è sbagliata.",
+    },
+    date: {
+      label: "Data fattura",
+      description: "La data stampata sulla fattura.",
+    },
+    currency: {
+      label: "Valuta",
+      description: "Valuta della fattura.",
+    },
+    grossAmount: {
+      label: "Totale con IVA",
+      description:
+        "Importo fatturato con imposte, con il punto per i decimali, ad es. 122.00.",
+    },
+    taxAmount: {
+      label: "Imposta",
+      description: "Imposta indicata in fattura. 0 se non c'è.",
+    },
+    bankDraftBillId: {
+      label: "Pagamento già registrato",
+      description:
+        "Una fattura creata dal pagamento bancario che attende ancora questo documento.",
+    },
+  },
+  response: {
+    extracted: "Letto dal PDF",
+    outcome: "Esito",
+    issue: "Problema di lettura",
+    missing: "Manca ancora",
+    billId: "Fattura",
+    archivedOriginalId: "Originale archiviato",
+    bankMatches: "Pagamenti bancari abbinabili",
+  },
+  enums: {
+    outcome: {
+      preview: "Anteprima",
+      created: "Bozza salvata",
+      linked: "Collegata al pagamento",
+      existing: "Già registrata",
+      needsFields: "Dati mancanti",
+    },
+    issue: {
+      missingFields: "Non tutto è leggibile. Completa il resto.",
+      conflictingDocuments:
+        "Il PDF contiene importi in contrasto o più documenti.",
+      unreadable: "Il file non è un PDF leggibile.",
+      incomplete: "Il PDF ha più di cinque pagine. Controlla gli importi.",
+    },
+    missing: {
+      reference: "Numero fattura",
+      date: "Data fattura",
+      currency: "Valuta",
+      grossAmount: "Totale",
+      taxAmount: "Imposta",
+      debitAccountId: "Conto",
+    },
+    matchKind: {
+      exact: "Stesso importo",
+      fx: "Stesso importo dopo il cambio",
+      bankDraft: "Registrato dalla banca, attende questa fattura",
+    },
+  },
+  widget: {
+    submitPreview: "Leggi fattura",
+    submitSave: "Salva bozza",
+    noMatches:
+      "Nessun pagamento bancario aperto di questo fornitore corrisponde ancora a importo e data.",
+    openBill: "Apri fattura",
+    openBankLine: "Riconcilia pagamento",
+    daysAfter: "{{days}} giorni dopo la fattura",
+    daysBefore: "{{days}} giorni prima della fattura",
+    sameDay: "Il giorno della fattura",
+    back: "Indietro",
+    missingHint: "Completa i campi mancanti e leggi di nuovo.",
+    readTitle: "Cosa dice la fattura",
+    paymentTitle: "Pagamento bancario",
+  },
+  errors: {
+    validation: {
+      title: "Controlla la fattura",
+      description: "Manca un campo o non è valido.",
+    },
+    network: {
+      title: "Problema di connessione",
+      description: "Il server non risponde. Riprova.",
+    },
+    unauthorized: {
+      title: "Accesso richiesto",
+      description: "Accedi per caricare fatture fornitori.",
+    },
+    forbidden: {
+      title: "Nessun accesso",
+      description: "Devi poter gestire i documenti di questa azienda.",
+    },
+    notFound: {
+      title: "Non trovato",
+      description: "Fornitore, conto o fattura non esistono in questa azienda.",
+    },
+    server: {
+      title: "Errore del server",
+      description: "Impossibile elaborare la fattura. Riprova.",
+    },
+    unknown: {
+      title: "Errore imprevisto",
+      description: "Qualcosa è andato storto. Riprova.",
+    },
+    unsavedChanges: {
+      title: "Modifiche non salvate",
+      description: "Salva o annulla prima le modifiche.",
+    },
+    conflict: {
+      title: "In conflitto con una fattura",
+      description:
+        "Esiste già una fattura con questo numero e importi diversi, oppure un pagamento bancario la attende. Scegli quel pagamento.",
+    },
+    notPdf: "Carica la fattura in PDF.",
+    tooLarge: "Il PDF supera i 2 MB.",
+    vendorNotFound:
+      "Questo fornitore non esiste o appartiene a un'altra azienda.",
+    accountUnusable:
+      "Scegli un conto di costo attivo oppure, per le ricariche, un conto del credito prepagato.",
+  },
+  billDescription: "Fattura fornitore caricata in PDF",
+};

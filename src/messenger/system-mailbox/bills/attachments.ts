@@ -146,6 +146,31 @@ function forwardedDocument(
     : undefined;
 }
 
+/**
+ * Text of the first five pages of a supplier PDF, as mail intake and manual
+ * uploads read it. Null when the file is not a readable PDF.
+ */
+export async function readPdfText(
+  content: Buffer,
+): Promise<{ text: string; incomplete: boolean } | null> {
+  if (content.subarray(0, 5).toString("ascii") !== "%PDF-") {
+    return null;
+  }
+  const { PDFParse } = await import("pdf-parse");
+  const parser = new PDFParse({ data: new Uint8Array(content) });
+  try {
+    const parsed = await parser.getText({ first: 5 });
+    return {
+      text: parsed.text.slice(0, maxTextLength),
+      incomplete: parsed.total > 5 || parsed.text.length > maxTextLength,
+    };
+  } catch {
+    return null;
+  } finally {
+    await parser.destroy().catch(() => undefined);
+  }
+}
+
 export async function readSupplierMail(
   raw: Buffer,
   allowForwarded = true,
@@ -227,17 +252,13 @@ export async function readSupplierMail(
       texts.push(textFromHtml(html.slice(0, maxTextLength)));
       continue;
     }
-    const { PDFParse } = await import("pdf-parse");
-    const parser = new PDFParse({ data: new Uint8Array(content) });
-    try {
-      const parsed = await parser.getText({ first: 5 });
-      incomplete ||= parsed.total > 5 || parsed.text.length > maxTextLength;
-      texts.push(parsed.text.slice(0, maxTextLength));
-    } catch {
+    const pdf = await readPdfText(content);
+    if (!pdf) {
       incomplete = true;
-    } finally {
-      await parser.destroy().catch(() => undefined);
+      continue;
     }
+    incomplete ||= pdf.incomplete;
+    texts.push(pdf.text);
   }
 
   const body =
