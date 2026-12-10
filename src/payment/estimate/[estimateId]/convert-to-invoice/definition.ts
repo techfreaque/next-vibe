@@ -4,6 +4,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -73,7 +74,9 @@ const { POST } = createEndpoint({
         description: "estimateId.description" as const,
         schema: z.uuid(),
         hidden: true,
-        listEndpoint: async () =>
+        // Typed as any endpoint: the list's view opens this record, so its
+        // literal type would make the two definitions infer each other.
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("../../list/definition")).default.GET,
         labelField: "estimateNumber",
       }),
