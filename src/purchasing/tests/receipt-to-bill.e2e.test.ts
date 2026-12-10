@@ -164,7 +164,7 @@ describe("Purchasing receipt and supplier bill", () => {
           .getByText(inventoryT("dashboard.get.widget.kpiInStock"), {
             exact: true,
           })
-          .locator("../following-sibling::div[1]")
+          .locator("../following-sibling::*[1]")
           .getByText("1", { exact: true });
         const query = new URLSearchParams({ "arg.companyId": companyId });
         await fixtures.gotoReady(
@@ -175,7 +175,7 @@ describe("Purchasing receipt and supplier bill", () => {
           .getByText(inventoryT("dashboard.get.widget.kpiLowStock"), {
             exact: true,
           })
-          .locator("../following-sibling::div[1]")
+          .locator("../following-sibling::*[1]")
           .getByText(String(low), { exact: true })
           .waitFor();
       };
