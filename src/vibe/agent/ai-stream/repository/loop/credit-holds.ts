@@ -108,6 +108,9 @@ export type RequestHoldOutcome =
       reserved: number;
       /** Total live holds when the reservation returned a refusal. */
       activeHolderCount?: number;
+      /** Live holds refreshed within one keepalive tick (all, not sampled). */
+      freshHolderCount?: number;
+      freshHeldCredits?: number;
       /** A bounded sample of the pool's live holds, largest first. */
       holders: CreditHoldHolder[];
     }
@@ -195,6 +198,8 @@ export class TurnCreditHolds {
         spendable,
         reserved,
         activeHolderCount: result.data.activeHolderCount,
+        freshHolderCount: result.data.freshHolderCount,
+        freshHeldCredits: result.data.freshHeldCredits,
         holders,
       };
     }

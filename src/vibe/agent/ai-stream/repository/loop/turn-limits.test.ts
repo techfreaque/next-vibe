@@ -2691,6 +2691,54 @@ it.each([
   }
 });
 
+it.each([
+  { freshHolderCount: 31, freshHeldCredits: 133.27, expected: true },
+  { freshHolderCount: 30, freshHeldCredits: 128.27, expected: false },
+])("counts a paid wallet held by fresh holds past the sample cap as concurrency ($freshHolderCount)", async ({ freshHolderCount, freshHeldCredits, expected }) => {
+  const { loop, replay, reserve } = makeToolLoop({
+    model: ChatModelId.KIMI_K3,
+    creditBalance: 133.27,
+  });
+  const info = spyOn(loop.p.logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(loop.p.logger, "warn").mockImplementation(() => undefined);
+  // Prod 12-10 QCOIvw_3: 31 live step holds, only 24 in the sample.
+  reserve.mockResolvedValue(
+    success({
+      holdId: null,
+      granted: 0,
+      available: 0,
+      spendable: 133.27,
+      reserved: 133.27,
+      activeHolderCount: 31,
+      freshHolderCount,
+      freshHeldCredits,
+      holders: Array.from({ length: 24 }, () => ({
+        holdId: crypto.randomUUID(),
+        ageMs: 60_000,
+        lastRefreshAgeMs: 11_000,
+        expiresInMs: 169_000,
+        amount: 4.9,
+        modelId: ChatModelId.KIMI_K3,
+      })),
+    }),
+  );
+  await loop.run();
+  expect(replay).not.toHaveBeenCalled();
+  const warning = "[AI Stream] Request refused - pool credits held by another in-flight reply";
+  if (expected) {
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.CONCURRENT_CHAT_CREDIT_HOLD,
+      expect.objectContaining({ refusalDetail: expect.anything() }),
+    );
+    expect(warn).not.toHaveBeenCalledWith(warning, expect.anything());
+  } else {
+    expect(warn).toHaveBeenCalledWith(
+      warning,
+      expect.objectContaining({ refusalDetail: expect.anything() }),
+    );
+  }
+});
+
 it("ends the loop when a later request's hold is refused and bills the finished step", async () => {
   const { loop, replay, reserve, deduction } = makeToolLoop({
     turnStepLimit: 5,

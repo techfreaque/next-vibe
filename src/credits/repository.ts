@@ -260,6 +260,12 @@ export interface CreditHoldGrant {
   reserved: number;
   /** Refusals only: the total live holds, including rows omitted from the sample. */
   activeHolderCount?: number;
+  /**
+   * Refusals only: live holds refreshed within one keepalive tick and their
+   * credits, over ALL holds (the sample stops at REFUSAL_HOLDER_LIMIT).
+   */
+  freshHolderCount?: number;
+  freshHeldCredits?: number;
   /** Refusals only: a bounded sample of live holds, largest first. */
   holders?: CreditHoldHolder[];
 }
@@ -3320,10 +3326,17 @@ export class CreditRepository {
           modelId: model,
           logger,
         });
+        const freshSince = new Date(
+          now.getTime() + CREDIT_HOLD_TTL_MS - CREDIT_HOLD_KEEPALIVE_MS,
+        );
         const [held] = await tx
           .select({
             total: sql<string>`coalesce(sum(${creditHolds.amount}), 0)`,
             holderCount: sql<number>`count(*)::int`,
+            // Creation and every refresh set expiresAt = now + TTL, so a hold
+            // refreshed within one keepalive tick expires after this mark.
+            freshTotal: sql<string>`coalesce(sum(${creditHolds.amount}) filter (where ${creditHolds.expiresAt} > ${freshSince}), 0)`,
+            freshCount: sql<number>`(count(*) filter (where ${creditHolds.expiresAt} > ${freshSince}))::int`,
           })
           .from(creditHolds)
           .where(
@@ -3363,6 +3376,8 @@ export class CreditRepository {
             spendable,
             reserved,
             activeHolderCount: held?.holderCount ?? 0,
+            freshHolderCount: held?.freshCount ?? 0,
+            freshHeldCredits: roundHoldCredits(Number(held?.freshTotal ?? 0)),
             holders: holders.map((hold) => ({
               holdId: hold.holdId,
               amount: Number(hold.amount),
@@ -3411,6 +3426,8 @@ export class CreditRepository {
         ...("holders" in outcome
           ? {
               activeHolderCount: outcome.activeHolderCount,
+              freshHolderCount: outcome.freshHolderCount,
+              freshHeldCredits: outcome.freshHeldCredits,
               holders: outcome.holders,
             }
           : {}),

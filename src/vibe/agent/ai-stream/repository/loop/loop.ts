@@ -766,12 +766,23 @@ export class StreamLoop implements StreamLoopState {
         );
         // A running reply can keep its hold across many renewals. The latest
         // refresh and the complete locked snapshot establish concurrency.
+        // Paid wallets too (prod 12-10 QCOIvw_3: a paid user's long GLM run
+        // kept 31 fresh step holds = the whole 133-credit balance; a second
+        // thread was refused correctly). The repository counts fresh holds
+        // over ALL rows, so a sample capped at 24 no longer reads as stale.
+        const allHoldsFresh =
+          poolRefusal.freshHolderCount !== undefined &&
+          poolRefusal.freshHeldCredits !== undefined
+            ? poolRefusal.freshHolderCount === poolRefusal.activeHolderCount &&
+              Math.abs(poolRefusal.freshHeldCredits - poolRefusal.reserved) <
+                1e-6
+            : holders.length === poolRefusal.activeHolderCount &&
+              holders.length === freshConcurrentHolds.length &&
+              Math.abs(freshHeldCredits - poolRefusal.reserved) < 1e-9;
         const expectedConcurrency =
-          isInFlightHold &&
           poolRefusal.reservationDecision === "no-hold" &&
-          holders.length === poolRefusal.activeHolderCount &&
-          holders.length === freshConcurrentHolds.length &&
-          Math.abs(freshHeldCredits - poolRefusal.reserved) < 1e-9;
+          ctx.dbWriter.creditHoldIds.length === 0 &&
+          allHoldsFresh;
         const log = expectedConcurrency
           ? this.p.logger.info.bind(this.p.logger)
           : this.p.logger.warn.bind(this.p.logger);
@@ -793,6 +804,8 @@ export class StreamLoop implements StreamLoopState {
               turnRemainingCredits: remainingCredits,
               ownTurnHoldIds: [...ctx.dbWriter.creditHoldIds],
               activeHolderCount: poolRefusal.activeHolderCount,
+              freshHolderCount: poolRefusal.freshHolderCount,
+              freshHeldCredits: poolRefusal.freshHeldCredits,
               freshSampledHeldCredits: freshHeldCredits,
               holders,
               freeTier: isInFlightHold,

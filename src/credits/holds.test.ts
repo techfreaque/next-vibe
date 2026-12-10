@@ -199,6 +199,9 @@ describe("per-request credit holds", () => {
       // One running reply keeps one hold per model step: all six are listed,
       // so the chat loop can prove each is fresh.
       expect(refusal.holders).toHaveLength(6);
+      // Counted over all rows in SQL, not from the capped sample.
+      expect(refusal.freshHolderCount).toBe(6);
+      expect(refusal.freshHeldCredits).toBeCloseTo(amount * 6, 6);
     } finally {
       await CreditRepository.releaseCreditHolds(ids, logger);
     }
