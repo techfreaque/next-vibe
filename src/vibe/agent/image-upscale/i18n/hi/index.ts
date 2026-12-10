@@ -10,8 +10,9 @@ export const translations: typeof enTranslations = {
     title: "इमेज अपस्केल करें",
     titleShort: "अपस्केल",
     dynamicTitle: "{{scale}}x अपस्केल",
+    dynamicTitleSize: "{{width}} x {{height}} तक बड़ा करें",
     description:
-      "इमेज का रेज़ोल्यूशन 2x या 4x करता है और कंटेंट बदले बिना बारीक डिटेल शार्प करता है। inputMediaUrl (generate_image से मिली imageUrl, कोई absolute HTTP(S) इमेज URL, या स्टोरेज या Cortex अपलोड पाथ) और scale (2 या 4, डिफ़ॉल्ट 2) दें। इमेज कम से कम 256x256 पिक्सेल की होनी चाहिए। imageUrl, width, height और creditCost लौटाता है।",
+      "किसी इमेज को उसके कंटेंट को बदले बिना 2x या 4x बड़ा करता है और बारीक डिटेल शार्प करता है, या किसी तय साइज़ पर लाता है। inputMediaUrl (generate_image से मिला imageUrl, पूरा HTTP(S) इमेज URL, या storage या Cortex upload path) और scale (2 या 4, डिफ़ॉल्ट 2) भेजें। तय साइज़ के लिए targetWidth और/या targetHeight (8192 तक) भेजें: जो सबसे छोटा फ़ैक्टर वहाँ तक पहुँचे वही लगता है, फिर नतीजा ठीक उसी साइज़ पर आता है (बीच का हिस्सा रहता है, शेप अलग हो तो किनारे बराबर कटते हैं; सिर्फ़ एक साइड देने पर शेप वही रहती है)। अगर टारगेट इमेज से बड़ा नहीं है तो सिर्फ़ resize होता है: मुफ़्त। format png (डिफ़ॉल्ट) या webp। AI स्टेप के लिए कम से कम 256x256 पिक्सेल चाहिए। imageUrl, width, height, appliedScale और creditCost लौटाता है।",
     form: {
       title: "इमेज अपस्केल करें",
       description: "इमेज और फ़ैक्टर चुनें",
@@ -29,6 +30,22 @@ export const translations: typeof enTranslations = {
       x2: "2x",
       x4: "4x",
     },
+    targetWidth: {
+      label: "तय चौड़ाई",
+      description: "पिक्सेल में फ़ाइनल चौड़ाई। फ़ैक्टर इस्तेमाल करने के लिए खाली छोड़ें।",
+    },
+    targetHeight: {
+      label: "तय ऊँचाई",
+      description: "पिक्सेल में फ़ाइनल ऊँचाई। सिर्फ़ एक साइड देने पर शेप वही रहती है।",
+    },
+    format: {
+      label: "फ़ाइल फ़ॉर्मैट",
+      description: "PNG हर पिक्सेल रखता है। WebP फ़ाइलें काफ़ी छोटी होती हैं।",
+      options: {
+        png: "PNG",
+        webp: "WebP",
+      },
+    },
     backButton: {
       label: "वापस",
     },
@@ -41,6 +58,7 @@ export const translations: typeof enTranslations = {
       creditCost: "इस्तेमाल हुए क्रेडिट",
       width: "चौड़ाई (पिक्सेल)",
       height: "ऊँचाई (पिक्सेल)",
+      appliedScale: "इस्तेमाल हुआ फ़ैक्टर",
     },
     errors: {
       validation_failed: {
@@ -91,6 +109,7 @@ export const translations: typeof enTranslations = {
       upscaleFailed: "इमेज अपस्केल नहीं हो सकी: {{error}}",
       contentRejected: "प्रोवाइडर ने यह इमेज ठुकरा दी।",
       noImage: "प्रोवाइडर ने कोई इमेज नहीं लौटाई। आपसे कोई चार्ज नहीं लिया गया।",
+      resizeFailed: "इमेज का साइज़ नहीं बदल पाया। आपसे कोई क्रेडिट नहीं कटा।",
     },
     success: {
       title: "इमेज अपस्केल हो गई",

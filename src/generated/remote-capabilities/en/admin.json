@@ -620161,6 +620161,885 @@
     "credits": 0
   },
   {
+    "toolName": "concat_image",
+    "title": "Combine Images",
+    "titleShort": "Combine Images",
+    "description": "Combine 2 to 12 images into one image, in the order given: side by side (layout horizontal, default), stacked (vertical) or in rows and columns (grid, optional columns). Images are scaled to the same height (horizontal, grid) or width (vertical) of the smallest one; nothing is cropped. Optional gap in pixels (0-400) and background as #rrggbb, #rrggbbaa or transparent (default #000000). format png (default) or webp. Pass imageUrls: the exact imageUrl values of images made here or uploaded by this user (other people's files and outside links are refused). No AI, free. The result works as one inputMediaUrl for generate_image. Returns imageUrl, width, height and imageCount.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "imageUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Images in order",
+          "description": "One image link per line, first image left or on top. Only your own images: files made or uploaded in your chats or the studio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "layout": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Layout",
+          "description": "Side by side, stacked, or rows and columns. All images get the same height (or width when stacked).",
+          "columns": 6,
+          "options": [
+            {
+              "value": "horizontal",
+              "label": "post.layout.options.horizontal"
+            },
+            {
+              "value": "vertical",
+              "label": "post.layout.options.vertical"
+            },
+            {
+              "value": "grid",
+              "label": "post.layout.options.grid"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "horizontal": "horizontal",
+                    "vertical": "vertical",
+                    "grid": "grid"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "horizontal": "horizontal",
+                  "vertical": "vertical",
+                  "grid": "grid"
+                },
+                "options": ["horizontal", "vertical", "grid"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "columns": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Grid columns",
+          "description": "Images per row in a grid. Empty: as square as possible (4 images = 2 x 2).",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "gap": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Gap (px)",
+          "description": "Space between the images, 0 to 400 pixels.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "background": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Background",
+          "description": "Colour of the gaps and empty grid cells: #rrggbb, #rrggbbaa or transparent.",
+          "placeholder": "#000000",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "File format",
+          "description": "PNG keeps every pixel. WebP files are much smaller.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            },
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Back",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "layout",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "Combined image",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Width in pixels",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Height in pixels",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "imageCount": {
+          "type": "text",
+          "label": "Images combined",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Image", "Combine", "AI"],
+    "aliases": ["concat_image", "image-concat"],
+    "credits": 0
+  },
+  {
+    "toolName": "crop_image",
+    "title": "Crop Image",
+    "titleShort": "Crop Image",
+    "description": "Crop and resize an image without AI. Free. Pass inputMediaUrl: the exact imageUrl of an image made here or uploaded by this user (outside links are refused). Optional steps, applied in this order: 1) cut out a box with x, y (top-left corner, default 0), cropWidth and cropHeight in source pixels. 2) aspectRatio as W:H (e.g. 9:16) and/or targetWidth/targetHeight (up to 8192). fit decides how a new shape is reached: crop (default) cuts the edges evenly and keeps the centre, pad fits the whole image and fills the rest with background (#rrggbb, #rrggbbaa or transparent), stretch scales width and height apart. One target side alone keeps the shape. format png (default) or webp. Returns imageUrl, width, height, sourceWidth and sourceHeight.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputMediaUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Image",
+          "description": "Link to one of your images: made or uploaded in your chats or the studio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "x": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Left (x)",
+          "description": "Pixels from the left edge to the crop box. Default 0.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "y": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Top (y)",
+          "description": "Pixels from the top edge to the crop box. Default 0.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "cropWidth": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Box width",
+          "description": "Width of the crop box in pixels of the original image.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "cropHeight": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Box height",
+          "description": "Height of the crop box in pixels of the original image.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "aspectRatio": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Aspect ratio",
+          "description": "New shape as width:height, for example 9:16 or 4:5.",
+          "placeholder": "9:16",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fit": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Fit",
+          "description": "How the new shape is reached: cut the edges, add borders, or stretch.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "crop",
+              "label": "post.fit.options.crop"
+            },
+            {
+              "value": "pad",
+              "label": "post.fit.options.pad"
+            },
+            {
+              "value": "stretch",
+              "label": "post.fit.options.stretch"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "crop": "crop",
+                    "pad": "pad",
+                    "stretch": "stretch"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "crop": "crop",
+                  "pad": "pad",
+                  "stretch": "stretch"
+                },
+                "options": ["crop", "pad", "stretch"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetWidth": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Final width",
+          "description": "Exact width in pixels. Alone, the height follows the shape.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetHeight": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Final height",
+          "description": "Exact height in pixels. Alone, the width follows the shape.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "background": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Border colour",
+          "description": "Fills the borders when fit is pad: #rrggbb, #rrggbbaa or transparent.",
+          "placeholder": "#000000",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "File format",
+          "description": "PNG keeps every pixel. WebP files are much smaller.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            },
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Back",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "square",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "Cropped image",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Width in pixels",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Height in pixels",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceWidth": {
+          "type": "text",
+          "label": "Original width",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceHeight": {
+          "type": "text",
+          "label": "Original height",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Image", "Crop", "AI"],
+    "aliases": ["crop_image", "image-crop"],
+    "credits": 0
+  },
+  {
     "toolName": "generate_image",
     "title": "Generate Image",
     "titleShort": "Generate Image",
@@ -620907,7 +621786,7 @@
     "toolName": "upscale_image",
     "title": "Upscale Image",
     "titleShort": "Upscale",
-    "description": "Upscale an image to 2x or 4x its resolution and sharpen fine detail without changing the content. Pass inputMediaUrl (an imageUrl returned by generate_image, an absolute HTTP(S) image URL, or a storage or Cortex upload path) and scale (2 or 4, default 2). The input needs at least 256x256 pixels. Returns imageUrl, width, height and creditCost.",
+    "description": "Upscale an image to 2x or 4x its resolution and sharpen fine detail without changing the content, or to an exact size. Pass inputMediaUrl (an imageUrl returned by generate_image, an absolute HTTP(S) image URL, or a storage or Cortex upload path) and scale (2 or 4, default 2). For an exact size pass targetWidth and/or targetHeight (up to 8192): the smallest factor that reaches it is used, then the result is resized exactly (centre kept, edges trimmed evenly if the shape differs; one side alone keeps the shape). A target no larger than the image is plain resizing: free. format png (default) or webp. The AI step needs at least 256x256 pixels. Returns imageUrl, width, height, appliedScale and creditCost.",
     "fields": {
       "usage": {
         "request": "data",
@@ -621088,6 +621967,126 @@
           },
           "schemaType": "primitive"
         },
+        "targetWidth": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Exact width",
+          "description": "Final width in pixels. Leave empty to use the factor.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetHeight": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Exact height",
+          "description": "Final height in pixels. One side alone keeps the shape.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "File format",
+          "description": "PNG keeps every pixel. WebP files are much smaller.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            },
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "backButton": {
           "schemaType": "widget",
           "usage": {
@@ -621168,6 +622167,28 @@
         "height": {
           "type": "text",
           "label": "Height in pixels",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "appliedScale": {
+          "type": "text",
+          "label": "Factor used",
           "schema": {
             "def": {
               "type": "optional",

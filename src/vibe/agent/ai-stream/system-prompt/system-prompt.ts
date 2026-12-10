@@ -32,6 +32,8 @@ import { DESCRIBE_IMAGE_ALIAS } from "../../describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "../../describe-video/constants";
 import { getEnvAvailability } from "../../env-availability";
 import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../image-audio-video/constants";
+import { IMAGE_CONCAT_ALIAS } from "../../image-concat/constants";
+import { IMAGE_CROP_ALIAS } from "../../image-crop/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
 import { getAvailableChatModelCount } from "../../models/all-models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
@@ -477,7 +479,9 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       `- \`${DESCRIBE_VIDEO_ALIAS}\` — analyse/describe a video`,
       `- \`${DESCRIBE_AUDIO_ALIAS}\` listens to an audio file and reports what is heard plus sound problems (muffled, clipping, noise, artifacts). Send \`{"fileUrl":"<exact audioUrl>"}\` in \`input\`. Check text-to-speech clips with it before joining them.`,
       `- \`${TEXT_TO_SPEECH_ALIAS}\` converts text to spoken audio. Send \`{"text":"what to say"}\` in \`input\`.`,
-      `- \`${UPSCALE_IMAGE_ALIAS}\` upscales an image 2x or 4x without changing it. Send \`{"inputMediaUrl":"<exact imageUrl or image URL>","scale":2}\` in \`input\`.`,
+      `- \`${UPSCALE_IMAGE_ALIAS}\` upscales an image 2x or 4x without changing it, or to an exact size. Send \`{"inputMediaUrl":"<exact imageUrl or image URL>","scale":2}\` in \`input\`, or \`"targetWidth":1080,"targetHeight":1920\` instead of \`scale\` (optional \`"format":"webp"\`). Image edits (an inputMediaUrl on generate_image) come back at about 1 megapixel; use this for a bigger exact size.`,
+      `- \`${IMAGE_CROP_ALIAS}\` crops and resizes an image without AI (free). Send \`{"inputMediaUrl":"<exact imageUrl>","aspectRatio":"9:16"}\` in \`input\`; optional \`x\`, \`y\`, \`cropWidth\`, \`cropHeight\` (a box in source pixels), \`targetWidth\`, \`targetHeight\`, \`fit\` ("crop" | "pad" | "stretch").`,
+      `- \`${IMAGE_CONCAT_ALIAS}\` combines 2-12 of the user's images into one, side by side, stacked or as a grid (free, no AI). Send \`{"imageUrls":["<exact imageUrl 1>","<exact imageUrl 2>"],"layout":"horizontal"}\` in \`input\` ("vertical", "grid"; optional \`gap\`, \`background\`). The result works as one inputMediaUrl for an edit with several references.`,
       `- \`${SOUND_EFFECT_ALIAS}\` makes a short sound effect (rain, footsteps, an explosion, a UI click), not music or speech. Send \`{"prompt":"what it sounds like","durationSeconds":5}\` in \`input\`.`,
       `- \`${AUDIO_CONCAT_ALIAS}\` joins 2-50 of the user's MP3 clips into one file, in order (free). Send \`{"audioUrls":["<exact audioUrl 1>","<exact audioUrl 2>"]}\` in \`input\`. Use it after splitting a long text-to-speech job into parts.`,
       `- \`${IMAGE_AUDIO_VIDEO_ALIAS}\` turns one image plus one audio file into an MP4 (the image stays on screen for the whole audio; no video model, free). Send \`{"imageUrl":"<exact imageUrl>","audioUrl":"<exact audioUrl>"}\` in \`input\`.`,

@@ -4,6 +4,8 @@ import { z } from "zod";
 import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { AUDIO_CONCAT_ALIAS } from "../../../audio-concat/constants";
 import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../../image-audio-video/constants";
+import { IMAGE_CONCAT_ALIAS } from "../../../image-concat/constants";
+import { IMAGE_CROP_ALIAS } from "../../../image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../../../image-upscale/constants";
 import { IMAGE_UPSCALER } from "../../../image-upscale/models";
@@ -22,6 +24,8 @@ import { ThreadMediaType } from "./enum";
 const toolTypes = new Map<string, ThreadMediaItem["type"]>([
   [IMAGE_GEN_ALIAS, ThreadMediaType.IMAGE],
   [UPSCALE_IMAGE_ALIAS, ThreadMediaType.IMAGE],
+  [IMAGE_CONCAT_ALIAS, ThreadMediaType.IMAGE],
+  [IMAGE_CROP_ALIAS, ThreadMediaType.IMAGE],
   [VIDEO_GEN_ALIAS, ThreadMediaType.VIDEO],
   [TEXT_TO_SPEECH_ALIAS, ThreadMediaType.AUDIO],
   [MUSIC_GEN_ALIAS, ThreadMediaType.AUDIO],

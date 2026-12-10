@@ -8,8 +8,9 @@ export const translations = {
     title: "Upscale Image",
     titleShort: "Upscale",
     dynamicTitle: "Upscale {{scale}}x",
+    dynamicTitleSize: "Upscale to {{width}} x {{height}}",
     description:
-      "Upscale an image to 2x or 4x its resolution and sharpen fine detail without changing the content. Pass inputMediaUrl (an imageUrl returned by generate_image, an absolute HTTP(S) image URL, or a storage or Cortex upload path) and scale (2 or 4, default 2). The input needs at least 256x256 pixels. Returns imageUrl, width, height and creditCost.",
+      "Upscale an image to 2x or 4x its resolution and sharpen fine detail without changing the content, or to an exact size. Pass inputMediaUrl (an imageUrl returned by generate_image, an absolute HTTP(S) image URL, or a storage or Cortex upload path) and scale (2 or 4, default 2). For an exact size pass targetWidth and/or targetHeight (up to 8192): the smallest factor that reaches it is used, then the result is resized exactly (centre kept, edges trimmed evenly if the shape differs; one side alone keeps the shape). A target no larger than the image is plain resizing: free. format png (default) or webp. The AI step needs at least 256x256 pixels. Returns imageUrl, width, height, appliedScale and creditCost.",
     form: {
       title: "Upscale image",
       description: "Pick an image and a factor",
@@ -27,6 +28,22 @@ export const translations = {
       x2: "2x",
       x4: "4x",
     },
+    targetWidth: {
+      label: "Exact width",
+      description: "Final width in pixels. Leave empty to use the factor.",
+    },
+    targetHeight: {
+      label: "Exact height",
+      description: "Final height in pixels. One side alone keeps the shape.",
+    },
+    format: {
+      label: "File format",
+      description: "PNG keeps every pixel. WebP files are much smaller.",
+      options: {
+        png: "PNG",
+        webp: "WebP",
+      },
+    },
     backButton: {
       label: "Back",
     },
@@ -39,6 +56,7 @@ export const translations = {
       creditCost: "Credits used",
       width: "Width in pixels",
       height: "Height in pixels",
+      appliedScale: "Factor used",
     },
     errors: {
       validation_failed: {
@@ -90,6 +108,7 @@ export const translations = {
       upscaleFailed: "The image could not be upscaled: {{error}}",
       contentRejected: "The provider refused this image.",
       noImage: "The provider returned no image. You were not charged.",
+      resizeFailed: "The image could not be resized. You were not charged.",
     },
     success: {
       title: "Image upscaled",

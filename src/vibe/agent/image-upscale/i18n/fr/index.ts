@@ -10,8 +10,9 @@ export const translations: typeof enTranslations = {
     title: "Agrandir une image",
     titleShort: "Agrandir",
     dynamicTitle: "Agrandissement {{scale}}x",
+    dynamicTitleSize: "Agrandir en {{width}} x {{height}}",
     description:
-      "Agrandit une image en 2x ou 4x sa résolution et affine les détails sans modifier le contenu. Passez inputMediaUrl (une imageUrl renvoyée par generate_image, une URL d'image HTTP(S) absolue ou un chemin de stockage ou d'import Cortex) et scale (2 ou 4, 2 par défaut). L'image doit faire au moins 256x256 pixels. Renvoie imageUrl, width, height et creditCost.",
+      "Agrandit une image 2x ou 4x et affine les détails sans changer le contenu, ou à une taille exacte. Passe inputMediaUrl (une imageUrl de generate_image, une URL HTTP(S) absolue d'image ou un chemin de stockage ou d'import Cortex) et scale (2 ou 4, 2 par défaut). Pour une taille exacte, passe targetWidth et/ou targetHeight (jusqu'à 8192) : le plus petit facteur suffisant est utilisé, puis le résultat est redimensionné exactement (le centre reste, les bords sont rognés de façon égale si le format change ; un seul côté garde la forme). Une cible pas plus grande que l'image, c'est un simple redimensionnement : gratuit. format png (par défaut) ou webp. L'étape IA demande au moins 256x256 pixels. Renvoie imageUrl, width, height, appliedScale et creditCost.",
     form: {
       title: "Agrandir une image",
       description: "Choisissez une image et un facteur",
@@ -29,6 +30,24 @@ export const translations: typeof enTranslations = {
       x2: "2x",
       x4: "4x",
     },
+    targetWidth: {
+      label: "Largeur exacte",
+      description:
+        "Largeur finale en pixels. Laisse vide pour utiliser le facteur.",
+    },
+    targetHeight: {
+      label: "Hauteur exacte",
+      description: "Hauteur finale en pixels. Un seul côté garde la forme.",
+    },
+    format: {
+      label: "Format de fichier",
+      description:
+        "Le PNG garde chaque pixel. Les fichiers WebP sont bien plus légers.",
+      options: {
+        png: "PNG",
+        webp: "WebP",
+      },
+    },
     backButton: {
       label: "Retour",
     },
@@ -41,6 +60,7 @@ export const translations: typeof enTranslations = {
       creditCost: "Crédits utilisés",
       width: "Largeur en pixels",
       height: "Hauteur en pixels",
+      appliedScale: "Facteur utilisé",
     },
     errors: {
       validation_failed: {
@@ -93,6 +113,8 @@ export const translations: typeof enTranslations = {
       contentRejected: "Le fournisseur a refusé cette image.",
       noImage:
         "Le fournisseur n'a renvoyé aucune image. Rien ne vous a été facturé.",
+      resizeFailed:
+        "L'image n'a pas pu être redimensionnée. Rien ne t'a été facturé.",
     },
     success: {
       title: "Image agrandie",

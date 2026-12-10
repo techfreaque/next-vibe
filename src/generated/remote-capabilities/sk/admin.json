@@ -620155,6 +620155,885 @@
     "credits": 0
   },
   {
+    "toolName": "concat_image",
+    "title": "Spojiť obrázky",
+    "titleShort": "Spojiť obrázky",
+    "description": "Spojí 2 až 12 obrázkov v zadanom poradí do jedného: vedľa seba (layout horizontal, predvolene), pod seba (vertical) alebo do riadkov a stĺpcov (grid, voliteľne columns). Obrázky dostanú výšku (horizontal, grid) alebo šírku (vertical) najmenšieho z nich; nič sa neoreže. Voliteľne gap v pixeloch (0-400) a background ako #rrggbb, #rrggbbaa alebo transparent (predvolene #000000). format png (predvolene) alebo webp. Zadaj imageUrls: presné hodnoty imageUrl obrázkov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Bez AI, zadarmo. Výsledok funguje ako jediný inputMediaUrl pre generate_image. Vracia imageUrl, width, height a imageCount.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "imageUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Obrázky v poradí",
+          "description": "Jeden odkaz na obrázok na riadok, prvý obrázok vľavo alebo hore. Len vlastné obrázky: súbory vytvorené alebo nahrané v tvojich chatoch či v štúdiu.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "layout": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Rozloženie",
+          "description": "Vedľa seba, pod seba alebo mriežka. Všetky obrázky dostanú rovnakú výšku (pod sebou: rovnakú šírku).",
+          "columns": 6,
+          "options": [
+            {
+              "value": "horizontal",
+              "label": "post.layout.options.horizontal"
+            },
+            {
+              "value": "vertical",
+              "label": "post.layout.options.vertical"
+            },
+            {
+              "value": "grid",
+              "label": "post.layout.options.grid"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "horizontal": "horizontal",
+                    "vertical": "vertical",
+                    "grid": "grid"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "horizontal": "horizontal",
+                  "vertical": "vertical",
+                  "grid": "grid"
+                },
+                "options": ["horizontal", "vertical", "grid"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "columns": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Stĺpce mriežky",
+          "description": "Počet obrázkov v riadku mriežky. Prázdne: čo najviac do štvorca (4 obrázky = 2 x 2).",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "gap": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Medzera (px)",
+          "description": "Medzera medzi obrázkami, 0 až 400 pixelov.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "background": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Pozadie",
+          "description": "Farba medzier a prázdnych políčok mriežky: #rrggbb, #rrggbbaa alebo transparent.",
+          "placeholder": "#000000",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Formát súboru",
+          "description": "PNG zachová každý pixel. Súbory WebP sú oveľa menšie.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            },
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Späť",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "layout",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "Spojený obrázok",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Šírka v pixeloch",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Výška v pixeloch",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "imageCount": {
+          "type": "text",
+          "label": "Spojené obrázky",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Obrázok", "Spojenie", "AI"],
+    "aliases": ["concat_image", "image-concat"],
+    "credits": 0
+  },
+  {
+    "toolName": "crop_image",
+    "title": "Orezať obrázok",
+    "titleShort": "Orezať obrázok",
+    "description": "Oreže obrázok a zmení jeho veľkosť bez AI. Zadarmo. Zadaj inputMediaUrl: presnú imageUrl obrázka vytvoreného tu alebo nahraného týmto používateľom (externé odkazy sa odmietnu). Voliteľné kroky v tomto poradí: 1) výrez pomocou x, y (ľavý horný roh, predvolene 0), cropWidth a cropHeight v pixeloch originálu. 2) aspectRatio ako Š:V (napr. 9:16) a/alebo targetWidth/targetHeight (do 8192). fit určuje, ako vznikne nový tvar: crop (predvolene) rovnomerne oreže okraje a nechá stred, pad zmestí celý obrázok a zvyšok vyplní farbou background (#rrggbb, #rrggbbaa alebo transparent), stretch mení šírku a výšku zvlášť. Jedna cieľová strana sama zachová tvar. format png (predvolene) alebo webp. Vracia imageUrl, width, height, sourceWidth a sourceHeight.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputMediaUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Obrázok",
+          "description": "Odkaz na jeden z tvojich obrázkov: vytvorený alebo nahraný v chatoch či v štúdiu.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "x": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Zľava (x)",
+          "description": "Pixely od ľavého okraja po výrez. Predvolene 0.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "y": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Zhora (y)",
+          "description": "Pixely od horného okraja po výrez. Predvolene 0.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "cropWidth": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Šírka výrezu",
+          "description": "Šírka výrezu v pixeloch originálu.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "cropHeight": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Výška výrezu",
+          "description": "Výška výrezu v pixeloch originálu.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "aspectRatio": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Pomer strán",
+          "description": "Nový tvar ako šírka:výška, napríklad 9:16 alebo 4:5.",
+          "placeholder": "9:16",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fit": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Prispôsobenie",
+          "description": "Ako vznikne nový tvar: orezať okraje, pridať rámik alebo roztiahnuť.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "crop",
+              "label": "post.fit.options.crop"
+            },
+            {
+              "value": "pad",
+              "label": "post.fit.options.pad"
+            },
+            {
+              "value": "stretch",
+              "label": "post.fit.options.stretch"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "crop": "crop",
+                    "pad": "pad",
+                    "stretch": "stretch"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "crop": "crop",
+                  "pad": "pad",
+                  "stretch": "stretch"
+                },
+                "options": ["crop", "pad", "stretch"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetWidth": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Výsledná šírka",
+          "description": "Presná šírka v pixeloch. Sama: výška sa riadi tvarom.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetHeight": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Výsledná výška",
+          "description": "Presná výška v pixeloch. Sama: šírka sa riadi tvarom.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "background": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Farba rámika",
+          "description": "Vyplní rámik pri fit pad: #rrggbb, #rrggbbaa alebo transparent.",
+          "placeholder": "#000000",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Formát súboru",
+          "description": "PNG zachová každý pixel. Súbory WebP sú oveľa menšie.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            },
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Späť",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "square",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "Orezaný obrázok",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Šírka v pixeloch",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Výška v pixeloch",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceWidth": {
+          "type": "text",
+          "label": "Pôvodná šírka",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceHeight": {
+          "type": "text",
+          "label": "Pôvodná výška",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Obrázok", "Orezanie", "AI"],
+    "aliases": ["crop_image", "image-crop"],
+    "credits": 0
+  },
+  {
     "toolName": "generate_image",
     "title": "Vytvoriť obrázok",
     "titleShort": "Vytvoriť obrázok",
@@ -620901,7 +621780,7 @@
     "toolName": "upscale_image",
     "title": "Zväčšiť obrázok",
     "titleShort": "Zväčšiť",
-    "description": "Zväčší obrázok na 2x alebo 4x pôvodného rozlíšenia a doostrí jemné detaily bez zmeny obsahu. Zadaj inputMediaUrl (imageUrl vrátenú z generate_image, absolútnu HTTP(S) URL obrázka alebo cestu k súboru v úložisku či v Cortexe) a scale (2 alebo 4, predvolene 2). Obrázok musí mať aspoň 256x256 pixelov. Vráti imageUrl, width, height a creditCost.",
+    "description": "Zväčší obrázok 2x alebo 4x a zostrí jemné detaily bez zmeny obsahu, alebo na presný rozmer. Zadaj inputMediaUrl (imageUrl z generate_image, absolútnu HTTP(S) adresu obrázka alebo cestu k súboru v úložisku či z Cortexu) a scale (2 alebo 4, predvolene 2). Pre presný rozmer zadaj targetWidth a/alebo targetHeight (do 8192): použije sa najmenší dostatočný faktor a výsledok sa presne prispôsobí (stred zostane, pri iných pomeroch strán sa okraje orežú rovnomerne; jedna strana sama zachová tvar). Cieľ, ktorý nie je väčší ako obrázok, je len zmena veľkosti: zadarmo. format png (predvolene) alebo webp. Krok s AI potrebuje aspoň 256x256 pixelov. Vracia imageUrl, width, height, appliedScale a creditCost.",
     "fields": {
       "usage": {
         "request": "data",
@@ -621082,6 +621961,126 @@
           },
           "schemaType": "primitive"
         },
+        "targetWidth": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Presná šírka",
+          "description": "Výsledná šírka v pixeloch. Nechaj prázdne pre faktor.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetHeight": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Presná výška",
+          "description": "Výsledná výška v pixeloch. Jedna strana sama zachová tvar.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Formát súboru",
+          "description": "PNG zachová každý pixel. Súbory WebP sú oveľa menšie.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            },
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "backButton": {
           "schemaType": "widget",
           "usage": {
@@ -621162,6 +622161,28 @@
         "height": {
           "type": "text",
           "label": "Výška v pixeloch",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "appliedScale": {
+          "type": "text",
+          "label": "Použitý faktor",
           "schema": {
             "def": {
               "type": "optional",

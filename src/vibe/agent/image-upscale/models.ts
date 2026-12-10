@@ -96,3 +96,57 @@ export function isImageUpscaleAvailable(
 ): boolean {
   return isApiProviderAvailable(model.apiProvider, availability);
 }
+
+/**
+ * Exact output size for an upscale with target sides: both given = that
+ * size; one given = the other follows the source shape. null = no target.
+ */
+export function upscaleTargetSize(
+  source: { width: number; height: number },
+  target: { width?: number; height?: number },
+): { width: number; height: number } | null {
+  if (target.width !== undefined && target.height !== undefined) {
+    return { width: target.width, height: target.height };
+  }
+  if (target.width !== undefined) {
+    return {
+      width: target.width,
+      height: Math.max(
+        1,
+        Math.round((target.width * source.height) / source.width),
+      ),
+    };
+  }
+  if (target.height !== undefined) {
+    return {
+      width: Math.max(
+        1,
+        Math.round((target.height * source.width) / source.height),
+      ),
+      height: target.height,
+    };
+  }
+  return null;
+}
+
+/**
+ * Smallest AI factor whose output covers the target on both sides; 4 when
+ * none does (the rest is plain resizing). null = the target is not larger
+ * than the source on either side: plain resizing, no AI step, no charge.
+ */
+export function pickUpscaleFactor(
+  source: { width: number; height: number },
+  target: { width: number; height: number },
+  model: ImageUpscaleModel = IMAGE_UPSCALER,
+): UpscaleFactor | null {
+  if (target.width <= source.width && target.height <= source.height) {
+    return null;
+  }
+  for (const factor of UPSCALE_FACTORS) {
+    const output = upscaledSize(source.width, source.height, factor, model);
+    if (output.width >= target.width && output.height >= target.height) {
+      return factor;
+    }
+  }
+  return 4;
+}

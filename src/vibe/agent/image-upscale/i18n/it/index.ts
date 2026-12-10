@@ -10,8 +10,9 @@ export const translations: typeof enTranslations = {
     title: "Ingrandisci immagine",
     titleShort: "Ingrandisci",
     dynamicTitle: "Ingrandimento {{scale}}x",
+    dynamicTitleSize: "Ingrandisci a {{width}} x {{height}}",
     description:
-      "Ingrandisce un'immagine a 2x o 4x la sua risoluzione e rende più nitidi i dettagli senza cambiarne il contenuto. Passa inputMediaUrl (un imageUrl restituito da generate_image, un URL immagine HTTP(S) assoluto o un percorso di archivio o di caricamento Cortex) e scale (2 o 4, predefinito 2). L'immagine deve avere almeno 256x256 pixel. Restituisce imageUrl, width, height e creditCost.",
+      "Ingrandisce un'immagine 2x o 4x e rende più nitidi i dettagli senza cambiarne il contenuto, oppure a una misura esatta. Passa inputMediaUrl (una imageUrl di generate_image, un URL HTTP(S) assoluto di un'immagine o un percorso di storage o di caricamento Cortex) e scale (2 o 4, predefinito 2). Per una misura esatta passa targetWidth e/o targetHeight (fino a 8192): si usa il fattore più piccolo che la raggiunge, poi il risultato viene ridimensionato esattamente (il centro resta, se le proporzioni cambiano i bordi vengono tagliati in modo uniforme; un solo lato mantiene la forma). Un obiettivo non più grande dell'immagine è un semplice ridimensionamento: gratis. format png (predefinito) o webp. Il passaggio IA richiede almeno 256x256 pixel. Restituisce imageUrl, width, height, appliedScale e creditCost.",
     form: {
       title: "Ingrandisci immagine",
       description: "Scegli un'immagine e un fattore",
@@ -29,6 +30,24 @@ export const translations: typeof enTranslations = {
       x2: "2x",
       x4: "4x",
     },
+    targetWidth: {
+      label: "Larghezza esatta",
+      description:
+        "Larghezza finale in pixel. Lascia vuoto per usare il fattore.",
+    },
+    targetHeight: {
+      label: "Altezza esatta",
+      description: "Altezza finale in pixel. Un solo lato mantiene la forma.",
+    },
+    format: {
+      label: "Formato file",
+      description:
+        "Il PNG conserva ogni pixel. I file WebP sono molto più leggeri.",
+      options: {
+        png: "PNG",
+        webp: "WebP",
+      },
+    },
     backButton: {
       label: "Indietro",
     },
@@ -41,6 +60,7 @@ export const translations: typeof enTranslations = {
       creditCost: "Crediti usati",
       width: "Larghezza in pixel",
       height: "Altezza in pixel",
+      appliedScale: "Fattore usato",
     },
     errors: {
       validation_failed: {
@@ -94,6 +114,8 @@ export const translations: typeof enTranslations = {
       contentRejected: "Il provider ha rifiutato questa immagine.",
       noImage:
         "Il provider non ha restituito alcuna immagine. Non ti è stato addebitato nulla.",
+      resizeFailed:
+        "Non è stato possibile ridimensionare l'immagine. Non ti è stato addebitato nulla.",
     },
     success: {
       title: "Immagine ingrandita",

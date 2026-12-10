@@ -245562,6 +245562,885 @@
     "credits": 0
   },
   {
+    "toolName": "concat_image",
+    "title": "Assembler des images",
+    "titleShort": "Assembler des images",
+    "description": "Assemble 2 à 12 images en une seule, dans l'ordre donné : côte à côte (layout horizontal, par défaut), empilées (vertical) ou en lignes et colonnes (grid, columns en option). Les images sont mises à la hauteur (horizontal, grid) ou à la largeur (vertical) de la plus petite ; rien n'est rogné. En option : gap en pixels (0-400) et background en #rrggbb, #rrggbbaa ou transparent (#000000 par défaut). format png (par défaut) ou webp. Passe imageUrls : les valeurs exactes d'imageUrl d'images créées ici ou importées par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Sans IA, gratuit. Le résultat sert d'inputMediaUrl unique pour generate_image. Renvoie imageUrl, width, height et imageCount.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "imageUrls": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Images dans l'ordre",
+          "description": "Un lien d'image par ligne, la première à gauche ou en haut. Uniquement tes images : fichiers créés ou importés dans tes chats ou le studio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              },
+              "checks": [{}, {}]
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "custom",
+                      "check": "custom"
+                    },
+                    "type": "custom"
+                  }
+                ]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "layout": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Disposition",
+          "description": "Côte à côte, empilées ou en grille. Toutes les images prennent la même hauteur (empilées : la même largeur).",
+          "columns": 6,
+          "options": [
+            {
+              "value": "horizontal",
+              "label": "post.layout.options.horizontal"
+            },
+            {
+              "value": "vertical",
+              "label": "post.layout.options.vertical"
+            },
+            {
+              "value": "grid",
+              "label": "post.layout.options.grid"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "horizontal": "horizontal",
+                    "vertical": "vertical",
+                    "grid": "grid"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "horizontal": "horizontal",
+                  "vertical": "vertical",
+                  "grid": "grid"
+                },
+                "options": ["horizontal", "vertical", "grid"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "columns": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Colonnes de la grille",
+          "description": "Images par ligne dans la grille. Vide : la plus carrée possible (4 images = 2 x 2).",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "gap": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Espacement (px)",
+          "description": "Espace entre les images, de 0 à 400 pixels.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "background": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Fond",
+          "description": "Couleur des espacements et des cases vides : #rrggbb, #rrggbbaa ou transparent.",
+          "placeholder": "#000000",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format de fichier",
+          "description": "Le PNG garde chaque pixel. Les fichiers WebP sont bien plus légers.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            },
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Retour",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "layout",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "Image assemblée",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Largeur en pixels",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Hauteur en pixels",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "imageCount": {
+          "type": "text",
+          "label": "Images assemblées",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Image", "Assembler", "IA"],
+    "aliases": ["concat_image", "image-concat"],
+    "credits": 0
+  },
+  {
+    "toolName": "crop_image",
+    "title": "Recadrer une image",
+    "titleShort": "Recadrer une image",
+    "description": "Recadre et redimensionne une image, sans IA. Gratuit. Passe inputMediaUrl : l'imageUrl exacte d'une image créée ici ou importée par cet utilisateur (les liens externes sont refusés). Étapes facultatives, dans cet ordre : 1) découper une zone avec x, y (coin supérieur gauche, 0 par défaut), cropWidth et cropHeight en pixels de l'original. 2) aspectRatio en L:H (par ex. 9:16) et/ou targetWidth/targetHeight (jusqu'à 8192). fit décide comment la nouvelle forme est obtenue : crop (par défaut) rogne les bords de façon égale et garde le centre, pad fait tenir toute l'image et remplit le reste avec background (#rrggbb, #rrggbbaa ou transparent), stretch étire largeur et hauteur séparément. Un seul côté cible garde la forme. format png (par défaut) ou webp. Renvoie imageUrl, width, height, sourceWidth et sourceHeight.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputMediaUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Image",
+          "description": "Lien vers une de tes images : créée ou importée dans tes chats ou le studio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...png",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "x": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Gauche (x)",
+          "description": "Pixels entre le bord gauche et la zone. 0 par défaut.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "y": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Haut (y)",
+          "description": "Pixels entre le bord supérieur et la zone. 0 par défaut.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "cropWidth": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Largeur de la zone",
+          "description": "Largeur de la zone en pixels de l'original.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "cropHeight": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Hauteur de la zone",
+          "description": "Hauteur de la zone en pixels de l'original.",
+          "columns": 3,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "aspectRatio": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Format",
+          "description": "Nouvelle forme en largeur:hauteur, par exemple 9:16 ou 4:5.",
+          "placeholder": "9:16",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fit": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Ajustement",
+          "description": "Comment obtenir la nouvelle forme : rogner les bords, ajouter des bandes ou étirer.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "crop",
+              "label": "post.fit.options.crop"
+            },
+            {
+              "value": "pad",
+              "label": "post.fit.options.pad"
+            },
+            {
+              "value": "stretch",
+              "label": "post.fit.options.stretch"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "crop": "crop",
+                    "pad": "pad",
+                    "stretch": "stretch"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "crop": "crop",
+                  "pad": "pad",
+                  "stretch": "stretch"
+                },
+                "options": ["crop", "pad", "stretch"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetWidth": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Largeur finale",
+          "description": "Largeur exacte en pixels. Seule, la hauteur suit la forme.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetHeight": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Hauteur finale",
+          "description": "Hauteur exacte en pixels. Seule, la largeur suit la forme.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "background": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Couleur des bandes",
+          "description": "Remplit les bandes avec fit pad : #rrggbb, #rrggbbaa ou transparent.",
+          "placeholder": "#000000",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format de fichier",
+          "description": "Le PNG garde chaque pixel. Les fichiers WebP sont bien plus légers.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            },
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Retour",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "square",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "Image recadrée",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Largeur en pixels",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Hauteur en pixels",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceWidth": {
+          "type": "text",
+          "label": "Largeur d'origine",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceHeight": {
+          "type": "text",
+          "label": "Hauteur d'origine",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Image", "Recadrer", "IA"],
+    "aliases": ["crop_image", "image-crop"],
+    "credits": 0
+  },
+  {
     "toolName": "generate_image",
     "title": "Générer une image",
     "titleShort": "Générer une image",
@@ -246308,7 +247187,7 @@
     "toolName": "upscale_image",
     "title": "Agrandir une image",
     "titleShort": "Agrandir",
-    "description": "Agrandit une image en 2x ou 4x sa résolution et affine les détails sans modifier le contenu. Passez inputMediaUrl (une imageUrl renvoyée par generate_image, une URL d'image HTTP(S) absolue ou un chemin de stockage ou d'import Cortex) et scale (2 ou 4, 2 par défaut). L'image doit faire au moins 256x256 pixels. Renvoie imageUrl, width, height et creditCost.",
+    "description": "Agrandit une image 2x ou 4x et affine les détails sans changer le contenu, ou à une taille exacte. Passe inputMediaUrl (une imageUrl de generate_image, une URL HTTP(S) absolue d'image ou un chemin de stockage ou d'import Cortex) et scale (2 ou 4, 2 par défaut). Pour une taille exacte, passe targetWidth et/ou targetHeight (jusqu'à 8192) : le plus petit facteur suffisant est utilisé, puis le résultat est redimensionné exactement (le centre reste, les bords sont rognés de façon égale si le format change ; un seul côté garde la forme). Une cible pas plus grande que l'image, c'est un simple redimensionnement : gratuit. format png (par défaut) ou webp. L'étape IA demande au moins 256x256 pixels. Renvoie imageUrl, width, height, appliedScale et creditCost.",
     "fields": {
       "usage": {
         "request": "data",
@@ -246489,6 +247368,126 @@
           },
           "schemaType": "primitive"
         },
+        "targetWidth": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Largeur exacte",
+          "description": "Largeur finale en pixels. Laisse vide pour utiliser le facteur.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetHeight": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "Hauteur exacte",
+          "description": "Hauteur finale en pixels. Un seul côté garde la forme.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format de fichier",
+          "description": "Le PNG garde chaque pixel. Les fichiers WebP sont bien plus légers.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            },
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "backButton": {
           "schemaType": "widget",
           "usage": {
@@ -246569,6 +247568,28 @@
         "height": {
           "type": "text",
           "label": "Hauteur en pixels",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "appliedScale": {
+          "type": "text",
+          "label": "Facteur utilisé",
           "schema": {
             "def": {
               "type": "optional",

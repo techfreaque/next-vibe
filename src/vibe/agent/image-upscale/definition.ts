@@ -1,6 +1,6 @@
 /**
  * Image Upscale API Route Definition
- * Upscales an image 2x or 4x
+ * Upscales an image 2x or 4x, or to an exact width/height
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -23,6 +23,10 @@ import {
 import { z } from "zod";
 
 import { mediaUrlSchema } from "../chat/storage/storage-url";
+import {
+  IMAGE_OUTPUT_FORMATS,
+  IMAGE_TOOL_MAX_TARGET_SIDE,
+} from "../shared/image-format";
 import { UPSCALE_IMAGE_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -47,14 +51,22 @@ const { POST } = createEndpoint({
   ui: { scope: "self" },
   tags: ["tags.image", "tags.upscale", "tags.ai"],
   dynamicTitle: ({ request }) => {
+    const width = request?.targetWidth;
+    const height = request?.targetHeight;
     const scale = request?.scale;
+    // One params shape for both titles (the type takes a single one).
+    const messageParams: Record<string, string> = {
+      scale: String(scale ?? ""),
+      width: String(width ?? ""),
+      height: String(height ?? ""),
+    };
+    if (width !== undefined && height !== undefined) {
+      return { message: "post.dynamicTitleSize" as const, messageParams };
+    }
     if (scale === undefined) {
       return undefined;
     }
-    return {
-      message: "post.dynamicTitle" as const,
-      messageParams: { scale: String(scale) },
-    };
+    return { message: "post.dynamicTitle" as const, messageParams };
   },
 
   defaultExpanded: true,
@@ -93,6 +105,44 @@ const { POST } = createEndpoint({
           .pipe(z.union([z.literal(2), z.literal(4)]))
           .optional(),
       }),
+      targetWidth: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.INT,
+        label: "post.targetWidth.label",
+        description: "post.targetWidth.description",
+        columns: 6,
+        schema: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(IMAGE_TOOL_MAX_TARGET_SIDE)
+          .optional(),
+      }),
+      targetHeight: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.INT,
+        label: "post.targetHeight.label",
+        description: "post.targetHeight.description",
+        columns: 6,
+        schema: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(IMAGE_TOOL_MAX_TARGET_SIDE)
+          .optional(),
+      }),
+      format: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "post.format.label",
+        description: "post.format.description",
+        columns: 6,
+        options: [
+          { value: "png", label: "post.format.options.png" as const },
+          { value: "webp", label: "post.format.options.webp" as const },
+        ],
+        schema: z.enum(IMAGE_OUTPUT_FORMATS).optional(),
+      }),
       backButton: backButton(scopedTranslation, {
         label: "post.backButton.label" as const,
         icon: "arrow-left",
@@ -127,6 +177,12 @@ const { POST } = createEndpoint({
       height: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.height",
+        schema: z.number().optional(),
+      }),
+      /** AI factor used (2 or 4); 1 = the target needed no AI step. */
+      appliedScale: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.appliedScale",
         schema: z.number().optional(),
       }),
     },
@@ -186,6 +242,12 @@ const { POST } = createEndpoint({
         inputMediaUrl: "https://example.com/files/landscape.webp",
         scale: 4,
       },
+      exact: {
+        inputMediaUrl: "https://example.com/files/portrait-edit.webp",
+        targetWidth: 1080,
+        targetHeight: 1920,
+        format: "webp",
+      },
     },
     responses: {
       default: {
@@ -199,6 +261,13 @@ const { POST } = createEndpoint({
         creditCost: 12.9,
         width: 4096,
         height: 2304,
+      },
+      exact: {
+        imageUrl: "https://example.com/files/portrait-edit-1080x1920.webp",
+        creditCost: 3.3,
+        width: 1080,
+        height: 1920,
+        appliedScale: 2,
       },
     },
   },

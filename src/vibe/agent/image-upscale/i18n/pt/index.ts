@@ -10,8 +10,9 @@ export const translations: typeof enTranslations = {
     title: "Ampliar imagem",
     titleShort: "Ampliar",
     dynamicTitle: "Ampliação {{scale}}x",
+    dynamicTitleSize: "Ampliar para {{width}} x {{height}}",
     description:
-      "Amplia uma imagem para 2x ou 4x a resolução e deixa os detalhes mais nítidos sem mudar o conteúdo. Informe inputMediaUrl (uma imageUrl retornada por generate_image, uma URL HTTP(S) absoluta de imagem ou um caminho de armazenamento ou de upload do Cortex) e scale (2 ou 4, padrão 2). A imagem precisa ter pelo menos 256x256 pixels. Retorna imageUrl, width, height e creditCost.",
+      "Amplia uma imagem 2x ou 4x e deixa os detalhes mais nítidos sem mudar o conteúdo, ou para um tamanho exato. Envie inputMediaUrl (uma imageUrl do generate_image, uma URL HTTP(S) absoluta de imagem ou um caminho de storage ou de upload do Cortex) e scale (2 ou 4, padrão 2). Para um tamanho exato envie targetWidth e/ou targetHeight (até 8192): usa-se o menor fator que chega lá e depois o resultado é redimensionado com exatidão (o centro fica, se a proporção mudar as bordas são cortadas por igual; um lado só mantém a forma). Um alvo que não é maior que a imagem é só redimensionamento: grátis. format png (padrão) ou webp. A etapa com IA precisa de pelo menos 256x256 pixels. Retorna imageUrl, width, height, appliedScale e creditCost.",
     form: {
       title: "Ampliar imagem",
       description: "Escolha uma imagem e um fator",
@@ -29,6 +30,22 @@ export const translations: typeof enTranslations = {
       x2: "2x",
       x4: "4x",
     },
+    targetWidth: {
+      label: "Largura exata",
+      description: "Largura final em pixels. Deixe vazio para usar o fator.",
+    },
+    targetHeight: {
+      label: "Altura exata",
+      description: "Altura final em pixels. Um lado só mantém a forma.",
+    },
+    format: {
+      label: "Formato do arquivo",
+      description: "PNG mantém cada pixel. Arquivos WebP são bem menores.",
+      options: {
+        png: "PNG",
+        webp: "WebP",
+      },
+    },
     backButton: {
       label: "Voltar",
     },
@@ -41,6 +58,7 @@ export const translations: typeof enTranslations = {
       creditCost: "Créditos usados",
       width: "Largura em pixels",
       height: "Altura em pixels",
+      appliedScale: "Fator usado",
     },
     errors: {
       validation_failed: {
@@ -92,6 +110,8 @@ export const translations: typeof enTranslations = {
       upscaleFailed: "Não foi possível ampliar a imagem: {{error}}",
       contentRejected: "O provedor recusou esta imagem.",
       noImage: "O provedor não retornou nenhuma imagem. Nada foi cobrado.",
+      resizeFailed:
+        "Não foi possível redimensionar a imagem. Nada foi cobrado.",
     },
     success: {
       title: "Imagem ampliada",

@@ -10,8 +10,9 @@ export const translations: typeof enTranslations = {
     title: "Perbesar Gambar",
     titleShort: "Perbesar",
     dynamicTitle: "Perbesar {{scale}}x",
+    dynamicTitleSize: "Perbesar ke {{width}} x {{height}}",
     description:
-      "Memperbesar gambar hingga 2x atau 4x resolusinya dan mempertajam detail halus tanpa mengubah isinya. Kirim inputMediaUrl (imageUrl dari generate_image, URL gambar HTTP(S) absolut, atau path penyimpanan atau unggahan Cortex) dan scale (2 atau 4, bawaan 2). Gambar minimal berukuran 256x256 piksel. Mengembalikan imageUrl, width, height, dan creditCost.",
+      "Memperbesar gambar 2x atau 4x dan mempertajam detail tanpa mengubah isinya, atau ke ukuran yang pas. Kirim inputMediaUrl (imageUrl dari generate_image, URL gambar HTTP(S) absolut, atau path storage atau unggahan Cortex) dan scale (2 atau 4, default 2). Untuk ukuran pas kirim targetWidth dan/atau targetHeight (sampai 8192): dipakai faktor terkecil yang mencapainya, lalu hasilnya diubah ke ukuran itu persis (bagian tengah tetap, kalau rasionya beda tepinya dipotong rata; satu sisi saja menjaga bentuk). Target yang tidak lebih besar dari gambar cukup diubah ukurannya: gratis. format png (default) atau webp. Langkah AI butuh minimal 256x256 piksel. Mengembalikan imageUrl, width, height, appliedScale, dan creditCost.",
     form: {
       title: "Perbesar gambar",
       description: "Pilih gambar dan faktor perbesaran",
@@ -29,6 +30,22 @@ export const translations: typeof enTranslations = {
       x2: "2x",
       x4: "4x",
     },
+    targetWidth: {
+      label: "Lebar pas",
+      description: "Lebar akhir dalam piksel. Kosongkan untuk memakai faktor.",
+    },
+    targetHeight: {
+      label: "Tinggi pas",
+      description: "Tinggi akhir dalam piksel. Satu sisi saja menjaga bentuk.",
+    },
+    format: {
+      label: "Format file",
+      description: "PNG menjaga setiap piksel. File WebP jauh lebih kecil.",
+      options: {
+        png: "PNG",
+        webp: "WebP",
+      },
+    },
     backButton: {
       label: "Kembali",
     },
@@ -41,6 +58,7 @@ export const translations: typeof enTranslations = {
       creditCost: "Kredit terpakai",
       width: "Lebar dalam piksel",
       height: "Tinggi dalam piksel",
+      appliedScale: "Faktor yang dipakai",
     },
     errors: {
       validation_failed: {
@@ -92,6 +110,8 @@ export const translations: typeof enTranslations = {
       upscaleFailed: "Gambar tidak dapat diperbesar: {{error}}",
       contentRejected: "Penyedia menolak gambar ini.",
       noImage: "Penyedia tidak mengembalikan gambar. Anda tidak dikenai biaya.",
+      resizeFailed:
+        "Ukuran gambar tidak bisa diubah. Kamu tidak dikenai biaya.",
     },
     success: {
       title: "Gambar diperbesar",

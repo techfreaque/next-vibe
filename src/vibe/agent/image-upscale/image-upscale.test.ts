@@ -19,6 +19,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import sharp from "sharp";
 
 import {
   type CreditTransaction,
@@ -37,15 +38,19 @@ import {
 import { cacheDir } from "../ai-stream/testing/fetch-cache";
 import { seedFixtureThread } from "../ai-stream/testing/fixture-seed";
 import { fixtures } from "../ai-stream/testing/fixtures.db";
+import { getStorageAdapter } from "../chat/storage/index";
+import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { agentEnv } from "../env";
 import * as envAvailability from "../env-availability";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import {
   IMAGE_UPSCALER,
+  pickUpscaleFactor,
   UPSCALE_FACTORS,
   upscaleCredits,
   upscaledSize,
+  upscaleTargetSize,
 } from "./models";
 import { ImageUpscaleRepository } from "./repository";
 
@@ -160,6 +165,66 @@ describe("upscale pricing and size", () => {
   });
 });
 
+describe("upscale to an exact size", () => {
+  it("derives the missing side from the source shape", () => {
+    expect(upscaleTargetSize({ width: 760, height: 1360 }, {})).toBeNull();
+    expect(
+      upscaleTargetSize({ width: 760, height: 1360 }, { width: 1080 }),
+    ).toEqual({ width: 1080, height: 1933 });
+    expect(
+      upscaleTargetSize(
+        { width: 760, height: 1360 },
+        { width: 1080, height: 1920 },
+      ),
+    ).toEqual({ width: 1080, height: 1920 });
+  });
+
+  it("picks the smallest factor that covers the target", () => {
+    const edit = { width: 760, height: 1360 };
+    expect(pickUpscaleFactor(edit, { width: 1080, height: 1920 })).toBe(2);
+    expect(pickUpscaleFactor(edit, { width: 2160, height: 3840 })).toBe(4);
+    // Past the 4x pixel cap: 4x, the rest is plain resizing.
+    expect(pickUpscaleFactor(edit, { width: 8000, height: 8000 })).toBe(4);
+    // Not larger than the source: no AI step at all.
+    expect(pickUpscaleFactor(edit, { width: 720, height: 1280 })).toBeNull();
+  });
+
+  it("resizes to a smaller target for free, without the provider", async () => {
+    const owner = await createE2ECreditUser("image-upscale-resize", 0);
+    try {
+      const since = new Date();
+      const result = await ImageUpscaleRepository.upscale(
+        definition.POST.requestSchema.parse({
+          inputMediaUrl: dataUri(gradientPng(256)),
+          targetWidth: 200,
+          targetHeight: 100,
+          format: "webp",
+        }),
+        owner.user,
+        defaultLocale,
+        logger,
+        t,
+        makeHeadlessContext(undefined, undefined, "UTC"),
+      );
+      expect(result.success, JSON.stringify(result).slice(0, 500)).toBe(true);
+      if (!result.success) {
+        return;
+      }
+      expect(result.data).toMatchObject({
+        width: 200,
+        height: 100,
+        creditCost: 0,
+        appliedScale: 1,
+      });
+      expect(result.data.imageUrl.startsWith("data:")).toBe(false);
+      expect(result.data.imageUrl).toEndWith(".webp");
+      expect(await usageSince(owner.user.id, since)).toHaveLength(0);
+    } finally {
+      await owner.remove();
+    }
+  }, 60_000);
+});
+
 describe("Venice upscale (recorded)", () => {
   let buyer: E2ECreditUser | undefined;
   const scope = crypto.randomUUID();
@@ -259,6 +324,68 @@ describe("Venice upscale (recorded)", () => {
         fallbackCostUsd: 0,
         billingBasis: "token_price",
       });
+    }
+  }, 300_000);
+
+  it("reaches an exact WebP size with the smallest factor and bills it", async () => {
+    if (!buyer) {
+      expect.unreachable("buyer not created");
+    }
+    // Same 2x provider call as above, replayed under its own counter.
+    const exactScope = crypto.randomUUID();
+    await seedFixtureThread(exactScope, PREFIX, false);
+    try {
+      const since = new Date();
+      const result = await ImageUpscaleRepository.upscale(
+        definition.POST.requestSchema.parse({
+          inputMediaUrl: dataUri(gradientPng(256)),
+          targetWidth: 500,
+          targetHeight: 400,
+          format: "webp",
+        }),
+        buyer.user,
+        defaultLocale,
+        logger,
+        t,
+        {
+          ...makeHeadlessContext(undefined, undefined, "UTC"),
+          fixtureScopeId: exactScope,
+        },
+      );
+      expect(result.success, JSON.stringify(result).slice(0, 500)).toBe(true);
+      if (!result.success) {
+        return;
+      }
+      expect(result.data).toMatchObject({
+        width: 500,
+        height: 400,
+        appliedScale: 2,
+        creditCost: upscaleCredits(2),
+      });
+      const ref = result.data.imageUrl;
+      expect(ref).toEndWith(".webp");
+      const parsed = parseStorageFileRef(ref);
+      expect(parsed).not.toBeNull();
+      if (parsed) {
+        const fileId = parsed.filename.replace(/\.webp$/, "");
+        const file = await getStorageAdapter().readFileBytes(
+          fileId,
+          parsed.threadId,
+        );
+        expect(file).not.toBeNull();
+        const meta = await sharp(file?.bytes ?? Buffer.alloc(0)).metadata();
+        expect(meta.format).toBe("webp");
+        expect({ width: meta.width, height: meta.height }).toEqual({
+          width: 500,
+          height: 400,
+        });
+      }
+      const debits = await usageSince(buyer.user.id, since);
+      expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBe(
+        upscaleCredits(2),
+      );
+    } finally {
+      await db.delete(fixtures).where(eq(fixtures.threadId, exactScope));
     }
   }, 300_000);
 });

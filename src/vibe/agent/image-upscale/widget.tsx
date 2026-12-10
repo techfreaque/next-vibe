@@ -17,6 +17,8 @@ import {
   useWidgetLocale,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { IntFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/int-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
@@ -181,6 +183,17 @@ export function ImageUpscaleContainer({
               </Div>
             )}
             <UpscaleFactorPicker />
+            <Div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <IntFieldWidget
+                fieldName="targetWidth"
+                field={children.targetWidth}
+              />
+              <IntFieldWidget
+                fieldName="targetHeight"
+                field={children.targetHeight}
+              />
+              <SelectFieldWidget fieldName="format" field={children.format} />
+            </Div>
             <Div className="flex gap-2">
               <NavigateButtonWidget field={children.backButton} />
               <SubmitButtonWidget<typeof definition.POST>

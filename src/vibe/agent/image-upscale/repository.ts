@@ -1,6 +1,9 @@
 /**
  * Image Upscale Repository
- * Venice upscaler, billed per image after the result is stored.
+ * Venice upscaler, billed per image after the result is stored. An exact
+ * target size picks the smallest factor that covers it and resizes the
+ * result here (centre kept, edges trimmed evenly when the shape differs); a
+ * target no larger than the source is plain resizing: no AI, no charge.
  */
 
 import "server-only";
@@ -16,6 +19,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -26,6 +30,12 @@ import { getEnvAvailability } from "../env-availability";
 import { readImageDimensions } from "../image-generation/image-dimensions";
 import { MediaStudioRepository } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
+import {
+  DEFAULT_IMAGE_OUTPUT_FORMAT,
+  IMAGE_OUTPUT_MIME,
+  type ImageOutputFormat,
+} from "../shared/image-format";
+import { encodeImage, openImage } from "../shared/image-ops";
 import {
   checkMediaBalance,
   deductMediaCredits,
@@ -42,7 +52,9 @@ import {
   DEFAULT_UPSCALE_FACTOR,
   IMAGE_UPSCALER,
   isImageUpscaleAvailable,
+  pickUpscaleFactor,
   upscaleCredits,
+  upscaleTargetSize,
 } from "./models";
 import { upscaleWithVenice } from "./providers/venice";
 
@@ -128,6 +140,65 @@ export class ImageUpscaleRepository {
     return success(Buffer.from(await response.arrayBuffer()));
   }
 
+  /**
+   * The delivered file: resized to the exact target (centre kept), else
+   * re-encoded only when another format than the provider's PNG is asked.
+   * null = the image could not be processed (logged).
+   */
+  private static async finish(
+    image: Buffer,
+    target: { width: number; height: number } | null,
+    format: ImageOutputFormat,
+    logger: EndpointLogger,
+  ): Promise<Buffer | null> {
+    if (!target && format === "png") {
+      return image;
+    }
+    try {
+      let pipeline = await openImage(image);
+      if (target) {
+        pipeline = pipeline.resize(target.width, target.height, {
+          fit: "cover",
+          position: "centre",
+          kernel: "lanczos3",
+        });
+      }
+      return (await encodeImage(pipeline, format)).bytes;
+    } catch (error) {
+      logger.error("[Upscale] Resizing or encoding failed", {
+        error: parseError(error).message,
+        bytes: image.length,
+        target,
+        format,
+      });
+      return null;
+    }
+  }
+
+  /** Store the delivered file, owned like every generated image. */
+  private static async store(
+    image: Buffer,
+    label: string,
+    format: ImageOutputFormat,
+    user: JwtPayloadType,
+    toolExecutionContext: ToolExecutionContext,
+  ): Promise<string> {
+    // Always our own storage: a data: URI must never reach a tool result.
+    // Incognito chats and guests own the file by lead, never by user id.
+    const threadId = toolExecutionContext.threadId ?? crypto.randomUUID();
+    const leadOwned = toolExecutionContext.threadId
+      ? toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO
+      : user.isPublic;
+    const uploaded = await getStorageAdapter().uploadFile(image, {
+      filename: `upscaled-${label}-${Date.now()}.${format}`,
+      mimeType: IMAGE_OUTPUT_MIME[format],
+      threadId,
+      userId: leadOwned ? undefined : user.id,
+      leadId: leadOwned ? user.leadId : undefined,
+    });
+    return uploaded.url;
+  }
+
   static async upscale(
     data: ImageUpscalePostRequestOutput,
     user: JwtPayloadType,
@@ -137,13 +208,7 @@ export class ImageUpscaleRepository {
     toolExecutionContext: ToolExecutionContext,
   ): Promise<ResponseType<ImageUpscalePostResponseOutput>> {
     const model = IMAGE_UPSCALER;
-    const factor = data.scale ?? DEFAULT_UPSCALE_FACTOR;
-    if (!isImageUpscaleAvailable(await getEnvAvailability(), model)) {
-      return fail({
-        message: t("post.errors.providerUnavailable"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
-    }
+    const format = data.format ?? DEFAULT_IMAGE_OUTPUT_FORMAT;
     const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
     const source = await ImageUpscaleRepository.loadSource(
       data.inputMediaUrl,
@@ -170,6 +235,55 @@ export class ImageUpscaleRepository {
       return fail({
         message: t("post.errors.notAnImage"),
         errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+      });
+    }
+    const target = upscaleTargetSize(inputSize, {
+      width: data.targetWidth,
+      height: data.targetHeight,
+    });
+    const factor = target
+      ? pickUpscaleFactor(inputSize, target, model)
+      : (data.scale ?? DEFAULT_UPSCALE_FACTOR);
+
+    // The target is not larger than the source: plain resizing, free.
+    if (factor === null) {
+      const resized = await ImageUpscaleRepository.finish(
+        input,
+        target,
+        format,
+        logger,
+      );
+      if (!resized) {
+        return fail({
+          message: t("post.errors.resizeFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      const imageUrl = await ImageUpscaleRepository.store(
+        resized,
+        target ? `${String(target.width)}x${String(target.height)}` : "1x",
+        format,
+        user,
+        toolExecutionContext,
+      );
+      logger.debug("[Upscale] Target reached by resizing only - free", {
+        inputWidth: inputSize.width,
+        inputHeight: inputSize.height,
+        target,
+      });
+      return success({
+        imageUrl,
+        creditCost: 0,
+        width: target?.width ?? inputSize.width,
+        height: target?.height ?? inputSize.height,
+        appliedScale: 1,
+      });
+    }
+
+    if (!isImageUpscaleAvailable(await getEnvAvailability(), model)) {
+      return fail({
+        message: t("post.errors.providerUnavailable"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
     if (inputSize.width * inputSize.height < model.minInputPixels) {
@@ -221,8 +335,8 @@ export class ImageUpscaleRepository {
               : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
-      const outputSize = readImageDimensions(outcome.image);
-      if (outcome.image.length === 0 || !outputSize) {
+      const upscaledSize = readImageDimensions(outcome.image);
+      if (outcome.image.length === 0 || !upscaledSize) {
         logger.error("[Upscale] Provider returned no image - not billed", {
           bytes: outcome.image.length,
           providerJobId: outcome.providerJobId ?? null,
@@ -232,20 +346,28 @@ export class ImageUpscaleRepository {
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
-
-      // Always our own storage: a data: URI must never reach a tool result.
-      // Incognito chats and guests own the file by lead, never by user id.
-      const threadId = toolExecutionContext.threadId ?? crypto.randomUUID();
-      const leadOwned = toolExecutionContext.threadId
-        ? toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO
-        : user.isPublic;
-      const uploaded = await getStorageAdapter().uploadFile(outcome.image, {
-        filename: `upscaled-${String(factor)}x-${Date.now()}.png`,
-        mimeType: "image/png",
-        threadId,
-        userId: leadOwned ? undefined : user.id,
-        leadId: leadOwned ? user.leadId : undefined,
-      });
+      const delivered = await ImageUpscaleRepository.finish(
+        outcome.image,
+        target,
+        format,
+        logger,
+      );
+      if (!delivered) {
+        return fail({
+          message: t("post.errors.resizeFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      const outputSize = target ?? upscaledSize;
+      const imageUrl = await ImageUpscaleRepository.store(
+        delivered,
+        target
+          ? `${String(target.width)}x${String(target.height)}`
+          : `${String(factor)}x`,
+        format,
+        user,
+        toolExecutionContext,
+      );
 
       const deducted = await deductMediaCredits(
         user,
@@ -271,16 +393,20 @@ export class ImageUpscaleRepository {
       logger.debug("[Upscale] Image upscaled", {
         factor,
         creditCost,
+        format,
         inputWidth: inputSize.width,
         inputHeight: inputSize.height,
+        upscaledWidth: upscaledSize.width,
+        upscaledHeight: upscaledSize.height,
         outputWidth: outputSize.width,
         outputHeight: outputSize.height,
       });
       return success({
-        imageUrl: uploaded.url,
+        imageUrl,
         creditCost,
         width: outputSize.width,
         height: outputSize.height,
+        appliedScale: factor,
       });
     } finally {
       await releaseHold?.(holdSettled);

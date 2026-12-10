@@ -10,8 +10,9 @@ export const translations: typeof enTranslations = {
     title: "Bild hochskalieren",
     titleShort: "Hochskalieren",
     dynamicTitle: "{{scale}}x hochskalieren",
+    dynamicTitleSize: "Auf {{width}} x {{height}} hochskalieren",
     description:
-      "Skaliert ein Bild auf die doppelte oder vierfache Auflösung und schärft feine Details, ohne den Inhalt zu verändern. Übergib inputMediaUrl (eine imageUrl von generate_image, eine absolute HTTP(S)-Bild-URL oder einen Speicher- bzw. Cortex-Uploadpfad) und scale (2 oder 4, Standard 2). Das Bild braucht mindestens 256x256 Pixel. Gibt imageUrl, width, height und creditCost zurück.",
+      "Skaliert ein Bild auf das 2- oder 4-Fache seiner Auflösung und schärft feine Details, ohne den Inhalt zu ändern, oder auf eine exakte Größe. Übergib inputMediaUrl (eine imageUrl von generate_image, eine absolute HTTP(S)-Bild-URL oder einen Storage- bzw. Cortex-Upload-Pfad) und scale (2 oder 4, Standard 2). Für eine exakte Größe übergib targetWidth und/oder targetHeight (bis 8192): Der kleinste Faktor, der sie erreicht, wird genutzt, danach wird das Ergebnis exakt auf die Zielgröße gebracht (Mitte bleibt, bei anderem Seitenverhältnis werden die Ränder gleichmäßig beschnitten; eine Seite allein behält die Form). Ein Ziel, das nicht größer als das Bild ist, wird nur skaliert: kostenlos. format png (Standard) oder webp. Der KI-Schritt braucht mindestens 256x256 Pixel. Gibt imageUrl, width, height, appliedScale und creditCost zurück.",
     form: {
       title: "Bild hochskalieren",
       description: "Wähle ein Bild und den Faktor",
@@ -29,6 +30,23 @@ export const translations: typeof enTranslations = {
       x2: "2x",
       x4: "4x",
     },
+    targetWidth: {
+      label: "Exakte Breite",
+      description: "Endbreite in Pixeln. Leer lassen, um den Faktor zu nutzen.",
+    },
+    targetHeight: {
+      label: "Exakte Höhe",
+      description: "Endhöhe in Pixeln. Eine Seite allein behält die Form.",
+    },
+    format: {
+      label: "Dateiformat",
+      description:
+        "PNG behält jedes Pixel. WebP-Dateien sind deutlich kleiner.",
+      options: {
+        png: "PNG",
+        webp: "WebP",
+      },
+    },
     backButton: {
       label: "Zurück",
     },
@@ -41,6 +59,7 @@ export const translations: typeof enTranslations = {
       creditCost: "Verbrauchte Credits",
       width: "Breite in Pixeln",
       height: "Höhe in Pixeln",
+      appliedScale: "Genutzter Faktor",
     },
     errors: {
       validation_failed: {
@@ -93,6 +112,8 @@ export const translations: typeof enTranslations = {
       contentRejected: "Der Anbieter hat dieses Bild abgelehnt.",
       noImage:
         "Der Anbieter hat kein Bild geliefert. Dir wurde nichts berechnet.",
+      resizeFailed:
+        "Das Bild konnte nicht skaliert werden. Dir wurde nichts berechnet.",
     },
     success: {
       title: "Bild hochskaliert",

@@ -10,8 +10,9 @@ export const translations: typeof enTranslations = {
     title: "Zväčšiť obrázok",
     titleShort: "Zväčšiť",
     dynamicTitle: "Zväčšenie {{scale}}x",
+    dynamicTitleSize: "Zväčšiť na {{width}} x {{height}}",
     description:
-      "Zväčší obrázok na 2x alebo 4x pôvodného rozlíšenia a doostrí jemné detaily bez zmeny obsahu. Zadaj inputMediaUrl (imageUrl vrátenú z generate_image, absolútnu HTTP(S) URL obrázka alebo cestu k súboru v úložisku či v Cortexe) a scale (2 alebo 4, predvolene 2). Obrázok musí mať aspoň 256x256 pixelov. Vráti imageUrl, width, height a creditCost.",
+      "Zväčší obrázok 2x alebo 4x a zostrí jemné detaily bez zmeny obsahu, alebo na presný rozmer. Zadaj inputMediaUrl (imageUrl z generate_image, absolútnu HTTP(S) adresu obrázka alebo cestu k súboru v úložisku či z Cortexu) a scale (2 alebo 4, predvolene 2). Pre presný rozmer zadaj targetWidth a/alebo targetHeight (do 8192): použije sa najmenší dostatočný faktor a výsledok sa presne prispôsobí (stred zostane, pri iných pomeroch strán sa okraje orežú rovnomerne; jedna strana sama zachová tvar). Cieľ, ktorý nie je väčší ako obrázok, je len zmena veľkosti: zadarmo. format png (predvolene) alebo webp. Krok s AI potrebuje aspoň 256x256 pixelov. Vracia imageUrl, width, height, appliedScale a creditCost.",
     form: {
       title: "Zväčšiť obrázok",
       description: "Vyber obrázok a mieru zväčšenia",
@@ -29,6 +30,22 @@ export const translations: typeof enTranslations = {
       x2: "2x",
       x4: "4x",
     },
+    targetWidth: {
+      label: "Presná šírka",
+      description: "Výsledná šírka v pixeloch. Nechaj prázdne pre faktor.",
+    },
+    targetHeight: {
+      label: "Presná výška",
+      description: "Výsledná výška v pixeloch. Jedna strana sama zachová tvar.",
+    },
+    format: {
+      label: "Formát súboru",
+      description: "PNG zachová každý pixel. Súbory WebP sú oveľa menšie.",
+      options: {
+        png: "PNG",
+        webp: "WebP",
+      },
+    },
     backButton: {
       label: "Späť",
     },
@@ -41,6 +58,7 @@ export const translations: typeof enTranslations = {
       creditCost: "Použité kredity",
       width: "Šírka v pixeloch",
       height: "Výška v pixeloch",
+      appliedScale: "Použitý faktor",
     },
     errors: {
       validation_failed: {
@@ -92,6 +110,8 @@ export const translations: typeof enTranslations = {
       upscaleFailed: "Obrázok sa nepodarilo zväčšiť: {{error}}",
       contentRejected: "Poskytovateľ tento obrázok odmietol.",
       noImage: "Poskytovateľ nevrátil žiadny obrázok. Nič sme ti nestiahli.",
+      resizeFailed:
+        "Obrázok sa nepodarilo zmenšiť ani zväčšiť. Nič sme ti nestrhli.",
     },
     success: {
       title: "Obrázok je zväčšený",

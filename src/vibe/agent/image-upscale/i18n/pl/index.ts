@@ -10,8 +10,9 @@ export const translations: typeof enTranslations = {
     title: "Powiększ obraz",
     titleShort: "Powiększ",
     dynamicTitle: "Powiększenie {{scale}}x",
+    dynamicTitleSize: "Powiększenie do {{width}} x {{height}}",
     description:
-      "Powiększa obraz do 2x lub 4x rozdzielczości i wyostrza drobne detale bez zmiany treści. Podaj inputMediaUrl (imageUrl zwrócony przez generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku z magazynu lub Cortexu) oraz scale (2 lub 4, domyślnie 2). Obraz musi mieć co najmniej 256x256 pikseli. Zwraca imageUrl, width, height i creditCost.",
+      "Powiększa obraz 2x lub 4x i wyostrza drobne detale bez zmiany treści albo do dokładnego rozmiaru. Podaj inputMediaUrl (imageUrl z generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku ze storage lub Cortex) i scale (2 lub 4, domyślnie 2). Dla dokładnego rozmiaru podaj targetWidth i/lub targetHeight (do 8192): użyty zostanie najmniejszy wystarczający współczynnik, a wynik zostanie dokładnie przeskalowany (środek zostaje, przy innych proporcjach krawędzie są równo przycinane; jeden bok zachowuje proporcje). Cel nie większy od obrazu to zwykłe skalowanie: za darmo. format png (domyślnie) lub webp. Krok AI wymaga co najmniej 256x256 pikseli. Zwraca imageUrl, width, height, appliedScale i creditCost.",
     form: {
       title: "Powiększ obraz",
       description: "Wybierz obraz i skalę",
@@ -29,6 +30,24 @@ export const translations: typeof enTranslations = {
       x2: "2x",
       x4: "4x",
     },
+    targetWidth: {
+      label: "Dokładna szerokość",
+      description:
+        "Końcowa szerokość w pikselach. Puste pole = użyj współczynnika.",
+    },
+    targetHeight: {
+      label: "Dokładna wysokość",
+      description:
+        "Końcowa wysokość w pikselach. Sam jeden bok zachowuje proporcje.",
+    },
+    format: {
+      label: "Format pliku",
+      description: "PNG zachowuje każdy piksel. Pliki WebP są dużo mniejsze.",
+      options: {
+        png: "PNG",
+        webp: "WebP",
+      },
+    },
     backButton: {
       label: "Wstecz",
     },
@@ -41,6 +60,7 @@ export const translations: typeof enTranslations = {
       creditCost: "Zużyte kredyty",
       width: "Szerokość w pikselach",
       height: "Wysokość w pikselach",
+      appliedScale: "Użyty współczynnik",
     },
     errors: {
       validation_failed: {
@@ -92,6 +112,8 @@ export const translations: typeof enTranslations = {
       upscaleFailed: "Nie udało się powiększyć obrazu: {{error}}",
       contentRejected: "Dostawca odrzucił ten obraz.",
       noImage: "Dostawca nie zwrócił obrazu. Nie pobraliśmy kredytów.",
+      resizeFailed:
+        "Nie udało się przeskalować obrazu. Nie pobraliśmy kredytów.",
     },
     success: {
       title: "Obraz powiększony",
