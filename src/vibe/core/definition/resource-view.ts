@@ -171,6 +171,15 @@ export const resourceViewSchema = z.strictObject({
     .min(1)
     .max(16)
     .optional(),
+  /**
+   * Money columns without a footer total (a unit price, a unit cost): shown
+   * as an amount in the row's currency, like summed columns.
+   */
+  money: z
+    .array(z.strictObject({ field: fieldKey, currency: fieldKey }))
+    .min(1)
+    .max(16)
+    .optional(),
   company: z
     .strictObject({ request: fieldKey, response: fieldKey.optional() })
     .optional(),
@@ -429,6 +438,11 @@ type AuthoredView<
     field: MatchingKey<TRow, number | string | null | undefined>;
     currency?: MatchingKey<TRow, string | null | undefined>;
     total?: MatchingKey<TResponse, readonly CollectionAmount[] | undefined>;
+  }[];
+  money?: {
+    /** A number or decimal string column. */
+    field: MatchingKey<TRow, number | string | null | undefined>;
+    currency: MatchingKey<TRow, string | null | undefined>;
   }[];
   company?: {
     request: MatchingKey<

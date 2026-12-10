@@ -662,10 +662,11 @@ export function DefinitionWorkspace({
       records.some(
         ({ row }) => typeof readResourceField(row, key) === "number",
       );
+    const money = view.money?.some((spec) => spec.field === key);
     return {
       id: key,
       label: label ? ownerT(label) : key,
-      align: numeric || sum ? "end" : "start",
+      align: numeric || sum || money ? "end" : "start",
       tag: field.type === WidgetType.BADGE,
       total: sum ? { server } : undefined,
     };
@@ -757,7 +758,9 @@ export function DefinitionWorkspace({
       );
     }
     // Summed money columns: the amount in its row's currency ("€71.40").
-    const money = sumSpecs.find((spec) => spec.field === key)?.currency;
+    const money = [...sumSpecs, ...(view.money ?? [])].find(
+      (spec) => spec.field === key,
+    )?.currency;
     const code = money ? readResourceField(row, money) : undefined;
     if (
       typeof code === "string" &&
