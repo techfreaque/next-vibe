@@ -22,8 +22,8 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { PurchaseOrderStatus } from "../../enum";
 import { purchaseOrders } from "../../db";
+import { PurchaseOrderStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { validOrderReferences } from "../draft";
 import type {

@@ -17,8 +17,8 @@ import { warehouses } from "@/inventory/db";
 import { catalogProducts } from "@/products/db";
 import { TaxCalculator } from "@/tax/calculator";
 
-import { PurchaseOrderStatus } from "../enum";
 import { purchaseOrderLines, purchaseOrders, purchasingVendors } from "../db";
+import { PurchaseOrderStatus } from "../enum";
 
 type PurchaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Order = typeof purchaseOrders.$inferSelect;

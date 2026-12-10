@@ -17,8 +17,8 @@ import { DEMO_MAIN_WAREHOUSE_CODE } from "@/inventory/demo-warehouse";
 import { DEMO_STOCK_SKU } from "@/products/catalog/demo-products";
 import { catalogProducts } from "@/products/db";
 
-import { PurchaseOrderStatus } from "./enum";
 import { purchaseOrderLines, purchaseOrders, purchasingVendors } from "./db";
+import { PurchaseOrderStatus } from "./enum";
 import { OrderReceiveRepository } from "./order/[poId]/receive/repository";
 
 interface DemoVendor {
