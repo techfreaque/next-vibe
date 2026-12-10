@@ -2,6 +2,9 @@
  * Platform-agnostic value formatting for MetricCard (web, native, CLI).
  */
 
+/** Chevron shown on clickable cards. */
+export const METRIC_CHEVRON_GLYPH = "\u203A";
+
 export type MetricCardFormat = "number" | "percentage" | "currency" | "compact";
 
 export function formatMetricValue(

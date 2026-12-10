@@ -41,7 +41,11 @@ import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
 import type { AnalyticsWindowEcho } from "../../../unified-ui/analytics/schema";
 import type { StyleType } from "../utils/style-type";
 import { Button } from "./button";
-import { MetricCard, type MetricCardVariant } from "./metric-card";
+import {
+  MetricCard,
+  type MetricCardDelta,
+  type MetricCardVariant,
+} from "./metric-card";
 import { Section } from "./section";
 
 const ARROW_DOWN = "\u2193";
@@ -209,6 +213,33 @@ export function KpiTile({
       : invertDelta
         ? change < 0
         : change > 0;
+  const metricDelta: MetricCardDelta | undefined =
+    change === undefined
+      ? undefined
+      : change === null
+        ? {
+            label: t("analytics.chart.noPrevious"),
+            tone: "neutral",
+          }
+        : {
+            label: deltaLabel,
+            tone: good === null ? "neutral" : good ? "positive" : "negative",
+            direction: change > 0 ? "up" : change < 0 ? "down" : undefined,
+            note: vsText,
+          };
+  const sparklineFooter: React.ReactNode =
+    sparkline && sparkline.length > 1 ? (
+      <span className={sparklineWideOnly ? "hidden @sm:block" : "block"}>
+        <Sparkline
+          values={sparkline}
+          color={
+            tone === "negative"
+              ? ANALYTICS_COLORS.negative
+              : ANALYTICS_COLORS["1"]
+          }
+        />
+      </span>
+    ) : undefined;
   // One card for every KPI: this tile only formats, MetricCard renders.
   return (
     <MetricCard
@@ -216,42 +247,11 @@ export function KpiTile({
       wrapLabel={wrapLabel}
       value={formatAnalyticsValue(value, { format, currency, locale })}
       variant={TONE_VARIANT[tone]}
-      delta={
-        change === undefined
-          ? undefined
-          : change === null
-            ? {
-                label: t("analytics.chart.noPrevious"),
-                tone: "neutral",
-              }
-            : {
-                label: deltaLabel,
-                tone:
-                  good === null ? "neutral" : good ? "positive" : "negative",
-                direction: change > 0 ? "up" : change < 0 ? "down" : undefined,
-                note: vsText,
-              }
-      }
+      delta={metricDelta}
       description={hint}
       onClick={onClick}
-      footer={
-        sparkline && sparkline.length > 1 ? (
-          <span
-            className={sparklineWideOnly ? "hidden @sm:block" : "block"}
-          >
-            <Sparkline
-              values={sparkline}
-              color={
-                tone === "negative"
-                  ? ANALYTICS_COLORS.negative
-                  : ANALYTICS_COLORS["1"]
-              }
-            />
-          </span>
-        ) : undefined
-      }
-      className={className}
-      style={style}
+      footer={sparklineFooter}
+      {...(style ? { style } : { className })}
     />
   );
 }

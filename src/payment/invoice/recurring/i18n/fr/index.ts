@@ -18,8 +18,7 @@ export const translations: typeof enTranslations = {
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
     stripeSection: "Liens de paiement en ligne",
-    stripeEnabled:
-      "Ajouter un lien de paiement en ligne aux factures émises",
+    stripeEnabled: "Ajouter un lien de paiement en ligne aux factures émises",
     stripeAccountLabel: "Nom du compte de paiement",
     stripeClearingAccountId: "Compte d'attente des paiements en ligne",
     autoBookStripePayments:

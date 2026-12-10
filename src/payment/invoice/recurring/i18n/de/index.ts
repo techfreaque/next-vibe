@@ -18,12 +18,10 @@ export const translations: typeof enTranslations = {
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
     stripeSection: "Online-Zahlungslinks",
-    stripeEnabled:
-      "Ausgestellte Rechnungen mit Online-Zahlungslink versehen",
+    stripeEnabled: "Ausgestellte Rechnungen mit Online-Zahlungslink versehen",
     stripeAccountLabel: "Bezeichnung des Zahlungskontos",
     stripeClearingAccountId: "Verrechnungskonto für Onlinezahlungen",
-    autoBookStripePayments:
-      "Onlinezahlungen automatisch verbuchen",
+    autoBookStripePayments: "Onlinezahlungen automatisch verbuchen",
     onlinePaymentProvider: "Kartenzahlung läuft über",
     onlinePaymentsPaused:
       "Online-Zahlungslinks sind gerade aus: Für Rechnungszahlungen ist kein Kartenanbieter aktiv. Kunden zahlen per Überweisung auf das Konto oben.",

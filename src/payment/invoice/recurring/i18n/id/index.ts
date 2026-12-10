@@ -18,12 +18,10 @@ export const translations: typeof enTranslations = {
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
     stripeSection: "Tautan bayar online",
-    stripeEnabled:
-      "Tambahkan tautan bayar online ke faktur yang diterbitkan",
+    stripeEnabled: "Tambahkan tautan bayar online ke faktur yang diterbitkan",
     stripeAccountLabel: "Nama akun pembayaran",
     stripeClearingAccountId: "Akun kliring pembayaran online",
-    autoBookStripePayments:
-      "Bukukan pembayaran online secara otomatis",
+    autoBookStripePayments: "Bukukan pembayaran online secara otomatis",
     onlinePaymentProvider: "Pembayaran kartu lewat",
     onlinePaymentsPaused:
       "Tautan bayar online sedang nonaktif: belum ada penyedia kartu untuk pembayaran faktur. Pelanggan membayar lewat transfer ke rekening di atas.",

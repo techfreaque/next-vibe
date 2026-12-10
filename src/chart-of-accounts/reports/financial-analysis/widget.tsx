@@ -8,7 +8,6 @@ import {
 import { Button } from "next-vibe/ui/components/button";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +16,7 @@ import {
 } from "next-vibe/ui/components/dropdown-menu";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Label } from "next-vibe/ui/components/label";
+import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { Span } from "next-vibe/ui/components/span";
 import {
   StatusPill,
@@ -1168,13 +1168,13 @@ export function FinancialAnalysisWidget({
               )}
               delta={{
                 label: formatDeltaValue(
-                data.liquidity.currentRatio.delta,
-                "ratio",
-                locale,
-                formatAmount,
-                naLabel,
-                formatDays,
-              ),
+                  data.liquidity.currentRatio.delta,
+                  "ratio",
+                  locale,
+                  formatAmount,
+                  naLabel,
+                  formatDays,
+                ),
                 tone: metricDeltaTone(data.liquidity.currentRatio.delta),
               }}
             />
@@ -1191,13 +1191,13 @@ export function FinancialAnalysisWidget({
               )}
               delta={{
                 label: formatDeltaValue(
-                data.liquidity.quickRatio.delta,
-                "ratio",
-                locale,
-                formatAmount,
-                naLabel,
-                formatDays,
-              ),
+                  data.liquidity.quickRatio.delta,
+                  "ratio",
+                  locale,
+                  formatAmount,
+                  naLabel,
+                  formatDays,
+                ),
                 tone: metricDeltaTone(data.liquidity.quickRatio.delta),
               }}
               variant={data.liquidity.quickRatioAlert ? "danger" : "default"}
@@ -1215,13 +1215,13 @@ export function FinancialAnalysisWidget({
               )}
               delta={{
                 label: formatDeltaValue(
-                data.profitability.grossMargin.delta,
-                "percent",
-                locale,
-                formatAmount,
-                naLabel,
-                formatDays,
-              ),
+                  data.profitability.grossMargin.delta,
+                  "percent",
+                  locale,
+                  formatAmount,
+                  naLabel,
+                  formatDays,
+                ),
                 tone: metricDeltaTone(data.profitability.grossMargin.delta),
               }}
             />
@@ -1238,13 +1238,13 @@ export function FinancialAnalysisWidget({
               )}
               delta={{
                 label: formatDeltaValue(
-                data.profitability.ebitda.delta,
-                "currency",
-                locale,
-                formatAmount,
-                naLabel,
-                formatDays,
-              ),
+                  data.profitability.ebitda.delta,
+                  "currency",
+                  locale,
+                  formatAmount,
+                  naLabel,
+                  formatDays,
+                ),
                 tone: metricDeltaTone(data.profitability.ebitda.delta),
               }}
             />
@@ -1261,13 +1261,13 @@ export function FinancialAnalysisWidget({
               )}
               delta={{
                 label: formatDeltaValue(
-                data.profitability.roe.delta,
-                "percent",
-                locale,
-                formatAmount,
-                naLabel,
-                formatDays,
-              ),
+                  data.profitability.roe.delta,
+                  "percent",
+                  locale,
+                  formatAmount,
+                  naLabel,
+                  formatDays,
+                ),
                 tone: metricDeltaTone(data.profitability.roe.delta),
               }}
             />
@@ -1284,18 +1284,18 @@ export function FinancialAnalysisWidget({
               )}
               delta={{
                 label: formatDeltaValue(
-                data.efficiency.cashConversionCycle.delta,
-                "days",
-                locale,
-                formatAmount,
-                naLabel,
-                formatDays,
-              ),
+                  data.efficiency.cashConversionCycle.delta,
+                  "days",
+                  locale,
+                  formatAmount,
+                  naLabel,
+                  formatDays,
+                ),
                 tone: metricDeltaTone(
-                data.efficiency.cashConversionCycle.delta === null
-                  ? null
-                  : -data.efficiency.cashConversionCycle.delta,
-              ),
+                  data.efficiency.cashConversionCycle.delta === null
+                    ? null
+                    : -data.efficiency.cashConversionCycle.delta,
+                ),
               }}
             />
           </Div>

@@ -21,8 +21,7 @@ export const translations: typeof enTranslations = {
     stripeEnabled: "Adicionar um link de pagamento online às faturas emitidas",
     stripeAccountLabel: "Nome da conta de pagamentos",
     stripeClearingAccountId: "Conta transitória de pagamentos online",
-    autoBookStripePayments:
-      "Lançar pagamentos online no razão automaticamente",
+    autoBookStripePayments: "Lançar pagamentos online no razão automaticamente",
     onlinePaymentProvider: "Pagamentos com cartão via",
     onlinePaymentsPaused:
       "Os links de pagamento online estão desligados: nenhum provedor de cartão recebe faturas agora. Seus clientes pagam por transferência para a conta acima.",

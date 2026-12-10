@@ -21,7 +21,6 @@ import {
   textBar,
 } from "../../../unified-ui/analytics/format";
 import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
-import { MetricCard } from "./metric-card";
 import type {
   AnalyticsSegmentedProps,
   AnalyticsToolbarProps,
@@ -31,6 +30,7 @@ import type {
   KpiTileProps,
   TimeSeriesChartProps,
 } from "../../web/components/analytics";
+import { MetricCard } from "./metric-card";
 
 export type {
   AnalyticsColor,

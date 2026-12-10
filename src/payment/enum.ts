@@ -274,13 +274,15 @@ export const {
   enum: BillStatus,
   options: BillStatusOptions,
   Value: BillStatusValue,
-} = createEnumOptions(scopedTranslation, {
-  DRAFT: "enums.billStatus.DRAFT",
-  RECEIVED: "enums.billStatus.RECEIVED",
-  APPROVED: "enums.billStatus.APPROVED",
-  PAID: "enums.billStatus.PAID",
-  DISPUTED: "enums.billStatus.DISPUTED",
-} as const,
+} = createEnumOptions(
+  scopedTranslation,
+  {
+    DRAFT: "enums.billStatus.DRAFT",
+    RECEIVED: "enums.billStatus.RECEIVED",
+    APPROVED: "enums.billStatus.APPROVED",
+    PAID: "enums.billStatus.PAID",
+    DISPUTED: "enums.billStatus.DISPUTED",
+  } as const,
   // A received bill is still waiting for approval and payment.
   { RECEIVED: "info" },
 );

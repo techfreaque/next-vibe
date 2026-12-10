@@ -1,12 +1,13 @@
+import { Link } from "next-vibe/ui/components/link";
 import type * as React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
 import {
   formatMetricValue,
+  METRIC_CHEVRON_GLYPH,
   type MetricCardFormat,
 } from "../../../unified-ui/_shared/metric-value";
 import type { StyleType } from "../utils/style-type";
-import { Link } from "next-vibe/ui/components/link";
 import { Skeleton } from "./skeleton";
 
 /**
@@ -68,8 +69,6 @@ export type MetricCardProps = {
   /** CLI/MCP: tool alias behind the number (printed as "-> alias"). */
   drillHint?: string;
 } & StyleType;
-
-export const METRIC_CHEVRON_GLYPH = "›";
 
 const variantClasses: Record<MetricCardVariant, string> = {
   default: "text-foreground",
@@ -159,7 +158,9 @@ export function MetricCard({
           <span
             className={cn(
               "break-words text-2xl font-semibold leading-none tracking-tight tabular-nums",
-              value === null ? "text-muted-foreground" : variantClasses[variant],
+              value === null
+                ? "text-muted-foreground"
+                : variantClasses[variant],
             )}
           >
             {formatMetricValue(value, format)}

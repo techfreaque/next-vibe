@@ -2,7 +2,10 @@ import { Link as ExpoLink } from "expo-router";
 import { Pressable, View } from "react-native";
 
 import { cn } from "../../../unified-ui/_shared/cn";
-import { formatMetricValue } from "../../../unified-ui/_shared/metric-value";
+import {
+  formatMetricValue,
+  METRIC_CHEVRON_GLYPH,
+} from "../../../unified-ui/_shared/metric-value";
 import type {
   MetricCardDelta,
   MetricCardProps,
@@ -77,7 +80,9 @@ export function MetricCard({
         {icon ? (
           <StyledView className="opacity-50">{icon}</StyledView>
         ) : onClick || href ? (
-          <Text className="text-base text-muted-foreground">{"›"}</Text>
+          <Text className="text-base text-muted-foreground">
+            {METRIC_CHEVRON_GLYPH}
+          </Text>
         ) : null}
       </StyledView>
       {loading ? (
@@ -87,18 +92,16 @@ export function MetricCard({
           <Text
             className={cn(
               "text-2xl font-semibold",
-              value === null ? "text-muted-foreground" : variantClasses[variant],
+              value === null
+                ? "text-muted-foreground"
+                : variantClasses[variant],
             )}
           >
             {formatMetricValue(value, format)}
           </Text>
           {trend ? (
             <Text className={cn("text-xs font-medium", trendColors[trend])}>
-              {trend === "up"
-                ? "▲"
-                : trend === "down"
-                  ? "▼"
-                  : "●"}
+              {trend === "up" ? "▲" : trend === "down" ? "▼" : "●"}
               {trendValue ? ` ${trendValue}` : ""}
             </Text>
           ) : null}

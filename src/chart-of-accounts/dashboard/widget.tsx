@@ -394,18 +394,28 @@ export function AccountingDashboardWidget(
                   <MetricCard
                     wrapLabel
                     label={t("dashboard.widget.openReceivables")}
-                    variant={Math.abs(data.openReceivables) < 0.005 ? "muted" : "default"}
+                    variant={
+                      Math.abs(data.openReceivables) < 0.005
+                        ? "muted"
+                        : "default"
+                    }
                     value={formatMoney(
                       data.openReceivables,
                       data.currency,
                       locale,
                     )}
-                    onClick={interactive ? handleNavReceivablesAging : undefined}
+                    onClick={
+                      interactive ? handleNavReceivablesAging : undefined
+                    }
                   />
                   <MetricCard
                     wrapLabel
                     label={t("dashboard.widget.approvedPayables")}
-                    variant={Math.abs(data.approvedPayables) < 0.005 ? "muted" : "default"}
+                    variant={
+                      Math.abs(data.approvedPayables) < 0.005
+                        ? "muted"
+                        : "default"
+                    }
                     value={formatMoney(
                       data.approvedPayables,
                       data.currency,
@@ -416,14 +426,20 @@ export function AccountingDashboardWidget(
                   <MetricCard
                     wrapLabel
                     label={t("dashboard.widget.cashBalance")}
-                    variant={Math.abs(data.cashBalance) < 0.005 ? "muted" : "default"}
+                    variant={
+                      Math.abs(data.cashBalance) < 0.005 ? "muted" : "default"
+                    }
                     value={formatMoney(data.cashBalance, data.currency, locale)}
                     onClick={interactive ? handleNavBank : undefined}
                   />
                   <MetricCard
                     wrapLabel
                     label={t("dashboard.widget.monthToDateProfit")}
-                    variant={Math.abs(data.monthToDateProfit) < 0.005 ? "muted" : "default"}
+                    variant={
+                      Math.abs(data.monthToDateProfit) < 0.005
+                        ? "muted"
+                        : "default"
+                    }
                     value={formatMoney(
                       data.monthToDateProfit,
                       data.currency,
