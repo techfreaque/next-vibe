@@ -940,6 +940,11 @@ export const translations: typeof enTranslations = {
         tabCancelled: "Dibatalkan",
         arrowSeparator: "→",
       },
+      search: {
+        label: "Cari",
+        description: "Referensi atau nama gudang",
+        placeholder: "Cari berdasarkan referensi atau gudang",
+      },
       companyId: {
         label: "Perusahaan",
         description: "Perusahaan yang daftar transfernya ditampilkan",

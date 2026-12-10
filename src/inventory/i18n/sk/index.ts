@@ -940,6 +940,11 @@ export const translations: typeof enTranslations = {
         tabCancelled: "Zrušené",
         arrowSeparator: "→",
       },
+      search: {
+        label: "Hľadať",
+        description: "Referencia alebo názov skladu",
+        placeholder: "Hľadať podľa referencie alebo skladu",
+      },
       companyId: {
         label: "Firma",
         description: "Firma, ktorej presuny chcete zobraziť",

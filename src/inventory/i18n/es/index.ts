@@ -945,6 +945,11 @@ export const translations: typeof enTranslations = {
         tabCancelled: "Cancelada",
         arrowSeparator: "→",
       },
+      search: {
+        label: "Buscar",
+        description: "Referencia o nombre del almacén",
+        placeholder: "Buscar por referencia o almacén",
+      },
       companyId: {
         label: "Empresa",
         description: "Compañía para enumerar las transferencias",

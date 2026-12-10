@@ -949,6 +949,11 @@ export const translations: typeof enTranslations = {
         tabCancelled: "Annulés",
         arrowSeparator: "→",
       },
+      search: {
+        label: "Rechercher",
+        description: "Référence ou nom de l'entrepôt",
+        placeholder: "Rechercher par référence ou entrepôt",
+      },
       companyId: {
         label: "Entreprise",
         description: "Entreprise dont lister les transferts",

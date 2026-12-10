@@ -913,6 +913,11 @@ export const translations: typeof enTranslations = {
         tabCancelled: "रद्द",
         arrowSeparator: "→",
       },
+      search: {
+        label: "खोजें",
+        description: "संदर्भ या गोदाम का नाम",
+        placeholder: "संदर्भ या गोदाम से खोजें",
+      },
       companyId: {
         label: "कंपनी",
         description: "जिस कंपनी के ट्रांसफ़र दिखाने हैं",

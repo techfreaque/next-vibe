@@ -3,7 +3,7 @@
  * Lists orders for a session with optional status filter and pagination
  */
 
-import { and, count, desc, eq, ilike, inArray } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, ne, sum } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -16,6 +16,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { inWindowSql } from "next-vibe/unified-ui/analytics/window-sql";
+import { collectionAmounts } from "next-vibe/unified-ui/templates/collection/model";
 
 import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
@@ -94,7 +95,13 @@ export class PosOrderListRepository {
             ),
           );
         if (memberships.length === 0) {
-          return success({ count: 0, orders: [] });
+          return success({
+            count: 0,
+            selectedCompanyId: null,
+            totals: [],
+            statusCounts: {},
+            orders: [],
+          });
         }
         conditions.push(
           inArray(
@@ -102,10 +109,6 @@ export class PosOrderListRepository {
             memberships.map((membership) => membership.companyId),
           ),
         );
-      }
-
-      if (data.input?.status) {
-        conditions.push(eq(posOrders.status, data.input.status));
       }
 
       const receiptNumber = data.receiptNumber?.replace(/^#/u, "").trim();
@@ -127,7 +130,37 @@ export class PosOrderListRepository {
         );
       }
 
+      // Status counts ignore the status filter, so every group keeps its count.
+      const statusRows = await db
+        .select({ status: posOrders.status, value: count() })
+        .from(posOrders)
+        .innerJoin(posSessions, eq(posSessions.id, posOrders.sessionId))
+        .innerJoin(posTerminals, eq(posTerminals.id, posSessions.terminalId))
+        .where(and(...conditions))
+        .groupBy(posOrders.status);
+      const statusCounts: Record<string, number> = {};
+      for (const row of statusRows) {
+        statusCounts[row.status] = row.value;
+      }
+
+      const status = data.input?.status;
+      if (status) {
+        conditions.push(eq(posOrders.status, status));
+      }
       const where = and(...conditions);
+
+      // Voided sales stay out of the totals unless that status is picked.
+      const totalRows = await db
+        .select({ currency: posOrders.currency, amount: sum(posOrders.total) })
+        .from(posOrders)
+        .innerJoin(posSessions, eq(posSessions.id, posOrders.sessionId))
+        .innerJoin(posTerminals, eq(posTerminals.id, posSessions.terminalId))
+        .where(
+          status
+            ? where
+            : and(where, ne(posOrders.status, PosOrderStatus.VOIDED)),
+        )
+        .groupBy(posOrders.currency);
 
       const [{ value: total }] = await db
         .select({ value: count() })
@@ -165,6 +198,13 @@ export class PosOrderListRepository {
 
       return success({
         count: total ?? 0,
+        selectedCompanyId: data.companyId ?? null,
+        totals: collectionAmounts(
+          totalRows.flatMap(({ currency, amount }) =>
+            amount === null ? [] : [{ currency, amount }],
+          ),
+        ),
+        statusCounts,
         orders: rows.map(({ updatedAt, ...row }) => ({
           ...row,
           completedAt:

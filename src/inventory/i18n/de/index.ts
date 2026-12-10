@@ -938,6 +938,11 @@ export const translations: typeof enTranslations = {
         tabCancelled: "Storniert",
         arrowSeparator: "→",
       },
+      search: {
+        label: "Suche",
+        description: "Referenz oder Lagername",
+        placeholder: "Nach Referenz oder Lager suchen",
+      },
       companyId: {
         label: "Unternehmen",
         description: "Unternehmen, dessen Umlagerungen aufgelistet werden",

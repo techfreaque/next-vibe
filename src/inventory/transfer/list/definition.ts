@@ -10,6 +10,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -29,11 +30,122 @@ import {
   TransferStatusOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import transferCancel from "../[transferId]/cancel/definition";
+import transferDispatch from "../[transferId]/dispatch/definition";
+import transferGet from "../[transferId]/get/definition";
+import transferReceive from "../[transferId]/receive/definition";
 import { INVENTORY_TRANSFERS_ALIAS } from "./constants";
 
 const InventoryTransferListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.InventoryTransferListWidget })),
 );
+
+const fields = customWidgetObject({
+  usage: { request: "data", response: true } as const,
+  render: InventoryTransferListWidget,
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "transferList.get.companyId.label" as const,
+      description: "transferList.get.companyId.description" as const,
+      schema: z.uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "transferList.get.search.label" as const,
+      description: "transferList.get.search.description" as const,
+      placeholder: "transferList.get.search.placeholder" as const,
+      schema: z.string().trim().max(100).optional(),
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "transferList.get.response.status" as const,
+      options: TransferStatusOptions,
+      schema: z.enum(TransferStatusDB).optional(),
+    }),
+
+    selectedCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "transferList.get.companyId.label" as const,
+      hidden: true,
+      schema: z.uuid().nullable().optional(),
+    }),
+    statusCounts: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "transferList.get.response.status" as const,
+      hidden: true,
+      schema: z.record(z.string(), z.number()).optional(),
+    }),
+
+    transfers: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.GRID_2_COLUMNS,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "transferList.get.response.id" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          fromWarehouseId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "transferList.get.response.fromWarehouseId" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          fromWarehouseName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "transferList.get.response.fromWarehouseName" as const,
+            schema: z.string(),
+          }),
+          toWarehouseId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "transferList.get.response.toWarehouseId" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          toWarehouseName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "transferList.get.response.toWarehouseName" as const,
+            schema: z.string(),
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "transferList.get.response.status" as const,
+            options: TransferStatusOptions,
+            schema: z.enum(TransferStatusDB),
+          }),
+          reference: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "transferList.get.response.reference" as const,
+            schema: z.string().nullable(),
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "transferList.get.response.createdAt" as const,
+            fieldType: FieldDataType.DATETIME,
+            schema: z.coerce.date(),
+          }),
+          completedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "transferList.get.response.completedAt" as const,
+            fieldType: FieldDataType.DATETIME,
+            schema: z.coerce.date().nullable(),
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -55,84 +167,84 @@ const { GET } = createEndpoint({
   icon: "refresh-cw" as const,
 
   options: { formOptions: { autoSubmit: true, debounceMs: 250 } },
-  fields: customWidgetObject({
-    usage: { request: "data", response: true } as const,
-    render: InventoryTransferListWidget,
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "transferList.get.companyId.label" as const,
-        description: "transferList.get.companyId.description" as const,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
+  fields,
+  ui: {
+    kind: "collection",
+    job: "operations",
+    recordOf: "inventory-transfer",
+    scope: "company",
+    view: {
+      rows: "transfers",
+      identity: "id",
+      title: "reference",
+      columns: [
+        "reference",
+        "fromWarehouseName",
+        "toWarehouseName",
+        "createdAt",
+        "completedAt",
+        "status",
+      ],
+      filters: ["search", "status"],
+      paging: { kind: "complete", max: 2000 },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      group: { field: "status", filter: "status", counts: "statusCounts" },
+      savable: ["status"],
+      presets: [
+        {
+          id: "draft",
+          title: "enums.transferStatus.draft",
+          request: { status: TransferStatus.DRAFT },
+        },
+        {
+          id: "in-transit",
+          title: "enums.transferStatus.inTransit",
+          request: { status: TransferStatus.IN_TRANSIT },
+        },
+      ],
+      empty: {
+        title: "transferList.get.widget.empty",
+        hint: "transferList.get.widget.emptyHint",
+      },
+      open: resourceViewRef(fields, "transfers", transferGet.GET, {
+        urlPathParams: { transferId: "id" },
       }),
-
-      transfers: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          layoutType: LayoutType.GRID_2_COLUMNS,
-          usage: { response: true },
-          children: {
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "transferList.get.response.id" as const,
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            fromWarehouseId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "transferList.get.response.fromWarehouseId" as const,
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            fromWarehouseName: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "transferList.get.response.fromWarehouseName" as const,
-              schema: z.string(),
-            }),
-            toWarehouseId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "transferList.get.response.toWarehouseId" as const,
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            toWarehouseName: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "transferList.get.response.toWarehouseName" as const,
-              schema: z.string(),
-            }),
-            status: responseField(scopedTranslation, {
-              type: WidgetType.BADGE,
-              text: "transferList.get.response.status" as const,
-              options: TransferStatusOptions,
-              schema: z.enum(TransferStatusDB),
-            }),
-            reference: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "transferList.get.response.reference" as const,
-              schema: z.string().nullable(),
-            }),
-            createdAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "transferList.get.response.createdAt" as const,
-              fieldType: FieldDataType.DATETIME,
-              schema: z.coerce.date(),
-            }),
-            completedAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "transferList.get.response.completedAt" as const,
-              fieldType: FieldDataType.DATETIME,
-              schema: z.coerce.date().nullable(),
-            }),
+      actions: [
+        resourceViewRef(
+          fields,
+          "transfers",
+          transferDispatch.POST,
+          { urlPathParams: { transferId: "id" } },
+          {
+            placement: "button",
+            when: { field: "status", in: [TransferStatus.DRAFT] },
           },
-        }),
-      }),
+        ),
+        resourceViewRef(
+          fields,
+          "transfers",
+          transferReceive.POST,
+          { urlPathParams: { transferId: "id" } },
+          {
+            placement: "button",
+            when: { field: "status", in: [TransferStatus.IN_TRANSIT] },
+          },
+        ),
+        resourceViewRef(
+          fields,
+          "transfers",
+          transferCancel.POST,
+          { urlPathParams: { transferId: "id" } },
+          {
+            when: {
+              field: "status",
+              in: [TransferStatus.DRAFT, TransferStatus.IN_TRANSIT],
+            },
+          },
+        ),
+      ],
     },
-  }),
+  },
 
   errorTypes: {
     [EndpointErrorTypes.VALIDATION_FAILED]: {

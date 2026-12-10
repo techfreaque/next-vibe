@@ -2,7 +2,7 @@
  * Inventory Transfer List Repository
  */
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -22,7 +22,10 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { warehouses, warehouseTransfers } from "../../db";
 import type { TransferStatusDbValue } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import type { InventoryTransferListGetRequestOutput } from "./definition";
+import type {
+  InventoryTransferListGetRequestOutput,
+  InventoryTransferListGetResponseOutput,
+} from "./definition";
 
 interface TransferRow {
   id: string;
@@ -86,16 +89,25 @@ export class InventoryTransferListRepository {
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
-  ): Promise<
-    ResponseType<{
-      transfers: TransferRow[];
-    }>
-  > {
+  ): Promise<ResponseType<InventoryTransferListGetResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
-      if (!data.companyId) {
-        // Return transfers for all companies the user is a member of
+      let companyIds: string[];
+      if (data.companyId) {
+        const authResult = await CompanyAuthRepository.requireMember(
+          userId,
+          data.companyId,
+          CompanyMemberRole.VIEWER,
+          logger,
+          locale,
+        );
+        if (!authResult.success) {
+          return authResult;
+        }
+        companyIds = [data.companyId];
+      } else {
+        // Transfers of every company the user belongs to
         const memberRows = await db
           .select({ companyId: companyMembers.companyId })
           .from(companyMembers)
@@ -105,38 +117,14 @@ export class InventoryTransferListRepository {
               eq(companyMembers.isActive, true),
             ),
           );
-
-        const companyIds = memberRows.map((r) => r.companyId);
-        if (companyIds.length === 0) {
-          return success({ transfers: [] });
-        }
-
-        const rows = await db
-          .select({
-            id: warehouseTransfers.id,
-            fromWarehouseId: warehouseTransfers.fromWarehouseId,
-            toWarehouseId: warehouseTransfers.toWarehouseId,
-            status: warehouseTransfers.status,
-            reference: warehouseTransfers.reference,
-            createdAt: warehouseTransfers.createdAt,
-            completedAt: warehouseTransfers.completedAt,
-          })
-          .from(warehouseTransfers)
-          .where(inArray(warehouseTransfers.companyId, companyIds))
-          .orderBy(warehouseTransfers.createdAt);
-
-        return success({ transfers: await buildTransferRows(rows) });
+        companyIds = memberRows.map((r) => r.companyId);
       }
-
-      const authResult = await CompanyAuthRepository.requireMember(
-        userId,
-        data.companyId,
-        CompanyMemberRole.VIEWER,
-        logger,
-        locale,
-      );
-      if (!authResult.success) {
-        return authResult;
+      if (companyIds.length === 0) {
+        return success({
+          selectedCompanyId: null,
+          statusCounts: {},
+          transfers: [],
+        });
       }
 
       const rows = await db
@@ -150,10 +138,34 @@ export class InventoryTransferListRepository {
           completedAt: warehouseTransfers.completedAt,
         })
         .from(warehouseTransfers)
-        .where(eq(warehouseTransfers.companyId, data.companyId))
-        .orderBy(warehouseTransfers.createdAt);
+        .where(inArray(warehouseTransfers.companyId, companyIds))
+        .orderBy(
+          desc(warehouseTransfers.createdAt),
+          desc(warehouseTransfers.id),
+        );
 
-      return success({ transfers: await buildTransferRows(rows) });
+      const search = data.search?.toLowerCase();
+      const matching = (await buildTransferRows(rows)).filter(
+        (row) =>
+          !search ||
+          [row.reference ?? "", row.fromWarehouseName, row.toWarehouseName]
+            .join(" ")
+            .toLowerCase()
+            .includes(search),
+      );
+      // Counts ignore the status filter, so every group keeps its count.
+      const statusCounts: Record<string, number> = {};
+      for (const row of matching) {
+        statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1;
+      }
+
+      return success({
+        selectedCompanyId: data.companyId ?? null,
+        statusCounts,
+        transfers: data.status
+          ? matching.filter((row) => row.status === data.status)
+          : matching,
+      });
     } catch (error) {
       logger.error("Error listing transfers", parseError(error));
       return fail({

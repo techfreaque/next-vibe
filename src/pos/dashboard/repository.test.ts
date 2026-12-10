@@ -147,6 +147,8 @@ test("finds the full receipt number regardless of case within the selected UTC d
       defaultLocale,
     );
     expect(missing.success).toBe(true);
-    if (missing.success) expect(missing.data).toEqual({ count: 0, orders: [] });
+    if (missing.success) {
+      expect(missing.data).toMatchObject({ count: 0, orders: [], totals: [] });
+    }
   }
 });

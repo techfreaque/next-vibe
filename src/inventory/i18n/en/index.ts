@@ -922,6 +922,11 @@ export const translations = {
         tabCancelled: "Cancelled",
         arrowSeparator: "→",
       },
+      search: {
+        label: "Search",
+        description: "Reference or warehouse name",
+        placeholder: "Search by reference or warehouse",
+      },
       companyId: {
         label: "Company",
         description: "Company to list transfers for",

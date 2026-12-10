@@ -927,6 +927,11 @@ export const translations: typeof enTranslations = {
         tabCancelled: "Anulowane",
         arrowSeparator: "→",
       },
+      search: {
+        label: "Szukaj",
+        description: "Numer referencyjny lub nazwa magazynu",
+        placeholder: "Szukaj po numerze lub magazynie",
+      },
       companyId: {
         label: "Firma",
         description: "Firma, której przesunięcia mają być wyświetlone",

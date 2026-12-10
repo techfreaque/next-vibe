@@ -3,6 +3,7 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -69,7 +70,7 @@ const { POST } = createEndpoint({
         label: "transferCancel.post.transferId.label" as const,
         description: "transferCancel.post.transferId.description" as const,
         schema: z.uuid(),
-        listEndpoint: async () =>
+        listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("@/inventory/transfer/list/definition")).default.GET,
         labelField: "reference",
       }),
