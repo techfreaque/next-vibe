@@ -248,13 +248,13 @@ export const translations: typeof enTranslations = {
         title: "Créditos con vencimiento",
         description:
           "Los créditos del plan se renuevan en cada ciclo de facturación",
+        descriptionNoPlan: "Con caducidad. Ahora ningún plan los recarga",
         adminDescription:
           "Créditos válidos hasta el final del ciclo de suscripción",
       },
       permanent: {
         title: "Créditos sin vencimiento",
         description: "Son tuyos. Nunca vencen.",
-        descriptionNoPlan: "Con caducidad. Ahora ningún plan los recarga",
         adminDescription: "Créditos permanentes, sin vencimiento",
       },
       free: {

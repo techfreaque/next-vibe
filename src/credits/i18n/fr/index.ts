@@ -249,13 +249,13 @@ export const translations: typeof enTranslations = {
         title: "Crédits à durée limitée",
         description:
           "Crédits du forfait, renouvelés à chaque cycle de facturation",
+        descriptionNoPlan:
+          "Temporaires. Aucun abonnement ne les recharge pour l'instant",
         adminDescription: "Crédits à durée limitée (cycle d'abonnement)",
       },
       permanent: {
         title: "Crédits permanents",
         description: "N'expirent jamais, ils sont à vous",
-        descriptionNoPlan:
-          "Temporaires. Aucun abonnement ne les recharge pour l'instant",
         adminDescription: "Crédits permanents, sans expiration",
       },
       free: {

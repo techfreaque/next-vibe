@@ -243,13 +243,13 @@ export const translations: typeof enTranslations = {
         title: "Crediti con scadenza",
         description:
           "I crediti del piano si rinnovano a ogni ciclo di fatturazione",
+        descriptionNoPlan: "A tempo. Al momento nessun piano li ricarica",
         adminDescription:
           "Crediti validi fino alla fine del ciclo di abbonamento",
       },
       permanent: {
         title: "Crediti senza scadenza",
         description: "Restano tuoi. Non scadono mai.",
-        descriptionNoPlan: "A tempo. Al momento nessun piano li ricarica",
         adminDescription: "Crediti permanenti, senza scadenza",
       },
       free: {
