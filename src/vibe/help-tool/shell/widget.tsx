@@ -308,8 +308,8 @@ export function ToolsShell({
                           <DropdownMenuLabel className="text-xs text-muted-foreground">
                             {menu.label}
                           </DropdownMenuLabel>
-                          {menu.items.map((item, index) => {
-                            const heading = startsGroup(menu.items, index);
+                          {menu.items.map((item, itemIndex) => {
+                            const heading = startsGroup(menu.items, itemIndex);
                             return (
                               <Fragment key={item.id}>
                                 {heading !== undefined && (
