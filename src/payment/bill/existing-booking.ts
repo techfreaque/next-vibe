@@ -14,9 +14,9 @@ import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
 import {
+  classifyBankLine,
   DAYS_AFTER_INVOICE,
   DAYS_BEFORE_INVOICE,
-  classifyBankLine,
   matchesCounterparty,
 } from "@/finance/supplier-evidence/upload/bank-match";
 import { BankMatchKind } from "@/finance/supplier-evidence/upload/enum";

@@ -397,17 +397,14 @@ test("builds a stable identity for a renewal mail without an invoice number", ()
   expect(withOrder.document === null && withOrder.receipt?.reference).toBe(
     "ord_83KX2",
   );
-  expect(extractSupplierDocument([renewal], "USD").issue).toBe(
-    "missingFields",
+  const undated = extractSupplierDocument([renewal], "USD");
+  expect(undated.issue).toBe("missingFields");
+  expect(undated.document === null && undated.receipt).toBeFalsy();
+  const otherCurrency = extractSupplierDocument(
+    [renewal],
+    "EUR",
+    undefined,
+    "2026-11-16",
   );
-  expect(
-    extractSupplierDocument([renewal], "USD").document === null &&
-      extractSupplierDocument([renewal], "USD").receipt,
-  ).toBeFalsy();
-  expect(
-    extractSupplierDocument([renewal], "EUR", undefined, "2026-11-16")
-      .document === null &&
-      extractSupplierDocument([renewal], "EUR", undefined, "2026-11-16")
-        .receipt,
-  ).toBeFalsy();
+  expect(otherCurrency.document === null && otherCurrency.receipt).toBeFalsy();
 });

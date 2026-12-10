@@ -46,12 +46,13 @@ import type {
 import type {
   UploadIssueValue,
   UploadMissingFieldValue,
-  UploadOutcomeValue} from "./enum";
+  UploadOutcomeValue,
+} from "./enum";
 import {
   BankMatchKind,
   UploadIssue,
   UploadMissingField,
-  UploadOutcome
+  UploadOutcome,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
 

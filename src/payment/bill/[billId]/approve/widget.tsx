@@ -202,18 +202,13 @@ export function BillApproveWidget({
                 )}
                 {bill.existingBooking?.state ===
                   ExistingBookingState.CHOOSE && (
-                  <Div
-                    role="radiogroup"
-                    aria-label={t("existingBooking.choice")}
-                    className="flex flex-col gap-2 rounded-lg border border-info/30 bg-info/10 px-4 py-3"
-                  >
+                  <Div className="flex flex-col gap-2 rounded-lg border border-info/30 bg-info/10 px-4 py-3">
                     <P className="text-sm">{t("existingBooking.choiceHelp")}</P>
                     {bill.existingBooking.candidates.map((candidate) => (
                       <Button
                         key={candidate.lineId}
                         type="button"
-                        role="radio"
-                        aria-checked={chosenLineId === candidate.lineId}
+                        aria-pressed={chosenLineId === candidate.lineId}
                         variant={
                           chosenLineId === candidate.lineId
                             ? "default"

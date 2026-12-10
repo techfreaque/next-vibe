@@ -83,7 +83,7 @@ function reviewAwaitsTax(
     | "grossAmount"
     | "taxAmount"
   >,
-  document: SupplierDocument,
+  zeroTaxDocument: SupplierDocument,
 ): boolean {
   if (
     record.status !== "review" ||
@@ -100,10 +100,10 @@ function reviewAwaitsTax(
     record.grossAmount === null;
   return (
     unread ||
-    (record.reference === document.reference &&
-      record.documentDate === document.date &&
-      record.currency === document.currency &&
-      record.grossAmount === document.grossAmount)
+    (record.reference === zeroTaxDocument.reference &&
+      record.documentDate === zeroTaxDocument.date &&
+      record.currency === zeroTaxDocument.currency &&
+      record.grossAmount === zeroTaxDocument.grossAmount)
   );
 }
 
@@ -1160,16 +1160,25 @@ export class BillMailboxRepository {
   private static async acceptZeroTax(
     tx: LedgerTransaction,
     record: typeof billMailboxReview.$inferSelect,
-    document: SupplierDocument,
+    zeroTaxDocument: SupplierDocument,
   ): Promise<typeof billMailboxReview.$inferSelect> {
-    const fields = {
-      status: "ready" as const,
+    const fields: Pick<
+      typeof billMailboxReview.$inferSelect,
+      | "status"
+      | "issue"
+      | "reference"
+      | "documentDate"
+      | "currency"
+      | "grossAmount"
+      | "taxAmount"
+    > = {
+      status: "ready",
       issue: null,
-      reference: document.reference,
-      documentDate: document.date,
-      currency: document.currency,
-      grossAmount: document.grossAmount,
-      taxAmount: document.taxAmount,
+      reference: zeroTaxDocument.reference,
+      documentDate: zeroTaxDocument.date,
+      currency: zeroTaxDocument.currency,
+      grossAmount: zeroTaxDocument.grossAmount,
+      taxAmount: zeroTaxDocument.taxAmount,
     };
     await tx
       .update(billMailboxReview)

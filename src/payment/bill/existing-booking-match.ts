@@ -6,6 +6,8 @@
 
 import { z } from "zod";
 
+import type { paymentBills } from "../db";
+
 /** Stored on the bill (metadata.settledByExistingBooking) once linked. */
 export const existingBookingLinkSchema = z.object({
   bankStatementLineId: z.uuid(),
@@ -20,7 +22,7 @@ export const existingBookingLinkSchema = z.object({
 export type ExistingBookingLink = z.output<typeof existingBookingLinkSchema>;
 
 export function readExistingBookingLink(
-  metadata: unknown,
+  metadata: (typeof paymentBills.$inferSelect)["metadata"],
 ): ExistingBookingLink | null {
   const parsed = z
     .object({ settledByExistingBooking: existingBookingLinkSchema })

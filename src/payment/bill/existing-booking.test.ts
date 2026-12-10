@@ -21,9 +21,18 @@ const testDb = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db: testDb }));
 mock.module("server-only", () => ({}));
 
-const { findExistingBankBookings } = await import("./existing-booking");
-const { loadBankReverseCharge } =
-  await import("@/tax/vat-return/bank-reverse-charge");
+// Loaded after the database mock is in place.
+const loadExistingBooking = () => import("./existing-booking");
+const loadReverseCharge = () =>
+  import("@/tax/vat-return/bank-reverse-charge");
+const findExistingBankBookings: Awaited<
+  ReturnType<typeof loadExistingBooking>
+>["findExistingBankBookings"] = async (...args) =>
+  (await loadExistingBooking()).findExistingBankBookings(...args);
+const loadBankReverseCharge: Awaited<
+  ReturnType<typeof loadReverseCharge>
+>["loadBankReverseCharge"] = async (...args) =>
+  (await loadReverseCharge()).loadBankReverseCharge(...args);
 
 const companyId = crypto.randomUUID();
 const expenseId = crypto.randomUUID();

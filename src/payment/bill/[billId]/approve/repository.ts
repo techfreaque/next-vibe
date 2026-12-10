@@ -124,7 +124,7 @@ export class BillApproveRepository {
 
       // A failure after any write (stock revaluation, journal entry) rolls
       // the whole approval back: no partial stock or ledger changes.
-      return await ledgerTransaction(async (tx) => {
+      return await ledgerTransaction<BillApproveResponseOutput>(async (tx) => {
         const ledgerCompany = await lockLedgerCompany(
           tx,
           observedBill.companyId,
