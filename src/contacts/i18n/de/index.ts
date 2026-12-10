@@ -414,6 +414,7 @@ export const translations: typeof enTranslations = {
     quotes: "Angebote",
     invoices: "Rechnungen",
     bills: "Eingangsrechnungen",
+    supplierSettings: "Einkaufseinstellungen",
     archiveTitle: "{{name}} archivieren?",
     archiveMessage:
       "Der Kontakt verschwindet aus der Auswahl. Bestehende Angebote, Rechnungen und Eingangsrechnungen behalten ihn.",

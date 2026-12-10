@@ -407,6 +407,7 @@ export const translations: typeof enTranslations = {
     quotes: "Orçamentos",
     invoices: "Faturas",
     bills: "Contas a pagar",
+    supplierSettings: "Ajustes de compra",
     archiveTitle: "Arquivar {{name}}?",
     archiveMessage:
       "Ele sai das listas de seleção. Orçamentos, faturas e contas já existentes continuam com ele.",

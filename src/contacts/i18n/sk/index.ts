@@ -402,6 +402,7 @@ export const translations: typeof enTranslations = {
     quotes: "Cenové ponuky",
     invoices: "Faktúry",
     bills: "Prijaté faktúry",
+    supplierSettings: "Nastavenia nákupu",
     archiveTitle: "Archivovať {{name}}?",
     archiveMessage:
       "Zmizne z ponúk na výber. Existujúce cenové ponuky a faktúry ho zachovajú.",

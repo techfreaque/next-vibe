@@ -402,6 +402,7 @@ export const translations: typeof enTranslations = {
     quotes: "Oferty",
     invoices: "Faktury",
     bills: "Faktury zakupowe",
+    supplierSettings: "Ustawienia zakupów",
     archiveTitle: "Przenieść {{name}} do archiwum?",
     archiveMessage:
       "Zniknie z list wyboru. Istniejące oferty i faktury nadal będą go wskazywać.",

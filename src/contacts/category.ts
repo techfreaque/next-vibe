@@ -9,6 +9,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
+import { PartnerRoleFilter } from "./enum";
 import { CONTACTS_PARTNER_LIST_ALIAS } from "./partner/list/constants";
 
 export const category: CategoryDefinition = {
@@ -93,7 +94,41 @@ export const category: CategoryDefinition = {
         pt: "Contatos",
         id: "Kontak",
       }),
-      items: ["contacts-partners"],
+      items: [
+        "contacts-partners",
+        {
+          alias: CONTACTS_PARTNER_LIST_ALIAS,
+          label: menuLabel({
+            en: "Customers",
+            de: "Kunden",
+            pl: "Klienci",
+            fr: "Clients",
+            it: "Clienti",
+            es: "Clientes",
+            sk: "Odberatelia",
+            hi: "ग्राहक",
+            pt: "Clientes",
+            id: "Pelanggan",
+          }),
+          args: { role: PartnerRoleFilter.CUSTOMER },
+        },
+        {
+          alias: CONTACTS_PARTNER_LIST_ALIAS,
+          label: menuLabel({
+            en: "Suppliers",
+            de: "Lieferanten",
+            pl: "Dostawcy",
+            fr: "Fournisseurs",
+            it: "Fornitori",
+            es: "Proveedores",
+            sk: "Dodávatelia",
+            hi: "सप्लायर",
+            pt: "Fornecedores",
+            id: "Pemasok",
+          }),
+          args: { role: PartnerRoleFilter.VENDOR },
+        },
+      ],
     },
     "Contacts: Partners": {
       icon: "handshake",

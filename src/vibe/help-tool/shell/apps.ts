@@ -17,6 +17,8 @@ export interface ToolsAppEntry {
   scope: LibraryCatalogEntry["scope"];
   /** Heading of the menu group this entry sits in (declared headings only). */
   group?: string;
+  /** Request values the menu item opens the page with. */
+  args?: Readonly<Record<string, string>>;
 }
 
 /** One top-bar menu of an app: a subcategory from the app's category.ts. */
@@ -218,7 +220,11 @@ function declaredSections(
           typeof item === "string" || !("labels" in item)
             ? undefined
             : localizedLabel(item.labels, locale);
-        const appEntry = toAppEntry(entry, label);
+        const args =
+          typeof item !== "string" && "args" in item ? item.args : undefined;
+        const appEntry = args
+          ? { ...toAppEntry(entry, label), args }
+          : toAppEntry(entry, label);
         return [
           {
             entry: group === undefined ? appEntry : { ...appEntry, group },

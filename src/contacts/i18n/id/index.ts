@@ -406,6 +406,7 @@ export const translations: typeof enTranslations = {
     quotes: "Penawaran",
     invoices: "Faktur",
     bills: "Tagihan pemasok",
+    supplierSettings: "Pengaturan pembelian",
     archiveTitle: "Arsipkan {{name}}?",
     archiveMessage:
       "Kontak hilang dari daftar pilihan. Penawaran, faktur, dan tagihan yang sudah ada tetap memakainya.",

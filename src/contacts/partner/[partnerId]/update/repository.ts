@@ -17,7 +17,10 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { syncVendorFromPartner } from "@/purchasing/vendor/partner-sync";
+import {
+  ensureVendorForPartner,
+  syncVendorFromPartner,
+} from "@/purchasing/vendor/partner-sync";
 
 import { contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
@@ -95,6 +98,7 @@ export class PartnerUpdateRepository {
         }
         // Linked vendor rows (purchasing) show the same master data.
         await syncVendorFromPartner(tx, row);
+        await ensureVendorForPartner(tx, row);
         logger.info("Contact partner updated", { partnerId: row.id });
         return success({ partner: partnerSummary(row) });
       });

@@ -209,7 +209,11 @@ function generateContent(
                         ? item
                         : "heading" in item
                           ? { heading: { ...item.heading } }
-                          : { alias: item.alias, labels: { ...item.label } },
+                          : {
+                              alias: item.alias,
+                              labels: { ...item.label },
+                              ...(item.args ? { args: { ...item.args } } : {}),
+                            },
                     ),
                     4,
                     "        items: ".length,

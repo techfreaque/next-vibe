@@ -395,6 +395,7 @@ export const translations = {
     quotes: "Quotes",
     invoices: "Invoices",
     bills: "Vendor bills",
+    supplierSettings: "Purchasing settings",
     archiveTitle: "Archive {{name}}?",
     archiveMessage:
       "It disappears from pickers. Existing quotes, invoices and bills keep it.",

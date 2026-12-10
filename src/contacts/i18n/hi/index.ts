@@ -392,6 +392,7 @@ export const translations: typeof enTranslations = {
     quotes: "कोटेशन",
     invoices: "इनवॉइस",
     bills: "वेंडर बिल",
+    supplierSettings: "खरीद सेटिंग",
     archiveTitle: "{{name}} को आर्काइव करें?",
     archiveMessage:
       "यह चुनने की सूची से हट जाएगा। मौजूदा कोटेशन, इनवॉइस और बिल में यह बना रहेगा।",

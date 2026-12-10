@@ -47,7 +47,7 @@ describe("Admin landing actions and destinations", () => {
           [
             "purchasing",
             "purchasing_order_create_POST",
-            ["purchasing-orders", "purchasing-vendors"],
+            ["purchasing-orders", "payment-bill-list"],
           ],
         ] as const) {
           const landing = catalog.adminCategoryLandings?.[category];

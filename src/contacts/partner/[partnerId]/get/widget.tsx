@@ -149,6 +149,15 @@ export function PartnerGetWidget({
       }),
     );
   };
+  const openSupplierSettings = (): void => {
+    const vendorId = result?.vendorId;
+    if (!vendorId) {
+      return;
+    }
+    void import("@/purchasing/vendor/[vendorId]/get/definition").then((mod) =>
+      navigation.push(mod.default.GET, { urlPathParams: { vendorId } }),
+    );
+  };
   const openQuotes = (): void => {
     if (!result) {
       return;
@@ -450,6 +459,17 @@ export function PartnerGetWidget({
               {result.isVendor || result.billCount > 0 ? (
                 <Button type="button" variant="outline" size="sm" disabled>
                   {`${t("widget.bills")} ${result.billCount.toLocaleString(locale)}`}
+                </Button>
+              ) : null}
+              {result.vendorId ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!interactive}
+                  onClick={openSupplierSettings}
+                >
+                  {t("widget.supplierSettings")}
                 </Button>
               ) : null}
             </Div>

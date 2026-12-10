@@ -409,6 +409,7 @@ export const translations: typeof enTranslations = {
     quotes: "Preventivi",
     invoices: "Fatture",
     bills: "Fatture passive",
+    supplierSettings: "Impostazioni acquisti",
     archiveTitle: "Archiviare {{name}}?",
     archiveMessage:
       "Sparisce dagli elenchi di selezione. Preventivi e fatture esistenti lo mantengono.",

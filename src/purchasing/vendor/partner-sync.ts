@@ -1,8 +1,11 @@
 /**
  * Vendor <-> contact partner sync
- * Every vendor is backed by a partner in the company's address book
- * (contact_partners, isVendor = true). Vendor writes upsert that partner;
- * partner edits mirror the shared fields back onto the vendor row.
+ * The address book (contact_partners) is the one supplier master: every
+ * vendor is backed by a partner with isVendor = true, and every top-level
+ * vendor partner has a vendor row holding the purchasing settings (mail
+ * bindings, reverse charge, bank names). Vendor writes upsert the partner;
+ * partner writes mirror the shared fields onto the vendor row and create it
+ * when a partner becomes a supplier.
  */
 
 import "server-only";
@@ -187,8 +190,87 @@ export async function syncVendorFromPartner(
     );
 }
 
+/** Vendor code only when no other vendor of the company uses it. */
+async function freeVendorCode(
+  tx: Writer,
+  companyId: string,
+  code: string | null,
+): Promise<string | null> {
+  if (!code) {
+    return null;
+  }
+  const [taken] = await tx
+    .select({ id: purchasingVendors.id })
+    .from(purchasingVendors)
+    .where(
+      and(
+        eq(purchasingVendors.companyId, companyId),
+        eq(purchasingVendors.code, code),
+      ),
+    )
+    .limit(1);
+  return taken ? null : code;
+}
+
 /**
- * Link every vendor of the given companies that has no partner yet.
+ * Give a top-level supplier partner its vendor row, so suppliers added in
+ * the address book show up in purchase orders, bills and vendor pickers.
+ * Idempotent: an existing link is left alone.
+ */
+export async function ensureVendorForPartner(
+  tx: Writer,
+  partner: ContactPartner,
+): Promise<string | null> {
+  if (!partner.isVendor || partner.parentId) {
+    return null;
+  }
+  const [linked] = await tx
+    .select({ id: purchasingVendors.id })
+    .from(purchasingVendors)
+    .where(
+      and(
+        eq(purchasingVendors.partnerId, partner.id),
+        eq(purchasingVendors.companyId, partner.companyId),
+      ),
+    )
+    .limit(1);
+  if (linked) {
+    return linked.id;
+  }
+  const [created] = await tx
+    .insert(purchasingVendors)
+    .values({
+      companyId: partner.companyId,
+      partnerId: partner.id,
+      name: partner.name,
+      code: await freeVendorCode(tx, partner.companyId, partner.code),
+      email: partner.email,
+      phone: partner.phone,
+      website: partner.website,
+      vatNumber: partner.vatNumber,
+      taxId: partner.taxId,
+      addressLine1: partner.addressLine1,
+      addressLine2: partner.addressLine2,
+      city: partner.city,
+      region: partner.region,
+      postalCode: partner.postalCode,
+      country: partner.country,
+      ...(partner.defaultCurrency
+        ? { defaultCurrency: partner.defaultCurrency }
+        : {}),
+      ...(partner.vendorPaymentTermsDays !== null
+        ? { defaultPaymentTermsDays: partner.vendorPaymentTermsDays }
+        : {}),
+      notes: partner.notes,
+      isActive: partner.isActive,
+    })
+    .returning({ id: purchasingVendors.id });
+  return created?.id ?? null;
+}
+
+/**
+ * Link every vendor of the given companies that has no partner yet, and
+ * give every supplier partner without a vendor row its row.
  * Safe to run on every vendor list: only unlinked rows are touched.
  */
 export async function backfillVendorPartners(
@@ -220,10 +302,39 @@ export async function backfillVendorPartners(
       }
     });
   }
-  if (unlinked.length > 0) {
-    logger.info("Linked vendors to contact partners", {
-      count: unlinked.length,
+  const orphans = await db
+    .select({ partner: contactPartners })
+    .from(contactPartners)
+    .leftJoin(
+      purchasingVendors,
+      eq(purchasingVendors.partnerId, contactPartners.id),
+    )
+    .where(
+      and(
+        inArray(contactPartners.companyId, [...companyIds]),
+        eq(contactPartners.isVendor, true),
+        isNull(contactPartners.parentId),
+        isNull(purchasingVendors.id),
+      ),
+    );
+  for (const { partner } of orphans) {
+    await db.transaction(async (tx) => {
+      // Re-read under lock so two concurrent lists never create twice.
+      const [fresh] = await tx
+        .select()
+        .from(contactPartners)
+        .where(eq(contactPartners.id, partner.id))
+        .for("update");
+      if (fresh) {
+        await ensureVendorForPartner(tx, fresh);
+      }
     });
   }
-  return unlinked.length;
+  if (unlinked.length > 0 || orphans.length > 0) {
+    logger.info("Linked vendors and contact partners", {
+      vendors: unlinked.length,
+      partners: orphans.length,
+    });
+  }
+  return unlinked.length + orphans.length;
 }

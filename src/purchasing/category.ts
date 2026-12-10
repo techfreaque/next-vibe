@@ -7,6 +7,8 @@ import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { PartnerRoleFilter } from "@/contacts/enum";
+import { CONTACTS_PARTNER_LIST_ALIAS } from "@/contacts/partner/list/constants";
 import { PURCHASING_DASHBOARD_ALIAS } from "@/purchasing/dashboard/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
@@ -50,11 +52,7 @@ export const category: CategoryDefinition = {
   ],
   landing: {
     overview: { alias: "purchasing-dashboard", scope: "company" },
-    destinations: [
-      "purchasing-orders",
-      "purchasing-vendors",
-      "payment-bill-list",
-    ],
+    destinations: ["purchasing-orders", "payment-bill-list"],
     actions: ["purchasing_order_create_POST"],
     destinationDescriptions: {
       "purchasing-orders": {
@@ -69,19 +67,6 @@ export const category: CategoryDefinition = {
         "hi-IN": "वेंडर और स्टेटस के हिसाब से परचेज़ ऑर्डर।",
         "pt-BR": "Consulte pedidos de compra por fornecedor e status.",
         "id-ID": "Lihat pesanan pembelian berdasarkan pemasok dan status.",
-      },
-      "purchasing-vendors": {
-        "en-US": "The suppliers you buy from.",
-        "en-GLOBAL": "The suppliers you buy from.",
-        "de-DE": "Die Lieferanten, bei denen Sie einkaufen.",
-        "pl-PL": "Dostawcy, od których kupujesz.",
-        "fr-FR": "Les fournisseurs auprès desquels vous achetez.",
-        "it-IT": "I fornitori da cui acquista.",
-        "es-ES": "Los proveedores a los que compra.",
-        "sk-SK": "Dodávatelia, od ktorých nakupujete.",
-        "hi-IN": "वे सप्लायर जिनसे आप खरीदते हैं।",
-        "pt-BR": "Veja de quais fornecedores você compra.",
-        "id-ID": "Daftar pemasok Anda.",
       },
       "payment-bill-list": {
         "en-US": "Bills from your vendors, ready to approve and pay.",
@@ -151,7 +136,10 @@ export const category: CategoryDefinition = {
       label: appMenuWords.suppliers,
       items: [
         {
-          alias: "purchasing-vendors",
+          // The address book is the one supplier list (same as Contacts >
+          // Suppliers); purchasing settings open from each supplier.
+          alias: CONTACTS_PARTNER_LIST_ALIAS,
+          args: { role: PartnerRoleFilter.VENDOR },
           label: menuLabel({
             en: "Suppliers",
             de: "Lieferanten",

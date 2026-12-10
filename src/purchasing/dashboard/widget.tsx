@@ -66,8 +66,14 @@ export function PurchasingDashboardWidget(): JSX.Element {
   const handleVendors = (e: ButtonMouseEvent): void => {
     e.stopPropagation();
     void (async (): Promise<void> => {
-      const def = await import("../vendor/list/definition");
-      navigation.push(def.default.GET, { data: { companyId } });
+      // Suppliers live in the address book, the one list for both apps.
+      const [def, { PartnerRoleFilter }] = await Promise.all([
+        import("@/contacts/partner/list/definition"),
+        import("@/contacts/enum"),
+      ]);
+      navigation.push(def.default.GET, {
+        data: { companyId, role: PartnerRoleFilter.VENDOR },
+      });
     })();
   };
 

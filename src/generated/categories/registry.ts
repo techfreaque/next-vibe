@@ -6813,7 +6813,43 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Contatos",
           "id-ID": "Kontak",
         },
-        items: ["contacts-partners"],
+        items: [
+          "contacts-partners",
+          {
+            alias: "contacts-partners",
+            labels: {
+              "en-US": "Customers",
+              "en-GLOBAL": "Customers",
+              "de-DE": "Kunden",
+              "pl-PL": "Klienci",
+              "fr-FR": "Clients",
+              "it-IT": "Clienti",
+              "es-ES": "Clientes",
+              "sk-SK": "Odberatelia",
+              "hi-IN": "ग्राहक",
+              "pt-BR": "Clientes",
+              "id-ID": "Pelanggan",
+            },
+            args: { role: "enums.partnerRoleFilter.customer" },
+          },
+          {
+            alias: "contacts-partners",
+            labels: {
+              "en-US": "Suppliers",
+              "en-GLOBAL": "Suppliers",
+              "de-DE": "Lieferanten",
+              "pl-PL": "Dostawcy",
+              "fr-FR": "Fournisseurs",
+              "it-IT": "Fornitori",
+              "es-ES": "Proveedores",
+              "sk-SK": "Dodávatelia",
+              "hi-IN": "सप्लायर",
+              "pt-BR": "Fornecedores",
+              "id-ID": "Pemasok",
+            },
+            args: { role: "enums.partnerRoleFilter.vendor" },
+          },
+        ],
       },
       "Contacts: Partners": {
         icon: "handshake",
@@ -6859,11 +6895,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     defaultEntryAlias: "purchasing-dashboard",
     landing: {
       overview: { alias: "purchasing-dashboard", scope: "company" },
-      destinations: [
-        "purchasing-orders",
-        "purchasing-vendors",
-        "payment-bill-list",
-      ],
+      destinations: ["purchasing-orders", "payment-bill-list"],
       actions: ["purchasing_order_create_POST"],
       destinationDescriptions: {
         "purchasing-orders": {
@@ -6878,19 +6910,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "hi-IN": "वेंडर और स्टेटस के हिसाब से परचेज़ ऑर्डर।",
           "pt-BR": "Consulte pedidos de compra por fornecedor e status.",
           "id-ID": "Lihat pesanan pembelian berdasarkan pemasok dan status.",
-        },
-        "purchasing-vendors": {
-          "en-US": "The suppliers you buy from.",
-          "en-GLOBAL": "The suppliers you buy from.",
-          "de-DE": "Die Lieferanten, bei denen Sie einkaufen.",
-          "pl-PL": "Dostawcy, od których kupujesz.",
-          "fr-FR": "Les fournisseurs auprès desquels vous achetez.",
-          "it-IT": "I fornitori da cui acquista.",
-          "es-ES": "Los proveedores a los que compra.",
-          "sk-SK": "Dodávatelia, od ktorých nakupujete.",
-          "hi-IN": "वे सप्लायर जिनसे आप खरीदते हैं।",
-          "pt-BR": "Veja de quais fornecedores você compra.",
-          "id-ID": "Daftar pemasok Anda.",
         },
         "payment-bill-list": {
           "en-US": "Bills from your vendors, ready to approve and pay.",
@@ -7039,7 +7058,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
         items: [
           {
-            alias: "purchasing-vendors",
+            alias: "contacts-partners",
             labels: {
               "en-US": "Suppliers",
               "en-GLOBAL": "Suppliers",
@@ -7053,6 +7072,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "pt-BR": "Fornecedores",
               "id-ID": "Pemasok",
             },
+            args: { role: "enums.partnerRoleFilter.vendor" },
           },
           {
             alias: "purchasing-vendor-prices",

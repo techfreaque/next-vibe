@@ -3298,12 +3298,20 @@ export function HelpToolsWidget(): JSX.Element {
         label: section.label,
         active: section.entries.some(({ route }) => route === baseRoute),
         items: section.entries.map((entry) => ({
-          id: entry.route,
+          id: entry.args
+            ? `${entry.route}?${new URLSearchParams(entry.args).toString()}`
+            : entry.route,
           label: entry.title,
           active: entry.route === baseRoute,
           group: entry.group,
           onSelect: (): void =>
-            openShellTool(entry.route, entryArgs(entry.scope), currentApp.key),
+            openShellTool(
+              entry.route,
+              entry.args
+                ? { ...entryArgs(entry.scope), ...entry.args }
+                : entryArgs(entry.scope),
+              currentApp.key,
+            ),
         })),
       })),
     };

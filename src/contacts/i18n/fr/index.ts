@@ -411,6 +411,7 @@ export const translations: typeof enTranslations = {
     quotes: "Devis",
     invoices: "Factures",
     bills: "Factures fournisseurs",
+    supplierSettings: "Réglages d'achat",
     archiveTitle: "Archiver {{name}} ?",
     archiveMessage:
       "Il disparaît des listes de sélection. Les devis et factures existants le conservent.",

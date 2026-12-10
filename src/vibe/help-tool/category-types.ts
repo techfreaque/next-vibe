@@ -78,6 +78,11 @@ export interface AppMenuItem {
   alias: CatalogAlias;
   /** Menu label per locale; the page keeps its own title. */
   label: Partial<Record<CountryLanguage, string>>;
+  /**
+   * Request values the page opens with, e.g. a list's role filter, so two
+   * menus can show the same list narrowed differently.
+   */
+  args?: Record<string, string>;
 }
 
 /**
@@ -228,7 +233,11 @@ export interface CategoryDefinitionSerialized extends AdminPlacement {
       /** Ordered top-bar menu items (see SubcategoryDefinition.items). */
       items?: readonly (
         | string
-        | { alias: string; labels: Record<string, string> }
+        | {
+            alias: string;
+            labels: Record<string, string>;
+            args?: Record<string, string>;
+          }
         | { heading: Record<string, string> }
       )[];
     }
