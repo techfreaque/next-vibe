@@ -83,6 +83,7 @@ import type {
   BankImportRequest,
   BankImportResponse,
 } from "./import/definition";
+import { bookLearnedCounterparties } from "./learned-booking";
 import type { BankListRequest, BankListResponse } from "./list/definition";
 import type {
   BankMatchPath,
@@ -609,8 +610,20 @@ export class BankReconciliationRepository {
                 logger,
               })
             : null;
+        const learnedBooked =
+          data.autoMatch && !data.dryRun && keyed.rows.length > 0
+            ? await bookLearnedCounterparties(tx, {
+                companyId: data.companyId,
+                accountId: data.accountId,
+                userId,
+                transactionIds: keyed.rows.map(
+                  ({ transactionId }) => transactionId,
+                ),
+                logger,
+              })
+            : 0;
         const autoMatched = data.autoMatch
-          ? supplierMatched + (engineSummary?.matchedCount ?? 0)
+          ? supplierMatched + (engineSummary?.matchedCount ?? 0) + learnedBooked
           : undefined;
 
         return success({

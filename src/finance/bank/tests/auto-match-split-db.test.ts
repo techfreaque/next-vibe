@@ -701,3 +701,80 @@ describe("bank auto-match, split and reconciliation status", () => {
     });
   });
 });
+
+describe("bank feed books recurring counterparties like before", () => {
+  it("books a new line to the account every earlier booking used and leaves mixed history in review", async () => {
+    const { BankReconciliationRepository } = await import("../repository");
+    const { BankSplitRepository } = await import("../split-repository");
+    const feed = "learned-feed";
+    const history = await BankReconciliationRepository.importNormalizedStatement(
+      userId,
+      {
+        companyId,
+        accountId: statementAccountId,
+        feedIdentifier: feed,
+        dryRun: false,
+        rows: [
+          { transactionId: "learn-1", bookedDate: "2026-11-02", amount: "-10.0000", currency: "EUR", counterparty: "NanoGPT" },
+          { transactionId: "learn-2", bookedDate: "2026-11-03", amount: "-12.5000", currency: "EUR", counterparty: " nanogpt " },
+          { transactionId: "mixed-1", bookedDate: "2026-11-04", amount: "-5.0000", currency: "EUR", counterparty: "Corner Shop" },
+          { transactionId: "mixed-2", bookedDate: "2026-11-05", amount: "-6.0000", currency: "EUR", counterparty: "Corner Shop" },
+        ],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(history.success).toBe(true);
+    const lines = await testDb.select().from(bankStatementLines).where(eq(bankStatementLines.accountId, statementAccountId));
+    const lineId = (transactionId: string): string => lines.find((line) => line.transactionId === transactionId)?.id ?? "";
+    const book = async (transactionId: string, accountId: string, amount: string): Promise<void> => {
+      const split = await BankSplitRepository.applySplit(
+        userId,
+        { companyId, lineId: lineId(transactionId), confirm: true, allocations: [{ targetType: "account", targetId: accountId, amount }] },
+        logger,
+        defaultLocale,
+      );
+      expect(split.success).toBe(true);
+    };
+    await book("learn-1", feeAccountId, "-10.0000");
+    await book("learn-2", feeAccountId, "-12.5000");
+    await book("mixed-1", feeAccountId, "-5.0000");
+    await book("mixed-2", lossAccountId, "-6.0000");
+
+    const next = await BankReconciliationRepository.importNormalizedStatement(
+      userId,
+      {
+        companyId,
+        accountId: statementAccountId,
+        feedIdentifier: feed,
+        dryRun: false,
+        autoMatch: true,
+        rows: [
+          { transactionId: "learn-3", bookedDate: "2026-11-06", amount: "-7.2500", currency: "EUR", counterparty: "NANOGPT" },
+          { transactionId: "learn-refund", bookedDate: "2026-11-06", amount: "3.0000", currency: "EUR", counterparty: "NanoGPT" },
+          { transactionId: "mixed-3", bookedDate: "2026-11-06", amount: "-4.0000", currency: "EUR", counterparty: "Corner Shop" },
+        ],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(next).toMatchObject({ success: true, data: { imported: 3, autoMatched: 1 } });
+
+    const after = await testDb.select().from(bankStatementLines).where(eq(bankStatementLines.accountId, statementAccountId));
+    const learned = after.find((line) => line.transactionId === "learn-3");
+    expect(learned?.matchKind).toBe("split");
+    expect(learned?.matchedJournalLineId).not.toBeNull();
+    expect(after.find((line) => line.transactionId === "learn-refund")?.matchedAt).toBeNull();
+    expect(after.find((line) => line.transactionId === "mixed-3")?.matchedAt).toBeNull();
+
+    const [split] = await testDb.select().from(bankStatementLineSplits).where(eq(bankStatementLineSplits.bankStatementLineId, learned?.id ?? ""));
+    expect(split).toMatchObject({ targetType: "account", accountId: feeAccountId });
+    const legs = await testDb.select().from(journalEntryLines).where(eq(journalEntryLines.journalEntryId, split?.createdJournalEntryId ?? ""));
+    expect(legs.map((leg) => [leg.accountId, leg.type, Number(leg.amount)]).toSorted()).toEqual(
+      [
+        [statementAccountId, LineType.CREDIT, 7.25],
+        [feeAccountId, LineType.DEBIT, 7.25],
+      ].toSorted(),
+    );
+  });
+});
