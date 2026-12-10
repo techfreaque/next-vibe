@@ -221,6 +221,9 @@ export const translations: typeof enTranslations = {
           "Tambahkan paket sekali beli di bawah: {{packCredits}} kredit permanen seharga {{packPrice}}. Tidak kedaluwarsa dan tanpa pembelian otomatis.",
       },
       freePlan: "Anda memakai paket gratis",
+      noPlanWithCredits: "Tidak ada paket aktif",
+      noPlanWithCreditsHint:
+        "{{count}} kredit paket Anda tetap ada sampai kedaluwarsa. Paket mengisinya lagi tiap bulan, mulai {{planPrice}}.",
       guestPlan: "Saldo tamu",
       signUp: "Buat akun gratis",
       loadFailed: "Gagal memuat saldo.",
@@ -235,6 +238,8 @@ export const translations: typeof enTranslations = {
       expiring: {
         title: "Kredit dengan masa berlaku",
         description: "Kredit langganan terisi kembali setiap siklus tagihan",
+        descriptionNoPlan:
+          "Berbatas waktu. Saat ini tidak ada paket yang mengisinya",
         adminDescription: "Kredit dengan masa berlaku sesuai siklus langganan",
       },
       permanent: {

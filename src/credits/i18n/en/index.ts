@@ -216,6 +216,9 @@ export const translations = {
           "Add a one-time pack below: {{packCredits}} permanent credits for {{packPrice}}. Never expire, no auto-buy.",
       },
       freePlan: "You're on the free plan",
+      noPlanWithCredits: "No active plan",
+      noPlanWithCreditsHint:
+        "Your {{count}} plan credits stay until they expire. A plan refills them every month, from {{planPrice}}.",
       guestPlan: "Guest balance",
       signUp: "Sign up free",
       loadFailed: "Balance didn't load.",
@@ -230,6 +233,7 @@ export const translations = {
       expiring: {
         title: "Expiring Credits",
         description: "Plan credits, refilled every billing cycle",
+        descriptionNoPlan: "Time-limited. No plan refills them right now",
         adminDescription: "Time-limited credits (subscription cycle)",
       },
       permanent: {

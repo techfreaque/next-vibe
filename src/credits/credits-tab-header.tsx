@@ -184,6 +184,10 @@ export function CreditsTabHeaderContent({
   );
 
   const data = endpoint.read?.data;
+  // Plan credits without a plan (a plan ended, or an admin grant): say so
+  // instead of "free plan" next to thousands of plan credits.
+  const leftoverPlanCredits =
+    !hasPlan && data !== undefined && data.expiring > 0;
   // Loading, failed and loaded are three different screens - a failed load
   // gets an error + retry, never a skeleton that never resolves or a fake 0.
   const readFailed = !data && endpoint.read?.response?.success === false;
@@ -439,15 +443,22 @@ export function CreditsTabHeaderContent({
             <Div className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
               <Div className="flex flex-col gap-0.5">
                 <Span className="text-sm font-semibold">
-                  {t("get.balance.freePlan")}
+                  {leftoverPlanCredits
+                    ? t("get.balance.noPlanWithCredits")
+                    : t("get.balance.freePlan")}
                 </Span>
                 <Span className="text-sm text-muted-foreground">
-                  {t("get.balance.freePlanHint", {
-                    count: freeTiers.signedIn,
-                    max: freeTiers.max,
-                    planPrice: pricing.planPriceMin,
-                    subCredits: subProduct.credits,
-                  })}
+                  {leftoverPlanCredits
+                    ? t("get.balance.noPlanWithCreditsHint", {
+                        count: formatCredits(data?.expiring ?? 0),
+                        planPrice: pricing.planPriceMin,
+                      })
+                    : t("get.balance.freePlanHint", {
+                        count: freeTiers.signedIn,
+                        max: freeTiers.max,
+                        planPrice: pricing.planPriceMin,
+                        subCredits: subProduct.credits,
+                      })}
                 </Span>
               </Div>
               {activeTab !== "buy" && (
@@ -473,7 +484,9 @@ export function CreditsTabHeaderContent({
               description={
                 isAdmin
                   ? t("get.balance.expiring.adminDescription")
-                  : t("get.balance.expiring.description")
+                  : leftoverPlanCredits
+                    ? t("get.balance.expiring.descriptionNoPlan")
+                    : t("get.balance.expiring.description")
               }
               icon={<Calendar className="h-4 w-4" />}
               variant="warning"

@@ -224,6 +224,9 @@ export const translations: typeof enTranslations = {
           "Dokúp si jednorazový balík nižšie: {{packCredits}} trvalých kreditov za {{packPrice}}. Nikdy neexspirujú, bez automatického nákupu.",
       },
       freePlan: "Máš bezplatný plán",
+      noPlanWithCredits: "Žiadny aktívny plán",
+      noPlanWithCreditsHint:
+        "Vašich {{count}} kreditov z plánu zostáva do ich vypršania. Plán ich každý mesiac dopĺňa, už od {{planPrice}}.",
       guestPlan: "Zostatok bez účtu",
       signUp: "Zaregistrovať sa zadarmo",
       loadFailed: "Zostatok sa nepodarilo načítať.",
@@ -238,6 +241,7 @@ export const translations: typeof enTranslations = {
       expiring: {
         title: "Kredity s obmedzenou platnosťou",
         description: "Kredity z plánu sa obnovujú v každom fakturačnom období",
+        descriptionNoPlan: "Časovo obmedzené. Teraz ich žiadny plán nedopĺňa",
         adminDescription: "Časovo obmedzené kredity (obdobie predplatného)",
       },
       permanent: {

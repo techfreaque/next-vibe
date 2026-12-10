@@ -697,9 +697,9 @@ export const translations: typeof enTranslations = {
     other: "Masih gagal? Coba kartu lain atau bayar dengan kripto.",
   },
   noSubscription: {
-    title: "Belum berlangganan",
+    title: "Tidak ada paket aktif",
     description:
-      "Berlangganan untuk mendapat kredit tiap bulan dan akses ke semua model.",
+      "Paket menambah kredit tiap bulan untuk semua model. Kredit yang sudah Anda punya tetap ada sampai kedaluwarsa.",
     cta: "Lihat pilihan paket",
   },
   manage: {

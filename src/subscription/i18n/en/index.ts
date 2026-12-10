@@ -692,9 +692,9 @@ export const translations = {
     other: "Still failing? Try another card or pay with crypto.",
   },
   noSubscription: {
-    title: "No Subscription Yet",
+    title: "No active plan",
     description:
-      "Subscribe to unlock monthly credits and access to every model.",
+      "A plan adds monthly credits for every model. Credits you already have stay until they expire.",
     cta: "View Plans",
   },
   manage: {

@@ -707,9 +707,9 @@ export const translations: typeof enTranslations = {
       "Klappt es weiter nicht? Nimm eine andere Karte oder zahl mit Krypto.",
   },
   noSubscription: {
-    title: "Noch kein Abo",
+    title: "Kein aktives Abo",
     description:
-      "Ein Abo bringt dir monatliche Credits und Zugriff auf alle Modelle.",
+      "Ein Abo bringt dir jeden Monat Credits für alle Modelle. Vorhandene Credits bleiben bis zu ihrem Ablauf.",
     cta: "Pläne ansehen",
   },
   manage: {

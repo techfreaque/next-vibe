@@ -705,9 +705,9 @@ export const translations: typeof enTranslations = {
     other: "Non funziona ancora? Prova un'altra carta o paga in crypto.",
   },
   noSubscription: {
-    title: "Nessun abbonamento attivo",
+    title: "Nessun piano attivo",
     description:
-      "Abbonati per ricevere crediti ogni mese e accedere a tutti i modelli.",
+      "Un piano aggiunge crediti ogni mese per tutti i modelli. I crediti che hai già restano fino alla scadenza.",
     cta: "Vedi i piani",
   },
   manage: {

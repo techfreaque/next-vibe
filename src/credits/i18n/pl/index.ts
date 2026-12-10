@@ -298,6 +298,9 @@ export const translations: typeof enTranslations = {
           "Dokup jednorazowy pakiet poniżej: {{packCredits}} stałych kredytów za {{packPrice}}. Nigdy nie wygasają, bez automatycznego zakupu.",
       },
       freePlan: "Korzystasz z planu darmowego",
+      noPlanWithCredits: "Brak aktywnego planu",
+      noPlanWithCreditsHint:
+        "Twoje {{count}} kredytów z planu zostaje do końca ich ważności. Plan doładowuje je co miesiąc, już od {{planPrice}}.",
       guestPlan: "Saldo gościa",
       signUp: "Załóż darmowe konto",
       loadFailed: "Saldo się nie wczytało.",
@@ -312,6 +315,8 @@ export const translations: typeof enTranslations = {
       expiring: {
         title: "Wygasające kredyty",
         description: "Kredyty z planu, odnawiane co okres rozliczeniowy",
+        descriptionNoPlan:
+          "Ważne do czasu. Teraz żaden plan ich nie doładowuje",
         adminDescription: "Kredyty z limitem czasowym (cykl subskrypcji)",
       },
       permanent: {

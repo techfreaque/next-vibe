@@ -159,7 +159,8 @@ export const translations: typeof enTranslations = {
     getOrCreateLeadFailed: "लीड नहीं मिली और बन भी नहीं पाई",
     addCreditsFailed: "क्रेडिट नहीं जुड़ पाए",
     deductCreditsFailed: "क्रेडिट नहीं कट पाए",
-    insufficientCredits: "क्रेडिट कम हैं। इस फ़ीचर के लिए आपको {{cost}} क्रेडिट चाहिए।",
+    insufficientCredits:
+      "क्रेडिट कम हैं। इस फ़ीचर के लिए आपको {{cost}} क्रेडिट चाहिए।",
     deductionFailed: "{{cost}} क्रेडिट नहीं कट पाए। फिर से कोशिश करें।",
     getTransactionsFailed: "क्रेडिट ट्रांज़ैक्शन नहीं मिल पाए",
     invalidIdentifier: "यूज़र या लीड पहचान गलत है",
@@ -217,6 +218,9 @@ export const translations: typeof enTranslations = {
           "नीचे से एक बार वाला पैक जोड़ें: {{packPrice}} में {{packCredits}} स्थायी क्रेडिट। ये कभी एक्सपायर नहीं होते और कोई ऑटो-बाय नहीं है।",
       },
       freePlan: "आप फ़्री प्लान पर हैं",
+      noPlanWithCredits: "कोई प्लान चालू नहीं",
+      noPlanWithCreditsHint:
+        "आपके {{count}} प्लान क्रेडिट खत्म होने की तारीख तक रहेंगे। प्लान इन्हें हर महीने भरता है, {{planPrice}} से शुरू।",
       guestPlan: "गेस्ट बैलेंस",
       signUp: "फ़्री साइन अप करें",
       loadFailed: "बैलेंस लोड नहीं हुआ।",
@@ -231,6 +235,7 @@ export const translations: typeof enTranslations = {
       expiring: {
         title: "एक्सपायर होने वाले क्रेडिट",
         description: "प्लान क्रेडिट, हर बिलिंग साइकिल में रीफ़िल",
+        descriptionNoPlan: "समय-सीमा वाले। अभी कोई प्लान इन्हें नहीं भरता",
         adminDescription: "सीमित समय वाले क्रेडिट (सब्सक्रिप्शन साइकिल)",
       },
       permanent: {
@@ -591,7 +596,8 @@ export const translations: typeof enTranslations = {
       packBalance: "पैक में क्रेडिट",
       freeBalance: "फ़्री क्रेडिट",
       balanceSplit: "कुल {{total}} · पैक में {{paid}} · फ़्री {{free}}",
-      stepHint: "स्टेप 1: पक्का करें कि क्रेडिट किसे मिलेंगे। स्टेप 2: राशि चुनें।",
+      stepHint:
+        "स्टेप 1: पक्का करें कि क्रेडिट किसे मिलेंगे। स्टेप 2: राशि चुनें।",
       verified: "वेरिफ़ाइड प्राप्तकर्ता",
       kind: "प्राप्तकर्ता का प्रकार",
       kindAccount: "अकाउंट · लिंक किए गए डिवाइस: {{count}}",
@@ -633,7 +639,8 @@ export const translations: typeof enTranslations = {
       tag: "एडमिन",
       container: {
         title: "बोनस क्रेडिट दें",
-        description: "प्राप्तकर्ता चुनें और उनके वॉलेट में देने की सही राशि डालें।",
+        description:
+          "प्राप्तकर्ता चुनें और उनके वॉलेट में देने की सही राशि डालें।",
         selfTitle: "अपने अकाउंट में क्रेडिट जोड़ें",
         selfDescription: "खुद को बोनस क्रेडिट दें",
       },

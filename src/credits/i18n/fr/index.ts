@@ -231,6 +231,9 @@ export const translations: typeof enTranslations = {
           "Ajoutez un pack ponctuel ci-dessous : {{packCredits}} crédits permanents pour {{packPrice}}. Sans expiration, sans achat automatique.",
       },
       freePlan: "Vous êtes sur la formule gratuite",
+      noPlanWithCredits: "Aucun abonnement actif",
+      noPlanWithCreditsHint:
+        "Vos {{count}} crédits d'abonnement restent jusqu'à leur expiration. Un abonnement les recharge chaque mois, dès {{planPrice}}.",
       guestPlan: "Solde invité",
       signUp: "S'inscrire gratuitement",
       loadFailed: "Le solde n'a pas pu être chargé.",
@@ -251,6 +254,8 @@ export const translations: typeof enTranslations = {
       permanent: {
         title: "Crédits permanents",
         description: "N'expirent jamais, ils sont à vous",
+        descriptionNoPlan:
+          "Temporaires. Aucun abonnement ne les recharge pour l'instant",
         adminDescription: "Crédits permanents, sans expiration",
       },
       free: {

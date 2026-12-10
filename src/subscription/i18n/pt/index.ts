@@ -703,9 +703,9 @@ export const translations: typeof enTranslations = {
       "O pagamento ainda não passou? Tente outro cartão ou pague com cripto.",
   },
   noSubscription: {
-    title: "Você ainda não tem assinatura",
+    title: "Nenhum plano ativo",
     description:
-      "Assine para receber créditos todo mês e usar todos os modelos.",
+      "Um plano adiciona créditos todo mês para todos os modelos. Os créditos que você já tem continuam até expirar.",
     cta: "Ver planos",
   },
   manage: {

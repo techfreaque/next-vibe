@@ -698,9 +698,9 @@ export const translations: typeof enTranslations = {
     other: "¿Sigue fallando? Prueba otra tarjeta o paga con cripto.",
   },
   noSubscription: {
-    title: "Aún no tienes una suscripción",
+    title: "Sin plan activo",
     description:
-      "Suscríbete para recibir créditos mensuales y acceder a todos los modelos.",
+      "Un plan suma créditos cada mes para todos los modelos. Los créditos que ya tienes siguen hasta que caduquen.",
     cta: "Ver planes",
   },
   manage: {

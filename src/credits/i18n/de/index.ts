@@ -299,6 +299,9 @@ export const translations: typeof enTranslations = {
           "Unten einmalig zubuchen: {{packCredits}} dauerhafte Credits für {{packPrice}}. Verfallen nie, kein automatischer Kauf.",
       },
       freePlan: "Du nutzt den Gratis-Plan",
+      noPlanWithCredits: "Kein aktives Abo",
+      noPlanWithCreditsHint:
+        "Deine {{count}} Abo-Credits bleiben bis zu ihrem Ablauf. Ein Abo füllt sie jeden Monat wieder auf, ab {{planPrice}}.",
       guestPlan: "Gast-Guthaben",
       signUp: "Kostenlos registrieren",
       loadFailed: "Guthaben nicht geladen.",
@@ -313,6 +316,7 @@ export const translations: typeof enTranslations = {
       expiring: {
         title: "Ablaufende Credits",
         description: "Plan-Credits, jeden Abrechnungszyklus neu",
+        descriptionNoPlan: "Befristet. Gerade füllt kein Abo sie auf",
         adminDescription: "Zeitlich begrenzte Credits (Abonnementzyklus)",
       },
       permanent: {

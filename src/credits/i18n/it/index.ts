@@ -225,6 +225,9 @@ export const translations: typeof enTranslations = {
           "Aggiungi un pacchetto una tantum qui sotto: {{packCredits}} crediti permanenti a {{packPrice}}. Non scadono mai, nessun acquisto automatico.",
       },
       freePlan: "Hai il piano gratuito",
+      noPlanWithCredits: "Nessun piano attivo",
+      noPlanWithCreditsHint:
+        "I tuoi {{count}} crediti del piano restano fino alla scadenza. Un piano li ricarica ogni mese, da {{planPrice}}.",
       guestPlan: "Saldo senza account",
       signUp: "Iscriviti gratis",
       loadFailed: "Impossibile caricare il saldo.",
@@ -246,6 +249,7 @@ export const translations: typeof enTranslations = {
       permanent: {
         title: "Crediti senza scadenza",
         description: "Restano tuoi. Non scadono mai.",
+        descriptionNoPlan: "A tempo. Al momento nessun piano li ricarica",
         adminDescription: "Crediti permanenti, senza scadenza",
       },
       free: {

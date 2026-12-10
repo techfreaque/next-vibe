@@ -698,9 +698,9 @@ export const translations: typeof enTranslations = {
     other: "Stále to nejde? Skús inú kartu alebo zaplať kryptom.",
   },
   noSubscription: {
-    title: "Zatiaľ nemáš predplatné",
+    title: "Žiadny aktívny plán",
     description:
-      "Predplatné ti odomkne mesačné kredity a prístup ku všetkým modelom.",
+      "Plán pridáva každý mesiac kredity na všetky modely. Kredity, ktoré už máte, zostávajú do vypršania.",
     cta: "Zobraziť plány",
   },
   manage: {

@@ -697,9 +697,9 @@ export const translations: typeof enTranslations = {
     other: "Dalej nie działa? Użyj innej karty albo zapłać kryptowalutą.",
   },
   noSubscription: {
-    title: "Brak subskrypcji",
+    title: "Brak aktywnego planu",
     description:
-      "Subskrybuj i odbieraj co miesiąc kredyty oraz dostęp do wszystkich modeli.",
+      "Plan dodaje co miesiąc kredyty na wszystkie modele. Kredyty, które już masz, zostają do końca ważności.",
     cta: "Zobacz plany",
   },
   manage: {

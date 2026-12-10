@@ -229,6 +229,9 @@ export const translations: typeof enTranslations = {
           "Adicione um pacote avulso abaixo: {{packCredits}} créditos permanentes por {{packPrice}}. Sem vencimento e sem compra automática.",
       },
       freePlan: "Você está no plano grátis",
+      noPlanWithCredits: "Nenhum plano ativo",
+      noPlanWithCreditsHint:
+        "Seus {{count}} créditos do plano continuam até expirar. Um plano recarrega todo mês, a partir de {{planPrice}}.",
       guestPlan: "Saldo de visitante",
       signUp: "Criar conta grátis",
       loadFailed: "Não deu para carregar o saldo.",
@@ -243,6 +246,7 @@ export const translations: typeof enTranslations = {
       expiring: {
         title: "Créditos com validade",
         description: "Créditos do plano, renovados a cada ciclo de cobrança",
+        descriptionNoPlan: "Com validade. Nenhum plano recarrega agora",
         adminDescription: "Créditos válidos até o fim do ciclo da assinatura",
       },
       permanent: {

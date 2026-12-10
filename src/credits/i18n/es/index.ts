@@ -230,6 +230,9 @@ export const translations: typeof enTranslations = {
           "Añade un paquete único aquí abajo: {{packCredits}} créditos permanentes por {{packPrice}}. Nunca vencen y no hay compra automática.",
       },
       freePlan: "Tienes el plan gratuito",
+      noPlanWithCredits: "Sin plan activo",
+      noPlanWithCreditsHint:
+        "Tus {{count}} créditos del plan siguen ahí hasta que caduquen. Un plan los recarga cada mes, desde {{planPrice}}.",
       guestPlan: "Saldo sin cuenta",
       signUp: "Regístrate gratis",
       loadFailed: "No pudimos cargar tu saldo.",
@@ -251,6 +254,7 @@ export const translations: typeof enTranslations = {
       permanent: {
         title: "Créditos sin vencimiento",
         description: "Son tuyos. Nunca vencen.",
+        descriptionNoPlan: "Con caducidad. Ahora ningún plan los recarga",
         adminDescription: "Créditos permanentes, sin vencimiento",
       },
       free: {

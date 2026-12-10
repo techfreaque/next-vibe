@@ -706,9 +706,9 @@ export const translations: typeof enTranslations = {
     other: "Toujours bloqué ? Essayez une autre carte ou payez en crypto.",
   },
   noSubscription: {
-    title: "Pas encore d'abonnement",
+    title: "Aucun abonnement actif",
     description:
-      "Abonnez-vous pour débloquer des crédits mensuels et l'accès à tous les modèles.",
+      "Un abonnement ajoute des crédits chaque mois pour tous les modèles. Vos crédits actuels restent jusqu'à leur expiration.",
     cta: "Voir les formules",
   },
   manage: {
