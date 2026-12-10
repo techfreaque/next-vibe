@@ -224,6 +224,44 @@ const PROJECTS: DemoProject[] = [
   },
 ];
 
+/** What was done in each logged entry, per task key, oldest entry last. */
+const WORK_NOTES: Record<string, string[]> = {
+  brief: [
+    "Brief written up and sent for sign-off",
+    "Brand workshop with the marketing team",
+  ],
+  concepts: [
+    "Concept C refined after client call",
+    "Mock-ups on real jars",
+    "Concept B: typography and colour",
+    "Moodboards and first sketches",
+  ],
+  dielines: [
+    "Glue flaps adjusted after test fold",
+    "Die lines for the three box sizes",
+  ],
+  artwork: [
+    "Ingredient lists set for 5 products",
+    "Artwork for the face care line",
+    "Master layout and style sheet",
+  ],
+  logo: [
+    "Client feedback round 1 applied",
+    "Three refresh variants",
+    "Audit of the old logo use",
+  ],
+  posters: ["Motifs 3 and 4", "Poster grid and motifs 1 and 2"],
+  wristbands: ["Requested quotes from three suppliers"],
+  layout: [
+    "Proof corrections",
+    "Programme pages 25-48",
+    "Programme pages 1-24",
+    "Grid and cover",
+  ],
+  print: ["Binding and packing", "Print run on the offset press"],
+  delivery: ["Van delivery and handover at the box office"],
+};
+
 /** The working day `index` steps back from `fromOffset` (Mon-Fri only). */
 function workday(fromOffset: number, index: number): string {
   const date = new Date();
@@ -321,12 +359,18 @@ export async function dev(
             taskId,
             entryDate: workday(anchor, entryIndex * 2),
             hours: hours.toFixed(2),
-            description: task.title,
+            description: WORK_NOTES[task.key]?.[entryIndex] ?? task.title,
             billable: project.billingMode !== ProjectBillingMode.NON_BILLABLE,
             hourlyRate: project.hourlyRate?.toFixed(4) ?? null,
             createdByUserId: company.adminId,
           })
-          .onConflictDoNothing();
+          // Upsert the note only, so older demo rows pick up the real text.
+          .onConflictDoUpdate({
+            target: timesheetEntries.id,
+            set: {
+              description: WORK_NOTES[task.key]?.[entryIndex] ?? task.title,
+            },
+          });
         entries += 1;
       }
     }
