@@ -6,8 +6,8 @@ export const translations = {
     list: "list",
   },
   get: {
-    title: "Sales estimates",
-    titleShort: "Sales estimates",
+    title: "Quotes",
+    titleShort: "Quotes",
     description:
       "Search estimates by reference, customer, email, title or estimate ID, and filter by company or status.",
     form: {
@@ -17,15 +17,15 @@ export const translations = {
     response: {
       totalCount: "Total count",
       id: "Estimate ID",
-      estimateNumber: "Estimate number",
+      estimateNumber: "Quote number",
       status: "Status",
       customerId: "Customer ID",
-      customerName: "Customer name",
+      customerName: "Customer",
       currency: "Currency",
       total: "Total",
       validUntil: "Valid until",
       lineCount: "Line count",
-      createdAt: "Created at",
+      createdAt: "Date",
       updatedAt: "Updated at",
     },
     errors: {
@@ -78,7 +78,7 @@ export const translations = {
     label: "Search documents",
     description:
       "Search estimates by reference, customer, email, title or estimate ID, and filter by company or status.",
-    placeholder: "Estimate number, customer or title",
+    placeholder: "Quote number, customer or title",
   },
   status: {
     label: "Status",
@@ -103,17 +103,19 @@ export const translations = {
     description: "Items per page",
   },
   widget: {
+    presetWaiting: "Waiting for answer",
+    presetToInvoice: "Accepted, not invoiced",
     filters: "Filters",
     pageCount: "Total pages",
     back: "Back",
-    title: "Sales estimates",
+    title: "Quotes",
     newEstimate: "New estimate",
     loading: "Loading estimates...",
     noEstimates: "No estimates yet.",
     noEstimatesHint: "Create your first estimate to get started.",
     empty: {
-      title: "No estimates yet.",
-      hint: "Create your first estimate to get started.",
+      title: "No quotes yet.",
+      hint: "Create your first quote to get started.",
       cta: "New estimate",
     },
     valid: "Valid",

@@ -87,8 +87,8 @@ export const translations = {
     always: "Always",
   },
   list: {
-    title: "Pricelists",
-    titleShort: "Pricelists",
+    title: "Price lists",
+    titleShort: "Price lists",
     description:
       "Customer and volume prices. New quote, order and invoice lines take the price from the customer's pricelist.",
     success: {
@@ -96,8 +96,8 @@ export const translations = {
       description: "The company's pricelists are listed.",
     },
     widget: {
-      add: "New pricelist",
-      empty: "No pricelists yet. Lines use the product list price.",
+      add: "New price list",
+      empty: "No price lists yet. Lines use the product list price.",
       defaultBadge: "Default",
     },
   },

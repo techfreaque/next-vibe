@@ -290,6 +290,7 @@ const { GET } = createEndpoint({
       savable: ["status", "invoiceStatus"],
       presets,
       sums: [{ field: "total", currency: "currency" }],
+      empty: { title: "orderList.widget.empty" },
       open: resourceViewRef(fields, "orders", orderDetail.GET, {
         urlPathParams: { orderId: "id" },
       }),

@@ -12,6 +12,10 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import {
+  type ResourceViewConfig,
+  resourceViewRef,
+} from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -28,11 +32,236 @@ import {
   EstimateStatusDB,
   EstimateStatusOptions,
 } from "../../enum";
-import { scopedTranslation } from "./i18n";
+import estimateAccept from "../[estimateId]/accept/definition";
+import estimateConvert from "../[estimateId]/convert-to-invoice/definition";
+import estimateDecline from "../[estimateId]/decline/definition";
+import estimateDuplicate from "../[estimateId]/duplicate/definition";
+import estimateDetail from "../[estimateId]/get/definition";
+import estimateSend from "../[estimateId]/send/definition";
+import { type EstimateListTranslationKey, scopedTranslation } from "./i18n";
 
 const EstimateListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.EstimateListWidget })),
 );
+
+const fields = customWidgetObject({
+  render: EstimateListWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    // REQUEST FIELDS
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "companyId.label" as const,
+      description: "companyId.description" as const,
+      schema: z.string().uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+    }),
+
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "search.label",
+      placeholder: "search.placeholder",
+      description: "search.description",
+      schema: z.string().trim().max(160).optional(),
+    }),
+
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "status.label" as const,
+      description: "status.description" as const,
+      placeholder: "status.placeholder" as const,
+      columns: 6,
+      options: EstimateStatusOptions,
+      schema: z.enum(EstimateStatusDB).optional(),
+    }),
+
+    customerId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "customerId.label" as const,
+      description: "customerId.description" as const,
+      columns: 6,
+      schema: z.string().uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/users/list/definition")).default.GET,
+      labelField: "privateName",
+    }),
+
+    partnerId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      label: "partnerId.label" as const,
+      description: "partnerId.description" as const,
+      columns: 6,
+      schema: z.uuid().optional(),
+      listEndpoint: async () =>
+        (await import("@/contacts/partner/list/definition")).default.GET,
+      labelField: "name",
+    }),
+
+    page: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "page.label" as const,
+      description: "page.description" as const,
+      columns: 6,
+      schema: z.coerce.number().int().min(1).default(1),
+    }),
+
+    pageSize: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "pageSize.label" as const,
+      description: "pageSize.description" as const,
+      columns: 6,
+      schema: z.coerce.number().int().min(1).max(100).default(20),
+    }),
+
+    // RESPONSE FIELDS
+    hasFilters: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    currentPage: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "page.label",
+      schema: z.number(),
+    }),
+    pageSizeApplied: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "pageSize.label",
+      schema: z.number(),
+    }),
+    pageCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "widget.pageCount",
+      schema: z.number(),
+    }),
+    selectedCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "companyId.label",
+      schema: z.string().nullable(),
+    }),
+    selectedCompanyName: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "companyId.label",
+      schema: z.string().nullable(),
+    }),
+
+    total: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.total" as const,
+      schema: z.number(),
+    }),
+
+    estimates: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      columns: 12,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.GRID,
+        columns: 12,
+        usage: { response: true },
+        children: {
+          companyId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "companyId.label",
+            schema: z.string().nullable(),
+          }),
+          companyName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "companyId.label",
+            schema: z.string().nullable(),
+          }),
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.id" as const,
+            schema: z.string(),
+          }),
+          estimateNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.estimateNumber" as const,
+            schema: z.string(),
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "get.response.status" as const,
+            options: EstimateStatusOptions,
+            schema: z.enum(EstimateStatusDB),
+          }),
+          customerId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.customerId" as const,
+            schema: z.string().nullable(),
+          }),
+          partnerId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "partnerId.label" as const,
+            schema: z.string().nullable().optional(),
+          }),
+          customerName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.customerName" as const,
+            schema: z.string().nullable(),
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.currency" as const,
+            schema: z.string(),
+          }),
+          total: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.total" as const,
+            schema: z.number(),
+          }),
+          validUntil: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.validUntil" as const,
+            schema: dateSchema.nullable(),
+          }),
+          lineCount: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.lineCount" as const,
+            schema: z.number(),
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.createdAt" as const,
+            schema: dateSchema,
+          }),
+          updatedAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.updatedAt" as const,
+            schema: dateSchema,
+          }),
+        },
+      }),
+    }),
+  },
+});
+
+type EstimateListPreset = NonNullable<
+  ResourceViewConfig<EstimateListTranslationKey, typeof fields>["presets"]
+>[number];
+
+const presets: EstimateListPreset[] = [
+  {
+    id: "waiting",
+    title: "widget.presetWaiting",
+    request: { status: EstimateStatus.SENT },
+  },
+  {
+    id: "to-invoice",
+    title: "widget.presetToInvoice",
+    request: { status: EstimateStatus.ACCEPTED },
+  },
+];
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -58,207 +287,87 @@ const { GET } = createEndpoint({
   ] as const,
   defaultWebPinned: [UserRole.ADMIN] as const,
 
-  fields: customWidgetObject({
-    render: EstimateListWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      // REQUEST FIELDS
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "companyId.label" as const,
-        description: "companyId.description" as const,
-        schema: z.string().uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
+  fields,
+  ui: {
+    kind: "collection",
+    job: "get-paid",
+    recordOf: "estimate",
+    scope: "company",
+    view: {
+      rows: "estimates",
+      identity: "id",
+      title: "estimateNumber",
+      columns: [
+        "estimateNumber",
+        "customerName",
+        "createdAt",
+        "validUntil",
+        "status",
+        "total",
+      ],
+      filters: ["search", "status", "partnerId"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "total",
+        appliedPage: "currentPage",
+        appliedPageSize: "pageSizeApplied",
+      },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      group: { field: "status", filter: "status" },
+      calendar: { field: "validUntil", basis: "date" },
+      savable: ["status"],
+      presets,
+      sums: [{ field: "total", currency: "currency" }],
+      empty: { title: "widget.empty.title", hint: "widget.empty.hint" },
+      open: resourceViewRef(fields, "estimates", estimateDetail.GET, {
+        urlPathParams: { estimateId: "id" },
       }),
-
-      search: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "search.label",
-        placeholder: "search.placeholder",
-        description: "search.description",
-        schema: z.string().trim().max(160).optional(),
-      }),
-
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "status.label" as const,
-        description: "status.description" as const,
-        placeholder: "status.placeholder" as const,
-        columns: 6,
-        options: EstimateStatusOptions,
-        schema: z.enum(EstimateStatusDB).optional(),
-      }),
-
-      customerId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "customerId.label" as const,
-        description: "customerId.description" as const,
-        columns: 6,
-        schema: z.string().uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/users/list/definition")).default.GET,
-        labelField: "privateName",
-      }),
-
-      partnerId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        label: "partnerId.label" as const,
-        description: "partnerId.description" as const,
-        columns: 6,
-        schema: z.uuid().optional(),
-        listEndpoint: async () =>
-          (await import("@/contacts/partner/list/definition")).default.GET,
-        labelField: "name",
-      }),
-
-      page: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "page.label" as const,
-        description: "page.description" as const,
-        columns: 6,
-        schema: z.coerce.number().int().min(1).default(1),
-      }),
-
-      pageSize: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.NUMBER,
-        label: "pageSize.label" as const,
-        description: "pageSize.description" as const,
-        columns: 6,
-        schema: z.coerce.number().int().min(1).max(100).default(20),
-      }),
-
-      // RESPONSE FIELDS
-      hasFilters: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        hidden: true,
-        schema: z.boolean(),
-      }),
-      currentPage: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "page.label",
-        schema: z.number(),
-      }),
-      pageSizeApplied: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "pageSize.label",
-        schema: z.number(),
-      }),
-      pageCount: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "widget.pageCount",
-        schema: z.number(),
-      }),
-      selectedCompanyId: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "companyId.label",
-        schema: z.string().nullable(),
-      }),
-      selectedCompanyName: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "companyId.label",
-        schema: z.string().nullable(),
-      }),
-
-      total: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "get.response.total" as const,
-        schema: z.number(),
-      }),
-
-      estimates: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        columns: 12,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          layoutType: LayoutType.GRID,
-          columns: 12,
-          usage: { response: true },
-          children: {
-            companyId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "companyId.label",
-              schema: z.string().nullable(),
-            }),
-            companyName: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "companyId.label",
-              schema: z.string().nullable(),
-            }),
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.id" as const,
-              schema: z.string(),
-            }),
-            estimateNumber: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.estimateNumber" as const,
-              schema: z.string(),
-            }),
-            status: responseField(scopedTranslation, {
-              type: WidgetType.BADGE,
-              text: "get.response.status" as const,
-              options: EstimateStatusOptions,
-              schema: z.enum(EstimateStatusDB),
-            }),
-            customerId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.customerId" as const,
-              schema: z.string().nullable(),
-            }),
-            partnerId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "partnerId.label" as const,
-              schema: z.string().nullable().optional(),
-            }),
-            customerName: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.customerName" as const,
-              schema: z.string().nullable(),
-            }),
-            currency: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.currency" as const,
-              schema: z.string(),
-            }),
-            total: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.total" as const,
-              schema: z.number(),
-            }),
-            validUntil: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.validUntil" as const,
-              schema: dateSchema.nullable(),
-            }),
-            lineCount: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.lineCount" as const,
-              schema: z.number(),
-            }),
-            createdAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.createdAt" as const,
-              schema: dateSchema,
-            }),
-            updatedAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "get.response.updatedAt" as const,
-              schema: dateSchema,
-            }),
+      actions: [
+        resourceViewRef(
+          fields,
+          "estimates",
+          estimateSend.POST,
+          { urlPathParams: { estimateId: "id" } },
+          {
+            placement: "button",
+            when: { field: "status", in: [EstimateStatus.DRAFT] },
           },
+        ),
+        resourceViewRef(
+          fields,
+          "estimates",
+          estimateAccept.POST,
+          { urlPathParams: { estimateId: "id" } },
+          { when: { field: "status", in: [EstimateStatus.SENT] } },
+        ),
+        resourceViewRef(
+          fields,
+          "estimates",
+          estimateDecline.POST,
+          { urlPathParams: { estimateId: "id" } },
+          { when: { field: "status", in: [EstimateStatus.SENT] } },
+        ),
+        resourceViewRef(
+          fields,
+          "estimates",
+          estimateConvert.POST,
+          { urlPathParams: { estimateId: "id" } },
+          {
+            placement: "button",
+            when: {
+              field: "status",
+              in: [EstimateStatus.SENT, EstimateStatus.ACCEPTED],
+            },
+          },
+        ),
+        resourceViewRef(fields, "estimates", estimateDuplicate.POST, {
+          urlPathParams: { estimateId: "id" },
         }),
-      }),
+      ],
     },
-  }),
+  },
 
   options: {
     formOptions: { autoSubmit: true, debounceMs: 300, persistForm: false },

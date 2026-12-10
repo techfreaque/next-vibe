@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
     list: "सूची",
   },
   get: {
-    title: "सेल्स एस्टिमेट",
-    titleShort: "सेल्स एस्टिमेट",
+    title: "कोटेशन",
+    titleShort: "कोटेशन",
     description:
       "रेफ़रेंस, ग्राहक, ईमेल, शीर्षक या एस्टिमेट ID से एस्टिमेट खोजें, और कंपनी या स्थिति से फ़िल्टर करें।",
     form: {
@@ -105,16 +105,18 @@ export const translations: typeof enTranslations = {
     description: "प्रति पेज आइटम",
   },
   widget: {
+    presetWaiting: "जवाब का इंतज़ार",
+    presetToInvoice: "मंज़ूर, इनवॉइस बाकी",
     filters: "फ़िल्टर",
     pageCount: "कुल पेज",
     back: "वापस",
-    title: "सेल्स एस्टिमेट",
+    title: "कोटेशन",
     newEstimate: "नया एस्टिमेट",
     loading: "एस्टिमेट लोड हो रहे हैं...",
     noEstimates: "अभी कोई एस्टिमेट नहीं।",
     noEstimatesHint: "शुरू करने के लिए अपना पहला एस्टिमेट बनाएँ।",
     empty: {
-      title: "अभी कोई एस्टिमेट नहीं।",
+      title: "अभी कोई कोटेशन नहीं।",
       hint: "शुरू करने के लिए अपना पहला एस्टिमेट बनाएँ।",
       cta: "नया एस्टिमेट",
     },

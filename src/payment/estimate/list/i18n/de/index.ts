@@ -114,6 +114,8 @@ export const translations: typeof enTranslations = {
     description: "Einträge pro Seite",
   },
   widget: {
+    presetWaiting: "Wartet auf Antwort",
+    presetToInvoice: "Angenommen, noch nicht berechnet",
     filters: "Filter",
     pageCount: "Seiten insgesamt",
     back: "Zurück",

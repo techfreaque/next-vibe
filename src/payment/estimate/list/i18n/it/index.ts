@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
     list: "elenco",
   },
   get: {
-    title: "Stime di vendita",
-    titleShort: "Stime di vendita",
+    title: "Preventivi",
+    titleShort: "Preventivi",
     description:
       "Stime di ricerca per riferimento, cliente, e-mail, titolo o stima ID, e filtro per società o stato.",
     form: {
@@ -111,16 +111,18 @@ export const translations: typeof enTranslations = {
     description: "Elementi per pagina",
   },
   widget: {
+    presetWaiting: "In attesa di risposta",
+    presetToInvoice: "Accettati, da fatturare",
     filters: "Filtri",
     pageCount: "Totale pagine",
     back: "Indietro",
-    title: "Stime di vendita",
+    title: "Preventivi",
     newEstimate: "Nuova stima",
     loading: "Caricamento delle stime...",
     noEstimates: "Non ci sono ancora stime.",
     noEstimatesHint: "Crea il tuo primo preventivo per iniziare.",
     empty: {
-      title: "Non ci sono ancora stime.",
+      title: "Non ci sono ancora preventivi.",
       hint: "Crea il tuo primo preventivo per iniziare.",
       cta: "Nuova stima",
     },

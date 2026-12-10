@@ -195,8 +195,8 @@ export const category: CategoryDefinition = {
       icon: "tag",
       order: 1,
       label: {
-        "en-US": "Pricelists",
-        "en-GLOBAL": "Pricelists",
+        "en-US": "Price lists",
+        "en-GLOBAL": "Price lists",
         "de-DE": "Preislisten",
         "pl-PL": "Cenniki",
         "fr-FR": "Listes de prix",

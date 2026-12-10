@@ -111,6 +111,7 @@ const { GET } = createEndpoint({
       columns: ["name", "currency", "isDefault", "itemCount"],
       paging: { kind: "complete", max: 200 },
       company: { request: "companyId", response: "selectedCompanyId" },
+      empty: { title: "list.widget.empty" },
       open: resourceViewRef(fields, "pricelists", pricelistGet.GET, {
         urlPathParams: { pricelistId: "id" },
       }),

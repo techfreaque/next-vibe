@@ -114,6 +114,8 @@ export const translations: typeof enTranslations = {
     description: "Počet položiek na strane",
   },
   widget: {
+    presetWaiting: "Čakajú na odpoveď",
+    presetToInvoice: "Prijaté, nevyfakturované",
     filters: "Filtre",
     pageCount: "Počet strán",
     back: "Späť",

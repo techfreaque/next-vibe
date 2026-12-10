@@ -4,7 +4,7 @@ export const translations = {
   tags: { payment: "payment", estimate: "estimate" },
   post: {
     title: "Get estimate",
-    titleShort: "Get estimate",
+    titleShort: "Quote",
     description: "Get a single estimate with all its lines",
     form: {
       title: "Get estimate",

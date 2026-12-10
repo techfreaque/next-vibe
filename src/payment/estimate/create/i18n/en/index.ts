@@ -7,7 +7,7 @@ export const translations = {
   },
   post: {
     title: "Create estimate",
-    titleShort: "Create estimate",
+    titleShort: "New quote",
     description: "Create a new sales estimate or quote in draft status",
     form: {
       title: "New estimate",

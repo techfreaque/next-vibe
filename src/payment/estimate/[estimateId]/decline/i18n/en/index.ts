@@ -3,7 +3,7 @@ export const translations = {
   tags: { payment: "payment", estimate: "estimate" },
   post: {
     title: "Decline estimate",
-    titleShort: "Decline estimate",
+    titleShort: "Mark as declined",
     description: "Mark estimate as declined by customer",
     form: {
       title: "Decline estimate",

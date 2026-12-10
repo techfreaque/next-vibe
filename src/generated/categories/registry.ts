@@ -6154,10 +6154,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "Sales: Pricelists": {
         icon: "tag",
         order: 1,
-        label: "Pricelists",
+        label: "Price lists",
         labels: {
-          "en-US": "Pricelists",
-          "en-GLOBAL": "Pricelists",
+          "en-US": "Price lists",
+          "en-GLOBAL": "Price lists",
           "de-DE": "Preislisten",
           "pl-PL": "Cenniki",
           "fr-FR": "Listes de prix",

@@ -108,6 +108,8 @@ export const translations: typeof enTranslations = {
     description: "Éléments par page",
   },
   widget: {
+    presetWaiting: "En attente de réponse",
+    presetToInvoice: "Acceptés, à facturer",
     filters: "Filtres",
     pageCount: "Nombre de pages",
     back: "Retour",

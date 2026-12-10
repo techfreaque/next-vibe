@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
     list: "lista",
   },
   get: {
-    title: "Estimaciones de ventas",
-    titleShort: "Estimaciones de ventas",
+    title: "Presupuestos",
+    titleShort: "Presupuestos",
     description:
       "Estimaciones de búsqueda por referencia, cliente, correo electrónico, título o estimación ID y filtro por empresa o estado.",
     form: {
@@ -111,16 +111,18 @@ export const translations: typeof enTranslations = {
     description: "Elementos por página",
   },
   widget: {
+    presetWaiting: "Pendientes de respuesta",
+    presetToInvoice: "Aceptados, sin facturar",
     filters: "Filtros",
     pageCount: "Páginas totales",
     back: "Atrás",
-    title: "Estimaciones de ventas",
+    title: "Presupuestos",
     newEstimate: "Nueva estimación",
     loading: "Estimaciones de carga...",
     noEstimates: "Todavía no hay estimaciones.",
     noEstimatesHint: "Crea tu primera estimación para empezar.",
     empty: {
-      title: "Todavía no hay estimaciones.",
+      title: "Todavía no hay presupuestos.",
       hint: "Crea tu primera estimación para empezar.",
       cta: "Nueva estimación",
     },

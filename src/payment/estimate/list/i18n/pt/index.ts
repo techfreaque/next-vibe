@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     list: "lista",
   },
   get: {
-    title: "Orçamentos de venda",
+    title: "Orçamentos",
     titleShort: "Orçamentos",
     description:
       "Busque orçamentos por referência, cliente, e-mail, título ou ID do orçamento e filtre por empresa ou status.",
@@ -111,10 +111,12 @@ export const translations: typeof enTranslations = {
     description: "Quantidade de itens por página",
   },
   widget: {
+    presetWaiting: "Aguardando resposta",
+    presetToInvoice: "Aceitos, a faturar",
     filters: "Filtros",
     pageCount: "Total de páginas",
     back: "Voltar",
-    title: "Orçamentos de venda",
+    title: "Orçamentos",
     newEstimate: "Novo orçamento",
     loading: "Carregando orçamentos...",
     noEstimates: "Ainda não há orçamentos.",

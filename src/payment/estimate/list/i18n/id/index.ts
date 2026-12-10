@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
     list: "daftar",
   },
   get: {
-    title: "Penawaran penjualan",
-    titleShort: "Penawaran penjualan",
+    title: "Penawaran",
+    titleShort: "Penawaran",
     description:
       "Cari penawaran berdasarkan referensi, pelanggan, email, judul, atau ID penawaran, lalu saring menurut perusahaan atau status.",
     form: {
@@ -111,10 +111,12 @@ export const translations: typeof enTranslations = {
     description: "Item per halaman",
   },
   widget: {
+    presetWaiting: "Menunggu jawaban",
+    presetToInvoice: "Disetujui, belum ditagih",
     filters: "Filter",
     pageCount: "Total halaman",
     back: "Kembali",
-    title: "Penawaran penjualan",
+    title: "Penawaran",
     newEstimate: "Penawaran baru",
     loading: "Memuat penawaran...",
     noEstimates: "Belum ada penawaran.",
