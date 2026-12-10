@@ -23,6 +23,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useMemo } from "react";
 
+import { PurchaseOrderStatus } from "../../../enum";
 import orderDefinition from "../../[poId]/get/definition";
 import type definition from "./definition";
 
@@ -65,7 +66,9 @@ export function OrderLineRemoveWidget(_props: {
   const loading = verify && (read?.isLoading || read?.isFetching);
   const order = read?.response?.success ? read.response.data.result : undefined;
   const line =
-    order?.id === poId && order?.status === "DRAFT" && !loading
+    order?.id === poId &&
+    order?.status === PurchaseOrderStatus.DRAFT &&
+    !loading
       ? order.lines.find((item) => item.id === lineId)
       : undefined;
 

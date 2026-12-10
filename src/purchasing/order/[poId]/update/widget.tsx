@@ -28,6 +28,7 @@ import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import warehouseGetDefinition from "@/inventory/warehouse/[warehouseId]/get/definition";
 
+import { PurchaseOrderStatus } from "../../../enum";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -140,7 +141,7 @@ export function OrderUpdateWidget({
     );
   }
 
-  const editable = !order || order.status === "DRAFT";
+  const editable = !order || order.status === PurchaseOrderStatus.DRAFT;
 
   return (
     <AdminForm

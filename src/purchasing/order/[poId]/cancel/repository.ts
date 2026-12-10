@@ -21,12 +21,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { PurchaseOrderStatus } from "../../../enum";
 import { purchaseOrders } from "../../../db";
+import type { PurchaseOrderStatusValue } from "../../../enum";
+import { PurchaseOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 
 interface OrderCancelResult {
-  result: { id: string; status: string };
+  result: { id: string; status: typeof PurchaseOrderStatusValue };
 }
 
 export class OrderCancelRepository {
