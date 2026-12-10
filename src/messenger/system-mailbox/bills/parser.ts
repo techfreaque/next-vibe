@@ -15,6 +15,13 @@ export type Extraction =
       issue: "missingFields" | "conflictingDocuments";
       receipt?: SupplierReceipt;
       taxUndisclosed?: boolean;
+      /**
+       * The document states its total and shows no tax line at all: either a
+       * subtotal equal to the total (Stripe-style invoices) or a plain charge
+       * notice. Whether that means zero tax depends on the supplier's seat,
+       * which the caller decides.
+       */
+      noTaxShown?: boolean;
     };
 
 const months = [
@@ -215,6 +222,74 @@ function openRouterReceipt(
   };
 }
 
+const chargedLine =
+  /^(?:(?:[$€£¥]\s?|[A-Z]{3}\s)?[\d.,]+(?:\s?[A-Z]{3})?)\s+(?:was|has been)\s+(?:successfully\s+)?charged\b/i;
+
+/**
+ * Subscription renewal mails that carry no invoice number ("$10.00 was
+ * successfully charged"). The reference is the order or transaction id when
+ * the mail shows one, otherwise it is built from the charge day and amount,
+ * so the same charge always gets the same identity per supplier.
+ */
+function chargeNotice(
+  lines: readonly string[],
+  nativeCurrency: string | undefined,
+  mailDate: string | undefined,
+): SupplierReceipt | undefined {
+  const charged = new Set(
+    lines.flatMap((line) => {
+      const match = chargedLine.exec(line);
+      return match ? [match[0].replace(/\s+(?:was|has been)\s.*$/i, "")] : [];
+    }),
+  );
+  const amountField = field(lines, "Amount charged|Charged amount");
+  const [rawAmount, other] = amountField ? [amountField] : [...charged];
+  if (!rawAmount || other !== undefined) {
+    return undefined;
+  }
+  const gross = money(rawAmount, nativeCurrency);
+  const rawDate = field(lines, "Charged on|Charge date|Order date");
+  const date = (rawDate && documentDay(rawDate)) || mailDate;
+  if (
+    !gross ||
+    !date ||
+    !documentDay(date) ||
+    (nativeCurrency && gross.currency !== nativeCurrency) ||
+    toUnits(gross.amount) <= BigInt(0)
+  ) {
+    return undefined;
+  }
+  const order = field(
+    lines,
+    "Order (?:number|id|no\\.?|#)|Transaction (?:id|number)|Reference (?:number|id)",
+  );
+  const cents = (toUnits(gross.amount) / BigInt(100)).toString();
+  const reference =
+    order && /^[A-Za-z0-9][A-Za-z0-9_/-]{1,79}$/.test(order)
+      ? order
+      : `CHG-${date.replaceAll("-", "")}-${gross.currency}${cents}`;
+  return {
+    reference,
+    date,
+    currency: gross.currency,
+    grossAmount: gross.amount,
+  };
+}
+
+/** A subtotal line equal to the total, the usual layout of a tax-free invoice. */
+function subtotalIsTotal(
+  lines: readonly string[],
+  receipt: SupplierReceipt,
+): boolean {
+  const rawSubtotal = field(lines, "Subtotal");
+  const subtotal = rawSubtotal && money(rawSubtotal, receipt.currency);
+  return Boolean(
+    subtotal &&
+    subtotal.currency === receipt.currency &&
+    subtotal.amount === receipt.grossAmount,
+  );
+}
+
 function toUnits(amount: string): bigint {
   return BigInt(amount.replace(".", ""));
 }
@@ -252,6 +327,8 @@ export function extractSupplierDocument(
   texts: readonly string[],
   nativeCurrency?: string,
   provider?: "openRouter",
+  /** Day the mail was sent (YYYY-MM-DD), the charge day of renewal notices. */
+  mailDate?: string,
 ): Extraction {
   const ambiguousFields = [
     "Invoice (?:number|no\\.?|#)",
@@ -265,6 +342,7 @@ export function extractSupplierDocument(
   let ambiguous = false;
   let hasOpenRouterReceipt = false;
   let taxDisclosed = false;
+  let noTaxShown = false;
   const receipts: SupplierReceipt[] = [];
   const candidates = texts.flatMap((text) => {
     const lines = text
@@ -288,15 +366,23 @@ export function extractSupplierDocument(
       provider === "openRouter"
         ? openRouterReceipt(lines, nativeCurrency)
         : undefined;
-    const receipt = openRouter ?? invoiceReceipt(lines, nativeCurrency);
+    const invoice = openRouter ?? invoiceReceipt(lines, nativeCurrency);
+    const notice = invoice
+      ? undefined
+      : chargeNotice(lines, nativeCurrency, mailDate);
+    const receipt = invoice ?? notice;
     hasOpenRouterReceipt ||= Boolean(openRouter);
-    taxDisclosed ||= lines.some((line) =>
-      /^(?:total tax|sales tax|tax amount|tax|vat amount|vat)(?!\s+(?:id|number|registration)\b)(?:\s|:|#|$)/i.test(
+    const textDisclosesTax = lines.some((line) =>
+      /^(?:total tax|sales tax|tax amount|tax|vat amount|vat|(?:incl\.?|including|plus|\+)\s+(?:vat|tax))(?!\s+(?:id|number|registration)\b)(?:\s|:|#|$)/i.test(
         line,
       ),
     );
+    taxDisclosed ||= textDisclosesTax;
     if (receipt) {
       receipts.push(receipt);
+      noTaxShown ||=
+        !textDisclosesTax &&
+        (Boolean(notice) || subtotalIsTotal(lines, receipt));
     }
     const extracted = receipt && documentWithTax(lines, receipt);
     return extracted ? [extracted] : [];
@@ -332,5 +418,6 @@ export function extractSupplierDocument(
         ...(hasOpenRouterReceipt && !taxDisclosed
           ? { taxUndisclosed: true }
           : {}),
+        ...(noTaxShown && !taxDisclosed ? { noTaxShown: true } : {}),
       };
 }

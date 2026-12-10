@@ -186,6 +186,7 @@ test("recognizes the redacted provider layout without inventing tax or currency"
     issue: "missingFields",
     document: null,
     taxUndisclosed: true,
+    noTaxShown: true,
     receipt: {
       reference: "SYN-884",
       date: "2026-10-17",
@@ -329,4 +330,84 @@ test("recognizes the original sender and subject in a forwarded RFC822 attachmen
   expect(extractSupplierDocument(mail.texts).document?.reference).toBe(
     "OR-DEMO-42",
   );
+});
+
+const stripeTaxFree = [
+  "Invoice number DEMO1234-0007",
+  "Date of issue December 1, 2026",
+  "Subtotal $25.00",
+  "Total $25.00",
+  "Amount due $25.00",
+].join("\n");
+
+test("flags a Stripe-style invoice whose subtotal equals the total and shows no tax", () => {
+  expect(extractSupplierDocument([stripeTaxFree], "USD")).toEqual({
+    issue: "missingFields",
+    document: null,
+    noTaxShown: true,
+    receipt: {
+      reference: "DEMO1234-0007",
+      date: "2026-12-01",
+      currency: "USD",
+      grossAmount: "25.0000",
+    },
+  });
+  const different = extractSupplierDocument(
+    [stripeTaxFree.replace("Subtotal $25.00", "Subtotal $20.00")],
+    "USD",
+  );
+  expect(different.document).toBeNull();
+  expect(different.document === null && different.noTaxShown).toBeFalsy();
+  const vatIncluded = extractSupplierDocument(
+    [`${stripeTaxFree}\nincl. VAT 19% $3.99`],
+    "USD",
+  );
+  expect(vatIncluded.document === null && vatIncluded.noTaxShown).toBeFalsy();
+});
+
+const renewal = [
+  "SUBSCRIPTION RENEWED",
+  "$10.00 was successfully charged and your credits have been reset for the new billing cycle. Your access continues through November 16, 2026.",
+  "Manage or cancel your subscription",
+].join("\n");
+
+test("builds a stable identity for a renewal mail without an invoice number", () => {
+  const first = extractSupplierDocument([renewal], "USD", undefined, "2026-11-16");
+  expect(first).toEqual({
+    issue: "missingFields",
+    document: null,
+    noTaxShown: true,
+    receipt: {
+      reference: "CHG-20261116-USD1000",
+      date: "2026-11-16",
+      currency: "USD",
+      grossAmount: "10.0000",
+    },
+  });
+  const next = extractSupplierDocument([renewal], "USD", undefined, "2026-12-16");
+  expect(next.document === null && next.receipt?.reference).toBe(
+    "CHG-20261216-USD1000",
+  );
+  const withOrder = extractSupplierDocument(
+    [`${renewal}\nOrder ID: ord_83KX2`],
+    "USD",
+    undefined,
+    "2026-11-16",
+  );
+  expect(withOrder.document === null && withOrder.receipt?.reference).toBe(
+    "ord_83KX2",
+  );
+  expect(extractSupplierDocument([renewal], "USD").issue).toBe(
+    "missingFields",
+  );
+  expect(
+    extractSupplierDocument([renewal], "USD").document === null &&
+      extractSupplierDocument([renewal], "USD").receipt,
+  ).toBeFalsy();
+  expect(
+    extractSupplierDocument([renewal], "EUR", undefined, "2026-11-16")
+      .document === null &&
+      extractSupplierDocument([renewal], "EUR", undefined, "2026-11-16")
+        .receipt,
+  ).toBeFalsy();
 });

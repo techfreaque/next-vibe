@@ -97,6 +97,8 @@ interface SupplierMail {
   recipients: string[];
   subject: string | undefined;
   forwarded: { sender: string; subject: string } | undefined;
+  /** UTC day the supplier sent the document, unknown for inline forwards. */
+  date: string | undefined;
   texts: string[];
   evidence: Evidence;
   incomplete: boolean;
@@ -222,6 +224,7 @@ export async function readSupplierMail(
           original.sender && original.subject
             ? { sender: original.sender, subject: original.subject }
             : undefined,
+        date: original.date,
         texts: original.texts,
         evidence: original.evidence,
         incomplete: original.incomplete || message.attachments.length !== 1,
@@ -302,6 +305,10 @@ export async function readSupplierMail(
     forwarded: forwarded
       ? { sender: forwarded.sender, subject: forwarded.subject }
       : undefined,
+    date:
+      !forwarded && message.date && !Number.isNaN(message.date.getTime())
+        ? message.date.toISOString().slice(0, 10)
+        : undefined,
     evidence,
     texts,
     incomplete,
