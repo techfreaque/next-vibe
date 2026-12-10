@@ -784,7 +784,12 @@ export const translations: typeof enTranslations = {
       },
       companyId: {
         label: "Società",
-        description: "Società di elencare gli ordini di acquisto per",
+        description: "Società di cui vedere gli ordini di acquisto",
+      },
+      search: {
+        label: "Cerca",
+        description: "Numero d'ordine o nome del fornitore",
+        placeholder: "Cerca ordine o fornitore",
       },
       status: {
         label: "Filtro di stato",

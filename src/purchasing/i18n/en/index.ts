@@ -769,6 +769,11 @@ export const translations = {
         label: "Company",
         description: "Company to list purchase orders for",
       },
+      search: {
+        label: "Search",
+        description: "Order number or supplier name",
+        placeholder: "Search orders or suppliers",
+      },
       status: {
         label: "Status filter",
         description: "Filter by purchase order status (optional)",

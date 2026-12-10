@@ -773,6 +773,11 @@ export const translations: typeof enTranslations = {
         label: "कंपनी",
         description: "जिस कंपनी के परचेज़ ऑर्डर देखने हैं",
       },
+      search: {
+        label: "खोजें",
+        description: "ऑर्डर नंबर या सप्लायर का नाम",
+        placeholder: "ऑर्डर या सप्लायर खोजें",
+      },
       status: {
         label: "स्थिति फ़िल्टर",
         description: "परचेज़ ऑर्डर स्टेटस से फ़िल्टर करें (वैकल्पिक)",

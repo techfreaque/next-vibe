@@ -771,6 +771,11 @@ export const translations: typeof enTranslations = {
         label: "Firma",
         description: "Firma, której zamówienia mają być wyświetlone",
       },
+      search: {
+        label: "Szukaj",
+        description: "Numer zamówienia lub nazwa dostawcy",
+        placeholder: "Szukaj zamówienia lub dostawcy",
+      },
       status: {
         label: "Filtr statusu",
         description: "Filtruj wg statusu zamówienia (opcjonalnie)",

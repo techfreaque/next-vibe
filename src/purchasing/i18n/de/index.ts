@@ -788,6 +788,11 @@ export const translations: typeof enTranslations = {
         label: "Unternehmen",
         description: "Unternehmen, dessen Bestellungen angezeigt werden sollen",
       },
+      search: {
+        label: "Suchen",
+        description: "Bestellnummer oder Name des Lieferanten",
+        placeholder: "Bestellung oder Lieferant suchen",
+      },
       status: {
         label: "Statusfilter",
         description: "Nach Bestellstatus filtern (optional)",

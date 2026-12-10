@@ -797,6 +797,11 @@ export const translations: typeof enTranslations = {
         label: "Empresa",
         description: "Empresa cujos pedidos de compra você quer consultar",
       },
+      search: {
+        label: "Buscar",
+        description: "Número do pedido ou nome do fornecedor",
+        placeholder: "Buscar pedido ou fornecedor",
+      },
       status: {
         label: "Filtro por status",
         description: "Filtre pelo status do pedido de compra (opcional)",

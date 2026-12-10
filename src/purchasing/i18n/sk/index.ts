@@ -802,6 +802,11 @@ export const translations: typeof enTranslations = {
         label: "Firma",
         description: "Firma, ktorej nákupné objednávky chcete zobraziť",
       },
+      search: {
+        label: "Hľadať",
+        description: "Číslo objednávky alebo názov dodávateľa",
+        placeholder: "Hľadať objednávku alebo dodávateľa",
+      },
       status: {
         label: "Filter podľa stavu",
         description: "Zobraziť iba objednávky s vybraným stavom (nepovinné)",

@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, lt, notInArray, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -23,6 +23,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { purchaseOrders, purchasingVendors } from "../../db";
+import { PurchaseOrderStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type {
   OrderListRequestOutput,
@@ -71,7 +72,7 @@ export class OrderListRepository {
 
         companyIds = memberRows.map((r) => r.companyId);
         if (companyIds.length === 0) {
-          return success({ result: [] });
+          return success({ selectedCompanyId: null, result: [] });
         }
       }
 
@@ -81,6 +82,29 @@ export class OrderListRepository {
       }
       if (data.status) {
         conditions.push(eq(purchaseOrders.status, data.status));
+      }
+      if (data.overdue) {
+        const today = new Date();
+        today.setUTCHours(0, 0, 0, 0);
+        conditions.push(
+          lt(purchaseOrders.expectedDeliveryDate, today),
+          notInArray(purchaseOrders.status, [
+            "RECEIVED",
+            "BILLED",
+            "CANCELLED",
+          ]),
+        );
+      }
+      const search = data.search?.trim();
+      if (search) {
+        const pattern = `%${search.replaceAll(/[\\%_]/g, "\\$&")}%`;
+        const match = or(
+          ilike(purchaseOrders.poNumber, pattern),
+          ilike(purchasingVendors.name, pattern),
+        );
+        if (match) {
+          conditions.push(match);
+        }
       }
 
       const rows = await db
@@ -101,15 +125,17 @@ export class OrderListRepository {
           eq(purchaseOrders.vendorId, purchasingVendors.id),
         )
         .where(and(...conditions))
-        .orderBy(purchaseOrders.createdAt);
+        .orderBy(desc(purchaseOrders.createdAt));
 
       return success({
+        selectedCompanyId: data.companyId ?? null,
         result: rows.map((row) => ({
           id: row.id,
           poNumber: row.poNumber,
           vendorId: row.vendorId,
           vendorName: row.vendorName ?? "",
           status: row.status,
+          displayStatus: PurchaseOrderStatus[row.status],
           currency: row.currency,
           total: row.total,
           expectedDeliveryDate: row.expectedDeliveryDate,

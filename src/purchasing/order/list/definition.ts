@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -24,13 +25,142 @@ import { z } from "zod";
 
 import { purchasingAllowedRoles } from "@/purchasing/allowed-roles";
 
-import { PurchaseOrderStatusDB, PurchaseOrderStatusOptions } from "../../enum";
+import {
+  PurchaseOrderStatus,
+  PurchaseOrderStatusDB,
+  PurchaseOrderStatusOptions,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import orderDetail from "../[poId]/get/definition";
 import { PURCHASING_ORDERS_ALIAS } from "./constants";
 
 const OrderListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.OrderListWidget })),
 );
+
+const fields = customWidgetObject({
+  render: OrderListWidgetLazy,
+  usage: { request: "data", response: true },
+  children: {
+    companyId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.ENTITY_PICKER,
+      listEndpoint: async () =>
+        (await import("@/companies/list/definition")).default.GET,
+      labelField: "name",
+      label: "orderList.get.companyId.label" as const,
+      description: "orderList.get.companyId.description" as const,
+      schema: z.uuid().optional(),
+    }),
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "orderList.get.search.label" as const,
+      description: "orderList.get.search.description" as const,
+      placeholder: "orderList.get.search.placeholder" as const,
+      schema: z.string().trim().max(100).optional(),
+    }),
+    vendorId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.UUID,
+      label: "orderList.get.response.vendorId",
+      hidden: true,
+      schema: z.uuid().optional(),
+    }),
+    status: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "orderList.get.status.label" as const,
+      description: "orderList.get.status.description" as const,
+      // The column stores the raw status, so the choices carry those values.
+      options: PurchaseOrderStatusDB.map((value) => ({
+        value,
+        label: PurchaseOrderStatus[value],
+      })),
+      schema: z.enum(PurchaseOrderStatusDB).optional(),
+    }),
+    overdue: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "dashboard.get.widget.overdue" as const,
+      schema: z.boolean().optional(),
+    }),
+
+    selectedCompanyId: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "orderList.get.companyId.label" as const,
+      hidden: true,
+      schema: z.uuid().nullable().optional(),
+    }),
+    result: responseArrayField(scopedTranslation, {
+      type: WidgetType.CONTAINER,
+      child: objectField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        layoutType: LayoutType.STACKED,
+        usage: { response: true },
+        children: {
+          id: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.id" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          poNumber: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.poNumber" as const,
+            schema: z.string(),
+          }),
+          vendorId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.vendorId" as const,
+            hidden: true,
+            schema: z.uuid(),
+          }),
+          vendorName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.vendorName" as const,
+            schema: z.string(),
+          }),
+          status: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.status" as const,
+            hidden: true,
+            schema: z.enum(PurchaseOrderStatusDB),
+          }),
+          displayStatus: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "orderList.get.response.status" as const,
+            options: PurchaseOrderStatusOptions,
+            schema: z.enum(PurchaseOrderStatus),
+          }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.currency" as const,
+            schema: z.string(),
+          }),
+          total: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.total" as const,
+            fieldType: FieldDataType.NUMBER,
+            schema: z.number(),
+          }),
+          expectedDeliveryDate: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.expectedDeliveryDate" as const,
+            fieldType: FieldDataType.DATE,
+            schema: z.coerce.date().nullable(),
+          }),
+          createdAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "orderList.get.response.createdAt" as const,
+            fieldType: FieldDataType.DATE,
+            schema: z.coerce.date(),
+          }),
+        },
+      }),
+    }),
+  },
+});
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -51,98 +181,48 @@ const { GET } = createEndpoint({
   allowedRoles: purchasingAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN] as const,
 
-  fields: customWidgetObject({
-    render: OrderListWidgetLazy,
-    usage: { request: "data", response: true },
-    children: {
-      companyId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.ENTITY_PICKER,
-        listEndpoint: async () =>
-          (await import("@/companies/list/definition")).default.GET,
-        labelField: "name",
-        label: "orderList.get.companyId.label" as const,
-        description: "orderList.get.companyId.description" as const,
-        schema: z.uuid().optional(),
-      }),
-      vendorId: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.UUID,
-        label: "orderList.get.response.vendorId",
-        hidden: true,
-        schema: z.uuid().optional(),
-      }),
-      status: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.SELECT,
-        label: "orderList.get.status.label" as const,
-        description: "orderList.get.status.description" as const,
-        options: PurchaseOrderStatusOptions,
-        schema: z.enum(PurchaseOrderStatusDB).optional(),
-      }),
-
-      result: responseArrayField(scopedTranslation, {
-        type: WidgetType.CONTAINER,
-        child: objectField(scopedTranslation, {
-          type: WidgetType.CONTAINER,
-          layoutType: LayoutType.STACKED,
-          usage: { response: true },
-          children: {
-            id: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "orderList.get.response.id" as const,
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            poNumber: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "orderList.get.response.poNumber" as const,
-              schema: z.string(),
-            }),
-            vendorId: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "orderList.get.response.vendorId" as const,
-              hidden: true,
-              schema: z.uuid(),
-            }),
-            vendorName: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "orderList.get.response.vendorName" as const,
-              schema: z.string(),
-            }),
-            status: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "orderList.get.response.status" as const,
-              schema: z.string(),
-            }),
-            currency: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "orderList.get.response.currency" as const,
-              schema: z.string(),
-            }),
-            total: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "orderList.get.response.total" as const,
-              fieldType: FieldDataType.NUMBER,
-              schema: z.number(),
-            }),
-            expectedDeliveryDate: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "orderList.get.response.expectedDeliveryDate" as const,
-              fieldType: FieldDataType.DATETIME,
-              schema: z.coerce.date().nullable(),
-            }),
-            createdAt: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "orderList.get.response.createdAt" as const,
-              fieldType: FieldDataType.DATETIME,
-              schema: z.coerce.date(),
-            }),
-          },
-        }),
+  fields,
+  ui: {
+    kind: "collection",
+    recordOf: "purchase-order",
+    scope: "company",
+    view: {
+      rows: "result",
+      identity: "id",
+      title: "poNumber",
+      columns: [
+        "poNumber",
+        "vendorName",
+        "createdAt",
+        "expectedDeliveryDate",
+        "displayStatus",
+        "total",
+      ],
+      filters: ["search", "status", "overdue"],
+      paging: { kind: "complete", max: 2000 },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      group: { field: "displayStatus" },
+      sums: [{ field: "total", currency: "currency" }],
+      calendar: { field: "expectedDeliveryDate", basis: "date" },
+      savable: ["status", "overdue"],
+      presets: [
+        {
+          id: "late",
+          title: "dashboard.get.widget.overdue",
+          request: { overdue: true },
+        },
+        {
+          id: "ready-to-bill",
+          title: "orderList.get.widget.readyToBill",
+          request: { status: "RECEIVED" },
+        },
+      ],
+      empty: { title: "orderList.get.widget.empty" },
+      open: resourceViewRef(fields, "result", orderDetail.GET, {
+        urlPathParams: { poId: "id" },
       }),
     },
-  }),
+  },
 
   options: {
     formOptions: {
@@ -204,6 +284,7 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        selectedCompanyId: null,
         result: [
           {
             id: "789e1234-e89b-12d3-a456-426614174000",
@@ -211,6 +292,7 @@ const { GET } = createEndpoint({
             vendorId: "456e7890-e89b-12d3-a456-426614174000",
             vendorName: "Acme GmbH",
             status: "DRAFT",
+            displayStatus: PurchaseOrderStatus.DRAFT,
             currency: "EUR",
             total: 1190.0,
             expectedDeliveryDate: null,

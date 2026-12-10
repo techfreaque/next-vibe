@@ -795,6 +795,11 @@ export const translations: typeof enTranslations = {
         description:
           "Perusahaan yang daftar pesanan pembeliannya ingin ditampilkan",
       },
+      search: {
+        label: "Cari",
+        description: "Nomor pesanan atau nama pemasok",
+        placeholder: "Cari pesanan atau pemasok",
+      },
       status: {
         label: "Filter status",
         description: "Filter berdasarkan status pesanan pembelian (opsional)",

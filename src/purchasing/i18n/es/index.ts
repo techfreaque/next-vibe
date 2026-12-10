@@ -785,7 +785,12 @@ export const translations: typeof enTranslations = {
       },
       companyId: {
         label: "Company",
-        description: "Compañía para listar pedidos de compra para",
+        description: "Empresa cuyos pedidos de compra quiere ver",
+      },
+      search: {
+        label: "Buscar",
+        description: "Número de pedido o nombre del proveedor",
+        placeholder: "Buscar pedido o proveedor",
       },
       status: {
         label: "Filtro de estado",

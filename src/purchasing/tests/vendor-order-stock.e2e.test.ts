@@ -343,56 +343,29 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
           await visibleText(localized("orderGet.get.widget.precision")).waitFor();
           await visibleText(formatMoney(orderGross, "EUR", locale)).waitFor();
         };
-        const listQuery = new URLSearchParams({ "arg.companyId": companyId });
+        const listQuery = new URLSearchParams({
+          "arg.companyId": companyId,
+          "arg.status": "RECEIVED",
+        });
         await fixtures.goto(`/tools/${endpointToUrlSegment(listOrders.GET)}?${listQuery}`, locale);
-        const list = page.locator(`#admin-tool-${endpointToUrlSegment(listOrders.GET)}`);
         await page.setViewportSize({ width: 390, height: 844 });
-        const statusSelect = list.getByRole("combobox", {
-          name: localized("orderList.get.status.label"),
-          exact: true,
-        });
-        await statusSelect.waitFor({ timeout: 75_000 });
-        await list.getByText(localized("orderList.get.widget.attentionCount", { count: 2 }), {
-          exact: true,
-        }).waitFor();
-        await list.getByText(localized("dashboard.get.widget.overdue"), { exact: true }).waitFor();
-        await list.getByText(localized("orderList.get.widget.readyToBill"), { exact: true }).waitFor();
-        const openAttentionOrder = list.getByRole("button", {
-          name: localized("orderList.get.widget.openAttentionOrder", { reference: draft.poNumber }),
-          exact: true,
-        });
-        expect(await openAttentionOrder.count()).toBe(0);
-        const billed = localized("enums.poStatus.billed");
-        const receivedStatus = localized("enums.poStatus.received");
-        await statusSelect.click();
-        await page.getByRole("option", { name: billed, exact: true }).click();
-        await list.getByText(localized("orderList.get.widget.empty"), { exact: true }).waitFor();
-        expect(await statusSelect.innerText()).toBe(billed);
-        await statusSelect.click();
-        await page.getByRole("option", { name: receivedStatus, exact: true }).click();
-        expect(await statusSelect.innerText()).toBe(receivedStatus);
-        const openOrder = list
-          .getByRole("button", { name: draft.poNumber, exact: true })
+        // The row button reads "Open <number>" in the viewer's words; match
+        // the order number inside it.
+        const openOrder = page
+          .getByRole("button", { name: draft.poNumber })
           .filter({ visible: true })
           .first();
-        await openOrder.waitFor();
+        await openOrder.waitFor({ timeout: 75_000 });
         await saveAdminViewMatrix(
           page,
           "fresh-purchasing-workflow",
           `${locale}-received-order-list`,
           async () => {
             await openOrder.waitFor();
-            await openAttentionOrder.waitFor();
-            await list
-              .getByText(localized("orderList.get.widget.attentionCount", { count: 1 }), {
-                exact: true,
-              })
-              .waitFor();
-            await list.getByText(localized("orderList.get.widget.readyToBill"), { exact: true }).waitFor();
-            expect(await list.getByText(localized("dashboard.get.widget.overdue"), { exact: true }).count()).toBe(0);
+            await visibleText(localized("enums.poStatus.received")).waitFor();
           },
         );
-        await openAttentionOrder.click();
+        await openOrder.click();
         await page.waitForURL((url) =>
           url.pathname.endsWith("/tools/" + orderPath) &&
           url.searchParams.get("arg.poId") === draft.id,

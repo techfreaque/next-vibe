@@ -795,6 +795,11 @@ export const translations: typeof enTranslations = {
         label: "Entreprise",
         description: "Entreprise dont lister les bons de commande",
       },
+      search: {
+        label: "Rechercher",
+        description: "Numéro de commande ou nom du fournisseur",
+        placeholder: "Rechercher une commande ou un fournisseur",
+      },
       status: {
         label: "Filtre de statut",
         description: "Filtrer par statut du bon de commande (facultatif)",
