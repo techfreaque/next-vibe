@@ -227,34 +227,41 @@ test("invoice display status preserves attention priority and the stored lifecyc
   }
 });
 
-test("invoice totals and linked records stay excluded from guest, customer and partner employee access", () => {
-  const actors: JwtPayloadType[] = [
-    { isPublic: true, leadId: companyId, roles: [UserPermissionRole.PUBLIC] },
-    {
-      isPublic: false,
-      id: customerId,
-      leadId: companyId,
-      roles: [UserPermissionRole.CUSTOMER],
-    },
-    {
-      isPublic: false,
-      id: customerId,
-      leadId: companyId,
-      roles: [UserPermissionRole.PARTNER_EMPLOYEE],
-    },
-  ];
-  for (const actor of actors) {
-    for (const endpoint of [
-      invoiceList.GET,
-      invoiceDetail.GET,
-      invoiceActivity.GET,
-      customer.GET,
-    ]) {
-      for (const platform of [Platform.NEXT_PAGE, Platform.NEXT_API]) {
+test("invoice totals and linked records stay closed to guests; signed-in roles reach the company check", () => {
+  // Company members (owner, accountant, ...) open their company's invoices;
+  // membership is enforced by the repositories, not by the platform role.
+  const guest: JwtPayloadType = {
+    isPublic: true,
+    leadId: companyId,
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  const members: JwtPayloadType[] = [
+    UserPermissionRole.CUSTOMER,
+    UserPermissionRole.PARTNER_EMPLOYEE,
+  ].map((role) => ({
+    isPublic: false,
+    id: customerId,
+    leadId: companyId,
+    roles: [role],
+  }));
+  for (const endpoint of [
+    invoiceList.GET,
+    invoiceDetail.GET,
+    invoiceActivity.GET,
+    customer.GET,
+  ]) {
+    // The linked platform user record stays admin-only for everyone else.
+    const membersAllowed = endpoint !== customer.GET;
+    for (const platform of [Platform.NEXT_PAGE, Platform.NEXT_API]) {
+      expect(
+        permissionsRegistry.validateEndpointAccess(endpoint, guest, platform)
+          .allowed,
+      ).toBe(false);
+      for (const actor of members) {
         expect(
           permissionsRegistry.validateEndpointAccess(endpoint, actor, platform)
             .allowed,
-        ).toBe(false);
+        ).toBe(membersAllowed);
       }
     }
   }
