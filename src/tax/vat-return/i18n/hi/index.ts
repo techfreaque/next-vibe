@@ -72,6 +72,15 @@ export const translations: typeof enTranslations = {
       valid: "XML फ़ाइल XSD जाँच में पास हुई। दाखिल करने से पहले रकम जाँच लें।",
     },
   },
+  headline: {
+    title: "एक नज़र में",
+    outputVat: "बिक्री पर VAT",
+    outputVatHint: "ग्राहकों से लिया गया, रिवर्स चार्ज सहित",
+    inputVat: "घटाने योग्य VAT",
+    inputVatHint: "सप्लायर बिलों पर चुकाया गया",
+    netDue: "चुकाने लायक VAT",
+    refund: "VAT रिफंड",
+  },
   reconciliation: {
     title: "वैट मिलान",
     summary: "{{checked}} में से {{affected}} रिकॉर्ड की जाँच बाकी है।",

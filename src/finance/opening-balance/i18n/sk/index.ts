@@ -33,6 +33,18 @@ export const translations: typeof enTranslations = {
   check: "Skontrolovať",
   cancel: "Zrušiť",
   file: "Načítať súbor",
+  editor: {
+    manual: "Zadať zostatky",
+    paste: "Vložiť alebo nahrať súbor",
+    help: "Pri každom účte zadajte zostatok ku dňu pred začiatkom. Banka, pohľadávky a ďalší majetok sú zvyčajne na strane MD, úvery, záväzky a vlastné imanie na strane D. Oba stĺpce musia mať rovnaký súčet.",
+    account: "Účet",
+    chooseAccount: "Vyberte účet",
+    noAccounts:
+      "Zatiaľ nemáte účty na účtovanie. Najprv nastavte účtový rozvrh.",
+    addRow: "Pridať účet",
+    remove: "Odstrániť riadok",
+    balanced: "MD a D sa zhodujú",
+  },
   template: {
     title: "Formát súboru",
     help: "Desatinný oddeľovač . alebo , bez oddeľovačov tisícov. Dátumy vo formáte YYYY-MM-DD. Anglické názvy stĺpcov ponechajte.",

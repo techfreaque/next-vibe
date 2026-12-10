@@ -46,6 +46,7 @@ import {
   TRIAL_BALANCE_TEMPLATE,
 } from "./model";
 import previewDefinition from "./preview/definition";
+import { TrialBalanceEditor } from "./trial-balance-editor";
 import { PreviewView, ReceiptView } from "./widget-parts";
 
 function TableInput({
@@ -267,6 +268,7 @@ export default function OpeningBalanceWidget({
   const applyMutation = useApiMutation(applyDefinition.POST, logger, user);
   const [goLiveDate, setGoLiveDate] = useState("");
   const [trialBalance, setTrialBalance] = useState("");
+  const [balanceMode, setBalanceMode] = useState<"editor" | "paste">("editor");
   const [openItems, setOpenItems] = useState("");
   const [acceptDifference, setAcceptDifference] = useState(false);
   const [differenceReason, setDifferenceReason] = useState("");
@@ -355,7 +357,10 @@ export default function OpeningBalanceWidget({
         />
       )}
       {interactive && companyId && (
-        <SectionGroup title={t("previewTitle")} subtitle={t("template.help")}>
+        <SectionGroup
+          title={t("previewTitle")}
+          subtitle={t("previewDescription")}
+        >
           <Div className="flex flex-col gap-4">
             <Div className="flex flex-col gap-2">
               <Label htmlFor="opening-go-live">{t("goLiveDate")}</Label>
@@ -367,20 +372,56 @@ export default function OpeningBalanceWidget({
                 onChangeText={edit(setGoLiveDate)}
               />
             </Div>
-            <TableInput
-              id="opening-trial-balance"
-              label={t("trialBalance")}
-              help={t("trialBalanceHelp")}
-              value={trialBalance}
-              onChange={edit(setTrialBalance)}
-              template={TRIAL_BALANCE_TEMPLATE}
-              templateLabel={t("template.trialBalance")}
-              fileName="trial-balance.csv"
-            />
+            <Div className="flex flex-col gap-2">
+              <Div className="flex flex-wrap items-center justify-between gap-2">
+                <Label>{t("trialBalance")}</Label>
+                <Div className="flex gap-1 rounded-md border p-0.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={balanceMode === "editor" ? "secondary" : "ghost"}
+                    onClick={() => {
+                      setBalanceMode("editor");
+                      edit(setTrialBalance)("");
+                    }}
+                  >
+                    {t("editor.manual")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={balanceMode === "paste" ? "secondary" : "ghost"}
+                    onClick={() => {
+                      setBalanceMode("paste");
+                      edit(setTrialBalance)("");
+                    }}
+                  >
+                    {t("editor.paste")}
+                  </Button>
+                </Div>
+              </Div>
+              {balanceMode === "editor" ? (
+                <TrialBalanceEditor
+                  companyId={companyId}
+                  onChange={edit(setTrialBalance)}
+                />
+              ) : (
+                <TableInput
+                  id="opening-trial-balance"
+                  label={t("trialBalance")}
+                  help={`${t("trialBalanceHelp")} ${t("template.help")}`}
+                  value={trialBalance}
+                  onChange={edit(setTrialBalance)}
+                  template={TRIAL_BALANCE_TEMPLATE}
+                  templateLabel={t("template.trialBalance")}
+                  fileName="trial-balance.csv"
+                />
+              )}
+            </Div>
             <TableInput
               id="opening-open-items"
               label={t("openItems")}
-              help={t("openItemsHelp")}
+              help={`${t("openItemsHelp")} ${t("template.help")}`}
               value={openItems}
               onChange={edit(setOpenItems)}
               template={OPEN_ITEMS_TEMPLATE}

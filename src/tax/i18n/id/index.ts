@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
         labelInactive: "Nonaktif",
         labelEdit: "Edit",
         labelDelete: "Nonaktifkan",
+        anyCountry: "Semua negara",
         labelCompound: "Majemuk",
         empty: "Belum ada tarif pajak. Tambahkan tarif pertama untuk mulai.",
         emptySetup:

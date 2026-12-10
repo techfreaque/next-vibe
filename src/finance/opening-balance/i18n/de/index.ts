@@ -33,6 +33,18 @@ export const translations: typeof enTranslations = {
   check: "Prüfen",
   cancel: "Abbrechen",
   file: "Datei laden",
+  editor: {
+    manual: "Salden eingeben",
+    paste: "Datei einfügen oder hochladen",
+    help: "Tragen Sie für jedes Konto den Saldo vom Tag vor dem Start ein. Bank, Forderungen und andere Vermögenswerte stehen meist im Soll, Darlehen, Verbindlichkeiten und Eigenkapital im Haben. Beide Spalten müssen dieselbe Summe ergeben.",
+    account: "Konto",
+    chooseAccount: "Konto wählen",
+    noAccounts:
+      "Noch keine bebuchbaren Konten. Legen Sie zuerst Ihren Kontenplan an.",
+    addRow: "Konto hinzufügen",
+    remove: "Zeile entfernen",
+    balanced: "Soll und Haben stimmen überein",
+  },
   template: {
     title: "Dateiformat",
     help: "Dezimaltrennzeichen . oder , verwenden, keine Tausendertrennzeichen. Datumsangaben als YYYY-MM-DD. Die englischen Spaltennamen beibehalten.",

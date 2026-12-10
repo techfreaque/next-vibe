@@ -9,6 +9,8 @@ import { Building } from "next-vibe/ui/components/icons/Building";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { MetricCard } from "next-vibe/ui/components/metric-card";
+import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { Pre } from "next-vibe/ui/components/pre";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
@@ -267,10 +269,44 @@ export function VatReturnWidget(): JSX.Element {
                 to: formatDocDate(prepared.periodTo, locale),
               })}
             </Span>
-            <Span className="text-xs text-muted-foreground">
-              {t(`dueByFormat.${formatKey}`)}
-            </Span>
+            {(!prepared.headline || prepared.smallBusinessExempt) && (
+              <Span className="text-xs text-muted-foreground">
+                {t(`dueByFormat.${formatKey}`)}
+              </Span>
+            )}
           </Div>
+
+          {prepared.headline && !prepared.smallBusinessExempt && (
+            <MetricGrid columns={3}>
+              <MetricCard
+                label={t("headline.outputVat")}
+                value={money(prepared.headline.outputVat)}
+                description={t("headline.outputVatHint")}
+              />
+              <MetricCard
+                label={t("headline.inputVat")}
+                value={money(prepared.headline.inputVat)}
+                description={t("headline.inputVatHint")}
+              />
+              <MetricCard
+                label={t(
+                  prepared.headline.netDue < 0
+                    ? "headline.refund"
+                    : "headline.netDue",
+                )}
+                value={money(Math.abs(prepared.headline.netDue))}
+                description={t(`dueByFormat.${formatKey}`)}
+                variant={
+                  prepared.headline.netDue < 0
+                    ? "success"
+                    : prepared.headline.netDue > 0
+                      ? "warning"
+                      : "default"
+                }
+                colored
+              />
+            </MetricGrid>
+          )}
 
           {prepared.smallBusinessExempt && (
             <ResultBanner
@@ -322,8 +358,6 @@ export function VatReturnWidget(): JSX.Element {
               </Div>
             );
           })}
-
-          <VatReconciliationWidget reconciliation={prepared.reconciliation} />
 
           <Div className="rounded-lg border bg-card">
             <Div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
@@ -433,6 +467,8 @@ export function VatReturnWidget(): JSX.Element {
               </Table>
             )}
           </Div>
+
+          <VatReconciliationWidget reconciliation={prepared.reconciliation} />
 
           <Div className="rounded-lg border bg-card">
             <Div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">

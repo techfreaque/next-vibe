@@ -120,6 +120,7 @@ export const translations: typeof enTranslations = {
         labelInactive: "Inativa",
         labelEdit: "Editar",
         labelDelete: "Desativar",
+        anyCountry: "Qualquer país",
         labelCompound: "Composta",
         empty: "Nenhuma alíquota cadastrada. Adicione a primeira.",
         emptySetup: "Configure as alíquotas que sua empresa usa nas faturas.",

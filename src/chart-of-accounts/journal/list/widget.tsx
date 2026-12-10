@@ -45,7 +45,8 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
-import { type JSX, useEffect, useRef, useState } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import {
@@ -54,6 +55,7 @@ import {
 } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
+import type { JournalEntryStatusDB } from "../../enum";
 import {
   JournalEntryStatus,
   JournalEntryStatusOptions,
@@ -76,6 +78,151 @@ const STATUS_VARIANT: Record<string, StatusPillVariant> = {
   [JournalEntryStatus.POSTED]: "success",
   [JournalEntryStatus.REVERSED]: "muted",
 };
+
+/**
+ * CSV export of the filtered journal. A period filter without explicit dates
+ * waits for the period's bounds so the export never widens the selection.
+ */
+function useJournalExport(enabled: boolean): {
+  watchedCompanyId: string | undefined;
+  watchedPeriodId: string | undefined;
+  explicitFrom: string | undefined;
+  explicitTo: string | undefined;
+  exportBlocked: boolean;
+  loadingPeriod: boolean;
+  handleExport: () => void;
+  retryPeriod: () => void;
+} {
+  const form = useWidgetForm<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const toolCompanyId = useToolCompanyId();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const watchedCompanyId = form.watch("companyId") ?? toolCompanyId;
+  const watchedPeriodId = form.watch("periodId");
+  const explicitFrom = formatAccountingDateInput(form.watch("dateFrom"));
+  const explicitTo = formatAccountingDateInput(form.watch("dateTo"));
+  const needsPeriod = Boolean(
+    watchedPeriodId && (!explicitFrom || !explicitTo),
+  );
+  const periodLookup = useApiQuery({
+    endpoint: periodListDefinition.GET,
+    requestData: { companyId: watchedCompanyId },
+    options: {
+      enabled: enabled && !!watchedCompanyId && needsPeriod,
+      queryKey: JSON.stringify([
+        "journal-export-periods",
+        user.isPublic ? null : user.id,
+        watchedCompanyId,
+      ]),
+    },
+    logger,
+    user,
+  });
+  const matchedPeriod = needsPeriod
+    ? periodLookup.data?.periods.find(
+        ({ id, companyId }) =>
+          id === watchedPeriodId && companyId === watchedCompanyId,
+      )
+    : undefined;
+  const dateFrom =
+    explicitFrom ?? formatAccountingDateInput(matchedPeriod?.startDate);
+  const dateTo =
+    explicitTo ?? formatAccountingDateInput(matchedPeriod?.endDate);
+  const exportBlocked = needsPeriod && (!dateFrom || !dateTo);
+  const loadingPeriod =
+    exportBlocked && (periodLookup.isLoadingFresh || periodLookup.isFetching);
+
+  const handleExport = (): void => {
+    if (exportBlocked) {
+      return;
+    }
+    const parsedStatus = z
+      .enum([JournalEntryStatus.POSTED, JournalEntryStatus.REVERSED])
+      .safeParse(form.getValues("status"));
+    const parsedSource = z
+      .enum(JournalSourceTypeDB)
+      .safeParse(form.getValues("sourceType"));
+    navigation.push(journalExportDefinition.GET, {
+      data: watchedCompanyId
+        ? {
+            companyId: watchedCompanyId,
+            ...(watchedPeriodId ? { periodId: watchedPeriodId } : {}),
+            ...(dateFrom
+              ? { dateFrom: new Date(`${dateFrom}T00:00:00.000Z`) }
+              : {}),
+            ...(dateTo ? { dateTo: new Date(`${dateTo}T00:00:00.000Z`) } : {}),
+            ...(parsedStatus.success ? { status: parsedStatus.data } : {}),
+            ...(parsedSource.success ? { sourceType: parsedSource.data } : {}),
+          }
+        : undefined,
+    });
+  };
+
+  return {
+    watchedCompanyId,
+    watchedPeriodId,
+    explicitFrom,
+    explicitTo,
+    exportBlocked,
+    loadingPeriod,
+    handleExport,
+    retryPeriod: () => void periodLookup.refetch(),
+  };
+}
+
+/** Header actions for the journal on the shared collection canvas. */
+export function JournalCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const interactive = useWidgetIsInteractive();
+  const form = useWidgetForm<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const { watchedCompanyId, exportBlocked, handleExport } =
+    useJournalExport(interactive);
+  const create = (): void => {
+    void import("../create/definition").then(({ default: def }) =>
+      navigation.push(def.POST, {
+        data: watchedCompanyId
+          ? {
+              companyId: watchedCompanyId,
+              periodId: form.getValues("periodId"),
+            }
+          : undefined,
+      }),
+    );
+  };
+  return (
+    <CollectionSlots
+      buttons={
+        interactive ? (
+          <>
+            <Button type="button" size="sm" onClick={create}>
+              <Plus className="size-4" aria-hidden="true" />
+              {t("journalList.widget.createButton")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleExport}
+              disabled={exportBlocked}
+              className="gap-1.5"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              {t("reports.widget.downloadCsv")}
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      {children}
+    </CollectionSlots>
+  );
+}
 
 export function CoaJournalListWidget(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -147,68 +294,16 @@ export function CoaJournalListWidget(
     })();
   };
 
-  const logger = useWidgetLogger();
-  const user = useWidgetUser();
-  const watchedCompanyId = form.watch("companyId") ?? toolCompanyId;
-  const watchedPeriodId = form.watch("periodId");
-  const explicitFrom = formatAccountingDateInput(form.watch("dateFrom"));
-  const explicitTo = formatAccountingDateInput(form.watch("dateTo"));
-  const needsPeriod = Boolean(
-    watchedPeriodId && (!explicitFrom || !explicitTo),
-  );
-  const periodLookup = useApiQuery({
-    endpoint: periodListDefinition.GET,
-    requestData: { companyId: watchedCompanyId },
-    options: {
-      enabled: showActions && !!watchedCompanyId && needsPeriod,
-      queryKey: JSON.stringify([
-        "journal-export-periods",
-        user.isPublic ? null : user.id,
-        watchedCompanyId,
-      ]),
-    },
-    logger,
-    user,
-  });
-  const matchedPeriod = needsPeriod
-    ? periodLookup.data?.periods.find(
-        ({ id, companyId }) =>
-          id === watchedPeriodId && companyId === watchedCompanyId,
-      )
-    : undefined;
-  const dateFrom =
-    explicitFrom ?? formatAccountingDateInput(matchedPeriod?.startDate);
-  const dateTo =
-    explicitTo ?? formatAccountingDateInput(matchedPeriod?.endDate);
-  const exportBlocked = needsPeriod && (!dateFrom || !dateTo);
-  const loadingPeriod =
-    exportBlocked && (periodLookup.isLoadingFresh || periodLookup.isFetching);
-
-  const handleExport = (): void => {
-    if (exportBlocked) {
-      return;
-    }
-    const parsedStatus = z
-      .enum([JournalEntryStatus.POSTED, JournalEntryStatus.REVERSED])
-      .safeParse(form.getValues("status"));
-    const parsedSource = z
-      .enum(JournalSourceTypeDB)
-      .safeParse(form.getValues("sourceType"));
-    navigation.push(journalExportDefinition.GET, {
-      data: watchedCompanyId
-        ? {
-            companyId: watchedCompanyId,
-            ...(watchedPeriodId ? { periodId: watchedPeriodId } : {}),
-            ...(dateFrom
-              ? { dateFrom: new Date(`${dateFrom}T00:00:00.000Z`) }
-              : {}),
-            ...(dateTo ? { dateTo: new Date(`${dateTo}T00:00:00.000Z`) } : {}),
-            ...(parsedStatus.success ? { status: parsedStatus.data } : {}),
-            ...(parsedSource.success ? { sourceType: parsedSource.data } : {}),
-          }
-        : undefined,
-    });
-  };
+  const {
+    watchedCompanyId,
+    watchedPeriodId,
+    explicitFrom,
+    explicitTo,
+    exportBlocked,
+    loadingPeriod,
+    handleExport,
+    retryPeriod,
+  } = useJournalExport(showActions);
 
   const selectedStatus = form.watch("status") ?? "";
   const selectedSource = form.watch("sourceType") ?? "";
@@ -219,12 +314,14 @@ export function CoaJournalListWidget(
     setLastAppliedSearch(appliedSearch);
     setSearchDraft(appliedSearch);
   }
-  const applyStatus = (nextStatus?: string): void => {
+  type JournalStatus = (typeof JournalEntryStatusDB)[number];
+  type JournalSource = (typeof JournalSourceTypeDB)[number];
+  const applyStatus = (nextStatus?: JournalStatus): void => {
     form.setValue("status", nextStatus, { shouldDirty: true });
     form.setValue("page", 1, { shouldDirty: true });
     onSubmit?.();
   };
-  const applySource = (nextSource?: string): void => {
+  const applySource = (nextSource?: JournalSource): void => {
     form.setValue("sourceType", nextSource, { shouldDirty: true });
     form.setValue("page", 1, { shouldDirty: true });
     onSubmit?.();
@@ -237,11 +334,11 @@ export function CoaJournalListWidget(
   };
   const hasFilters = Boolean(
     selectedStatus ||
-      selectedSource ||
-      appliedSearch ||
-      watchedPeriodId ||
-      explicitFrom ||
-      explicitTo,
+    selectedSource ||
+    appliedSearch ||
+    watchedPeriodId ||
+    explicitFrom ||
+    explicitTo,
   );
   const clearFilters = (): void => {
     setSearchDraft("");
@@ -528,7 +625,7 @@ export function CoaJournalListWidget(
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => void periodLookup.refetch()}
+              onClick={retryPeriod}
             >
               {t("reports.widget.retry")}
             </Button>
@@ -575,7 +672,9 @@ export function CoaJournalListWidget(
               <Select
                 value={selectedSource || ALL_SOURCES}
                 onValueChange={(value) =>
-                  applySource(value === ALL_SOURCES ? undefined : value)
+                  applySource(
+                    JournalSourceTypeDB.find((source) => source === value),
+                  )
                 }
               >
                 <SelectTrigger className="w-44">

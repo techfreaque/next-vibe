@@ -33,6 +33,18 @@ export const translations: typeof enTranslations = {
   check: "Contrôler",
   cancel: "Annuler",
   file: "Charger un fichier",
+  editor: {
+    manual: "Saisir les soldes",
+    paste: "Coller ou importer un fichier",
+    help: "Saisissez le solde de chaque compte à la veille du démarrage. Banque, créances clients et autres actifs vont en général au Débit ; emprunts, dettes fournisseurs et capitaux propres au Crédit. Les deux colonnes doivent donner le même total.",
+    account: "Compte",
+    chooseAccount: "Choisir un compte",
+    noAccounts:
+      "Aucun compte mouvementable pour l'instant. Configurez d'abord votre plan comptable.",
+    addRow: "Ajouter un compte",
+    remove: "Supprimer la ligne",
+    balanced: "Débit et crédit sont équilibrés",
+  },
   template: {
     title: "Format du fichier",
     help: "Séparateur décimal . ou , sans séparateur de milliers. Dates au format YYYY-MM-DD. Conservez les noms de colonnes en anglais.",

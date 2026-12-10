@@ -81,6 +81,15 @@ export const translations: typeof enTranslations = {
         "Plik XML jest zgodny ze schematem XSD. Sprawdź kwoty przed wysłaniem pliku.",
     },
   },
+  headline: {
+    title: "W skrócie",
+    outputVat: "VAT należny",
+    outputVatHint: "Naliczony klientom, z odwrotnym obciążeniem",
+    inputVat: "VAT naliczony",
+    inputVatHint: "Do odliczenia z faktur kosztowych",
+    netDue: "VAT do zapłaty",
+    refund: "Zwrot VAT",
+  },
   reconciliation: {
     title: "Uzgodnienie VAT",
     summary: "Do sprawdzenia: {{affected}} z {{checked}} dokumentów i zapisów.",

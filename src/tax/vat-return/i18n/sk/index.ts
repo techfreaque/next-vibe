@@ -77,6 +77,15 @@ export const translations: typeof enTranslations = {
         "Súbor XML prešiel kontrolou schémy XSD. Pred podaním skontrolujte sumy.",
     },
   },
+  headline: {
+    title: "V skratke",
+    outputVat: "DPH na výstupe",
+    outputVatHint: "Účtovaná zákazníkom vrátane prenosu daňovej povinnosti",
+    inputVat: "DPH na vstupe",
+    inputVatHint: "Odpočítateľná z dodávateľských faktúr",
+    netDue: "Daň na úhradu",
+    refund: "Nadmerný odpočet",
+  },
   reconciliation: {
     title: "Kontrola DPH",
     summary: "Skontrolujte {{affected}} z {{checked}} dokladov a zápisov.",

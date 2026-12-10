@@ -162,7 +162,7 @@ export function TaxRateListWidget(): JSX.Element {
     );
     const country =
       row.country === "XX"
-        ? regions.of("ZZ")
+        ? t("rate.list.widget.anyCountry")
         : row.country && /^[A-Z]{2}$/u.test(row.country)
           ? regions.of(row.country)
           : row.country;

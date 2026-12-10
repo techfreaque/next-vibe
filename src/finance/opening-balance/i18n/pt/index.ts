@@ -33,6 +33,18 @@ export const translations: typeof enTranslations = {
   check: "Conferir",
   cancel: "Cancelar",
   file: "Carregar arquivo",
+  editor: {
+    manual: "Digitar saldos",
+    paste: "Colar ou enviar um arquivo",
+    help: "Informe o saldo de cada conta no dia anterior ao início. Banco, contas a receber e outros ativos costumam ir a Débito; empréstimos, fornecedores e patrimônio líquido a Crédito. As duas colunas precisam fechar no mesmo total.",
+    account: "Conta",
+    chooseAccount: "Escolha uma conta",
+    noAccounts:
+      "Ainda não há contas lançáveis. Configure primeiro o plano de contas.",
+    addRow: "Adicionar conta",
+    remove: "Remover linha",
+    balanced: "Débito e crédito batem",
+  },
   template: {
     title: "Formato do arquivo",
     help: "Use . ou , como separador decimal, sem separador de milhar. Datas no formato YYYY-MM-DD. Mantenha os nomes das colunas em inglês.",

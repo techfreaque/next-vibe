@@ -320,6 +320,8 @@ export const translations: typeof enTranslations = {
       label: "Za stranu",
     },
     response: {
+      amount: "Suma",
+      currency: "Mena",
       debitTotal: "Spolu na ťarchu",
       entries: "Zápisy",
       id: "ID",

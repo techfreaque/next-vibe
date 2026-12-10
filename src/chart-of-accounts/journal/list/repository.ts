@@ -33,11 +33,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { journalEntries, journalEntryLines } from "../../db";
-import {
-  JournalEntryStatusDB,
-  JournalSourceTypeDB,
-  LineType,
-} from "../../enum";
+import { LineType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type {
   CoaJournalListRequestOutput,
@@ -80,7 +76,11 @@ export class CoaJournalListRepository {
           );
         companyIds = memberRows.map((r) => r.companyId);
         if (companyIds.length === 0) {
-          return success({ entries: [], totalCount: 0 });
+          return success({
+            entries: [],
+            selectedCompanyId: null,
+            totalCount: 0,
+          });
         }
       }
 
@@ -92,20 +92,11 @@ export class CoaJournalListRepository {
       if (data.periodId) {
         conditions.push(eq(journalEntries.periodId, data.periodId));
       }
-      if (
-        data.status &&
-        (JournalEntryStatusDB as readonly string[]).includes(data.status)
-      ) {
-        const status = data.status as (typeof JournalEntryStatusDB)[number];
-        conditions.push(eq(journalEntries.status, status));
+      if (data.status) {
+        conditions.push(eq(journalEntries.status, data.status));
       }
-      if (
-        data.sourceType &&
-        (JournalSourceTypeDB as readonly string[]).includes(data.sourceType)
-      ) {
-        const sourceType =
-          data.sourceType as (typeof JournalSourceTypeDB)[number];
-        conditions.push(eq(journalEntries.sourceType, sourceType));
+      if (data.sourceType) {
+        conditions.push(eq(journalEntries.sourceType, data.sourceType));
       }
       if (data.dateFrom) {
         conditions.push(gte(journalEntries.date, new Date(data.dateFrom)));
@@ -142,6 +133,7 @@ export class CoaJournalListRepository {
         .select({
           entry: journalEntries,
           companyName: companies.name,
+          companyCurrency: companies.currency,
         })
         .from(journalEntries)
         .leftJoin(companies, eq(companies.id, journalEntries.companyId))
@@ -189,18 +181,34 @@ export class CoaJournalListRepository {
       }
 
       return success({
-        entries: rows.map(({ entry: r, companyName }) => ({
-          id: r.id,
-          entryNumber: r.entryNumber,
-          date: r.date,
-          description: r.description,
-          status: r.status,
-          sourceType: r.sourceType,
-          postedAt: r.postedAt ?? null,
-          companyId: r.companyId,
-          companyName: companyName ?? null,
-          debitTotals: totalsByEntry.get(r.id) ?? [],
-        })),
+        selectedCompanyId: data.companyId ?? null,
+        entries: rows.map(({ entry: r, companyName, companyCurrency }) => {
+          const debitTotals = totalsByEntry.get(r.id) ?? [];
+          // One amount per row for the list: the entry's largest currency
+          // total (entries are almost always single-currency).
+          const main = debitTotals.reduce<{
+            currency: string;
+            amount: number;
+          } | null>(
+            (best, total) =>
+              !best || total.amount > best.amount ? total : best,
+            null,
+          );
+          return {
+            id: r.id,
+            entryNumber: r.entryNumber,
+            date: r.date,
+            description: r.description,
+            status: r.status,
+            sourceType: r.sourceType,
+            postedAt: r.postedAt ?? null,
+            companyId: r.companyId,
+            companyName: companyName ?? null,
+            amount: main?.amount ?? 0,
+            currency: main?.currency ?? companyCurrency ?? "EUR",
+            debitTotals,
+          };
+        }),
         totalCount: totalCount ?? 0,
       });
     } catch (error) {

@@ -82,6 +82,15 @@ export const translations: typeof enTranslations = {
         "O XML passou na validação XSD. Confira os valores antes de enviar a declaração.",
     },
   },
+  headline: {
+    title: "Resumo",
+    outputVat: "IVA nas vendas",
+    outputVatHint: "Cobrado dos clientes, incluindo autoliquidação",
+    inputVat: "IVA dedutível",
+    inputVatHint: "Pago em faturas de fornecedores",
+    netDue: "IVA a pagar",
+    refund: "IVA a recuperar",
+  },
   reconciliation: {
     title: "Conciliação do IVA",
     summary: "{{affected}} de {{checked}} registros precisam de revisão.",

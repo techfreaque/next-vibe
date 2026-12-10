@@ -79,6 +79,15 @@ export const translations: typeof enTranslations = {
         "Die XML-Datei entspricht dem XSD-Schema. Prüfen Sie die Beträge vor dem Einreichen.",
     },
   },
+  headline: {
+    title: "Auf einen Blick",
+    outputVat: "Umsatzsteuer",
+    outputVatHint: "Ihren Kunden berechnet, inkl. Reverse Charge",
+    inputVat: "Vorsteuer",
+    inputVatHint: "Aus Lieferantenrechnungen abziehbar",
+    netDue: "Zahllast",
+    refund: "Erstattung vom Finanzamt",
+  },
   reconciliation: {
     title: "Umsatzsteuerabgleich",
     summary:

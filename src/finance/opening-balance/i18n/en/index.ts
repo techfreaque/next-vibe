@@ -31,6 +31,18 @@ export const translations = {
   check: "Check",
   cancel: "Cancel",
   file: "Load file",
+  editor: {
+    manual: "Type in balances",
+    paste: "Paste or upload a file",
+    help: "Enter each account's balance on the day before go-live. Bank, receivables and other assets usually go under Debit; loans, payables and equity under Credit. Both columns must add up to the same total.",
+    account: "Account",
+    chooseAccount: "Choose an account",
+    noAccounts:
+      "No bookable accounts yet. Set up your chart of accounts first.",
+    addRow: "Add account",
+    remove: "Remove row",
+    balanced: "Debit and credit match",
+  },
   template: {
     title: "File format",
     help: "Use . or , as the decimal separator and no thousands separators. Dates as YYYY-MM-DD. Keep the English column names.",

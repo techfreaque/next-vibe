@@ -117,6 +117,7 @@ export const translations: typeof enTranslations = {
         labelInactive: "Neaktívna",
         labelEdit: "Upraviť",
         labelDelete: "Deaktivovať",
+        anyCountry: "Ktorákoľvek krajina",
         labelCompound: "Zložená",
         empty: "Zatiaľ nemáte nastavené sadzby dane. Pridajte prvú sadzbu.",
         emptySetup: "Nastavte sadzby dane, ktoré firma používa na faktúrach.",

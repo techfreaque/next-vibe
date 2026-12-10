@@ -77,6 +77,15 @@ export const translations: typeof enTranslations = {
         "El XML cumple el esquema XSD. Revisa los importes antes de presentarlo.",
     },
   },
+  headline: {
+    title: "De un vistazo",
+    outputVat: "IVA repercutido",
+    outputVatHint: "Cobrado a clientes, con inversión del sujeto pasivo",
+    inputVat: "IVA soportado",
+    inputVatHint: "Deducible de facturas de proveedores",
+    netDue: "IVA a pagar",
+    refund: "IVA a devolver",
+  },
   reconciliation: {
     title: "Conciliación del IVA",
     summary: "Hay que revisar {{affected}} de {{checked}} registros.",

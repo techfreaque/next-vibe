@@ -72,6 +72,15 @@ export const translations = {
       valid: "The XML passed the XSD check. Review the figures before filing.",
     },
   },
+  headline: {
+    title: "At a glance",
+    outputVat: "VAT on sales",
+    outputVatHint: "Charged to customers, incl. reverse charge",
+    inputVat: "VAT you can deduct",
+    inputVatHint: "Paid on supplier bills",
+    netDue: "VAT to pay",
+    refund: "VAT refund due",
+  },
   reconciliation: {
     title: "VAT reconciliation",
     summary: "{{affected}} of {{checked}} records need review.",

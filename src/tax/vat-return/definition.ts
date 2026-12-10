@@ -242,6 +242,17 @@ const { GET } = createEndpoint({
           },
         }),
       }),
+      headline: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "headline.title",
+        schema: z
+          .object({
+            outputVat: z.number(),
+            inputVat: z.number(),
+            netDue: z.number(),
+          })
+          .optional(),
+      }),
       reconciliation: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "reconciliation.title",
@@ -362,6 +373,7 @@ const { GET } = createEndpoint({
         ],
         sections: [],
         warnings: [],
+        headline: { outputVat: 190, inputVat: 0, netDue: 190 },
         reconciliation: {
           profileAvailable: true,
           checked: 1,

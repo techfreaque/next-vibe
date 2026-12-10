@@ -120,6 +120,7 @@ export const translations: typeof enTranslations = {
         labelInactive: "Inaktiv",
         labelEdit: "Bearbeiten",
         labelDelete: "Deaktivieren",
+        anyCountry: "Alle Länder",
         labelCompound: "Zusammengesetzt",
         empty:
           "Keine Steuersätze konfiguriert. Legen Sie Ihren ersten Satz an.",

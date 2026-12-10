@@ -117,6 +117,7 @@ export const translations: typeof enTranslations = {
         labelInactive: "निष्क्रिय",
         labelEdit: "एडिट करें",
         labelDelete: "निष्क्रिय करें",
+        anyCountry: "कोई भी देश",
         labelCompound: "कंपाउंड",
         empty: "कोई टैक्स दर कॉन्फ़िगर नहीं। शुरू करने के लिए अपनी पहली दर जोड़ें।",
         emptySetup: "वो टैक्स दरें सेट करें जो आपकी कंपनी इनवॉइस पर इस्तेमाल करती है।",

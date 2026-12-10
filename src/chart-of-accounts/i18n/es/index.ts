@@ -313,6 +313,8 @@ export const translations: typeof enTranslations = {
     page: { label: "Página" },
     pageSize: { label: "Por página" },
     response: {
+      amount: "Importe",
+      currency: "Moneda",
       debitTotal: "Total del debe",
       entries: "Entradas",
       id: "ID",

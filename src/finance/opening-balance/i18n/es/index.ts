@@ -33,6 +33,18 @@ export const translations: typeof enTranslations = {
   check: "Revisar",
   cancel: "Cancelar",
   file: "Cargar archivo",
+  editor: {
+    manual: "Introducir saldos",
+    paste: "Pegar o subir un archivo",
+    help: "Introduzca el saldo de cada cuenta del día anterior al inicio. Bancos, clientes y otros activos suelen ir al Debe; préstamos, proveedores y patrimonio al Haber. Ambas columnas deben sumar lo mismo.",
+    account: "Cuenta",
+    chooseAccount: "Elija una cuenta",
+    noAccounts:
+      "Aún no hay cuentas imputables. Configure primero su plan de cuentas.",
+    addRow: "Añadir cuenta",
+    remove: "Quitar fila",
+    balanced: "Debe y Haber cuadran",
+  },
   template: {
     title: "Formato del archivo",
     help: "Separador decimal . o , sin separador de miles. Fechas en formato YYYY-MM-DD. Mantenga los nombres de columna en inglés.",

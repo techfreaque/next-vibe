@@ -117,6 +117,7 @@ export const translations: typeof enTranslations = {
         labelInactive: "Nieaktywna",
         labelEdit: "Edytuj",
         labelDelete: "Dezaktywuj",
+        anyCountry: "Każdy kraj",
         labelCompound: "Złożona",
         empty:
           "Brak skonfigurowanych stawek podatkowych. Dodaj pierwszą stawkę.",

@@ -33,6 +33,18 @@ export const translations: typeof enTranslations = {
   check: "Sprawdź",
   cancel: "Anuluj",
   file: "Wczytaj plik",
+  editor: {
+    manual: "Wpisz salda",
+    paste: "Wklej lub wgraj plik",
+    help: "Dla każdego konta wpisz saldo z dnia poprzedzającego start. Bank, należności i inne aktywa zwykle trafiają po stronie Wn, a kredyty, zobowiązania i kapitał po stronie Ma. Obie kolumny muszą dać tę samą sumę.",
+    account: "Konto",
+    chooseAccount: "Wybierz konto",
+    noAccounts:
+      "Nie ma jeszcze kont do księgowania. Najpierw przygotuj plan kont.",
+    addRow: "Dodaj konto",
+    remove: "Usuń wiersz",
+    balanced: "Wn i Ma się zgadzają",
+  },
   template: {
     title: "Format pliku",
     help: "Separator dziesiętny . lub , bez separatorów tysięcy. Daty w formacie YYYY-MM-DD. Nazwy kolumn zostaw po angielsku.",

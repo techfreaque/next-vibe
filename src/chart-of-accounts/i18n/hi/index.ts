@@ -294,6 +294,8 @@ export const translations: typeof enTranslations = {
     page: { label: "पेज" },
     pageSize: { label: "प्रति पेज" },
     response: {
+      amount: "राशि",
+      currency: "मुद्रा",
       debitTotal: "कुल डेबिट",
       entries: "एंट्री",
       id: "ID",

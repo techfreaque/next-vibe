@@ -33,6 +33,18 @@ export const translations: typeof enTranslations = {
   check: "Verifica",
   cancel: "Annulla",
   file: "Carica file",
+  editor: {
+    manual: "Inserisci i saldi",
+    paste: "Incolla o carica un file",
+    help: "Inserisca il saldo di ogni conto al giorno prima dell'avvio. Banca, crediti e altre attività vanno di solito in Dare; finanziamenti, debiti e patrimonio netto in Avere. Le due colonne devono dare lo stesso totale.",
+    account: "Conto",
+    chooseAccount: "Scelga un conto",
+    noAccounts:
+      "Non ci sono ancora conti movimentabili. Imposti prima il piano dei conti.",
+    addRow: "Aggiungi conto",
+    remove: "Rimuovi riga",
+    balanced: "Dare e Avere quadrano",
+  },
   template: {
     title: "Formato del file",
     help: "Separatore decimale . o , senza separatore delle migliaia. Date nel formato YYYY-MM-DD. Mantenga i nomi delle colonne in inglese.",

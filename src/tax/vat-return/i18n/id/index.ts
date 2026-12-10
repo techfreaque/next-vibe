@@ -80,6 +80,15 @@ export const translations: typeof enTranslations = {
         "Berkas XML lolos pemeriksaan XSD. Periksa angkanya sebelum mengirim laporan.",
     },
   },
+  headline: {
+    title: "Ringkasan",
+    outputVat: "PPN keluaran",
+    outputVatHint: "Dipungut dari pelanggan, termasuk reverse charge",
+    inputVat: "PPN masukan",
+    inputVatHint: "Dibayar pada tagihan pemasok, dapat dikreditkan",
+    netDue: "PPN kurang bayar",
+    refund: "PPN lebih bayar",
+  },
   reconciliation: {
     title: "Rekonsiliasi PPN",
     summary: "{{affected}} dari {{checked}} catatan perlu diperiksa.",

@@ -78,6 +78,15 @@ export const translations: typeof enTranslations = {
         "Il file XML è conforme allo schema XSD. Controlla gli importi prima dell’invio.",
     },
   },
+  headline: {
+    title: "In sintesi",
+    outputVat: "IVA a debito",
+    outputVatHint: "Addebitata ai clienti, incluso il reverse charge",
+    inputVat: "IVA a credito",
+    inputVatHint: "Detraibile dalle fatture dei fornitori",
+    netDue: "IVA da versare",
+    refund: "IVA a rimborso",
+  },
   reconciliation: {
     title: "Riconciliazione IVA",
     summary: "{{affected}} registrazioni da verificare su {{checked}}.",

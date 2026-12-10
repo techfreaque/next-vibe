@@ -295,6 +295,8 @@ export const translations = {
     page: { label: "Page" },
     pageSize: { label: "Per Page" },
     response: {
+      amount: "Amount",
+      currency: "Currency",
       debitTotal: "Total debits",
       entries: "Entries",
       id: "ID",

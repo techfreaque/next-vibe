@@ -81,6 +81,15 @@ export const translations: typeof enTranslations = {
         "Le fichier XML respecte le schéma XSD. Vérifiez les montants avant le dépôt.",
     },
   },
+  headline: {
+    title: "En bref",
+    outputVat: "TVA collectée",
+    outputVatHint: "Facturée aux clients, autoliquidation comprise",
+    inputVat: "TVA déductible",
+    inputVatHint: "Payée sur les factures fournisseurs",
+    netDue: "TVA à payer",
+    refund: "Crédit de TVA",
+  },
   reconciliation: {
     title: "Rapprochement de la TVA",
     summary: "{{affected}} enregistrements à vérifier sur {{checked}}.",

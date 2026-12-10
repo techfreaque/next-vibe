@@ -67,7 +67,7 @@ import type {
   VatReturnRequestOutput,
   VatReturnResponseOutput,
 } from "./definition";
-import { buildGenericVatReturn } from "./generic-vat";
+import { buildGenericVatReturn, summarizeVatRows } from "./generic-vat";
 import { scopedTranslation } from "./i18n";
 import { parseVatPeriod } from "./period";
 import { reconcileVat } from "./reconciliation";
@@ -365,6 +365,7 @@ export class VatReturnRepository {
               ...common,
               filingFormat: annual ? "DE_UST_ANNUAL" : "DE_USTVA",
               smallBusinessExempt: false,
+              headline: summarizeVatRows(deCharges.rows, ustva?.unmapped ?? []),
               lines: filing.lines,
               warnings,
               ...(ustva
@@ -508,11 +509,12 @@ export class VatReturnRepository {
 
       // ---- German UStVA adapter ----
       if (profile.vatReturn === "DE_USTVA") {
+        const ustvaRows = [
+          ...rows.filter((row) => row.direction !== "reverseCharge"),
+          ...deCharges.rows,
+        ];
         const ustva = buildDeUstva(
-          [
-            ...rows.filter((row) => row.direction !== "reverseCharge"),
-            ...deCharges.rows,
-          ],
+          ustvaRows,
           zeroRated,
           deIdentity,
           period.kv,
@@ -549,6 +551,7 @@ export class VatReturnRepository {
           returnPeriod: data.period,
           periodFrom,
           periodTo,
+          headline: summarizeVatRows(ustvaRows, ustva.unmapped),
           lines: ustva.lines,
           sections: [],
           warnings,
@@ -595,6 +598,7 @@ export class VatReturnRepository {
           returnPeriod: data.period,
           periodFrom,
           periodTo,
+          headline: summarizeVatRows(rows, uva.unmapped),
           lines: uva.lines,
           sections: [],
           warnings,
@@ -627,6 +631,7 @@ export class VatReturnRepository {
           returnPeriod: data.period,
           periodFrom,
           periodTo,
+          headline: summarizeVatRows(rows),
           lines: generic.lines,
           sections: [],
           warnings: [],
@@ -891,6 +896,7 @@ export class VatReturnRepository {
         currency: "EUR",
         filingFormat: "SK_DPH",
         smallBusinessExempt: false,
+        headline: summarizeVatRows(rows, dph.unmapped),
         returnPeriod: data.period,
         periodFrom,
         periodTo,

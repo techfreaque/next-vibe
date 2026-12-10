@@ -19,6 +19,52 @@ function csvCell(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
+export interface VatHeadline {
+  outputVat: number;
+  inputVat: number;
+  netDue: number;
+}
+
+/**
+ * The three numbers a VAT return boils down to: VAT charged on sales
+ * (including reverse-charge acquisitions), deductible input VAT, and the
+ * balance to pay (negative = refund). Same rules as the generic return lines.
+ * Rows the country form could not map are left out, so the net matches the
+ * form's own total.
+ */
+export function summarizeVatRows(
+  rows: readonly VatReportRow[],
+  unmapped: readonly VatReportRow[] = [],
+): VatHeadline {
+  const skip = new Set(unmapped);
+  let outputVat = 0;
+  let inputVat = 0;
+  for (const row of rows) {
+    if (skip.has(row)) {
+      continue;
+    }
+    if (
+      row.direction === "sales" ||
+      row.direction === "posSales" ||
+      row.direction === "creditNotes"
+    ) {
+      outputVat += row.taxAmount;
+    } else if (row.direction === "reverseCharge") {
+      outputVat += row.taxAmount;
+      if (row.reverseChargeDeductible !== false) {
+        inputVat += row.taxAmount;
+      }
+    } else if (row.direction === "purchases") {
+      inputVat += row.taxAmount;
+    }
+  }
+  return {
+    outputVat: round2(outputVat),
+    inputVat: round2(inputVat),
+    netDue: round2(round2(outputVat) - round2(inputVat)),
+  };
+}
+
 export function buildGenericVatReturn(
   rows: readonly VatReportRow[],
   zeroRated: ZeroRatedSales & { euServicesReverseCharge: number },

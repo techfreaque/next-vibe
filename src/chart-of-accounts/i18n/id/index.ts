@@ -306,6 +306,8 @@ export const translations: typeof enTranslations = {
     page: { label: "Halaman" },
     pageSize: { label: "Per halaman" },
     response: {
+      amount: "Jumlah",
+      currency: "Mata uang",
       debitTotal: "Total debit",
       entries: "Daftar entri",
       id: "ID",

@@ -33,6 +33,18 @@ export const translations: typeof enTranslations = {
   check: "Periksa",
   cancel: "Batal",
   file: "Unggah file",
+  editor: {
+    manual: "Isi saldo",
+    paste: "Tempel atau unggah file",
+    help: "Isi saldo setiap akun pada hari sebelum mulai. Bank, piutang, dan aset lain biasanya di Debit; pinjaman, utang usaha, dan ekuitas di Kredit. Kedua kolom harus berjumlah sama.",
+    account: "Akun",
+    chooseAccount: "Pilih akun",
+    noAccounts:
+      "Belum ada akun yang bisa diposting. Siapkan bagan akun terlebih dahulu.",
+    addRow: "Tambah akun",
+    remove: "Hapus baris",
+    balanced: "Debit dan kredit seimbang",
+  },
   template: {
     title: "Format file",
     help: "Gunakan . atau , sebagai pemisah desimal, tanpa pemisah ribuan. Tanggal dalam format YYYY-MM-DD. Nama kolom tetap dalam bahasa Inggris.",

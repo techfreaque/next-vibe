@@ -103,7 +103,6 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "name",
       columns: ["name", "description"],
-      filters: ["companyId"],
       paging: {
         kind: "page",
         page: "page",

@@ -115,6 +115,7 @@ export const translations = {
         labelInactive: "Inactive",
         labelEdit: "Edit",
         labelDelete: "Deactivate",
+        anyCountry: "Any country",
         labelCompound: "Compound",
         empty: "No tax rates configured. Add your first rate to get started.",
         emptySetup: "Set up the tax rates your company uses on invoices.",
