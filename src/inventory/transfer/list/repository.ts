@@ -20,6 +20,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { warehouses, warehouseTransfers } from "../../db";
+import type { TransferStatusDbValue } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type { InventoryTransferListGetRequestOutput } from "./definition";
 
@@ -29,7 +30,7 @@ interface TransferRow {
   fromWarehouseName: string;
   toWarehouseId: string;
   toWarehouseName: string;
-  status: string;
+  status: TransferStatusDbValue;
   reference: string | null;
   createdAt: Date;
   completedAt: Date | null;
@@ -40,7 +41,7 @@ async function buildTransferRows(
     id: string;
     fromWarehouseId: string;
     toWarehouseId: string;
-    status: string;
+    status: TransferStatusDbValue;
     reference: string | null;
     createdAt: Date;
     completedAt: Date | null;

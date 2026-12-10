@@ -19,6 +19,7 @@ import {
   warehouseTransferItems,
   warehouseTransfers,
 } from "../db";
+import { TransferStatus } from "../enum";
 import list from "./list/definition";
 
 describe("Warehouse transfer", () => {
@@ -53,25 +54,21 @@ describe("Warehouse transfer", () => {
         { id: from, companyId, code: "SOURCE", name: "E2E North warehouse" },
         { id: to, companyId, code: "DEST", name: "E2E South warehouse" },
       ]);
-      await db
-        .insert(catalogProducts)
-        .values({
-          id: productId,
-          companyId,
-          ownerUserId: userId,
-          type: ProductType.PHYSICAL,
-          name: "E2E Stock case",
-          basePrice: 7,
-          currency: "EUR",
-        });
-      await db
-        .insert(stockLevels)
-        .values({
-          warehouseId: from,
-          productId,
-          quantityOnHand: 5,
-          unitCost: 3,
-        });
+      await db.insert(catalogProducts).values({
+        id: productId,
+        companyId,
+        ownerUserId: userId,
+        type: ProductType.PHYSICAL,
+        name: "E2E Stock case",
+        basePrice: 7,
+        currency: "EUR",
+      });
+      await db.insert(stockLevels).values({
+        warehouseId: from,
+        productId,
+        quantityOnHand: 5,
+        unitCost: 3,
+      });
       const next = await postAtlas(fixtures, "inventory/transfer/create", {
         companyId,
         fromWarehouseId: from,
@@ -84,7 +81,7 @@ describe("Warehouse transfer", () => {
         .select()
         .from(warehouseTransfers)
         .where(eq(warehouseTransfers.companyId, companyId));
-      expect(transfer?.status).toBe("DRAFT");
+      expect(transfer?.status).toBe(TransferStatus.DRAFT);
       const page = fixtures.page;
       await page.setViewportSize({ width: 1440, height: 900 });
       await fixtures.open(list.GET, {
@@ -99,8 +96,18 @@ describe("Warehouse transfer", () => {
         .first()
         .waitFor();
       for (const [openLabel, submitLabel, route, state] of [
-        ["Dispatch transfer", "Dispatch", "dispatch", "IN_TRANSIT"],
-        ["Mark received", "Receive transfer", "receive", "RECEIVED"],
+        [
+          "Dispatch transfer",
+          "Dispatch",
+          "dispatch",
+          TransferStatus.IN_TRANSIT,
+        ],
+        [
+          "Mark received",
+          "Receive transfer",
+          "receive",
+          TransferStatus.RECEIVED,
+        ],
       ] as const) {
         await page
           .getByRole("button", { name: openLabel, exact: true })

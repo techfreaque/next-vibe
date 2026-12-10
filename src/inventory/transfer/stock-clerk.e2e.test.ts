@@ -19,6 +19,7 @@ import {
   warehouses,
   warehouseTransfers,
 } from "../db";
+import { TransferStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 import stockList from "../stock/list/definition";
 import warehouseCreate from "../warehouse/create/definition";
@@ -89,7 +90,10 @@ describe("Stock clerk: warehouse, stock and transfers", () => {
         .select()
         .from(warehouses)
         .where(
-          and(eq(warehouses.companyId, companyId), eq(warehouses.code, "CLK-N")),
+          and(
+            eq(warehouses.companyId, companyId),
+            eq(warehouses.code, "CLK-N"),
+          ),
         );
       expect(north?.name).toBe("E2E Clerk north");
       if (!north) {
@@ -105,7 +109,10 @@ describe("Stock clerk: warehouse, stock and transfers", () => {
         .select()
         .from(warehouses)
         .where(
-          and(eq(warehouses.companyId, companyId), eq(warehouses.code, "CLK-S")),
+          and(
+            eq(warehouses.companyId, companyId),
+            eq(warehouses.code, "CLK-S"),
+          ),
         );
       if (!south) {
         expect(south).toBeDefined();
@@ -138,7 +145,9 @@ describe("Stock clerk: warehouse, stock and transfers", () => {
       const quantity = page.getByLabel(product, { exact: true });
       await quantity.waitFor();
       await page
-        .getByText(t("transferCreate.post.widget.available", { quantity: "10" }))
+        .getByText(
+          t("transferCreate.post.widget.available", { quantity: "10" }),
+        )
         .first()
         .waitFor();
       await quantity.fill("4");
@@ -153,7 +162,7 @@ describe("Stock clerk: warehouse, stock and transfers", () => {
         .select()
         .from(warehouseTransfers)
         .where(eq(warehouseTransfers.reference, reference));
-      expect(moved?.status).toBe("DRAFT");
+      expect(moved?.status).toBe(TransferStatus.DRAFT);
       if (!moved) {
         return;
       }
@@ -167,10 +176,20 @@ describe("Stock clerk: warehouse, stock and transfers", () => {
         .click();
       await page.getByRole("heading", { name: reference }).waitFor();
       for (const [openLabel, route, state] of [
-        [t("transferGet.get.widget.dispatch"), "dispatch", "IN_TRANSIT"],
-        [t("transferGet.get.widget.receive"), "receive", "RECEIVED"],
+        [
+          t("transferGet.get.widget.dispatch"),
+          "dispatch",
+          TransferStatus.IN_TRANSIT,
+        ],
+        [
+          t("transferGet.get.widget.receive"),
+          "receive",
+          TransferStatus.RECEIVED,
+        ],
       ] as const) {
-        await page.getByRole("button", { name: openLabel, exact: true }).click();
+        await page
+          .getByRole("button", { name: openLabel, exact: true })
+          .click();
         const submit = page.locator('[data-testid="endpoint-submit"]').first();
         await submit.waitFor();
         const response = page.waitForResponse(
@@ -250,7 +269,11 @@ describe("Stock clerk: warehouse, stock and transfers", () => {
         .waitFor();
       expect(
         (
-          await postAtlas(fixtures, `inventory/transfer/${recall.id}/cancel`, {})
+          await postAtlas(
+            fixtures,
+            `inventory/transfer/${recall.id}/cancel`,
+            {},
+          )
         ).ok,
       ).toBe(false);
 
@@ -259,12 +282,14 @@ describe("Stock clerk: warehouse, stock and transfers", () => {
         .select()
         .from(stockLevels)
         .where(eq(stockLevels.productId, productId));
-      expect(levels.find((row) => row.warehouseId === north.id)).toMatchObject(
-        { quantityOnHand: 6, unitCost: 4 },
-      );
-      expect(levels.find((row) => row.warehouseId === south.id)).toMatchObject(
-        { quantityOnHand: 4, unitCost: 4 },
-      );
+      expect(levels.find((row) => row.warehouseId === north.id)).toMatchObject({
+        quantityOnHand: 6,
+        unitCost: 4,
+      });
+      expect(levels.find((row) => row.warehouseId === south.id)).toMatchObject({
+        quantityOnHand: 4,
+        unitCost: 4,
+      });
       const movements = await db
         .select({
           type: stockMovements.type,
@@ -275,7 +300,10 @@ describe("Stock clerk: warehouse, stock and transfers", () => {
         .where(eq(stockMovements.productId, productId));
       expect(
         movements
-          .map((row) => `${row.type}:${row.warehouseId === north.id ? "N" : "S"}:${row.quantity}`)
+          .map(
+            (row) =>
+              `${row.type}:${row.warehouseId === north.id ? "N" : "S"}:${row.quantity}`,
+          )
           .toSorted(),
       ).toEqual(
         [

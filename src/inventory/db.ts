@@ -30,6 +30,7 @@ import { catalogProducts } from "../products/db";
 import {
   NegativeStockPolicyDB,
   StockMovementTypeDB,
+  TransferStatus,
   TransferStatusDB,
 } from "./enum";
 
@@ -173,7 +174,7 @@ export const warehouseTransfers = pgTable(
       .references(() => warehouses.id, { onDelete: "restrict" }),
     status: text("status", { enum: TransferStatusDB })
       .notNull()
-      .default("DRAFT"),
+      .default(TransferStatus.DRAFT),
     reference: text("reference"),
     notes: text("notes"),
     createdByUserId: uuid("created_by_user_id")

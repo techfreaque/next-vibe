@@ -1,21 +1,12 @@
-import { TransferStatus, TransferStatusDB } from "../enum";
-import type { scopedTranslation } from "../i18n";
-
-export function transferStatusLabel(
-  status: string,
-  t: ReturnType<typeof scopedTranslation.scopedT>["t"],
-): string {
-  const known = TransferStatusDB.find((value) => value === status);
-  return known ? t(TransferStatus[known]) : status;
-}
+import { TransferStatus, type TransferStatusDbValue } from "../enum";
 
 export function transferStatusVariant(
-  status: string,
+  status: TransferStatusDbValue,
 ): "muted" | "info" | "success" {
-  if (status === "IN_TRANSIT") {
+  if (status === TransferStatus.IN_TRANSIT) {
     return "info";
   }
-  if (status === "RECEIVED") {
+  if (status === TransferStatus.RECEIVED) {
     return "success";
   }
   return "muted";

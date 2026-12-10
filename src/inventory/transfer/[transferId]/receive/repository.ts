@@ -27,6 +27,7 @@ import {
   warehouseTransferItems,
   warehouseTransfers,
 } from "../../../db";
+import { TransferStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { applyStockMovement } from "../../../stock/shared-helpers";
 import type {
@@ -89,7 +90,7 @@ export class InventoryTransferReceiveRepository {
             .for("update");
           if (
             !transfer ||
-            transfer.status !== "IN_TRANSIT" ||
+            transfer.status !== TransferStatus.IN_TRANSIT ||
             transfer.fromWarehouseId === transfer.toWarehouseId
           ) {
             return conflict;
@@ -162,7 +163,7 @@ export class InventoryTransferReceiveRepository {
           const [updated] = await tx
             .update(warehouseTransfers)
             .set({
-              status: "RECEIVED",
+              status: TransferStatus.RECEIVED,
               completedAt,
               updatedAt: completedAt,
             })

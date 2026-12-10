@@ -23,6 +23,11 @@ import { z } from "zod";
 
 import { inventoryAllowedRoles } from "@/inventory/allowed-roles";
 
+import {
+  TransferStatus,
+  TransferStatusDB,
+  TransferStatusOptions,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { INVENTORY_TRANSFERS_ALIAS } from "./constants";
 
@@ -101,9 +106,10 @@ const { GET } = createEndpoint({
               schema: z.string(),
             }),
             status: responseField(scopedTranslation, {
-              type: WidgetType.TEXT,
-              label: "transferList.get.response.status" as const,
-              schema: z.string(),
+              type: WidgetType.BADGE,
+              text: "transferList.get.response.status" as const,
+              options: TransferStatusOptions,
+              schema: z.enum(TransferStatusDB),
             }),
             reference: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
@@ -186,7 +192,7 @@ const { GET } = createEndpoint({
             fromWarehouseName: "Main Warehouse",
             toWarehouseId: "aabbccdd-e89b-12d3-a456-426614174002",
             toWarehouseName: "Secondary Warehouse",
-            status: "DRAFT",
+            status: TransferStatus.DRAFT,
             reference: "TR-2024-001",
             createdAt: new Date("2024-01-01T00:00:00.000Z"),
             completedAt: null,

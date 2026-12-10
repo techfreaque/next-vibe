@@ -52,12 +52,14 @@ export const StockMovementTypeDB = [
   "RETURN",
 ] as const;
 
+// The transfer status column stores the translation-key values.
 export const TransferStatusDB = [
-  "DRAFT",
-  "IN_TRANSIT",
-  "RECEIVED",
-  "CANCELLED",
+  TransferStatus.DRAFT,
+  TransferStatus.IN_TRANSIT,
+  TransferStatus.RECEIVED,
+  TransferStatus.CANCELLED,
 ] as const;
+export type TransferStatusDbValue = (typeof TransferStatusDB)[number];
 
 export const {
   enum: NegativeStockPolicy,

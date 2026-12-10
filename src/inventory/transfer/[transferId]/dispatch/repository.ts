@@ -22,6 +22,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
 import { warehouseTransferItems, warehouseTransfers } from "../../../db";
+import { TransferStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { applyStockMovement } from "../../../stock/shared-helpers";
 import type {
@@ -84,7 +85,7 @@ export class InventoryTransferDispatchRepository {
             .for("update");
           if (
             !transfer ||
-            transfer.status !== "DRAFT" ||
+            transfer.status !== TransferStatus.DRAFT ||
             transfer.fromWarehouseId === transfer.toWarehouseId
           ) {
             return conflict;
@@ -131,7 +132,7 @@ export class InventoryTransferDispatchRepository {
           const [updated] = await tx
             .update(warehouseTransfers)
             .set({
-              status: "IN_TRANSIT",
+              status: TransferStatus.IN_TRANSIT,
               updatedAt: new Date(),
             })
             .where(eq(warehouseTransfers.id, transfer.id))

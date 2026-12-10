@@ -29,7 +29,7 @@ beforeAll(async () => {
  CREATE TABLE purchase_receipt_lines(id uuid default gen_random_uuid(),receipt_id uuid,po_line_id uuid,quantity_received numeric,unit_cost numeric);
  CREATE TABLE stock_levels(id uuid default gen_random_uuid(),warehouse_id uuid,product_id uuid,quantity_on_hand numeric default 0,quantity_reserved numeric default 0,quantity_on_order numeric default 0,reorder_point numeric,reorder_quantity numeric,unit_cost numeric,updated_at timestamp,unique(warehouse_id,product_id));
  CREATE TABLE stock_movements(id uuid PRIMARY KEY,warehouse_id uuid,product_id uuid,type text,quantity numeric,unit_cost numeric,reference text,source_id uuid,source_type text,journal_entry_id uuid,notes text,created_by_user_id uuid,created_at timestamp);
- CREATE TABLE warehouse_transfers(id uuid PRIMARY KEY default gen_random_uuid(),company_id uuid,from_warehouse_id uuid,to_warehouse_id uuid,status text default 'DRAFT',reference text,notes text,created_by_user_id uuid,completed_at timestamp,created_at timestamp,updated_at timestamp);
+ CREATE TABLE warehouse_transfers(id uuid PRIMARY KEY default gen_random_uuid(),company_id uuid,from_warehouse_id uuid,to_warehouse_id uuid,status text default 'enums.transferStatus.draft',reference text,notes text,created_by_user_id uuid,completed_at timestamp,created_at timestamp,updated_at timestamp);
  CREATE TABLE warehouse_transfer_items(id uuid PRIMARY KEY default gen_random_uuid(),transfer_id uuid,product_id uuid,quantity_requested numeric,quantity_received numeric default 0);
  ${LEDGER_TEST_TABLES_SQL}
  INSERT INTO companies(id,currency) VALUES ('${company}','EUR');

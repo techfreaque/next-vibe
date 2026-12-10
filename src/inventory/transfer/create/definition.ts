@@ -22,6 +22,11 @@ import { z } from "zod";
 
 import { inventoryAllowedRoles } from "@/inventory/allowed-roles";
 
+import {
+  TransferStatus,
+  TransferStatusDB,
+  TransferStatusOptions,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
 
 const InventoryTransferCreateWidget = lazyWidget(() =>
@@ -46,6 +51,15 @@ const { POST } = createEndpoint({
   ],
   allowedRoles: inventoryAllowedRoles,
   icon: "refresh-cw" as const,
+
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshTransfers } = await import("../cache");
+        await refreshTransfers(logger);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     usage: { request: "data", response: true } as const,
@@ -121,9 +135,10 @@ const { POST } = createEndpoint({
             schema: z.uuid(),
           }),
           status: responseField(scopedTranslation, {
-            type: WidgetType.TEXT,
-            label: "transferCreate.post.response.status" as const,
-            schema: z.string(),
+            type: WidgetType.BADGE,
+            text: "transferCreate.post.response.status" as const,
+            options: TransferStatusOptions,
+            schema: z.enum(TransferStatusDB),
           }),
           reference: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -239,7 +254,7 @@ const { POST } = createEndpoint({
       default: {
         result: {
           id: "ddee1122-e89b-12d3-a456-426614174001",
-          status: "DRAFT",
+          status: TransferStatus.DRAFT,
           reference: "TR-2024-001",
           fromWarehouseId: "aabbccdd-e89b-12d3-a456-426614174001",
           toWarehouseId: "aabbccdd-e89b-12d3-a456-426614174002",

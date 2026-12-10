@@ -20,6 +20,11 @@ import { z } from "zod";
 
 import { inventoryAllowedRoles } from "@/inventory/allowed-roles";
 
+import {
+  TransferStatus,
+  TransferStatusDB,
+  TransferStatusOptions,
+} from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 
 const InventoryTransferDispatchWidget = lazyWidget(() =>
@@ -44,6 +49,15 @@ const { POST } = createEndpoint({
   ],
   allowedRoles: inventoryAllowedRoles,
   icon: "send" as const,
+
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshTransfers } = await import("../../cache");
+        await refreshTransfers(logger);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     usage: { request: "urlPathParams", response: true } as const,
@@ -71,9 +85,10 @@ const { POST } = createEndpoint({
             schema: z.uuid(),
           }),
           status: responseField(scopedTranslation, {
-            type: WidgetType.TEXT,
-            label: "transferDispatch.post.response.status" as const,
-            schema: z.string(),
+            type: WidgetType.BADGE,
+            text: "transferDispatch.post.response.status" as const,
+            options: TransferStatusOptions,
+            schema: z.enum(TransferStatusDB),
           }),
         },
       }),
@@ -138,7 +153,7 @@ const { POST } = createEndpoint({
       default: {
         result: {
           id: "ddee1122-e89b-12d3-a456-426614174001",
-          status: "IN_TRANSIT",
+          status: TransferStatus.IN_TRANSIT,
         },
       },
     },

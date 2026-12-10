@@ -23,7 +23,8 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
-import { transferStatusLabel, transferStatusVariant } from "../../status";
+import { TransferStatus } from "../../../enum";
+import { transferStatusVariant } from "../../status";
 import type definition from "./definition";
 
 export function InventoryTransferGetWidget(): JSX.Element {
@@ -60,13 +61,14 @@ export function InventoryTransferGetWidget(): JSX.Element {
   const items = result?.items ?? [];
   const editable =
     result?.canManage &&
-    (result.status === "DRAFT" || result.status === "IN_TRANSIT");
+    (result.status === TransferStatus.DRAFT ||
+      result.status === TransferStatus.IN_TRANSIT);
   const move = (): void => {
     if (!result || !editable) {
       return;
     }
     const load =
-      result.status === "DRAFT"
+      result.status === TransferStatus.DRAFT
         ? import("../dispatch/definition")
         : import("../receive/definition");
     void load.then(({ default: action }) =>
@@ -190,7 +192,7 @@ export function InventoryTransferGetWidget(): JSX.Element {
       status={
         result
           ? {
-              status: transferStatusLabel(result.status, t),
+              status: t(result.status),
               variant: transferStatusVariant(result.status),
             }
           : undefined
@@ -200,7 +202,7 @@ export function InventoryTransferGetWidget(): JSX.Element {
           ? {
               key: "move",
               label: t(
-                result.status === "DRAFT"
+                result.status === TransferStatus.DRAFT
                   ? "transferGet.get.widget.dispatch"
                   : "transferGet.get.widget.receive",
               ),

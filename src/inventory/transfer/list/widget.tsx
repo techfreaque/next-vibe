@@ -25,17 +25,18 @@ import { type JSX, useState } from "react";
 
 import { ReportCompanyPicker } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
 
-import { transferStatusLabel, transferStatusVariant } from "../status";
+import { TransferStatus } from "../../enum";
+import { transferStatusVariant } from "../status";
 import type definition from "./definition";
 import type { InventoryTransferListGetResponseOutput } from "./definition";
 
 type Transfer = InventoryTransferListGetResponseOutput["transfers"][number];
 const statusTabs = [
   "ALL",
-  "DRAFT",
-  "IN_TRANSIT",
-  "RECEIVED",
-  "CANCELLED",
+  TransferStatus.DRAFT,
+  TransferStatus.IN_TRANSIT,
+  TransferStatus.RECEIVED,
+  TransferStatus.CANCELLED,
 ] as const;
 
 export function InventoryTransferListWidget(): JSX.Element {
@@ -105,7 +106,7 @@ export function InventoryTransferListWidget(): JSX.Element {
     );
     const status = (
       <StatusPill
-        status={transferStatusLabel(row.status, t)}
+        status={t(row.status)}
         variant={transferStatusVariant(row.status)}
       />
     );
@@ -153,9 +154,7 @@ export function InventoryTransferListWidget(): JSX.Element {
               variant={statusFilter === tab ? "secondary" : "ghost"}
               onClick={() => setStatusFilter(tab)}
             >
-              {tab === "ALL"
-                ? t("transferList.get.widget.tabAll")
-                : transferStatusLabel(tab, t)}
+              {tab === "ALL" ? t("transferList.get.widget.tabAll") : t(tab)}
             </Button>
           ))}
         </Div>

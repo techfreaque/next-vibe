@@ -20,6 +20,11 @@ import { z } from "zod";
 
 import { inventoryAllowedRoles } from "@/inventory/allowed-roles";
 
+import {
+  TransferStatus,
+  TransferStatusDB,
+  TransferStatusOptions,
+} from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 
 const InventoryTransferReceiveWidget = lazyWidget(() =>
@@ -44,6 +49,15 @@ const { POST } = createEndpoint({
   ],
   allowedRoles: inventoryAllowedRoles,
   icon: "check-circle" as const,
+
+  options: {
+    mutationOptions: {
+      onSuccess: async ({ logger }) => {
+        const { refreshTransfers } = await import("../../cache");
+        await refreshTransfers(logger);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     usage: { request: "urlPathParams", response: true } as const,
@@ -71,9 +85,10 @@ const { POST } = createEndpoint({
             schema: z.uuid(),
           }),
           status: responseField(scopedTranslation, {
-            type: WidgetType.TEXT,
-            label: "transferReceive.post.response.status" as const,
-            schema: z.string(),
+            type: WidgetType.BADGE,
+            text: "transferReceive.post.response.status" as const,
+            options: TransferStatusOptions,
+            schema: z.enum(TransferStatusDB),
           }),
           completedAt: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -143,7 +158,7 @@ const { POST } = createEndpoint({
       default: {
         result: {
           id: "ddee1122-e89b-12d3-a456-426614174001",
-          status: "RECEIVED",
+          status: TransferStatus.RECEIVED,
           completedAt: new Date("2024-01-02T12:00:00.000Z"),
         },
       },

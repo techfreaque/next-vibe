@@ -26,7 +26,8 @@ import type { JSX, ReactNode } from "react";
 import { z } from "zod";
 
 import getDefinition from "./[transferId]/get/definition";
-import { transferStatusLabel, transferStatusVariant } from "./status";
+import { TransferStatus, type TransferStatusDbValue } from "../enum";
+import { transferStatusVariant } from "./status";
 
 export function TransferAction({
   action,
@@ -58,10 +59,10 @@ export function TransferAction({
   const transfer =
     query.data?.result.id === transferId ? query.data.result : undefined;
   const dispatch = action === "dispatch";
-  const expected =
+  const expected: readonly TransferStatusDbValue[] =
     action === "cancel"
-      ? ["DRAFT", "IN_TRANSIT"]
-      : [dispatch ? "DRAFT" : "IN_TRANSIT"];
+      ? [TransferStatus.DRAFT, TransferStatus.IN_TRANSIT]
+      : [dispatch ? TransferStatus.DRAFT : TransferStatus.IN_TRANSIT];
   const copy = {
     dispatch: {
       title: "transferGet.get.widget.dispatch",
@@ -147,7 +148,7 @@ export function TransferAction({
             border={false}
             titleAccessory={
               <StatusPill
-                status={transferStatusLabel(transfer.status, t)}
+                status={t(transfer.status)}
                 variant={transferStatusVariant(transfer.status)}
               />
             }

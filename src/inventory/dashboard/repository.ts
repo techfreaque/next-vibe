@@ -33,6 +33,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { catalogProducts } from "@/products/db";
 
 import { stockLevels, warehouses, warehouseTransfers } from "../db";
+import { TransferStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 import type {
   InventoryDashboardRequestOutput,
@@ -142,7 +143,7 @@ export class InventoryDashboardRepository {
           .where(
             and(
               inArray(warehouseTransfers.companyId, companyIds),
-              eq(warehouseTransfers.status, "IN_TRANSIT"),
+              eq(warehouseTransfers.status, TransferStatus.IN_TRANSIT),
             ),
           ),
         db

@@ -22,6 +22,11 @@ import { z } from "zod";
 
 import { inventoryAllowedRoles } from "@/inventory/allowed-roles";
 
+import {
+  TransferStatus,
+  TransferStatusDB,
+  TransferStatusOptions,
+} from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 
 const InventoryTransferGetWidget = lazyWidget(() =>
@@ -104,9 +109,10 @@ const { GET } = createEndpoint({
             schema: z.boolean(),
           }),
           status: responseField(scopedTranslation, {
-            type: WidgetType.TEXT,
-            label: "transferGet.get.response.status" as const,
-            schema: z.string(),
+            type: WidgetType.BADGE,
+            text: "transferGet.get.response.status" as const,
+            options: TransferStatusOptions,
+            schema: z.enum(TransferStatusDB),
           }),
           reference: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -232,7 +238,7 @@ const { GET } = createEndpoint({
           fromWarehouseName: "Main Warehouse",
           toWarehouseId: "aabbccdd-e89b-12d3-a456-426614174002",
           toWarehouseName: "Branch Office",
-          status: "DRAFT",
+          status: TransferStatus.DRAFT,
           canManage: true,
           reference: "TR-2024-001",
           notes: null,

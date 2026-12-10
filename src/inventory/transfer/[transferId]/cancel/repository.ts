@@ -27,6 +27,7 @@ import {
   warehouseTransferItems,
   warehouseTransfers,
 } from "../../../db";
+import { TransferStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { applyStockMovement } from "../../../stock/shared-helpers";
 import type {
@@ -89,12 +90,13 @@ export class InventoryTransferCancelRepository {
             .for("update");
           if (
             !transfer ||
-            (transfer.status !== "DRAFT" && transfer.status !== "IN_TRANSIT")
+            (transfer.status !== TransferStatus.DRAFT &&
+              transfer.status !== TransferStatus.IN_TRANSIT)
           ) {
             return conflict;
           }
 
-          if (transfer.status === "IN_TRANSIT") {
+          if (transfer.status === TransferStatus.IN_TRANSIT) {
             const items = await tx
               .select()
               .from(warehouseTransferItems)
@@ -145,7 +147,7 @@ export class InventoryTransferCancelRepository {
           const now = new Date();
           const [updated] = await tx
             .update(warehouseTransfers)
-            .set({ status: "CANCELLED", updatedAt: now })
+            .set({ status: TransferStatus.CANCELLED, updatedAt: now })
             .where(eq(warehouseTransfers.id, transfer.id))
             .returning({
               id: warehouseTransfers.id,

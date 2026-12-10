@@ -2018,6 +2018,13 @@
       "when": 1796916280472,
       "tag": "20261210152440_purchase_order_status_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 288,
+      "version": "7",
+      "when": 1796919629718,
+      "tag": "20261210162029_warehouse_transfer_status_keys",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,7 @@ import {
   warehouseTransfers,
 } from "./db";
 import { DEMO_MAIN_WAREHOUSE_CODE } from "./demo-warehouse";
+import { TransferStatus } from "./enum";
 
 export const priority = 25;
 
@@ -108,7 +109,7 @@ export async function dev(logger: EndpointLogger): Promise<void> {
         companyId,
         fromWarehouseId: main.id,
         toWarehouseId: overflow.id,
-        status: "DRAFT",
+        status: TransferStatus.DRAFT,
         reference: "DEMO-TR-001",
         notes: "Restock the workshop ahead of the next event.",
         createdByUserId: adminId,

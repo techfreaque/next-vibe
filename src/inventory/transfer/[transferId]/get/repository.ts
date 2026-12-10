@@ -24,6 +24,7 @@ import {
   warehouseTransferItems,
   warehouseTransfers,
 } from "../../../db";
+import type { TransferStatusDbValue } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import type { InventoryTransferGetRequestOutput } from "./definition";
 
@@ -42,7 +43,7 @@ export class InventoryTransferGetRepository {
         fromWarehouseName: string;
         toWarehouseId: string;
         toWarehouseName: string;
-        status: string;
+        status: TransferStatusDbValue;
         canManage: boolean;
         reference: string | null;
         notes: string | null;
