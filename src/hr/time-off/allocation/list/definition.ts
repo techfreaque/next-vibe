@@ -105,6 +105,10 @@ const { GET } = createEndpoint({
       rows: "allocations",
       identity: "id",
       title: "employeeName",
+      empty: {
+        title: "widget.emptyAllocations",
+        hint: "widget.emptyAllocationsHint",
+      },
       columns: ["employeeName", "typeName", "year", "amount", "note"],
       filters: ["employeeId", "year"],
       paging: HR_PAGING,

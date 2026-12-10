@@ -221,6 +221,7 @@ const { GET } = createEndpoint({
       calendar: { field: "endDate", basis: "date" },
       sums: [{ field: "toInvoiceAmount", currency: "currency" }],
       savable: ["scope", "status"],
+      empty: { title: "widget.emptyProjects", hint: "widget.emptyProjectsHint" },
       presets: [
         {
           id: "active",

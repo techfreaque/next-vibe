@@ -152,6 +152,7 @@ const { GET } = createEndpoint({
       paging: HR_PAGING,
       company: HR_COMPANY_BINDING,
       savable: ["status"],
+      empty: { title: "widget.emptyTypes" },
     },
   },
 

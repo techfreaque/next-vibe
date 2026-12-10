@@ -300,6 +300,7 @@ const { GET } = createEndpoint({
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "status", filter: "status" },
       savable: ["scope", "status", "employeeId"],
+      empty: { title: "widget.empty", hint: "widget.emptyHint" },
       presets,
     },
   },

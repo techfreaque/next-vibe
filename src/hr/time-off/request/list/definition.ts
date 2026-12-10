@@ -254,6 +254,7 @@ const { GET } = createEndpoint({
       group: { field: "status", filter: "status" },
       calendar: { field: "startDate", basis: "date" },
       savable: ["scope", "status"],
+      empty: { title: "widget.emptyRequests" },
       presets,
     },
   },
