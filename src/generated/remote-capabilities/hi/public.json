@@ -2273,7 +2273,7 @@
   {
     "toolName": "credits-balance",
     "title": "क्रेडिट बैलेंस देखें",
-    "titleShort": "क्रेडिट बैलेंस",
+    "titleShort": "बैलेंस",
     "description": "मौजूदा यूज़र का क्रेडिट बैलेंस पूरी जानकारी के साथ देखें",
     "fields": {
       "usage": {

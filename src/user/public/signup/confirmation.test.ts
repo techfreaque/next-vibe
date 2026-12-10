@@ -482,6 +482,30 @@ describe("pending signup", () => {
     );
     expect(balance.success && balance.data.free).toBe(40);
   }, 60000);
+
+  it("confirms a Microsoft address on the first status check while its mail is paused", async () => {
+    const { act } = await start();
+    const user = await guest();
+    const email = `signup-${randomUUID()}@outlook.com`;
+    addresses.push(email);
+    const deliver: typeof sendSignupChallenge = async () => `<${randomUUID()}@fixture.invalid>`;
+    const started = await SignupRepository.registerUser(
+      { email, password, confirmPassword: password, privateName: "Signup test", publicName: "Signup test", acceptTerms: true, subscribeToNewsletter: false },
+      user, defaultLocale, logger, Platform.NEXT_API, t, undefined, deliver,
+    );
+    if (!started.success) return expect.fail(started.message);
+    const status = await SignupRepository.confirmation(
+      { pendingId: started.data.pendingId, includeConfirmedStatus: true },
+      user, defaultLocale, logger, Platform.NEXT_API, t, undefined, deliver,
+    );
+    expect(status.success && status.data.redirectTo).toBeTruthy();
+    const [account] = await db.select().from(users).where(eq(users.email, email));
+    expect(account).toBeDefined();
+    accountIds.push(account.id);
+    // A non-Microsoft address still needs its code.
+    const other = await act({ includeConfirmedStatus: true });
+    expect(other.success && other.data.redirectTo).toBeFalsy();
+  }, 60000);
 });
 
 describe("signup email checks", () => {

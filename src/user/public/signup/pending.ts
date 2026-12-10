@@ -53,6 +53,10 @@ import { normalizeEmailForUniqueness } from "./email-identity";
 import { SignupEventType } from "./event-type";
 import { recordExpiredSignups, recordSignupEvents } from "./events";
 import type { SignupT } from "./i18n";
+import {
+  isMicrosoftConsumerMail,
+  MICROSOFT_CONFIRMATION_PAUSED,
+} from "./microsoft-mail";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -542,7 +546,13 @@ async function readSignupLinkEvidence(
 }
 
 export async function consumeSignupChallenge(
-  proof: { token?: string; pendingId?: string; code?: string },
+  proof: {
+    token?: string;
+    pendingId?: string;
+    code?: string;
+    /** Server-only: confirm a Microsoft consumer address without a code while its mail cannot be delivered */
+    microsoftPause?: boolean;
+  },
   leadId: string,
   t: SignupT,
   logger: EndpointLogger,
@@ -671,7 +681,7 @@ export async function consumeSignupChallenge(
   };
   const match = proof.token
     ? eq(pendingSignups.tokenHash, digest(proof.token))
-    : proof.pendingId && proof.code
+    : proof.pendingId && (proof.code || proof.microsoftPause)
       ? and(
           eq(pendingSignups.id, proof.pendingId),
           eq(pendingSignups.leadId, leadId),
@@ -739,7 +749,14 @@ export async function consumeSignupChallenge(
     if (row.expiresAt.getTime() <= Date.now()) {
       return invalid(SignupChallengeRejectReason.EXPIRED, row);
     }
-    if (!proof.token) {
+    const confirmsWithoutCode =
+      !proof.token &&
+      !proof.code &&
+      proof.microsoftPause === true &&
+      MICROSOFT_CONFIRMATION_PAUSED &&
+      isMicrosoftConsumerMail(row.email) &&
+      row.attempts < MAX_GUESSES;
+    if (!proof.token && !confirmsWithoutCode) {
       if (!proof.code) {
         return invalid(SignupChallengeRejectReason.MISSING);
       }

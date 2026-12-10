@@ -66,6 +66,10 @@ import { SignupEventType } from "./event-type";
 import type { SignupT } from "./i18n";
 import { scopedTranslation as signupScopedTranslation } from "./i18n";
 import {
+  isMicrosoftConsumerMail,
+  MICROSOFT_CONFIRMATION_PAUSED,
+} from "./microsoft-mail";
+import {
   consumeSignupChallenge,
   issueSignupChallenge,
   pendingStatus,
@@ -679,6 +683,32 @@ export class SignupRepository {
         return response;
       }
       if (!data.newEmail && !data.resend) {
+        if (
+          MICROSOFT_CONFIRMATION_PAUSED &&
+          isMicrosoftConsumerMail(row.email)
+        ) {
+          // Microsoft does not accept our mail right now (see
+          // MICROSOFT_CONFIRMATION_PAUSED): the code would never arrive.
+          const claim = await consumeSignupChallenge(
+            { pendingId: row.id, microsoftPause: true },
+            user.leadId,
+            t,
+            logger,
+            { signupForm },
+          );
+          if (claim.success) {
+            logger.info("Signup confirmed without code: Microsoft mail paused");
+            return await SignupRepository.finishSignup(
+              claim.data.pending,
+              claim.data.userId,
+              claim.data.visitorLeadId,
+              logger,
+              platform,
+              t,
+            );
+          }
+          return claim;
+        }
         return success(pendingStatus(row, t));
       }
       if (data.newEmail && data.newEmail !== row.email) {

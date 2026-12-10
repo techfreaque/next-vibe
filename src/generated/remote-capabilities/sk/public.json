@@ -2273,7 +2273,7 @@
   {
     "toolName": "credits-balance",
     "title": "Získať zostatok kreditov",
-    "titleShort": "Zostatok kreditov",
+    "titleShort": "Zostatok",
     "description": "Načíta aktuálny zostatok kreditov podľa zdrojov",
     "fields": {
       "usage": {
