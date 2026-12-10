@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { payment: "płatność", bill: "faktura", ap: "zobowiązania" },
   enums: {
+    existingBooking: {
+      LINKED: "Dowód do zaksięgowanej płatności",
+      ON_APPROVAL: "Płatność już zaksięgowana",
+      CHOOSE: "Wybierz płatność",
+    },
     billStatus: {
       DRAFT: "Szkic",
       RECEIVED: "Otrzymana",
@@ -83,6 +88,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    existingBooking: {
+      linked:
+        "Opłacona {{date}} ({{amount}}). Ta płatność była już zaksięgowana, więc faktura jest do niej dowodem. Nic nie zaksięgowano podwójnie.",
+      onApproval:
+        "Opłacona {{date}} ({{amount}}) i już zaksięgowana z wyciągu. Zatwierdzenie dołączy fakturę do tego księgowania zamiast księgować ją ponownie.",
+      choose:
+        "Pasuje kilka zaksięgowanych płatności, najbliższa {{date}} ({{amount}}). Właściwą wybierzesz przy zatwierdzaniu.",
+      journal: "Księgowanie: {{numbers}}",
+    },
     lineReviewRequired:
       "Suma pozycji różni się od zapisanej kwoty. Sprawdź oryginalną fakturę dostawcy przed edycją lub zatwierdzeniem.",
     removeAction: "Usuń",

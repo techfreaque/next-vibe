@@ -80,6 +80,11 @@ export const translations: typeof enTranslations = {
     },
   },
   enums: {
+    existingBooking: {
+      LINKED: "Bukti untuk pembayaran tercatat",
+      ON_APPROVAL: "Pembayaran sudah dicatat",
+      CHOOSE: "Pilih pembayaran",
+    },
     billStatus: {
       DRAFT: "Draf",
       RECEIVED: "Diterima",
@@ -89,6 +94,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    existingBooking: {
+      linked:
+        "Dibayar {{date}} ({{amount}}). Pembayaran bank itu sudah dicatat, jadi faktur ini menjadi buktinya. Tidak ada yang dicatat dua kali.",
+      onApproval:
+        "Dibayar {{date}} ({{amount}}) dan sudah dicatat dari bank. Saat disetujui, faktur dilampirkan ke jurnal itu, bukan dicatat lagi.",
+      choose:
+        "Beberapa pembayaran tercatat cocok, yang terdekat {{date}} ({{amount}}). Pilih yang benar saat menyetujui.",
+      journal: "Jurnal: {{numbers}}",
+    },
     lineReviewRequired:
       "Jumlah semua item berbeda dari total tagihan yang tercatat. Periksa dokumen asli pemasok sebelum mengedit atau menyetujui tagihan.",
     removeAction: "Hapus",

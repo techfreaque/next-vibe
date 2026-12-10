@@ -26,6 +26,7 @@ import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../../enum";
 import { billDuplicatePairSchema } from "../../duplicate-types";
+import { ExistingBookingStateDB } from "./enum";
 import { scopedTranslation } from "./i18n";
 
 const BillGetWidgetLazy = lazyWidget(() =>
@@ -217,6 +218,30 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         hidden: true,
         schema: z.boolean().optional(),
+      }),
+      /** A bank payment of this bill that is already booked straight to cost. */
+      existingBooking: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z
+          .object({
+            state: z.enum(ExistingBookingStateDB),
+            bookedDate: z.string(),
+            amount: z.string(),
+            currency: z.string(),
+            journalNumbers: z.array(z.string()),
+            candidates: z.array(
+              z.object({
+                lineId: z.uuid(),
+                bookedDate: z.string(),
+                amount: z.string(),
+                currency: z.string(),
+                counterparty: z.string().nullable(),
+              }),
+            ),
+          })
+          .nullable()
+          .optional(),
       }),
       taxReviewId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -3,6 +3,11 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { payment: "zahlung", bill: "rechnung", ap: "kreditorenbuchhaltung" },
   enums: {
+    existingBooking: {
+      LINKED: "Beleg zu gebuchter Bankzahlung",
+      ON_APPROVAL: "Zahlung bereits gebucht",
+      CHOOSE: "Bankzahlung auswählen",
+    },
     billStatus: {
       DRAFT: "Entwurf",
       RECEIVED: "Eingegangen",
@@ -83,6 +88,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    existingBooking: {
+      linked:
+        "Am {{date}} bezahlt ({{amount}}). Die Bankzahlung war schon gebucht, die Rechnung hängt dort als Beleg. Nichts wurde doppelt gebucht.",
+      onApproval:
+        "Am {{date}} bezahlt ({{amount}}) und vom Konto bereits gebucht. Bei der Freigabe wird die Rechnung dieser Buchung als Beleg zugeordnet statt erneut gebucht.",
+      choose:
+        "Mehrere gebuchte Bankzahlungen passen, die nächste am {{date}} ({{amount}}). Die richtige wählst du bei der Freigabe.",
+      journal: "Buchung: {{numbers}}",
+    },
     lineReviewRequired:
       "Die Positionssummen weichen vom erfassten Rechnungsbetrag ab. Prüfen Sie vor der Bearbeitung oder Freigabe den Originalbeleg.",
     removeAction: "Entfernen",

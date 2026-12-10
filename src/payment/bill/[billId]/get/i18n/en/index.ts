@@ -63,6 +63,11 @@ export const translations = {
     },
   },
   enums: {
+    existingBooking: {
+      LINKED: "Proof for a booked bank payment",
+      ON_APPROVAL: "Bank payment already booked",
+      CHOOSE: "Pick the bank payment",
+    },
     billStatus: {
       DRAFT: "Draft",
       RECEIVED: "Received",
@@ -72,6 +77,15 @@ export const translations = {
     },
   },
   widget: {
+    existingBooking: {
+      linked:
+        "Paid on {{date}} ({{amount}}). That bank payment was already booked, so this invoice sits on it as proof. Nothing was booked twice.",
+      onApproval:
+        "Paid on {{date}} ({{amount}}) and already booked from the bank. Approving attaches this invoice to that booking instead of booking it again.",
+      choose:
+        "Several booked bank payments fit this invoice, the closest on {{date}} ({{amount}}). You pick the right one when you approve.",
+      journal: "Booking: {{numbers}}",
+    },
     lineReviewRequired:
       "Line totals differ from the recorded bill total. Review the original supplier document before editing or approving.",
     removeAction: "Remove",

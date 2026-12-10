@@ -77,6 +77,11 @@ export const translations: typeof enTranslations = {
     },
   },
   enums: {
+    existingBooking: {
+      LINKED: "Comprovante de um pagamento lançado",
+      ON_APPROVAL: "Pagamento já lançado",
+      CHOOSE: "Escolha o pagamento",
+    },
     billStatus: {
       DRAFT: "Rascunho",
       RECEIVED: "Recebida",
@@ -86,6 +91,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    existingBooking: {
+      linked:
+        "Paga em {{date}} ({{amount}}). Esse pagamento já estava lançado e a fatura é o comprovante dele. Nada foi lançado duas vezes.",
+      onApproval:
+        "Paga em {{date}} ({{amount}}) e já lançada a partir do banco. Ao aprovar, a fatura é anexada a esse lançamento em vez de ser lançada de novo.",
+      choose:
+        "Vários pagamentos lançados batem, o mais próximo em {{date}} ({{amount}}). Você escolhe o certo ao aprovar.",
+      journal: "Lançamento: {{numbers}}",
+    },
     lineReviewRequired:
       "A soma dos itens difere do total registrado. Confira o documento original do fornecedor antes de editar ou aprovar.",
     removeAction: "Remover",

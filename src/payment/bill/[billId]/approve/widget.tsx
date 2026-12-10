@@ -1,14 +1,17 @@
 "use client";
 
+import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -29,7 +32,9 @@ import { type JSX } from "react";
 import { BillStatus } from "@/payment/enum";
 
 import billDefinition from "../get/definition";
+import { ExistingBookingState } from "../get/enum";
 import type definition from "./definition";
+import { BillSettlement } from "./enum";
 
 export function BillApproveWidget({
   field,
@@ -45,6 +50,20 @@ export function BillApproveWidget({
   const logger = useWidgetLogger();
   const billId = form.watch("billId");
   const expectedStatus = form.watch("expectedStatus");
+  const chosenLineId = form.watch("existingBankLineId");
+  const locale = useWidgetLocale();
+  const paymentLabel = (booking: {
+    bookedDate: string;
+    amount: string;
+    currency: string;
+  }): { date: string; amount: string } => ({
+    date: formatDate(new Date(`${booking.bookedDate}T12:00:00Z`), locale, "PP"),
+    amount: formatMoney(
+      Math.abs(Number(booking.amount)),
+      booking.currency,
+      locale,
+    ),
+  });
   const interactive = useWidgetIsInteractive();
   const complete = Boolean(data?.status);
   const detailOptions = useMemo(
@@ -109,7 +128,15 @@ export function BillApproveWidget({
         <ResultBanner
           variant="success"
           title={t("post.success.title")}
-          message={t(data.status)}
+          message={
+            data.settlement === BillSettlement.EXISTING_BOOKING &&
+            data.existingBooking
+              ? t(
+                  "existingBooking.linkedResult",
+                  paymentLabel(data.existingBooking),
+                )
+              : t(data.status)
+          }
         >
           {navigation.canGoBack && (
             <Button
@@ -161,6 +188,50 @@ export function BillApproveWidget({
                     fieldName="confirmSeparateBankBill"
                     field={field.children.confirmSeparateBankBill}
                   />
+                )}
+                {bill.existingBooking?.state ===
+                  ExistingBookingState.ON_APPROVAL && (
+                  <Div className="rounded-lg border border-info/30 bg-info/10 px-4 py-3">
+                    <P className="text-sm">
+                      {t(
+                        "existingBooking.onApproval",
+                        paymentLabel(bill.existingBooking),
+                      )}
+                    </P>
+                  </Div>
+                )}
+                {bill.existingBooking?.state ===
+                  ExistingBookingState.CHOOSE && (
+                  <Div
+                    role="radiogroup"
+                    aria-label={t("existingBooking.choice")}
+                    className="flex flex-col gap-2 rounded-lg border border-info/30 bg-info/10 px-4 py-3"
+                  >
+                    <P className="text-sm">{t("existingBooking.choiceHelp")}</P>
+                    {bill.existingBooking.candidates.map((candidate) => (
+                      <Button
+                        key={candidate.lineId}
+                        type="button"
+                        role="radio"
+                        aria-checked={chosenLineId === candidate.lineId}
+                        variant={
+                          chosenLineId === candidate.lineId
+                            ? "default"
+                            : "outline"
+                        }
+                        size="sm"
+                        className="justify-start"
+                        onClick={() =>
+                          form.setValue("existingBankLineId", candidate.lineId)
+                        }
+                      >
+                        {t("existingBooking.pick", {
+                          ...paymentLabel(candidate),
+                          counterparty: candidate.counterparty ?? "",
+                        })}
+                      </Button>
+                    ))}
+                  </Div>
                 )}
                 <BooleanFieldWidget
                   fieldName="acceptPriceDifference"

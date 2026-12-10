@@ -84,6 +84,11 @@ export const translations: typeof enTranslations = {
     },
   },
   enums: {
+    existingBooking: {
+      LINKED: "Justificatif d'un paiement comptabilisé",
+      ON_APPROVAL: "Paiement déjà comptabilisé",
+      CHOOSE: "Choisir le paiement",
+    },
     billStatus: {
       DRAFT: "Brouillon",
       RECEIVED: "Reçue",
@@ -93,6 +98,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    existingBooking: {
+      linked:
+        "Payée le {{date}} ({{amount}}). Ce paiement était déjà comptabilisé, la facture lui sert de justificatif. Rien n'a été comptabilisé deux fois.",
+      onApproval:
+        "Payée le {{date}} ({{amount}}) et déjà comptabilisée depuis la banque. La validation la rattache à cette écriture au lieu de la comptabiliser une seconde fois.",
+      choose:
+        "Plusieurs paiements comptabilisés correspondent, le plus proche le {{date}} ({{amount}}). Vous choisirez le bon à la validation.",
+      journal: "Écriture : {{numbers}}",
+    },
     lineReviewRequired:
       "Le total des lignes diffère du montant enregistré. Vérifiez la facture fournisseur d’origine avant de la modifier ou de l’approuver.",
     removeAction: "Supprimer",

@@ -85,6 +85,11 @@ export const translations: typeof enTranslations = {
     },
   },
   enums: {
+    existingBooking: {
+      LINKED: "Giustificativo di un pagamento registrato",
+      ON_APPROVAL: "Pagamento già registrato",
+      CHOOSE: "Scegli il pagamento",
+    },
     billStatus: {
       DRAFT: "Progetto",
       RECEIVED: "Ricevuto.",
@@ -94,6 +99,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    existingBooking: {
+      linked:
+        "Pagata il {{date}} ({{amount}}). Quel pagamento era già registrato e la fattura ne è il giustificativo. Nulla è stato registrato due volte.",
+      onApproval:
+        "Pagata il {{date}} ({{amount}}) e già registrata dalla banca. Approvando, la fattura si collega a quella registrazione invece di essere registrata di nuovo.",
+      choose:
+        "Corrispondono più pagamenti registrati, il più vicino il {{date}} ({{amount}}). Scegli quello giusto in fase di approvazione.",
+      journal: "Registrazione: {{numbers}}",
+    },
     lineReviewRequired:
       "Il totale delle righe non coincide con l’importo registrato. Verifica la fattura originale prima di modificarla o approvarla.",
     removeAction: "Rimuovi",

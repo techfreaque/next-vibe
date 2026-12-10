@@ -56,11 +56,87 @@ import {
   hasBillSourceEvidence,
 } from "../../create/amounts";
 import { readBillDuplicates } from "../../duplicates";
+import { findExistingBankBookings } from "../../existing-booking";
+import {
+  pickExistingBooking,
+  readExistingBookingLink,
+} from "../../existing-booking-match";
 import { getBillReverseChargeSupplier } from "../../reverse-charge";
 import type { BillGetResponseOutput, BillGetUrlPathParams } from "./definition";
+import { ExistingBookingState } from "./enum";
 import { scopedTranslation } from "./i18n";
 
 export class BillGetRepository {
+  /**
+   * The already booked bank payment this bill is (or will be) attached to as
+   * evidence, so the bill page can say that nothing is booked twice.
+   */
+  private static async existingBooking(
+    bill: typeof paymentBills.$inferSelect,
+    canPreview: boolean,
+  ): Promise<BillGetResponseOutput["existingBooking"]> {
+    const link = readExistingBookingLink(bill.metadata);
+    if (link) {
+      const numbers = await db
+        .select({ number: journalEntries.entryNumber })
+        .from(journalEntries)
+        .where(
+          and(
+            eq(journalEntries.companyId, bill.companyId),
+            inArray(journalEntries.id, link.journalEntryIds),
+          ),
+        );
+      return {
+        state: ExistingBookingState.LINKED,
+        bookedDate: link.bookedDate,
+        amount: link.amount,
+        currency: link.currency,
+        journalNumbers: numbers.map(({ number }) => number),
+        candidates: [],
+      };
+    }
+    if (
+      !canPreview ||
+      (bill.status !== BillStatus.DRAFT && bill.status !== BillStatus.RECEIVED)
+    ) {
+      return null;
+    }
+    const pick = pickExistingBooking(await findExistingBankBookings(db, bill));
+    if (pick.kind === "one") {
+      const { candidate } = pick;
+      return {
+        state: ExistingBookingState.ON_APPROVAL,
+        bookedDate: candidate.bookedDate,
+        amount: candidate.amount,
+        currency: candidate.currency,
+        journalNumbers: candidate.journalEntries.flatMap(({ number }) =>
+          number ? [number] : [],
+        ),
+        candidates: [],
+      };
+    }
+    if (pick.kind !== "choose") {
+      return null;
+    }
+    const [first] = pick.candidates;
+    return first
+      ? {
+          state: ExistingBookingState.CHOOSE,
+          bookedDate: first.bookedDate,
+          amount: first.amount,
+          currency: first.currency,
+          journalNumbers: [],
+          candidates: pick.candidates.map((candidate) => ({
+            lineId: candidate.lineId,
+            bookedDate: candidate.bookedDate,
+            amount: candidate.amount,
+            currency: candidate.currency,
+            counterparty: candidate.counterparty,
+          })),
+        }
+      : null;
+  }
+
   static async getBill(
     userId: string,
     urlPathParams: BillGetUrlPathParams,
@@ -279,6 +355,10 @@ export class BillGetRepository {
         (await getCompanyTaxRegime(db, bill.companyId, bill.billDate)).code ===
           CompanyTaxRegime.DE_SMALL_BUSINESS;
       const pendingTax = mailboxTaxPending(bill.metadata);
+      const existingBooking = await BillGetRepository.existingBooking(
+        bill,
+        canManage && !bankOrigin,
+      );
       const reviewLineTotals =
         canManage &&
         bill.status === BillStatus.DRAFT &&
@@ -288,6 +368,7 @@ export class BillGetRepository {
       return success({
         id: bill.id,
         taxPending: Boolean(pendingTax),
+        existingBooking,
         lineReviewRequired: reviewLineTotals,
         taxReviewId: canManage ? pendingTax?.reviewId : undefined,
         companyName: company.name,

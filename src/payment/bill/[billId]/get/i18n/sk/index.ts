@@ -80,6 +80,11 @@ export const translations: typeof enTranslations = {
     },
   },
   enums: {
+    existingBooking: {
+      LINKED: "Doklad k zaúčtovanej platbe",
+      ON_APPROVAL: "Platba je už zaúčtovaná",
+      CHOOSE: "Vyberte platbu",
+    },
     billStatus: {
       DRAFT: "Koncept",
       RECEIVED: "Prijatá",
@@ -89,6 +94,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    existingBooking: {
+      linked:
+        "Zaplatená {{date}} ({{amount}}). Platba už bola zaúčtovaná, faktúra je k nej pripojená ako doklad. Nič sa nezaúčtovalo dvakrát.",
+      onApproval:
+        "Zaplatená {{date}} ({{amount}}) a už zaúčtovaná z banky. Schválením sa faktúra pripojí k tomuto zápisu namiesto nového zaúčtovania.",
+      choose:
+        "Sedí viac zaúčtovaných platieb, najbližšia {{date}} ({{amount}}). Správnu vyberiete pri schvaľovaní.",
+      journal: "Zápis: {{numbers}}",
+    },
     lineReviewRequired:
       "Súčet položiek sa líši od evidovanej sumy. Pred úpravou alebo schválením skontrolujte pôvodnú dodávateľskú faktúru.",
     removeAction: "Odstrániť",

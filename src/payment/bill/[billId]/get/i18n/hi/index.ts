@@ -65,6 +65,11 @@ export const translations: typeof enTranslations = {
     },
   },
   enums: {
+    existingBooking: {
+      LINKED: "दर्ज भुगतान का सबूत",
+      ON_APPROVAL: "भुगतान पहले से दर्ज है",
+      CHOOSE: "बैंक भुगतान चुनें",
+    },
     billStatus: {
       DRAFT: "ड्राफ़्ट",
       RECEIVED: "प्राप्त",
@@ -74,6 +79,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    existingBooking: {
+      linked:
+        "{{date}} को भुगतान हुआ ({{amount}})। वह बैंक भुगतान पहले से दर्ज था, इसलिए यह इनवॉइस उसका सबूत है। कुछ भी दो बार दर्ज नहीं हुआ।",
+      onApproval:
+        "{{date}} को भुगतान हुआ ({{amount}}) और बैंक से पहले ही दर्ज है। मंज़ूरी पर इनवॉइस उसी एंट्री से जुड़ेगा, दोबारा दर्ज नहीं होगा।",
+      choose:
+        "कई दर्ज भुगतान मेल खाते हैं, सबसे नज़दीकी {{date}} ({{amount}})। मंज़ूरी देते समय सही भुगतान चुनें।",
+      journal: "एंट्री: {{numbers}}",
+    },
     lineReviewRequired:
       "लाइन कुल दर्ज बिल कुल से अलग हैं। एडिट या मंज़ूर करने से पहले मूल सप्लायर दस्तावेज़ देखें।",
     removeAction: "हटाएँ",

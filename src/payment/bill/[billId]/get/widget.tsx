@@ -40,6 +40,13 @@ import { scopedTranslation as vendorCreditCopy } from "@/payment/vendor-credit/i
 import { BillDuplicateEvidence } from "../../duplicate-evidence";
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
 import type definition from "./definition";
+import { ExistingBookingState } from "./enum";
+
+const existingBookingMessage = {
+  [ExistingBookingState.LINKED]: "widget.existingBooking.linked",
+  [ExistingBookingState.ON_APPROVAL]: "widget.existingBooking.onApproval",
+  [ExistingBookingState.CHOOSE]: "widget.existingBooking.choose",
+} as const;
 
 /** Wall-clock comparison kept outside render so components stay pure. */
 function isInPast(date: Date | string | number): boolean {
@@ -487,6 +494,35 @@ export function BillGetWidget({
               : "widget.bankDocumentTaxReview",
           )}
         </P>
+      )}
+      {data.existingBooking && (
+        <Div
+          aria-live="polite"
+          className="flex flex-col gap-1 rounded-lg border border-info/30 bg-info/10 p-3 text-sm"
+        >
+          <P className="font-medium">{t(data.existingBooking.state)}</P>
+          <P>
+            {t(existingBookingMessage[data.existingBooking.state], {
+              date: formatDate(
+                new Date(`${data.existingBooking.bookedDate}T12:00:00Z`),
+                locale,
+                "PP",
+              ),
+              amount: formatMoney(
+                Math.abs(Number(data.existingBooking.amount)),
+                data.existingBooking.currency,
+                locale,
+              ),
+            })}
+          </P>
+          {data.existingBooking.journalNumbers.length > 0 && (
+            <P className="text-muted-foreground tabular-nums">
+              {t("widget.existingBooking.journal", {
+                numbers: data.existingBooking.journalNumbers.join(", "),
+              })}
+            </P>
+          )}
+        </Div>
       )}
       {data.taxPending && (
         <Div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">

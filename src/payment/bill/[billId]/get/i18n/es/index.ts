@@ -75,6 +75,11 @@ export const translations: typeof enTranslations = {
     },
   },
   enums: {
+    existingBooking: {
+      LINKED: "Justificante de un pago contabilizado",
+      ON_APPROVAL: "Pago ya contabilizado",
+      CHOOSE: "Elige el pago",
+    },
     billStatus: {
       DRAFT: "Proyecto",
       RECEIVED: "Recibidos",
@@ -84,6 +89,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    existingBooking: {
+      linked:
+        "Pagada el {{date}} ({{amount}}). Ese pago ya estaba contabilizado y la factura queda como su justificante. Nada se contabilizó dos veces.",
+      onApproval:
+        "Pagada el {{date}} ({{amount}}) y ya contabilizada desde el banco. Al aprobar se adjunta a ese asiento en lugar de contabilizarla otra vez.",
+      choose:
+        "Encajan varios pagos contabilizados, el más cercano el {{date}} ({{amount}}). Eliges el correcto al aprobar.",
+      journal: "Asiento: {{numbers}}",
+    },
     lineReviewRequired:
       "La suma de las líneas no coincide con el total registrado. Revise la factura original del proveedor antes de editarla o aprobarla.",
     removeAction: "Eliminar",
