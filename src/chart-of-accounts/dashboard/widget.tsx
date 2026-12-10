@@ -5,6 +5,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -58,46 +59,6 @@ const NAV_ICONS = {
   payablesAging: "clock",
   supplierEvidence: "briefcase",
 } as const;
-
-function KpiCard({
-  label,
-  value,
-  empty,
-  onClick,
-}: {
-  label: string;
-  value: string;
-  empty: boolean;
-  onClick?: () => void;
-}): JSX.Element {
-  if (onClick) {
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={onClick}
-        className="flex h-auto min-w-0 flex-col items-start gap-2 rounded-md border bg-card p-3 text-left font-normal whitespace-normal hover:bg-muted/40 @md:p-4"
-      >
-        <Span className="text-sm text-muted-foreground">{label}</Span>
-        <Span
-          className={`break-words text-lg leading-tight tabular-nums @md:text-2xl ${empty ? "text-muted-foreground" : "font-semibold text-foreground"}`}
-        >
-          {value}
-        </Span>
-      </Button>
-    );
-  }
-  return (
-    <Div className="flex min-w-0 flex-col gap-2 rounded-md border bg-card p-3 @md:p-4">
-      <Span className="text-sm text-muted-foreground">{label}</Span>
-      <Span
-        className={`break-words text-lg leading-tight tabular-nums @md:text-2xl ${empty ? "text-muted-foreground" : "font-semibold"}`}
-      >
-        {value}
-      </Span>
-    </Div>
-  );
-}
 
 function NavCard({
   label,
@@ -430,9 +391,10 @@ export function AccountingDashboardWidget(
                   </Span>
                 </Div>
                 <Div className="grid min-w-0 grid-cols-2 gap-2 @xl:grid-cols-4">
-                  <KpiCard
+                  <MetricCard
+                    wrapLabel
                     label={t("dashboard.widget.openReceivables")}
-                    empty={Math.abs(data.openReceivables) < 0.005}
+                    variant={Math.abs(data.openReceivables) < 0.005 ? "muted" : "default"}
                     value={formatMoney(
                       data.openReceivables,
                       data.currency,
@@ -440,9 +402,10 @@ export function AccountingDashboardWidget(
                     )}
                     onClick={interactive ? handleNavReceivablesAging : undefined}
                   />
-                  <KpiCard
+                  <MetricCard
+                    wrapLabel
                     label={t("dashboard.widget.approvedPayables")}
-                    empty={Math.abs(data.approvedPayables) < 0.005}
+                    variant={Math.abs(data.approvedPayables) < 0.005 ? "muted" : "default"}
                     value={formatMoney(
                       data.approvedPayables,
                       data.currency,
@@ -450,15 +413,17 @@ export function AccountingDashboardWidget(
                     )}
                     onClick={interactive ? handleNavPayablesAging : undefined}
                   />
-                  <KpiCard
+                  <MetricCard
+                    wrapLabel
                     label={t("dashboard.widget.cashBalance")}
-                    empty={Math.abs(data.cashBalance) < 0.005}
+                    variant={Math.abs(data.cashBalance) < 0.005 ? "muted" : "default"}
                     value={formatMoney(data.cashBalance, data.currency, locale)}
                     onClick={interactive ? handleNavBank : undefined}
                   />
-                  <KpiCard
+                  <MetricCard
+                    wrapLabel
                     label={t("dashboard.widget.monthToDateProfit")}
-                    empty={Math.abs(data.monthToDateProfit) < 0.005}
+                    variant={Math.abs(data.monthToDateProfit) < 0.005 ? "muted" : "default"}
                     value={formatMoney(
                       data.monthToDateProfit,
                       data.currency,

@@ -8,6 +8,7 @@ import {
 import { Button } from "next-vibe/ui/components/button";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
+import { MetricCard } from "next-vibe/ui/components/metric-card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -157,6 +158,15 @@ function deltaToneClass(delta: number | null): string {
     : "tabular-nums text-destructive";
 }
 
+function metricDeltaTone(
+  delta: number | null,
+): "positive" | "negative" | "neutral" {
+  if (delta === null || Math.abs(delta) < 1e-6) {
+    return "neutral";
+  }
+  return delta > 0 ? "positive" : "negative";
+}
+
 function zoneToVariant(zone: RiskScoreZone): StatusPillVariant {
   switch (zone) {
     case "safe":
@@ -168,38 +178,6 @@ function zoneToVariant(zone: RiskScoreZone): StatusPillVariant {
     case "unavailable":
       return "muted";
   }
-}
-
-function KpiCard({
-  label,
-  value,
-  delta,
-  deltaClass,
-  alert = false,
-}: {
-  label: string;
-  value: string;
-  delta: string;
-  deltaClass: string;
-  alert?: boolean;
-}): JSX.Element {
-  return (
-    <Div
-      className={`rounded-md border px-3.5 py-2.5 flex flex-col gap-1 ${
-        alert ? "border-destructive/60 bg-destructive/5" : "bg-card"
-      }`}
-    >
-      <Span className="text-xs text-muted-foreground">{label}</Span>
-      <Span
-        className={`text-base font-semibold tabular-nums ${
-          alert ? "text-destructive" : "text-foreground"
-        }`}
-      >
-        {value}
-      </Span>
-      <Span className={`text-xs ${deltaClass}`}>{delta}</Span>
-    </Div>
-  );
 }
 
 function MetricGroupTable({
@@ -1177,7 +1155,7 @@ export function FinancialAnalysisWidget({
 
           {/* Executive KPI Summary Strip */}
           <Div className="grid grid-cols-2 gap-3 @lg:grid-cols-3 @2xl:grid-cols-6">
-            <KpiCard
+            <MetricCard
               label={t("response.currentRatio")}
               value={formatMetricValue(
                 data.liquidity.currentRatio.current,
@@ -1188,17 +1166,19 @@ export function FinancialAnalysisWidget({
                 formatRatio,
                 formatDays,
               )}
-              delta={formatDeltaValue(
+              delta={{
+                label: formatDeltaValue(
                 data.liquidity.currentRatio.delta,
                 "ratio",
                 locale,
                 formatAmount,
                 naLabel,
                 formatDays,
-              )}
-              deltaClass={deltaToneClass(data.liquidity.currentRatio.delta)}
+              ),
+                tone: metricDeltaTone(data.liquidity.currentRatio.delta),
+              }}
             />
-            <KpiCard
+            <MetricCard
               label={t("response.quickRatio")}
               value={formatMetricValue(
                 data.liquidity.quickRatio.current,
@@ -1209,18 +1189,20 @@ export function FinancialAnalysisWidget({
                 formatRatio,
                 formatDays,
               )}
-              delta={formatDeltaValue(
+              delta={{
+                label: formatDeltaValue(
                 data.liquidity.quickRatio.delta,
                 "ratio",
                 locale,
                 formatAmount,
                 naLabel,
                 formatDays,
-              )}
-              deltaClass={deltaToneClass(data.liquidity.quickRatio.delta)}
-              alert={data.liquidity.quickRatioAlert}
+              ),
+                tone: metricDeltaTone(data.liquidity.quickRatio.delta),
+              }}
+              variant={data.liquidity.quickRatioAlert ? "danger" : "default"}
             />
-            <KpiCard
+            <MetricCard
               label={t("response.grossMargin")}
               value={formatMetricValue(
                 data.profitability.grossMargin.current,
@@ -1231,17 +1213,19 @@ export function FinancialAnalysisWidget({
                 formatRatio,
                 formatDays,
               )}
-              delta={formatDeltaValue(
+              delta={{
+                label: formatDeltaValue(
                 data.profitability.grossMargin.delta,
                 "percent",
                 locale,
                 formatAmount,
                 naLabel,
                 formatDays,
-              )}
-              deltaClass={deltaToneClass(data.profitability.grossMargin.delta)}
+              ),
+                tone: metricDeltaTone(data.profitability.grossMargin.delta),
+              }}
             />
-            <KpiCard
+            <MetricCard
               label={t("response.ebitda")}
               value={formatMetricValue(
                 data.profitability.ebitda.current,
@@ -1252,17 +1236,19 @@ export function FinancialAnalysisWidget({
                 formatRatio,
                 formatDays,
               )}
-              delta={formatDeltaValue(
+              delta={{
+                label: formatDeltaValue(
                 data.profitability.ebitda.delta,
                 "currency",
                 locale,
                 formatAmount,
                 naLabel,
                 formatDays,
-              )}
-              deltaClass={deltaToneClass(data.profitability.ebitda.delta)}
+              ),
+                tone: metricDeltaTone(data.profitability.ebitda.delta),
+              }}
             />
-            <KpiCard
+            <MetricCard
               label={t("response.roe")}
               value={formatMetricValue(
                 data.profitability.roe.current,
@@ -1273,17 +1259,19 @@ export function FinancialAnalysisWidget({
                 formatRatio,
                 formatDays,
               )}
-              delta={formatDeltaValue(
+              delta={{
+                label: formatDeltaValue(
                 data.profitability.roe.delta,
                 "percent",
                 locale,
                 formatAmount,
                 naLabel,
                 formatDays,
-              )}
-              deltaClass={deltaToneClass(data.profitability.roe.delta)}
+              ),
+                tone: metricDeltaTone(data.profitability.roe.delta),
+              }}
             />
-            <KpiCard
+            <MetricCard
               label={t("response.cashConversionCycle")}
               value={formatMetricValue(
                 data.efficiency.cashConversionCycle.current,
@@ -1294,19 +1282,21 @@ export function FinancialAnalysisWidget({
                 formatRatio,
                 formatDays,
               )}
-              delta={formatDeltaValue(
+              delta={{
+                label: formatDeltaValue(
                 data.efficiency.cashConversionCycle.delta,
                 "days",
                 locale,
                 formatAmount,
                 naLabel,
                 formatDays,
-              )}
-              deltaClass={deltaToneClass(
+              ),
+                tone: metricDeltaTone(
                 data.efficiency.cashConversionCycle.delta === null
                   ? null
                   : -data.efficiency.cashConversionCycle.delta,
-              )}
+              ),
+              }}
             />
           </Div>
 

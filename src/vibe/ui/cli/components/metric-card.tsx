@@ -1,6 +1,7 @@
-import { Box, Text } from "ink";
+import { Text } from "ink";
 import type { JSX } from "react";
 
+import { formatMetricValue } from "../../../unified-ui/_shared/metric-value";
 import { useIsMcp } from "../../../unified-ui/_shared/use-widget-context";
 import type {
   MetricCardProps,
@@ -9,6 +10,7 @@ import type {
 } from "../../web/components/metric-card";
 
 export type {
+  MetricCardDelta,
   MetricCardFormat,
   MetricCardProps,
   MetricCardTrend,
@@ -26,34 +28,25 @@ const VARIANT_COLOR: Record<MetricCardVariant, string | undefined> = {
 };
 
 const TREND_SYMBOL: Record<MetricCardTrend, string> = {
-  up: "\u25B2",
-  down: "\u25BC",
-  neutral: "\u25CF",
+  up: "▲",
+  down: "▼",
+  neutral: "●",
 };
 
-function formatValue(value: string | number, format?: string): string {
-  if (typeof value === "string") {
+const DELTA_COLOR = {
+  positive: "green",
+  negative: "red",
+  neutral: undefined,
+} as const;
+
+function pad(value: string, width: number, end = false): string {
+  if (value.length >= width) {
     return value;
   }
-  switch (format) {
-    case "percentage":
-      return `${value}%`;
-    case "currency":
-      return `$${value.toLocaleString()}`;
-    case "compact": {
-      if (value >= 1_000_000) {
-        return `${(value / 1_000_000).toFixed(1)}M`;
-      }
-      if (value >= 1_000) {
-        return `${(value / 1_000).toFixed(1)}K`;
-      }
-      return value.toLocaleString();
-    }
-    default:
-      return value.toLocaleString();
-  }
+  return end ? value.padStart(width) : value.padEnd(width);
 }
 
+/** One aligned line per KPI: label, value, change, hint, drill-down alias. */
 export function MetricCard({
   label,
   value,
@@ -61,47 +54,55 @@ export function MetricCard({
   variant = "default",
   trend,
   trendValue,
+  delta,
   format,
+  loading = false,
+  footer,
+  drillHint,
 }: MetricCardProps): JSX.Element {
   const isMcp = useIsMcp();
-  const formatted = formatValue(value, format);
-  const color = VARIANT_COLOR[variant];
-  const dimVariant = variant === "muted";
+  const formatted = loading ? "..." : formatMetricValue(value, format);
+  const trendText = trend
+    ? `${TREND_SYMBOL[trend]}${trendValue ? ` ${trendValue}` : ""}`
+    : "";
+  const deltaText = delta
+    ? [delta.label, delta.note].filter(Boolean).join(" ")
+    : "";
 
   if (isMcp) {
-    const trendStr =
-      trend && trendValue ? ` (${TREND_SYMBOL[trend]} ${trendValue})` : "";
-    const descStr = description ? ` — ${description}` : "";
     return (
       <Text>
         {label}: {formatted}
-        {trendStr}
-        {descStr}
+        {trendText ? ` (${trendText})` : ""}
+        {deltaText ? ` (${deltaText})` : ""}
+        {description ? ` - ${description}` : ""}
+        {drillHint ? ` (-> ${drillHint})` : ""}
       </Text>
     );
   }
 
+  const dim = variant === "muted" || value === null;
   return (
-    <Box flexDirection="column">
-      <Box gap={1}>
-        <Text dimColor>{label}:</Text>
-        <Text bold={!dimVariant} dimColor={dimVariant} color={color}>
-          {formatted}
-        </Text>
-        {trend ? (
-          <Text
-            color={
-              trend === "up" ? "green" : trend === "down" ? "red" : undefined
-            }
-            dimColor={trend === "neutral"}
-          >
-            {TREND_SYMBOL[trend]}
-            {trendValue ? ` ${trendValue}` : ""}
-          </Text>
-        ) : null}
-      </Box>
-      {description ? <Text dimColor> {description}</Text> : null}
-    </Box>
+    <Text>
+      <Text dimColor>{pad(label, 24)}</Text>
+      <Text bold={!dim} dimColor={dim} color={VARIANT_COLOR[variant]}>
+        {pad(formatted, 12, true)}
+      </Text>
+      {trendText ? (
+        <Text
+          color={
+            trend === "up" ? "green" : trend === "down" ? "red" : undefined
+          }
+        >{`  ${trendText}`}</Text>
+      ) : null}
+      {deltaText && delta ? (
+        <Text color={DELTA_COLOR[delta.tone]}>{`  ${deltaText}`}</Text>
+      ) : null}
+      {footer ? <Text>{"  "}</Text> : null}
+      {footer ?? null}
+      {description ? <Text dimColor>{`  · ${description}`}</Text> : null}
+      {drillHint ? <Text color="cyan">{`  -> ${drillHint}`}</Text> : null}
+    </Text>
   );
 }
 MetricCard.displayName = "MetricCard";

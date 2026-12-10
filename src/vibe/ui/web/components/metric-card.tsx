@@ -1,7 +1,21 @@
 import type * as React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import {
+  formatMetricValue,
+  type MetricCardFormat,
+} from "../../../unified-ui/_shared/metric-value";
 import type { StyleType } from "../utils/style-type";
+import { Link } from "next-vibe/ui/components/link";
+import { Skeleton } from "./skeleton";
+
+/**
+ * MetricCard: THE KPI card for every dashboard, list header and report
+ * (web, native and CLI share these props). Label, value, optional change
+ * against a previous period, a hint line, a link to the filtered list behind
+ * the number and a loading skeleton. Analytics `KpiTile` only formats its
+ * numbers and renders this card.
+ */
 
 export type MetricCardVariant =
   | "default"
@@ -14,24 +28,53 @@ export type MetricCardVariant =
 
 export type MetricCardTrend = "up" | "down" | "neutral";
 
-export type MetricCardFormat = "number" | "percentage" | "currency" | "compact";
+export type { MetricCardFormat };
+
+/** Change against the previous period, already formatted by the caller. */
+export interface MetricCardDelta {
+  /** "+12%", "-3 pts". */
+  label: string;
+  /** good / bad / no judgement (colours the chip). */
+  tone: "positive" | "negative" | "neutral";
+  /** Direction arrow; omit for no change. */
+  direction?: "up" | "down";
+  /** "vs 1,204" next to the chip. */
+  note?: string;
+}
 
 export type MetricCardProps = {
   label: string;
-  value: string | number;
+  /** Preformatted string, a number (formatted with `format`) or null ("-"). */
+  value: string | number | null;
+  /** Small muted line under the value ("12 open", "of 40 visits"). */
   description?: string;
   icon?: React.ReactNode;
   variant?: MetricCardVariant;
   trend?: MetricCardTrend;
   trendValue?: string;
+  delta?: MetricCardDelta;
   format?: MetricCardFormat;
   colored?: boolean;
+  /** Value is still loading: show a skeleton instead of a number. */
+  loading?: boolean;
+  /** Opens what the number counts (e.g. the list filtered to it). */
+  onClick?: () => void;
+  /** Same as onClick as a real link (`/<locale>/tools/<alias>?status=...`). */
+  href?: string;
+  /** Let long labels wrap instead of truncating. */
+  wrapLabel?: boolean;
+  /** Extra content at the bottom (e.g. a sparkline). */
+  footer?: React.ReactNode;
+  /** CLI/MCP: tool alias behind the number (printed as "-> alias"). */
+  drillHint?: string;
 } & StyleType;
+
+export const METRIC_CHEVRON_GLYPH = "›";
 
 const variantClasses: Record<MetricCardVariant, string> = {
   default: "text-foreground",
   success: "text-success",
-  warning: "text-warning",
+  warning: "text-amber-700 dark:text-amber-400",
   danger: "text-destructive",
   info: "text-info",
   muted: "text-muted-foreground",
@@ -49,30 +92,16 @@ const coloredBgClasses: Record<MetricCardVariant, string> = {
     "bg-violet-50 dark:bg-violet-900/20 border-violet-200 dark:border-violet-800",
 };
 
-const coloredIconClasses: Record<MetricCardVariant, string> = {
-  default: "text-muted-foreground",
-  success: "text-success",
-  warning: "text-warning",
-  danger: "text-destructive",
-  info: "text-info",
-  muted: "text-muted-foreground",
-  violet: "text-violet-600 dark:text-violet-300",
-};
-
-const coloredDescClasses: Record<MetricCardVariant, string> = {
-  default: "text-muted-foreground",
-  success: "text-success/70",
-  warning: "text-warning/70",
-  danger: "text-destructive/70",
-  info: "text-info/70",
-  muted: "text-muted-foreground/70",
-  violet: "text-violet-500 dark:text-violet-400",
+const deltaClasses: Record<MetricCardDelta["tone"], string> = {
+  positive: "bg-success/10 text-success",
+  negative: "bg-destructive/10 text-destructive",
+  neutral: "bg-muted text-muted-foreground",
 };
 
 const trendIcons: Record<MetricCardTrend, string> = {
-  up: "\u25B2",
-  down: "\u25BC",
-  neutral: "\u25CF",
+  up: "▲",
+  down: "▼",
+  neutral: "●",
 };
 
 const trendColors: Record<MetricCardTrend, string> = {
@@ -80,34 +109,6 @@ const trendColors: Record<MetricCardTrend, string> = {
   down: "text-destructive",
   neutral: "text-muted-foreground",
 };
-
-function formatValue(
-  value: string | number,
-  format?: MetricCardFormat,
-): string {
-  if (typeof value === "string") {
-    return value;
-  }
-
-  switch (format) {
-    case "percentage":
-      return `${value}%`;
-    case "currency":
-      return `$${value.toLocaleString()}`;
-    case "compact": {
-      if (value >= 1_000_000) {
-        return `${(value / 1_000_000).toFixed(1)}M`;
-      }
-      if (value >= 1_000) {
-        return `${(value / 1_000).toFixed(1)}K`;
-      }
-      return value.toLocaleString();
-    }
-    case "number":
-    default:
-      return value.toLocaleString();
-  }
-}
 
 export function MetricCard({
   label,
@@ -117,75 +118,115 @@ export function MetricCard({
   variant = "default",
   trend,
   trendValue,
+  delta,
   format,
   colored = false,
+  loading = false,
+  onClick,
+  href,
+  wrapLabel = false,
+  footer,
   className,
   style,
 }: MetricCardProps): React.JSX.Element {
-  const formatted = formatValue(value, format);
-
-  return (
-    <div
-      className={cn(
-        "flex flex-col gap-1 rounded-lg border px-4 py-3 min-w-0",
-        colored ? coloredBgClasses[variant] : "bg-card",
-        className,
-      )}
-      style={style}
-    >
-      <div className="flex items-center justify-between gap-2">
+  const interactive = Boolean(onClick ?? href);
+  const content = (
+    <>
+      <span className="flex items-center justify-between gap-2">
         <span
           className={cn(
-            "text-xs font-medium truncate",
-            colored ? coloredIconClasses[variant] : "text-muted-foreground",
+            "min-w-0 text-xs font-medium text-muted-foreground",
+            wrapLabel ? "break-words whitespace-normal" : "truncate",
           )}
         >
           {label}
         </span>
         {icon ? (
-          <div
-            className={cn(
-              "flex-shrink-0",
-              colored
-                ? coloredIconClasses[variant]
-                : "text-muted-foreground/50",
-            )}
-          >
-            {icon}
-          </div>
-        ) : null}
-      </div>
-      <div className="flex items-baseline gap-2">
-        <span
-          className={cn(
-            "text-2xl font-bold tabular-nums",
-            variantClasses[variant],
-          )}
-        >
-          {formatted}
-        </span>
-        {trend ? (
+          <span className="flex-shrink-0 text-muted-foreground/60">{icon}</span>
+        ) : interactive ? (
           <span
-            className={cn(
-              "text-xs font-medium tabular-nums",
-              trendColors[trend],
-            )}
+            className="text-base leading-none text-muted-foreground transition-colors group-hover:text-foreground"
+            aria-hidden="true"
           >
-            {trendIcons[trend]}
-            {trendValue ? ` ${trendValue}` : ""}
+            {METRIC_CHEVRON_GLYPH}
           </span>
         ) : null}
-      </div>
-      {description ? (
-        <span
-          className={cn(
-            "text-xs",
-            colored ? coloredDescClasses[variant] : "text-muted-foreground",
-          )}
-        >
-          {description}
+      </span>
+      {loading ? (
+        <Skeleton className="h-7 w-24 max-w-full" />
+      ) : (
+        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span
+            className={cn(
+              "break-words text-2xl font-semibold leading-none tracking-tight tabular-nums",
+              value === null ? "text-muted-foreground" : variantClasses[variant],
+            )}
+          >
+            {formatMetricValue(value, format)}
+          </span>
+          {trend ? (
+            <span
+              className={cn(
+                "text-xs font-medium tabular-nums",
+                trendColors[trend],
+              )}
+            >
+              {trendIcons[trend]}
+              {trendValue ? ` ${trendValue}` : ""}
+            </span>
+          ) : null}
+        </span>
+      )}
+      {delta && !loading ? (
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+          <span
+            className={cn(
+              "inline-flex items-center rounded px-1.5 py-0.5 font-medium tabular-nums",
+              deltaClasses[delta.tone],
+            )}
+          >
+            {delta.direction === "up"
+              ? "↑ "
+              : delta.direction === "down"
+                ? "↓ "
+                : ""}
+            {delta.label}
+          </span>
+          {delta.note ? (
+            <span className="text-muted-foreground">{delta.note}</span>
+          ) : null}
         </span>
       ) : null}
+      {description ? (
+        <span className="text-xs text-muted-foreground">{description}</span>
+      ) : null}
+      {footer ? <span className="mt-auto block pt-1">{footer}</span> : null}
+    </>
+  );
+  const base = cn(
+    "flex min-w-0 flex-col gap-2 rounded-lg border px-4 py-3 text-start",
+    colored ? coloredBgClasses[variant] : "bg-card",
+    interactive &&
+      "group transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    className,
+  );
+  if (href) {
+    return (
+      <Link href={href} onClick={onClick} className={base}>
+        {content}
+      </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} style={style} className={base}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <div className={base} style={style}>
+      {content}
     </div>
   );
 }

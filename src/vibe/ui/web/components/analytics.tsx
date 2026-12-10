@@ -41,12 +41,12 @@ import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
 import type { AnalyticsWindowEcho } from "../../../unified-ui/analytics/schema";
 import type { StyleType } from "../utils/style-type";
 import { Button } from "./button";
+import { MetricCard, type MetricCardVariant } from "./metric-card";
 import { Section } from "./section";
 
 const ARROW_DOWN = "\u2193";
 const REFRESH_GLYPH = "\u21BB";
 const REMOVE_GLYPH = "\u00D7";
-const CHEVRON_GLYPH = "\u203A";
 
 // ---------------------------------------------------------------------------
 // Shared types
@@ -117,12 +117,12 @@ export type KpiTileProps = {
   drillHint?: string;
 } & StyleType;
 
-const toneText: Record<AnalyticsTone, string> = {
-  default: "text-foreground",
-  positive: "text-success",
-  negative: "text-destructive",
-  warning: "text-warning",
-  muted: "text-muted-foreground",
+const TONE_VARIANT: Record<AnalyticsTone, MetricCardVariant> = {
+  default: "default",
+  positive: "success",
+  negative: "danger",
+  warning: "warning",
+  muted: "muted",
 };
 
 function Sparkline({
@@ -209,113 +209,50 @@ export function KpiTile({
       : invertDelta
         ? change < 0
         : change > 0;
-  const content = (
-    <>
-      <span className="flex items-center justify-between gap-2">
-        <span
-          className={cn(
-            "min-w-0 text-xs font-medium text-muted-foreground",
-            wrapLabel ? "break-words whitespace-normal" : "truncate",
-          )}
-        >
-          {label}
-        </span>
-        {onClick ? (
-          <span
-            className={cn(
-              "text-muted-foreground transition-colors group-hover:text-foreground",
-              wrapLabel ? "text-base leading-none" : "text-xs",
-            )}
-            aria-hidden="true"
-          >
-            {CHEVRON_GLYPH}
-          </span>
-        ) : null}
-      </span>
-      <span
-        className={cn(
-          "text-2xl font-semibold tabular-nums tracking-tight leading-none",
-          toneText[tone],
-        )}
-      >
-        {formatAnalyticsValue(value, { format, currency, locale })}
-      </span>
-      {change !== undefined ? (
-        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-          {change === null ? (
-            <span className="text-muted-foreground">
-              {t("analytics.chart.noPrevious")}
-            </span>
-          ) : (
-            <>
-              <span
-                className={cn(
-                  "inline-flex items-center rounded px-1.5 py-0.5 font-medium tabular-nums",
-                  good === null
-                    ? "bg-muted text-muted-foreground"
-                    : good
-                      ? "bg-success/10 text-success"
-                      : "bg-destructive/10 text-destructive",
-                )}
-              >
-                {change > 0 ? "↑ " : change < 0 ? "↓ " : ""}
-                {deltaLabel}
-              </span>
-              <span
-                className="text-muted-foreground"
-                title={t("analytics.chart.vsPrevious")}
-              >
-                {vsText}
-              </span>
-            </>
-          )}
-        </span>
-      ) : null}
-      {hint ? (
-        <span className="text-xs text-muted-foreground">{hint}</span>
-      ) : null}
-      {sparkline && sparkline.length > 1 ? (
-        <span
-          className={cn(
-            "mt-auto pt-1",
-            sparklineWideOnly ? "hidden @sm:block" : "block",
-          )}
-        >
-          <Sparkline
-            values={sparkline}
-            color={
-              tone === "negative"
-                ? ANALYTICS_COLORS.negative
-                : ANALYTICS_COLORS["1"]
-            }
-          />
-        </span>
-      ) : null}
-    </>
-  );
-  const base = cn(
-    "flex min-w-0 flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-start",
-    className,
-  );
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        style={style}
-        className={cn(
-          base,
-          "group transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        )}
-      >
-        {content}
-      </button>
-    );
-  }
+  // One card for every KPI: this tile only formats, MetricCard renders.
   return (
-    <div className={base} style={style}>
-      {content}
-    </div>
+    <MetricCard
+      label={label}
+      wrapLabel={wrapLabel}
+      value={formatAnalyticsValue(value, { format, currency, locale })}
+      variant={TONE_VARIANT[tone]}
+      delta={
+        change === undefined
+          ? undefined
+          : change === null
+            ? {
+                label: t("analytics.chart.noPrevious"),
+                tone: "neutral",
+              }
+            : {
+                label: deltaLabel,
+                tone:
+                  good === null ? "neutral" : good ? "positive" : "negative",
+                direction: change > 0 ? "up" : change < 0 ? "down" : undefined,
+                note: vsText,
+              }
+      }
+      description={hint}
+      onClick={onClick}
+      footer={
+        sparkline && sparkline.length > 1 ? (
+          <span
+            className={sparklineWideOnly ? "hidden @sm:block" : "block"}
+          >
+            <Sparkline
+              values={sparkline}
+              color={
+                tone === "negative"
+                  ? ANALYTICS_COLORS.negative
+                  : ANALYTICS_COLORS["1"]
+              }
+            />
+          </span>
+        ) : undefined
+      }
+      className={className}
+      style={style}
+    />
   );
 }
 KpiTile.displayName = "KpiTile";

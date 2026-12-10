@@ -2,10 +2,7 @@
  * Stat Widget Type Definitions
  */
 
-import type {
-  SpacingSize,
-  WidgetType,
-} from "../../../../core/definition/enums";
+import type { WidgetType } from "../../../../core/definition/enums";
 import type { NumberWidgetSchema } from "../../../_shared/schema-constraints";
 import type {
   BasePrimitiveWidgetConfig,
@@ -28,28 +25,8 @@ export interface StatWidgetConfig<
   icon?: IconKey;
   variant?: StatVariant;
   trend?: "up" | "down" | "neutral";
+  /** Change in percent; shown with the trend arrow. */
   trendValue?: number;
-  size?: "sm" | "md" | "lg";
-  /** Card padding */
-  padding?: SpacingSize;
-  /** Value text size */
-  valueSize?: "xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl";
-  /** Label text size */
-  labelSize?: "xs" | "sm" | "base" | "lg";
-  /** Icon size */
-  iconSize?: "xs" | "sm" | "base" | "lg";
-  /** Spacing after icon */
-  iconSpacing?: SpacingSize;
-  /** Trend indicator size */
-  trendSize?: "xs" | "sm" | "base";
-  /** Trend icon size */
-  trendIconSize?: "xs" | "sm" | "base";
-  /** Gap in trend indicator */
-  trendGap?: SpacingSize;
-  /** Spacing after trend */
-  trendSpacing?: SpacingSize;
-  /** Spacing after value (before label) */
-  labelSpacing?: SpacingSize;
   schema: TSchema;
 }
 

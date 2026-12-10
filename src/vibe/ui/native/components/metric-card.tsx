@@ -1,16 +1,20 @@
-import { View } from "react-native";
+import { Link as ExpoLink } from "expo-router";
+import { Pressable, View } from "react-native";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import { formatMetricValue } from "../../../unified-ui/_shared/metric-value";
 import type {
-  MetricCardFormat,
+  MetricCardDelta,
   MetricCardProps,
   MetricCardTrend,
   MetricCardVariant,
 } from "../../web/components/metric-card";
 import { styledNative } from "../utils/style-converter";
+import { Skeleton } from "./skeleton";
 import { Text } from "./text";
 
 export type {
+  MetricCardDelta,
   MetricCardFormat,
   MetricCardProps,
   MetricCardTrend,
@@ -18,11 +22,12 @@ export type {
 } from "../../web/components/metric-card";
 
 const StyledView = styledNative(View);
+const StyledPressable = styledNative(Pressable);
 
 const variantClasses: Record<MetricCardVariant, string> = {
   default: "text-foreground",
   success: "text-success",
-  warning: "text-warning",
+  warning: "text-amber-700 dark:text-amber-400",
   danger: "text-destructive",
   info: "text-info",
   muted: "text-muted-foreground",
@@ -35,32 +40,13 @@ const trendColors: Record<MetricCardTrend, string> = {
   neutral: "text-muted-foreground",
 };
 
-function formatValue(
-  value: string | number,
-  format?: MetricCardFormat,
-): string {
-  if (typeof value === "string") {
-    return value;
-  }
-  switch (format) {
-    case "percentage":
-      return `${value}%`;
-    case "currency":
-      return `$${value.toLocaleString()}`;
-    case "compact": {
-      if (value >= 1_000_000) {
-        return `${(value / 1_000_000).toFixed(1)}M`;
-      }
-      if (value >= 1_000) {
-        return `${(value / 1_000).toFixed(1)}K`;
-      }
-      return value.toLocaleString();
-    }
-    default:
-      return value.toLocaleString();
-  }
-}
+const deltaColors: Record<MetricCardDelta["tone"], string> = {
+  positive: "text-success",
+  negative: "text-destructive",
+  neutral: "text-muted-foreground",
+};
 
+/** Same card as web: label, value, change, hint, tap to open the list. */
 export function MetricCard({
   label,
   value,
@@ -69,37 +55,73 @@ export function MetricCard({
   variant = "default",
   trend,
   trendValue,
+  delta,
   format,
+  loading = false,
+  onClick,
+  href,
+  footer,
   className,
 }: MetricCardProps): React.JSX.Element {
-  const formatted = formatValue(value, format);
-
-  return (
-    <StyledView
+  const card = (
+    <StyledPressable
+      onPress={onClick}
+      disabled={!onClick && !href}
       className={cn(
-        "flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3",
+        "flex-1 flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3",
         className,
       )}
     >
       <StyledView className="flex-row items-center justify-between gap-2">
         <Text className="text-xs text-muted-foreground">{label}</Text>
-        {icon ? <StyledView className="opacity-50">{icon}</StyledView> : null}
-      </StyledView>
-      <StyledView className="flex-row items-baseline gap-2">
-        <Text className={cn("text-2xl font-bold", variantClasses[variant])}>
-          {formatted}
-        </Text>
-        {trend ? (
-          <Text className={cn("text-xs font-medium", trendColors[trend])}>
-            {trend === "up" ? "\u25B2" : trend === "down" ? "\u25BC" : "\u25CF"}
-            {trendValue ? ` ${trendValue}` : ""}
-          </Text>
+        {icon ? (
+          <StyledView className="opacity-50">{icon}</StyledView>
+        ) : onClick || href ? (
+          <Text className="text-base text-muted-foreground">{"›"}</Text>
         ) : null}
       </StyledView>
+      {loading ? (
+        <Skeleton className="h-7 w-24" />
+      ) : (
+        <StyledView className="flex-row items-baseline gap-2">
+          <Text
+            className={cn(
+              "text-2xl font-semibold",
+              value === null ? "text-muted-foreground" : variantClasses[variant],
+            )}
+          >
+            {formatMetricValue(value, format)}
+          </Text>
+          {trend ? (
+            <Text className={cn("text-xs font-medium", trendColors[trend])}>
+              {trend === "up"
+                ? "▲"
+                : trend === "down"
+                  ? "▼"
+                  : "●"}
+              {trendValue ? ` ${trendValue}` : ""}
+            </Text>
+          ) : null}
+        </StyledView>
+      )}
+      {delta && !loading ? (
+        <Text className={cn("text-xs", deltaColors[delta.tone])}>
+          {[delta.label, delta.note].filter(Boolean).join(" ")}
+        </Text>
+      ) : null}
       {description ? (
         <Text className="text-xs text-muted-foreground">{description}</Text>
       ) : null}
-    </StyledView>
+      {footer ?? null}
+    </StyledPressable>
   );
+  if (href) {
+    return (
+      <ExpoLink href={href} asChild>
+        {card}
+      </ExpoLink>
+    );
+  }
+  return card;
 }
 MetricCard.displayName = "MetricCard";

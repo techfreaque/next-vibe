@@ -21,6 +21,7 @@ import {
   textBar,
 } from "../../../unified-ui/analytics/format";
 import { scopedTranslation } from "../../../unified-ui/analytics/i18n";
+import { MetricCard } from "./metric-card";
 import type {
   AnalyticsSegmentedProps,
   AnalyticsToolbarProps,
@@ -92,23 +93,6 @@ export function KpiTile({
       : t("analytics.chart.vsValue", {
           value: formatAnalyticsValue(previous, { format, currency, locale }),
         });
-  const deltaText =
-    change === undefined
-      ? ""
-      : change === null
-        ? t("analytics.chart.noPrevious")
-        : `${deltaLabel} ${vsText}`;
-
-  if (isMcp) {
-    return (
-      <Text>
-        {label}: {formatted}
-        {deltaText ? ` (${deltaText})` : ""}
-        {hint ? ` - ${hint}` : ""}
-        {drillHint ? ` (-> ${drillHint})` : ""}
-      </Text>
-    );
-  }
   const good =
     deltaTone === "neutral" ||
     change === undefined ||
@@ -118,18 +102,31 @@ export function KpiTile({
       : invertDelta
         ? change < 0
         : change > 0;
-  const deltaColor = good === null ? undefined : good ? "green" : "red";
+  // One card for every KPI: this tile only formats, MetricCard renders.
   return (
-    <Text>
-      <Text dimColor>{pad(label, 24)}</Text>
-      <Text bold>{pad(formatted, 12, true)}</Text>
-      {deltaText ? <Text color={deltaColor}>{`  ${deltaText}`}</Text> : null}
-      {spark && spark.length > 1 ? (
-        <Text color="cyan">{`  ${sparkline(spark, 20)}`}</Text>
-      ) : null}
-      {hint ? <Text dimColor>{`  \u00B7 ${hint}`}</Text> : null}
-      {drillHint ? <Text color="cyan">{`  -> ${drillHint}`}</Text> : null}
-    </Text>
+    <MetricCard
+      label={label}
+      value={formatted}
+      delta={
+        change === undefined
+          ? undefined
+          : change === null
+            ? { label: t("analytics.chart.noPrevious"), tone: "neutral" }
+            : {
+                label: deltaLabel,
+                note: vsText,
+                tone:
+                  good === null ? "neutral" : good ? "positive" : "negative",
+              }
+      }
+      footer={
+        !isMcp && spark && spark.length > 1 ? (
+          <Text color="cyan">{sparkline(spark, 20)}</Text>
+        ) : undefined
+      }
+      description={hint}
+      drillHint={drillHint}
+    />
   );
 }
 

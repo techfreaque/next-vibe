@@ -33,6 +33,7 @@ import type {
   TimeSeriesChartProps,
 } from "../../web/components/analytics";
 import { styledNative } from "../utils/style-converter";
+import { MetricCard } from "./metric-card";
 import { Text } from "./text";
 
 export type {
@@ -114,39 +115,27 @@ export function KpiTile({
       : invertDelta
         ? change < 0
         : change > 0;
+  // One card for every KPI: this tile only formats, MetricCard renders.
   return (
-    <StyledPressable
-      onPress={onClick}
-      disabled={!onClick}
-      className={cn(
-        "flex-1 flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3",
-        className,
-      )}
-    >
-      <Text className="text-xs text-muted-foreground">{label}</Text>
-      <Text className="text-2xl font-semibold">
-        {formatAnalyticsValue(value, { format, currency, locale })}
-      </Text>
-      {change !== undefined ? (
-        <Text
-          className={cn(
-            "text-xs",
-            good === null
-              ? "text-muted-foreground"
-              : good
-                ? "text-success"
-                : "text-destructive",
-          )}
-        >
-          {change === null
-            ? t("analytics.chart.noPrevious")
-            : `${deltaLabel} ${vsText}`}
-        </Text>
-      ) : null}
-      {hint ? (
-        <Text className="text-xs text-muted-foreground">{hint}</Text>
-      ) : null}
-    </StyledPressable>
+    <MetricCard
+      label={label}
+      value={formatAnalyticsValue(value, { format, currency, locale })}
+      delta={
+        change === undefined
+          ? undefined
+          : change === null
+            ? { label: t("analytics.chart.noPrevious"), tone: "neutral" }
+            : {
+                label: deltaLabel,
+                note: vsText,
+                tone:
+                  good === null ? "neutral" : good ? "positive" : "negative",
+              }
+      }
+      description={hint}
+      onClick={onClick}
+      className={className}
+    />
   );
 }
 
