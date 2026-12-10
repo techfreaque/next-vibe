@@ -20,9 +20,11 @@ import { findDemoCompany } from "../../companies/demo-company.repository";
 import { catalogProducts, productCategories, productPrices } from "../db";
 import { ProductType } from "../enum";
 import {
+  DEMO_CATEGORIES,
   DEMO_CREDIT_PACK_SKU,
-  DEMO_STOCK_SKU,
+  DEMO_PRODUCTS,
   DEMO_SUBSCRIPTION_SKU,
+  type DemoCategoryKey,
 } from "./demo-products";
 
 export const priority = 30; // After companies (80) and users (100)
@@ -51,31 +53,32 @@ export async function dev(
     if (!(await lockLedgerCompany(tx, companyId))) {
       return;
     }
-    // ---- Seed product categories ----
-    const categoryDefs = [
-      { name: "Services" },
-      { name: "Physical Goods" },
-      { name: "Digital Products" },
-    ];
+    // ---- Seed product categories (rename the old generic ones in place) ----
+    const categoryIds: Partial<Record<DemoCategoryKey, string>> = {};
 
-    const categoryIds: Record<string, string> = {};
-
-    for (const cat of categoryDefs) {
-      const existing = await tx
-        .select({ id: productCategories.id })
+    for (const [sortOrder, cat] of DEMO_CATEGORIES.entries()) {
+      const names = cat.legacyName ? [cat.name, cat.legacyName] : [cat.name];
+      const [existing] = await tx
+        .select({ id: productCategories.id, name: productCategories.name })
         .from(productCategories)
         .where(
           and(
             eq(productCategories.companyId, companyId),
             eq(productCategories.ownerUserId, ownerUserId),
-            eq(productCategories.name, cat.name),
+            inArray(productCategories.name, names),
           ),
         )
+        .orderBy(productCategories.createdAt)
         .limit(1);
 
-      if (existing.length > 0) {
-        categoryIds[cat.name] = existing[0].id;
-        logger.debug(`Category already exists: ${cat.name} — skipping`);
+      if (existing) {
+        categoryIds[cat.key] = existing.id;
+        if (existing.name !== cat.name) {
+          await tx
+            .update(productCategories)
+            .set({ name: cat.name, sortOrder, updatedAt: new Date() })
+            .where(eq(productCategories.id, existing.id));
+        }
         continue;
       }
 
@@ -85,6 +88,7 @@ export async function dev(
           ownerUserId,
           companyId,
           name: cat.name,
+          sortOrder,
           isActive: true,
         })
         .returning({ id: productCategories.id });
@@ -93,90 +97,64 @@ export async function dev(
         logger.warn(`Failed to retrieve category id after insert: ${cat.name}`);
         continue;
       }
-      categoryIds[cat.name] = inserted.id;
-      logger.debug(`Seeded category: ${cat.name}`);
+      categoryIds[cat.key] = inserted.id;
     }
 
-    // ---- Seed catalog products ----
-    const productDefs = [
-      {
-        name: "Consulting Hour",
-        type: ProductType.SERVICE,
-        sku: "CONSULT-1H",
-        basePrice: 150.0,
-        currency: "EUR",
-        unit: "hour",
-        categoryName: "Services",
-      },
-      {
-        name: "Laptop Stand",
-        type: ProductType.PHYSICAL,
-        sku: DEMO_STOCK_SKU,
-        basePrice: 49.99,
-        currency: "EUR",
-        unit: "piece",
-        categoryName: "Physical Goods",
-      },
-      {
-        name: "Design Template Pack",
-        type: ProductType.DIGITAL,
-        sku: "TMPL-PACK-01",
-        basePrice: 29.0,
-        currency: "EUR",
-        unit: "license",
-        categoryName: "Digital Products",
-      },
-      {
-        name: "Studio Monthly Membership",
-        type: ProductType.SERVICE,
-        sku: DEMO_SUBSCRIPTION_SKU,
-        basePrice: 39,
-        currency: "EUR",
-        unit: "month",
-        categoryName: "Services",
-      },
-      {
-        name: "Studio Credits, 100 Pack",
-        type: ProductType.DIGITAL,
-        sku: DEMO_CREDIT_PACK_SKU,
-        basePrice: 15,
-        currency: "EUR",
-        unit: "pack",
-        categoryName: "Digital Products",
-      },
-    ];
-
-    for (const productDef of productDefs) {
-      const existing = await tx
-        .select({ id: catalogProducts.id })
+    // ---- Seed catalog products (matched by SKU) ----
+    for (const productDef of DEMO_PRODUCTS) {
+      const categoryId = categoryIds[productDef.category];
+      const [existing] = await tx
+        .select({
+          id: catalogProducts.id,
+          name: catalogProducts.name,
+          categoryId: catalogProducts.categoryId,
+        })
         .from(catalogProducts)
         .where(
           and(
             eq(catalogProducts.companyId, companyId),
             eq(catalogProducts.ownerUserId, ownerUserId),
-            eq(catalogProducts.name, productDef.name),
+            eq(catalogProducts.sku, productDef.sku),
           ),
         )
         .limit(1);
 
-      if (existing.length > 0) {
-        logger.debug(`Product already exists: ${productDef.name} — skipping`);
+      if (existing) {
+        // Older demo data used generic names and categories: move them once.
+        if (
+          existing.name !== productDef.name ||
+          existing.categoryId !== categoryId
+        ) {
+          await tx
+            .update(catalogProducts)
+            .set({
+              name: productDef.name,
+              description: productDef.description,
+              categoryId,
+              updatedAt: new Date(),
+            })
+            .where(eq(catalogProducts.id, existing.id));
+        }
         continue;
       }
-
-      const categoryId = categoryIds[productDef.categoryName];
 
       await tx.insert(catalogProducts).values({
         ownerUserId,
         companyId,
         categoryId,
         name: productDef.name,
-        type: productDef.type,
+        description: productDef.description,
+        type:
+          productDef.kind === "stock"
+            ? ProductType.PHYSICAL
+            : productDef.kind === "digital"
+              ? ProductType.DIGITAL
+              : ProductType.SERVICE,
         sku: productDef.sku,
-        basePrice: productDef.basePrice,
-        currency: productDef.currency,
+        basePrice: productDef.price,
+        currency: "EUR",
         unit: productDef.unit,
-        defaultTaxRate: 0.19,
+        defaultTaxRate: productDef.taxRate,
         isSubscription: productDef.sku === DEMO_SUBSCRIPTION_SKU,
         billingInterval:
           productDef.sku === DEMO_SUBSCRIPTION_SKU ? "MONTHLY" : null,
@@ -270,7 +248,7 @@ export async function dev(
 
 /**
  * Production seed — none. The catalog rows above are demo data (consulting
- * hour, laptop stand, template pack); a production catalog is created by its
+ * hours, print products, merchandise); a production catalog is created by its
  * owner. Running dev() here used to warn on every prod boot because prod's
  * first user is not the demo company's owner.
  */

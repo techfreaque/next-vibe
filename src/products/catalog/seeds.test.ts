@@ -9,6 +9,7 @@ import type { LoggerMetadata } from "next-vibe/logger/types";
 
 import { DEMO_COMPANY_NAME } from "../../companies/demo-company";
 import { catalogProducts, productCategories, productPrices } from "../db";
+import { DEMO_CATEGORIES, DEMO_PRODUCTS } from "./demo-products";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -24,7 +25,7 @@ beforeAll(async () => {
     CREATE TABLE users (id uuid PRIMARY KEY, email text, created_at timestamp);
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text, owner_user_id uuid REFERENCES users(id), created_at timestamp,
-      is_active boolean NOT NULL DEFAULT true, currency text NOT NULL DEFAULT 'EUR'
+      is_active boolean NOT NULL DEFAULT true, currency text NOT NULL DEFAULT 'EUR', country text DEFAULT 'DE'
     );
     CREATE TABLE company_members (company_id uuid REFERENCES companies(id), user_id uuid REFERENCES users(id), is_active boolean, role text);
     CREATE TABLE product_categories (
@@ -99,14 +100,16 @@ test("catalog seed uses only the demo company and its owner on every run", async
       ),
     )
     .where(eq(catalogProducts.companyId, demoCompany));
-  expect(products).toHaveLength(5);
+  expect(products).toHaveLength(DEMO_PRODUCTS.length);
   expect(new Set(products.map((product) => product.ownerId))).toEqual(
     new Set([demoOwner]),
   );
-  expect(new Set(products.map((product) => product.categoryId)).size).toBe(3);
+  expect(new Set(products.map((product) => product.categoryId)).size).toBe(
+    DEMO_CATEGORIES.length,
+  );
   expect(
     await db.select({ id: catalogProducts.id }).from(catalogProducts),
-  ).toHaveLength(6);
+  ).toHaveLength(DEMO_PRODUCTS.length + 1);
   const prices = await db
     .select({ amount: productPrices.price, currency: productPrices.currency })
     .from(productPrices)
@@ -117,6 +120,6 @@ test("catalog seed uses only the demo company and its owner on every run", async
   ]);
   expect(
     await db.select({ id: productCategories.id }).from(productCategories),
-  ).toHaveLength(4);
+  ).toHaveLength(DEMO_CATEGORIES.length + 1);
   expect(warn).not.toHaveBeenCalled();
 });
