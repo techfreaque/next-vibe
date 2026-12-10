@@ -21,6 +21,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { inventoryAllowedRoles } from "@/inventory/allowed-roles";
+
 import { scopedTranslation } from "../../i18n";
 import { INVENTORY_WAREHOUSES_ALIAS } from "./constants";
 
@@ -45,7 +47,7 @@ const { GET } = createEndpoint({
     "tags.warehouse" as const,
     "tags.list" as const,
   ],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: inventoryAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN] as const,
   icon: "archive" as const,
 

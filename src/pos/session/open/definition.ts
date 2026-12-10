@@ -11,7 +11,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -20,6 +19,8 @@ import {
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
+
+import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { scopedTranslation } from "../../i18n";
 import { POS_SESSION_OPEN_ALIAS } from "./constants";
@@ -39,7 +40,7 @@ const { POST } = createEndpoint({
   category: "pos",
   subCategory: "POS: Sessions",
   tags: ["tags.pos", "tags.session", "tags.open"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: posAllowedRoles,
   icon: "play",
 
   options: {

@@ -11,7 +11,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -21,6 +20,8 @@ import {
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
+
+import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import { refreshPosOrder, refreshPosRegister } from "../../refresh";
 import { scopedTranslation } from "./i18n";
@@ -42,7 +43,7 @@ const { POST } = createEndpoint({
   category: "pos",
   subCategory: "POS: Orders",
   tags: ["tags.pos", "tags.order", "tags.removePayment"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: posAllowedRoles,
   icon: "rotate-ccw",
 
   options: {

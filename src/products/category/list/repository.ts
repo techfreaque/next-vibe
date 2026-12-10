@@ -3,7 +3,7 @@
  * Fetches product categories for the calling user with optional company filter and pagination
  */
 
-import { and, count, eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -15,6 +15,9 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { CompanyMemberRole } from "@/companies/enum";
+import { CompanyAuthRepository } from "@/companies/repository";
 
 import { productCategories } from "../../db";
 import type {
@@ -35,13 +38,24 @@ export class CategoryListRepository {
     try {
       const { filters } = data;
 
-      const conditions = [eq(productCategories.ownerUserId, userId)];
-
+      // A company's categories are shared by its members; without a company
+      // the caller sees only the categories they created themselves.
       if (filters?.companyId) {
-        conditions.push(eq(productCategories.companyId, filters.companyId));
+        const authResult = await CompanyAuthRepository.requireMember(
+          userId,
+          filters.companyId,
+          CompanyMemberRole.VIEWER,
+          logger,
+          locale,
+        );
+        if (!authResult.success) {
+          return authResult;
+        }
       }
 
-      const where = and(...conditions);
+      const where = filters?.companyId
+        ? eq(productCategories.companyId, filters.companyId)
+        : eq(productCategories.ownerUserId, userId);
 
       const [{ value: total }] = await db
         .select({ value: count() })

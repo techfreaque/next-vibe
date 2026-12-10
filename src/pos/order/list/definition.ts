@@ -23,6 +23,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { posAllowedRoles } from "@/pos/allowed-roles";
+
 import { PosOrderStatusDB, PosOrderStatusOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { POS_ORDER_LIST_ALIAS } from "./constants";
@@ -42,7 +44,7 @@ const { GET } = createEndpoint({
   category: "pos",
   subCategory: "POS: Orders",
   tags: ["tags.pos", "tags.order", "tags.list"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: posAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN],
   icon: "list",
 

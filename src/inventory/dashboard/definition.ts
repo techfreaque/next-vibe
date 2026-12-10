@@ -19,6 +19,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { inventoryAllowedRoles } from "@/inventory/allowed-roles";
+
 import { scopedTranslation } from "../i18n";
 
 const InventoryDashboardWidgetLazy = lazyWidget(() =>
@@ -37,7 +39,7 @@ const { GET } = createEndpoint({
   subCategory: "Inventory: Stock",
   icon: "box" as const,
   tags: ["tags.inventory" as const, "tags.list" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: inventoryAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN] as const,
 
   fields: customWidgetObject({

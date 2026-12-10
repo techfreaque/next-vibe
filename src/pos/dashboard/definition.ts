@@ -22,6 +22,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { posAllowedRoles } from "@/pos/allowed-roles";
+
 import { scopedTranslation } from "../i18n";
 
 const PosDashboardWidget = lazyWidget(() =>
@@ -39,7 +41,7 @@ const { GET } = createEndpoint({
   category: "pos",
   subCategory: "POS: Terminals",
   tags: ["tags.pos", "tags.terminal", "tags.session", "tags.order"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: posAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN],
   icon: "shopping-cart",
 

@@ -19,6 +19,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { purchasingAllowedRoles } from "@/purchasing/allowed-roles";
+
 import { scopedTranslation } from "../i18n";
 
 const PurchasingDashboardWidgetLazy = lazyWidget(() =>
@@ -37,7 +39,7 @@ const { GET } = createEndpoint({
   subCategory: "Purchasing: Orders",
   icon: "shopping-bag" as const,
   tags: ["tags.purchasing" as const, "tags.list" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: purchasingAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN] as const,
 
   fields: customWidgetObject({

@@ -11,7 +11,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -20,6 +19,8 @@ import {
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
+
+import { purchasingAllowedRoles } from "@/purchasing/allowed-roles";
 
 import { scopedTranslation } from "../../../i18n";
 
@@ -43,7 +44,7 @@ const { GET } = createEndpoint({
     "tags.vendor" as const,
     "tags.get" as const,
   ],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: purchasingAllowedRoles,
 
   fields: customWidgetObject({
     render: VendorGetWidgetLazy,

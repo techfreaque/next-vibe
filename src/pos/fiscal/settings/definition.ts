@@ -11,7 +11,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -21,6 +20,7 @@ import {
 import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
+import { posAllowedRoles } from "@/pos/allowed-roles";
 
 import {
   FiscalAdapter,
@@ -102,7 +102,7 @@ const { GET } = createEndpoint({
   category: "pos",
   subCategory: "POS: Terminals",
   tags: ["tags.pos", "tags.fiscal"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: posAllowedRoles,
   icon: "receipt",
   options: {
     formOptions: { autoSubmit: true, debounceMs: 0 },
@@ -208,7 +208,7 @@ const { POST } = createEndpoint({
   category: "pos",
   subCategory: "POS: Terminals",
   tags: ["tags.pos", "tags.fiscal"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: posAllowedRoles,
   icon: "receipt",
   options: {
     formOptions: { persistForm: false },

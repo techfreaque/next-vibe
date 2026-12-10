@@ -22,6 +22,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { purchasingAllowedRoles } from "@/purchasing/allowed-roles";
+
 import { PurchaseOrderStatusDB, PurchaseOrderStatusOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { PURCHASING_ORDERS_ALIAS } from "./constants";
@@ -46,7 +48,7 @@ const { GET } = createEndpoint({
     "tags.order" as const,
     "tags.list" as const,
   ],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: purchasingAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN] as const,
 
   fields: customWidgetObject({

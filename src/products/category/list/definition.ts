@@ -23,6 +23,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { productsAllowedRoles } from "@/products/allowed-roles";
+
 import { PRODUCTS_CATEGORY_LIST_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -41,7 +43,7 @@ const { GET } = createEndpoint({
   category: "products",
   subCategory: "Category Management",
   tags: ["tags.products", "tags.category", "tags.list"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: productsAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN],
   icon: "folder",
 

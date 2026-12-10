@@ -22,6 +22,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { posAllowedRoles } from "@/pos/allowed-roles";
+
 import { scopedTranslation } from "../../i18n";
 import { POS_TERMINALS_ALIAS } from "./constants";
 
@@ -40,7 +42,7 @@ const { GET } = createEndpoint({
   category: "pos",
   subCategory: "POS: Terminals",
   tags: ["tags.pos", "tags.terminal", "tags.list"],
-  allowedRoles: [UserRole.ADMIN],
+  allowedRoles: posAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN],
   icon: "monitor",
 
