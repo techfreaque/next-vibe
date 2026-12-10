@@ -23,7 +23,9 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { ControlPanelNewButton } from "next-vibe/unified-ui/templates/control-panel";
+import type { JSX, ReactNode } from "react";
 
 import type definition from "./definition";
 import type { ReplenishmentResponseOutput } from "./definition";
@@ -40,6 +42,63 @@ function nameCell(row: Row): JSX.Element {
         {[row.sku, row.warehouseName].filter(Boolean).join(" · ")}
       </Span>
     </Div>
+  );
+}
+
+/**
+ * The collection view's buttons: "Order all" for the rows with a vendor and a
+ * way to the reorder rules the suggestions come from. Replaces the generic
+ * "New" button, which would open an unrelated form.
+ */
+export function ReplenishmentCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const companyId = data?.selectedCompanyId ?? undefined;
+  const orderable = (data?.rows ?? []).filter((row) => !row.noVendor);
+  const canWrite = interactive && data?.canWrite === true;
+  const orderAll = (): void => {
+    void import("./order/definition").then(({ default: endpoint }) =>
+      navigation.push(endpoint.POST, {
+        data: {
+          companyId,
+          stockLevelIds: orderable.map((row) => row.id),
+        },
+        renderInModal: true,
+      }),
+    );
+  };
+  const openRules = (): void => {
+    void import("../reorder-rule/list/definition").then(
+      ({ default: endpoint }) =>
+        navigation.push(endpoint.GET, { data: { companyId } }),
+    );
+  };
+  return (
+    <CollectionSlots
+      buttons={
+        <>
+          {canWrite && orderable.length > 0 && (
+            <ControlPanelNewButton
+              locale={locale}
+              label={t("report.widget.orderAll")}
+              onClick={orderAll}
+            />
+          )}
+          <Button type="button" size="sm" variant="outline" onClick={openRules}>
+            {t("report.widget.rules")}
+          </Button>
+        </>
+      }
+    >
+      {children}
+    </CollectionSlots>
   );
 }
 

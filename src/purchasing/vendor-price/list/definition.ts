@@ -37,6 +37,12 @@ const VendorPriceListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.VendorPriceListWidget })),
 );
 
+const VendorPriceCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({
+    default: m.VendorPriceCollectionControls,
+  })),
+);
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
 
 const fields = customWidgetObject({
@@ -248,6 +254,8 @@ const { GET } = createEndpoint({
       filters: ["search", "productId", "vendorId", "includeArchived"],
       paging: { kind: "complete", max: 1000 },
       company: { request: "companyId", response: "selectedCompanyId" },
+      empty: { title: "list.widget.empty" },
+      controls: VendorPriceCollectionControls,
       actions: [
         resourceViewRef(fields, "prices", update.PATCH, {
           urlPathParams: { priceId: "id" },

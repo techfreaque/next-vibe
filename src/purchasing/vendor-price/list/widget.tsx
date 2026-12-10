@@ -30,27 +30,22 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { ControlPanelNewButton } from "next-vibe/unified-ui/templates/control-panel";
+import type { JSX, ReactNode } from "react";
 
 import definition, { type VendorPriceListResponseOutput } from "./definition";
 
 type Price = VendorPriceListResponseOutput["prices"][number];
 
-export function VendorPriceListWidget(): JSX.Element {
+function useCreateVendorPrice(): () => void {
   const data = useWidgetValue<typeof definition.GET>();
-  const response = useWidgetResponse();
   const navigation = useWidgetNavigation();
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const locale = useWidgetLocale();
-  const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.GET>();
   const productId = form?.watch("productId");
   const vendorId = form?.watch("vendorId");
   const companyId = data?.selectedCompanyId ?? undefined;
-  const prices = data?.prices ?? [];
-  const canWrite = interactive && data?.canWrite === true;
-
-  const create = (): void => {
+  return (): void => {
     void import("../create/definition").then(({ default: endpoint }) =>
       navigation.push(endpoint.POST, {
         data: {
@@ -63,6 +58,50 @@ export function VendorPriceListWidget(): JSX.Element {
       }),
     );
   };
+}
+
+/** The collection view's "New" button: opens the add-price form for the shown company. */
+export function VendorPriceCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const create = useCreateVendorPrice();
+  return (
+    <CollectionSlots
+      buttons={
+        interactive && data?.canWrite === true ? (
+          <ControlPanelNewButton
+            locale={locale}
+            label={t("list.widget.add")}
+            onClick={create}
+          />
+        ) : undefined
+      }
+    >
+      {children}
+    </CollectionSlots>
+  );
+}
+
+export function VendorPriceListWidget(): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const response = useWidgetResponse();
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const form = useWidgetForm<typeof definition.GET>();
+  const productId = form?.watch("productId");
+  const vendorId = form?.watch("vendorId");
+  const prices = data?.prices ?? [];
+  const canWrite = interactive && data?.canWrite === true;
+
+  const create = useCreateVendorPrice();
   const edit = (price: Price): void => {
     void import("../[priceId]/update/definition").then(
       ({ default: endpoint }) =>

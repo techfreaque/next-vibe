@@ -19,24 +19,19 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { ControlPanelNewButton } from "next-vibe/unified-ui/templates/control-panel";
+import type { JSX, ReactNode } from "react";
 
 import type definition from "./definition";
 import type { ReorderRuleListResponseOutput } from "./definition";
 
 type Rule = ReorderRuleListResponseOutput["rules"][number];
 
-export function ReorderRuleListWidget(): JSX.Element {
-  const data = useWidgetValue<typeof definition.GET>();
-  const response = useWidgetResponse();
+/** Opens the set-rule form: empty for a new rule, prefilled to edit or remove one. */
+export function useOpenReorderRule(): (rule?: Rule, remove?: boolean) => void {
   const navigation = useWidgetNavigation();
-  const t = useWidgetTranslation<typeof definition.GET>();
-  const locale = useWidgetLocale();
-  const interactive = useWidgetIsInteractive();
-  const rules = data?.rules ?? [];
-  const canWrite = interactive && data?.canWrite === true;
-
-  const open = (rule?: Rule, remove = false): void => {
+  return (rule, remove = false): void => {
     void import("../set/definition").then(({ default: endpoint }) =>
       navigation.push(endpoint.POST, {
         data: rule
@@ -52,6 +47,48 @@ export function ReorderRuleListWidget(): JSX.Element {
       }),
     );
   };
+}
+
+/** The collection view's "Add rule" button. */
+export function ReorderRuleCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const open = useOpenReorderRule();
+  const canWrite = interactive && data?.canWrite === true;
+  return (
+    <CollectionSlots
+      buttons={
+        canWrite ? (
+          <ControlPanelNewButton
+            locale={locale}
+            label={t("reorderRuleList.widget.add")}
+            onClick={() => open()}
+          />
+        ) : undefined
+      }
+    >
+      {children}
+    </CollectionSlots>
+  );
+}
+
+export function ReorderRuleListWidget(): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const response = useWidgetResponse();
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const rules = data?.rules ?? [];
+  const canWrite = interactive && data?.canWrite === true;
+
+  const open = useOpenReorderRule();
 
   const nameCell = (rule: Rule): JSX.Element => (
     <Div className="flex min-w-0 flex-col gap-0.5">

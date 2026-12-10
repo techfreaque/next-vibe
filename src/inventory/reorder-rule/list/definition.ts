@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -28,10 +29,17 @@ import {
   replenishmentErrorTypes,
 } from "../../replenishment/definition-shared";
 import { scopedTranslation } from "../../replenishment/i18n";
+import setDefinition from "../set/definition";
 import { INVENTORY_REORDER_RULES_ALIAS } from "./constants";
 
 const ReorderRuleListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ReorderRuleListWidget })),
+);
+
+const ReorderRuleCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({
+    default: m.ReorderRuleCollectionControls,
+  })),
 );
 
 const fields = customWidgetObject({
@@ -207,6 +215,18 @@ const { GET } = createEndpoint({
       paging: { kind: "complete", max: 2000 },
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "warehouseName", filter: "warehouseId" },
+      empty: { title: "reorderRuleList.widget.empty" },
+      controls: ReorderRuleCollectionControls,
+      actions: [
+        resourceViewRef(fields, "rules", setDefinition.POST, {
+          data: {
+            warehouseId: "warehouseId",
+            productId: "productId",
+            reorderPoint: "reorderPoint",
+            reorderQuantity: "reorderQuantity",
+          },
+        }),
+      ],
     },
   },
 

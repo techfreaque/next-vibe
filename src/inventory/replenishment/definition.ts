@@ -36,6 +36,12 @@ import {
 import { type ReplenishmentTranslationKey, scopedTranslation } from "./i18n";
 import orderDefinition from "./order/definition";
 
+const ReplenishmentCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({
+    default: m.ReplenishmentCollectionControls,
+  })),
+);
+
 const ReplenishmentWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ReplenishmentWidget })),
 );
@@ -298,6 +304,8 @@ const { GET } = createEndpoint({
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "vendorName", filter: "vendorId" },
       presets,
+      empty: { title: "report.widget.empty" },
+      controls: ReplenishmentCollectionControls,
       actions: [
         resourceViewRef(fields, "rows", orderDefinition.POST, {
           data: { stockLevelId: "id", companyId: { request: "companyId" } },
