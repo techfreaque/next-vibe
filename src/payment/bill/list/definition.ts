@@ -374,13 +374,15 @@ const { GET } = createEndpoint({
       rows: "bills" as const,
       identity: "id",
       title: "billNumber",
+      // Phone cards show the first three plain columns: supplier, amount and
+      // due date, so the amount sits right after the supplier.
       columns: [
         "billNumber",
         "supplierName",
-        "billDate",
-        "dueDate",
-        "status",
         "billTotal",
+        "dueDate",
+        "billDate",
+        "status",
         "openAmount",
       ],
       filters: [
