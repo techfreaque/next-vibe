@@ -150,6 +150,8 @@ export const translations = {
     chooseScope: "Choose a company and an active bank account.",
     chooseScopeHint:
       "Select a company and bank account above, or connect a bank to import statements.",
+    chooseScopeHintImport:
+      "This page lists one bank account's transactions so you can match them to invoices and bills. Pick the account above, then import a statement from your bank: CSV, CAMT.053, MT940 or PDF.",
     allMatchedTitle: "All statement lines are matched",
     allMatchedHint:
       "Every imported line on this bank account is reconciled. Switch to All to review matched lines.",

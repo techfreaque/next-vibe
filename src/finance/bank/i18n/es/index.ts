@@ -153,6 +153,8 @@ export const translations: typeof enTranslations = {
     chooseScope: "Selecciona una empresa y una cuenta bancaria activa.",
     chooseScopeHint:
       "Elige una empresa y una cuenta bancaria arriba, o conecta un banco para importar extractos.",
+    chooseScopeHintImport:
+      "Aquí ves los movimientos de una cuenta bancaria y los concilias con tus facturas y las de proveedores. Elige la cuenta arriba y sube un extracto de tu banco: CSV, CAMT.053, MT940 o PDF.",
     allMatchedTitle: "Todos los movimientos del extracto están conciliados",
     allMatchedHint:
       "Cada movimiento importado en esta cuenta ya está conciliado. Cambia a Todos para revisar los movimientos conciliados.",

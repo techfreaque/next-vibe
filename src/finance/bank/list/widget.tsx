@@ -1,6 +1,9 @@
 "use client";
 
-import { UserRole } from "next-vibe/identity/roles/enum";
+import {
+  filterUserPermissionRoles,
+  UserRole,
+} from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -38,6 +41,7 @@ import type { JSX } from "react";
 
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
+import bankConnectionsDefinition from "../../bank-connections/definition";
 import { BankAccountPicker } from "../account-picker";
 import { BankPageHeader } from "../page-header";
 import {
@@ -76,6 +80,16 @@ export function BankListWidget(): JSX.Element {
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const user = useWidgetUser();
   const platformAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
+  // Bank feeds are offered only to users the connect endpoint lets in; the
+  // rest see how to get transactions in by statement import.
+  const connectRoles: readonly string[] = filterUserPermissionRoles(
+    bankConnectionsDefinition.GET.allowedRoles,
+  );
+  const canConnectBank =
+    !user.isPublic &&
+    filterUserPermissionRoles(user.roles).some((role) =>
+      connectRoles.includes(role),
+    );
 
   const submitPage = (page: number): void => {
     form.setValue("page", page, { shouldDirty: true });
@@ -269,7 +283,7 @@ export function BankListWidget(): JSX.Element {
         actions={
           interactive && !companyWide ? (
             <Div className="flex flex-wrap gap-2">
-              {platformAdmin && (
+              {canConnectBank && (
                 <Button
                   type="button"
                   variant="outline"
@@ -656,7 +670,7 @@ export function BankListWidget(): JSX.Element {
                 : undefined
             }
             secondaryAction={
-              interactive && platformAdmin
+              interactive && canConnectBank
                 ? {
                     label: t("ui.connectionsAction"),
                     onClick: openConnections,
@@ -671,15 +685,25 @@ export function BankListWidget(): JSX.Element {
           size="compact"
           className="rounded-lg border border-dashed"
           title={t("ui.chooseScope")}
-          message={t("ui.chooseScopeHint")}
+          message={
+            canConnectBank
+              ? t("ui.chooseScopeHint")
+              : t("ui.chooseScopeHintImport")
+          }
           action={
-            interactive && platformAdmin
-              ? {
-                  label: t("ui.connectionsAction"),
-                  onClick: openConnections,
-                  variant: "outline",
-                }
-              : undefined
+            !interactive
+              ? undefined
+              : canConnectBank
+                ? {
+                    label: t("ui.connectionsAction"),
+                    onClick: openConnections,
+                    variant: "outline",
+                  }
+                : {
+                    label: t("ui.importAction"),
+                    onClick: openImport,
+                    variant: "outline",
+                  }
           }
         />
       )}

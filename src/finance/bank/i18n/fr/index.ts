@@ -153,6 +153,8 @@ export const translations: typeof enTranslations = {
     chooseScope: "Sélectionnez une entreprise et un compte bancaire actif.",
     chooseScopeHint:
       "Choisissez une entreprise et un compte bancaire ci-dessus, ou connectez une banque pour importer des relevés.",
+    chooseScopeHintImport:
+      "Cette page affiche les opérations d'un compte bancaire pour les rapprocher de vos factures clients et fournisseurs. Choisissez le compte ci-dessus, puis importez un relevé de votre banque : CSV, CAMT.053, MT940 ou PDF.",
     allMatchedTitle: "Toutes les lignes du relevé sont rapprochées",
     allMatchedHint:
       "Chaque ligne importée sur ce compte bancaire est lettrée. Affichez toutes les lignes pour consulter les rapprochements.",

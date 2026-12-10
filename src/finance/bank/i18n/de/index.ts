@@ -153,6 +153,8 @@ export const translations: typeof enTranslations = {
     chooseScope: "Wählen Sie ein Unternehmen und ein aktives Bankkonto.",
     chooseScopeHint:
       "Wählen Sie oben ein Unternehmen und ein Bankkonto oder verbinden Sie eine Bank für Kontoauszüge.",
+    chooseScopeHintImport:
+      "Hier sehen Sie die Umsätze eines Bankkontos und ordnen sie Rechnungen und Belegen zu. Wählen Sie oben das Konto und laden Sie einen Kontoauszug Ihrer Bank hoch: CSV, CAMT.053, MT940 oder PDF.",
     allMatchedTitle: "Alle Auszugszeilen sind zugeordnet",
     allMatchedHint:
       "Jede importierte Zeile dieses Bankkontos ist abgestimmt. Wechseln Sie auf Alle, um zugeordnete Buchungen zu prüfen.",

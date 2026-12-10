@@ -153,6 +153,8 @@ export const translations: typeof enTranslations = {
     chooseScope: "Scegli un’azienda e un conto bancario attivo.",
     chooseScopeHint:
       "Seleziona azienda e conto bancario qui sopra, oppure collega una banca per importare gli estratti conto.",
+    chooseScopeHintImport:
+      "Qui vedi i movimenti di un conto bancario e li abbini alle fatture emesse e ricevute. Scegli il conto qui sopra e carica un estratto conto della tua banca: CSV, CAMT.053, MT940 o PDF.",
     allMatchedTitle: "Tutti i movimenti dell’estratto conto sono riconciliati",
     allMatchedHint:
       "Ogni movimento importato su questo conto è già abbinato. Passa a Tutti per rivedere le riconciliazioni.",

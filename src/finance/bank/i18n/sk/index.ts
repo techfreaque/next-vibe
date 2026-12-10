@@ -152,6 +152,8 @@ export const translations: typeof enTranslations = {
     chooseScope: "Vyberte firmu a aktívny bankový účet.",
     chooseScopeHint:
       "Vyberte firmu a bankový účet vyššie alebo pripojte banku na import výpisov.",
+    chooseScopeHintImport:
+      "Tu vidíte pohyby na jednom bankovom účte a párujete ich s vydanými a prijatými faktúrami. Vyberte účet vyššie a nahrajte výpis z banky: CSV, CAMT.053, MT940 alebo PDF.",
     allMatchedTitle: "Všetky položky výpisu sú spárované",
     allMatchedHint:
       "Každá importovaná položka na tomto účte je odsúhlasená. Prepnite na Všetky pre zobrazenie spárovaných položiek.",

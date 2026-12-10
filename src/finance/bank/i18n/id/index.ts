@@ -154,6 +154,8 @@ export const translations: typeof enTranslations = {
     chooseScope: "Pilih perusahaan dan rekening bank aktif.",
     chooseScopeHint:
       "Pilih perusahaan dan rekening bank di atas, atau hubungkan bank untuk mengimpor rekening koran.",
+    chooseScopeHintImport:
+      "Halaman ini menampilkan transaksi satu rekening bank agar bisa dicocokkan dengan faktur penjualan dan tagihan pemasok. Pilih rekening di atas, lalu impor rekening koran dari bank Anda: CSV, CAMT.053, MT940, atau PDF.",
     allMatchedTitle: "Semua transaksi sudah dicocokkan",
     allMatchedHint:
       "Semua transaksi yang diimpor ke rekening ini sudah direkonsiliasi. Pilih Semua untuk meninjau hasil pencocokan.",

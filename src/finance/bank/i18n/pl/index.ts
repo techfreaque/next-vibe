@@ -149,6 +149,8 @@ export const translations: typeof enTranslations = {
     chooseScope: "Wybierz firmę i aktywne konto bankowe.",
     chooseScopeHint:
       "Wybierz firmę i konto bankowe powyżej albo połącz bank, aby zaimportować wyciągi.",
+    chooseScopeHintImport:
+      "Tu widzisz operacje z jednego konta bankowego i łączysz je z fakturami i rachunkami. Wybierz konto powyżej i wgraj wyciąg z banku: CSV, CAMT.053, MT940 lub PDF.",
     allMatchedTitle: "Wszystkie pozycje wyciągu są uzgodnione",
     allMatchedHint:
       "Każda zaimportowana pozycja na tym koncie została rozliczona. Przełącz widok na Wszystkie, aby przejrzeć dopasowania.",
