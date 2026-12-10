@@ -36149,7 +36149,7 @@
     "toolName": "concat_image",
     "title": "Spojiť obrázky",
     "titleShort": "Spojiť obrázky",
-    "description": "Spojí 2 až 12 obrázkov v zadanom poradí do jedného: vedľa seba (layout horizontal, predvolene), pod seba (vertical) alebo do riadkov a stĺpcov (grid, voliteľne columns). Obrázky dostanú výšku (horizontal, grid) alebo šírku (vertical) najmenšieho z nich; nič sa neoreže. Voliteľne gap v pixeloch (0-400) a background ako #rrggbb, #rrggbbaa alebo transparent (predvolene #000000). format png (predvolene) alebo webp. Zadaj imageUrls: presné hodnoty imageUrl obrázkov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Bez AI, zadarmo. Výsledok funguje ako jediný inputMediaUrl pre generate_image. Vracia imageUrl, width, height a imageCount.",
+    "description": "Spojí 2 až 12 obrázkov v zadanom poradí do jedného: vedľa seba (layout horizontal, predvolene), pod seba (vertical) alebo do riadkov a stĺpcov (grid, voliteľne columns). Obrázky dostanú výšku (horizontal, grid) alebo šírku (vertical) najmenšieho z nich; nič sa neoreže. Voliteľne gap v pixeloch (0-400) a background ako #rrggbb, #rrggbbaa alebo transparent (predvolene #000000). format webp (predvolene) alebo png. Zadaj imageUrls: presné hodnoty imageUrl obrázkov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Bez AI, zadarmo. Výsledok funguje ako jediný inputMediaUrl pre generate_image. Vracia imageUrl, width, height a imageCount.",
     "fields": {
       "usage": {
         "request": "data",
@@ -36501,7 +36501,7 @@
     "toolName": "crop_image",
     "title": "Orezať obrázok",
     "titleShort": "Orezať obrázok",
-    "description": "Oreže obrázok a zmení jeho veľkosť bez AI. Zadarmo. Zadaj inputMediaUrl: presnú imageUrl obrázka vytvoreného tu alebo nahraného týmto používateľom (externé odkazy sa odmietnu). Voliteľné kroky v tomto poradí: 1) výrez pomocou x, y (ľavý horný roh, predvolene 0), cropWidth a cropHeight v pixeloch originálu. 2) aspectRatio ako Š:V (napr. 9:16) a/alebo targetWidth/targetHeight (do 8192). fit určuje, ako vznikne nový tvar: crop (predvolene) rovnomerne oreže okraje a nechá stred, pad zmestí celý obrázok a zvyšok vyplní farbou background (#rrggbb, #rrggbbaa alebo transparent), stretch mení šírku a výšku zvlášť. Jedna cieľová strana sama zachová tvar. format png (predvolene) alebo webp. Vracia imageUrl, width, height, sourceWidth a sourceHeight.",
+    "description": "Oreže obrázok a zmení jeho veľkosť bez AI. Zadarmo. Zadaj inputMediaUrl: presnú imageUrl obrázka vytvoreného tu alebo nahraného týmto používateľom (externé odkazy sa odmietnu). Voliteľné kroky v tomto poradí: 1) výrez pomocou x, y (ľavý horný roh, predvolene 0), cropWidth a cropHeight v pixeloch originálu. 2) aspectRatio ako Š:V (napr. 9:16) a/alebo targetWidth/targetHeight (do 8192). fit určuje, ako vznikne nový tvar: crop (predvolene) rovnomerne oreže okraje a nechá stred, pad zmestí celý obrázok a zvyšok vyplní farbou background (#rrggbb, #rrggbbaa alebo transparent), stretch mení šírku a výšku zvlášť. Jedna cieľová strana sama zachová tvar. format webp (predvolene) alebo png. Vracia imageUrl, width, height, sourceWidth a sourceHeight.",
     "fields": {
       "usage": {
         "request": "data",
@@ -37771,7 +37771,7 @@
     "toolName": "upscale_image",
     "title": "Zväčšiť obrázok",
     "titleShort": "Zväčšiť",
-    "description": "Zväčší obrázok 2x alebo 4x a zostrí jemné detaily bez zmeny obsahu, alebo na presný rozmer. Zadaj inputMediaUrl (imageUrl z generate_image, absolútnu HTTP(S) adresu obrázka alebo cestu k súboru v úložisku či z Cortexu) a scale (2 alebo 4, predvolene 2). Pre presný rozmer zadaj targetWidth a/alebo targetHeight (do 8192): použije sa najmenší dostatočný faktor a výsledok sa presne prispôsobí (stred zostane, pri iných pomeroch strán sa okraje orežú rovnomerne; jedna strana sama zachová tvar). Cieľ, ktorý nie je väčší ako obrázok, je len zmena veľkosti: zadarmo. format png (predvolene) alebo webp. Krok s AI potrebuje aspoň 256x256 pixelov. Vracia imageUrl, width, height, appliedScale a creditCost.",
+    "description": "Zväčší obrázok 2x alebo 4x a zostrí jemné detaily bez zmeny obsahu, alebo na presný rozmer. Zadaj inputMediaUrl (imageUrl z generate_image, absolútnu HTTP(S) adresu obrázka alebo cestu k súboru v úložisku či z Cortexu) a scale (2 alebo 4, predvolene 2). Pre presný rozmer zadaj targetWidth a/alebo targetHeight (do 8192): použije sa najmenší dostatočný faktor a výsledok sa presne prispôsobí (stred zostane, pri iných pomeroch strán sa okraje orežú rovnomerne; jedna strana sama zachová tvar). Cieľ, ktorý nie je väčší ako obrázok, je len zmena veľkosti: zadarmo. format webp (predvolene) alebo png. Krok s AI potrebuje aspoň 256x256 pixelov. Vracia imageUrl, width, height, appliedScale a creditCost.",
     "fields": {
       "usage": {
         "request": "data",

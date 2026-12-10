@@ -36149,7 +36149,7 @@
     "toolName": "concat_image",
     "title": "Gabungkan gambar",
     "titleShort": "Gabungkan gambar",
-    "description": "Menggabungkan 2 sampai 12 gambar menjadi satu, sesuai urutan: berdampingan (layout horizontal, default), bertumpuk (vertical), atau dalam baris dan kolom (grid, columns opsional). Semua gambar disamakan dengan tinggi (horizontal, grid) atau lebar (vertical) gambar terkecil; tidak ada yang dipotong. Opsional: gap dalam piksel (0-400) dan background sebagai #rrggbb, #rrggbbaa, atau transparent (default #000000). format png (default) atau webp. Kirim imageUrls: nilai imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (file orang lain dan tautan luar ditolak). Tanpa AI, gratis. Hasilnya bisa dipakai sebagai satu inputMediaUrl untuk generate_image. Mengembalikan imageUrl, width, height, dan imageCount.",
+    "description": "Menggabungkan 2 sampai 12 gambar menjadi satu, sesuai urutan: berdampingan (layout horizontal, default), bertumpuk (vertical), atau dalam baris dan kolom (grid, columns opsional). Semua gambar disamakan dengan tinggi (horizontal, grid) atau lebar (vertical) gambar terkecil; tidak ada yang dipotong. Opsional: gap dalam piksel (0-400) dan background sebagai #rrggbb, #rrggbbaa, atau transparent (default #000000). format webp (default) atau png. Kirim imageUrls: nilai imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (file orang lain dan tautan luar ditolak). Tanpa AI, gratis. Hasilnya bisa dipakai sebagai satu inputMediaUrl untuk generate_image. Mengembalikan imageUrl, width, height, dan imageCount.",
     "fields": {
       "usage": {
         "request": "data",
@@ -36501,7 +36501,7 @@
     "toolName": "crop_image",
     "title": "Potong gambar",
     "titleShort": "Potong gambar",
-    "description": "Memotong dan mengubah ukuran gambar tanpa AI. Gratis. Kirim inputMediaUrl: imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (tautan luar ditolak). Langkah opsional, sesuai urutan: 1) potong area dengan x, y (sudut kiri atas, default 0), cropWidth, dan cropHeight dalam piksel asli. 2) aspectRatio sebagai L:T (mis. 9:16) dan/atau targetWidth/targetHeight (sampai 8192). fit menentukan cara bentuk baru dicapai: crop (default) memotong tepi secara rata dan menjaga bagian tengah, pad memuat seluruh gambar dan mengisi sisanya dengan background (#rrggbb, #rrggbbaa, atau transparent), stretch menarik lebar dan tinggi secara terpisah. Satu sisi target saja menjaga bentuk. format png (default) atau webp. Mengembalikan imageUrl, width, height, sourceWidth, dan sourceHeight.",
+    "description": "Memotong dan mengubah ukuran gambar tanpa AI. Gratis. Kirim inputMediaUrl: imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (tautan luar ditolak). Langkah opsional, sesuai urutan: 1) potong area dengan x, y (sudut kiri atas, default 0), cropWidth, dan cropHeight dalam piksel asli. 2) aspectRatio sebagai L:T (mis. 9:16) dan/atau targetWidth/targetHeight (sampai 8192). fit menentukan cara bentuk baru dicapai: crop (default) memotong tepi secara rata dan menjaga bagian tengah, pad memuat seluruh gambar dan mengisi sisanya dengan background (#rrggbb, #rrggbbaa, atau transparent), stretch menarik lebar dan tinggi secara terpisah. Satu sisi target saja menjaga bentuk. format webp (default) atau png. Mengembalikan imageUrl, width, height, sourceWidth, dan sourceHeight.",
     "fields": {
       "usage": {
         "request": "data",
@@ -37771,7 +37771,7 @@
     "toolName": "upscale_image",
     "title": "Perbesar Gambar",
     "titleShort": "Perbesar",
-    "description": "Memperbesar gambar 2x atau 4x dan mempertajam detail tanpa mengubah isinya, atau ke ukuran yang pas. Kirim inputMediaUrl (imageUrl dari generate_image, URL gambar HTTP(S) absolut, atau path storage atau unggahan Cortex) dan scale (2 atau 4, default 2). Untuk ukuran pas kirim targetWidth dan/atau targetHeight (sampai 8192): dipakai faktor terkecil yang mencapainya, lalu hasilnya diubah ke ukuran itu persis (bagian tengah tetap, kalau rasionya beda tepinya dipotong rata; satu sisi saja menjaga bentuk). Target yang tidak lebih besar dari gambar cukup diubah ukurannya: gratis. format png (default) atau webp. Langkah AI butuh minimal 256x256 piksel. Mengembalikan imageUrl, width, height, appliedScale, dan creditCost.",
+    "description": "Memperbesar gambar 2x atau 4x dan mempertajam detail tanpa mengubah isinya, atau ke ukuran yang pas. Kirim inputMediaUrl (imageUrl dari generate_image, URL gambar HTTP(S) absolut, atau path storage atau unggahan Cortex) dan scale (2 atau 4, default 2). Untuk ukuran pas kirim targetWidth dan/atau targetHeight (sampai 8192): dipakai faktor terkecil yang mencapainya, lalu hasilnya diubah ke ukuran itu persis (bagian tengah tetap, kalau rasionya beda tepinya dipotong rata; satu sisi saja menjaga bentuk). Target yang tidak lebih besar dari gambar cukup diubah ukurannya: gratis. format webp (default) atau png. Langkah AI butuh minimal 256x256 piksel. Mengembalikan imageUrl, width, height, appliedScale, dan creditCost.",
     "fields": {
       "usage": {
         "request": "data",

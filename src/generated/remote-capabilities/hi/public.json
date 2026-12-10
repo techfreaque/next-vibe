@@ -36149,7 +36149,7 @@
     "toolName": "concat_image",
     "title": "इमेज जोड़ें",
     "titleShort": "इमेज जोड़ें",
-    "description": "2 से 12 इमेज को दिए गए क्रम में एक इमेज में जोड़ता है: साथ-साथ (layout horizontal, डिफ़ॉल्ट), ऊपर-नीचे (vertical) या रो और कॉलम में (grid, columns वैकल्पिक)। सभी इमेज सबसे छोटी इमेज की ऊँचाई (horizontal, grid) या चौड़ाई (vertical) पर लाई जाती हैं; कुछ भी काटा नहीं जाता। वैकल्पिक: पिक्सेल में gap (0-400) और background #rrggbb, #rrggbbaa या transparent (डिफ़ॉल्ट #000000)। format png (डिफ़ॉल्ट) या webp। imageUrls भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज के सटीक imageUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। बिना AI, मुफ़्त। नतीजा generate_image के लिए एक inputMediaUrl के तौर पर काम करता है। imageUrl, width, height और imageCount लौटाता है।",
+    "description": "2 से 12 इमेज को दिए गए क्रम में एक इमेज में जोड़ता है: साथ-साथ (layout horizontal, डिफ़ॉल्ट), ऊपर-नीचे (vertical) या रो और कॉलम में (grid, columns वैकल्पिक)। सभी इमेज सबसे छोटी इमेज की ऊँचाई (horizontal, grid) या चौड़ाई (vertical) पर लाई जाती हैं; कुछ भी काटा नहीं जाता। वैकल्पिक: पिक्सेल में gap (0-400) और background #rrggbb, #rrggbbaa या transparent (डिफ़ॉल्ट #000000)। format webp (डिफ़ॉल्ट) या png। imageUrls भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज के सटीक imageUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। बिना AI, मुफ़्त। नतीजा generate_image के लिए एक inputMediaUrl के तौर पर काम करता है। imageUrl, width, height और imageCount लौटाता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -36501,7 +36501,7 @@
     "toolName": "crop_image",
     "title": "इमेज क्रॉप करें",
     "titleShort": "इमेज क्रॉप करें",
-    "description": "बिना AI के इमेज को क्रॉप और रीसाइज़ करता है। मुफ़्त। inputMediaUrl भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज का सटीक imageUrl (बाहरी लिंक नहीं चलते)। वैकल्पिक स्टेप, इसी क्रम में: 1) x, y (ऊपर-बाएँ कोना, डिफ़ॉल्ट 0), cropWidth और cropHeight से ओरिजिनल के पिक्सेल में एक हिस्सा काटें। 2) aspectRatio W:H के रूप में (जैसे 9:16) और/या targetWidth/targetHeight (8192 तक)। fit तय करता है कि नई शेप कैसे बने: crop (डिफ़ॉल्ट) किनारे बराबर काटता है और बीच का हिस्सा रखता है, pad पूरी इमेज रखता है और बाकी जगह background (#rrggbb, #rrggbbaa या transparent) से भरता है, stretch चौड़ाई और ऊँचाई अलग-अलग खींचता है। सिर्फ़ एक टारगेट साइड देने पर शेप वही रहती है। format png (डिफ़ॉल्ट) या webp। imageUrl, width, height, sourceWidth और sourceHeight लौटाता है।",
+    "description": "बिना AI के इमेज को क्रॉप और रीसाइज़ करता है। मुफ़्त। inputMediaUrl भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज का सटीक imageUrl (बाहरी लिंक नहीं चलते)। वैकल्पिक स्टेप, इसी क्रम में: 1) x, y (ऊपर-बाएँ कोना, डिफ़ॉल्ट 0), cropWidth और cropHeight से ओरिजिनल के पिक्सेल में एक हिस्सा काटें। 2) aspectRatio W:H के रूप में (जैसे 9:16) और/या targetWidth/targetHeight (8192 तक)। fit तय करता है कि नई शेप कैसे बने: crop (डिफ़ॉल्ट) किनारे बराबर काटता है और बीच का हिस्सा रखता है, pad पूरी इमेज रखता है और बाकी जगह background (#rrggbb, #rrggbbaa या transparent) से भरता है, stretch चौड़ाई और ऊँचाई अलग-अलग खींचता है। सिर्फ़ एक टारगेट साइड देने पर शेप वही रहती है। format webp (डिफ़ॉल्ट) या png। imageUrl, width, height, sourceWidth और sourceHeight लौटाता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -37771,7 +37771,7 @@
     "toolName": "upscale_image",
     "title": "इमेज अपस्केल करें",
     "titleShort": "अपस्केल",
-    "description": "किसी इमेज को उसके कंटेंट को बदले बिना 2x या 4x बड़ा करता है और बारीक डिटेल शार्प करता है, या किसी तय साइज़ पर लाता है। inputMediaUrl (generate_image से मिला imageUrl, पूरा HTTP(S) इमेज URL, या storage या Cortex upload path) और scale (2 या 4, डिफ़ॉल्ट 2) भेजें। तय साइज़ के लिए targetWidth और/या targetHeight (8192 तक) भेजें: जो सबसे छोटा फ़ैक्टर वहाँ तक पहुँचे वही लगता है, फिर नतीजा ठीक उसी साइज़ पर आता है (बीच का हिस्सा रहता है, शेप अलग हो तो किनारे बराबर कटते हैं; सिर्फ़ एक साइड देने पर शेप वही रहती है)। अगर टारगेट इमेज से बड़ा नहीं है तो सिर्फ़ resize होता है: मुफ़्त। format png (डिफ़ॉल्ट) या webp। AI स्टेप के लिए कम से कम 256x256 पिक्सेल चाहिए। imageUrl, width, height, appliedScale और creditCost लौटाता है।",
+    "description": "किसी इमेज को उसके कंटेंट को बदले बिना 2x या 4x बड़ा करता है और बारीक डिटेल शार्प करता है, या किसी तय साइज़ पर लाता है। inputMediaUrl (generate_image से मिला imageUrl, पूरा HTTP(S) इमेज URL, या storage या Cortex upload path) और scale (2 या 4, डिफ़ॉल्ट 2) भेजें। तय साइज़ के लिए targetWidth और/या targetHeight (8192 तक) भेजें: जो सबसे छोटा फ़ैक्टर वहाँ तक पहुँचे वही लगता है, फिर नतीजा ठीक उसी साइज़ पर आता है (बीच का हिस्सा रहता है, शेप अलग हो तो किनारे बराबर कटते हैं; सिर्फ़ एक साइड देने पर शेप वही रहती है)। अगर टारगेट इमेज से बड़ा नहीं है तो सिर्फ़ resize होता है: मुफ़्त। format webp (डिफ़ॉल्ट) या png। AI स्टेप के लिए कम से कम 256x256 पिक्सेल चाहिए। imageUrl, width, height, appliedScale और creditCost लौटाता है।",
     "fields": {
       "usage": {
         "request": "data",

@@ -92879,6 +92879,839 @@
     "credits": 0
   },
   {
+    "toolName": "supplier-invoice-upload",
+    "title": "Unggah tagihan pemasok",
+    "titleShort": "Unggah tagihan",
+    "description": "Unggah tagihan PDF dari pemasok. Tagihan dibaca, disimpan sebagai draf, dan dicocokkan dengan pembayaran bank yang melunasinya.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Perusahaan",
+          "description": "Perusahaan yang menerima tagihan.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Pemasok",
+          "description": "Pemasok yang mengirim tagihan.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "file": {
+          "type": "form_field",
+          "fieldType": "file",
+          "label": "PDF tagihan",
+          "description": "Tagihan pemasok dalam PDF, maksimal 2 MB.",
+          "accept": ".pdf,application/pdf",
+          "maxSize": 2097152,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "filename": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nama file",
+          "description": "Nama untuk menyimpan dokumen asli.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Bukukan ke akun",
+          "description": "Akun beban untuk tagihan ini, atau akun saldo prabayar untuk isi ulang. Kosong memakai akun dari pengirim email pemasok.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nomor tagihan",
+          "description": "Perbaiki jika salah terbaca.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "date": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Tanggal tagihan",
+          "description": "Tanggal yang tercetak di tagihan.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "Mata uang",
+          "description": "Mata uang tagihan.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grossAmount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Total termasuk pajak",
+          "description": "Jumlah yang ditagih termasuk pajak, pakai titik untuk desimal, mis. 111.00.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "taxAmount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Pajak",
+          "description": "Pajak yang tertera di tagihan. 0 jika tidak ada.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "bankDraftBillId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Pembayaran sudah dibukukan",
+          "description": "Tagihan yang dibuat dari pembayaran bank dan masih menunggu dokumen ini.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Baca saja, jangan simpan",
+          "description": "Menampilkan hasil baca dan pembayaran yang cocok tanpa menyimpan tagihan.",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "outcome": {
+          "type": "text",
+          "label": "Hasil",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.outcome.preview": "enums.outcome.preview",
+                "enums.outcome.created": "enums.outcome.created",
+                "enums.outcome.linked": "enums.outcome.linked",
+                "enums.outcome.existing": "enums.outcome.existing",
+                "enums.outcome.needsFields": "enums.outcome.needsFields"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.outcome.preview": "enums.outcome.preview",
+              "enums.outcome.created": "enums.outcome.created",
+              "enums.outcome.linked": "enums.outcome.linked",
+              "enums.outcome.existing": "enums.outcome.existing",
+              "enums.outcome.needsFields": "enums.outcome.needsFields"
+            },
+            "options": [
+              "enums.outcome.preview",
+              "enums.outcome.created",
+              "enums.outcome.linked",
+              "enums.outcome.existing",
+              "enums.outcome.needsFields"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "extracted": {
+          "type": "text",
+          "label": "Terbaca dari PDF",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "reference": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "date": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "currency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "grossAmount": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "taxAmount": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "issue": {
+          "type": "text",
+          "label": "Masalah membaca",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.issue.missingFields": "enums.issue.missingFields",
+                    "enums.issue.conflictingDocuments": "enums.issue.conflictingDocuments",
+                    "enums.issue.unreadable": "enums.issue.unreadable",
+                    "enums.issue.incomplete": "enums.issue.incomplete"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.issue.missingFields": "enums.issue.missingFields",
+                  "enums.issue.conflictingDocuments": "enums.issue.conflictingDocuments",
+                  "enums.issue.unreadable": "enums.issue.unreadable",
+                  "enums.issue.incomplete": "enums.issue.incomplete"
+                },
+                "options": [
+                  "enums.issue.missingFields",
+                  "enums.issue.conflictingDocuments",
+                  "enums.issue.unreadable",
+                  "enums.issue.incomplete"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "missing": {
+          "type": "text",
+          "label": "Masih kurang",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.missing.reference": "enums.missing.reference",
+                    "enums.missing.date": "enums.missing.date",
+                    "enums.missing.currency": "enums.missing.currency",
+                    "enums.missing.grossAmount": "enums.missing.grossAmount",
+                    "enums.missing.taxAmount": "enums.missing.taxAmount",
+                    "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.missing.reference": "enums.missing.reference",
+                  "enums.missing.date": "enums.missing.date",
+                  "enums.missing.currency": "enums.missing.currency",
+                  "enums.missing.grossAmount": "enums.missing.grossAmount",
+                  "enums.missing.taxAmount": "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                },
+                "options": [
+                  "enums.missing.reference",
+                  "enums.missing.date",
+                  "enums.missing.currency",
+                  "enums.missing.grossAmount",
+                  "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId"
+                ]
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "enum",
+                "entries": {
+                  "enums.missing.reference": "enums.missing.reference",
+                  "enums.missing.date": "enums.missing.date",
+                  "enums.missing.currency": "enums.missing.currency",
+                  "enums.missing.grossAmount": "enums.missing.grossAmount",
+                  "enums.missing.taxAmount": "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                }
+              },
+              "type": "enum",
+              "enum": {
+                "enums.missing.reference": "enums.missing.reference",
+                "enums.missing.date": "enums.missing.date",
+                "enums.missing.currency": "enums.missing.currency",
+                "enums.missing.grossAmount": "enums.missing.grossAmount",
+                "enums.missing.taxAmount": "enums.missing.taxAmount",
+                "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+              },
+              "options": [
+                "enums.missing.reference",
+                "enums.missing.date",
+                "enums.missing.currency",
+                "enums.missing.grossAmount",
+                "enums.missing.taxAmount",
+                "enums.missing.debitAccountId"
+              ]
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "billId": {
+          "type": "text",
+          "label": "Tagihan",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "archivedOriginalId": {
+          "type": "text",
+          "label": "Dokumen asli tersimpan",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bankMatches": {
+          "type": "text",
+          "label": "Pembayaran bank yang cocok",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "lineId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "billId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.matchKind.exact": "enums.matchKind.exact",
+                          "enums.matchKind.fx": "enums.matchKind.fx",
+                          "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.matchKind.exact": "enums.matchKind.exact",
+                        "enums.matchKind.fx": "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                      },
+                      "options": [
+                        "enums.matchKind.exact",
+                        "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft"
+                      ]
+                    },
+                    "bookedDate": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "amount": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "counterparty": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "description": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "dayDistance": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "lineId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "billId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "kind": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.matchKind.exact": "enums.matchKind.exact",
+                        "enums.matchKind.fx": "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.matchKind.exact": "enums.matchKind.exact",
+                      "enums.matchKind.fx": "enums.matchKind.fx",
+                      "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                    },
+                    "options": [
+                      "enums.matchKind.exact",
+                      "enums.matchKind.fx",
+                      "enums.matchKind.bankDraft"
+                    ]
+                  },
+                  "bookedDate": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "amount": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "currency": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "counterparty": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "description": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "dayDistance": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["keuangan", "pemasok"],
+    "aliases": ["supplier-invoice-upload"],
+    "credits": 0
+  },
+  {
     "toolName": "treasury-debt-post-instalment",
     "title": "Posting angsuran ke buku besar",
     "titleShort": "Posting angsuran",
@@ -179108,6 +179941,1759 @@
     "credits": 0
   },
   {
+    "toolName": "purchasing-vendor-mail-binding-update",
+    "title": "Ubah pengirim",
+    "titleShort": "Ubah",
+    "description": "Ubah pengirim, akun pembukuan, atau cara draf dibuat.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Pemasok",
+          "description": "Pemasok yang tagihannya datang lewat email.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Perusahaan",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "bindingId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Pengirim",
+          "description": "Pengirim yang akan diubah.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "sender",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "sender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Alamat pengirim",
+          "description": "Alamat asal email tagihan. Untuk email yang diteruskan, alamat penerusan Anda sendiri.",
+          "placeholder": "tagihan@pemasok.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "string",
+                      "format": "email",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {},
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "string",
+                    "format": "email",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {},
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Bukukan ke akun",
+          "description": "Akun beban untuk tagihan ini, atau akun saldo prabayar untuk isi ulang.",
+          "placeholder": "Pilih akun",
+          "columns": 6,
+          "labelField": "name",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recipient": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Masuk ke",
+          "description": "Hanya email ke alamat ini yang dihitung. Kosong berarti alamat mana pun di kotak surat.",
+          "placeholder": "tagihan@perusahaananda.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "nativeCurrency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "Mata uang tagihan",
+          "description": "Mata uang pemasok bila dokumen tidak menyebutkannya. Kosong berarti dibaca dari dokumen.",
+          "placeholder": "Dari dokumen",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "costDocument": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Jenis dokumen",
+          "description": "Bukti isi ulang menambah saldo prabayar, beban pemasok dibukukan sebagai biaya. Dibutuhkan oleh perhitungan biaya pemasok.",
+          "placeholder": "Belum diatur",
+          "columns": 6,
+          "options": [
+            {
+              "value": "prepaidFunding",
+              "label": "enums.costDocument.prepaidFunding"
+            },
+            {
+              "value": "supplierExpense",
+              "label": "enums.costDocument.supplierExpense"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "prepaidFunding": "prepaidFunding",
+                      "supplierExpense": "supplierExpense"
+                    },
+                    "options": ["prepaidFunding", "supplierExpense"]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autoDraft": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Buat draf tagihan otomatis",
+          "description": "Jadwal otomatis menyimpan tagihan lengkap sebagai draf. Perlu alamat masuk, pengirim asli, dan awal subjek.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Pengirim asli",
+          "description": "Untuk email yang diteruskan: alamat pemasok di dalam pesan yang diteruskan.",
+          "placeholder": "kwitansi@pemasok.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSubjectPrefix": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Subjek diawali",
+          "description": "Hanya email dengan subjek asli berawalan teks ini yang dijadikan draf otomatis.",
+          "placeholder": "Kwitansi Anda dari",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "allowAiReview": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Izinkan pemeriksaan berbantuan",
+          "description": "Dokumen yang belum lengkap boleh masuk pemeriksaan berbantuan alih-alih menunggu Anda.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "isActive": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Aktif",
+          "description": "Pengirim nonaktif tetap tersimpan, tetapi tidak dibaca.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "binding": {
+          "type": "text",
+          "label": "Pengirim email",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "id": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "sender": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "recipient": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "debitAccountName": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "nativeCurrency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "autoDraft": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "providerSender": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "providerSubjectPrefix": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "costDocument": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      },
+                      "options": ["prepaidFunding", "supplierExpense"]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "allowAiReview": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "isActive": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["pembelian", "tagihan via email"],
+    "aliases": ["purchasing-vendor-mail-binding-update"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-binding-remove",
+    "title": "Hapus pengirim",
+    "titleShort": "Hapus",
+    "description": "Berhenti membaca tagihan dari pengirim ini untuk pemasok ini.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Pemasok",
+          "description": "Pemasok yang tagihannya datang lewat email.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "bindingId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Pengirim",
+          "description": "Pengirim yang akan diubah.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "sender",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "removedId": {
+          "type": "text",
+          "label": "Pengirim",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["pembelian", "tagihan via email"],
+    "aliases": ["purchasing-vendor-mail-binding-remove"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-bindings",
+    "title": "Pengirim tagihan email",
+    "titleShort": "Pengirim email",
+    "description": "Pengirim mana yang mengirim tagihan pemasok ini dan ke akun mana tagihan itu dibukukan.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Pemasok",
+          "description": "Pemasok yang tagihannya datang lewat email.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedVendorId": {
+          "type": "text",
+          "label": "Pemasok",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "vendorName": {
+          "type": "text",
+          "label": "Pemasok",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "text",
+          "label": "Perusahaan",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canWrite": {
+          "type": "text",
+          "label": "Boleh mengubah",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bindings": {
+          "type": "text",
+          "label": "Pengirim email",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "sender": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "recipient": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "debitAccountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "debitAccountName": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "nativeCurrency": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "autoDraft": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "providerSender": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "providerSubjectPrefix": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "costDocument": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "prepaidFunding": "prepaidFunding",
+                              "supplierExpense": "supplierExpense"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "prepaidFunding": "prepaidFunding",
+                            "supplierExpense": "supplierExpense"
+                          },
+                          "options": ["prepaidFunding", "supplierExpense"]
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "allowAiReview": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "isActive": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "sender": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "recipient": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "debitAccountId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "debitAccountName": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "nativeCurrency": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "autoDraft": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "providerSender": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "providerSubjectPrefix": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "costDocument": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "prepaidFunding": "prepaidFunding",
+                            "supplierExpense": "supplierExpense"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        },
+                        "options": ["prepaidFunding", "supplierExpense"]
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "allowAiReview": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "isActive": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accounts": {
+          "type": "text",
+          "label": "Akun untuk pembukuan",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "label": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "prepaid": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "label": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "prepaid": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["pembelian", "tagihan via email"],
+    "aliases": ["purchasing-vendor-mail-bindings"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-binding-add",
+    "title": "Tambah pengirim",
+    "titleShort": "Pengirim baru",
+    "description": "Tentukan tagihan email mana yang milik pemasok ini dan ke mana dibukukan.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Pemasok",
+          "description": "Pemasok yang tagihannya datang lewat email.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Perusahaan",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Alamat pengirim",
+          "description": "Alamat asal email tagihan. Untuk email yang diteruskan, alamat penerusan Anda sendiri.",
+          "placeholder": "tagihan@pemasok.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {},
+                  "checks": [{}]
+                },
+                "type": "string"
+              },
+              "out": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "string",
+                "format": "email",
+                "check": "string_format",
+                "abort": false,
+                "pattern": {},
+                "checks": [{}]
+              },
+              "type": "string"
+            },
+            "out": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Bukukan ke akun",
+          "description": "Akun beban untuk tagihan ini, atau akun saldo prabayar untuk isi ulang.",
+          "placeholder": "Pilih akun",
+          "columns": 6,
+          "labelField": "name",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recipient": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Masuk ke",
+          "description": "Hanya email ke alamat ini yang dihitung. Kosong berarti alamat mana pun di kotak surat.",
+          "placeholder": "tagihan@perusahaananda.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "nativeCurrency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "Mata uang tagihan",
+          "description": "Mata uang pemasok bila dokumen tidak menyebutkannya. Kosong berarti dibaca dari dokumen.",
+          "placeholder": "Dari dokumen",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "costDocument": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Jenis dokumen",
+          "description": "Bukti isi ulang menambah saldo prabayar, beban pemasok dibukukan sebagai biaya. Dibutuhkan oleh perhitungan biaya pemasok.",
+          "placeholder": "Belum diatur",
+          "columns": 6,
+          "options": [
+            {
+              "value": "prepaidFunding",
+              "label": "enums.costDocument.prepaidFunding"
+            },
+            {
+              "value": "supplierExpense",
+              "label": "enums.costDocument.supplierExpense"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "prepaidFunding": "prepaidFunding",
+                      "supplierExpense": "supplierExpense"
+                    },
+                    "options": ["prepaidFunding", "supplierExpense"]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autoDraft": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Buat draf tagihan otomatis",
+          "description": "Jadwal otomatis menyimpan tagihan lengkap sebagai draf. Perlu alamat masuk, pengirim asli, dan awal subjek.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Pengirim asli",
+          "description": "Untuk email yang diteruskan: alamat pemasok di dalam pesan yang diteruskan.",
+          "placeholder": "kwitansi@pemasok.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSubjectPrefix": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Subjek diawali",
+          "description": "Hanya email dengan subjek asli berawalan teks ini yang dijadikan draf otomatis.",
+          "placeholder": "Kwitansi Anda dari",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "allowAiReview": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Izinkan pemeriksaan berbantuan",
+          "description": "Dokumen yang belum lengkap boleh masuk pemeriksaan berbantuan alih-alih menunggu Anda.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "binding": {
+          "type": "text",
+          "label": "Pengirim email",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "id": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "sender": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "recipient": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "debitAccountName": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "nativeCurrency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "autoDraft": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "providerSender": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "providerSubjectPrefix": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "costDocument": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      },
+                      "options": ["prepaidFunding", "supplierExpense"]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "allowAiReview": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "isActive": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["pembelian", "tagihan via email"],
+    "aliases": ["purchasing-vendor-mail-binding-add"],
+    "credits": 0
+  },
+  {
     "toolName": "referral_codes_list_GET",
     "title": "Komisi rujukan",
     "titleShort": "Komisi rujukan",
@@ -245530,7 +248116,7 @@
     "toolName": "concat_image",
     "title": "Gabungkan gambar",
     "titleShort": "Gabungkan gambar",
-    "description": "Menggabungkan 2 sampai 12 gambar menjadi satu, sesuai urutan: berdampingan (layout horizontal, default), bertumpuk (vertical), atau dalam baris dan kolom (grid, columns opsional). Semua gambar disamakan dengan tinggi (horizontal, grid) atau lebar (vertical) gambar terkecil; tidak ada yang dipotong. Opsional: gap dalam piksel (0-400) dan background sebagai #rrggbb, #rrggbbaa, atau transparent (default #000000). format png (default) atau webp. Kirim imageUrls: nilai imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (file orang lain dan tautan luar ditolak). Tanpa AI, gratis. Hasilnya bisa dipakai sebagai satu inputMediaUrl untuk generate_image. Mengembalikan imageUrl, width, height, dan imageCount.",
+    "description": "Menggabungkan 2 sampai 12 gambar menjadi satu, sesuai urutan: berdampingan (layout horizontal, default), bertumpuk (vertical), atau dalam baris dan kolom (grid, columns opsional). Semua gambar disamakan dengan tinggi (horizontal, grid) atau lebar (vertical) gambar terkecil; tidak ada yang dipotong. Opsional: gap dalam piksel (0-400) dan background sebagai #rrggbb, #rrggbbaa, atau transparent (default #000000). format webp (default) atau png. Kirim imageUrls: nilai imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (file orang lain dan tautan luar ditolak). Tanpa AI, gratis. Hasilnya bisa dipakai sebagai satu inputMediaUrl untuk generate_image. Mengembalikan imageUrl, width, height, dan imageCount.",
     "fields": {
       "usage": {
         "request": "data",
@@ -245882,7 +248468,7 @@
     "toolName": "crop_image",
     "title": "Potong gambar",
     "titleShort": "Potong gambar",
-    "description": "Memotong dan mengubah ukuran gambar tanpa AI. Gratis. Kirim inputMediaUrl: imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (tautan luar ditolak). Langkah opsional, sesuai urutan: 1) potong area dengan x, y (sudut kiri atas, default 0), cropWidth, dan cropHeight dalam piksel asli. 2) aspectRatio sebagai L:T (mis. 9:16) dan/atau targetWidth/targetHeight (sampai 8192). fit menentukan cara bentuk baru dicapai: crop (default) memotong tepi secara rata dan menjaga bagian tengah, pad memuat seluruh gambar dan mengisi sisanya dengan background (#rrggbb, #rrggbbaa, atau transparent), stretch menarik lebar dan tinggi secara terpisah. Satu sisi target saja menjaga bentuk. format png (default) atau webp. Mengembalikan imageUrl, width, height, sourceWidth, dan sourceHeight.",
+    "description": "Memotong dan mengubah ukuran gambar tanpa AI. Gratis. Kirim inputMediaUrl: imageUrl persis dari gambar yang dibuat di sini atau diunggah pengguna ini (tautan luar ditolak). Langkah opsional, sesuai urutan: 1) potong area dengan x, y (sudut kiri atas, default 0), cropWidth, dan cropHeight dalam piksel asli. 2) aspectRatio sebagai L:T (mis. 9:16) dan/atau targetWidth/targetHeight (sampai 8192). fit menentukan cara bentuk baru dicapai: crop (default) memotong tepi secara rata dan menjaga bagian tengah, pad memuat seluruh gambar dan mengisi sisanya dengan background (#rrggbb, #rrggbbaa, atau transparent), stretch menarik lebar dan tinggi secara terpisah. Satu sisi target saja menjaga bentuk. format webp (default) atau png. Mengembalikan imageUrl, width, height, sourceWidth, dan sourceHeight.",
     "fields": {
       "usage": {
         "request": "data",
@@ -247152,7 +249738,7 @@
     "toolName": "upscale_image",
     "title": "Perbesar Gambar",
     "titleShort": "Perbesar",
-    "description": "Memperbesar gambar 2x atau 4x dan mempertajam detail tanpa mengubah isinya, atau ke ukuran yang pas. Kirim inputMediaUrl (imageUrl dari generate_image, URL gambar HTTP(S) absolut, atau path storage atau unggahan Cortex) dan scale (2 atau 4, default 2). Untuk ukuran pas kirim targetWidth dan/atau targetHeight (sampai 8192): dipakai faktor terkecil yang mencapainya, lalu hasilnya diubah ke ukuran itu persis (bagian tengah tetap, kalau rasionya beda tepinya dipotong rata; satu sisi saja menjaga bentuk). Target yang tidak lebih besar dari gambar cukup diubah ukurannya: gratis. format png (default) atau webp. Langkah AI butuh minimal 256x256 piksel. Mengembalikan imageUrl, width, height, appliedScale, dan creditCost.",
+    "description": "Memperbesar gambar 2x atau 4x dan mempertajam detail tanpa mengubah isinya, atau ke ukuran yang pas. Kirim inputMediaUrl (imageUrl dari generate_image, URL gambar HTTP(S) absolut, atau path storage atau unggahan Cortex) dan scale (2 atau 4, default 2). Untuk ukuran pas kirim targetWidth dan/atau targetHeight (sampai 8192): dipakai faktor terkecil yang mencapainya, lalu hasilnya diubah ke ukuran itu persis (bagian tengah tetap, kalau rasionya beda tepinya dipotong rata; satu sisi saja menjaga bentuk). Target yang tidak lebih besar dari gambar cukup diubah ukurannya: gratis. format webp (default) atau png. Langkah AI butuh minimal 256x256 piksel. Mengembalikan imageUrl, width, height, appliedScale, dan creditCost.",
     "fields": {
       "usage": {
         "request": "data",

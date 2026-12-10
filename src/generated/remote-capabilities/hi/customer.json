@@ -92879,6 +92879,839 @@
     "credits": 0
   },
   {
+    "toolName": "supplier-invoice-upload",
+    "title": "सप्लायर का बिल अपलोड करें",
+    "titleShort": "बिल अपलोड करें",
+    "description": "सप्लायर का PDF बिल अपलोड करें। उसे पढ़कर ड्राफ़्ट बिल के रूप में सेव किया जाता है और उस बैंक भुगतान से जोड़ा जाता है जिससे वह चुकाया गया।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "description": "वह कंपनी जिसे बिल मिला।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "सप्लायर",
+          "description": "वह सप्लायर जिसने बिल भेजा।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "file": {
+          "type": "form_field",
+          "fieldType": "file",
+          "label": "बिल का PDF",
+          "description": "सप्लायर का बिल PDF में, ज़्यादा से ज़्यादा 2 MB।",
+          "accept": ".pdf,application/pdf",
+          "maxSize": 2097152,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "filename": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "फ़ाइल का नाम",
+          "description": "इसी नाम से मूल फ़ाइल रखी जाएगी।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "किस खाते में दर्ज करें",
+          "description": "इस बिल का खर्च खाता, या टॉप-अप के लिए प्रीपेड बैलेंस खाता। खाली छोड़ें तो सप्लायर के मेल पते वाला खाता लिया जाएगा।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "बिल नंबर",
+          "description": "अगर गलत पढ़ा गया हो तो ठीक करें।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "date": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "बिल की तारीख",
+          "description": "बिल पर छपी तारीख।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "मुद्रा",
+          "description": "बिल की मुद्रा।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grossAmount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "टैक्स सहित कुल",
+          "description": "टैक्स सहित बिल की रकम, दशमलव के लिए बिंदु, जैसे 118.00।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "taxAmount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "टैक्स",
+          "description": "बिल पर दिखाया गया टैक्स। न हो तो 0।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "bankDraftBillId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "भुगतान पहले से दर्ज",
+          "description": "बैंक भुगतान से बना बिल जो अभी इसी दस्तावेज़ का इंतज़ार कर रहा है।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "सिर्फ़ पढ़ें, सेव न करें",
+          "description": "बिल सेव किए बिना पढ़ी गई जानकारी और मिलता हुआ भुगतान दिखाता है।",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "outcome": {
+          "type": "text",
+          "label": "नतीजा",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.outcome.preview": "enums.outcome.preview",
+                "enums.outcome.created": "enums.outcome.created",
+                "enums.outcome.linked": "enums.outcome.linked",
+                "enums.outcome.existing": "enums.outcome.existing",
+                "enums.outcome.needsFields": "enums.outcome.needsFields"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.outcome.preview": "enums.outcome.preview",
+              "enums.outcome.created": "enums.outcome.created",
+              "enums.outcome.linked": "enums.outcome.linked",
+              "enums.outcome.existing": "enums.outcome.existing",
+              "enums.outcome.needsFields": "enums.outcome.needsFields"
+            },
+            "options": [
+              "enums.outcome.preview",
+              "enums.outcome.created",
+              "enums.outcome.linked",
+              "enums.outcome.existing",
+              "enums.outcome.needsFields"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "extracted": {
+          "type": "text",
+          "label": "PDF से पढ़ा गया",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "reference": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "date": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "currency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "grossAmount": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "taxAmount": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "issue": {
+          "type": "text",
+          "label": "पढ़ने में दिक्कत",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.issue.missingFields": "enums.issue.missingFields",
+                    "enums.issue.conflictingDocuments": "enums.issue.conflictingDocuments",
+                    "enums.issue.unreadable": "enums.issue.unreadable",
+                    "enums.issue.incomplete": "enums.issue.incomplete"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.issue.missingFields": "enums.issue.missingFields",
+                  "enums.issue.conflictingDocuments": "enums.issue.conflictingDocuments",
+                  "enums.issue.unreadable": "enums.issue.unreadable",
+                  "enums.issue.incomplete": "enums.issue.incomplete"
+                },
+                "options": [
+                  "enums.issue.missingFields",
+                  "enums.issue.conflictingDocuments",
+                  "enums.issue.unreadable",
+                  "enums.issue.incomplete"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "missing": {
+          "type": "text",
+          "label": "अभी बाकी",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.missing.reference": "enums.missing.reference",
+                    "enums.missing.date": "enums.missing.date",
+                    "enums.missing.currency": "enums.missing.currency",
+                    "enums.missing.grossAmount": "enums.missing.grossAmount",
+                    "enums.missing.taxAmount": "enums.missing.taxAmount",
+                    "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.missing.reference": "enums.missing.reference",
+                  "enums.missing.date": "enums.missing.date",
+                  "enums.missing.currency": "enums.missing.currency",
+                  "enums.missing.grossAmount": "enums.missing.grossAmount",
+                  "enums.missing.taxAmount": "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                },
+                "options": [
+                  "enums.missing.reference",
+                  "enums.missing.date",
+                  "enums.missing.currency",
+                  "enums.missing.grossAmount",
+                  "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId"
+                ]
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "enum",
+                "entries": {
+                  "enums.missing.reference": "enums.missing.reference",
+                  "enums.missing.date": "enums.missing.date",
+                  "enums.missing.currency": "enums.missing.currency",
+                  "enums.missing.grossAmount": "enums.missing.grossAmount",
+                  "enums.missing.taxAmount": "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                }
+              },
+              "type": "enum",
+              "enum": {
+                "enums.missing.reference": "enums.missing.reference",
+                "enums.missing.date": "enums.missing.date",
+                "enums.missing.currency": "enums.missing.currency",
+                "enums.missing.grossAmount": "enums.missing.grossAmount",
+                "enums.missing.taxAmount": "enums.missing.taxAmount",
+                "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+              },
+              "options": [
+                "enums.missing.reference",
+                "enums.missing.date",
+                "enums.missing.currency",
+                "enums.missing.grossAmount",
+                "enums.missing.taxAmount",
+                "enums.missing.debitAccountId"
+              ]
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "billId": {
+          "type": "text",
+          "label": "बिल",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "archivedOriginalId": {
+          "type": "text",
+          "label": "रखी गई मूल फ़ाइल",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bankMatches": {
+          "type": "text",
+          "label": "मिलते हुए बैंक भुगतान",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "lineId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "billId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.matchKind.exact": "enums.matchKind.exact",
+                          "enums.matchKind.fx": "enums.matchKind.fx",
+                          "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.matchKind.exact": "enums.matchKind.exact",
+                        "enums.matchKind.fx": "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                      },
+                      "options": [
+                        "enums.matchKind.exact",
+                        "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft"
+                      ]
+                    },
+                    "bookedDate": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "amount": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "counterparty": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "description": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "dayDistance": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "lineId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "billId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "kind": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.matchKind.exact": "enums.matchKind.exact",
+                        "enums.matchKind.fx": "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.matchKind.exact": "enums.matchKind.exact",
+                      "enums.matchKind.fx": "enums.matchKind.fx",
+                      "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                    },
+                    "options": [
+                      "enums.matchKind.exact",
+                      "enums.matchKind.fx",
+                      "enums.matchKind.bankDraft"
+                    ]
+                  },
+                  "bookedDate": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "amount": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "currency": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "counterparty": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "description": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "dayDistance": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["फ़ाइनेंस", "सप्लायर"],
+    "aliases": ["supplier-invoice-upload"],
+    "credits": 0
+  },
+  {
     "toolName": "treasury-debt-post-instalment",
     "title": "ऋण या लीज़ किस्त GL में पोस्ट करें",
     "titleShort": "किस्त पोस्ट करें",
@@ -179108,6 +179941,1759 @@
     "credits": 0
   },
   {
+    "toolName": "purchasing-vendor-mail-binding-update",
+    "title": "मेल पता बदलें",
+    "titleShort": "बदलें",
+    "description": "पता, खाता या ड्राफ़्ट बनाने का तरीका बदलें।",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "सप्लायर",
+          "description": "वह सप्लायर जिसके बिल मेल से आते हैं।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "कंपनी",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "bindingId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "मेल पता",
+          "description": "जिस मेल पते को बदलना है।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "sender",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "sender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "भेजने वाले का पता",
+          "description": "जिस पते से बिल वाली मेल आती है। फ़ॉरवर्ड की गई मेल में आपका अपना फ़ॉरवर्डिंग पता।",
+          "placeholder": "billing@supplier.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "string",
+                      "format": "email",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {},
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "string",
+                    "format": "email",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {},
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "किस खाते में दर्ज करें",
+          "description": "इन बिलों का खर्च खाता, या टॉप-अप के लिए प्रीपेड बैलेंस खाता।",
+          "placeholder": "खाता चुनें",
+          "columns": 6,
+          "labelField": "name",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recipient": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "किस पते पर आती है",
+          "description": "सिर्फ़ इस पते पर भेजी गई मेल गिनी जाएगी। खाली छोड़ें तो मेलबॉक्स का कोई भी पता।",
+          "placeholder": "bills@yourcompany.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "nativeCurrency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "बिल की मुद्रा",
+          "description": "अगर दस्तावेज़ में मुद्रा न लिखी हो तो सप्लायर की मुद्रा। खाली छोड़ें तो दस्तावेज़ से पढ़ी जाएगी।",
+          "placeholder": "दस्तावेज़ से",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "costDocument": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "दस्तावेज़ का प्रकार",
+          "description": "टॉप-अप की रसीद प्रीपेड बैलेंस बढ़ाती है, सप्लायर का खर्च लागत में जाता है। सप्लायर लागत रन के लिए ज़रूरी।",
+          "placeholder": "तय नहीं",
+          "columns": 6,
+          "options": [
+            {
+              "value": "prepaidFunding",
+              "label": "enums.costDocument.prepaidFunding"
+            },
+            {
+              "value": "supplierExpense",
+              "label": "enums.costDocument.supplierExpense"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "prepaidFunding": "prepaidFunding",
+                      "supplierExpense": "supplierExpense"
+                    },
+                    "options": ["prepaidFunding", "supplierExpense"]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autoDraft": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "बिल अपने-आप ड्राफ़्ट करें",
+          "description": "तय समय वाले रन पूरे बिल ड्राफ़्ट के रूप में सेव करते हैं। इसके लिए आने वाला पता, मूल भेजने वाला और विषय की शुरुआत चाहिए।",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "मूल भेजने वाला",
+          "description": "फ़ॉरवर्ड की गई मेल में सप्लायर का अपना पता।",
+          "placeholder": "receipts@supplier.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSubjectPrefix": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "विषय इससे शुरू होता है",
+          "description": "सिर्फ़ वही मेल अपने-आप ड्राफ़्ट बनती हैं जिनका मूल विषय इस टेक्स्ट से शुरू हो।",
+          "placeholder": "Your receipt from",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "allowAiReview": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "सहायता वाली जाँच की अनुमति",
+          "description": "अधूरे दस्तावेज़ आपका इंतज़ार करने की बजाय सहायता वाली जाँच में जा सकते हैं।",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "isActive": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "सक्रिय",
+          "description": "निष्क्रिय पते सेव रहते हैं, पर पढ़े नहीं जाते।",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "binding": {
+          "type": "text",
+          "label": "मेल पता",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "id": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "sender": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "recipient": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "debitAccountName": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "nativeCurrency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "autoDraft": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "providerSender": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "providerSubjectPrefix": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "costDocument": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      },
+                      "options": ["prepaidFunding", "supplierExpense"]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "allowAiReview": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "isActive": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["खरीदारी", "मेल से बिल"],
+    "aliases": ["purchasing-vendor-mail-binding-update"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-binding-remove",
+    "title": "मेल पता हटाएँ",
+    "titleShort": "हटाएँ",
+    "description": "इस सप्लायर के लिए इस पते के बिल पढ़ना बंद करें।",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "सप्लायर",
+          "description": "वह सप्लायर जिसके बिल मेल से आते हैं।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "bindingId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "मेल पता",
+          "description": "जिस मेल पते को बदलना है।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "sender",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "removedId": {
+          "type": "text",
+          "label": "मेल पता",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["खरीदारी", "मेल से बिल"],
+    "aliases": ["purchasing-vendor-mail-binding-remove"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-bindings",
+    "title": "बिल भेजने वाले मेल पते",
+    "titleShort": "मेल पते",
+    "description": "इस सप्लायर के बिल किन पतों से आते हैं और किस खाते में दर्ज होते हैं।",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "सप्लायर",
+          "description": "वह सप्लायर जिसके बिल मेल से आते हैं।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedVendorId": {
+          "type": "text",
+          "label": "सप्लायर",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "vendorName": {
+          "type": "text",
+          "label": "सप्लायर",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "text",
+          "label": "कंपनी",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canWrite": {
+          "type": "text",
+          "label": "बदल सकते हैं",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bindings": {
+          "type": "text",
+          "label": "मेल पते",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "sender": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "recipient": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "debitAccountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "debitAccountName": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "nativeCurrency": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "autoDraft": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "providerSender": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "providerSubjectPrefix": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "costDocument": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "prepaidFunding": "prepaidFunding",
+                              "supplierExpense": "supplierExpense"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "prepaidFunding": "prepaidFunding",
+                            "supplierExpense": "supplierExpense"
+                          },
+                          "options": ["prepaidFunding", "supplierExpense"]
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "allowAiReview": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "isActive": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "sender": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "recipient": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "debitAccountId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "debitAccountName": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "nativeCurrency": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "autoDraft": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "providerSender": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "providerSubjectPrefix": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "costDocument": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "prepaidFunding": "prepaidFunding",
+                            "supplierExpense": "supplierExpense"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        },
+                        "options": ["prepaidFunding", "supplierExpense"]
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "allowAiReview": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "isActive": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accounts": {
+          "type": "text",
+          "label": "दर्ज करने लायक खाते",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "label": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "prepaid": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "label": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "prepaid": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["खरीदारी", "मेल से बिल"],
+    "aliases": ["purchasing-vendor-mail-bindings"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-binding-add",
+    "title": "मेल पता जोड़ें",
+    "titleShort": "नया मेल पता",
+    "description": "बताएँ कि किस पते से आए बिल इस सप्लायर के हैं और उन्हें कहाँ दर्ज करना है।",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "सप्लायर",
+          "description": "वह सप्लायर जिसके बिल मेल से आते हैं।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "कंपनी",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "भेजने वाले का पता",
+          "description": "जिस पते से बिल वाली मेल आती है। फ़ॉरवर्ड की गई मेल में आपका अपना फ़ॉरवर्डिंग पता।",
+          "placeholder": "billing@supplier.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {},
+                  "checks": [{}]
+                },
+                "type": "string"
+              },
+              "out": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "string",
+                "format": "email",
+                "check": "string_format",
+                "abort": false,
+                "pattern": {},
+                "checks": [{}]
+              },
+              "type": "string"
+            },
+            "out": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "किस खाते में दर्ज करें",
+          "description": "इन बिलों का खर्च खाता, या टॉप-अप के लिए प्रीपेड बैलेंस खाता।",
+          "placeholder": "खाता चुनें",
+          "columns": 6,
+          "labelField": "name",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recipient": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "किस पते पर आती है",
+          "description": "सिर्फ़ इस पते पर भेजी गई मेल गिनी जाएगी। खाली छोड़ें तो मेलबॉक्स का कोई भी पता।",
+          "placeholder": "bills@yourcompany.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "nativeCurrency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "बिल की मुद्रा",
+          "description": "अगर दस्तावेज़ में मुद्रा न लिखी हो तो सप्लायर की मुद्रा। खाली छोड़ें तो दस्तावेज़ से पढ़ी जाएगी।",
+          "placeholder": "दस्तावेज़ से",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "costDocument": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "दस्तावेज़ का प्रकार",
+          "description": "टॉप-अप की रसीद प्रीपेड बैलेंस बढ़ाती है, सप्लायर का खर्च लागत में जाता है। सप्लायर लागत रन के लिए ज़रूरी।",
+          "placeholder": "तय नहीं",
+          "columns": 6,
+          "options": [
+            {
+              "value": "prepaidFunding",
+              "label": "enums.costDocument.prepaidFunding"
+            },
+            {
+              "value": "supplierExpense",
+              "label": "enums.costDocument.supplierExpense"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "prepaidFunding": "prepaidFunding",
+                      "supplierExpense": "supplierExpense"
+                    },
+                    "options": ["prepaidFunding", "supplierExpense"]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autoDraft": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "बिल अपने-आप ड्राफ़्ट करें",
+          "description": "तय समय वाले रन पूरे बिल ड्राफ़्ट के रूप में सेव करते हैं। इसके लिए आने वाला पता, मूल भेजने वाला और विषय की शुरुआत चाहिए।",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "मूल भेजने वाला",
+          "description": "फ़ॉरवर्ड की गई मेल में सप्लायर का अपना पता।",
+          "placeholder": "receipts@supplier.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSubjectPrefix": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "विषय इससे शुरू होता है",
+          "description": "सिर्फ़ वही मेल अपने-आप ड्राफ़्ट बनती हैं जिनका मूल विषय इस टेक्स्ट से शुरू हो।",
+          "placeholder": "Your receipt from",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "allowAiReview": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "सहायता वाली जाँच की अनुमति",
+          "description": "अधूरे दस्तावेज़ आपका इंतज़ार करने की बजाय सहायता वाली जाँच में जा सकते हैं।",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "binding": {
+          "type": "text",
+          "label": "मेल पता",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "id": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "sender": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "recipient": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "debitAccountName": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "nativeCurrency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "autoDraft": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "providerSender": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "providerSubjectPrefix": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "costDocument": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      },
+                      "options": ["prepaidFunding", "supplierExpense"]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "allowAiReview": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "isActive": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["खरीदारी", "मेल से बिल"],
+    "aliases": ["purchasing-vendor-mail-binding-add"],
+    "credits": 0
+  },
+  {
     "toolName": "referral_codes_list_GET",
     "title": "रेफ़रल कमाई",
     "titleShort": "रेफ़रल कमाई",
@@ -245530,7 +248116,7 @@
     "toolName": "concat_image",
     "title": "इमेज जोड़ें",
     "titleShort": "इमेज जोड़ें",
-    "description": "2 से 12 इमेज को दिए गए क्रम में एक इमेज में जोड़ता है: साथ-साथ (layout horizontal, डिफ़ॉल्ट), ऊपर-नीचे (vertical) या रो और कॉलम में (grid, columns वैकल्पिक)। सभी इमेज सबसे छोटी इमेज की ऊँचाई (horizontal, grid) या चौड़ाई (vertical) पर लाई जाती हैं; कुछ भी काटा नहीं जाता। वैकल्पिक: पिक्सेल में gap (0-400) और background #rrggbb, #rrggbbaa या transparent (डिफ़ॉल्ट #000000)। format png (डिफ़ॉल्ट) या webp। imageUrls भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज के सटीक imageUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। बिना AI, मुफ़्त। नतीजा generate_image के लिए एक inputMediaUrl के तौर पर काम करता है। imageUrl, width, height और imageCount लौटाता है।",
+    "description": "2 से 12 इमेज को दिए गए क्रम में एक इमेज में जोड़ता है: साथ-साथ (layout horizontal, डिफ़ॉल्ट), ऊपर-नीचे (vertical) या रो और कॉलम में (grid, columns वैकल्पिक)। सभी इमेज सबसे छोटी इमेज की ऊँचाई (horizontal, grid) या चौड़ाई (vertical) पर लाई जाती हैं; कुछ भी काटा नहीं जाता। वैकल्पिक: पिक्सेल में gap (0-400) और background #rrggbb, #rrggbbaa या transparent (डिफ़ॉल्ट #000000)। format webp (डिफ़ॉल्ट) या png। imageUrls भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज के सटीक imageUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। बिना AI, मुफ़्त। नतीजा generate_image के लिए एक inputMediaUrl के तौर पर काम करता है। imageUrl, width, height और imageCount लौटाता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -245882,7 +248468,7 @@
     "toolName": "crop_image",
     "title": "इमेज क्रॉप करें",
     "titleShort": "इमेज क्रॉप करें",
-    "description": "बिना AI के इमेज को क्रॉप और रीसाइज़ करता है। मुफ़्त। inputMediaUrl भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज का सटीक imageUrl (बाहरी लिंक नहीं चलते)। वैकल्पिक स्टेप, इसी क्रम में: 1) x, y (ऊपर-बाएँ कोना, डिफ़ॉल्ट 0), cropWidth और cropHeight से ओरिजिनल के पिक्सेल में एक हिस्सा काटें। 2) aspectRatio W:H के रूप में (जैसे 9:16) और/या targetWidth/targetHeight (8192 तक)। fit तय करता है कि नई शेप कैसे बने: crop (डिफ़ॉल्ट) किनारे बराबर काटता है और बीच का हिस्सा रखता है, pad पूरी इमेज रखता है और बाकी जगह background (#rrggbb, #rrggbbaa या transparent) से भरता है, stretch चौड़ाई और ऊँचाई अलग-अलग खींचता है। सिर्फ़ एक टारगेट साइड देने पर शेप वही रहती है। format png (डिफ़ॉल्ट) या webp। imageUrl, width, height, sourceWidth और sourceHeight लौटाता है।",
+    "description": "बिना AI के इमेज को क्रॉप और रीसाइज़ करता है। मुफ़्त। inputMediaUrl भेजें: यहाँ बनी या इस यूज़र की अपलोड की गई इमेज का सटीक imageUrl (बाहरी लिंक नहीं चलते)। वैकल्पिक स्टेप, इसी क्रम में: 1) x, y (ऊपर-बाएँ कोना, डिफ़ॉल्ट 0), cropWidth और cropHeight से ओरिजिनल के पिक्सेल में एक हिस्सा काटें। 2) aspectRatio W:H के रूप में (जैसे 9:16) और/या targetWidth/targetHeight (8192 तक)। fit तय करता है कि नई शेप कैसे बने: crop (डिफ़ॉल्ट) किनारे बराबर काटता है और बीच का हिस्सा रखता है, pad पूरी इमेज रखता है और बाकी जगह background (#rrggbb, #rrggbbaa या transparent) से भरता है, stretch चौड़ाई और ऊँचाई अलग-अलग खींचता है। सिर्फ़ एक टारगेट साइड देने पर शेप वही रहती है। format webp (डिफ़ॉल्ट) या png। imageUrl, width, height, sourceWidth और sourceHeight लौटाता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -247152,7 +249738,7 @@
     "toolName": "upscale_image",
     "title": "इमेज अपस्केल करें",
     "titleShort": "अपस्केल",
-    "description": "किसी इमेज को उसके कंटेंट को बदले बिना 2x या 4x बड़ा करता है और बारीक डिटेल शार्प करता है, या किसी तय साइज़ पर लाता है। inputMediaUrl (generate_image से मिला imageUrl, पूरा HTTP(S) इमेज URL, या storage या Cortex upload path) और scale (2 या 4, डिफ़ॉल्ट 2) भेजें। तय साइज़ के लिए targetWidth और/या targetHeight (8192 तक) भेजें: जो सबसे छोटा फ़ैक्टर वहाँ तक पहुँचे वही लगता है, फिर नतीजा ठीक उसी साइज़ पर आता है (बीच का हिस्सा रहता है, शेप अलग हो तो किनारे बराबर कटते हैं; सिर्फ़ एक साइड देने पर शेप वही रहती है)। अगर टारगेट इमेज से बड़ा नहीं है तो सिर्फ़ resize होता है: मुफ़्त। format png (डिफ़ॉल्ट) या webp। AI स्टेप के लिए कम से कम 256x256 पिक्सेल चाहिए। imageUrl, width, height, appliedScale और creditCost लौटाता है।",
+    "description": "किसी इमेज को उसके कंटेंट को बदले बिना 2x या 4x बड़ा करता है और बारीक डिटेल शार्प करता है, या किसी तय साइज़ पर लाता है। inputMediaUrl (generate_image से मिला imageUrl, पूरा HTTP(S) इमेज URL, या storage या Cortex upload path) और scale (2 या 4, डिफ़ॉल्ट 2) भेजें। तय साइज़ के लिए targetWidth और/या targetHeight (8192 तक) भेजें: जो सबसे छोटा फ़ैक्टर वहाँ तक पहुँचे वही लगता है, फिर नतीजा ठीक उसी साइज़ पर आता है (बीच का हिस्सा रहता है, शेप अलग हो तो किनारे बराबर कटते हैं; सिर्फ़ एक साइड देने पर शेप वही रहती है)। अगर टारगेट इमेज से बड़ा नहीं है तो सिर्फ़ resize होता है: मुफ़्त। format webp (डिफ़ॉल्ट) या png। AI स्टेप के लिए कम से कम 256x256 पिक्सेल चाहिए। imageUrl, width, height, appliedScale और creditCost लौटाता है।",
     "fields": {
       "usage": {
         "request": "data",

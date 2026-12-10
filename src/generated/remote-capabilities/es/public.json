@@ -36157,7 +36157,7 @@
     "toolName": "concat_image",
     "title": "Combinar imágenes",
     "titleShort": "Combinar imágenes",
-    "description": "Combina de 2 a 12 imágenes en una sola, en el orden indicado: una al lado de otra (layout horizontal, por defecto), apiladas (vertical) o en filas y columnas (grid, columns opcional). Las imágenes se escalan a la altura (horizontal, grid) o al ancho (vertical) de la más pequeña; no se recorta nada. Opcional: gap en píxeles (0-400) y background como #rrggbb, #rrggbbaa o transparent (por defecto #000000). format png (por defecto) o webp. Pasa imageUrls: los valores exactos de imageUrl de imágenes creadas aquí o subidas por este usuario (los archivos ajenos y los enlaces externos se rechazan). Sin IA, gratis. El resultado sirve como un único inputMediaUrl para generate_image. Devuelve imageUrl, width, height e imageCount.",
+    "description": "Combina de 2 a 12 imágenes en una sola, en el orden indicado: una al lado de otra (layout horizontal, por defecto), apiladas (vertical) o en filas y columnas (grid, columns opcional). Las imágenes se escalan a la altura (horizontal, grid) o al ancho (vertical) de la más pequeña; no se recorta nada. Opcional: gap en píxeles (0-400) y background como #rrggbb, #rrggbbaa o transparent (por defecto #000000). format webp (por defecto) o png. Pasa imageUrls: los valores exactos de imageUrl de imágenes creadas aquí o subidas por este usuario (los archivos ajenos y los enlaces externos se rechazan). Sin IA, gratis. El resultado sirve como un único inputMediaUrl para generate_image. Devuelve imageUrl, width, height e imageCount.",
     "fields": {
       "usage": {
         "request": "data",
@@ -36509,7 +36509,7 @@
     "toolName": "crop_image",
     "title": "Recortar imagen",
     "titleShort": "Recortar imagen",
-    "description": "Recorta y redimensiona una imagen sin IA. Gratis. Pasa inputMediaUrl: la imageUrl exacta de una imagen creada aquí o subida por este usuario (los enlaces externos se rechazan). Pasos opcionales, en este orden: 1) recortar un área con x, y (esquina superior izquierda, por defecto 0), cropWidth y cropHeight en píxeles del original. 2) aspectRatio como An:Al (p. ej. 9:16) y/o targetWidth/targetHeight (hasta 8192). fit decide cómo se logra la nueva forma: crop (por defecto) recorta los bordes por igual y mantiene el centro, pad encaja la imagen entera y rellena el resto con background (#rrggbb, #rrggbbaa o transparent), stretch escala ancho y alto por separado. Un solo lado objetivo mantiene la forma. format png (por defecto) o webp. Devuelve imageUrl, width, height, sourceWidth y sourceHeight.",
+    "description": "Recorta y redimensiona una imagen sin IA. Gratis. Pasa inputMediaUrl: la imageUrl exacta de una imagen creada aquí o subida por este usuario (los enlaces externos se rechazan). Pasos opcionales, en este orden: 1) recortar un área con x, y (esquina superior izquierda, por defecto 0), cropWidth y cropHeight en píxeles del original. 2) aspectRatio como An:Al (p. ej. 9:16) y/o targetWidth/targetHeight (hasta 8192). fit decide cómo se logra la nueva forma: crop (por defecto) recorta los bordes por igual y mantiene el centro, pad encaja la imagen entera y rellena el resto con background (#rrggbb, #rrggbbaa o transparent), stretch escala ancho y alto por separado. Un solo lado objetivo mantiene la forma. format webp (por defecto) o png. Devuelve imageUrl, width, height, sourceWidth y sourceHeight.",
     "fields": {
       "usage": {
         "request": "data",
@@ -37779,7 +37779,7 @@
     "toolName": "upscale_image",
     "title": "Ampliar imagen",
     "titleShort": "Ampliar",
-    "description": "Amplía una imagen a 2x o 4x su resolución y afina los detalles sin cambiar el contenido, o a un tamaño exacto. Pasa inputMediaUrl (una imageUrl de generate_image, una URL HTTP(S) absoluta de imagen o una ruta de storage o de subida de Cortex) y scale (2 o 4, por defecto 2). Para un tamaño exacto pasa targetWidth y/o targetHeight (hasta 8192): se usa el factor más pequeño que lo alcanza y luego se redimensiona exacto (se mantiene el centro y, si cambia la proporción, los bordes se recortan por igual; un solo lado mantiene la forma). Un objetivo no mayor que la imagen es solo redimensionar: gratis. format png (por defecto) o webp. El paso con IA necesita al menos 256x256 píxeles. Devuelve imageUrl, width, height, appliedScale y creditCost.",
+    "description": "Amplía una imagen a 2x o 4x su resolución y afina los detalles sin cambiar el contenido, o a un tamaño exacto. Pasa inputMediaUrl (una imageUrl de generate_image, una URL HTTP(S) absoluta de imagen o una ruta de storage o de subida de Cortex) y scale (2 o 4, por defecto 2). Para un tamaño exacto pasa targetWidth y/o targetHeight (hasta 8192): se usa el factor más pequeño que lo alcanza y luego se redimensiona exacto (se mantiene el centro y, si cambia la proporción, los bordes se recortan por igual; un solo lado mantiene la forma). Un objetivo no mayor que la imagen es solo redimensionar: gratis. format webp (por defecto) o png. El paso con IA necesita al menos 256x256 píxeles. Devuelve imageUrl, width, height, appliedScale y creditCost.",
     "fields": {
       "usage": {
         "request": "data",

@@ -92879,6 +92879,839 @@
     "credits": 0
   },
   {
+    "toolName": "supplier-invoice-upload",
+    "title": "Enviar fatura de fornecedor",
+    "titleShort": "Enviar fatura",
+    "description": "Envie a fatura em PDF de um fornecedor. Ela é lida, salva como rascunho e ligada ao pagamento bancário que a quitou.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Empresa",
+          "description": "A empresa que recebeu a fatura.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Fornecedor",
+          "description": "O fornecedor que emitiu a fatura.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "file": {
+          "type": "form_field",
+          "fieldType": "file",
+          "label": "Fatura em PDF",
+          "description": "A fatura do fornecedor em PDF, até 2 MB.",
+          "accept": ".pdf,application/pdf",
+          "maxSize": 2097152,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "filename": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nome do arquivo",
+          "description": "Nome com que o original é guardado.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Lançar na conta",
+          "description": "Conta de despesa desta fatura ou, para recargas, a conta de saldo pré-pago. Vazio usa a conta do remetente de e-mail do fornecedor.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Número da fatura",
+          "description": "Corrija se a leitura errou.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "date": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Data da fatura",
+          "description": "A data impressa na fatura.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "Moeda",
+          "description": "Moeda da fatura.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grossAmount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Total com impostos",
+          "description": "Valor cobrado com impostos, com ponto decimal, por exemplo 123.00.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "taxAmount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Imposto",
+          "description": "Imposto destacado na fatura. 0 se não houver.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "bankDraftBillId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Pagamento já lançado",
+          "description": "Uma fatura criada a partir do pagamento bancário que ainda espera este documento.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Só ler, sem salvar",
+          "description": "Mostra o que foi lido e o pagamento correspondente sem salvar a fatura.",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "outcome": {
+          "type": "text",
+          "label": "Resultado",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.outcome.preview": "enums.outcome.preview",
+                "enums.outcome.created": "enums.outcome.created",
+                "enums.outcome.linked": "enums.outcome.linked",
+                "enums.outcome.existing": "enums.outcome.existing",
+                "enums.outcome.needsFields": "enums.outcome.needsFields"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.outcome.preview": "enums.outcome.preview",
+              "enums.outcome.created": "enums.outcome.created",
+              "enums.outcome.linked": "enums.outcome.linked",
+              "enums.outcome.existing": "enums.outcome.existing",
+              "enums.outcome.needsFields": "enums.outcome.needsFields"
+            },
+            "options": [
+              "enums.outcome.preview",
+              "enums.outcome.created",
+              "enums.outcome.linked",
+              "enums.outcome.existing",
+              "enums.outcome.needsFields"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "extracted": {
+          "type": "text",
+          "label": "Lido do PDF",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "reference": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "date": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "currency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "grossAmount": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "taxAmount": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "issue": {
+          "type": "text",
+          "label": "Problema na leitura",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.issue.missingFields": "enums.issue.missingFields",
+                    "enums.issue.conflictingDocuments": "enums.issue.conflictingDocuments",
+                    "enums.issue.unreadable": "enums.issue.unreadable",
+                    "enums.issue.incomplete": "enums.issue.incomplete"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.issue.missingFields": "enums.issue.missingFields",
+                  "enums.issue.conflictingDocuments": "enums.issue.conflictingDocuments",
+                  "enums.issue.unreadable": "enums.issue.unreadable",
+                  "enums.issue.incomplete": "enums.issue.incomplete"
+                },
+                "options": [
+                  "enums.issue.missingFields",
+                  "enums.issue.conflictingDocuments",
+                  "enums.issue.unreadable",
+                  "enums.issue.incomplete"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "missing": {
+          "type": "text",
+          "label": "Ainda falta",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.missing.reference": "enums.missing.reference",
+                    "enums.missing.date": "enums.missing.date",
+                    "enums.missing.currency": "enums.missing.currency",
+                    "enums.missing.grossAmount": "enums.missing.grossAmount",
+                    "enums.missing.taxAmount": "enums.missing.taxAmount",
+                    "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.missing.reference": "enums.missing.reference",
+                  "enums.missing.date": "enums.missing.date",
+                  "enums.missing.currency": "enums.missing.currency",
+                  "enums.missing.grossAmount": "enums.missing.grossAmount",
+                  "enums.missing.taxAmount": "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                },
+                "options": [
+                  "enums.missing.reference",
+                  "enums.missing.date",
+                  "enums.missing.currency",
+                  "enums.missing.grossAmount",
+                  "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId"
+                ]
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "enum",
+                "entries": {
+                  "enums.missing.reference": "enums.missing.reference",
+                  "enums.missing.date": "enums.missing.date",
+                  "enums.missing.currency": "enums.missing.currency",
+                  "enums.missing.grossAmount": "enums.missing.grossAmount",
+                  "enums.missing.taxAmount": "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                }
+              },
+              "type": "enum",
+              "enum": {
+                "enums.missing.reference": "enums.missing.reference",
+                "enums.missing.date": "enums.missing.date",
+                "enums.missing.currency": "enums.missing.currency",
+                "enums.missing.grossAmount": "enums.missing.grossAmount",
+                "enums.missing.taxAmount": "enums.missing.taxAmount",
+                "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+              },
+              "options": [
+                "enums.missing.reference",
+                "enums.missing.date",
+                "enums.missing.currency",
+                "enums.missing.grossAmount",
+                "enums.missing.taxAmount",
+                "enums.missing.debitAccountId"
+              ]
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "billId": {
+          "type": "text",
+          "label": "Fatura",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "archivedOriginalId": {
+          "type": "text",
+          "label": "Original guardado",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bankMatches": {
+          "type": "text",
+          "label": "Pagamentos bancários correspondentes",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "lineId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "billId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.matchKind.exact": "enums.matchKind.exact",
+                          "enums.matchKind.fx": "enums.matchKind.fx",
+                          "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.matchKind.exact": "enums.matchKind.exact",
+                        "enums.matchKind.fx": "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                      },
+                      "options": [
+                        "enums.matchKind.exact",
+                        "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft"
+                      ]
+                    },
+                    "bookedDate": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "amount": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "counterparty": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "description": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "dayDistance": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "lineId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "billId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "kind": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.matchKind.exact": "enums.matchKind.exact",
+                        "enums.matchKind.fx": "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.matchKind.exact": "enums.matchKind.exact",
+                      "enums.matchKind.fx": "enums.matchKind.fx",
+                      "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                    },
+                    "options": [
+                      "enums.matchKind.exact",
+                      "enums.matchKind.fx",
+                      "enums.matchKind.bankDraft"
+                    ]
+                  },
+                  "bookedDate": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "amount": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "currency": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "counterparty": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "description": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "dayDistance": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["finanças", "fornecedores"],
+    "aliases": ["supplier-invoice-upload"],
+    "credits": 0
+  },
+  {
     "toolName": "treasury-debt-post-instalment",
     "title": "Lançar parcela no razão geral",
     "titleShort": "Lançar parcela",
@@ -179135,6 +179968,1759 @@
     "credits": 0
   },
   {
+    "toolName": "purchasing-vendor-mail-binding-update",
+    "title": "Editar remetente",
+    "titleShort": "Editar",
+    "description": "Mude o remetente, a conta de lançamento ou como os rascunhos são criados.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Fornecedor",
+          "description": "O fornecedor cujas faturas chegam por e-mail.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Empresa",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "bindingId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Remetente",
+          "description": "O remetente que você vai alterar.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "sender",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "sender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Endereço do remetente",
+          "description": "O endereço de onde vêm as faturas. Em e-mails encaminhados, o seu próprio endereço de encaminhamento.",
+          "placeholder": "faturas@fornecedor.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "string",
+                      "format": "email",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {},
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "string",
+                    "format": "email",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {},
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Lançar na conta",
+          "description": "A conta de despesa destas faturas ou, para recargas, a conta de saldo pré-pago.",
+          "placeholder": "Escolha uma conta",
+          "columns": 6,
+          "labelField": "name",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recipient": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Chega em",
+          "description": "Só contam e-mails enviados para este endereço. Vazio significa qualquer endereço da caixa.",
+          "placeholder": "faturas@suaempresa.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "nativeCurrency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "Moeda da fatura",
+          "description": "Moeda do fornecedor quando o documento não informa. Vazio significa ler do documento.",
+          "placeholder": "Do documento",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "costDocument": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Tipo de documento",
+          "description": "Recibos de recarga somam ao saldo pré-pago, despesas do fornecedor vão para custo. O cálculo de custos de fornecedores precisa disso.",
+          "placeholder": "Não definido",
+          "columns": 6,
+          "options": [
+            {
+              "value": "prepaidFunding",
+              "label": "enums.costDocument.prepaidFunding"
+            },
+            {
+              "value": "supplierExpense",
+              "label": "enums.costDocument.supplierExpense"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "prepaidFunding": "prepaidFunding",
+                      "supplierExpense": "supplierExpense"
+                    },
+                    "options": ["prepaidFunding", "supplierExpense"]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autoDraft": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Criar rascunhos automaticamente",
+          "description": "As execuções agendadas salvam faturas completas como rascunho. Exige o endereço de chegada, o remetente original e o início do assunto.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Remetente original",
+          "description": "Em e-mails encaminhados: o endereço do próprio fornecedor dentro da mensagem encaminhada.",
+          "placeholder": "recibos@fornecedor.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSubjectPrefix": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Assunto começa com",
+          "description": "Só viram rascunho automático os e-mails cujo assunto original começa assim.",
+          "placeholder": "Seu recibo de",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "allowAiReview": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Permitir revisão assistida",
+          "description": "Documentos incompletos podem ir para revisão assistida em vez de esperar por você.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "isActive": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Ativo",
+          "description": "Remetentes inativos ficam salvos, mas não são lidos.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "binding": {
+          "type": "text",
+          "label": "Remetente",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "id": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "sender": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "recipient": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "debitAccountName": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "nativeCurrency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "autoDraft": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "providerSender": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "providerSubjectPrefix": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "costDocument": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      },
+                      "options": ["prepaidFunding", "supplierExpense"]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "allowAiReview": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "isActive": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["compras", "faturas por e-mail"],
+    "aliases": ["purchasing-vendor-mail-binding-update"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-binding-remove",
+    "title": "Remover remetente",
+    "titleShort": "Remover",
+    "description": "Parar de ler as faturas deste remetente para este fornecedor.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Fornecedor",
+          "description": "O fornecedor cujas faturas chegam por e-mail.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "bindingId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Remetente",
+          "description": "O remetente que você vai alterar.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "sender",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "removedId": {
+          "type": "text",
+          "label": "Remetente",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["compras", "faturas por e-mail"],
+    "aliases": ["purchasing-vendor-mail-binding-remove"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-bindings",
+    "title": "Remetentes de faturas",
+    "titleShort": "Remetentes",
+    "description": "Quais remetentes enviam as faturas deste fornecedor e em qual conta elas são lançadas.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Fornecedor",
+          "description": "O fornecedor cujas faturas chegam por e-mail.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedVendorId": {
+          "type": "text",
+          "label": "Fornecedor",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "vendorName": {
+          "type": "text",
+          "label": "Fornecedor",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "text",
+          "label": "Empresa",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canWrite": {
+          "type": "text",
+          "label": "Pode editar",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bindings": {
+          "type": "text",
+          "label": "Remetentes",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "sender": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "recipient": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "debitAccountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "debitAccountName": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "nativeCurrency": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "autoDraft": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "providerSender": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "providerSubjectPrefix": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "costDocument": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "prepaidFunding": "prepaidFunding",
+                              "supplierExpense": "supplierExpense"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "prepaidFunding": "prepaidFunding",
+                            "supplierExpense": "supplierExpense"
+                          },
+                          "options": ["prepaidFunding", "supplierExpense"]
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "allowAiReview": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "isActive": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "sender": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "recipient": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "debitAccountId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "debitAccountName": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "nativeCurrency": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "autoDraft": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "providerSender": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "providerSubjectPrefix": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "costDocument": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "prepaidFunding": "prepaidFunding",
+                            "supplierExpense": "supplierExpense"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        },
+                        "options": ["prepaidFunding", "supplierExpense"]
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "allowAiReview": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "isActive": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accounts": {
+          "type": "text",
+          "label": "Contas para lançamento",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "label": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "prepaid": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "label": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "prepaid": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["compras", "faturas por e-mail"],
+    "aliases": ["purchasing-vendor-mail-bindings"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-binding-add",
+    "title": "Adicionar remetente",
+    "titleShort": "Novo remetente",
+    "description": "Diga quais faturas recebidas por e-mail são deste fornecedor e onde lançá-las.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Fornecedor",
+          "description": "O fornecedor cujas faturas chegam por e-mail.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Empresa",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Endereço do remetente",
+          "description": "O endereço de onde vêm as faturas. Em e-mails encaminhados, o seu próprio endereço de encaminhamento.",
+          "placeholder": "faturas@fornecedor.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {},
+                  "checks": [{}]
+                },
+                "type": "string"
+              },
+              "out": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "string",
+                "format": "email",
+                "check": "string_format",
+                "abort": false,
+                "pattern": {},
+                "checks": [{}]
+              },
+              "type": "string"
+            },
+            "out": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Lançar na conta",
+          "description": "A conta de despesa destas faturas ou, para recargas, a conta de saldo pré-pago.",
+          "placeholder": "Escolha uma conta",
+          "columns": 6,
+          "labelField": "name",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recipient": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Chega em",
+          "description": "Só contam e-mails enviados para este endereço. Vazio significa qualquer endereço da caixa.",
+          "placeholder": "faturas@suaempresa.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "nativeCurrency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "Moeda da fatura",
+          "description": "Moeda do fornecedor quando o documento não informa. Vazio significa ler do documento.",
+          "placeholder": "Do documento",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "costDocument": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Tipo de documento",
+          "description": "Recibos de recarga somam ao saldo pré-pago, despesas do fornecedor vão para custo. O cálculo de custos de fornecedores precisa disso.",
+          "placeholder": "Não definido",
+          "columns": 6,
+          "options": [
+            {
+              "value": "prepaidFunding",
+              "label": "enums.costDocument.prepaidFunding"
+            },
+            {
+              "value": "supplierExpense",
+              "label": "enums.costDocument.supplierExpense"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "prepaidFunding": "prepaidFunding",
+                      "supplierExpense": "supplierExpense"
+                    },
+                    "options": ["prepaidFunding", "supplierExpense"]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autoDraft": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Criar rascunhos automaticamente",
+          "description": "As execuções agendadas salvam faturas completas como rascunho. Exige o endereço de chegada, o remetente original e o início do assunto.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Remetente original",
+          "description": "Em e-mails encaminhados: o endereço do próprio fornecedor dentro da mensagem encaminhada.",
+          "placeholder": "recibos@fornecedor.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSubjectPrefix": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Assunto começa com",
+          "description": "Só viram rascunho automático os e-mails cujo assunto original começa assim.",
+          "placeholder": "Seu recibo de",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "allowAiReview": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Permitir revisão assistida",
+          "description": "Documentos incompletos podem ir para revisão assistida em vez de esperar por você.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "binding": {
+          "type": "text",
+          "label": "Remetente",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "id": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "sender": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "recipient": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "debitAccountName": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "nativeCurrency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "autoDraft": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "providerSender": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "providerSubjectPrefix": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "costDocument": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      },
+                      "options": ["prepaidFunding", "supplierExpense"]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "allowAiReview": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "isActive": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["compras", "faturas por e-mail"],
+    "aliases": ["purchasing-vendor-mail-binding-add"],
+    "credits": 0
+  },
+  {
     "toolName": "referral_codes_list_GET",
     "title": "Ganhos por indicação",
     "titleShort": "Ganhos por indicação",
@@ -245557,7 +248143,7 @@
     "toolName": "concat_image",
     "title": "Combinar imagens",
     "titleShort": "Combinar imagens",
-    "description": "Combina de 2 a 12 imagens numa só, na ordem dada: lado a lado (layout horizontal, padrão), empilhadas (vertical) ou em linhas e colunas (grid, columns opcional). As imagens ficam com a altura (horizontal, grid) ou a largura (vertical) da menor; nada é cortado. Opcional: gap em pixels (0-400) e background como #rrggbb, #rrggbbaa ou transparent (padrão #000000). format png (padrão) ou webp. Envie imageUrls: os valores exatos de imageUrl de imagens criadas aqui ou enviadas por este usuário (arquivos de outras pessoas e links externos são recusados). Sem IA, grátis. O resultado serve como um único inputMediaUrl para o generate_image. Retorna imageUrl, width, height e imageCount.",
+    "description": "Combina de 2 a 12 imagens numa só, na ordem dada: lado a lado (layout horizontal, padrão), empilhadas (vertical) ou em linhas e colunas (grid, columns opcional). As imagens ficam com a altura (horizontal, grid) ou a largura (vertical) da menor; nada é cortado. Opcional: gap em pixels (0-400) e background como #rrggbb, #rrggbbaa ou transparent (padrão #000000). format webp (padrão) ou png. Envie imageUrls: os valores exatos de imageUrl de imagens criadas aqui ou enviadas por este usuário (arquivos de outras pessoas e links externos são recusados). Sem IA, grátis. O resultado serve como um único inputMediaUrl para o generate_image. Retorna imageUrl, width, height e imageCount.",
     "fields": {
       "usage": {
         "request": "data",
@@ -245909,7 +248495,7 @@
     "toolName": "crop_image",
     "title": "Recortar imagem",
     "titleShort": "Recortar imagem",
-    "description": "Recorta e redimensiona uma imagem sem IA. Grátis. Envie inputMediaUrl: a imageUrl exata de uma imagem criada aqui ou enviada por este usuário (links externos são recusados). Etapas opcionais, nesta ordem: 1) recortar uma área com x, y (canto superior esquerdo, padrão 0), cropWidth e cropHeight em pixels do original. 2) aspectRatio como L:A (ex.: 9:16) e/ou targetWidth/targetHeight (até 8192). fit decide como a nova forma é obtida: crop (padrão) corta as bordas por igual e mantém o centro, pad encaixa a imagem inteira e preenche o resto com background (#rrggbb, #rrggbbaa ou transparent), stretch estica largura e altura separadamente. Um lado alvo sozinho mantém a forma. format png (padrão) ou webp. Retorna imageUrl, width, height, sourceWidth e sourceHeight.",
+    "description": "Recorta e redimensiona uma imagem sem IA. Grátis. Envie inputMediaUrl: a imageUrl exata de uma imagem criada aqui ou enviada por este usuário (links externos são recusados). Etapas opcionais, nesta ordem: 1) recortar uma área com x, y (canto superior esquerdo, padrão 0), cropWidth e cropHeight em pixels do original. 2) aspectRatio como L:A (ex.: 9:16) e/ou targetWidth/targetHeight (até 8192). fit decide como a nova forma é obtida: crop (padrão) corta as bordas por igual e mantém o centro, pad encaixa a imagem inteira e preenche o resto com background (#rrggbb, #rrggbbaa ou transparent), stretch estica largura e altura separadamente. Um lado alvo sozinho mantém a forma. format webp (padrão) ou png. Retorna imageUrl, width, height, sourceWidth e sourceHeight.",
     "fields": {
       "usage": {
         "request": "data",
@@ -247179,7 +249765,7 @@
     "toolName": "upscale_image",
     "title": "Ampliar imagem",
     "titleShort": "Ampliar",
-    "description": "Amplia uma imagem 2x ou 4x e deixa os detalhes mais nítidos sem mudar o conteúdo, ou para um tamanho exato. Envie inputMediaUrl (uma imageUrl do generate_image, uma URL HTTP(S) absoluta de imagem ou um caminho de storage ou de upload do Cortex) e scale (2 ou 4, padrão 2). Para um tamanho exato envie targetWidth e/ou targetHeight (até 8192): usa-se o menor fator que chega lá e depois o resultado é redimensionado com exatidão (o centro fica, se a proporção mudar as bordas são cortadas por igual; um lado só mantém a forma). Um alvo que não é maior que a imagem é só redimensionamento: grátis. format png (padrão) ou webp. A etapa com IA precisa de pelo menos 256x256 pixels. Retorna imageUrl, width, height, appliedScale e creditCost.",
+    "description": "Amplia uma imagem 2x ou 4x e deixa os detalhes mais nítidos sem mudar o conteúdo, ou para um tamanho exato. Envie inputMediaUrl (uma imageUrl do generate_image, uma URL HTTP(S) absoluta de imagem ou um caminho de storage ou de upload do Cortex) e scale (2 ou 4, padrão 2). Para um tamanho exato envie targetWidth e/ou targetHeight (até 8192): usa-se o menor fator que chega lá e depois o resultado é redimensionado com exatidão (o centro fica, se a proporção mudar as bordas são cortadas por igual; um lado só mantém a forma). Um alvo que não é maior que a imagem é só redimensionamento: grátis. format webp (padrão) ou png. A etapa com IA precisa de pelo menos 256x256 pixels. Retorna imageUrl, width, height, appliedScale e creditCost.",
     "fields": {
       "usage": {
         "request": "data",

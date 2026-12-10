@@ -36157,7 +36157,7 @@
     "toolName": "concat_image",
     "title": "Połącz obrazy",
     "titleShort": "Połącz obrazy",
-    "description": "Łączy 2 do 12 obrazów w podanej kolejności w jeden obraz: obok siebie (layout horizontal, domyślnie), jeden pod drugim (vertical) albo w wierszach i kolumnach (grid, opcjonalnie columns). Obrazy dostają wysokość (horizontal, grid) albo szerokość (vertical) najmniejszego z nich; nic nie jest przycinane. Opcjonalnie gap w pikselach (0-400) i background jako #rrggbb, #rrggbbaa lub transparent (domyślnie #000000). format png (domyślnie) lub webp. Podaj imageUrls: dokładne wartości imageUrl obrazów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Bez AI, za darmo. Wynik działa jako jeden inputMediaUrl dla generate_image. Zwraca imageUrl, width, height i imageCount.",
+    "description": "Łączy 2 do 12 obrazów w podanej kolejności w jeden obraz: obok siebie (layout horizontal, domyślnie), jeden pod drugim (vertical) albo w wierszach i kolumnach (grid, opcjonalnie columns). Obrazy dostają wysokość (horizontal, grid) albo szerokość (vertical) najmniejszego z nich; nic nie jest przycinane. Opcjonalnie gap w pikselach (0-400) i background jako #rrggbb, #rrggbbaa lub transparent (domyślnie #000000). format webp (domyślnie) lub png. Podaj imageUrls: dokładne wartości imageUrl obrazów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Bez AI, za darmo. Wynik działa jako jeden inputMediaUrl dla generate_image. Zwraca imageUrl, width, height i imageCount.",
     "fields": {
       "usage": {
         "request": "data",
@@ -36509,7 +36509,7 @@
     "toolName": "crop_image",
     "title": "Przytnij obraz",
     "titleShort": "Przytnij obraz",
-    "description": "Przycina obraz i zmienia jego rozmiar bez AI. Za darmo. Podaj inputMediaUrl: dokładny imageUrl obrazu utworzonego tutaj lub wgranego przez tego użytkownika (linki zewnętrzne są odrzucane). Opcjonalne kroki w tej kolejności: 1) wycinek z x, y (lewy górny róg, domyślnie 0), cropWidth i cropHeight w pikselach oryginału. 2) aspectRatio jako S:W (np. 9:16) i/lub targetWidth/targetHeight (do 8192). fit decyduje, jak powstaje nowy kształt: crop (domyślnie) równo przycina krawędzie i zostawia środek, pad mieści cały obraz i wypełnia resztę kolorem background (#rrggbb, #rrggbbaa lub transparent), stretch skaluje szerokość i wysokość osobno. Sam jeden bok docelowy zachowuje proporcje. format png (domyślnie) lub webp. Zwraca imageUrl, width, height, sourceWidth i sourceHeight.",
+    "description": "Przycina obraz i zmienia jego rozmiar bez AI. Za darmo. Podaj inputMediaUrl: dokładny imageUrl obrazu utworzonego tutaj lub wgranego przez tego użytkownika (linki zewnętrzne są odrzucane). Opcjonalne kroki w tej kolejności: 1) wycinek z x, y (lewy górny róg, domyślnie 0), cropWidth i cropHeight w pikselach oryginału. 2) aspectRatio jako S:W (np. 9:16) i/lub targetWidth/targetHeight (do 8192). fit decyduje, jak powstaje nowy kształt: crop (domyślnie) równo przycina krawędzie i zostawia środek, pad mieści cały obraz i wypełnia resztę kolorem background (#rrggbb, #rrggbbaa lub transparent), stretch skaluje szerokość i wysokość osobno. Sam jeden bok docelowy zachowuje proporcje. format webp (domyślnie) lub png. Zwraca imageUrl, width, height, sourceWidth i sourceHeight.",
     "fields": {
       "usage": {
         "request": "data",
@@ -37779,7 +37779,7 @@
     "toolName": "upscale_image",
     "title": "Powiększ obraz",
     "titleShort": "Powiększ",
-    "description": "Powiększa obraz 2x lub 4x i wyostrza drobne detale bez zmiany treści albo do dokładnego rozmiaru. Podaj inputMediaUrl (imageUrl z generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku ze storage lub Cortex) i scale (2 lub 4, domyślnie 2). Dla dokładnego rozmiaru podaj targetWidth i/lub targetHeight (do 8192): użyty zostanie najmniejszy wystarczający współczynnik, a wynik zostanie dokładnie przeskalowany (środek zostaje, przy innych proporcjach krawędzie są równo przycinane; jeden bok zachowuje proporcje). Cel nie większy od obrazu to zwykłe skalowanie: za darmo. format png (domyślnie) lub webp. Krok AI wymaga co najmniej 256x256 pikseli. Zwraca imageUrl, width, height, appliedScale i creditCost.",
+    "description": "Powiększa obraz 2x lub 4x i wyostrza drobne detale bez zmiany treści albo do dokładnego rozmiaru. Podaj inputMediaUrl (imageUrl z generate_image, bezwzględny adres HTTP(S) obrazu albo ścieżkę pliku ze storage lub Cortex) i scale (2 lub 4, domyślnie 2). Dla dokładnego rozmiaru podaj targetWidth i/lub targetHeight (do 8192): użyty zostanie najmniejszy wystarczający współczynnik, a wynik zostanie dokładnie przeskalowany (środek zostaje, przy innych proporcjach krawędzie są równo przycinane; jeden bok zachowuje proporcje). Cel nie większy od obrazu to zwykłe skalowanie: za darmo. format webp (domyślnie) lub png. Krok AI wymaga co najmniej 256x256 pikseli. Zwraca imageUrl, width, height, appliedScale i creditCost.",
     "fields": {
       "usage": {
         "request": "data",

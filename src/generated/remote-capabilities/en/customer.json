@@ -92879,6 +92879,839 @@
     "credits": 0
   },
   {
+    "toolName": "supplier-invoice-upload",
+    "title": "Upload supplier invoice",
+    "titleShort": "Upload invoice",
+    "description": "Upload a supplier's PDF invoice. It is read, saved as a draft bill and matched to the bank payment that settled it.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Company",
+          "description": "The company that received the invoice.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Supplier",
+          "description": "The supplier who sent the invoice.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "file": {
+          "type": "form_field",
+          "fieldType": "file",
+          "label": "Invoice PDF",
+          "description": "The supplier's invoice as a PDF, up to 2 MB.",
+          "accept": ".pdf,application/pdf",
+          "maxSize": 2097152,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "filename": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "File name",
+          "description": "Name the original is stored under.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Book to account",
+          "description": "Expense account for this bill, or the prepaid balance account for top-ups. Empty uses the account of the supplier's mail sender.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Invoice number",
+          "description": "Correct it if the reading was wrong.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "date": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Invoice date",
+          "description": "Date printed on the invoice.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "Currency",
+          "description": "Currency of the invoice.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grossAmount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Total incl. tax",
+          "description": "What the supplier billed, tax included, with a dot for decimals, e.g. 119.00.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "taxAmount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Tax",
+          "description": "Tax shown on the invoice. 0 if it shows none.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "bankDraftBillId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Payment already booked",
+          "description": "A bill created from the bank payment that still waits for this invoice.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Only read, do not save",
+          "description": "Shows what was read and the matching payment without saving a bill.",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "outcome": {
+          "type": "text",
+          "label": "Result",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.outcome.preview": "enums.outcome.preview",
+                "enums.outcome.created": "enums.outcome.created",
+                "enums.outcome.linked": "enums.outcome.linked",
+                "enums.outcome.existing": "enums.outcome.existing",
+                "enums.outcome.needsFields": "enums.outcome.needsFields"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.outcome.preview": "enums.outcome.preview",
+              "enums.outcome.created": "enums.outcome.created",
+              "enums.outcome.linked": "enums.outcome.linked",
+              "enums.outcome.existing": "enums.outcome.existing",
+              "enums.outcome.needsFields": "enums.outcome.needsFields"
+            },
+            "options": [
+              "enums.outcome.preview",
+              "enums.outcome.created",
+              "enums.outcome.linked",
+              "enums.outcome.existing",
+              "enums.outcome.needsFields"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "extracted": {
+          "type": "text",
+          "label": "Read from the PDF",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "reference": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "date": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "currency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "grossAmount": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "taxAmount": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "issue": {
+          "type": "text",
+          "label": "Reading problem",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.issue.missingFields": "enums.issue.missingFields",
+                    "enums.issue.conflictingDocuments": "enums.issue.conflictingDocuments",
+                    "enums.issue.unreadable": "enums.issue.unreadable",
+                    "enums.issue.incomplete": "enums.issue.incomplete"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.issue.missingFields": "enums.issue.missingFields",
+                  "enums.issue.conflictingDocuments": "enums.issue.conflictingDocuments",
+                  "enums.issue.unreadable": "enums.issue.unreadable",
+                  "enums.issue.incomplete": "enums.issue.incomplete"
+                },
+                "options": [
+                  "enums.issue.missingFields",
+                  "enums.issue.conflictingDocuments",
+                  "enums.issue.unreadable",
+                  "enums.issue.incomplete"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "missing": {
+          "type": "text",
+          "label": "Still missing",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.missing.reference": "enums.missing.reference",
+                    "enums.missing.date": "enums.missing.date",
+                    "enums.missing.currency": "enums.missing.currency",
+                    "enums.missing.grossAmount": "enums.missing.grossAmount",
+                    "enums.missing.taxAmount": "enums.missing.taxAmount",
+                    "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.missing.reference": "enums.missing.reference",
+                  "enums.missing.date": "enums.missing.date",
+                  "enums.missing.currency": "enums.missing.currency",
+                  "enums.missing.grossAmount": "enums.missing.grossAmount",
+                  "enums.missing.taxAmount": "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                },
+                "options": [
+                  "enums.missing.reference",
+                  "enums.missing.date",
+                  "enums.missing.currency",
+                  "enums.missing.grossAmount",
+                  "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId"
+                ]
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "enum",
+                "entries": {
+                  "enums.missing.reference": "enums.missing.reference",
+                  "enums.missing.date": "enums.missing.date",
+                  "enums.missing.currency": "enums.missing.currency",
+                  "enums.missing.grossAmount": "enums.missing.grossAmount",
+                  "enums.missing.taxAmount": "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                }
+              },
+              "type": "enum",
+              "enum": {
+                "enums.missing.reference": "enums.missing.reference",
+                "enums.missing.date": "enums.missing.date",
+                "enums.missing.currency": "enums.missing.currency",
+                "enums.missing.grossAmount": "enums.missing.grossAmount",
+                "enums.missing.taxAmount": "enums.missing.taxAmount",
+                "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+              },
+              "options": [
+                "enums.missing.reference",
+                "enums.missing.date",
+                "enums.missing.currency",
+                "enums.missing.grossAmount",
+                "enums.missing.taxAmount",
+                "enums.missing.debitAccountId"
+              ]
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "billId": {
+          "type": "text",
+          "label": "Bill",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "archivedOriginalId": {
+          "type": "text",
+          "label": "Stored original",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bankMatches": {
+          "type": "text",
+          "label": "Matching bank payments",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "lineId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "billId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.matchKind.exact": "enums.matchKind.exact",
+                          "enums.matchKind.fx": "enums.matchKind.fx",
+                          "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.matchKind.exact": "enums.matchKind.exact",
+                        "enums.matchKind.fx": "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                      },
+                      "options": [
+                        "enums.matchKind.exact",
+                        "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft"
+                      ]
+                    },
+                    "bookedDate": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "amount": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "counterparty": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "description": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "dayDistance": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "lineId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "billId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "kind": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.matchKind.exact": "enums.matchKind.exact",
+                        "enums.matchKind.fx": "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.matchKind.exact": "enums.matchKind.exact",
+                      "enums.matchKind.fx": "enums.matchKind.fx",
+                      "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                    },
+                    "options": [
+                      "enums.matchKind.exact",
+                      "enums.matchKind.fx",
+                      "enums.matchKind.bankDraft"
+                    ]
+                  },
+                  "bookedDate": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "amount": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "currency": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "counterparty": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "description": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "dayDistance": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["finance", "suppliers"],
+    "aliases": ["supplier-invoice-upload"],
+    "credits": 0
+  },
+  {
     "toolName": "treasury-debt-post-instalment",
     "title": "Post loan or lease instalment to GL",
     "titleShort": "Post instalment",
@@ -179108,6 +179941,1759 @@
     "credits": 0
   },
   {
+    "toolName": "purchasing-vendor-mail-binding-update",
+    "title": "Edit mail sender",
+    "titleShort": "Edit sender",
+    "description": "Change the sender, the booking account or how invoices are drafted.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Supplier",
+          "description": "The supplier whose invoices arrive by email.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Company",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "bindingId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Mail sender",
+          "description": "The mail sender to change.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "sender",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "sender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Sender address",
+          "description": "The address the invoice emails come from. For forwarded mails, your own forwarding address.",
+          "placeholder": "billing@supplier.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "string",
+                      "format": "email",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {},
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "string",
+                    "format": "email",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {},
+                    "checks": [{}]
+                  },
+                  "type": "string"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Book to account",
+          "description": "The expense account these invoices are booked to, or the prepaid balance account for top-ups.",
+          "placeholder": "Choose an account",
+          "columns": 6,
+          "labelField": "name",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recipient": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Arrives at",
+          "description": "Only mails sent to this address count. Empty means any address of the mailbox.",
+          "placeholder": "bills@yourcompany.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "nativeCurrency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "Invoice currency",
+          "description": "Currency the supplier bills in when the document does not say. Empty means read it from the document.",
+          "placeholder": "From the document",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "costDocument": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Document type",
+          "description": "Top-up receipts add to a prepaid balance. Supplier expenses are booked as costs. The supplier cost run needs this.",
+          "placeholder": "Not set",
+          "columns": 6,
+          "options": [
+            {
+              "value": "prepaidFunding",
+              "label": "enums.costDocument.prepaidFunding"
+            },
+            {
+              "value": "supplierExpense",
+              "label": "enums.costDocument.supplierExpense"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "prepaidFunding": "prepaidFunding",
+                      "supplierExpense": "supplierExpense"
+                    },
+                    "options": ["prepaidFunding", "supplierExpense"]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autoDraft": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Draft bills automatically",
+          "description": "Scheduled runs save complete invoices as draft bills. Needs the arrival address, the original sender and the subject start.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Original sender",
+          "description": "For forwarded mails: the supplier's own address inside the forwarded message.",
+          "placeholder": "receipts@supplier.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSubjectPrefix": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Subject starts with",
+          "description": "Only mails whose original subject starts with this text are drafted automatically.",
+          "placeholder": "Your receipt from",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "allowAiReview": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Allow assisted review",
+          "description": "Incomplete documents may go to assisted review instead of waiting for you.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "isActive": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Active",
+          "description": "Inactive senders are kept but not read.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "binding": {
+          "type": "text",
+          "label": "Mail sender",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "id": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "sender": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "recipient": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "debitAccountName": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "nativeCurrency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "autoDraft": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "providerSender": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "providerSubjectPrefix": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "costDocument": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      },
+                      "options": ["prepaidFunding", "supplierExpense"]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "allowAiReview": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "isActive": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["purchasing", "bill mail"],
+    "aliases": ["purchasing-vendor-mail-binding-update"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-binding-remove",
+    "title": "Remove mail sender",
+    "titleShort": "Remove",
+    "description": "Stop reading this sender's invoices for this supplier.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Supplier",
+          "description": "The supplier whose invoices arrive by email.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "bindingId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Mail sender",
+          "description": "The mail sender to change.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "sender",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "removedId": {
+          "type": "text",
+          "label": "Mail sender",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["purchasing", "bill mail"],
+    "aliases": ["purchasing-vendor-mail-binding-remove"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-bindings",
+    "title": "Bill mail senders",
+    "titleShort": "Mail senders",
+    "description": "Which email senders deliver this supplier's invoices and which account they are booked to.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Supplier",
+          "description": "The supplier whose invoices arrive by email.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedVendorId": {
+          "type": "text",
+          "label": "Supplier",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "vendorName": {
+          "type": "text",
+          "label": "Supplier",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "text",
+          "label": "Company",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canWrite": {
+          "type": "text",
+          "label": "Can edit",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bindings": {
+          "type": "text",
+          "label": "Mail senders",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "sender": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "recipient": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "debitAccountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "debitAccountName": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "nativeCurrency": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "autoDraft": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "providerSender": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "providerSubjectPrefix": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "costDocument": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "prepaidFunding": "prepaidFunding",
+                              "supplierExpense": "supplierExpense"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "prepaidFunding": "prepaidFunding",
+                            "supplierExpense": "supplierExpense"
+                          },
+                          "options": ["prepaidFunding", "supplierExpense"]
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "allowAiReview": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "isActive": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "sender": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "recipient": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "debitAccountId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "debitAccountName": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "nativeCurrency": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "autoDraft": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "providerSender": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "providerSubjectPrefix": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "costDocument": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "prepaidFunding": "prepaidFunding",
+                            "supplierExpense": "supplierExpense"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        },
+                        "options": ["prepaidFunding", "supplierExpense"]
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "allowAiReview": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "isActive": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accounts": {
+          "type": "text",
+          "label": "Accounts to book to",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "label": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "prepaid": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "label": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "prepaid": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["purchasing", "bill mail"],
+    "aliases": ["purchasing-vendor-mail-bindings"],
+    "credits": 0
+  },
+  {
+    "toolName": "purchasing-vendor-mail-binding-add",
+    "title": "Add mail sender",
+    "titleShort": "New mail sender",
+    "description": "Tell intake which sender's invoices belong to this supplier and where to book them.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Supplier",
+          "description": "The supplier whose invoices arrive by email.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Company",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Sender address",
+          "description": "The address the invoice emails come from. For forwarded mails, your own forwarding address.",
+          "placeholder": "billing@supplier.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {},
+                  "checks": [{}]
+                },
+                "type": "string"
+              },
+              "out": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "string",
+                "format": "email",
+                "check": "string_format",
+                "abort": false,
+                "pattern": {},
+                "checks": [{}]
+              },
+              "type": "string"
+            },
+            "out": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Book to account",
+          "description": "The expense account these invoices are booked to, or the prepaid balance account for top-ups.",
+          "placeholder": "Choose an account",
+          "columns": 6,
+          "labelField": "name",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recipient": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Arrives at",
+          "description": "Only mails sent to this address count. Empty means any address of the mailbox.",
+          "placeholder": "bills@yourcompany.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "nativeCurrency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "Invoice currency",
+          "description": "Currency the supplier bills in when the document does not say. Empty means read it from the document.",
+          "placeholder": "From the document",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "costDocument": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Document type",
+          "description": "Top-up receipts add to a prepaid balance. Supplier expenses are booked as costs. The supplier cost run needs this.",
+          "placeholder": "Not set",
+          "columns": 6,
+          "options": [
+            {
+              "value": "prepaidFunding",
+              "label": "enums.costDocument.prepaidFunding"
+            },
+            {
+              "value": "supplierExpense",
+              "label": "enums.costDocument.supplierExpense"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "prepaidFunding": "prepaidFunding",
+                      "supplierExpense": "supplierExpense"
+                    },
+                    "options": ["prepaidFunding", "supplierExpense"]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "autoDraft": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Draft bills automatically",
+          "description": "Scheduled runs save complete invoices as draft bills. Needs the arrival address, the original sender and the subject start.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSender": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Original sender",
+          "description": "For forwarded mails: the supplier's own address inside the forwarded message.",
+          "placeholder": "receipts@supplier.example",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "format": "email",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {},
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "format": "email",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {},
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providerSubjectPrefix": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Subject starts with",
+          "description": "Only mails whose original subject starts with this text are drafted automatically.",
+          "placeholder": "Your receipt from",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "allowAiReview": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Allow assisted review",
+          "description": "Incomplete documents may go to assisted review instead of waiting for you.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "binding": {
+          "type": "text",
+          "label": "Mail sender",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "id": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "sender": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "recipient": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "debitAccountName": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "nativeCurrency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "autoDraft": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "providerSender": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "providerSubjectPrefix": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "costDocument": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "prepaidFunding": "prepaidFunding",
+                          "supplierExpense": "supplierExpense"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "prepaidFunding": "prepaidFunding",
+                        "supplierExpense": "supplierExpense"
+                      },
+                      "options": ["prepaidFunding", "supplierExpense"]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "allowAiReview": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "isActive": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "purchasing",
+    "tags": ["purchasing", "bill mail"],
+    "aliases": ["purchasing-vendor-mail-binding-add"],
+    "credits": 0
+  },
+  {
     "toolName": "referral_codes_list_GET",
     "title": "Referral earnings",
     "titleShort": "Referral earnings",
@@ -245530,7 +248116,7 @@
     "toolName": "concat_image",
     "title": "Combine Images",
     "titleShort": "Combine Images",
-    "description": "Combine 2 to 12 images into one image, in the order given: side by side (layout horizontal, default), stacked (vertical) or in rows and columns (grid, optional columns). Images are scaled to the same height (horizontal, grid) or width (vertical) of the smallest one; nothing is cropped. Optional gap in pixels (0-400) and background as #rrggbb, #rrggbbaa or transparent (default #000000). format png (default) or webp. Pass imageUrls: the exact imageUrl values of images made here or uploaded by this user (other people's files and outside links are refused). No AI, free. The result works as one inputMediaUrl for generate_image. Returns imageUrl, width, height and imageCount.",
+    "description": "Combine 2 to 12 images into one image, in the order given: side by side (layout horizontal, default), stacked (vertical) or in rows and columns (grid, optional columns). Images are scaled to the same height (horizontal, grid) or width (vertical) of the smallest one; nothing is cropped. Optional gap in pixels (0-400) and background as #rrggbb, #rrggbbaa or transparent (default #000000). format webp (default) or png. Pass imageUrls: the exact imageUrl values of images made here or uploaded by this user (other people's files and outside links are refused). No AI, free. The result works as one inputMediaUrl for generate_image. Returns imageUrl, width, height and imageCount.",
     "fields": {
       "usage": {
         "request": "data",
@@ -245882,7 +248468,7 @@
     "toolName": "crop_image",
     "title": "Crop Image",
     "titleShort": "Crop Image",
-    "description": "Crop and resize an image without AI. Free. Pass inputMediaUrl: the exact imageUrl of an image made here or uploaded by this user (outside links are refused). Optional steps, applied in this order: 1) cut out a box with x, y (top-left corner, default 0), cropWidth and cropHeight in source pixels. 2) aspectRatio as W:H (e.g. 9:16) and/or targetWidth/targetHeight (up to 8192). fit decides how a new shape is reached: crop (default) cuts the edges evenly and keeps the centre, pad fits the whole image and fills the rest with background (#rrggbb, #rrggbbaa or transparent), stretch scales width and height apart. One target side alone keeps the shape. format png (default) or webp. Returns imageUrl, width, height, sourceWidth and sourceHeight.",
+    "description": "Crop and resize an image without AI. Free. Pass inputMediaUrl: the exact imageUrl of an image made here or uploaded by this user (outside links are refused). Optional steps, applied in this order: 1) cut out a box with x, y (top-left corner, default 0), cropWidth and cropHeight in source pixels. 2) aspectRatio as W:H (e.g. 9:16) and/or targetWidth/targetHeight (up to 8192). fit decides how a new shape is reached: crop (default) cuts the edges evenly and keeps the centre, pad fits the whole image and fills the rest with background (#rrggbb, #rrggbbaa or transparent), stretch scales width and height apart. One target side alone keeps the shape. format webp (default) or png. Returns imageUrl, width, height, sourceWidth and sourceHeight.",
     "fields": {
       "usage": {
         "request": "data",
@@ -247152,7 +249738,7 @@
     "toolName": "upscale_image",
     "title": "Upscale Image",
     "titleShort": "Upscale",
-    "description": "Upscale an image to 2x or 4x its resolution and sharpen fine detail without changing the content, or to an exact size. Pass inputMediaUrl (an imageUrl returned by generate_image, an absolute HTTP(S) image URL, or a storage or Cortex upload path) and scale (2 or 4, default 2). For an exact size pass targetWidth and/or targetHeight (up to 8192): the smallest factor that reaches it is used, then the result is resized exactly (centre kept, edges trimmed evenly if the shape differs; one side alone keeps the shape). A target no larger than the image is plain resizing: free. format png (default) or webp. The AI step needs at least 256x256 pixels. Returns imageUrl, width, height, appliedScale and creditCost.",
+    "description": "Upscale an image to 2x or 4x its resolution and sharpen fine detail without changing the content, or to an exact size. Pass inputMediaUrl (an imageUrl returned by generate_image, an absolute HTTP(S) image URL, or a storage or Cortex upload path) and scale (2 or 4, default 2). For an exact size pass targetWidth and/or targetHeight (up to 8192): the smallest factor that reaches it is used, then the result is resized exactly (centre kept, edges trimmed evenly if the shape differs; one side alone keeps the shape). A target no larger than the image is plain resizing: free. format webp (default) or png. The AI step needs at least 256x256 pixels. Returns imageUrl, width, height, appliedScale and creditCost.",
     "fields": {
       "usage": {
         "request": "data",
