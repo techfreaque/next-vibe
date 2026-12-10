@@ -281,7 +281,7 @@ export function DefinitionWorkspace({
   const companyId = typeof companyValue === "string" ? companyValue : undefined;
   const boundRequest =
     view.company && companyId
-      ? { ...read.request, [view.company.request]: companyId }
+      ? writeResourceField(read.request, view.company.request, companyId)
       : read.request;
   const preference = useSenseView(viewId, { companyId, instanceId });
   const createAction = useCollectionCreateAction(

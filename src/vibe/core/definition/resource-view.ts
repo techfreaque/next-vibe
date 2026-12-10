@@ -181,7 +181,7 @@ export const resourceViewSchema = z.strictObject({
     .max(16)
     .optional(),
   company: z
-    .strictObject({ request: fieldKey, response: fieldKey.optional() })
+    .strictObject({ request: fieldPath, response: fieldKey.optional() })
     .optional(),
   measures: z
     .array(
@@ -445,7 +445,8 @@ type AuthoredView<
     currency: MatchingKey<TRow, string | null | undefined>;
   }[];
   company?: {
-    request: MatchingKey<
+    /** May sit one container deep, e.g. "filters.companyId". */
+    request: MatchingPath<
       InferRequestOutput<TFields>,
       string | null | undefined
     >;
