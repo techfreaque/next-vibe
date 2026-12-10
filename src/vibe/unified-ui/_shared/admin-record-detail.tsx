@@ -327,8 +327,16 @@ export function AdminRecordDetail({
         {titleAccessory}
       </>
     ) : undefined;
+  // The tools panel is one column of label/value rows; a fact's column span
+  // (meant for the multi-column card) would add an implicit grid track and
+  // squeeze every other row's value to one character per line.
   const detailFields = facts?.map(({ key, label, value, className }) => (
-    <DetailField key={key} label={label} value={value} className={className} />
+    <DetailField
+      key={key}
+      label={label}
+      value={value}
+      className={inTools ? undefined : className}
+    />
   ));
   const factsPanel =
     !!detailFields?.length &&
