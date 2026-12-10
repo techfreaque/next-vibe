@@ -398,7 +398,9 @@ describe("collection row actions", () => {
     }
     const broken = {
       ...view,
-      actions: [{ ...view.actions?.[0], when: { field: "nope", in: ["x"] } }],
+      actions: view.actions?.map((action, index) =>
+        index === 0 ? { ...action, when: { field: "nope", in: ["x"] } } : action,
+      ),
     };
     const resolved = resolveResourceView(opportunityList.GET, broken);
     expect(resolved.ok ? [] : resolved.issues.map(({ path }) => path)).toContain(

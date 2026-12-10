@@ -4,7 +4,6 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
-import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -12,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -261,7 +261,10 @@ const { GET } = createEndpoint({
           request: { "filters.isActive": false },
         },
       ],
-      empty: { title: "get.widget.emptyTitle", hint: "get.widget.emptyMessage" },
+      empty: {
+        title: "get.widget.emptyTitle",
+        hint: "get.widget.emptyMessage",
+      },
       controls: CatalogCollectionControls,
       open: resourceViewRef(fields, "products", productGet.GET, {
         urlPathParams: { productId: "id" },
