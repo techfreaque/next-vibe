@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   settings: {
     title: "Paramètres de paiement de la société",
     description:
-      "Configurez l’IBAN/BIC pour les PDF et QR codes, les liens Stripe et la facturation récurrente.",
+      "Renseignez l'IBAN/BIC imprimé sur vos factures PDF et QR codes, activez les liens de paiement en ligne et les factures récurrentes.",
     saveTitle: "Enregistrer les paramètres",
     saveSuccess: "Paramètres enregistrés",
     loadSuccess: "Paramètres chargés",
@@ -17,13 +17,16 @@ export const translations: typeof enTranslations = {
     bankAccountHolder: "Titulaire du compte",
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
-    stripeSection: "Liens de paiement Stripe",
+    stripeSection: "Liens de paiement en ligne",
     stripeEnabled:
-      "Activer les liens de paiement Stripe sur les factures émises",
-    stripeAccountLabel: "Nom du compte Stripe",
-    stripeClearingAccountId: "Compte de compensation Stripe",
+      "Ajouter un lien de paiement en ligne aux factures émises",
+    stripeAccountLabel: "Nom du compte de paiement",
+    stripeClearingAccountId: "Compte d'attente des paiements en ligne",
     autoBookStripePayments:
-      "Comptabiliser automatiquement les règlements Stripe",
+      "Comptabiliser automatiquement les paiements en ligne",
+    onlinePaymentProvider: "Paiement par carte via",
+    onlinePaymentsPaused:
+      "Les liens de paiement en ligne sont coupés pour l'instant : aucun prestataire de carte n'encaisse les factures. Vos clients paient par virement sur le compte ci-dessus.",
     recurringSection: "Automatisation des factures récurrentes",
     recurringInvoicesEnabled:
       "Activer l’émission automatique des factures récurrentes pour cette société",

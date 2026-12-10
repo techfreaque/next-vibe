@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   settings: {
     title: "Impostazioni pagamenti aziendali",
     description:
-      "Configura IBAN/BIC per PDF e codici QR, link Stripe e fatture ricorrenti.",
+      "Imposta l'IBAN/BIC stampato su PDF e codici QR delle fatture, attiva i link di pagamento online e le fatture ricorrenti.",
     saveTitle: "Salva impostazioni pagamenti",
     saveSuccess: "Impostazioni salvate",
     loadSuccess: "Impostazioni caricate",
@@ -17,11 +17,14 @@ export const translations: typeof enTranslations = {
     bankAccountHolder: "Intestatario conto",
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
-    stripeSection: "Link di pagamento Stripe",
-    stripeEnabled: "Abilita link di pagamento Stripe sulle fatture emesse",
-    stripeAccountLabel: "Etichetta account Stripe",
-    stripeClearingAccountId: "Conto transitorio Stripe",
-    autoBookStripePayments: "Contabilizza automaticamente i pagamenti Stripe",
+    stripeSection: "Link di pagamento online",
+    stripeEnabled: "Aggiungi un link di pagamento online alle fatture emesse",
+    stripeAccountLabel: "Nome del conto pagamenti",
+    stripeClearingAccountId: "Conto transitorio per pagamenti online",
+    autoBookStripePayments: "Registra in automatico i pagamenti online",
+    onlinePaymentProvider: "Pagamenti con carta tramite",
+    onlinePaymentsPaused:
+      "I link di pagamento online sono spenti: al momento nessun circuito carte incassa le fatture. I clienti pagano con bonifico sul conto qui sopra.",
     recurringSection: "Automazione fatture ricorrenti",
     recurringInvoicesEnabled:
       "Abilita emissione automatica fatture ricorrenti per questa azienda",

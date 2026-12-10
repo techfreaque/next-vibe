@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   settings: {
     title: "Platobné nastavenia firmy",
     description:
-      "Nastavte IBAN/BIC pre PDF a QR kódy, platobné odkazy Stripe a opakované faktúry.",
+      "Nastavte IBAN/BIC na PDF faktúrach a QR kódoch, zapnite odkazy na online platbu a opakované faktúry.",
     saveTitle: "Uložiť platobné nastavenia",
     saveSuccess: "Platobné nastavenia uložené",
     loadSuccess: "Platobné nastavenia načítané",
@@ -17,11 +17,14 @@ export const translations: typeof enTranslations = {
     bankAccountHolder: "Majiteľ účtu",
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
-    stripeSection: "Online platobné odkazy Stripe",
-    stripeEnabled: "Povoliť Stripe platobné odkazy na vystavených faktúrach",
-    stripeAccountLabel: "Označenie Stripe účtu",
-    stripeClearingAccountId: "Zúčtovací účet Stripe",
-    autoBookStripePayments: "Automaticky účtovať Stripe platby do denníka",
+    stripeSection: "Odkazy na online platbu",
+    stripeEnabled: "Pridávať odkaz na online platbu k vystaveným faktúram",
+    stripeAccountLabel: "Názov platobného účtu",
+    stripeClearingAccountId: "Zúčtovací účet pre online platby",
+    autoBookStripePayments: "Online platby účtovať automaticky",
+    onlinePaymentProvider: "Platby kartou cez",
+    onlinePaymentsPaused:
+      "Odkazy na online platbu sú teraz vypnuté: žiadny kartový poskytovateľ neprijíma platby faktúr. Zákazníci platia prevodom na účet vyššie.",
     recurringSection: "Automatizácia opakovaných faktúr",
     recurringInvoicesEnabled:
       "Povoliť automatické vystavovanie opakovaných faktúr pre túto firmu",

@@ -16,7 +16,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { companyPaymentSettings } from "@/payment/db";
 
+import { PaymentProvider } from "../enum";
 import { scopedTranslation } from "../invoice/recurring/i18n";
+import { getConfiguredCheckoutProviders } from "../providers/availability";
 import type {
   CompanyPaymentSettingsGetRequest,
   CompanyPaymentSettingsGetResponse,
@@ -58,6 +60,13 @@ export class CompanyPaymentSettingsRepository {
         stripeClearingAccountId: row?.stripeClearingAccountId ?? null,
         autoBookStripePayments: row?.autoBookStripePayments ?? true,
         recurringInvoicesEnabled: row?.recurringInvoicesEnabled ?? false,
+        // Pay-online links run through Stripe Checkout; when Stripe takes no
+        // new checkouts (operator pause or account pause) no provider is shown.
+        onlinePaymentProvider: getConfiguredCheckoutProviders().includes(
+          PaymentProvider.STRIPE,
+        )
+          ? PaymentProvider.STRIPE
+          : null,
       });
     } catch (error) {
       logger.error(

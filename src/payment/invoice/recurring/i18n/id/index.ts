@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   settings: {
     title: "Pengaturan pembayaran perusahaan",
     description:
-      "Atur IBAN/BIC untuk PDF dan kode QR, hubungkan tautan pembayaran online Stripe, dan aktifkan faktur berulang.",
+      "Atur IBAN/BIC yang tercetak di PDF faktur dan kode QR, aktifkan tautan bayar online dan faktur berulang.",
     saveTitle: "Simpan pengaturan pembayaran",
     saveSuccess: "Pengaturan pembayaran disimpan",
     loadSuccess: "Pengaturan pembayaran dimuat",
@@ -17,13 +17,16 @@ export const translations: typeof enTranslations = {
     bankAccountHolder: "Pemilik rekening",
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
-    stripeSection: "Tautan pembayaran online Stripe",
+    stripeSection: "Tautan bayar online",
     stripeEnabled:
-      "Aktifkan tautan pembayaran Stripe pada faktur yang diterbitkan",
-    stripeAccountLabel: "Label akun Stripe",
-    stripeClearingAccountId: "Akun buku besar kliring Stripe",
+      "Tambahkan tautan bayar online ke faktur yang diterbitkan",
+    stripeAccountLabel: "Nama akun pembayaran",
+    stripeClearingAccountId: "Akun kliring pembayaran online",
     autoBookStripePayments:
-      "Catat penyelesaian pembayaran Stripe ke buku besar secara otomatis",
+      "Bukukan pembayaran online secara otomatis",
+    onlinePaymentProvider: "Pembayaran kartu lewat",
+    onlinePaymentsPaused:
+      "Tautan bayar online sedang nonaktif: belum ada penyedia kartu untuk pembayaran faktur. Pelanggan membayar lewat transfer ke rekening di atas.",
     recurringSection: "Otomatisasi faktur berulang",
     recurringInvoicesEnabled:
       "Aktifkan penerbitan otomatis faktur berulang terjadwal untuk perusahaan ini",

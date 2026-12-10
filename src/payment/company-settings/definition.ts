@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import { companyAllowedRoles } from "@/companies/allowed-roles";
 
+import { PaymentProviderDB } from "../enum";
 import { scopedTranslation } from "../invoice/recurring/i18n";
 
 const CompanyPaymentSettingsGetWidgetLazy = lazyWidget(() =>
@@ -114,6 +115,12 @@ const settingsShape = {
     label: "settings.recurringInvoicesEnabled" as const,
     schema: z.boolean(),
   }),
+  /** Provider behind pay-online links right now; null while none takes invoice payments. */
+  onlinePaymentProvider: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "settings.onlinePaymentProvider" as const,
+    schema: z.enum(PaymentProviderDB).nullable(),
+  }),
 };
 
 const { GET } = createEndpoint({
@@ -162,6 +169,7 @@ const { GET } = createEndpoint({
         stripeClearingAccountId: null,
         autoBookStripePayments: true,
         recurringInvoicesEnabled: false,
+        onlinePaymentProvider: null,
       },
     },
   },

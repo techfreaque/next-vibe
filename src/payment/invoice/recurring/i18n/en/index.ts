@@ -7,7 +7,7 @@ export const translations = {
   settings: {
     title: "Company payment settings",
     description:
-      "Configure IBAN/BIC for PDFs and QR codes, bind Stripe online payment links, and enable recurring invoices.",
+      "Set the IBAN/BIC printed on invoice PDFs and QR codes, turn on pay-online links for issued invoices, and switch on recurring invoices.",
     saveTitle: "Save payment settings",
     saveSuccess: "Payment settings saved",
     loadSuccess: "Payment settings loaded",
@@ -15,11 +15,14 @@ export const translations = {
     bankAccountHolder: "Account holder",
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
-    stripeSection: "Stripe online payment links",
-    stripeEnabled: "Enable Stripe payment links on issued invoices",
-    stripeAccountLabel: "Stripe account label",
-    stripeClearingAccountId: "Stripe clearing ledger account",
-    autoBookStripePayments: "Book Stripe settlements to ledger automatically",
+    stripeSection: "Pay-online links",
+    stripeEnabled: "Add a pay-online link to issued invoices",
+    stripeAccountLabel: "Payment account label",
+    stripeClearingAccountId: "Clearing account for online payments",
+    autoBookStripePayments: "Book online payments to the ledger automatically",
+    onlinePaymentProvider: "Card payments run on",
+    onlinePaymentsPaused:
+      "Pay-online links are off right now: no card provider for invoice payments is active. Customers pay by bank transfer to the account above.",
     recurringSection: "Recurring invoices automation",
     recurringInvoicesEnabled:
       "Enable scheduled recurring invoice auto-issuance for this company",

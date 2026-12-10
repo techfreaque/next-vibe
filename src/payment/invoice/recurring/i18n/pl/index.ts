@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   settings: {
     title: "Ustawienia płatności firmy",
     description:
-      "Skonfiguruj IBAN/BIC dla PDF i kodów QR, linki płatnicze Stripe oraz faktury cykliczne.",
+      "Ustaw IBAN/BIC drukowany na fakturach PDF i w kodach QR, włącz linki do płatności online na fakturach i faktury cykliczne.",
     saveTitle: "Zapisz ustawienia płatności",
     saveSuccess: "Ustawienia płatności zapisane",
     loadSuccess: "Ustawienia płatności wczytane",
@@ -17,11 +17,14 @@ export const translations: typeof enTranslations = {
     bankAccountHolder: "Właściciel rachunku",
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
-    stripeSection: "Linki płatnicze Stripe",
-    stripeEnabled: "Włącz linki płatnicze Stripe dla wystawionych faktur",
-    stripeAccountLabel: "Etykieta konta Stripe",
-    stripeClearingAccountId: "Konto rozliczeniowe Stripe",
-    autoBookStripePayments: "Automatycznie księguj wpłaty ze Stripe",
+    stripeSection: "Linki do płatności online",
+    stripeEnabled: "Dodawaj link do płatności online do wystawionych faktur",
+    stripeAccountLabel: "Nazwa konta płatności",
+    stripeClearingAccountId: "Konto rozliczeniowe płatności online",
+    autoBookStripePayments: "Automatycznie księguj płatności online",
+    onlinePaymentProvider: "Płatności kartą obsługuje",
+    onlinePaymentsPaused:
+      "Linki do płatności online są teraz wyłączone: żaden operator kart nie obsługuje płatności za faktury. Klienci płacą przelewem na konto powyżej.",
     recurringSection: "Automatyzacja faktur cyklicznych",
     recurringInvoicesEnabled:
       "Włącz automatyczne wystawianie faktur cyklicznych dla tej firmy",

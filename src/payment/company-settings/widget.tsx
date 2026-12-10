@@ -11,11 +11,13 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetOnSubmit,
@@ -39,6 +41,7 @@ import { type JSX, useEffect, useRef, useState } from "react";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
+import { scopedTranslation as paymentTranslation } from "../i18n";
 import definition from "./definition";
 
 export function CompanyPaymentSettingsGetWidget(): JSX.Element {
@@ -80,6 +83,8 @@ export function CompanyPaymentSettingsGetWidget(): JSX.Element {
     );
   };
 
+  const locale = useWidgetLocale();
+  const { t: tPayment } = paymentTranslation.scopedT(locale);
   const notConfigured = t("settings.notConfigured");
   const matchedData =
     data && (!companyId || data.selectedCompanyId === companyId)
@@ -179,7 +184,18 @@ export function CompanyPaymentSettingsGetWidget(): JSX.Element {
           </SectionGroup>
 
           <SectionGroup title={t("settings.stripeSection")}>
+            {matchedData.onlinePaymentProvider === null ? (
+              <P className="px-4 pt-3 text-sm text-muted-foreground">
+                {t("settings.onlinePaymentsPaused")}
+              </P>
+            ) : null}
             <DetailGrid columns={3}>
+              {matchedData.onlinePaymentProvider !== null ? (
+                <DetailField
+                  label={t("settings.onlinePaymentProvider")}
+                  value={tPayment(matchedData.onlinePaymentProvider)}
+                />
+              ) : null}
               <DetailField
                 label={t("settings.stripeEnabled")}
                 value={
@@ -424,6 +440,11 @@ export function CompanyPaymentSettingsWidget({
             />
           </AdminFormSection>
           <AdminFormSection title={t("settings.stripeSection")} columns={2}>
+            {existing?.onlinePaymentProvider === null ? (
+              <P className="text-sm text-muted-foreground @md:col-span-2">
+                {t("settings.onlinePaymentsPaused")}
+              </P>
+            ) : null}
             <BooleanFieldWidget
               fieldName="stripeEnabled"
               field={field.children.stripeEnabled}

@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   settings: {
     title: "Zahlungseinstellungen",
     description:
-      "IBAN/BIC für PDFs und QR-Codes hinterlegen, Stripe-Zahlungslinks aktivieren und wiederkehrende Rechnungen freischalten.",
+      "IBAN/BIC für Rechnungs-PDFs und QR-Codes hinterlegen, Online-Zahlungslinks für Rechnungen einschalten und wiederkehrende Rechnungen freischalten.",
     saveTitle: "Zahlungseinstellungen speichern",
     saveSuccess: "Zahlungseinstellungen gespeichert",
     loadSuccess: "Zahlungseinstellungen geladen",
@@ -17,13 +17,16 @@ export const translations: typeof enTranslations = {
     bankAccountHolder: "Kontoinhaber",
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
-    stripeSection: "Stripe-Onlinezahlungslinks",
+    stripeSection: "Online-Zahlungslinks",
     stripeEnabled:
-      "Stripe-Zahlungslinks für ausgestellte Rechnungen aktivieren",
-    stripeAccountLabel: "Stripe-Kontobezeichnung",
-    stripeClearingAccountId: "Stripe-Verrechnungskonto",
+      "Ausgestellte Rechnungen mit Online-Zahlungslink versehen",
+    stripeAccountLabel: "Bezeichnung des Zahlungskontos",
+    stripeClearingAccountId: "Verrechnungskonto für Onlinezahlungen",
     autoBookStripePayments:
-      "Stripe-Zahlungen automatisch im Hauptbuch verbuchen",
+      "Onlinezahlungen automatisch verbuchen",
+    onlinePaymentProvider: "Kartenzahlung läuft über",
+    onlinePaymentsPaused:
+      "Online-Zahlungslinks sind gerade aus: Für Rechnungszahlungen ist kein Kartenanbieter aktiv. Kunden zahlen per Überweisung auf das Konto oben.",
     recurringSection: "Automatisierung wiederkehrender Rechnungen",
     recurringInvoicesEnabled:
       "Automatische Ausstellung wiederkehrender Rechnungen für diese Firma aktivieren",

@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   settings: {
     title: "कंपनी की पेमेंट सेटिंग्स",
     description:
-      "PDF और QR कोड के लिए IBAN/BIC सेट करें, Stripe ऑनलाइन पेमेंट लिंक जोड़ें और आवर्ती इनवॉइस चालू करें।",
+      "इनवॉइस PDF और QR कोड पर छपने वाला IBAN/BIC सेट करें, जारी इनवॉइस पर ऑनलाइन पेमेंट लिंक और रिकरिंग इनवॉइस चालू करें।",
     saveTitle: "पेमेंट सेटिंग्स सेव करें",
     saveSuccess: "पेमेंट सेटिंग्स सेव हुईं",
     loadSuccess: "पेमेंट सेटिंग्स लोड हुईं",
@@ -17,11 +17,14 @@ export const translations: typeof enTranslations = {
     bankAccountHolder: "खाताधारक",
     bankIban: "IBAN",
     bankBic: "BIC / SWIFT",
-    stripeSection: "Stripe ऑनलाइन पेमेंट लिंक",
-    stripeEnabled: "जारी इनवॉइस पर Stripe पेमेंट लिंक चालू करें",
-    stripeAccountLabel: "Stripe अकाउंट का लेबल",
-    stripeClearingAccountId: "Stripe क्लियरिंग लेजर अकाउंट",
-    autoBookStripePayments: "Stripe सेटलमेंट अपने आप लेजर में दर्ज करें",
+    stripeSection: "ऑनलाइन पेमेंट लिंक",
+    stripeEnabled: "जारी इनवॉइस में ऑनलाइन पेमेंट लिंक जोड़ें",
+    stripeAccountLabel: "पेमेंट अकाउंट का नाम",
+    stripeClearingAccountId: "ऑनलाइन पेमेंट का क्लियरिंग अकाउंट",
+    autoBookStripePayments: "ऑनलाइन पेमेंट अपने-आप लेजर में दर्ज करें",
+    onlinePaymentProvider: "कार्ड पेमेंट इसके ज़रिए",
+    onlinePaymentsPaused:
+      "ऑनलाइन पेमेंट लिंक अभी बंद हैं: इनवॉइस पेमेंट के लिए कोई कार्ड प्रोवाइडर चालू नहीं है। ग्राहक ऊपर दिए खाते में बैंक ट्रांसफर से भुगतान करें।",
     recurringSection: "आवर्ती इनवॉइस ऑटोमेशन",
     recurringInvoicesEnabled:
       "इस कंपनी के लिए शेड्यूल्ड आवर्ती इनवॉइस का ऑटो-इश्यू चालू करें",
