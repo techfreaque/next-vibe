@@ -465,7 +465,12 @@ function HistoryCard({
                 <Dot />
               </>
             )}
-            <Span className="truncate">{date}</Span>
+            {/* The server formats in its own time zone, the browser in the
+                viewer's: same instant, different text (prod #418 on
+                /create/*). React keeps the server text until the next render. */}
+            <Span className="truncate" suppressHydrationWarning>
+              {date}
+            </Span>
           </Div>
           <Div className="flex min-w-0 items-center gap-2">
             <Span>{t(`widget.source.${item.source}`)}</Span>
