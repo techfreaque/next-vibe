@@ -185,8 +185,13 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     // 65,536: its 400 on 2026-12-08 01:10 read "maximum context length is
     // 65536 tokens". Listing 32,768 truncated prompts that fit.
     contextWindow: 65536,
-    // uncensored.ai publishes no output limit: bounded by the 65,536 window only.
-    maxOutputTokens: 65536,
+    // uncensored.ai publishes no output limit, and its upstream refuses a
+    // request whose max_tokens reaches the window: with 65,536 every chat step
+    // got a 400 shown as "too long for this model's context window" (prod
+    // 2026-12-09 22:31 to 12-10 05:00, ~50 turns, prompts of ~4.5k tokens).
+    // 16,384 leaves the window for the prompt and is far above UncensoredLM's
+    // longest answers.
+    maxOutputTokens: 16384,
     icon: "uncensored-ai",
     inputs: ["text"], // updated: 2026-04-03 from uncensored-ai-deterministic
     outputs: ["text"], // updated: 2026-04-03 from uncensored-ai-deterministic
