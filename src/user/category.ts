@@ -16,6 +16,7 @@ import { USERS_STATS_ALIAS } from "@/users/stats/constants";
 
 export const category: CategoryDefinition = {
   key: "account",
+  mergeInto: "accountSettings",
   job: "help-customer",
   space: "accounts",
   label: {

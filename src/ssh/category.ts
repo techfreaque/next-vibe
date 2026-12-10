@@ -30,6 +30,7 @@ export const category: CategoryDefinition = {
     },
   },
   key: "ssh",
+  mergeInto: "serviceHealth",
   job: "operations",
   space: "ssh",
   toolCopy: {

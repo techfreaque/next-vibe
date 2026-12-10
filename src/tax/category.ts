@@ -90,6 +90,7 @@ export const category: CategoryDefinition = {
     },
   },
   key: "tax",
+  mergeInto: "accounting",
   job: "close-month",
   space: "tax",
   label: {

@@ -1,4 +1,5 @@
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -31,19 +32,18 @@ export const category: CategoryDefinition = {
   key: "businessDocuments",
   job: "get-paid",
   space: "invoices",
-  label: {
-    "en-US": "Sales and invoices",
-    "de-DE": "Verkauf und Ausgangsrechnungen",
-    "pl-PL": "Sprzedaż i faktury dla klientów",
-    "fr-FR": "Ventes et factures clients",
-    "it-IT": "Vendite e fatture di vendita",
-    "es-ES": "Ventas y facturas de clientes",
-    "sk-SK": "Predaj a odberateľské faktúry",
-    "hi-IN": "बिक्री और ग्राहक इनवॉइस",
-    "pt-BR": "Vendas e faturas de clientes",
-    "id-ID": "Penjualan dan faktur pelanggan",
-    "en-GLOBAL": "Sales and invoices",
-  },
+  label: menuLabel({
+    en: "Invoicing",
+    de: "Rechnungen",
+    pl: "Faktury",
+    fr: "Facturation",
+    it: "Fatturazione",
+    es: "Facturación",
+    sk: "Fakturácia",
+    hi: "इनवॉइसिंग",
+    pt: "Faturamento",
+    id: "Faktur",
+  }),
   description: {
     "en-US":
       "Issue customer invoices, enter supplier bills and track estimates.",
@@ -68,7 +68,8 @@ export const category: CategoryDefinition = {
   },
   group: "business",
   icon: "file-text",
-  order: 2,
+  order: 1,
+  appHome: ["payment-dashboard", "payment-invoice-list"],
   adminPathPrefixes: ["payment/dashboard"],
   createActions: [
     "payment_invoice_create_POST",
@@ -187,6 +188,111 @@ export const category: CategoryDefinition = {
     },
   },
   subcategories: {
+    appMenuOverview: {
+      icon: "home",
+      order: 0,
+      label: appMenuWords.overview,
+      items: ["payment-dashboard"],
+    },
+    appMenuCustomers: {
+      icon: "users",
+      order: 1,
+      label: appMenuWords.customers,
+      items: [
+        {
+          alias: "payment-invoice-list",
+          label: menuLabel({
+            en: "Invoices",
+            de: "Rechnungen",
+            pl: "Faktury",
+            fr: "Factures",
+            it: "Fatture",
+            es: "Facturas",
+            sk: "Faktúry",
+            hi: "इनवॉइस",
+            pt: "Faturas",
+            id: "Faktur",
+          }),
+        },
+        "recurring-invoices",
+        {
+          alias: "invoice-reminder-policy",
+          label: menuLabel({
+            en: "Payment reminders",
+            de: "Zahlungserinnerungen",
+            pl: "Przypomnienia o płatności",
+            fr: "Relances de paiement",
+            it: "Solleciti di pagamento",
+            es: "Recordatorios de pago",
+            sk: "Upomienky",
+            hi: "पेमेंट रिमाइंडर",
+            pt: "Lembretes de pagamento",
+            id: "Pengingat pembayaran",
+          }),
+        },
+      ],
+    },
+    appMenuSuppliers: {
+      icon: "package",
+      order: 2,
+      label: appMenuWords.suppliers,
+      items: [
+        "payment-bill-list",
+        {
+          alias: "vendor-credit-notes",
+          label: menuLabel({
+            en: "Supplier credit notes",
+            de: "Gutschriften von Lieferanten",
+            pl: "Korekty od dostawców",
+            fr: "Avoirs fournisseurs",
+            it: "Note di credito fornitori",
+            es: "Abonos de proveedores",
+            sk: "Dobropisy od dodávateľov",
+            hi: "सप्लायर क्रेडिट नोट",
+            pt: "Notas de crédito de fornecedores",
+            id: "Nota kredit pemasok",
+          }),
+        },
+        {
+          alias: "payment-batch-list",
+          label: menuLabel({
+            en: "Payment runs",
+            de: "Zahlungsläufe",
+            pl: "Paczki przelewów",
+            fr: "Lots de paiements",
+            it: "Distinte di pagamento",
+            es: "Remesas de pago",
+            sk: "Hromadné platby",
+            hi: "पेमेंट बैच",
+            pt: "Lotes de pagamento",
+            id: "Batch pembayaran",
+          }),
+        },
+      ],
+    },
+    appMenuSettings: {
+      icon: "settings",
+      order: 3,
+      label: appMenuWords.settings,
+      items: [
+        {
+          alias: "company-payment-settings",
+          label: menuLabel({
+            en: "Bank and payment details",
+            de: "Bank- und Zahlungsdaten",
+            pl: "Dane bankowe i płatności",
+            fr: "Coordonnées bancaires",
+            it: "Dati bancari e di pagamento",
+            es: "Datos bancarios y de pago",
+            sk: "Bankové a platobné údaje",
+            hi: "बैंक और पेमेंट डिटेल",
+            pt: "Dados bancários e de pagamento",
+            id: "Detail bank dan pembayaran",
+          }),
+        },
+        "payment-terms",
+      ],
+    },
     salesInvoices: {
       icon: "file-text",
       order: 0,

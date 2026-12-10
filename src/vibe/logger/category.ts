@@ -1,4 +1,5 @@
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -189,19 +190,18 @@ export const category: CategoryDefinition = {
   key: "serviceHealth",
   job: "operations",
   space: "errors",
-  label: {
-    "en-US": "System health",
-    "de-DE": "Systemzustand",
-    "pl-PL": "Stan systemu",
-    "fr-FR": "État du système",
-    "it-IT": "Stato del sistema",
-    "es-ES": "Estado del sistema",
-    "sk-SK": "Stav systému",
-    "hi-IN": "सिस्टम हेल्थ",
-    "pt-BR": "Estado do sistema",
-    "id-ID": "Kondisi sistem",
-    "en-GLOBAL": "System health",
-  },
+  label: menuLabel({
+    en: "Operations",
+    de: "Betrieb",
+    pl: "Operacje",
+    fr: "Exploitation",
+    it: "Operazioni",
+    es: "Operaciones",
+    sk: "Prevádzka",
+    hi: "ऑपरेशंस",
+    pt: "Operações",
+    id: "Operasional",
+  }),
   description: {
     "en-US":
       "Review unresolved errors, failing scheduled tasks and connected instance health.",
@@ -228,6 +228,7 @@ export const category: CategoryDefinition = {
   group: "system",
   icon: "activity",
   order: 1,
+  appHome: ["operations-summary"],
   adminPathPrefixes: [
     "vibe/logger/error-monitor",
     "vibe/tasks/watchdog",
@@ -329,5 +330,91 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.ADMIN]: "task-health",
     [UserPermissionRole.CUSTOMER]: USER_ME_ALIAS,
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
+  },
+  subcategories: {
+    appMenuOverview: {
+      icon: "home",
+      order: 0,
+      label: appMenuWords.overview,
+      items: ["operations-summary"],
+    },
+    appMenuHealth: {
+      icon: "activity",
+      order: 1,
+      label: menuLabel({
+        en: "Health",
+        de: "Zustand",
+        pl: "Stan",
+        fr: "État",
+        it: "Stato",
+        es: "Estado",
+        sk: "Stav",
+        hi: "हेल्थ",
+        pt: "Saúde",
+        id: "Kesehatan",
+      }),
+      items: ["error-logs", "task-health", "health", "task-budget-caps"],
+    },
+    appMenuJobs: {
+      icon: "calendar",
+      order: 2,
+      label: menuLabel({
+        en: "Scheduled jobs",
+        de: "Geplante Jobs",
+        pl: "Zaplanowane zadania",
+        fr: "Tâches planifiées",
+        it: "Job pianificati",
+        es: "Tareas programadas",
+        sk: "Plánované úlohy",
+        hi: "शेड्यूल्ड जॉब",
+        pt: "Tarefas agendadas",
+        id: "Tugas terjadwal",
+      }),
+      items: [
+        "task-list",
+        "cron-stats",
+        "cron-history",
+        "cron-queue",
+        "pulse-status",
+        "pulse-history",
+      ],
+    },
+    appMenuInstances: {
+      icon: "network",
+      order: 3,
+      label: menuLabel({
+        en: "Instances",
+        de: "Instanzen",
+        pl: "Instancje",
+        fr: "Instances",
+        it: "Istanze",
+        es: "Instancias",
+        sk: "Inštancie",
+        hi: "इंस्टेंस",
+        pt: "Instâncias",
+        id: "Instans",
+      }),
+      items: [
+        "remote-connections",
+        "vibe_remote-connection_sync_providers_GET",
+      ],
+    },
+    appMenuServers: {
+      icon: "terminal",
+      order: 4,
+      label: menuLabel({
+        en: "Servers",
+        de: "Server",
+        pl: "Serwery",
+        fr: "Serveurs",
+        it: "Server",
+        es: "Servidores",
+        sk: "Servery",
+        hi: "सर्वर",
+        pt: "Servidores",
+        id: "Server",
+      }),
+      items: ["ssh-connections-list", "ssh_linux_users_list_GET"],
+    },
   },
 };

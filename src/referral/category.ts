@@ -242,6 +242,7 @@ export const category: CategoryDefinition = {
     },
   },
   key: "referral",
+  mergeInto: "subscriptions",
   job: "grow",
   space: "referrals",
   label: {

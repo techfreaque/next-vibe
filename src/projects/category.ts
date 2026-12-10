@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -48,7 +49,8 @@ export const category: CategoryDefinition = {
   },
   group: "business",
   icon: "folder-tree",
-  order: 39,
+  order: 10,
+  appHome: ["projects"],
   createActions: [
     "projects_project_create_POST",
     "projects_task_create_POST",
@@ -133,6 +135,57 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuProjects: {
+      icon: "folder-tree",
+      order: 0,
+      label: menuLabel({
+        en: "Projects",
+        de: "Projekte",
+        pl: "Projekty",
+        fr: "Projets",
+        it: "Progetti",
+        es: "Proyectos",
+        sk: "Projekty",
+        hi: "प्रोजेक्ट",
+        pt: "Projetos",
+        id: "Proyek",
+      }),
+      items: ["projects"],
+    },
+    appMenuTasks: {
+      icon: "square-check",
+      order: 1,
+      label: menuLabel({
+        en: "Tasks",
+        de: "Aufgaben",
+        pl: "Zadania",
+        fr: "Tâches",
+        it: "Attività",
+        es: "Tareas",
+        sk: "Úlohy",
+        hi: "टास्क",
+        pt: "Tarefas",
+        id: "Tugas",
+      }),
+      items: ["projects-tasks"],
+    },
+    appMenuTimesheets: {
+      icon: "clock",
+      order: 2,
+      label: menuLabel({
+        en: "Timesheets",
+        de: "Zeiterfassung",
+        pl: "Karty czasu pracy",
+        fr: "Feuilles de temps",
+        it: "Fogli ore",
+        es: "Partes de horas",
+        sk: "Výkazy práce",
+        hi: "टाइमशीट",
+        pt: "Planilhas de horas",
+        id: "Lembar waktu",
+      }),
+      items: ["timesheets"],
+    },
     "Projects: Projects": {
       icon: "briefcase",
       order: 0,

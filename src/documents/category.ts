@@ -5,6 +5,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { ATTACHMENTS_ALIAS } from "@/documents/attachment/list/constants";
@@ -52,8 +53,9 @@ export const category: CategoryDefinition = {
       "Temukan setiap pesanan bertanda tangan, surat jalan, kontrak, dan bukti yang dilampirkan ke catatan Anda.",
   },
   group: "business",
-  icon: "paperclip",
-  order: 37,
+  icon: "folder-open",
+  order: 12,
+  appHome: ["attachments"],
   landing: {
     destinations: [ATTACHMENTS_ALIAS],
     destinationDescriptions: {
@@ -76,5 +78,105 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.ADMIN]: ATTACHMENTS_ALIAS,
     [UserPermissionRole.CUSTOMER]: ATTACHMENTS_ALIAS,
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
+  },
+  subcategories: {
+    appMenuFiles: {
+      icon: "folder-open",
+      order: 0,
+      label: menuLabel({
+        en: "Files",
+        de: "Dateien",
+        pl: "Pliki",
+        fr: "Fichiers",
+        it: "File",
+        es: "Archivos",
+        sk: "Súbory",
+        hi: "फ़ाइलें",
+        pt: "Arquivos",
+        id: "File",
+      }),
+      items: ["attachments"],
+    },
+    appMenuInbox: {
+      icon: "inbox",
+      order: 1,
+      label: menuLabel({
+        en: "To review",
+        de: "Zu prüfen",
+        pl: "Do sprawdzenia",
+        fr: "À vérifier",
+        it: "Da controllare",
+        es: "Por revisar",
+        sk: "Na kontrolu",
+        hi: "जाँच के लिए",
+        pt: "Para revisar",
+        id: "Perlu ditinjau",
+      }),
+      items: [
+        {
+          alias: "supplier-document-review-inbox",
+          label: menuLabel({
+            en: "Uploaded receipts",
+            de: "Hochgeladene Belege",
+            pl: "Przesłane dokumenty",
+            fr: "Justificatifs envoyés",
+            it: "Documenti caricati",
+            es: "Justificantes subidos",
+            sk: "Nahrané doklady",
+            hi: "अपलोड की गई रसीदें",
+            pt: "Comprovantes enviados",
+            id: "Bukti yang diunggah",
+          }),
+        },
+        {
+          alias: "mail-bill-reviews",
+          label: menuLabel({
+            en: "Bills from email",
+            de: "Rechnungen aus E-Mails",
+            pl: "Faktury z e-maili",
+            fr: "Factures reçues par e-mail",
+            it: "Fatture via e-mail",
+            es: "Facturas por correo",
+            sk: "Faktúry z e-mailov",
+            hi: "ईमेल से आए बिल",
+            pt: "Contas recebidas por e-mail",
+            id: "Tagihan dari email",
+          }),
+        },
+      ],
+    },
+    appMenuArchive: {
+      icon: "archive",
+      order: 2,
+      label: menuLabel({
+        en: "Archive",
+        de: "Archiv",
+        pl: "Archiwum",
+        fr: "Archives",
+        it: "Archivio",
+        es: "Archivo",
+        sk: "Archív",
+        hi: "आर्काइव",
+        pt: "Arquivo",
+        id: "Arsip",
+      }),
+      items: [
+        {
+          alias: "document-archive",
+          label: menuLabel({
+            en: "Originals archive",
+            de: "Belegarchiv",
+            pl: "Archiwum oryginałów",
+            fr: "Archive des originaux",
+            it: "Archivio originali",
+            es: "Archivo de originales",
+            sk: "Archív originálov",
+            hi: "मूल दस्तावेज़ आर्काइव",
+            pt: "Arquivo de originais",
+            id: "Arsip dokumen asli",
+          }),
+        },
+      ],
+    },
   },
 };

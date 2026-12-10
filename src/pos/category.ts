@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { POS_DASHBOARD_ALIAS } from "@/pos/dashboard/constants";
@@ -43,7 +44,8 @@ export const category: CategoryDefinition = {
   },
   group: "business",
   icon: "shopping-cart",
-  order: 45,
+  order: 5,
+  appHome: ["pos-dashboard"],
   createActions: ["pos_terminal_create_POST"],
   landing: {
     overview: { alias: "pos-dashboard", scope: "company" },
@@ -97,6 +99,52 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuOverview: {
+      icon: "home",
+      order: 0,
+      label: appMenuWords.overview,
+      items: ["pos-dashboard"],
+    },
+    appMenuOrders: {
+      icon: "receipt",
+      order: 1,
+      label: menuLabel({
+        en: "Sales and receipts",
+        de: "Verkäufe und Belege",
+        pl: "Sprzedaż i paragony",
+        fr: "Ventes et tickets",
+        it: "Vendite e scontrini",
+        es: "Ventas y tickets",
+        sk: "Predaje a účtenky",
+        hi: "बिक्री और रसीदें",
+        pt: "Vendas e recibos",
+        id: "Penjualan dan struk",
+      }),
+      items: ["pos-order-list"],
+    },
+    appMenuSettings: {
+      icon: "settings",
+      order: 2,
+      label: appMenuWords.settings,
+      items: [
+        {
+          alias: "pos-terminals",
+          label: menuLabel({
+            en: "Tills",
+            de: "Kassen",
+            pl: "Kasy",
+            fr: "Caisses",
+            it: "Casse",
+            es: "Cajas",
+            sk: "Pokladnice",
+            hi: "काउंटर",
+            pt: "Caixas",
+            id: "Kasir",
+          }),
+        },
+        "pos-fiscal-settings",
+      ],
+    },
     "POS: Orders": {
       icon: "shopping-bag",
       order: 0,

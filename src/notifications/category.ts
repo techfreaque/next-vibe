@@ -9,6 +9,7 @@ import { NOTIFICATIONS_LIST_ALIAS } from "./constants";
 
 export const category: CategoryDefinition = {
   key: "notifications",
+  mergeInto: "messenger",
   job: "operations",
   space: "notifications",
   label: {

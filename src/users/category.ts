@@ -141,6 +141,7 @@ export const category: CategoryDefinition = {
     },
   },
   key: "usersDirectory",
+  mergeInto: "subscriptions",
   job: "help-customer",
   space: "directory",
   group: "people",

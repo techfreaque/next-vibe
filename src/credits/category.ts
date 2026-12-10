@@ -128,6 +128,7 @@ export const category: CategoryDefinition = {
     },
   },
   key: "credits",
+  mergeInto: "subscriptions",
   job: "help-customer",
   space: "credits",
   label: {

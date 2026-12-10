@@ -189,6 +189,7 @@ export const category: CategoryDefinition = {
     },
   },
   key: "payments",
+  mergeInto: "subscriptions",
   job: "get-paid",
   space: "payments",
   label: {

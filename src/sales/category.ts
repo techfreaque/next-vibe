@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { SALES_ORDERS_ALIAS } from "@/sales/order/list/constants";
@@ -50,7 +51,8 @@ export const category: CategoryDefinition = {
   },
   group: "business",
   icon: "trending-up",
-  order: 35,
+  order: 3,
+  appHome: ["sales-dashboard", "sales-orders"],
   createActions: ["sales-order-create"],
   landing: {
     destinations: [SALES_ORDERS_ALIAS, "payment-invoice-list"],
@@ -91,6 +93,87 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuOverview: {
+      icon: "home",
+      order: -1,
+      label: appMenuWords.overview,
+      items: ["sales-dashboard"],
+    },
+    appMenuOrders: {
+      icon: "file-text",
+      order: 0,
+      label: appMenuWords.orders,
+      items: [
+        {
+          alias: "payment-estimate-list",
+          label: menuLabel({
+            en: "Quotes",
+            de: "Angebote",
+            pl: "Oferty",
+            fr: "Devis",
+            it: "Preventivi",
+            es: "Presupuestos",
+            sk: "Cenové ponuky",
+            hi: "कोटेशन",
+            pt: "Orçamentos",
+            id: "Penawaran",
+          }),
+        },
+        {
+          alias: "sales-orders",
+          label: menuLabel({
+            en: "Sales orders",
+            de: "Aufträge",
+            pl: "Zamówienia sprzedaży",
+            fr: "Bons de commande",
+            it: "Ordini di vendita",
+            es: "Pedidos de venta",
+            sk: "Predajné objednávky",
+            hi: "सेल्स ऑर्डर",
+            pt: "Pedidos de venda",
+            id: "Pesanan penjualan",
+          }),
+        },
+      ],
+    },
+    appMenuProducts: {
+      icon: "package",
+      order: 1,
+      label: appMenuWords.products,
+      items: [
+        "products-catalog-list",
+        {
+          alias: "products-category-list",
+          label: menuLabel({
+            en: "Product categories",
+            de: "Produktkategorien",
+            pl: "Kategorie produktów",
+            fr: "Catégories de produits",
+            it: "Categorie di prodotti",
+            es: "Categorías de productos",
+            sk: "Kategórie produktov",
+            hi: "प्रोडक्ट कैटेगरी",
+            pt: "Categorias de produtos",
+            id: "Kategori produk",
+          }),
+        },
+        {
+          alias: "sales-pricelists",
+          label: menuLabel({
+            en: "Price lists",
+            de: "Preislisten",
+            pl: "Cenniki",
+            fr: "Listes de prix",
+            it: "Listini prezzi",
+            es: "Tarifas",
+            sk: "Cenníky",
+            hi: "प्राइस लिस्ट",
+            pt: "Listas de preços",
+            id: "Daftar harga",
+          }),
+        },
+      ],
+    },
     "Sales: Orders": {
       icon: "file-text",
       order: 0,

@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { PURCHASING_DASHBOARD_ALIAS } from "@/purchasing/dashboard/constants";
@@ -41,7 +42,8 @@ export const category: CategoryDefinition = {
   },
   group: "business",
   icon: "shopping-bag",
-  order: 36,
+  order: 7,
+  appHome: ["purchasing-dashboard"],
   createActions: [
     "purchasing_order_create_POST",
     "purchasing_vendor_create_POST",
@@ -103,6 +105,66 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuOverview: {
+      icon: "home",
+      order: 0,
+      label: appMenuWords.overview,
+      items: ["purchasing-dashboard"],
+    },
+    appMenuOrders: {
+      icon: "file-text",
+      order: 1,
+      label: menuLabel({
+        en: "Purchase orders",
+        de: "Bestellungen",
+        pl: "Zamówienia zakupu",
+        fr: "Bons de commande",
+        it: "Ordini d'acquisto",
+        es: "Pedidos de compra",
+        sk: "Nákupné objednávky",
+        hi: "परचेज़ ऑर्डर",
+        pt: "Pedidos de compra",
+        id: "Pesanan pembelian",
+      }),
+      items: ["purchasing-orders"],
+    },
+    appMenuSuppliers: {
+      icon: "package",
+      order: 2,
+      label: appMenuWords.suppliers,
+      items: [
+        {
+          alias: "purchasing-vendors",
+          label: menuLabel({
+            en: "Suppliers",
+            de: "Lieferanten",
+            pl: "Dostawcy",
+            fr: "Fournisseurs",
+            it: "Fornitori",
+            es: "Proveedores",
+            sk: "Dodávatelia",
+            hi: "सप्लायर",
+            pt: "Fornecedores",
+            id: "Pemasok",
+          }),
+        },
+        {
+          alias: "purchasing-vendor-prices",
+          label: menuLabel({
+            en: "Supplier prices",
+            de: "Einkaufspreise",
+            pl: "Ceny dostawców",
+            fr: "Prix fournisseurs",
+            it: "Prezzi fornitori",
+            es: "Precios de proveedores",
+            sk: "Ceny dodávateľov",
+            hi: "सप्लायर कीमतें",
+            pt: "Preços de fornecedores",
+            id: "Harga pemasok",
+          }),
+        },
+      ],
+    },
     "Purchasing: Orders": {
       icon: "file-plus",
       order: 0,

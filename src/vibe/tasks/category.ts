@@ -274,6 +274,7 @@ export const category: CategoryDefinition = {
     },
   },
   key: "automation",
+  mergeInto: "serviceHealth",
   job: "operations",
   space: "automation",
   label: {

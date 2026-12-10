@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -48,8 +49,9 @@ export const category: CategoryDefinition = {
     "id-ID": "Pelanggan dan pemasok dengan alamat, NPWP dan rekening bank.",
   },
   group: "business",
-  icon: "handshake",
-  order: 34,
+  icon: "users",
+  order: 6,
+  appHome: ["contacts-partners"],
   createActions: ["contacts_partner_create_POST"],
   landing: {
     destinations: [CONTACTS_PARTNER_LIST_ALIAS],
@@ -76,6 +78,23 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuContacts: {
+      icon: "users",
+      order: 0,
+      label: menuLabel({
+        en: "Contacts",
+        de: "Kontakte",
+        pl: "Kontakty",
+        fr: "Contacts",
+        it: "Contatti",
+        es: "Contactos",
+        sk: "Kontakty",
+        hi: "संपर्क",
+        pt: "Contatos",
+        id: "Kontak",
+      }),
+      items: ["contacts-partners"],
+    },
     "Contacts: Partners": {
       icon: "handshake",
       order: 0,

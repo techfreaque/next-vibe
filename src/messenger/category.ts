@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { MESSENGER_ACCOUNTS_ALIAS } from "@/messenger/accounts/list/constants";
@@ -13,19 +14,18 @@ export const category: CategoryDefinition = {
   key: "messenger",
   job: "help-customer",
   space: "messages",
-  label: {
-    "en-US": "Messenger",
-    "en-GLOBAL": "Messenger",
-    "de-DE": "Messenger",
-    "pl-PL": "Komunikator",
-    "fr-FR": "Messagerie",
-    "it-IT": "Messaggistica",
-    "es-ES": "Mensajería",
-    "sk-SK": "Správy",
-    "hi-IN": "मैसेंजर",
-    "pt-BR": "Mensageiro",
-    "id-ID": "Perpesanan",
-  },
+  label: menuLabel({
+    en: "Messages",
+    de: "Nachrichten",
+    pl: "Wiadomości",
+    fr: "Messages",
+    it: "Messaggi",
+    es: "Mensajes",
+    sk: "Správy",
+    hi: "संदेश",
+    pt: "Mensagens",
+    id: "Pesan",
+  }),
   description: {
     "en-US": "Manage connected mailboxes and read incoming messages.",
     "en-GLOBAL": "Manage connected mailboxes and read incoming messages.",
@@ -44,8 +44,9 @@ export const category: CategoryDefinition = {
     "id-ID": "Kelola kotak surat yang terhubung dan baca pesan masuk.",
   },
   group: "comms",
-  icon: "mail",
+  icon: "message-square",
   order: 10,
+  appHome: ["messenger-inbox", "support-tickets"],
   landing: {
     summary: {
       alias: "platform-summary",
@@ -147,6 +148,136 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuInbox: {
+      icon: "inbox",
+      order: 0,
+      label: menuLabel({
+        en: "Inbox",
+        de: "Posteingang",
+        pl: "Skrzynka odbiorcza",
+        fr: "Boîte de réception",
+        it: "Posta in arrivo",
+        es: "Bandeja de entrada",
+        sk: "Doručená pošta",
+        hi: "इनबॉक्स",
+        pt: "Caixa de entrada",
+        id: "Kotak masuk",
+      }),
+      items: [
+        "messenger-inbox",
+        {
+          alias: "system-mail-inbox",
+          label: menuLabel({
+            en: "Platform inbox",
+            de: "Plattform-Postfach",
+            pl: "Skrzynka platformy",
+            fr: "Boîte de la plateforme",
+            it: "Casella della piattaforma",
+            es: "Buzón de la plataforma",
+            sk: "Schránka platformy",
+            hi: "प्लेटफ़ॉर्म इनबॉक्स",
+            pt: "Caixa da plataforma",
+            id: "Kotak masuk platform",
+          }),
+        },
+      ],
+    },
+    appMenuSupport: {
+      icon: "help-circle",
+      order: 1,
+      label: menuLabel({
+        en: "Support",
+        de: "Support",
+        pl: "Pomoc",
+        fr: "Assistance",
+        it: "Assistenza",
+        es: "Soporte",
+        sk: "Podpora",
+        hi: "सपोर्ट",
+        pt: "Suporte",
+        id: "Dukungan",
+      }),
+      items: [
+        "support-tickets-admin",
+        {
+          alias: "support-tickets",
+          label: menuLabel({
+            en: "My support tickets",
+            de: "Meine Supportanfragen",
+            pl: "Moje zgłoszenia",
+            fr: "Mes demandes d'assistance",
+            it: "Le mie richieste di assistenza",
+            es: "Mis solicitudes de soporte",
+            sk: "Moje požiadavky na podporu",
+            hi: "मेरे सपोर्ट टिकट",
+            pt: "Meus chamados",
+            id: "Tiket dukungan saya",
+          }),
+        },
+      ],
+    },
+    appMenuNotifications: {
+      icon: "bell",
+      order: 2,
+      label: menuLabel({
+        en: "Notifications",
+        de: "Benachrichtigungen",
+        pl: "Powiadomienia",
+        fr: "Notifications",
+        it: "Notifiche",
+        es: "Notificaciones",
+        sk: "Upozornenia",
+        hi: "सूचनाएँ",
+        pt: "Notificações",
+        id: "Notifikasi",
+      }),
+      items: ["notifications"],
+    },
+    appMenuReports: {
+      icon: "bar-chart-2",
+      order: 3,
+      label: appMenuWords.reports,
+      items: [
+        {
+          alias: "messenger-messages",
+          label: menuLabel({
+            en: "Sent emails",
+            de: "Gesendete E-Mails",
+            pl: "Wysłane e-maile",
+            fr: "E-mails envoyés",
+            it: "E-mail inviate",
+            es: "Correos enviados",
+            sk: "Odoslané e-maily",
+            hi: "भेजे गए ईमेल",
+            pt: "E-mails enviados",
+            id: "Email terkirim",
+          }),
+        },
+        "email-stats",
+      ],
+    },
+    appMenuSettings: {
+      icon: "settings",
+      order: 4,
+      label: appMenuWords.settings,
+      items: [
+        {
+          alias: "messenger-accounts",
+          label: menuLabel({
+            en: "Email accounts",
+            de: "E-Mail-Konten",
+            pl: "Konta e-mail",
+            fr: "Comptes e-mail",
+            it: "Account e-mail",
+            es: "Cuentas de correo",
+            sk: "E-mailové účty",
+            hi: "ईमेल अकाउंट",
+            pt: "Contas de e-mail",
+            id: "Akun email",
+          }),
+        },
+      ],
+    },
     Support: {
       icon: "help-circle",
       order: -1,

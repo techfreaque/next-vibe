@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -51,7 +52,8 @@ export const category: CategoryDefinition = {
   },
   group: "business",
   icon: "banknote",
-  order: 39,
+  order: 9,
+  appHome: ["expense-reports"],
   createActions: ["expenses_report_create_POST"],
   landing: {
     destinations: [EXPENSE_REPORTS_ALIAS],
@@ -86,6 +88,23 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuExpenseReports: {
+      icon: "banknote",
+      order: 0,
+      label: menuLabel({
+        en: "Expense reports",
+        de: "Spesenabrechnungen",
+        pl: "Rozliczenia wydatków",
+        fr: "Notes de frais",
+        it: "Note spese",
+        es: "Informes de gastos",
+        sk: "Výkazy výdavkov",
+        hi: "खर्च रिपोर्ट",
+        pt: "Relatórios de despesas",
+        id: "Laporan pengeluaran",
+      }),
+      items: ["expense-reports"],
+    },
     "Expenses: Reports": {
       icon: "receipt",
       order: 0,

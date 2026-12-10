@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -136,6 +137,7 @@ export const category: CategoryDefinition = {
   group: "analytics",
   icon: "bar-chart-2",
   order: 0,
+  appHome: ["business-overview"],
   landing: {
     summary: {
       alias: "platform-summary",
@@ -231,6 +233,46 @@ export const category: CategoryDefinition = {
   },
   catalogOverview: BUSINESS_OVERVIEW_ALIAS,
   subcategories: {
+    appMenuOverview: {
+      icon: "home",
+      order: 0,
+      label: appMenuWords.overview,
+      items: ["business-overview", "platform-summary"],
+    },
+    appMenuReliability: {
+      icon: "activity",
+      order: 1,
+      label: menuLabel({
+        en: "Reliability",
+        de: "Zuverlässigkeit",
+        pl: "Niezawodność",
+        fr: "Fiabilité",
+        it: "Affidabilità",
+        es: "Fiabilidad",
+        sk: "Spoľahlivosť",
+        hi: "विश्वसनीयता",
+        pt: "Confiabilidade",
+        id: "Keandalan",
+      }),
+      items: ["api-reliability", "web-vitals"],
+    },
+    appMenuGraphs: {
+      icon: "bar-chart-2",
+      order: 2,
+      label: menuLabel({
+        en: "Graphs",
+        de: "Diagramme",
+        pl: "Wykresy",
+        fr: "Graphiques",
+        it: "Grafici",
+        es: "Gráficos",
+        sk: "Grafy",
+        hi: "ग्राफ़",
+        pt: "Gráficos",
+        id: "Grafik",
+      }),
+      items: ["vibe-sense-graphs"],
+    },
     Business: {
       icon: "briefcase",
       order: -1,

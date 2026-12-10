@@ -16,6 +16,7 @@ type AdminTaskKey = keyof typeof translations.taskHome.jobs;
 
 export const category: CategoryDefinition = {
   key: "devTools",
+  mergeInto: "accountSettings",
   job: "operations",
   space: "system",
   label: {

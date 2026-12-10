@@ -5,6 +5,7 @@ import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
   key: "assets",
+  mergeInto: "accounting",
   job: "close-month",
   space: "assets",
   group: "business",

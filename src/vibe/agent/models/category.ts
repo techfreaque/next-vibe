@@ -188,6 +188,7 @@ export const category: CategoryDefinition = {
     },
   },
   key: "modelCatalog",
+  mergeInto: "ai",
   job: "ai-media",
   space: "models",
   label: {

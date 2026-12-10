@@ -86,6 +86,7 @@ export const category: CategoryDefinition = {
     },
   },
   key: "instances",
+  mergeInto: "serviceHealth",
   job: "operations",
   space: "servers",
   label: {

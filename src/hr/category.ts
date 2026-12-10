@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -44,7 +45,8 @@ export const category: CategoryDefinition = {
   },
   group: "business",
   icon: "user-check",
-  order: 38,
+  order: 11,
+  appHome: ["hr-employees"],
   createActions: [
     "hr_employee_create_POST",
     "hr_time-off_request_create_POST",
@@ -122,6 +124,125 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuEmployees: {
+      icon: "users",
+      order: 0,
+      label: menuLabel({
+        en: "Employees",
+        de: "Mitarbeiter",
+        pl: "Pracownicy",
+        fr: "Employés",
+        it: "Dipendenti",
+        es: "Empleados",
+        sk: "Zamestnanci",
+        hi: "कर्मचारी",
+        pt: "Funcionários",
+        id: "Karyawan",
+      }),
+      items: ["hr-employees"],
+    },
+    appMenuTimeOff: {
+      icon: "calendar",
+      order: 1,
+      label: menuLabel({
+        en: "Time off",
+        de: "Abwesenheiten",
+        pl: "Nieobecności",
+        fr: "Congés",
+        it: "Assenze",
+        es: "Ausencias",
+        sk: "Neprítomnosti",
+        hi: "छुट्टी",
+        pt: "Ausências",
+        id: "Cuti",
+      }),
+      items: [
+        {
+          alias: "hr-time-off",
+          label: menuLabel({
+            en: "Requests",
+            de: "Anträge",
+            pl: "Wnioski",
+            fr: "Demandes",
+            it: "Richieste",
+            es: "Solicitudes",
+            sk: "Žiadosti",
+            hi: "अनुरोध",
+            pt: "Pedidos",
+            id: "Permintaan",
+          }),
+        },
+        {
+          alias: "hr-time-off-allocations",
+          label: menuLabel({
+            en: "Allowances",
+            de: "Kontingente",
+            pl: "Przydziały",
+            fr: "Allocations",
+            it: "Assegnazioni",
+            es: "Asignaciones",
+            sk: "Nároky",
+            hi: "आवंटन",
+            pt: "Saldos atribuídos",
+            id: "Jatah",
+          }),
+        },
+        {
+          alias: "hr-time-off-balance",
+          label: menuLabel({
+            en: "Balances",
+            de: "Resturlaub",
+            pl: "Pozostałe dni",
+            fr: "Soldes",
+            it: "Saldi",
+            es: "Saldos",
+            sk: "Zostatky",
+            hi: "बैलेंस",
+            pt: "Saldos",
+            id: "Sisa cuti",
+          }),
+        },
+      ],
+    },
+    appMenuDepartments: {
+      icon: "building",
+      order: 2,
+      label: menuLabel({
+        en: "Departments",
+        de: "Abteilungen",
+        pl: "Działy",
+        fr: "Services",
+        it: "Reparti",
+        es: "Departamentos",
+        sk: "Oddelenia",
+        hi: "विभाग",
+        pt: "Departamentos",
+        id: "Departemen",
+      }),
+      items: ["hr-departments"],
+    },
+    appMenuSettings: {
+      icon: "settings",
+      order: 3,
+      label: appMenuWords.settings,
+      items: [
+        {
+          alias: "hr-time-off-types",
+          label: menuLabel({
+            en: "Time-off types",
+            de: "Abwesenheitsarten",
+            pl: "Rodzaje nieobecności",
+            fr: "Types de congés",
+            it: "Tipi di assenza",
+            es: "Tipos de ausencia",
+            sk: "Typy neprítomnosti",
+            hi: "छुट्टी के प्रकार",
+            pt: "Tipos de ausência",
+            id: "Jenis cuti",
+          }),
+        },
+      ],
+    },
     "HR: Employees": {
       icon: "users",
       order: 0,

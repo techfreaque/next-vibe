@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { INVENTORY_DASHBOARD_ALIAS } from "@/inventory/dashboard/constants";
@@ -45,7 +46,8 @@ export const category: CategoryDefinition = {
   },
   group: "business",
   icon: "layers",
-  order: 50,
+  order: 8,
+  appHome: ["inventory-dashboard"],
   createActions: [
     "inventory_transfer_create_POST",
     "inventory_warehouse_create_POST",
@@ -111,6 +113,95 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuOverview: {
+      icon: "home",
+      order: 0,
+      label: appMenuWords.overview,
+      items: ["inventory-dashboard"],
+    },
+    appMenuStock: {
+      icon: "layers",
+      order: 1,
+      label: menuLabel({
+        en: "Stock",
+        de: "Bestand",
+        pl: "Magazyn",
+        fr: "Stock",
+        it: "Magazzino",
+        es: "Existencias",
+        sk: "Zásoby",
+        hi: "स्टॉक",
+        pt: "Estoque",
+        id: "Stok",
+      }),
+      items: [
+        "inventory-stock",
+        "inventory-transfers",
+        "inventory-stocktake-list",
+        {
+          alias: "inventory-replenishment",
+          label: menuLabel({
+            en: "Reorder suggestions",
+            de: "Nachbestellvorschläge",
+            pl: "Propozycje zamówień",
+            fr: "Suggestions de réassort",
+            it: "Suggerimenti di riordino",
+            es: "Sugerencias de reposición",
+            sk: "Návrhy na doobjednanie",
+            hi: "री-ऑर्डर सुझाव",
+            pt: "Sugestões de reposição",
+            id: "Saran pemesanan ulang",
+          }),
+        },
+        "inventory-lots-list",
+      ],
+    },
+    appMenuReports: {
+      icon: "bar-chart-2",
+      order: 2,
+      label: appMenuWords.reports,
+      items: [
+        {
+          alias: "inventory-valuation",
+          label: menuLabel({
+            en: "Stock value",
+            de: "Lagerwert",
+            pl: "Wartość magazynu",
+            fr: "Valeur du stock",
+            it: "Valore del magazzino",
+            es: "Valor del inventario",
+            sk: "Hodnota zásob",
+            hi: "स्टॉक की कीमत",
+            pt: "Valor do estoque",
+            id: "Nilai stok",
+          }),
+        },
+      ],
+    },
+    appMenuSettings: {
+      icon: "settings",
+      order: 3,
+      label: appMenuWords.settings,
+      items: [
+        "inventory-warehouses",
+        {
+          alias: "inventory-bins-list",
+          label: menuLabel({
+            en: "Storage bins",
+            de: "Lagerplätze",
+            pl: "Lokalizacje",
+            fr: "Emplacements",
+            it: "Ubicazioni",
+            es: "Ubicaciones",
+            sk: "Skladové miesta",
+            hi: "स्टोरेज बिन",
+            pt: "Locais de estoque",
+            id: "Lokasi rak",
+          }),
+        },
+        "inventory-reorder-rules",
+      ],
+    },
     "Inventory: Stock": {
       icon: "layers",
       order: 0,

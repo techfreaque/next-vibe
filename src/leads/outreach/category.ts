@@ -5,6 +5,7 @@ import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
   key: "outreachCRM",
+  mergeInto: "leads",
   job: "grow",
   space: "outreach",
   label: {

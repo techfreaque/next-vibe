@@ -11,6 +11,7 @@ import { CORTEX_LIST_ALIAS } from "./constants";
 
 export const category: CategoryDefinition = {
   key: "cortex",
+  mergeInto: "ai",
   job: "ai-media",
   space: "memory",
   label: {

@@ -202,6 +202,7 @@ export const category: CategoryDefinition = {
     },
   },
   key: "newsletter",
+  mergeInto: "leads",
   job: "grow",
   space: "newsletter",
   label: {

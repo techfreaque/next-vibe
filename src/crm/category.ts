@@ -5,6 +5,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { CRM_ACTIVITIES_ALIAS } from "@/crm/activity/list/constants";
@@ -53,7 +54,8 @@ export const category: CategoryDefinition = {
   },
   group: "business",
   icon: "filter",
-  order: 34,
+  order: 4,
+  appHome: ["crm-pipeline"],
   createActions: ["crm-opportunity-create"],
   landing: {
     destinations: [
@@ -119,6 +121,68 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuPipeline: {
+      icon: "filter",
+      order: 0,
+      label: menuLabel({
+        en: "Pipeline",
+        de: "Pipeline",
+        pl: "Lejek",
+        fr: "Pipeline",
+        it: "Pipeline",
+        es: "Embudo",
+        sk: "Obchodné príležitosti",
+        hi: "पाइपलाइन",
+        pt: "Funil",
+        id: "Pipeline",
+      }),
+      items: ["crm-pipeline"],
+    },
+    appMenuActivities: {
+      icon: "calendar",
+      order: 1,
+      label: menuLabel({
+        en: "Activities",
+        de: "Aktivitäten",
+        pl: "Działania",
+        fr: "Activités",
+        it: "Attività",
+        es: "Actividades",
+        sk: "Aktivity",
+        hi: "गतिविधियाँ",
+        pt: "Atividades",
+        id: "Aktivitas",
+      }),
+      items: ["crm-activities"],
+    },
+    appMenuReports: {
+      icon: "bar-chart-2",
+      order: 2,
+      label: appMenuWords.reports,
+      items: ["crm-pipeline-report"],
+    },
+    appMenuSettings: {
+      icon: "settings",
+      order: 3,
+      label: appMenuWords.settings,
+      items: [
+        {
+          alias: "crm-stages",
+          label: menuLabel({
+            en: "Pipeline stages",
+            de: "Phasen",
+            pl: "Etapy",
+            fr: "Étapes",
+            it: "Fasi",
+            es: "Etapas",
+            sk: "Fázy",
+            hi: "पाइपलाइन स्टेज",
+            pt: "Etapas",
+            id: "Tahapan",
+          }),
+        },
+      ],
+    },
     "CRM: Pipeline": {
       icon: "target",
       order: 0,
