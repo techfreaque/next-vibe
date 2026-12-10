@@ -140,7 +140,7 @@ export function ControlPanelSearch({
   favorites?: readonly SearchOption[];
   onSaveFavorite?: () => void;
   disabled?: boolean;
-}): JSX.Element {
+}): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const [open, setOpen] = useState(false);
   const inputId = useId();
@@ -151,17 +151,28 @@ export function ControlPanelSearch({
     groupBy.length > 0 ||
     favorites.length > 0 ||
     Boolean(onSaveFavorite);
+  // No free text and no active facet: no fake search box. A list with
+  // filters, grouping or favorites keeps a compact Filters button.
+  const compact = !searchable && facets.length === 0;
+  if (compact && !hasPanel) {
+    return null;
+  }
   return (
     <Popover open={open} onOpenChange={setOpen} modal={false}>
       <PopoverAnchor asChild>
         <Div
-          className="flex min-h-9 min-w-0 flex-row flex-wrap items-center gap-1 rounded-md border bg-background ps-2 focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/30 @max-lg/cp:min-h-11"
+          className={cn(
+            "flex min-h-9 min-w-0 flex-row flex-wrap items-center gap-1 rounded-md border bg-background focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/30 @max-lg/cp:min-h-11",
+            compact ? "w-fit" : "ps-2",
+          )}
           data-control-panel-search=""
         >
-          <Search
-            className="size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
+          {!compact && (
+            <Search
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+          )}
           {facets.map((facet) => {
             const Icon = facetIcons[facet.kind];
             return (
@@ -207,7 +218,7 @@ export function ControlPanelSearch({
                 }
               }}
             />
-          ) : (
+          ) : compact ? null : (
             <Span className="min-w-0 flex-1" />
           )}
           {hasPanel && (
@@ -216,11 +227,22 @@ export function ControlPanelSearch({
                 type="button"
                 variant="ghost"
                 size="unset"
-                className="h-8 w-9 shrink-0 rounded-none rounded-e-md border-s p-0 @max-lg/cp:h-11 @max-lg/cp:w-11"
-                aria-label={t("toggleSearchPanel")}
+                className={cn(
+                  "h-8 shrink-0 @max-lg/cp:h-11",
+                  compact
+                    ? "gap-1.5 rounded-md px-3 text-sm"
+                    : "w-9 rounded-none rounded-e-md border-s p-0 @max-lg/cp:w-11",
+                )}
+                aria-label={compact ? undefined : t("toggleSearchPanel")}
                 aria-expanded={open}
                 {...{ "aria-controls": panelId }}
               >
+                {compact && (
+                  <>
+                    <Filter className="size-4" aria-hidden="true" />
+                    {t("filters")}
+                  </>
+                )}
                 <ChevronDown
                   className={cn(
                     "size-4 transition-transform",

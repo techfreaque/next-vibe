@@ -386,7 +386,9 @@ export function DefinitionWorkspace({
   const mode =
     configuration.mode && modes.includes(configuration.mode)
       ? configuration.mode
-      : "list";
+      : view.defaultLayout && modes.includes(view.defaultLayout)
+        ? view.defaultLayout
+        : "list";
   const setMode = (next: ResourceViewMode): void => {
     setConfiguration((current) => ({ ...current, mode: next }));
     // Leaving kanban columns: fetch the page for the request staged there.
@@ -503,7 +505,13 @@ export function DefinitionWorkspace({
     })),
     ...filterKeys.flatMap((key): SearchFacet[] => {
       const value = readResourceField(read.request, key);
-      if (presetKeys.has(key) || !hasValue(value)) {
+      // A filter still at its schema default ("all roles", "active") is the
+      // plain list, not a choice the user made: no chip for it.
+      if (
+        presetKeys.has(key) ||
+        !hasValue(value) ||
+        isDefaultRequestValue(endpoint, key, value)
+      ) {
         return [];
       }
       return [
@@ -1379,7 +1387,7 @@ export function DefinitionWorkspace({
 
   const primary =
     slots.buttons ??
-    (createAction ? (
+    (createAction && view.create !== false ? (
       <ControlPanelNewButton
         locale={locale}
         onClick={createAction.open}

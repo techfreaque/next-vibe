@@ -135,6 +135,18 @@ export const resourceViewSchema = z.strictObject({
   filters: fieldPathList.optional(),
   sort: fieldPathList.optional(),
   paging: pagingSchema,
+  /**
+   * The layout a first visit opens in (e.g. "group" for a pipeline's kanban).
+   * Ignored when that layout is not available; a saved layout wins.
+   */
+  defaultLayout: z
+    .enum(["list", "cards", "group", "calendar", "pivot", "graph"])
+    .optional(),
+  /**
+   * False hides the automatic New button (lists filled by another flow, such
+   * as point-of-sale receipts).
+   */
+  create: z.literal(false).optional(),
   group: z
     .strictObject({
       field: fieldKey,
@@ -403,6 +415,10 @@ type AuthoredView<
   filters?: StringPath<TRequest>[];
   sort?: StringPath<TRequest>[];
   paging: Paging<InferRequestOutput<TFields>, TResponse>;
+  /** Layout of a first visit; a saved layout wins. */
+  defaultLayout?: "list" | "cards" | "group" | "calendar" | "pivot" | "graph";
+  /** False hides the automatic New button. */
+  create?: false;
   group?: {
     field: MatchingKey<TRow, string | number | boolean | null | undefined>;
     /**

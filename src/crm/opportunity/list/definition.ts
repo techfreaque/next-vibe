@@ -350,6 +350,8 @@ const { GET } = createEndpoint({
         "status",
       ],
       filters: ["search", "status", "stageId", "mine"],
+      // A pipeline is read as columns by stage.
+      defaultLayout: "group",
       paging: {
         kind: "page",
         page: "page",
