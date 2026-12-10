@@ -22,8 +22,14 @@ export async function getSeedModule(
       return (await import("../../companies/seeds")) as EnvironmentSeeds;
     case "contacts":
       return (await import("../../contacts/seeds")) as EnvironmentSeeds;
+    case "crm":
+      return (await import("../../crm/seeds")) as EnvironmentSeeds;
+    case "expenses":
+      return (await import("../../expenses/seeds")) as EnvironmentSeeds;
     case "bank":
       return (await import("../../finance/bank/seeds")) as EnvironmentSeeds;
+    case "hr":
+      return (await import("../../hr/seeds")) as EnvironmentSeeds;
     case "inventory":
       return (await import("../../inventory/seeds")) as EnvironmentSeeds;
     case "lead-magnet":
@@ -42,6 +48,8 @@ export async function getSeedModule(
       return (await import("../../pos/seeds")) as EnvironmentSeeds;
     case "catalog":
       return (await import("../../products/catalog/seeds")) as EnvironmentSeeds;
+    case "projects":
+      return (await import("../../projects/seeds")) as EnvironmentSeeds;
     case "purchasing":
       return (await import("../../purchasing/seeds")) as EnvironmentSeeds;
     case "subscription":
@@ -85,7 +93,10 @@ export function getAllSeedModuleNames(): string[] {
     "chart-of-accounts",
     "companies",
     "contacts",
+    "crm",
+    "expenses",
     "bank",
+    "hr",
     "inventory",
     "lead-magnet",
     "leads",
@@ -95,6 +106,7 @@ export function getAllSeedModuleNames(): string[] {
     "payment",
     "pos",
     "catalog",
+    "projects",
     "purchasing",
     "subscription",
     "compliance",
