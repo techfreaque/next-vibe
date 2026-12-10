@@ -3,6 +3,18 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   reverseChargeServices:
     "Reverse Charge nach § 13b für Dienstleistungen zum Regelsatz anwenden",
+  bankCounterpartyNames: {
+    label: "Namen auf Kontoauszügen",
+    description:
+      "So erscheint dieser Lieferant als Gegenpartei auf deinen Bankumsätzen. Ein Umsatz mit einem dieser Namen gehört zu diesem Lieferanten.",
+    placeholder: "z. B. OPENROUTER INC",
+  },
+  defaultTaxRate: {
+    label: "Umsatzsteuer des Lieferanten",
+    description:
+      "Die Umsatzsteuer, die der Lieferant auf seinen Rechnungen ausweist und die in deiner Zahlung schon steckt. Leer lassen, wenn er keine Umsatzsteuer berechnet.",
+    placeholder: "Keine Umsatzsteuer",
+  },
   category: "Einkauf",
   orderAction: {
     backToOrder: "Zurück zur Bestellung",
@@ -310,6 +322,7 @@ export const translations: typeof enTranslations = {
         back: "Zurück",
         edit: "Lieferant bearbeiten",
         createOrder: "Neue Bestellung",
+        uploadInvoice: "Rechnung hochladen",
         viewOrders: "Bestellungen anzeigen",
         deactivate: "Deaktivieren",
         select: "Lieferant auswählen",

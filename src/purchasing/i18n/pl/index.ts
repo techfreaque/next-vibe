@@ -3,6 +3,18 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   reverseChargeServices:
     "Rozliczaj niemiecki VAT od usług tego dostawcy według stawki podstawowej",
+  bankCounterpartyNames: {
+    label: "Nazwy na wyciągach bankowych",
+    description:
+      "Tak ten dostawca widnieje jako kontrahent w operacjach bankowych. Operacja z jedną z tych nazw należy do tego dostawcy.",
+    placeholder: "np. OPENROUTER INC",
+  },
+  defaultTaxRate: {
+    label: "VAT naliczany przez dostawcę",
+    description:
+      "VAT, który dostawca wykazuje na fakturach i który jest już w kwocie, którą mu płacisz. Zostaw puste, jeśli dostawca nie nalicza VAT.",
+    placeholder: "Bez VAT",
+  },
   category: "Zakupy",
   orderAction: {
     backToOrder: "Wróć do zamówienia",
@@ -307,6 +319,7 @@ export const translations: typeof enTranslations = {
         back: "Wróć",
         edit: "Edytuj dostawcę",
         createOrder: "Nowe zamówienie",
+        uploadInvoice: "Wgraj fakturę",
         viewOrders: "Pokaż zamówienia",
         deactivate: "Dezaktywuj",
         select: "Wybierz dostawcę",

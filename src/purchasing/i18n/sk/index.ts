@@ -3,6 +3,18 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   reverseChargeServices:
     "Preniesť nemeckú DPH pri službách od tohto dodávateľa v základnej sadzbe",
+  bankCounterpartyNames: {
+    label: "Názvy na bankových výpisoch",
+    description:
+      "Takto sa tento dodávateľ zobrazuje ako protistrana v bankových pohyboch. Pohyb s jedným z týchto názvov patrí tomuto dodávateľovi.",
+    placeholder: "napr. OPENROUTER INC",
+  },
+  defaultTaxRate: {
+    label: "DPH, ktorú dodávateľ účtuje",
+    description:
+      "DPH, ktorú dodávateľ uvádza na faktúrach a ktorá je už v sume, ktorú mu platíte. Nechajte prázdne, ak DPH neúčtuje.",
+    placeholder: "Bez DPH",
+  },
   category: "Nákup",
   orderAction: {
     backToOrder: "Späť na objednávku",
@@ -312,6 +324,7 @@ export const translations: typeof enTranslations = {
         back: "Späť",
         edit: "Upraviť",
         createOrder: "Nová objednávka",
+        uploadInvoice: "Nahrať faktúru",
         viewOrders: "Zobraziť objednávky",
         deactivate: "Deaktivovať",
         select: "Vyberte dodávateľa",

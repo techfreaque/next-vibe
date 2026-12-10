@@ -3,6 +3,18 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   reverseChargeServices:
     "Autoliquidar o IVA alemão à taxa normal pelos serviços deste fornecedor",
+  bankCounterpartyNames: {
+    label: "Nomes no extrato bancário",
+    description:
+      "Como este fornecedor aparece como contraparte nos seus lançamentos bancários. Um lançamento com um desses nomes pertence a este fornecedor.",
+    placeholder: "ex.: OPENROUTER INC",
+  },
+  defaultTaxRate: {
+    label: "IVA cobrado pelo fornecedor",
+    description:
+      "O IVA que o fornecedor destaca nas faturas e que já está no valor que você paga. Deixe vazio se ele não cobra IVA.",
+    placeholder: "Sem IVA",
+  },
   category: "Compras",
   orderAction: {
     backToOrder: "Voltar ao pedido",
@@ -312,6 +324,7 @@ export const translations: typeof enTranslations = {
         back: "Voltar",
         edit: "Editar fornecedor",
         createOrder: "Novo pedido de compra",
+        uploadInvoice: "Enviar fatura",
         viewOrders: "Ver pedidos",
         deactivate: "Desativar",
         select: "Selecionar fornecedor",

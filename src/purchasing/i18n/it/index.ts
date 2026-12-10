@@ -3,6 +3,18 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   reverseChargeServices:
     "Applica il reverse charge tedesco ai servizi del fornitore ad aliquota ordinaria",
+  bankCounterpartyNames: {
+    label: "Nomi sull'estratto conto",
+    description:
+      "Come compare questo fornitore come controparte nei movimenti bancari. Un movimento con uno di questi nomi appartiene a questo fornitore.",
+    placeholder: "es. OPENROUTER INC",
+  },
+  defaultTaxRate: {
+    label: "IVA applicata dal fornitore",
+    description:
+      "L'IVA che il fornitore indica in fattura, già compresa in quanto gli paghi. Lascia vuoto se non applica IVA.",
+    placeholder: "Senza IVA",
+  },
   category: "Acquisti",
   orderAction: {
     backToOrder: "Torna all'ordine",
@@ -304,6 +316,7 @@ export const translations: typeof enTranslations = {
         back: "Indietro",
         edit: "Modifica del fornitore",
         createOrder: "Nuovo ordine d'acquisto",
+        uploadInvoice: "Carica fattura",
         viewOrders: "Visualizza gli ordini",
         deactivate: "Disattivare",
         select: "Selezionare il fornitore",

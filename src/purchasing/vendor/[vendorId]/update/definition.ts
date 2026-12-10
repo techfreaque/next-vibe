@@ -213,6 +213,27 @@ const { PATCH } = createEndpoint({
         label: "reverseChargeServices",
         schema: z.boolean().optional(),
       }),
+      bankCounterpartyNames: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TAGS,
+        label: "bankCounterpartyNames.label",
+        description: "bankCounterpartyNames.description",
+        placeholder: "bankCounterpartyNames.placeholder",
+        columns: 12,
+        schema: z.array(z.string().trim().min(2).max(120)).max(20).optional(),
+      }),
+      defaultTaxRateId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "defaultTaxRate.label",
+        description: "defaultTaxRate.description",
+        placeholder: "defaultTaxRate.placeholder",
+        columns: 6,
+        schema: z.uuid().nullable().optional(),
+        listEndpoint: async () =>
+          (await import("@/tax/rate/list/definition")).default.GET,
+        labelField: "name",
+      }),
       isActive: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,

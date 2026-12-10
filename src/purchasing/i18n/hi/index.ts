@@ -3,6 +3,18 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   reverseChargeServices:
     "इस आपूर्तिकर्ता की सेवाओं पर जर्मन मानक दर से रिवर्स चार्ज लगाएँ",
+  bankCounterpartyNames: {
+    label: "बैंक स्टेटमेंट पर नाम",
+    description:
+      "आपकी बैंक एंट्री में यह सप्लायर इसी नाम से दिखता है। जिस एंट्री में इनमें से कोई नाम हो, वह इसी सप्लायर की है।",
+    placeholder: "जैसे OPENROUTER INC",
+  },
+  defaultTaxRate: {
+    label: "सप्लायर का लगाया VAT",
+    description:
+      "सप्लायर अपने बिलों पर जो VAT लगाता है, वह आपके भुगतान में पहले से शामिल है। अगर सप्लायर VAT नहीं लगाता तो खाली छोड़ें।",
+    placeholder: "VAT नहीं",
+  },
   category: "खरीदारी",
   orderAction: {
     backToOrder: "ऑर्डर पर वापस",
@@ -300,6 +312,7 @@ export const translations: typeof enTranslations = {
         back: "वापस",
         edit: "वेंडर एडिट करें",
         createOrder: "नया परचेज़ ऑर्डर",
+        uploadInvoice: "बिल अपलोड करें",
         viewOrders: "ऑर्डर देखें",
         deactivate: "निष्क्रिय करें",
         select: "वेंडर चुनें",

@@ -206,6 +206,27 @@ const { POST } = createEndpoint({
         columns: 4,
         schema: z.number().int().min(0).max(365).default(30),
       }),
+      defaultTaxRateId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "defaultTaxRate.label",
+        description: "defaultTaxRate.description",
+        placeholder: "defaultTaxRate.placeholder",
+        columns: 6,
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/tax/rate/list/definition")).default.GET,
+        labelField: "name",
+      }),
+      bankCounterpartyNames: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TAGS,
+        label: "bankCounterpartyNames.label",
+        description: "bankCounterpartyNames.description",
+        placeholder: "bankCounterpartyNames.placeholder",
+        columns: 12,
+        schema: z.array(z.string().trim().min(2).max(120)).max(20).optional(),
+      }),
       notes: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,

@@ -29,6 +29,7 @@ import { z } from "zod";
 
 import { RecordVendorPricesPanel } from "../../../vendor-price/list/widget";
 import deactivateDefinition from "../deactivate/definition";
+import { RecordVendorMailBindingsPanel } from "../mail-bindings/widget";
 import type definition from "./definition";
 
 export function VendorGetWidget({
@@ -118,6 +119,16 @@ export function VendorGetWidget({
       }),
     );
   };
+  const uploadInvoice = (): void => {
+    if (!result) {
+      return;
+    }
+    void import("@/finance/supplier-evidence/upload/definition").then((mod) =>
+      navigation.push(mod.default.POST, {
+        data: { companyId: result.companyId, vendorId: result.id },
+      }),
+    );
+  };
   const viewOrders = (): void => {
     if (!result) {
       return;
@@ -178,6 +189,17 @@ export function VendorGetWidget({
           key: "currency",
           label: t("vendorGet.get.response.defaultCurrency"),
           value: result.defaultCurrency,
+        },
+        {
+          key: "supplierVat",
+          label: t("defaultTaxRate.label"),
+          value: result.defaultTaxRateName ?? undefined,
+        },
+        {
+          key: "bankNames",
+          label: t("bankCounterpartyNames.label"),
+          value: result.bankCounterpartyNames.join(", ") || undefined,
+          className: "@sm:col-span-2 @lg:col-span-3",
         },
         {
           key: "vat",
@@ -276,6 +298,11 @@ export function VendorGetWidget({
         interactive && result
           ? [
               {
+                key: "upload-invoice",
+                label: t("vendorGet.get.widget.uploadInvoice"),
+                onClick: uploadInvoice,
+              },
+              {
                 key: "orders",
                 label: t("vendorGet.get.widget.viewOrders"),
                 onClick: viewOrders,
@@ -356,10 +383,13 @@ export function VendorGetWidget({
       }
     >
       {interactive && result ? (
-        <RecordVendorPricesPanel
-          companyId={result.companyId}
-          vendorId={result.id}
-        />
+        <>
+          <RecordVendorPricesPanel
+            companyId={result.companyId}
+            vendorId={result.id}
+          />
+          <RecordVendorMailBindingsPanel vendorId={result.id} />
+        </>
       ) : null}
     </AdminRecordDetail>
   );

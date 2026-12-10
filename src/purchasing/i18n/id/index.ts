@@ -3,6 +3,18 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   reverseChargeServices:
     "Hitung sendiri PPN Jerman tarif standar atas jasa pemasok ini",
+  bankCounterpartyNames: {
+    label: "Nama di mutasi rekening",
+    description:
+      "Nama pemasok ini sebagai pihak lawan di transaksi bank Anda. Transaksi yang memuat salah satu nama ini milik pemasok ini.",
+    placeholder: "mis. OPENROUTER INC",
+  },
+  defaultTaxRate: {
+    label: "PPN yang ditagih pemasok",
+    description:
+      "PPN yang dicantumkan pemasok di fakturnya dan sudah termasuk dalam yang Anda bayar. Kosongkan jika pemasok tidak menagih PPN.",
+    placeholder: "Tanpa PPN",
+  },
   category: "Pembelian",
   orderAction: {
     backToOrder: "Kembali ke pesanan",
@@ -310,6 +322,7 @@ export const translations: typeof enTranslations = {
         back: "Kembali",
         edit: "Edit pemasok",
         createOrder: "Pesanan pembelian baru",
+        uploadInvoice: "Unggah tagihan",
         viewOrders: "Lihat pesanan",
         deactivate: "Nonaktifkan",
         select: "Pilih pemasok",

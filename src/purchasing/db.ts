@@ -21,6 +21,7 @@ import type { z } from "zod";
 
 import { companies } from "../companies/db";
 import { PurchaseOrderStatusDB } from "./enum";
+import { VENDOR_MAIL_COST_DOCUMENTS } from "./vendor/mail-cost-documents";
 
 /**
  * Custom numeric type that returns numbers instead of strings
@@ -317,10 +318,7 @@ export const purchasingVendorPrices = pgTable(
 
 export type PurchasingVendorPrice = typeof purchasingVendorPrices.$inferSelect;
 
-export const VENDOR_MAIL_COST_DOCUMENTS = [
-  "prepaidFunding",
-  "supplierExpense",
-] as const;
+export { VENDOR_MAIL_COST_DOCUMENTS };
 
 /**
  * Mail bindings: which sender's mails carry this vendor's bills, which

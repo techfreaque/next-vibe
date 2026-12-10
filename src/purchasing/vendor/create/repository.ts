@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
+import { taxRates } from "@/tax/db";
 
 import { purchasingVendors } from "../../db";
 import { scopedTranslation } from "../../i18n";
@@ -78,6 +79,25 @@ export class VendorCreateRepository {
         });
       }
 
+      if (data.defaultTaxRateId) {
+        const [rate] = await db
+          .select({ id: taxRates.id })
+          .from(taxRates)
+          .where(
+            and(
+              eq(taxRates.id, data.defaultTaxRateId),
+              eq(taxRates.companyId, data.companyId),
+            ),
+          )
+          .limit(1);
+        if (!rate) {
+          return fail({
+            message: t("vendorCreate.post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+      }
+
       const vendor = await db.transaction(async (tx) => {
         const [inserted] = await tx
           .insert(purchasingVendors)
@@ -103,6 +123,10 @@ export class VendorCreateRepository {
               data.defaultPaymentTermsDays ??
               source?.vendorPaymentTermsDays ??
               30,
+            defaultTaxRateId: data.defaultTaxRateId ?? null,
+            bankCounterpartyNames: [
+              ...new Set(data.bankCounterpartyNames ?? []),
+            ],
             notes: data.notes ?? null,
           })
           .returning();

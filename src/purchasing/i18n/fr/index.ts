@@ -3,6 +3,18 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   reverseChargeServices:
     "Autoliquider la TVA allemande au taux normal sur les services de ce fournisseur",
+  bankCounterpartyNames: {
+    label: "Noms sur les relevés bancaires",
+    description:
+      "Le nom sous lequel ce fournisseur apparaît comme contrepartie sur vos opérations bancaires. Une opération qui contient l'un de ces noms lui est rattachée.",
+    placeholder: "ex. OPENROUTER INC",
+  },
+  defaultTaxRate: {
+    label: "TVA facturée par le fournisseur",
+    description:
+      "La TVA que le fournisseur porte sur ses factures, déjà comprise dans ce que vous lui payez. Laissez vide s'il ne facture pas de TVA.",
+    placeholder: "Sans TVA",
+  },
   category: "Achats",
   orderAction: {
     backToOrder: "Retour à la commande",
@@ -311,6 +323,7 @@ export const translations: typeof enTranslations = {
         back: "Retour",
         edit: "Modifier le fournisseur",
         createOrder: "Nouvelle commande",
+        uploadInvoice: "Déposer une facture",
         viewOrders: "Voir les commandes",
         deactivate: "Désactiver",
         select: "Choisir un fournisseur",

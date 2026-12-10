@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -20,6 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { taxRates } from "@/tax/db";
 
 import { purchasingVendors } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
@@ -70,6 +71,25 @@ export class VendorUpdateRepository {
         });
       }
 
+      if (data.defaultTaxRateId) {
+        const [rate] = await db
+          .select({ id: taxRates.id })
+          .from(taxRates)
+          .where(
+            and(
+              eq(taxRates.id, data.defaultTaxRateId),
+              eq(taxRates.companyId, existing.companyId),
+            ),
+          )
+          .limit(1);
+        if (!rate) {
+          return fail({
+            message: t("vendorUpdate.patch.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+      }
+
       const updated = await db.transaction(async (tx) => {
         const [row] = await tx
           .update(purchasingVendors)
@@ -104,6 +124,20 @@ export class VendorUpdateRepository {
             ...(data.notes !== undefined ? { notes: data.notes } : {}),
             ...(data.reverseChargeServices !== undefined
               ? { reverseChargeServices: data.reverseChargeServices }
+              : {}),
+            ...(data.bankCounterpartyNames !== undefined
+              ? {
+                  bankCounterpartyNames: [
+                    ...new Set(
+                      data.bankCounterpartyNames.filter(
+                        (name) => name.length > 0,
+                      ),
+                    ),
+                  ],
+                }
+              : {}),
+            ...(data.defaultTaxRateId !== undefined
+              ? { defaultTaxRateId: data.defaultTaxRateId }
               : {}),
             ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
             updatedAt: new Date(),

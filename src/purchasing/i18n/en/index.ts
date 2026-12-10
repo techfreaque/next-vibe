@@ -1,6 +1,18 @@
 export const translations = {
   reverseChargeServices:
     "Apply German reverse charge to standard-rated services from this supplier",
+  bankCounterpartyNames: {
+    label: "Names on bank statements",
+    description:
+      "How this supplier appears as the counterparty on your bank lines. A bank line containing one of these names belongs to this supplier.",
+    placeholder: "e.g. OPENROUTER INC",
+  },
+  defaultTaxRate: {
+    label: "VAT the supplier charges",
+    description:
+      "VAT the supplier charges on its invoices, already contained in what you pay it. Leave empty if the supplier charges no VAT.",
+    placeholder: "No VAT charged",
+  },
   category: "Purchasing",
   orderAction: {
     backToOrder: "Back to order",
@@ -299,6 +311,7 @@ export const translations = {
         back: "Back",
         edit: "Edit vendor",
         createOrder: "New purchase order",
+        uploadInvoice: "Upload invoice",
         viewOrders: "View orders",
         deactivate: "Deactivate",
         select: "Select vendor",

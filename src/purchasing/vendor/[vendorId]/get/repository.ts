@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { taxRates } from "@/tax/db";
 
 import { purchaseOrders, purchasingVendors } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
@@ -63,7 +64,7 @@ export class VendorGetRepository {
         });
       }
 
-      const [[company], [orders]] = await Promise.all([
+      const [[company], [orders], [taxRate]] = await Promise.all([
         db
           .select({ name: companies.name })
           .from(companies)
@@ -80,6 +81,17 @@ export class VendorGetRepository {
               eq(purchaseOrders.vendorId, vendor.id),
             ),
           ),
+        vendor.defaultTaxRateId
+          ? db
+              .select({ name: taxRates.name })
+              .from(taxRates)
+              .where(
+                and(
+                  eq(taxRates.id, vendor.defaultTaxRateId),
+                  eq(taxRates.companyId, vendor.companyId),
+                ),
+              )
+          : Promise.resolve([]),
       ]);
 
       return success({
@@ -105,6 +117,9 @@ export class VendorGetRepository {
           defaultCurrency: vendor.defaultCurrency,
           defaultPaymentTermsDays: vendor.defaultPaymentTermsDays,
           reverseChargeServices: vendor.reverseChargeServices,
+          bankCounterpartyNames: vendor.bankCounterpartyNames,
+          defaultTaxRateId: vendor.defaultTaxRateId,
+          defaultTaxRateName: taxRate?.name ?? null,
           isActive: vendor.isActive,
           notes: vendor.notes,
           createdAt: vendor.createdAt,

@@ -109,7 +109,11 @@ export function EntityPickerFieldWidget<
 
   // Track whether the field was filled on the initial render.
   // If it was, the value came from navigation context — hide the picker entirely.
-  const [initiallyFilled] = useState<boolean>(isFilled);
+  // A value the user picked here (the picker modal can remount this field) is
+  // not navigation context and keeps the picker visible.
+  const [initiallyFilled] = useState<boolean>(
+    isFilled && !pickedLabelsById.has(String(currentValue)),
+  );
 
   // Human-readable label for the selected item (set when user picks from list).
   const [pickedLabelState, setPickedLabel] = useState<string | undefined>(
