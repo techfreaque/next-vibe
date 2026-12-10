@@ -94,10 +94,10 @@ test("invoice view uses its field order, applied page, UTC due date and existing
   expect(plan.columns.map(({ key }) => key)).toEqual([
     "invoiceNumber",
     "customerName",
-    "createdAt",
-    "dueDate",
-    "displayStatus",
     "amount",
+    "dueDate",
+    "createdAt",
+    "displayStatus",
     "amountDue",
   ]);
   expect(plan.view.group).toEqual({ field: "displayStatus" });

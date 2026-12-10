@@ -352,12 +352,14 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "invoiceNumber",
       columns: [
+        // Same order as supplier bills; the amount comes third so the phone
+        // card (title + first three facts) shows what the invoice is worth.
         "invoiceNumber",
         "customerName",
-        "createdAt",
-        "dueDate",
-        "displayStatus",
         "amount",
+        "dueDate",
+        "createdAt",
+        "displayStatus",
         "amountDue",
       ],
       filters: ["search", "status", "customerId", "partnerId"],
