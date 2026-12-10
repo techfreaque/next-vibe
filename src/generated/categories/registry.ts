@@ -7210,6 +7210,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     createActions: [
       "inventory_transfer_create_POST",
       "inventory_warehouse_create_POST",
+      "inventory_stock_receive_POST",
     ],
     appHome: ["inventory-dashboard"],
     subcategories: {

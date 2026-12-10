@@ -32,6 +32,11 @@ export const translations: typeof enTranslations = {
     transfers: "Transferências",
   },
   enums: {
+    stockStatus: {
+      inStock: "Em estoque",
+      low: "Acabando",
+      out: "Esgotado",
+    },
     movementType: {
       receipt: "Entrada",
       issue: "Saída",
@@ -416,6 +421,15 @@ export const translations: typeof enTranslations = {
   // Stock list
   stockList: {
     get: {
+      search: {
+        label: "Buscar",
+        description: "Produto, SKU ou depósito",
+        placeholder: "Busque um produto ou depósito",
+      },
+      status: {
+        label: "Situação do estoque",
+        description: "Mostrar só o estoque nesta situação",
+      },
       title: "Níveis de estoque",
       titleShort: "Níveis de estoque",
       description:
@@ -505,6 +519,7 @@ export const translations: typeof enTranslations = {
         description: "Níveis de estoque carregados",
       },
       response: {
+        sku: "SKU",
         currency: "Moeda",
         id: "ID do estoque",
         warehouseId: "ID do depósito",

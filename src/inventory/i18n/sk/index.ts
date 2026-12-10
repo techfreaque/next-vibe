@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
     transfers: "Presuny",
   },
   enums: {
+    stockStatus: {
+      inStock: "Na sklade",
+      low: "Dochádza",
+      out: "Vypredané",
+    },
     movementType: {
       receipt: "Príjem zásob",
       issue: "Výdaj zásob",
@@ -408,6 +413,15 @@ export const translations: typeof enTranslations = {
   },
   stockList: {
     get: {
+      search: {
+        label: "Hľadať",
+        description: "Produkt, SKU alebo sklad",
+        placeholder: "Hľadajte produkt alebo sklad",
+      },
+      status: {
+        label: "Stav zásob",
+        description: "Zobraziť len zásoby v tomto stave",
+      },
       title: "Stav zásob",
       titleShort: "Stav zásob",
       description:
@@ -499,6 +513,7 @@ export const translations: typeof enTranslations = {
         description: "Stav zásob sa načítal",
       },
       response: {
+        sku: "SKU",
         currency: "Mena",
         id: "ID skladovej položky",
         warehouseId: "ID skladu",

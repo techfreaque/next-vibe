@@ -28,6 +28,11 @@ export const translations = {
     transfers: "Transfers",
   },
   enums: {
+    stockStatus: {
+      inStock: "In stock",
+      low: "Running low",
+      out: "Out of stock",
+    },
     movementType: {
       receipt: "Receipt",
       issue: "Issue",
@@ -405,6 +410,15 @@ export const translations = {
   // Stock list
   stockList: {
     get: {
+      search: {
+        label: "Search",
+        description: "Product, SKU or warehouse",
+        placeholder: "Search products or warehouses",
+      },
+      status: {
+        label: "Stock status",
+        description: "Show only stock in this state",
+      },
       title: "Stock levels",
       titleShort: "Stock levels",
       description:
@@ -489,6 +503,7 @@ export const translations = {
       },
       success: { title: "Stock loaded", description: "Stock levels retrieved" },
       response: {
+        sku: "SKU",
         currency: "Currency",
         id: "Stock ID",
         warehouseId: "Warehouse ID",

@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
     transfers: "Umlagerungen",
   },
   enums: {
+    stockStatus: {
+      inStock: "Auf Lager",
+      low: "Wird knapp",
+      out: "Nicht vorrätig",
+    },
     movementType: {
       receipt: "Wareneingang",
       issue: "Warenausgang",
@@ -410,6 +415,15 @@ export const translations: typeof enTranslations = {
 
   stockList: {
     get: {
+      search: {
+        label: "Suche",
+        description: "Produkt, Artikelnummer oder Lager",
+        placeholder: "Produkt oder Lager suchen",
+      },
+      status: {
+        label: "Bestandsstatus",
+        description: "Nur Bestände in diesem Zustand zeigen",
+      },
       title: "Lagerbestände",
       titleShort: "Lagerbestände",
       description:
@@ -500,6 +514,7 @@ export const translations: typeof enTranslations = {
         description: "Lagerbestände abgerufen",
       },
       response: {
+        sku: "Artikelnummer",
         currency: "Währung",
         id: "Bestandsdatensatz-ID",
         warehouseId: "Lagerhaus-ID",

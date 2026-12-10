@@ -2,7 +2,7 @@
  * Inventory Stock List Repository
  */
 
-import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -14,6 +14,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { collectionAmounts } from "next-vibe/unified-ui/templates/collection/model";
 
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
@@ -21,12 +22,28 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { catalogProducts } from "@/products/db";
 
 import { stockLevels, warehouses } from "../../db";
+import { StockStatus, type StockStatusValue } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type {
   InventoryStockListGetRequestOutput,
   InventoryStockListGetResponseOutput,
 } from "./definition";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "./threshold";
+
+function escapeLike(value: string): string {
+  return value.replaceAll(/[\\%_]/gu, (match) => `\\${match}`);
+}
+
+/** Out when nothing is available, low at or below the minimum, else in stock. */
+function stockStatusOf(row: {
+  quantityAvailable: number;
+  isLowStock: boolean;
+}): typeof StockStatusValue {
+  if (row.quantityAvailable <= 0) {
+    return StockStatus.OUT;
+  }
+  return row.isLowStock ? StockStatus.LOW : StockStatus.IN_STOCK;
+}
 
 export class InventoryStockListRepository {
   static async listStock(
@@ -64,6 +81,7 @@ export class InventoryStockListRepository {
           return access;
         }
       }
+      const term = data.search ? `%${escapeLike(data.search)}%` : undefined;
       const available = sql`${stockLevels.quantityOnHand}-${stockLevels.quantityReserved}`;
       const rows = await db
         .select({
@@ -72,6 +90,7 @@ export class InventoryStockListRepository {
           warehouseName: warehouses.name,
           productId: stockLevels.productId,
           productName: catalogProducts.name,
+          sku: catalogProducts.sku,
           companyId: companies.id,
           currency: companies.currency,
           quantityOnHand: stockLevels.quantityOnHand,
@@ -121,14 +140,44 @@ export class InventoryStockListRepository {
             data.productId
               ? eq(stockLevels.productId, data.productId)
               : undefined,
+            term
+              ? or(
+                  ilike(catalogProducts.name, term),
+                  ilike(catalogProducts.sku, term),
+                  ilike(warehouses.name, term),
+                )
+              : undefined,
           ),
         )
         .orderBy(
           asc(catalogProducts.name),
           asc(warehouses.name),
           asc(stockLevels.id),
-        );
-      return success({ stockLevels: rows });
+        )
+        .limit(2000);
+      const all = rows.map((row) => ({
+        ...row,
+        stockStatus: stockStatusOf(row),
+      }));
+      const statusCounts: Record<string, number> = {};
+      for (const row of all) {
+        statusCounts[row.stockStatus] = (statusCounts[row.stockStatus] ?? 0) + 1;
+      }
+      const shown = data.status
+        ? all.filter((row) => row.stockStatus === data.status)
+        : all;
+      return success({
+        selectedCompanyId: companyId ?? null,
+        valueTotals: collectionAmounts(
+          shown.flatMap(({ currency, stockValue }) =>
+            currency && typeof stockValue === "number"
+              ? [{ currency, amount: stockValue.toFixed(4) }]
+              : [],
+          ),
+        ),
+        statusCounts,
+        stockLevels: shown,
+      });
     } catch (error) {
       logger.error("Error listing stock levels", parseError(error));
       return fail({

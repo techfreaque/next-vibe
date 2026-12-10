@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
     transfers: "Trasferimenti",
   },
   enums: {
+    stockStatus: {
+      inStock: "Disponibile",
+      low: "In esaurimento",
+      out: "Esaurito",
+    },
     movementType: {
       receipt: "Ricevimento",
       issue: "Fascicolo",
@@ -408,6 +413,15 @@ export const translations: typeof enTranslations = {
   // Stock list
   stockList: {
     get: {
+      search: {
+        label: "Cerca",
+        description: "Prodotto, SKU o magazzino",
+        placeholder: "Cerca un prodotto o un magazzino",
+      },
+      status: {
+        label: "Stato scorte",
+        description: "Mostra solo le scorte in questo stato",
+      },
       title: "Livelli di stock",
       titleShort: "Livelli di stock",
       description:
@@ -499,6 +513,7 @@ export const translations: typeof enTranslations = {
         description: "Livelli di stock recuperati",
       },
       response: {
+        sku: "SKU",
         currency: "Valuta",
         id: "Giacenza",
         warehouseId: "Magazzino ID",

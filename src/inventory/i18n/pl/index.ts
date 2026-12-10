@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
     transfers: "Przesunięcia",
   },
   enums: {
+    stockStatus: {
+      inStock: "Dostępny",
+      low: "Kończy się",
+      out: "Brak w magazynie",
+    },
     movementType: {
       receipt: "Przyjęcie",
       issue: "Wydanie",
@@ -406,6 +411,15 @@ export const translations: typeof enTranslations = {
 
   stockList: {
     get: {
+      search: {
+        label: "Szukaj",
+        description: "Produkt, SKU lub magazyn",
+        placeholder: "Szukaj produktu lub magazynu",
+      },
+      status: {
+        label: "Stan zapasu",
+        description: "Pokaż tylko pozycje w tym stanie",
+      },
       title: "Stany magazynowe",
       titleShort: "Stany magazynowe",
       description:
@@ -495,6 +509,7 @@ export const translations: typeof enTranslations = {
         description: "Stany magazynowe pobrane",
       },
       response: {
+        sku: "SKU",
         currency: "Waluta",
         id: "ID rekordu stanu",
         warehouseId: "ID magazynu",

@@ -71,3 +71,24 @@ export const {
 
 export const NegativeStockPolicyDB = ["BLOCK", "WARN", "ALLOW"] as const;
 export type NegativeStockPolicyDbValue = (typeof NegativeStockPolicyDB)[number];
+
+/**
+ * Stock status of one stock level, derived from available quantity and the
+ * reorder point: out (nothing available), low (at or below the minimum) or in
+ * stock.
+ */
+export const {
+  enum: StockStatus,
+  options: StockStatusOptions,
+  Value: StockStatusValue,
+} = createEnumOptions(scopedTranslation, {
+  IN_STOCK: "enums.stockStatus.inStock",
+  LOW: "enums.stockStatus.low",
+  OUT: "enums.stockStatus.out",
+});
+
+export const StockStatusDB = [
+  StockStatus.IN_STOCK,
+  StockStatus.LOW,
+  StockStatus.OUT,
+] as const;

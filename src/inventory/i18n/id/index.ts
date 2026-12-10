@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
     transfers: "Transfer",
   },
   enums: {
+    stockStatus: {
+      inStock: "Tersedia",
+      low: "Hampir habis",
+      out: "Habis",
+    },
     movementType: {
       receipt: "Penerimaan",
       issue: "Pengeluaran",
@@ -413,6 +418,15 @@ export const translations: typeof enTranslations = {
   // Stock list
   stockList: {
     get: {
+      search: {
+        label: "Cari",
+        description: "Produk, SKU, atau gudang",
+        placeholder: "Cari produk atau gudang",
+      },
+      status: {
+        label: "Status stok",
+        description: "Tampilkan hanya stok dengan status ini",
+      },
       title: "Level stok",
       titleShort: "Level stok",
       description:
@@ -501,6 +515,7 @@ export const translations: typeof enTranslations = {
         description: "Level stok berhasil dimuat",
       },
       response: {
+        sku: "SKU",
         currency: "Mata uang",
         id: "ID stok",
         warehouseId: "ID gudang",

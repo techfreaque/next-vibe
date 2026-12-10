@@ -51,6 +51,7 @@ export const category: CategoryDefinition = {
   createActions: [
     "inventory_transfer_create_POST",
     "inventory_warehouse_create_POST",
+    "inventory_stock_receive_POST",
   ],
   landing: {
     overview: { alias: "inventory-dashboard", scope: "company" },

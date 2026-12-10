@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
     transfers: "ट्रांसफ़र",
   },
   enums: {
+    stockStatus: {
+      inStock: "स्टॉक में",
+      low: "कम बचा है",
+      out: "स्टॉक खत्म",
+    },
     movementType: {
       receipt: "रसीद",
       issue: "जारी करें",
@@ -404,6 +409,15 @@ export const translations: typeof enTranslations = {
   // Stock list
   stockList: {
     get: {
+      search: {
+        label: "खोजें",
+        description: "प्रोडक्ट, SKU या वेयरहाउस",
+        placeholder: "प्रोडक्ट या वेयरहाउस खोजें",
+      },
+      status: {
+        label: "स्टॉक की स्थिति",
+        description: "सिर्फ़ इस स्थिति वाला स्टॉक दिखाएँ",
+      },
       title: "स्टॉक लेवल",
       titleShort: "स्टॉक लेवल",
       description: "किसी वेयरहाउस के स्टॉक लेवल उपलब्धता और कम-स्टॉक संकेतकों के साथ देखें।",
@@ -487,6 +501,7 @@ export const translations: typeof enTranslations = {
       },
       success: { title: "स्टॉक लोड हो गया", description: "स्टॉक लेवल मिल गए" },
       response: {
+        sku: "SKU",
         currency: "करेंसी",
         id: "स्टॉक ID",
         warehouseId: "वेयरहाउस ID",
