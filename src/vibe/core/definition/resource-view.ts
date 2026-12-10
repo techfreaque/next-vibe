@@ -87,8 +87,7 @@ export function resourceActionApplies(
   if (!when) {
     return true;
   }
-  const current =
-    value instanceof Date ? value.toISOString() : (value ?? null);
+  const current = value instanceof Date ? value.toISOString() : (value ?? null);
   return when.in.some((candidate) => candidate === current);
 }
 const presetSchema = z.strictObject({
@@ -609,13 +608,10 @@ export function resourceViewRef<
     /** Show the action only on rows whose field holds one of these values. */
     when?: {
       field: TWhen;
-      in: readonly (
-        | Extract<
-            RowAt<InferResponseOutput<NoInfer<TFields>>, TRows>[TWhen],
-            string | number | boolean
-          >
-        | null
-      )[];
+      in: readonly (Extract<
+        RowAt<InferResponseOutput<NoInfer<TFields>>, TRows>[TWhen],
+        string | number | boolean
+      > | null)[];
     };
   },
 ): AuthoredRef<TTarget["method"], TRows, TBind> {

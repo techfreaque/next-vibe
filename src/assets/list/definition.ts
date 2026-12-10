@@ -1,11 +1,11 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
-import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import {
   FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -17,10 +17,9 @@ import {
 import { collectionAmountSchema } from "next-vibe/unified-ui/templates/collection/model";
 import { z } from "zod";
 
-import assetDetail from "../[assetId]/definition";
 import assetCommission from "../[assetId]/commission/definition";
+import assetDetail from "../[assetId]/definition";
 import assetRetire from "../[assetId]/retire/definition";
-
 import {
   assetCompanyField,
   assetErrorTypes,

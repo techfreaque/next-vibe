@@ -82,7 +82,10 @@ function PlatformCheckoutReference(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const { t: productT } = productsTranslation.scopedT(locale);
-  const checkout = [...SUBSCRIPTION_TIER_PRODUCT_IDS, ...CREDIT_PACK_PRODUCT_IDS]
+  const checkout = [
+    ...SUBSCRIPTION_TIER_PRODUCT_IDS,
+    ...CREDIT_PACK_PRODUCT_IDS,
+  ]
     .filter((id) => productsRepository.canPurchase(id))
     .map((id) => productsRepository.getProduct(id, locale));
   return (
@@ -92,9 +95,7 @@ function PlatformCheckoutReference(): JSX.Element {
       </Span>
       {checkout.map((offer) => (
         <Div key={offer.id} className="rounded-md border p-3">
-          <Span className="text-sm font-semibold">
-            {productT(offer.name)}
-          </Span>
+          <Span className="text-sm font-semibold">{productT(offer.name)}</Span>
           <DetailGrid columns={3}>
             <DetailField
               label={t("get.widget.checkoutReference")}

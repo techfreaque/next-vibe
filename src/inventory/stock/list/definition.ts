@@ -3,7 +3,6 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
-import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import {
   EndpointErrorTypes,
   FieldDataType,
@@ -11,6 +10,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -260,7 +260,9 @@ const { GET } = createEndpoint({
       paging: { kind: "complete", max: 2000 },
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "stockStatus", filter: "status", counts: "statusCounts" },
-      sums: [{ field: "stockValue", currency: "currency", total: "valueTotals" }],
+      sums: [
+        { field: "stockValue", currency: "currency", total: "valueTotals" },
+      ],
       money: [{ field: "unitCost", currency: "currency" }],
       savable: ["status", "warehouseId"],
       presets: [

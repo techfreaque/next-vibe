@@ -161,7 +161,8 @@ export class InventoryStockListRepository {
       }));
       const statusCounts: Record<string, number> = {};
       for (const row of all) {
-        statusCounts[row.stockStatus] = (statusCounts[row.stockStatus] ?? 0) + 1;
+        statusCounts[row.stockStatus] =
+          (statusCounts[row.stockStatus] ?? 0) + 1;
       }
       const shown = data.status
         ? all.filter((row) => row.stockStatus === data.status)
