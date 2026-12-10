@@ -19,6 +19,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
+
 import { scopedTranslation } from "./i18n";
 
 const AccountingDashboardWidget = lazyWidget(() =>
@@ -30,7 +32,7 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["chart-of-accounts", "dashboard"],
   aliases: ["accounting-dashboard"],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  allowedRoles: accountingAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
 
   title: "dashboard.title" as const,

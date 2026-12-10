@@ -24,6 +24,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
+
 import { scopedTranslation } from "../../i18n";
 
 const ReceivablesAgingWidget = lazyWidget(() =>
@@ -76,7 +78,7 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["chart-of-accounts", "reports", "receivables-aging"],
   aliases: ["coa-receivables-aging"],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  allowedRoles: accountingAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
 
   title: "receivablesAging.title" as const,

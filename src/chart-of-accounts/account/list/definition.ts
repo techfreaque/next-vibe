@@ -22,6 +22,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
+
 import {
   AccountSubtype,
   AccountSubtypeOptions,
@@ -38,7 +40,7 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["chart-of-accounts", "account", "list"],
   aliases: ["coa-account-list"],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  allowedRoles: accountingAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
 
   title: "get.title" as const,

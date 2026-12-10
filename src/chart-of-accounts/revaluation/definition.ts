@@ -6,7 +6,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -16,6 +15,8 @@ import {
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
+
+import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
 
 import { scopedTranslation } from "../exchange-rates/i18n";
 import { accountingDateSchema } from "../shared/calendar-date";
@@ -75,7 +76,7 @@ const { POST } = createEndpoint({
   subCategory: "Ledger",
   icon: "scale" as const,
   tags: ["tags.ledger" as const, "tags.fx" as const],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  allowedRoles: accountingAllowedRoles,
   fields: customWidgetObject({
     render: FxRevaluationWidgetLazy,
     usage: { request: "data", response: true },

@@ -16,7 +16,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -26,6 +25,8 @@ import {
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
+
+import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
 
 import { accountingDateSchema } from "../../shared/calendar-date";
 import { scopedTranslation } from "./i18n";
@@ -89,7 +90,7 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["chart-of-accounts", "reports", "statutory-statements"],
   aliases: ["coa-statutory-statements"],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  allowedRoles: accountingAllowedRoles,
 
   title: "title",
   titleShort: "titleShort",

@@ -5,7 +5,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -15,6 +14,7 @@ import {
 import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
+import { taxAllowedRoles } from "@/tax/allowed-roles";
 
 import {
   CompanyTaxRegime,
@@ -87,11 +87,7 @@ const { POST } = createEndpoint({
   description: "reviewDescription",
   tags: ["regime"],
   icon: "receipt",
-  allowedRoles: [
-    UserRole.ADMIN,
-    UserRole.PARTNER_ADMIN,
-    UserRole.PARTNER_EMPLOYEE,
-  ],
+  allowedRoles: taxAllowedRoles,
   fields: customWidgetObject({
     render: RegimeWidget,
     usage: { request: "data", response: true },
@@ -170,11 +166,7 @@ const { GET } = createEndpoint({
   description: "description",
   tags: ["regime"],
   icon: "receipt",
-  allowedRoles: [
-    UserRole.ADMIN,
-    UserRole.PARTNER_ADMIN,
-    UserRole.PARTNER_EMPLOYEE,
-  ],
+  allowedRoles: taxAllowedRoles,
   fields: customWidgetObject({
     render: ReviewWidget,
     usage: { request: "data", response: true },

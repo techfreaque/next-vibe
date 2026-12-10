@@ -12,7 +12,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -23,6 +22,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { taxAllowedRoles } from "@/tax/allowed-roles";
+
 import { TaxType, TaxTypeDB, TaxTypeOptions } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import { TAX_RATE_LIST_ALIAS } from "./constants";
@@ -30,12 +31,6 @@ import { TAX_RATE_LIST_ALIAS } from "./constants";
 const TaxRateListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaxRateListWidget })),
 );
-
-const ALLOWED_ROLES = [
-  UserRole.ADMIN,
-  UserRole.PARTNER_ADMIN,
-  UserRole.PARTNER_EMPLOYEE,
-] as const;
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -48,8 +43,8 @@ const { GET } = createEndpoint({
   category: "tax" as const,
   subCategory: "Tax Rates" as const,
   tags: ["tags.tax" as const, "tags.rate" as const, "tags.list" as const],
-  allowedRoles: ALLOWED_ROLES,
-  defaultWebPinned: ALLOWED_ROLES,
+  allowedRoles: taxAllowedRoles,
+  defaultWebPinned: taxAllowedRoles,
   icon: "list",
 
   options: { formOptions: { autoSubmit: true, debounceMs: 250 } },

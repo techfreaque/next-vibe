@@ -6,7 +6,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -16,6 +15,8 @@ import {
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
+
+import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
 
 import { scopedTranslation } from "../i18n";
 
@@ -74,7 +75,7 @@ const { GET } = createEndpoint({
   subCategory: "Ledger",
   icon: "globe" as const,
   tags: ["tags.ledger" as const, "tags.fx" as const, "tags.rates" as const],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  allowedRoles: accountingAllowedRoles,
   options: { formOptions: { autoSubmit: true, debounceMs: 300 } },
   fields: customWidgetObject({
     render: ExchangeRateListWidgetLazy,

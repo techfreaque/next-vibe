@@ -12,7 +12,6 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -24,15 +23,10 @@ import {
 import { z } from "zod";
 
 import { accountingDateSchema } from "@/chart-of-accounts/shared/calendar-date";
+import { taxAllowedRoles } from "@/tax/allowed-roles";
 
 import { scopedTranslation } from "../i18n";
 import { TaxReportDirection, TaxReportDirectionDB } from "./enum";
-
-const ALLOWED_ROLES = [
-  UserRole.ADMIN,
-  UserRole.PARTNER_ADMIN,
-  UserRole.PARTNER_EMPLOYEE,
-] as const;
 
 const TaxReportWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaxReportWidget })),
@@ -48,8 +42,8 @@ const { GET } = createEndpoint({
   category: "tax" as const,
   subCategory: "Tax Reports" as const,
   tags: ["tags.tax" as const, "tags.report" as const],
-  allowedRoles: ALLOWED_ROLES,
-  defaultWebPinned: ALLOWED_ROLES,
+  allowedRoles: taxAllowedRoles,
+  defaultWebPinned: taxAllowedRoles,
   icon: "bar-chart",
   options: {
     autoFetchRequires: ["companyId"],

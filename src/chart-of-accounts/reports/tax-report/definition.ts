@@ -23,6 +23,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
+
 import { scopedTranslation } from "../../i18n";
 import { accountingDateSchema } from "../../shared/calendar-date";
 
@@ -35,7 +37,7 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["chart-of-accounts", "reports", "tax-report"],
   aliases: ["coa-tax-report"],
-  allowedRoles: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
+  allowedRoles: accountingAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN, UserRole.PARTNER_ADMIN] as const,
 
   title: "taxReport.title" as const,

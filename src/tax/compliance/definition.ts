@@ -11,7 +11,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -21,6 +20,8 @@ import {
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
+
+import { taxAllowedRoles } from "@/tax/allowed-roles";
 
 import { CompanyTaxRegimeDB } from "../regime/enum";
 import {
@@ -50,11 +51,7 @@ const { GET } = createEndpoint({
   subCategory: "Tax Reports" as const,
   tags: ["tags.compliance", "tags.tax"],
   icon: "shield",
-  allowedRoles: [
-    UserRole.ADMIN,
-    UserRole.PARTNER_ADMIN,
-    UserRole.PARTNER_EMPLOYEE,
-  ],
+  allowedRoles: taxAllowedRoles,
   options: {
     autoFetchRequires: ["companyId"],
     formOptions: { autoSubmit: true, debounceMs: 300 },

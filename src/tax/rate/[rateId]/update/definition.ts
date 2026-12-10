@@ -10,7 +10,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -20,13 +19,9 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { scopedTranslation } from "../../../i18n";
+import { taxAllowedRoles } from "@/tax/allowed-roles";
 
-const ALLOWED_ROLES = [
-  UserRole.ADMIN,
-  UserRole.PARTNER_ADMIN,
-  UserRole.PARTNER_EMPLOYEE,
-] as const;
+import { scopedTranslation } from "../../../i18n";
 
 const TaxRateUpdateWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaxRateUpdateWidget })),
@@ -42,7 +37,7 @@ const { PATCH } = createEndpoint({
   category: "tax" as const,
   subCategory: "Tax Rates" as const,
   tags: ["tags.tax" as const, "tags.rate" as const, "tags.update" as const],
-  allowedRoles: ALLOWED_ROLES,
+  allowedRoles: taxAllowedRoles,
   icon: "pencil",
 
   fields: customWidgetObject({

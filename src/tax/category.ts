@@ -249,7 +249,7 @@ export const category: CategoryDefinition = {
   },
   defaultEntry: {
     [UserPermissionRole.ADMIN]: TAX_RATE_LIST_ALIAS,
-    [UserPermissionRole.CUSTOMER]: USER_ME_ALIAS,
+    [UserPermissionRole.CUSTOMER]: TAX_RATE_LIST_ALIAS,
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {

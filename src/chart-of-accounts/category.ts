@@ -406,7 +406,7 @@ export const category: CategoryDefinition = {
   },
   defaultEntry: {
     [UserPermissionRole.ADMIN]: ACCOUNTING_DASHBOARD_ALIAS,
-    [UserPermissionRole.CUSTOMER]: USER_ME_ALIAS,
+    [UserPermissionRole.CUSTOMER]: ACCOUNTING_DASHBOARD_ALIAS,
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {

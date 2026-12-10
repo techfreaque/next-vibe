@@ -10,7 +10,6 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -19,6 +18,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
 import { PROFILE_COUNTRIES } from "@/tax/compliance/profiles";
 
 import { scopedTranslation } from "./i18n";
@@ -34,7 +34,7 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["chart-of-accounts", "setup"],
   aliases: ["coa-setup"],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: accountingAllowedRoles,
 
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,
