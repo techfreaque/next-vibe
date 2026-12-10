@@ -184,25 +184,39 @@ export function SalesDashboardWidget(): JSX.Element {
           value={data.confirmedThisMonthCount}
         />
       </MetricGrid>
-      {data.moneyByCurrency.map((row) => (
+      {data.moneyByCurrency.length > 0 ? (
         <Div
-          key={row.currency}
           className={
             embedded
               ? "grid min-w-0 grid-cols-2 gap-2 [&>*]:px-3 [&>*]:py-2.5 [&>*>div:first-child>span]:whitespace-normal [&>*>div:nth-child(2)>span]:break-words [&>*>div:nth-child(2)>span]:text-base @sm:[&>*>div:nth-child(2)>span]:text-lg @2xl:[&>*>div:nth-child(2)>span]:text-2xl"
               : "grid gap-3 @md:grid-cols-2"
           }
         >
-          <MetricCard
-            label={`${t("get.widget.openQuotesValue")} · ${row.currency}`}
-            value={formatMoney(row.openQuotes, row.currency, locale)}
-          />
-          <MetricCard
-            label={`${t("get.widget.salesThisMonth")} · ${row.currency}`}
-            value={formatMoney(row.salesThisMonth, row.currency, locale)}
-          />
+          {(["openQuotes", "salesThisMonth"] as const).map((metric) => {
+            // One card per figure: the first currency with an amount is the
+            // value, other currencies with an amount go underneath. No
+            // separate "$0.00" cards for currencies with nothing in them.
+            const amounts = data.moneyByCurrency
+              .filter((row) => row[metric] !== 0)
+              .map((row) => formatMoney(row[metric], row.currency, locale));
+            const fallbackCurrency = data.moneyByCurrency[0]?.currency ?? "EUR";
+            return (
+              <MetricCard
+                key={metric}
+                label={t(
+                  metric === "openQuotes"
+                    ? "get.widget.openQuotesValue"
+                    : "get.widget.salesThisMonth",
+                )}
+                value={amounts[0] ?? formatMoney(0, fallbackCurrency, locale)}
+                description={
+                  amounts.length > 1 ? amounts.slice(1).join(" · ") : undefined
+                }
+              />
+            );
+          })}
         </Div>
-      ))}
+      ) : null}
       <Div className="flex flex-col gap-2">
         <Span className="text-base font-semibold">
           {t("get.widget.recent")}
