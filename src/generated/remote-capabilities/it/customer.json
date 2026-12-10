@@ -193116,6 +193116,26 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "checkoutUrl": {
+          "type": "text",
+          "label": "URL della pagina di pagamento",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
