@@ -145,6 +145,7 @@ const { GET } = createEndpoint({
       columns: ["name", "probability", "isWonStage", "isFolded", "openCount"],
       paging: { kind: "complete", max: 100 },
       company: { request: "companyId", response: "selectedCompanyId" },
+      empty: { title: "stageList.widget.empty" },
       actions: [
         resourceViewRef(fields, "stages", stageUpdate.PATCH, {
           urlPathParams: { stageId: "id" },

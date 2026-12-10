@@ -280,13 +280,18 @@ const { GET } = createEndpoint({
       calendar: { field: "dueDate", basis: "date" },
       savable: ["due", "kind", "mine"],
       presets,
+      empty: { title: "activityList.widget.empty" },
       open: resourceViewRef(fields, "activities", opportunityGet.GET, {
         urlPathParams: { opportunityId: "opportunityId" },
       }),
       actions: [
-        resourceViewRef(fields, "activities", activityDone.POST, {
-          urlPathParams: { activityId: "id" },
-        }),
+        resourceViewRef(
+          fields,
+          "activities",
+          activityDone.POST,
+          { urlPathParams: { activityId: "id" } },
+          { placement: "button", when: { field: "doneAt", in: [null] } },
+        ),
       ],
     },
   },

@@ -375,6 +375,10 @@ const { GET } = createEndpoint({
           total: "weightedTotals",
         },
       ],
+      empty: {
+        title: "opportunityList.widget.empty",
+        hint: "opportunityList.widget.emptyHint",
+      },
       open: resourceViewRef(fields, "opportunities", opportunityGet.GET, {
         urlPathParams: { opportunityId: "id" },
       }),

@@ -222,8 +222,8 @@ export const translations = {
       description: "Moving an opportunity here marks it won.",
     },
     isFolded: {
-      label: "Folded",
-      description: "Show the column folded in the kanban.",
+      label: "Collapsed column",
+      description: "Show this stage as a narrow, collapsed column on the board.",
     },
     stageIds: {
       label: "Stage order",
@@ -304,7 +304,7 @@ export const translations = {
     name: "Name",
     sequence: "Order",
     isWonStage: "Won stage",
-    isFolded: "Folded",
+    isFolded: "Collapsed column",
     openCount: "Open opportunities",
     opportunity: "Opportunity",
     activity: "Activity",
@@ -358,7 +358,7 @@ export const translations = {
       edit: "Edit",
       archive: "Archive",
       wonBadge: "Won stage",
-      foldedBadge: "Folded",
+      foldedBadge: "Collapsed",
       openCount: "{{count}} open",
       moveUp: "Move up",
       moveDown: "Move down",
@@ -563,7 +563,7 @@ export const translations = {
       presetOverdue: "My overdue",
       presetToday: "Today",
       presetWeek: "This week",
-      empty: "No activities match.",
+      empty: "No activities planned.",
       markDone: "Done",
     },
   },
@@ -587,7 +587,7 @@ export const translations = {
   },
   pipelineReport: {
     title: "Pipeline analysis",
-    titleShort: "Analysis",
+    titleShort: "Pipeline report",
     description:
       "Open pipeline by stage, won and lost deals in a period, win rate and days to win, per salesperson.",
     success: {

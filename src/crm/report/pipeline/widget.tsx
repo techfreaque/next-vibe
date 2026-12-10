@@ -113,10 +113,10 @@ export function CrmPipelineReportWidget({
                 count: String(row.count),
                 expected: row.currency
                   ? formatMoney(row.expectedRevenue, row.currency, locale)
-                  : "",
+                  : "\u2013",
                 weighted: row.currency
                   ? formatMoney(row.weightedRevenue, row.currency, locale)
-                  : "",
+                  : "\u2013",
               },
             }))}
             compact={
