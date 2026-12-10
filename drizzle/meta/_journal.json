@@ -1997,6 +1997,13 @@
       "when": 1796842530214,
       "tag": "20261209185530_enable_banking_account_descriptors",
       "breakpoints": true
+    },
+    {
+      "idx": 285,
+      "version": "7",
+      "when": 1796894178630,
+      "tag": "20261210091618_vendor_bank_names_mail_bindings",
+      "breakpoints": true
     }
   ]
 }

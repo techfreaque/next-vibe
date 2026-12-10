@@ -8,6 +8,7 @@ import {
   customType,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -87,6 +88,15 @@ export const purchasingVendors = pgTable(
     reverseChargeServices: boolean("reverse_charge_services")
       .notNull()
       .default(false),
+    /**
+     * Bank counterparty names of this vendor. A bank line whose counterparty
+     * contains one of them (case-insensitive) belongs to this vendor, e.g. for
+     * reverse-charge tax on costs booked straight from the bank.
+     */
+    bankCounterpartyNames: jsonb("bank_counterparty_names")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     // Soft ref to contact_partners (shared partner master)
     partnerId: uuid("partner_id"),
     // Status
@@ -306,3 +316,50 @@ export const purchasingVendorPrices = pgTable(
 );
 
 export type PurchasingVendorPrice = typeof purchasingVendorPrices.$inferSelect;
+
+export const VENDOR_MAIL_COST_DOCUMENTS = [
+  "prepaidFunding",
+  "supplierExpense",
+] as const;
+
+/**
+ * Mail bindings: which sender's mails carry this vendor's bills, which
+ * account they debit and whether intake may draft them unattended.
+ */
+export const purchasingVendorMailBindings = pgTable(
+  "purchasing_vendor_mail_bindings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    vendorId: uuid("vendor_id")
+      .notNull()
+      .references(() => purchasingVendors.id, { onDelete: "cascade" }),
+    /** Lower-case sender address of the bill mails. */
+    sender: text("sender").notNull(),
+    /** Lower-case mailbox address the bills arrive at, null = any. */
+    recipient: text("recipient"),
+    // Soft ref to account_nodes, like other purchasing references
+    debitAccountId: uuid("debit_account_id").notNull(),
+    nativeCurrency: text("native_currency"),
+    autoDraft: boolean("auto_draft").notNull().default(false),
+    providerSender: text("provider_sender"),
+    providerSubjectPrefix: text("provider_subject_prefix"),
+    costDocument: text("cost_document", { enum: VENDOR_MAIL_COST_DOCUMENTS }),
+    allowAiReview: boolean("allow_ai_review").notNull().default(false),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_purchasing_vendor_mail_bindings_vendor").on(table.vendorId),
+    index("idx_purchasing_vendor_mail_bindings_company_sender").on(
+      table.companyId,
+      table.sender,
+    ),
+  ],
+);
+
+export type PurchasingVendorMailBinding =
+  typeof purchasingVendorMailBindings.$inferSelect;
