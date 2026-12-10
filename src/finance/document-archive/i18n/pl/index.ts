@@ -2,22 +2,24 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
-    title: "Archiwum oryginałów",
-    description: "Wyszukaj oryginały przypisane do faktur od dostawców.",
-    empty: "Nie znaleziono oryginałów.",
+    title: "Archiwum dokumentów",
+    description:
+      "Oryginalne pliki faktur od dostawców, bezpiecznie przechowywane.",
+    empty: "Brak plików faktur z tego roku.",
   },
   register: {
     title: "Zapisz oryginał",
     description: "Wybierz oryginalny plik PDF, XML, JPG lub PNG do 2 MiB.",
   },
   original: {
-    title: "Sprawdź oryginał",
+    title: "Sprawdź i pobierz",
     description: "Sprawdź integralność pliku przed pobraniem.",
     provenance: "Dane archiwizacji",
   },
   export: {
-    title: "Eksportuj archiwum roczne",
-    description: "Pobierz części ZIP z oryginałami, spisem plików i sumami SHA-256.",
+    title: "Pobierz cały rok",
+    description:
+      "Pobierz części ZIP z oryginałami, spisem plików i sumami SHA-256.",
     more: "Zapisz tę część ZIP i przejdź do następnej.",
     complete: "To ostatnia część ZIP.",
   },
@@ -38,7 +40,7 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     back: "Wstecz",
-    search: "Szukaj oryginałów",
+    search: "Szukaj",
     first: "Pierwsza strona",
     next: "Dalej",
     saved: "Zapisano w archiwum",
@@ -55,7 +57,7 @@ export const translations: typeof enTranslations = {
     id: "Identyfikator oryginału",
     sequence: "Numer porządkowy",
     date: "Data faktury",
-    year: "Rok kalendarzowy",
+    year: "Rok",
     supplier: "Dostawca",
     amount: "Kwota",
     currency: "Waluta",
@@ -83,7 +85,8 @@ export const translations: typeof enTranslations = {
     forbidden: "Twoja rola w firmie nie pozwala na tę operację w archiwum.",
     missing: "Brak pasującego rekordu lub oryginału.",
     invalid: "Sprawdź dane i wybierz plik w obsługiwanym formacie do 2 MiB.",
-    conflict: "Blokada uległa zmianie. Otwórz oryginał ponownie i sprawdź jego stan.",
+    conflict:
+      "Blokada uległa zmianie. Otwórz oryginał ponownie i sprawdź jego stan.",
     integrity:
       "Plik nie przeszedł kontroli integralności. Skontaktuj się z administratorem archiwum.",
     server: "Nie udało się wykonać operacji w archiwum.",

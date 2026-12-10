@@ -174,6 +174,8 @@ export const translations = {
     },
     widget: {
       empty: "No files yet.",
+      emptyHint:
+        "Files you attach to invoices, bills, orders or bookings show up here.",
       emptyRecord: "No files on this record yet.",
       count: "{{count}} files",
       countOne: "1 file",

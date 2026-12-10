@@ -1,14 +1,14 @@
 export const translations = {
   // Enum values (exact DB & API literals)
-  UBL_XML: "UBL XML e-invoice",
+  UBL_XML: "E-invoice file",
   EMAIL_ATTACHMENT: "Email attachment",
   PDF_UPLOAD: "PDF upload",
   PHOTO_UPLOAD: "Photo upload",
-  MANUAL_INTAKE: "Manual intake",
+  MANUAL_INTAKE: "Entered by hand",
 
-  PENDING_REVIEW: "Pending review",
-  NEEDS_CLARIFICATION: "Needs clarification",
-  APPROVED_TO_DRAFT: "Approved to draft",
+  PENDING_REVIEW: "To check",
+  NEEDS_CLARIFICATION: "Question open",
+  APPROVED_TO_DRAFT: "Bill created",
   REJECTED: "Rejected",
 
   INVOICE: "Invoice",
@@ -57,7 +57,7 @@ export const translations = {
   fields: {
     companyId: "Company",
     status: "Status",
-    sourceChannel: "Source channel",
+    sourceChannel: "Received via",
     documentType: "Document type",
     sourceFilename: "Filename",
     sourceMimeType: "MIME type",
@@ -89,28 +89,30 @@ export const translations = {
   },
 
   list: {
-    title: "Supplier Document Review Inbox",
-    titleShort: "Review Inbox",
+    title: "Supplier documents to check",
+    titleShort: "To check",
+    anyStatus: "Any status",
+    anyChannel: "Any source",
+    searchPlaceholder: "Supplier, number or file",
     description:
-      "Review uncertain supplier documents, verify per-field confidence and duplicate warnings, and convert approved items into draft AP bills.",
-    intakeAction: "Intake document",
-    reviewAction: "Review & resolve",
+      "Bills and receipts from suppliers that need a quick look before they become a bill.",
+    intakeAction: "Add document",
+    reviewAction: "Check",
     openBill: "Open draft bill",
     refresh: "Refresh",
-    selectCompany:
-      "Select a company to view its supplier document review inbox.",
-    emptyTitle: "No documents in review",
+    selectCompany: "Pick a company to see its documents to check.",
+    emptyTitle: "Nothing to check",
     emptyDescription:
-      "Submit a UBL e-invoice or uncertain document to start reviewing.",
+      "New supplier documents land here. Check them, then turn them into a bill with one click.",
     loading: "Loading review inbox...",
     confidenceLabel: "Confidence: {{percent}}%",
     duplicateAlert: "Possible duplicate of {{count}} existing bill(s)",
     revisionLabel: "Rev {{revision}}",
     sha256Label: "SHA-256: {{digest}}",
     stats: {
-      pending: "Pending",
-      clarification: "Clarification",
-      approved: "Approved",
+      pending: "To check",
+      clarification: "Question open",
+      approved: "Bill created",
       rejected: "Rejected",
     },
     success: {
@@ -120,8 +122,8 @@ export const translations = {
   },
 
   intake: {
-    title: "Intake Supplier Document",
-    titleShort: "Intake Document",
+    title: "Add a supplier document",
+    titleShort: "Add document",
     description:
       "Ingest an inbound UBL 2.1 XML e-invoice or an uncertain extracted supplier document into the accountant review inbox.",
     uploadXml: "Upload UBL .xml file",

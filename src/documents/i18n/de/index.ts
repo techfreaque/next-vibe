@@ -184,6 +184,8 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       empty: "Noch keine Dateien.",
+      emptyHint:
+        "Hier landen alle Dateien, die Sie an Rechnungen, Belege, Aufträge oder Buchungen hängen.",
       emptyRecord: "An diesem Datensatz hängen noch keine Dateien.",
       count: "{{count}} Dateien",
       countOne: "1 Datei",

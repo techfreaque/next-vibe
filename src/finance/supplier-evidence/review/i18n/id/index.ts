@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  UBL_XML: "Faktur elektronik UBL XML",
+  UBL_XML: "File e-faktur",
   EMAIL_ATTACHMENT: "Lampiran email",
   PDF_UPLOAD: "Unggahan PDF",
   PHOTO_UPLOAD: "Unggahan foto",
-  MANUAL_INTAKE: "Input manual",
+  MANUAL_INTAKE: "Diisi manual",
 
-  PENDING_REVIEW: "Menunggu tinjauan",
-  NEEDS_CLARIFICATION: "Perlu klarifikasi",
-  APPROVED_TO_DRAFT: "Disetujui ke draf",
+  PENDING_REVIEW: "Perlu dicek",
+  NEEDS_CLARIFICATION: "Ada pertanyaan",
+  APPROVED_TO_DRAFT: "Tagihan dibuat",
   REJECTED: "Ditolak",
 
   INVOICE: "Faktur",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: "Perusahaan",
     status: "Status",
-    sourceChannel: "Saluran sumber",
+    sourceChannel: "Diterima lewat",
     documentType: "Jenis dokumen",
     sourceFilename: "Nama file",
     sourceMimeType: "Tipe MIME",
@@ -90,28 +90,30 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
-    title: "Kotak Tinjauan Dokumen Pemasok",
-    titleShort: "Kotak Tinjauan",
+    title: "Dokumen pemasok yang perlu dicek",
+    titleShort: "Perlu dicek",
+    anyStatus: "Semua status",
+    anyChannel: "Semua sumber",
+    searchPlaceholder: "Pemasok, nomor, atau file",
     description:
-      "Tinjau dokumen pemasok yang belum pasti, periksa keyakinan per bidang dan peringatan duplikat, lalu konversi ke draf tagihan AP.",
-    intakeAction: "Masukkan dokumen",
-    reviewAction: "Tinjau & selesaikan",
+      "Faktur dan struk pemasok yang perlu dicek sebentar sebelum menjadi tagihan.",
+    intakeAction: "Tambah dokumen",
+    reviewAction: "Cek",
     openBill: "Buka draf tagihan",
     refresh: "Muat ulang",
-    selectCompany:
-      "Pilih perusahaan untuk melihat kotak tinjauan dokumen pemasok.",
-    emptyTitle: "Tidak ada dokumen dalam tinjauan",
+    selectCompany: "Pilih perusahaan untuk melihat dokumen yang perlu dicek.",
+    emptyTitle: "Tidak ada yang perlu dicek",
     emptyDescription:
-      "Kirim faktur UBL atau dokumen yang belum pasti untuk mulai meninjau.",
+      "Dokumen pemasok baru masuk ke sini. Cek, lalu jadikan tagihan dengan satu klik.",
     loading: "Memuat kotak tinjauan...",
     confidenceLabel: "Keyakinan: {{percent}}%",
     duplicateAlert: "Kemungkinan duplikat dari {{count}} tagihan yang ada",
     revisionLabel: "Rev {{revision}}",
     sha256Label: "SHA-256: {{digest}}",
     stats: {
-      pending: "Menunggu",
-      clarification: "Klarifikasi",
-      approved: "Disetujui",
+      pending: "Perlu dicek",
+      clarification: "Ada pertanyaan",
+      approved: "Tagihan dibuat",
       rejected: "Ditolak",
     },
     success: {
@@ -121,8 +123,8 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
-    title: "Masukkan Dokumen Pemasok",
-    titleShort: "Masukkan Dokumen",
+    title: "Tambah dokumen pemasok",
+    titleShort: "Tambah dokumen",
     description:
       "Masukkan faktur UBL 2.1 XML atau dokumen hasil ekstraksi yang belum pasti ke kotak tinjauan akuntan.",
     uploadXml: "Unggah file UBL .xml",

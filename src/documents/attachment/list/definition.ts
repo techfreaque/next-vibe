@@ -265,11 +265,6 @@ type AttachmentListPreset = NonNullable<
 
 const presets: AttachmentListPreset[] = [
   {
-    id: "recent",
-    title: "list.widget.presetRecent",
-    request: {},
-  },
-  {
     id: "invoices",
     title: "list.widget.presetInvoices",
     request: { recordType: AttachmentRecordType.INVOICE },
@@ -341,6 +336,7 @@ const { GET } = createEndpoint({
       calendar: { field: "createdAt", basis: "date" },
       savable: ["recordType"],
       presets,
+      empty: { title: "list.widget.empty", hint: "list.widget.emptyHint" },
       open: resourceViewRef(fields, "attachments", downloadDefinition.GET, {
         urlPathParams: { attachmentId: "id" },
       }),

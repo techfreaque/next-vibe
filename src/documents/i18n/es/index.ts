@@ -183,6 +183,8 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       empty: "Todavía no hay archivos.",
+      emptyHint:
+        "Aquí aparecen los archivos que adjunta a facturas, pedidos o asientos.",
       emptyRecord: "Este registro aún no tiene archivos.",
       count: "{{count}} archivos",
       countOne: "1 archivo",

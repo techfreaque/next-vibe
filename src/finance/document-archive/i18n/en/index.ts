@@ -1,20 +1,21 @@
 export const translations = {
   list: {
-    title: "Originals archive",
-    description: "Find original files registered against supplier bills.",
-    empty: "No originals found.",
+    title: "Bill archive",
+    description:
+      "Original files of your supplier bills, kept for your records.",
+    empty: "No bill files for this year yet.",
   },
   register: {
     title: "Register original",
     description: "Choose the original PDF, XML, JPG or PNG file, up to 2 MiB.",
   },
   original: {
-    title: "Verify original",
+    title: "Check and download",
     description: "Verify the stored file before downloading it.",
     provenance: "Registration details",
   },
   export: {
-    title: "Export year",
+    title: "Download year",
     description:
       "Download ZIP volumes with original files, an index and SHA-256 checksums.",
     more: "Save this volume, then continue with the next one.",
@@ -37,7 +38,7 @@ export const translations = {
   },
   actions: {
     back: "Back",
-    search: "Find originals",
+    search: "Search",
     first: "First page",
     next: "Continue",
     saved: "Saved in the archive",
@@ -54,7 +55,7 @@ export const translations = {
     id: "Original ID",
     sequence: "Archive sequence",
     date: "Bill date",
-    year: "Calendar year",
+    year: "Year",
     supplier: "Supplier",
     amount: "Amount",
     currency: "Currency",

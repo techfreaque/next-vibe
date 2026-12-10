@@ -179,6 +179,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       empty: "Ancora nessun file.",
+      emptyHint: "Qui trovi i file allegati a fatture, ordini o registrazioni.",
       emptyRecord: "Nessun file allegato a questo documento.",
       count: "{{count}} file",
       countOne: "1 file",

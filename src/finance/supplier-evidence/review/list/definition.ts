@@ -70,6 +70,7 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
         label: "fields.status",
+        placeholder: "list.anyStatus",
         options: ReviewStatusOptions,
         schema: z.enum(ReviewStatusDB).optional(),
       }),
@@ -77,6 +78,7 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
         label: "fields.sourceChannel",
+        placeholder: "list.anyChannel",
         options: ReviewSourceChannelOptions,
         schema: z.enum(ReviewSourceChannelDB).optional(),
       }),
@@ -84,6 +86,7 @@ const { GET } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "fields.search",
+        placeholder: "list.searchPlaceholder",
         schema: z.string().trim().max(120).optional(),
       }),
       limit: requestField(scopedTranslation, {

@@ -178,6 +178,8 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       empty: "Nie ma jeszcze plików.",
+      emptyHint:
+        "Tu trafiają pliki dołączone do faktur, rachunków, zamówień i księgowań.",
       emptyRecord: "Ten rekord nie ma jeszcze plików.",
       count: "Pliki: {{count}}",
       countOne: "1 plik",

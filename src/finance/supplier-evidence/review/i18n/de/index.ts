@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  UBL_XML: "UBL-XML-E-Rechnung",
+  UBL_XML: "E-Rechnungsdatei",
   EMAIL_ATTACHMENT: "E-Mail-Anhang",
   PDF_UPLOAD: "PDF-Upload",
   PHOTO_UPLOAD: "Foto-Upload",
-  MANUAL_INTAKE: "Manuelle Erfassung",
+  MANUAL_INTAKE: "Von Hand erfasst",
 
-  PENDING_REVIEW: "Prüfung ausstehend",
-  NEEDS_CLARIFICATION: "Klärung erforderlich",
-  APPROVED_TO_DRAFT: "Als Entwurf freigegeben",
+  PENDING_REVIEW: "Zu prüfen",
+  NEEDS_CLARIFICATION: "Rückfrage offen",
+  APPROVED_TO_DRAFT: "Rechnung angelegt",
   REJECTED: "Abgelehnt",
 
   INVOICE: "Rechnung",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: "Unternehmen",
     status: "Status",
-    sourceChannel: "Eingangskanal",
+    sourceChannel: "Eingegangen über",
     documentType: "Dokumenttyp",
     sourceFilename: "Dateiname",
     sourceMimeType: "MIME-Typ",
@@ -91,28 +91,31 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
-    title: "Prüfeingang für Lieferantenbelege",
-    titleShort: "Belegprüfung",
+    title: "Lieferantenbelege zur Prüfung",
+    titleShort: "Zu prüfen",
+    anyStatus: "Jeder Status",
+    anyChannel: "Jede Quelle",
+    searchPlaceholder: "Lieferant, Nummer oder Datei",
     description:
-      "Prüfen Sie unsichere Lieferantenbelege, Feld-Konfidenzen und Duplikatwarnungen und überführen Sie freigegebene Belege in Kreditorenentwürfe.",
-    intakeAction: "Beleg erfassen",
-    reviewAction: "Prüfen & entscheiden",
+      "Rechnungen und Quittungen von Lieferanten, die kurz geprüft werden, bevor daraus eine Eingangsrechnung wird.",
+    intakeAction: "Beleg hinzufügen",
+    reviewAction: "Prüfen",
     openBill: "Entwurfsrechnung öffnen",
     refresh: "Aktualisieren",
     selectCompany:
-      "Wählen Sie ein Unternehmen aus, um den Prüfeingang anzuzeigen.",
-    emptyTitle: "Keine Belege in Prüfung",
+      "Wählen Sie ein Unternehmen, um seine offenen Belege zu sehen.",
+    emptyTitle: "Nichts zu prüfen",
     emptyDescription:
-      "Reichen Sie eine UBL-E-Rechnung oder einen unsicheren Beleg zur Prüfung ein.",
+      "Neue Lieferantenbelege landen hier. Kurz prüfen, dann mit einem Klick als Rechnung anlegen.",
     loading: "Prüfeingang wird geladen...",
     confidenceLabel: "Konfidenz: {{percent}}%",
     duplicateAlert: "Mögliches Duplikat von {{count}} bestehenden Rechnung(en)",
     revisionLabel: "Rev {{revision}}",
     sha256Label: "SHA-256: {{digest}}",
     stats: {
-      pending: "Ausstehend",
-      clarification: "Klärung",
-      approved: "Freigegeben",
+      pending: "Zu prüfen",
+      clarification: "Rückfrage offen",
+      approved: "Rechnung angelegt",
       rejected: "Abgelehnt",
     },
     success: {
@@ -122,8 +125,8 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
-    title: "Lieferantenbeleg einreichen",
-    titleShort: "Beleg einreichen",
+    title: "Lieferantenbeleg hinzufügen",
+    titleShort: "Beleg hinzufügen",
     description:
       "Übernehmen Sie eine eingehende UBL-2.1-XML-Rechnung oder einen unsicheren Beleg in den Buchhaltungs-Prüfeingang.",
     uploadXml: "UBL-.xml-Datei hochladen",

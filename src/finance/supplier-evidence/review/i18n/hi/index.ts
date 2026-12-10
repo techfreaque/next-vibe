@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  UBL_XML: "UBL XML ई-इनवॉइस",
+  UBL_XML: "ई-इनवॉइस फ़ाइल",
   EMAIL_ATTACHMENT: "ईमेल अनुलग्नक",
   PDF_UPLOAD: "PDF अपलोड",
   PHOTO_UPLOAD: "फ़ोटो अपलोड",
-  MANUAL_INTAKE: "मैनुअल प्रविष्टि",
+  MANUAL_INTAKE: "हाथ से भरा गया",
 
-  PENDING_REVIEW: "समीक्षा लंबित",
-  NEEDS_CLARIFICATION: "स्पष्टीकरण आवश्यक",
-  APPROVED_TO_DRAFT: "ड्राफ्ट में स्वीकृत",
+  PENDING_REVIEW: "जाँचना है",
+  NEEDS_CLARIFICATION: "सवाल बाकी",
+  APPROVED_TO_DRAFT: "बिल बन गया",
   REJECTED: "अस्वीकृत",
 
   INVOICE: "इनवॉइस",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: "कंपनी",
     status: "स्थिति",
-    sourceChannel: "स्रोत चैनल",
+    sourceChannel: "कहाँ से आया",
     documentType: "दस्तावेज़ प्रकार",
     sourceFilename: "फ़ाइल नाम",
     sourceMimeType: "MIME प्रकार",
@@ -90,27 +90,30 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
-    title: "आपूर्तिकर्ता दस्तावेज़ समीक्षा इनबॉक्स",
-    titleShort: "समीक्षा इनबॉक्स",
+    title: "सप्लायर के दस्तावेज़ जाँच के लिए",
+    titleShort: "जाँचना है",
+    anyStatus: "कोई भी स्थिति",
+    anyChannel: "कोई भी स्रोत",
+    searchPlaceholder: "सप्लायर, नंबर या फ़ाइल",
     description:
-      "अनिश्चित आपूर्तिकर्ता दस्तावेज़ों की समीक्षा करें, फ़ील्ड-स्तरीय विश्वसनीयता और डुप्लिकेट जांचें, और स्वीकृत आइटम को ड्राफ्ट AP बिल में बदलें।",
-    intakeAction: "दस्तावेज़ दर्ज करें",
-    reviewAction: "समीक्षा और निपटान",
+      "सप्लायर के बिल और रसीदें, जिन्हें बिल बनने से पहले एक बार देखना है।",
+    intakeAction: "दस्तावेज़ जोड़ें",
+    reviewAction: "जाँचें",
     openBill: "ड्राफ्ट बिल खोलें",
     refresh: "ताज़ा करें",
-    selectCompany: "समीक्षा इनबॉक्स देखने के लिए एक कंपनी चुनें।",
-    emptyTitle: "समीक्षा में कोई दस्तावेज़ नहीं",
+    selectCompany: "जाँच वाले दस्तावेज़ देखने के लिए कंपनी चुनें।",
+    emptyTitle: "जाँचने को कुछ नहीं",
     emptyDescription:
-      "समीक्षा शुरू करने के लिए UBL ई-इनवॉइस या अनिश्चित दस्तावेज़ सबमिट करें।",
+      "सप्लायर के नए दस्तावेज़ यहाँ आते हैं। जाँचें और एक क्लिक में बिल बनाएँ।",
     loading: "समीक्षा इनबॉक्स लोड हो रहा है...",
     confidenceLabel: "विश्वसनीयता: {{percent}}%",
     duplicateAlert: "{{count}} मौजूदा बिल का संभावित डुप्लिकेट",
     revisionLabel: "संशोधन {{revision}}",
     sha256Label: "SHA-256: {{digest}}",
     stats: {
-      pending: "लंबित",
-      clarification: "स्पष्टीकरण",
-      approved: "स्वीकृत",
+      pending: "जाँचना है",
+      clarification: "सवाल बाकी",
+      approved: "बिल बन गया",
       rejected: "अस्वीकृत",
     },
     success: {
@@ -120,8 +123,8 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
-    title: "आपूर्तिकर्ता दस्तावेज़ दर्ज करें",
-    titleShort: "दस्तावेज़ दर्ज करें",
+    title: "सप्लायर दस्तावेज़ जोड़ें",
+    titleShort: "दस्तावेज़ जोड़ें",
     description:
       "इनबाउंड UBL 2.1 XML ई-इनवॉइस या अनिश्चित दस्तावेज़ को समीक्षा इनबॉक्स में भेजें।",
     uploadXml: "UBL .xml फ़ाइल अपलोड करें",
@@ -134,7 +137,8 @@ export const translations: typeof enTranslations = {
       "समान दस्तावेज़ (SHA-256 मेल) पहले से कतार में है — मौजूदा आइटम लौटाया जा रहा है।",
     success: {
       title: "दस्तावेज़ समीक्षा के लिए कतारबद्ध",
-      description: "दस्तावेज़ पार्स, स्कोर किया गया और समीक्षा इनबॉक्स में जोड़ा गया।",
+      description:
+        "दस्तावेज़ पार्स, स्कोर किया गया और समीक्षा इनबॉक्स में जोड़ा गया।",
     },
   },
 
@@ -160,7 +164,8 @@ export const translations: typeof enTranslations = {
     alreadyResolved: "यह समीक्षा आइटम पहले से हल हो चुका है ({{status}})।",
     draftCreatedBanner:
       "ड्राफ्ट AP बिल बनाया गया (कभी भी स्वतः GL में पोस्ट नहीं होता)।",
-    rejectedBanner: "दस्तावेज़ अस्वीकृत। कोई बिल या लेजर प्रविष्टि नहीं बनाई गई।",
+    rejectedBanner:
+      "दस्तावेज़ अस्वीकृत। कोई बिल या लेजर प्रविष्टि नहीं बनाई गई।",
     correctionsSavedBanner: "सुधार सहेजे गए (संशोधन {{revision}})।",
     success: {
       title: "समीक्षा अपडेट हो गई",
@@ -183,7 +188,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "पहुंच अस्वीकृत",
-      description: "आपको इस कंपनी के समीक्षा इनबॉक्स तक पहुंचने की अनुमति नहीं है।",
+      description:
+        "आपको इस कंपनी के समीक्षा इनबॉक्स तक पहुंचने की अनुमति नहीं है।",
     },
     notFound: {
       title: "नहीं मिला",
@@ -206,7 +212,8 @@ export const translations: typeof enTranslations = {
       description: "समीक्षा आइटम एक साथ बदला गया या पहले ही हल हो चुका है।",
     },
     invalidXml: "अमान्य या असुरक्षित UBL XML पेलोड: {{detail}}",
-    missingPayload: "या तो UBL XML पेलोड या संरचित दस्तावेज़ फ़ील्ड प्रदान करें।",
+    missingPayload:
+      "या तो UBL XML पेलोड या संरचित दस्तावेज़ फ़ील्ड प्रदान करें।",
     missingResolutionNote: "दस्तावेज़ अस्वीकार करते समय कारण आवश्यक है।",
     missingApprovalFields:
       "ड्राफ्ट बिल के लिए आपूर्तिकर्ता नाम, जारी तिथि, मुद्रा और वैध पंक्ति या सकारात्मक योग आवश्यक है।",

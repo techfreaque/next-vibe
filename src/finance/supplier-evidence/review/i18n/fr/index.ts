@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  UBL_XML: "Facture électronique UBL XML",
+  UBL_XML: "Fichier de facture électronique",
   EMAIL_ATTACHMENT: "Pièce jointe e-mail",
   PDF_UPLOAD: "Import PDF",
   PHOTO_UPLOAD: "Import photo",
-  MANUAL_INTAKE: "Saisie manuelle",
+  MANUAL_INTAKE: "Saisi à la main",
 
-  PENDING_REVIEW: "En attente de revue",
-  NEEDS_CLARIFICATION: "Clarification requise",
-  APPROVED_TO_DRAFT: "Approuvé en brouillon",
+  PENDING_REVIEW: "À vérifier",
+  NEEDS_CLARIFICATION: "Question en attente",
+  APPROVED_TO_DRAFT: "Facture créée",
   REJECTED: "Rejeté",
 
   INVOICE: "Facture",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: "Entreprise",
     status: "Statut",
-    sourceChannel: "Canal source",
+    sourceChannel: "Reçu par",
     documentType: "Type de document",
     sourceFilename: "Nom du fichier",
     sourceMimeType: "Type MIME",
@@ -90,28 +90,30 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
-    title: "Boîte de revue des documents fournisseurs",
-    titleShort: "Boîte de revue",
+    title: "Documents fournisseurs à vérifier",
+    titleShort: "À vérifier",
+    anyStatus: "Tous les statuts",
+    anyChannel: "Toutes les sources",
+    searchPlaceholder: "Fournisseur, numéro ou fichier",
     description:
-      "Examinez les documents fournisseurs incertains, vérifiez la confiance par champ et les doublons, puis créez des brouillons de factures fournisseurs.",
-    intakeAction: "Soumettre un document",
-    reviewAction: "Revoir et résoudre",
+      "Factures et tickets de vos fournisseurs à contrôler rapidement avant d'en faire une facture d'achat.",
+    intakeAction: "Ajouter un document",
+    reviewAction: "Vérifier",
     openBill: "Ouvrir le brouillon",
     refresh: "Actualiser",
-    selectCompany:
-      "Sélectionnez une entreprise pour afficher sa boîte de revue.",
-    emptyTitle: "Aucun document en revue",
+    selectCompany: "Choisissez une société pour voir ses documents à vérifier.",
+    emptyTitle: "Rien à vérifier",
     emptyDescription:
-      "Soumettez une facture UBL ou un document incertain pour commencer.",
+      "Les nouveaux documents fournisseurs arrivent ici. Vérifiez-les, puis créez la facture en un clic.",
     loading: "Chargement de la boîte de revue...",
     confidenceLabel: "Confiance : {{percent}}%",
     duplicateAlert: "Doublon possible de {{count}} facture(s) existante(s)",
     revisionLabel: "Rév {{revision}}",
     sha256Label: "SHA-256 : {{digest}}",
     stats: {
-      pending: "En attente",
-      clarification: "Clarification",
-      approved: "Approuvés",
+      pending: "À vérifier",
+      clarification: "Question en attente",
+      approved: "Facture créée",
       rejected: "Rejetés",
     },
     success: {
@@ -121,8 +123,8 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
-    title: "Soumettre un document fournisseur",
-    titleShort: "Soumettre",
+    title: "Ajouter un document fournisseur",
+    titleShort: "Ajouter un document",
     description:
       "Intégrez une facture UBL 2.1 XML ou un document extrait incertain dans la boîte de revue comptable.",
     uploadXml: "Importer un fichier UBL .xml",

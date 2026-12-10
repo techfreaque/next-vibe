@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  UBL_XML: "Fattura elettronica UBL XML",
+  UBL_XML: "File di fattura elettronica",
   EMAIL_ATTACHMENT: "Allegato email",
   PDF_UPLOAD: "Caricamento PDF",
   PHOTO_UPLOAD: "Caricamento foto",
-  MANUAL_INTAKE: "Inserimento manuale",
+  MANUAL_INTAKE: "Inserito a mano",
 
-  PENDING_REVIEW: "In attesa di revisione",
-  NEEDS_CLARIFICATION: "Richiede chiarimento",
-  APPROVED_TO_DRAFT: "Approvato in bozza",
+  PENDING_REVIEW: "Da controllare",
+  NEEDS_CLARIFICATION: "Domanda aperta",
+  APPROVED_TO_DRAFT: "Fattura creata",
   REJECTED: "Rifiutato",
 
   INVOICE: "Fattura",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: "Azienda",
     status: "Stato",
-    sourceChannel: "Canale di origine",
+    sourceChannel: "Ricevuto tramite",
     documentType: "Tipo di documento",
     sourceFilename: "Nome file",
     sourceMimeType: "Tipo MIME",
@@ -90,28 +90,30 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
-    title: "Posta di revisione documenti fornitori",
-    titleShort: "Revisione documenti",
+    title: "Documenti dei fornitori da controllare",
+    titleShort: "Da controllare",
+    anyStatus: "Qualsiasi stato",
+    anyChannel: "Qualsiasi origine",
+    searchPlaceholder: "Fornitore, numero o file",
     description:
-      "Esamina i documenti fornitori incerti, verifica l'affidabilità per campo e i duplicati e converti quelli approvati in bozze di fatture AP.",
-    intakeAction: "Acquisisci documento",
-    reviewAction: "Rivedi e risolvi",
+      "Fatture e scontrini dei fornitori da guardare un attimo prima che diventino una fattura passiva.",
+    intakeAction: "Aggiungi documento",
+    reviewAction: "Controlla",
     openBill: "Apri fattura bozza",
     refresh: "Aggiorna",
-    selectCompany:
-      "Seleziona un'azienda per visualizzare la posta di revisione.",
-    emptyTitle: "Nessun documento in revisione",
+    selectCompany: "Scegli un'azienda per vedere i documenti da controllare.",
+    emptyTitle: "Niente da controllare",
     emptyDescription:
-      "Invia una fattura UBL o un documento incerto per iniziare.",
+      "Qui arrivano i nuovi documenti dei fornitori. Controllali e trasformali in fattura con un clic.",
     loading: "Caricamento posta di revisione...",
     confidenceLabel: "Affidabilità: {{percent}}%",
     duplicateAlert: "Possibile duplicato di {{count}} fattura/e esistente/i",
     revisionLabel: "Rev {{revision}}",
     sha256Label: "SHA-256: {{digest}}",
     stats: {
-      pending: "In attesa",
-      clarification: "Chiarimento",
-      approved: "Approvati",
+      pending: "Da controllare",
+      clarification: "Domanda aperta",
+      approved: "Fattura creata",
       rejected: "Rifiutati",
     },
     success: {
@@ -121,8 +123,8 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
-    title: "Acquisisci documento fornitore",
-    titleShort: "Acquisisci documento",
+    title: "Aggiungi un documento del fornitore",
+    titleShort: "Aggiungi documento",
     description:
       "Inserisci una fattura UBL 2.1 XML o un documento estratto incerto nella posta di revisione contabile.",
     uploadXml: "Carica file UBL .xml",

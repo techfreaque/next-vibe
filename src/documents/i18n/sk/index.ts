@@ -177,6 +177,8 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       empty: "Zatiaľ žiadne súbory.",
+      emptyHint:
+        "Tu nájdete súbory priložené k faktúram, objednávkam a zápisom.",
       emptyRecord: "Tento záznam zatiaľ nemá žiadne súbory.",
       count: "Súbory: {{count}}",
       countOne: "1 súbor",

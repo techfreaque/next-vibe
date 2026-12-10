@@ -2,22 +2,25 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
-    title: "Archivio degli originali",
-    description: "Cerca gli originali associati alle fatture dei fornitori.",
-    empty: "Nessun originale trovato.",
+    title: "Archivio fatture",
+    description:
+      "I file originali delle fatture dei fornitori, conservati al sicuro.",
+    empty: "Nessun file di fattura per quest'anno.",
   },
   register: {
     title: "Archivia originale",
-    description: "Scegli il file originale in formato PDF, XML, JPG o PNG, fino a 2 MiB.",
+    description:
+      "Scegli il file originale in formato PDF, XML, JPG o PNG, fino a 2 MiB.",
   },
   original: {
-    title: "Verifica originale",
+    title: "Controlla e scarica",
     description: "Verifica l’integrità del file prima di scaricarlo.",
     provenance: "Dati di archiviazione",
   },
   export: {
-    title: "Esporta archivio annuale",
-    description: "Scarica i volumi ZIP con gli originali, l’indice e le impronte SHA-256.",
+    title: "Scarica l'anno",
+    description:
+      "Scarica i volumi ZIP con gli originali, l’indice e le impronte SHA-256.",
     more: "Salva questo volume e passa al successivo.",
     complete: "Questo è l’ultimo volume.",
   },
@@ -38,7 +41,7 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     back: "Indietro",
-    search: "Cerca originali",
+    search: "Cerca",
     first: "Prima pagina",
     next: "Continua",
     saved: "Salvato nell’archivio",
@@ -47,7 +50,8 @@ export const translations: typeof enTranslations = {
     openBill: "Apri fattura del fornitore",
     place: "Applica blocco legale",
     release: "Revoca blocco legale",
-    browserFiles: "Usa l’area di lavoro web per caricare o scaricare gli originali.",
+    browserFiles:
+      "Usa l’area di lavoro web per caricare o scaricare gli originali.",
   },
   fields: {
     company: "Azienda",
@@ -55,7 +59,7 @@ export const translations: typeof enTranslations = {
     id: "ID originale",
     sequence: "Numero progressivo",
     date: "Data fattura",
-    year: "Anno solare",
+    year: "Anno",
     supplier: "Fornitore",
     amount: "Importo",
     currency: "Valuta",
@@ -74,16 +78,20 @@ export const translations: typeof enTranslations = {
     actor: "ID di chi ha registrato",
     platform: "Piattaforma di registrazione",
     search: "Fornitore, numero fattura, data, importo o nome del file",
-    accountingDocument: "Questo originale è il giustificativo contabile della fattura registrata.",
+    accountingDocument:
+      "Questo originale è il giustificativo contabile della fattura registrata.",
     reused: "Originale già archiviato",
     count: "Originali in questo volume",
     reason: "Motivo o riferimento della pratica",
   },
   errors: {
-    forbidden: "Il tuo ruolo aziendale non consente questa operazione di archivio.",
+    forbidden:
+      "Il tuo ruolo aziendale non consente questa operazione di archivio.",
     missing: "Non è disponibile alcun record o originale corrispondente.",
-    invalid: "Controlla i campi e usa un formato supportato di dimensioni fino a 2 MiB.",
-    conflict: "Il blocco è cambiato. Riapri l’originale e controlla lo stato attuale.",
+    invalid:
+      "Controlla i campi e usa un formato supportato di dimensioni fino a 2 MiB.",
+    conflict:
+      "Il blocco è cambiato. Riapri l’originale e controlla lo stato attuale.",
     integrity:
       "Il file archiviato non ha superato la verifica. Contatta l’amministratore dell’archivio.",
     server: "Non è stato possibile completare l’operazione di archivio.",

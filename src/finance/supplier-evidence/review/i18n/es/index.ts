@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  UBL_XML: "Factura electrónica UBL XML",
+  UBL_XML: "Archivo de factura electrónica",
   EMAIL_ATTACHMENT: "Adjunto de correo",
   PDF_UPLOAD: "Carga de PDF",
   PHOTO_UPLOAD: "Carga de foto",
-  MANUAL_INTAKE: "Entrada manual",
+  MANUAL_INTAKE: "Introducido a mano",
 
-  PENDING_REVIEW: "Pendiente de revisión",
-  NEEDS_CLARIFICATION: "Requiere aclaración",
-  APPROVED_TO_DRAFT: "Aprobado a borrador",
+  PENDING_REVIEW: "Por revisar",
+  NEEDS_CLARIFICATION: "Pregunta abierta",
+  APPROVED_TO_DRAFT: "Factura creada",
   REJECTED: "Rechazado",
 
   INVOICE: "Factura",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: "Empresa",
     status: "Estado",
-    sourceChannel: "Canal de entrada",
+    sourceChannel: "Recibido por",
     documentType: "Tipo de documento",
     sourceFilename: "Nombre de archivo",
     sourceMimeType: "Tipo MIME",
@@ -90,28 +90,30 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
-    title: "Bandeja de revisión de documentos de proveedores",
-    titleShort: "Bandeja de revisión",
+    title: "Documentos de proveedores por revisar",
+    titleShort: "Por revisar",
+    anyStatus: "Cualquier estado",
+    anyChannel: "Cualquier origen",
+    searchPlaceholder: "Proveedor, número o archivo",
     description:
-      "Revise documentos de proveedores inciertos, verifique la confianza por campo y duplicados, y convierta los aprobados en borradores de factura.",
-    intakeAction: "Registrar documento",
-    reviewAction: "Revisar y resolver",
+      "Facturas y tickets de proveedores que necesitan un vistazo antes de convertirse en factura.",
+    intakeAction: "Añadir documento",
+    reviewAction: "Revisar",
     openBill: "Abrir borrador de factura",
     refresh: "Actualizar",
-    selectCompany:
-      "Seleccione una empresa para ver la bandeja de revisión de documentos.",
-    emptyTitle: "No hay documentos en revisión",
+    selectCompany: "Elija una empresa para ver sus documentos por revisar.",
+    emptyTitle: "Nada por revisar",
     emptyDescription:
-      "Envíe una factura UBL o un documento incierto para comenzar la revisión.",
+      "Aquí llegan los documentos nuevos de proveedores. Revíselos y conviértalos en factura con un clic.",
     loading: "Cargando bandeja de revisión...",
     confidenceLabel: "Confianza: {{percent}}%",
     duplicateAlert: "Posible duplicado de {{count}} factura(s) existente(s)",
     revisionLabel: "Rev {{revision}}",
     sha256Label: "SHA-256: {{digest}}",
     stats: {
-      pending: "Pendientes",
-      clarification: "Aclaración",
-      approved: "Aprobados",
+      pending: "Por revisar",
+      clarification: "Pregunta abierta",
+      approved: "Factura creada",
       rejected: "Rechazados",
     },
     success: {
@@ -121,8 +123,8 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
-    title: "Ingresar documento de proveedor",
-    titleShort: "Ingresar documento",
+    title: "Añadir un documento de proveedor",
+    titleShort: "Añadir documento",
     description:
       "Incorpore una factura electrónica UBL 2.1 XML o un documento extraído incierto a la bandeja de revisión contable.",
     uploadXml: "Subir archivo UBL .xml",

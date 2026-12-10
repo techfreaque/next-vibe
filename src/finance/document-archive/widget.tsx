@@ -10,6 +10,10 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { supportsTextFileDownload } from "next-vibe/ui/lib/download";
 import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
+import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
@@ -24,7 +28,7 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -72,6 +76,14 @@ export function ArchiveListWidget({
     "search",
     "before",
   ]);
+  const locale = useWidgetLocale();
+  // The archive opens on the current year, like a paper binder.
+  const yearUnset = editable && !billId && year === undefined;
+  useEffect(() => {
+    if (yearUnset) {
+      form.setValue("year", new Date().getFullYear());
+    }
+  }, [yearUnset, form]);
   const data =
     result &&
     (!editable ||
@@ -155,7 +167,12 @@ export function ArchiveListWidget({
             >
               <P className="break-all font-semibold">{row.filename}</P>
               <P>
-                {`${row.supplier} · ${row.billNumber} · ${row.documentDate} · ${row.amount} ${row.currency}`}
+                {[
+                  row.supplier,
+                  row.billNumber,
+                  formatDocDate(row.documentDate, locale),
+                  formatMoney(row.amount, row.currency, locale),
+                ].join(" · ")}
               </P>
               {row.held && <P>{t("fields.held")}</P>}
               {editable && (

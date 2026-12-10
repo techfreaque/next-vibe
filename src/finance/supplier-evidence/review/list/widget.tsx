@@ -2,8 +2,9 @@
 
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
+import { MetricCard } from "next-vibe/ui/components/metric-card";
+import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -189,24 +190,24 @@ export function ReviewInboxListWidget({
 
       {data && (
         <>
-          <DetailGrid columns={2}>
-            <DetailField
+          <MetricGrid columns={4}>
+            <MetricCard
               label={t("list.stats.pending")}
               value={data.counts.pendingReview}
             />
-            <DetailField
+            <MetricCard
               label={t("list.stats.clarification")}
               value={data.counts.needsClarification}
             />
-            <DetailField
+            <MetricCard
               label={t("list.stats.approved")}
               value={data.counts.approvedToDraft}
             />
-            <DetailField
+            <MetricCard
               label={t("list.stats.rejected")}
               value={data.counts.rejected}
             />
-          </DetailGrid>
+          </MetricGrid>
 
           <SectionGroup title={t("list.title")}>
             {data.items.length === 0 ? (
@@ -252,13 +253,6 @@ export function ReviewInboxListWidget({
                           ]
                             .filter(Boolean)
                             .join(" · ")}
-                        </P>
-                        <P className="text-xs text-muted-foreground">
-                          {`${t("list.revisionLabel", {
-                            revision: item.revision,
-                          })} · ${t("list.sha256Label", {
-                            digest: item.sourceSha256.slice(0, 12),
-                          })}`}
                         </P>
                       </Div>
 

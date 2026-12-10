@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  UBL_XML: "E-faktúra UBL XML",
+  UBL_XML: "Súbor e-faktúry",
   EMAIL_ATTACHMENT: "E-mailová príloha",
   PDF_UPLOAD: "Nahratie PDF",
   PHOTO_UPLOAD: "Nahratie fotografie",
-  MANUAL_INTAKE: "Manuálne zadanie",
+  MANUAL_INTAKE: "Zadané ručne",
 
-  PENDING_REVIEW: "Čaká na kontrolu",
-  NEEDS_CLARIFICATION: "Vyžaduje objasnenie",
-  APPROVED_TO_DRAFT: "Schválené do konceptu",
+  PENDING_REVIEW: "Na kontrolu",
+  NEEDS_CLARIFICATION: "Otvorená otázka",
+  APPROVED_TO_DRAFT: "Faktúra vytvorená",
   REJECTED: "Zamietnuté",
 
   INVOICE: "Faktúra",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: "Spoločnosť",
     status: "Stav",
-    sourceChannel: "Zdrojový kanál",
+    sourceChannel: "Prijaté cez",
     documentType: "Typ dokladu",
     sourceFilename: "Názov súboru",
     sourceMimeType: "MIME typ",
@@ -90,28 +90,30 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
-    title: "Schránka kontroly dodávateľských dokladov",
-    titleShort: "Kontrola dokladov",
+    title: "Doklady od dodávateľov na kontrolu",
+    titleShort: "Na kontrolu",
+    anyStatus: "Akýkoľvek stav",
+    anyChannel: "Akýkoľvek zdroj",
+    searchPlaceholder: "Dodávateľ, číslo alebo súbor",
     description:
-      "Skontrolujte neisté dodávateľské doklady, spoľahlivosť polí a upozornenia na duplicity a preveďte schválené položky do konceptov záväzkov.",
-    intakeAction: "Zadať doklad",
-    reviewAction: "Skontrolovať a rozhodnúť",
+      "Faktúry a bločky od dodávateľov, ktoré treba rýchlo skontrolovať, kým z nich bude prijatá faktúra.",
+    intakeAction: "Pridať doklad",
+    reviewAction: "Skontrolovať",
     openBill: "Otvoriť koncept faktúry",
     refresh: "Obnoviť",
-    selectCompany:
-      "Vyberte spoločnosť na zobrazenie schránky kontroly dokladov.",
-    emptyTitle: "Žiadne doklady na kontrolu",
+    selectCompany: "Vyberte firmu, aby ste videli jej doklady na kontrolu.",
+    emptyTitle: "Nič na kontrolu",
     emptyDescription:
-      "Odošlite UBL e-faktúru alebo neistý doklad na spustenie kontroly.",
+      "Sem prichádzajú nové doklady od dodávateľov. Skontrolujte ich a jedným klikom z nich spravte faktúru.",
     loading: "Načítava sa schránka kontroly...",
     confidenceLabel: "Spoľahlivosť: {{percent}}%",
     duplicateAlert: "Možná duplicita {{count}} existujúcich faktúr",
     revisionLabel: "Rev {{revision}}",
     sha256Label: "SHA-256: {{digest}}",
     stats: {
-      pending: "Čakajúce",
-      clarification: "Objasnenie",
-      approved: "Schválené",
+      pending: "Na kontrolu",
+      clarification: "Otvorená otázka",
+      approved: "Faktúra vytvorená",
       rejected: "Zamietnuté",
     },
     success: {
@@ -121,8 +123,8 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
-    title: "Príjem dodávateľského dokladu",
-    titleShort: "Príjem dokladu",
+    title: "Pridať doklad od dodávateľa",
+    titleShort: "Pridať doklad",
     description:
       "Nahrajte prichádzajúcu UBL 2.1 XML e-faktúru alebo neistý extrahovaný doklad do schránky účtovníka.",
     uploadXml: "Nahrať UBL .xml súbor",

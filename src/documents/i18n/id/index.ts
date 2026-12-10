@@ -180,6 +180,8 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       empty: "Belum ada file.",
+      emptyHint:
+        "File yang Anda lampirkan ke faktur, tagihan, pesanan, atau jurnal muncul di sini.",
       emptyRecord: "Belum ada file di data ini.",
       count: "{{count}} file",
       countOne: "1 file",

@@ -3,20 +3,22 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   list: {
     title: "Belegarchiv",
-    description: "Hier finden Sie die Originalbelege zu Lieferantenrechnungen.",
-    empty: "Keine Originalbelege gefunden.",
+    description:
+      "Die Originaldateien Ihrer Lieferantenrechnungen, sicher aufbewahrt.",
+    empty: "Für dieses Jahr sind noch keine Belege abgelegt.",
   },
   register: {
     title: "Originalbeleg archivieren",
-    description: "Wählen Sie den Originalbeleg als PDF, XML, JPG oder PNG mit höchstens 2 MiB.",
+    description:
+      "Wählen Sie den Originalbeleg als PDF, XML, JPG oder PNG mit höchstens 2 MiB.",
   },
   original: {
-    title: "Originalbeleg prüfen",
+    title: "Prüfen und herunterladen",
     description: "Prüfen Sie die gespeicherte Datei vor dem Herunterladen.",
     provenance: "Angaben zur Archivierung",
   },
   export: {
-    title: "Jahresarchiv exportieren",
+    title: "Jahr herunterladen",
     description:
       "Laden Sie die ZIP-Teile mit Originalbelegen, Verzeichnis und SHA-256-Prüfsummen herunter.",
     more: "Speichern Sie diesen ZIP-Teil und öffnen Sie dann den nächsten.",
@@ -24,7 +26,8 @@ export const translations: typeof enTranslations = {
   },
   hold: {
     title: "Aufbewahrung und Löschsperre",
-    description: "Halten Sie den Grund und gegebenenfalls das Aktenzeichen fest.",
+    description:
+      "Halten Sie den Grund und gegebenenfalls das Aktenzeichen fest.",
     clear: "Keine aktive Löschsperre",
   },
   retention: {
@@ -39,7 +42,7 @@ export const translations: typeof enTranslations = {
   },
   actions: {
     back: "Zurück",
-    search: "Originalbelege suchen",
+    search: "Suchen",
     first: "Erste Seite",
     next: "Weiter",
     saved: "Im Archiv gespeichert",
@@ -57,7 +60,7 @@ export const translations: typeof enTranslations = {
     id: "Originalbeleg-ID",
     sequence: "Archivnummer",
     date: "Rechnungsdatum",
-    year: "Kalenderjahr",
+    year: "Jahr",
     supplier: "Lieferant",
     amount: "Betrag",
     currency: "Währung",
@@ -76,7 +79,8 @@ export const translations: typeof enTranslations = {
     actor: "Erfasst von (Benutzer-ID)",
     platform: "Erfassungsplattform",
     search: "Lieferant, Rechnungsnummer, Datum, Betrag oder Dateiname",
-    accountingDocument: "Dieser Originalbeleg ist der Buchungsbeleg zur gebuchten Rechnung.",
+    accountingDocument:
+      "Dieser Originalbeleg ist der Buchungsbeleg zur gebuchten Rechnung.",
     reused: "Bereits archivierter Beleg",
     count: "Originalbelege in diesem ZIP-Teil",
     reason: "Grund oder Aktenzeichen",

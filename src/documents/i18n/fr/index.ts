@@ -184,6 +184,8 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       empty: "Aucun fichier pour l'instant.",
+      emptyHint:
+        "Les fichiers joints à vos factures, commandes ou écritures apparaissent ici.",
       emptyRecord: "Aucun fichier joint à cet enregistrement.",
       count: "{{count}} fichiers",
       countOne: "1 fichier",

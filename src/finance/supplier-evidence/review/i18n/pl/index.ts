@@ -1,15 +1,15 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  UBL_XML: "E-faktura UBL XML",
+  UBL_XML: "Plik e-faktury",
   EMAIL_ATTACHMENT: "Załącznik e-mail",
   PDF_UPLOAD: "Plik PDF",
   PHOTO_UPLOAD: "Zdjęcie",
-  MANUAL_INTAKE: "Wprowadzenie ręczne",
+  MANUAL_INTAKE: "Wpisane ręcznie",
 
-  PENDING_REVIEW: "Oczekuje na weryfikację",
-  NEEDS_CLARIFICATION: "Wymaga wyjaśnienia",
-  APPROVED_TO_DRAFT: "Zatwierdzono jako szkic",
+  PENDING_REVIEW: "Do sprawdzenia",
+  NEEDS_CLARIFICATION: "Czeka na wyjaśnienie",
+  APPROVED_TO_DRAFT: "Faktura utworzona",
   REJECTED: "Odrzucono",
 
   INVOICE: "Faktura",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
   fields: {
     companyId: "Firma",
     status: "Status",
-    sourceChannel: "Kanał źródłowy",
+    sourceChannel: "Otrzymano przez",
     documentType: "Typ dokumentu",
     sourceFilename: "Nazwa pliku",
     sourceMimeType: "Typ MIME",
@@ -90,27 +90,30 @@ export const translations: typeof enTranslations = {
   },
 
   list: {
-    title: "Skrzynka weryfikacji dokumentów dostawców",
-    titleShort: "Weryfikacja dokumentów",
+    title: "Dokumenty od dostawców do sprawdzenia",
+    titleShort: "Do sprawdzenia",
+    anyStatus: "Każdy status",
+    anyChannel: "Każde źródło",
+    searchPlaceholder: "Dostawca, numer lub plik",
     description:
-      "Weryfikuj niepewne dokumenty dostawców, sprawdzaj pewność pól i ostrzeżenia o duplikatach oraz twórz szkice faktur zakupowych.",
+      "Faktury i paragony od dostawców, które trzeba szybko przejrzeć, zanim staną się fakturą kosztową.",
     intakeAction: "Dodaj dokument",
-    reviewAction: "Weryfikuj i rozstrzygnij",
+    reviewAction: "Sprawdź",
     openBill: "Otwórz szkic faktury",
     refresh: "Odśwież",
-    selectCompany: "Wybierz firmę, aby zobaczyć skrzynkę weryfikacji.",
-    emptyTitle: "Brak dokumentów do weryfikacji",
+    selectCompany: "Wybierz firmę, aby zobaczyć jej dokumenty do sprawdzenia.",
+    emptyTitle: "Nic do sprawdzenia",
     emptyDescription:
-      "Prześlij e-fakturę UBL lub niepewny dokument, aby rozpocząć weryfikację.",
+      "Tu trafiają nowe dokumenty od dostawców. Sprawdź je i jednym kliknięciem zrób z nich fakturę.",
     loading: "Ładowanie skrzynki weryfikacji...",
     confidenceLabel: "Pewność: {{percent}}%",
     duplicateAlert: "Możliwy duplikat {{count}} istniejących faktur",
     revisionLabel: "Wersja {{revision}}",
     sha256Label: "SHA-256: {{digest}}",
     stats: {
-      pending: "Oczekujące",
-      clarification: "Wyjaśnienie",
-      approved: "Zatwierdzone",
+      pending: "Do sprawdzenia",
+      clarification: "Czeka na wyjaśnienie",
+      approved: "Faktura utworzona",
       rejected: "Odrzucone",
     },
     success: {
@@ -120,8 +123,8 @@ export const translations: typeof enTranslations = {
   },
 
   intake: {
-    title: "Przyjęcie dokumentu dostawcy",
-    titleShort: "Przyjęcie dokumentu",
+    title: "Dodaj dokument od dostawcy",
+    titleShort: "Dodaj dokument",
     description:
       "Wprowadź przychodzącą e-fakturę UBL 2.1 XML lub niepewny dokument do skrzynki księgowego.",
     uploadXml: "Wgraj plik UBL .xml",
