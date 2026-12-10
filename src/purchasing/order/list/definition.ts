@@ -187,7 +187,7 @@ const { GET } = createEndpoint({
     recordOf: "purchase-order",
     scope: "company",
     view: {
-      rows: "result",
+      rows: "result" as const,
       identity: "id",
       title: "poNumber",
       columns: [
@@ -214,7 +214,7 @@ const { GET } = createEndpoint({
         {
           id: "ready-to-bill",
           title: "orderList.get.widget.readyToBill",
-          request: { status: "RECEIVED" },
+          request: { status: "RECEIVED" as const },
         },
       ],
       empty: { title: "orderList.get.widget.empty" },
@@ -291,7 +291,7 @@ const { GET } = createEndpoint({
             poNumber: "PO-2024-0001",
             vendorId: "456e7890-e89b-12d3-a456-426614174000",
             vendorName: "Acme GmbH",
-            status: "DRAFT",
+            status: "DRAFT" as const,
             displayStatus: PurchaseOrderStatus.DRAFT,
             currency: "EUR",
             total: 1190.0,

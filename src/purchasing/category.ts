@@ -126,7 +126,24 @@ export const category: CategoryDefinition = {
         pt: "Pedidos de compra",
         id: "Pesanan pembelian",
       }),
-      items: ["purchasing-orders"],
+      items: [
+        "purchasing-orders",
+        {
+          alias: "payment-bill-list",
+          label: menuLabel({
+            en: "Supplier bills",
+            de: "Lieferantenrechnungen",
+            pl: "Faktury od dostawców",
+            fr: "Factures fournisseurs",
+            it: "Fatture fornitori",
+            es: "Facturas de proveedores",
+            sk: "Faktúry od dodávateľov",
+            hi: "सप्लायर बिल",
+            pt: "Contas de fornecedores",
+            id: "Tagihan pemasok",
+          }),
+        },
+      ],
     },
     appMenuSuppliers: {
       icon: "package",

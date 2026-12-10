@@ -6982,7 +6982,25 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Pedidos de compra",
           "id-ID": "Pesanan pembelian",
         },
-        items: ["purchasing-orders"],
+        items: [
+          "purchasing-orders",
+          {
+            alias: "payment-bill-list",
+            labels: {
+              "en-US": "Supplier bills",
+              "en-GLOBAL": "Supplier bills",
+              "de-DE": "Lieferantenrechnungen",
+              "pl-PL": "Faktury od dostawców",
+              "fr-FR": "Factures fournisseurs",
+              "it-IT": "Fatture fornitori",
+              "es-ES": "Facturas de proveedores",
+              "sk-SK": "Faktúry od dodávateľov",
+              "hi-IN": "सप्लायर बिल",
+              "pt-BR": "Contas de fornecedores",
+              "id-ID": "Tagihan pemasok",
+            },
+          },
+        ],
       },
       "Purchasing: Vendors": {
         icon: "briefcase",
