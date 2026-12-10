@@ -55,21 +55,26 @@ describe("Catalog lifecycle operator", () => {
       const button = (name: string) => page.getByRole("button", { name, exact: true }).filter({ visible: true });
       const textbox = (name: string) => page.getByRole("textbox", { name, exact: true }).filter({ visible: true });
       const visibleText = (text: string) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
-      const workspaceSwitch = page.locator("#erp-company-switch");
+      // The /tools header shows the active company as a chip; with several
+      // companies it opens the account menu with one radio item per company.
+      const toolbar = page.locator('#admin-tools-toolbar[data-admin-ready="true"]');
+      const activeCompany = toolbar.getByText(companyName, { exact: true }).filter({ visible: true });
+      const [labelStart = "", labelEnd = ""] = helpT("erp.companySwitch.current", { name: "@@company@@" }).split("@@company@@");
+      const escapeRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+      const companySwitch = toolbar.getByRole("button", {
+        name: new RegExp(`^${escapeRegExp(labelStart)}.+${escapeRegExp(labelEnd)}$`, "u"),
+      });
 
       // 1. Create a one-time physical product in a fresh company. The catalog
       // list ignores the header workspace switch (it lists every product the
       // admin owns unless filters.companyId is set), so the flow starts on the
       // create form, which does use the active company.
       await fixtures.goto(`/tools/${endpointToUrlSegment(create.POST)}`, locale);
-      await workspaceSwitch.waitFor();
-      if ((await workspaceSwitch.textContent())?.trim() !== companyName) {
-        await workspaceSwitch.click();
+      await companySwitch.or(activeCompany).first().waitFor();
+      if (!(await activeCompany.isVisible())) {
+        await companySwitch.click();
         await page.getByRole("menuitemradio").filter({ hasText: companyName }).click();
-        await page.getByRole("button", {
-          name: helpT("erp.companySwitch.current", { name: companyName }),
-          exact: true,
-        }).waitFor();
+        await activeCompany.waitFor();
       }
       const productName = `E2E lifecycle mug ${locale}`;
       await textbox(createT("post.name.label")).fill(productName);
