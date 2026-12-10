@@ -50,6 +50,8 @@ export function CompanyListContainer(_props: {
   const user = useWidgetUser();
   const isAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  // Any signed-in user may found a company and becomes its owner.
+  const canCreate = !user.isPublic;
   const interactive = useWidgetIsInteractive();
   const form = useWidgetForm<typeof definition.GET>();
   const page = form?.watch("page") ?? 1;
@@ -82,9 +84,7 @@ export function CompanyListContainer(_props: {
 
   const companies = useMemo(() => data?.companies ?? [], [data?.companies]);
   const total = data?.total ?? 0;
-  const hasActiveSearch = Boolean(
-    searchInput.trim() || committedSearch.trim(),
-  );
+  const hasActiveSearch = Boolean(searchInput.trim() || committedSearch.trim());
 
   const handleOpen =
     (company: CompanyItem) =>
@@ -172,7 +172,7 @@ export function CompanyListContainer(_props: {
             ) : undefined
           }
           actions={
-            interactive && isAdmin ? (
+            interactive && canCreate ? (
               <Button
                 type="button"
                 size="sm"
@@ -212,7 +212,7 @@ export function CompanyListContainer(_props: {
               {t("get.widget.empty.hint")}
             </P>
           </Div>
-          {!isPickerMode && interactive && isAdmin && (
+          {!isPickerMode && interactive && canCreate && (
             <Button
               type="button"
               size="sm"

@@ -2,7 +2,6 @@
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
@@ -90,8 +89,8 @@ export function BillCreateWidget({
   const appliedVendorId = useRef<string | undefined>(undefined);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const canPickVendor =
-    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  // Vendor endpoints check company membership, so every signed-in member picks.
+  const canPickVendor = !user.isPublic;
   const readVendor =
     canPickVendor && isInteractive && !data?.id && Boolean(vendorId);
   const vendorOptions = useMemo(

@@ -524,9 +524,8 @@ export function BillGetWidget({
         ((!data.taxPending &&
           (data.status === BillStatus.DRAFT ||
             data.status === BillStatus.RECEIVED)) ||
-          (platformAdmin &&
-            (data.status === BillStatus.APPROVED ||
-              data.bankSupplierDocument === "missing"))) && (
+          data.status === BillStatus.APPROVED ||
+          (platformAdmin && data.bankSupplierDocument === "missing")) && (
           <Div className="flex flex-wrap gap-2">
             {!data.taxPending &&
               (data.status === BillStatus.DRAFT ||
@@ -551,7 +550,7 @@ export function BillGetWidget({
                 </>
               )}
 
-            {platformAdmin && data.status === BillStatus.APPROVED && (
+            {data.status === BillStatus.APPROVED && (
               <Button type="button" onClick={handlePayBill}>
                 {t("widget.payBill")}
               </Button>

@@ -23,6 +23,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { companyAllowedRoles } from "@/companies/allowed-roles";
+
 import { EstimateStatus, InvoiceStatusDB } from "../enum";
 import { scopedTranslation } from "./i18n";
 
@@ -42,7 +44,7 @@ const { GET } = createEndpoint({
   subCategory: "Transactions",
   icon: "home" as const,
   tags: ["tags.payment" as const, "tags.dashboard" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  allowedRoles: companyAllowedRoles,
   defaultWebPinned: [UserRole.ADMIN] as const,
 
   fields: customWidgetObject({
