@@ -92,7 +92,7 @@ describe("Tools membership access", () => {
       await launcher.locator("[data-tools-app]").first().waitFor();
       // The company's books open; platform operations never get a tile.
       await tile("accounting").waitFor();
-      await tile("finance").waitFor();
+      await tile("businessDocuments").waitFor();
       for (const app of ["serviceHealth", "devTools"]) {
         expect(await tile(app).count()).toBe(0);
       }
@@ -122,7 +122,7 @@ describe("Tools membership access", () => {
 
       await authAtlas(fixtures, personal.user);
       await visit("/tools?shell=library");
-      await tile("account").waitFor();
+      await tile("accountSettings").waitFor();
       for (const app of ["accounting", "finance"]) {
         expect(await tile(app).count()).toBe(0);
       }

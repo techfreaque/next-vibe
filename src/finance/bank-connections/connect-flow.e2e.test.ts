@@ -425,18 +425,20 @@ describe("Bank connection wizard", () => {
             .filter({ visible: true })
             .last();
         await f.gotoReady("/tools", () =>
-          page.locator('[data-tools-launcher] [data-tools-app="finance"]').waitFor(),
+          page
+            .locator('[data-tools-launcher] [data-tools-app="accounting"]')
+            .waitFor(),
         );
         await waitForToolsShell(page);
         await shot("01-admin");
-        await page.locator('[data-tools-app="finance"]').click();
+        await page.locator('[data-tools-app="accounting"]').click();
         await page.waitForURL((url) => /\/tools\/.+/.test(url.pathname));
         // Desktop shows the app's menus in the top bar, phones fold them into one menu.
         await page
-          .locator('[data-tools-menu="Bank reconciliation"]')
+          .locator('[data-tools-menu="appMenuBank"]')
           .or(
             page.getByRole("button", {
-              name: shellT("appMenu", { app: "Finance" }),
+              name: shellT("appMenu", { app: "Accounting" }),
               exact: true,
             }),
           )
