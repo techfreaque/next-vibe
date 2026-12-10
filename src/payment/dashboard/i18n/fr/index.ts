@@ -98,18 +98,14 @@ export const translations: typeof enTranslations = {
       open: "Ouvert",
     },
     unnumberedInvoice: "Facture sans numéro",
-    subtitle:
-      "Factures, devis et factures fournisseurs que vous émettez. Les paiements carte et crypto sont dans les transactions de paiement.",
     estimatesSent: "Devis envoyés",
     estimateDrafts: "{{count}} brouillons",
     recentEstimates: "Devis récents",
     noRecentEstimates: "Aucun devis pour l'instant",
     validUntil: "Valable jusqu'au {{date}}",
-    notInvoicesHint:
-      "Les paiements par carte et crypto sont des transactions du prestataire, pas des factures. Ici ne figurent que les factures que vous émettez.",
-    openTransactions: "Ouvrir les transactions de paiement",
+    noRecentInvoicesHint:
+      "Créez votre première facture. Vous verrez ici son échéance et la date de paiement.",
     commercialDocuments: "Documents commerciaux",
-    processorDiagnostics: "Transactions de paiement",
     retry: "Réessayer",
     loading: "Chargement du tableau de bord...",
     noData: "Aucune entreprise sélectionnée.",

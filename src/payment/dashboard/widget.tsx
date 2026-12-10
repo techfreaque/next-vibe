@@ -126,12 +126,6 @@ export function PaymentDashboardWidget(_props: {
     );
   };
 
-  const openProcessor = (): void => {
-    void import("../processor/definition").then((def) =>
-      navigation.push(def.default.GET, {}),
-    );
-  };
-
   const openInvoice = (invoiceId: string): void => {
     void import("@/payment/invoice/[invoiceId]/get/definition").then((def) =>
       navigation.push(def.default.GET, { urlPathParams: { invoiceId } }),
@@ -148,7 +142,6 @@ export function PaymentDashboardWidget(_props: {
     <WidgetHeader
       size="page"
       title={t("widget.commercialDocuments")}
-      subtitle={t("widget.subtitle")}
       actions={
         isInteractive ? (
           <>
@@ -398,19 +391,10 @@ export function PaymentDashboardWidget(_props: {
             <EmptyBlock
               icon={<FileText className="h-6 w-6" />}
               title={t("widget.noRecentInvoices")}
-              message={t("widget.notInvoicesHint")}
+              message={t("widget.noRecentInvoicesHint")}
               action={
                 isInteractive
                   ? { label: t("widget.newInvoice"), onClick: newInvoice }
-                  : undefined
-              }
-              secondaryAction={
-                isInteractive
-                  ? {
-                      label: t("widget.openTransactions"),
-                      onClick: openProcessor,
-                      variant: "ghost",
-                    }
                   : undefined
               }
             />
@@ -536,9 +520,18 @@ export function PaymentDashboardWidget(_props: {
                   type="button"
                   variant="outline"
                   className="min-h-10 justify-between"
-                  onClick={openProcessor}
+                  onClick={(): void => openInvoices()}
                 >
-                  {t("widget.processorDiagnostics")}
+                  {t("widget.allInvoices")}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-10 justify-between"
+                  onClick={(): void => openEstimates()}
+                >
+                  {t("widget.allEstimates")}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </Div>

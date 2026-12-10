@@ -97,18 +97,14 @@ export const translations: typeof enTranslations = {
       open: "Otwarte",
     },
     unnumberedInvoice: "Faktura bez numeru",
-    subtitle:
-      "Faktury, oferty i rachunki wystawiane przez Ciebie. Płatności kartą i krypto są w transakcjach płatności.",
     estimatesSent: "Wysłane oferty",
     estimateDrafts: "Szkice: {{count}}",
     recentEstimates: "Ostatnie oferty",
     noRecentEstimates: "Brak ofert",
     validUntil: "Ważna do {{date}}",
-    notInvoicesHint:
-      "Płatności kartą i kryptowalutą to transakcje operatora, nie faktury. Tutaj są tylko faktury wystawione przez Ciebie.",
-    openTransactions: "Otwórz transakcje płatności",
+    noRecentInvoicesHint:
+      "Wystaw pierwszą fakturę. Tutaj zobaczysz, kiedy mija termin i kiedy wpłynęła zapłata.",
     commercialDocuments: "Dokumenty handlowe",
-    processorDiagnostics: "Transakcje płatności",
     retry: "Spróbuj ponownie",
     loading: "Ładowanie pulpitu...",
     noData: "Nie wybrano firmy.",

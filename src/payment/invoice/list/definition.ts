@@ -379,6 +379,7 @@ const { GET } = createEndpoint({
       calendar: { field: "dueDate", basis: "date" },
       savable: ["status"],
       presets: [overduePreset],
+      empty: { title: "widget.empty.title" },
       open: resourceViewRef(fields, "invoices", invoiceDetail.GET, {
         urlPathParams: { invoiceId: "id" },
       }),

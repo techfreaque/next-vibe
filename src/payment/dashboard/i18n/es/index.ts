@@ -97,18 +97,14 @@ export const translations: typeof enTranslations = {
       open: "Pendiente",
     },
     unnumberedInvoice: "Factura sin número",
-    subtitle:
-      "Facturas, presupuestos y gastos que emites. Los pagos con tarjeta y cripto están en las transacciones de pago.",
     estimatesSent: "Presupuestos enviados",
     estimateDrafts: "{{count}} borradores",
     recentEstimates: "Presupuestos recientes",
     noRecentEstimates: "Aún no hay presupuestos",
     validUntil: "Válido hasta el {{date}}",
-    notInvoicesHint:
-      "Los pagos con tarjeta y cripto son transacciones del proveedor, no facturas. Aquí solo aparecen las facturas que emites tú.",
-    openTransactions: "Abrir transacciones de pago",
+    noRecentInvoicesHint:
+      "Crea tu primera factura. Aquí verás cuándo vence y cuándo se ha pagado.",
     commercialDocuments: "Documentos comerciales",
-    processorDiagnostics: "Transacciones de pago",
     retry: "Volver a intentar",
     loading: "Carga dashboard...",
     noData: "Ninguna empresa seleccionada.",

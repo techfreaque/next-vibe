@@ -97,18 +97,14 @@ export const translations: typeof enTranslations = {
       open: "Otvorené",
     },
     unnumberedInvoice: "Faktúra bez čísla",
-    subtitle:
-      "Faktúry, cenové ponuky a dodávateľské faktúry. Platby kartou a kryptomenami nájdete medzi transakciami spracovateľa platieb.",
     estimatesSent: "Odoslané cenové ponuky",
     estimateDrafts: "Počet konceptov: {{count}}",
     recentEstimates: "Nedávne cenové ponuky",
     noRecentEstimates: "Zatiaľ žiadne cenové ponuky",
     validUntil: "Platnosť do {{date}}",
-    notInvoicesHint:
-      "Platby kartou a kryptomenami nájdete medzi transakciami spracovateľa platieb. Tu sú faktúry, ktoré vystavujete sami.",
-    openTransactions: "Zobraziť transakcie spracovateľa platieb",
+    noRecentInvoicesHint:
+      "Vystavte prvú faktúru. Tu uvidíte, kedy je splatná a kedy bola zaplatená.",
     commercialDocuments: "Obchodné doklady",
-    processorDiagnostics: "Transakcie spracovateľa platieb",
     retry: "Skúsiť znova",
     loading: "Načítava sa prehľad…",
     noData: "Vyberte firmu.",

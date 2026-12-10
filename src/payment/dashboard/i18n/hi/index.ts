@@ -96,18 +96,14 @@ export const translations: typeof enTranslations = {
       open: "खुला",
     },
     unnumberedInvoice: "बिना नंबर का इनवॉइस",
-    subtitle:
-      "आपके जारी किए इनवॉइस, एस्टिमेट और बिल। कार्ड और क्रिप्टो चेकआउट प्रोसेसर ट्रांज़ैक्शन में रहते हैं।",
     estimatesSent: "भेजे एस्टिमेट",
     estimateDrafts: "{{count}} ड्राफ़्ट",
     recentEstimates: "हाल के एस्टिमेट",
     noRecentEstimates: "अभी कोई एस्टिमेट नहीं",
     validUntil: "{{date}} तक मान्य",
-    notInvoicesHint:
-      "कार्ड और क्रिप्टो चेकआउट प्रोसेसर ट्रांज़ैक्शन हैं, इनवॉइस नहीं। यहाँ के इनवॉइस वे दस्तावेज़ हैं जो आप खुद जारी करते हैं।",
-    openTransactions: "प्रोसेसर ट्रांज़ैक्शन खोलें",
+    noRecentInvoicesHint:
+      "अपना पहला इनवॉइस बनाएं। यहाँ दिखेगा कि वह कब ड्यू है और कब पेमेंट हुआ।",
     commercialDocuments: "व्यावसायिक दस्तावेज़",
-    processorDiagnostics: "प्रोसेसर ट्रांज़ैक्शन",
     retry: "फिर से कोशिश करें",
     loading: "डैशबोर्ड लोड हो रहा है",
     noData: "कोई कंपनी चुनी नहीं गई।",

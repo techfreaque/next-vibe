@@ -168,6 +168,7 @@ const fields = customWidgetObject({
           }),
           issueDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
+            fieldType: FieldDataType.DATE,
             label: "response.issueDate" as const,
             schema: dateSchema,
           }),
@@ -261,6 +262,11 @@ const { GET } = createEndpoint({
       },
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "status", filter: "status" },
+      sums: [
+        { field: "total", currency: "currency" },
+        { field: "remaining", currency: "currency" },
+      ],
+      empty: { title: "list.widget.empty" },
       savable: ["status", "vendorId", "openOnly"],
       presets,
       open: resourceViewRef(fields, "notes", noteDetail.GET, {

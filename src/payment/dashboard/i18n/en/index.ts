@@ -94,18 +94,14 @@ export const translations = {
       open: "Open",
     },
     unnumberedInvoice: "Unnumbered invoice",
-    subtitle:
-      "Invoices, estimates and bills you issue. Card and crypto checkouts live in processor transactions.",
     estimatesSent: "Estimates sent",
     estimateDrafts: "{{count}} drafts",
     recentEstimates: "Recent estimates",
     noRecentEstimates: "No estimates yet",
     validUntil: "Valid until {{date}}",
-    notInvoicesHint:
-      "Card and crypto checkouts are processor transactions, not invoices. Invoices here are documents you issue yourself.",
-    openTransactions: "Open processor transactions",
+    noRecentInvoicesHint:
+      "Create your first invoice. You see here when it is due and when it is paid.",
     commercialDocuments: "Commercial documents",
-    processorDiagnostics: "Processor transactions",
     retry: "Try again",
     loading: "Loading dashboard",
     noData: "No company selected.",

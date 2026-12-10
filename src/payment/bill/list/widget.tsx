@@ -2,6 +2,7 @@
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { DatePicker } from "next-vibe/ui/components/date-picker";
@@ -34,16 +35,18 @@ import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-hi
 import { useCollectionPage } from "next-vibe/unified-ui/templates/collection";
 import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
 import { currentCollectionExport } from "next-vibe/unified-ui/templates/collection/model";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import {
   CollectionWorkspace,
   formatCollectionAmount,
 } from "next-vibe/unified-ui/templates/collection/workspace";
+import { ControlPanelActionsMenu } from "next-vibe/unified-ui/templates/control-panel";
 import {
   pickerDateFromUtcDay,
   utcDayFromPickerDate,
 } from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useState } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 import { useController } from "react-hook-form";
 
 import {
@@ -808,5 +811,162 @@ export function BillListWidget(): JSX.Element {
       onClear={clearFilters}
       onPage={setPage}
     />
+  );
+}
+
+/**
+ * Bills in /tools: the shared collection workspace with the bill buttons,
+ * status pills and red overdue dates. Duplicate review keeps its report view.
+ */
+export function BillCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const onSubmit = useWidgetOnSubmit();
+  const { push } = useWidgetNavigation();
+  const openRelated = useRelatedEntityNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const tDocument = useDocumentListCopy();
+  const locale = useWidgetLocale();
+  const user = useWidgetUser();
+  const duplicateReview = form.watch("duplicateReview");
+  if (duplicateReview || data?.duplicateReport) {
+    return <BillListWidget />;
+  }
+  const bills = new Map<string, Row>(
+    (data?.bills ?? []).map((row) => [row.id, row]),
+  );
+  const findBill = (row: Record<string, WidgetData>): Row | undefined =>
+    typeof row.id === "string" ? bills.get(row.id) : undefined;
+  const companyId = data?.selectedCompanyId ?? form.watch("companyId");
+  const createBill = (): void => {
+    void (async (): Promise<void> => {
+      const [createDef, getDef] = await Promise.all([
+        import("../create/definition"),
+        import("../[billId]/get/definition"),
+      ]);
+      push(createDef.default.POST, {
+        renderInModal: false,
+        data: companyId ? { companyId } : undefined,
+        replaceOnSuccess: {
+          endpoint: getDef.default.GET,
+          getUrlPathParams: (responseData) => ({ billId: responseData.id }),
+        },
+      });
+    })();
+  };
+  const reviewIncoming = (): void => {
+    openRelated(
+      () =>
+        import("@/messenger/system-mailbox/bills/definition").then(
+          (module) => module.default.GET,
+        ),
+      { data: { companyId } },
+    );
+  };
+  const openDuplicates = (): void => {
+    form.setValue("duplicateReview", true, { shouldDirty: true });
+    form.setValue("page", 1, { shouldDirty: true });
+    onSubmit?.();
+  };
+  const isAdmin =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  return (
+    <CollectionSlots
+      buttons={
+        <Button
+          type="button"
+          size="sm"
+          onClick={createBill}
+          className="shrink-0 gap-1.5"
+        >
+          <FilePlus className="h-4 w-4" />
+          {t("widget.newBill")}
+        </Button>
+      }
+      toolbarLeading={
+        <ControlPanelActionsMenu
+          locale={locale}
+          actions={[
+            ...(isAdmin
+              ? [
+                  {
+                    id: "incoming",
+                    label: t("widget.incomingBills"),
+                    run: reviewIncoming,
+                  },
+                ]
+              : []),
+            ...(data?.canReviewDuplicates
+              ? [
+                  {
+                    id: "duplicates",
+                    label: t("duplicates.report"),
+                    run: openDuplicates,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      }
+      rowTitle={(row) => {
+        const bill = findBill(row);
+        return bill && (bill.billNumber ?? tDocument("documents.noReference"));
+      }}
+      rowDetail={(row) => {
+        const bill = findBill(row);
+        return (
+          bill &&
+          `${bill.supplierName} · ${formatMoney(bill.billTotal, bill.currency, locale)}`
+        );
+      }}
+      renderCell={(...[column, , row]) => {
+        const bill = findBill(row);
+        if (!bill) {
+          return undefined;
+        }
+        switch (column) {
+          case "billNumber":
+            return (
+              <Span className="font-semibold whitespace-nowrap">
+                {bill.billNumber ?? tDocument("documents.noReference")}
+              </Span>
+            );
+          case "dueDate":
+            return bill.dueDate ? (
+              <Span
+                className={
+                  bill.isOverdue
+                    ? "text-destructive whitespace-nowrap tabular-nums"
+                    : "whitespace-nowrap tabular-nums"
+                }
+              >
+                {formatDocDate(bill.dueDate, locale)}
+              </Span>
+            ) : undefined;
+          case "status":
+            return (
+              <StatusPill
+                status={t(bill.status)}
+                variant={documentStatusVariant(bill.status, {
+                  overdue: bill.isOverdue,
+                })}
+              />
+            );
+          case "openAmount":
+            // Paid and draft bills have nothing open: show nothing, not 0.
+            return bill.openAmount === null || bill.openAmount <= 0 ? (
+              <Span className="text-muted-foreground/60">-</Span>
+            ) : undefined;
+          default:
+            return undefined;
+        }
+      }}
+    >
+      {children}
+    </CollectionSlots>
   );
 }

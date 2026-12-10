@@ -98,18 +98,14 @@ export const translations: typeof enTranslations = {
       open: "Aperto",
     },
     unnumberedInvoice: "Fattura senza numero",
-    subtitle:
-      "Fatture, preventivi e bollette che emetti. I pagamenti con carta e cripto sono nelle transazioni di pagamento.",
     estimatesSent: "Preventivi inviati",
     estimateDrafts: "{{count}} bozze",
     recentEstimates: "Preventivi recenti",
     noRecentEstimates: "Nessun preventivo finora",
     validUntil: "Valido fino al {{date}}",
-    notInvoicesHint:
-      "I pagamenti con carta e cripto sono transazioni del fornitore, non fatture. Qui ci sono solo le fatture che emetti tu.",
-    openTransactions: "Apri le transazioni di pagamento",
+    noRecentInvoicesHint:
+      "Crea la tua prima fattura. Qui vedi quando scade e quando viene pagata.",
     commercialDocuments: "Documenti commerciali",
-    processorDiagnostics: "Transazioni di pagamento",
     retry: "Riprova",
     loading: "Caricamento cruscotto...",
     noData: "Nessuna azienda selezionata.",

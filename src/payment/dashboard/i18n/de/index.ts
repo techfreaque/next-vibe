@@ -97,18 +97,14 @@ export const translations: typeof enTranslations = {
       open: "Offen",
     },
     unnumberedInvoice: "Rechnung ohne Nummer",
-    subtitle:
-      "Rechnungen, Angebote und Belege, die du ausstellst. Karten- und Kryptozahlungen stehen bei den Zahlungstransaktionen.",
     estimatesSent: "Versendete Angebote",
     estimateDrafts: "{{count}} Entwürfe",
     recentEstimates: "Letzte Angebote",
     noRecentEstimates: "Noch keine Angebote",
     validUntil: "Gültig bis {{date}}",
-    notInvoicesHint:
-      "Karten- und Krypto-Zahlungen sind Transaktionen beim Zahlungsanbieter, keine Rechnungen. Hier stehen nur Rechnungen, die du selbst ausstellst.",
-    openTransactions: "Zahlungstransaktionen öffnen",
+    noRecentInvoicesHint:
+      "Schreiben Sie Ihre erste Rechnung. Hier sehen Sie, wann sie fällig ist und wann sie bezahlt wurde.",
     commercialDocuments: "Geschäftsbelege",
-    processorDiagnostics: "Zahlungstransaktionen",
     retry: "Erneut versuchen",
     loading: "Übersicht wird geladen...",
     noData: "Kein Unternehmen ausgewählt.",

@@ -97,18 +97,14 @@ export const translations: typeof enTranslations = {
       open: "Terbuka",
     },
     unnumberedInvoice: "Faktur tanpa nomor",
-    subtitle:
-      "Lihat faktur, penawaran harga, dan tagihan yang Anda terbitkan. Lihat pembayaran kartu dan kripto di transaksi penyedia pembayaran.",
     estimatesSent: "Penawaran terkirim",
     estimateDrafts: "{{count}} draf",
     recentEstimates: "Penawaran terbaru",
     noRecentEstimates: "Belum ada penawaran",
     validUntil: "Berlaku sampai {{date}}",
-    notInvoicesHint:
-      "Pembayaran kartu dan kripto dicatat sebagai transaksi penyedia pembayaran. Daftar faktur di sini hanya memuat dokumen yang Anda terbitkan sendiri.",
-    openTransactions: "Buka transaksi penyedia pembayaran",
+    noRecentInvoicesHint:
+      "Buat faktur pertama Anda. Di sini terlihat kapan jatuh tempo dan kapan dibayar.",
     commercialDocuments: "Dokumen komersial",
-    processorDiagnostics: "Transaksi penyedia pembayaran",
     retry: "Coba lagi",
     loading: "Memuat dasbor",
     noData: "Belum ada perusahaan yang dipilih.",

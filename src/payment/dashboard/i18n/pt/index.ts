@@ -98,18 +98,14 @@ export const translations: typeof enTranslations = {
       open: "Abrir",
     },
     unnumberedInvoice: "Fatura sem número",
-    subtitle:
-      "Faturas, orçamentos e contas a pagar que você emite. Pagamentos por cartão e em criptomoedas ficam nas transações do provedor.",
     estimatesSent: "Orçamentos enviados",
     estimateDrafts: "{{count}} rascunhos",
     recentEstimates: "Orçamentos recentes",
     noRecentEstimates: "Ainda não há orçamentos",
     validUntil: "Válido até {{date}}",
-    notInvoicesHint:
-      "Consulte pagamentos por cartão e em criptomoedas nas transações do provedor. Aqui ficam as faturas que você emite.",
-    openTransactions: "Abrir transações do provedor",
+    noRecentInvoicesHint:
+      "Crie sua primeira fatura. Aqui você vê quando ela vence e quando foi paga.",
     commercialDocuments: "Documentos comerciais",
-    processorDiagnostics: "Transações do provedor",
     retry: "Tentar de novo",
     loading: "Carregando painel",
     noData: "Nenhuma empresa selecionada.",
