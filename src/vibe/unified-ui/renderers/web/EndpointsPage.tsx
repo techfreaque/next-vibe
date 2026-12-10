@@ -807,6 +807,31 @@ function EndpointsPageInternal<
           successCallback?.();
         }
       },
+      // DELETE is idempotent: a 404 means the target is already gone (other
+      // tab, double tap, a reply row the stream replaced). Close the delete
+      // dialog like a success. Prod 12-10 01:37: the dialog stayed open on
+      // the 404 and the user pressed delete ten times on a removed message.
+      onError: async (
+        errorContext: Parameters<
+          NonNullable<
+            ApiMutationOptions<WidgetData, WidgetData, WidgetData>["onError"]
+          >
+        >[0],
+      ): Promise<void> => {
+        await existingDeleteOptions?.onError?.(errorContext);
+        if (errorContext.error.errorType.errorCode !== 404) {
+          return;
+        }
+        const currentEntry =
+          finalNavigationStack[finalNavigationStack.length - 1];
+        const popCount = currentEntry?.popNavigationOnSuccess;
+        if (popCount && popCount > 0) {
+          for (let i = 0; i < popCount; i++) {
+            finalNavigationPop();
+          }
+          currentEntry?.onSuccessCallback?.();
+        }
+      },
     };
   }, [
     endpoint.DELETE,
