@@ -24,8 +24,14 @@ import {
 } from "./input";
 
 export type NumberInputProps = {
+  /** Undefined shows an empty input when `onClear` is given. */
   value?: number;
   onChange?: (value: number) => void;
+  /**
+   * Called when the user empties the input. Without it an empty input falls
+   * back to `min` (or 0); with it the field stays empty and holds no value.
+   */
+  onClear?: () => void;
   onBlur?: () => void;
   min?: number;
   max?: number;
@@ -43,8 +49,9 @@ export type NumberInputProps = {
 
 export function NumberInput(props: NumberInputProps): JSX.Element {
   const {
-    value = 0,
+    value: rawValue,
     onChange,
+    onClear,
     onBlur,
     min,
     max,
@@ -58,23 +65,38 @@ export function NumberInput(props: NumberInputProps): JSX.Element {
   } = props;
   const { locale: currentLocale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale ?? currentLocale);
+  // A clearable input may start and stay empty; the steppers then start
+  // from `min` (or 0) instead of inventing a value up front.
+  const empty =
+    onClear !== undefined && (rawValue === undefined || Number.isNaN(rawValue));
+  const value = empty ? (min ?? 0) : (rawValue ?? 0);
 
   // Call onChange with initial value on mount to register the field
   const hasRegistered = useRef(false);
   useEffect(() => {
     if (!hasRegistered.current) {
       hasRegistered.current = true;
-      onChange?.(value);
+      if (!empty) {
+        onChange?.(value);
+      }
     }
-  }, [onChange, value]);
+  }, [onChange, value, empty]);
 
   const handleDecrement = (): void => {
+    if (empty) {
+      onChange?.(value);
+      return;
+    }
     const newValue =
       min === undefined ? value - step : Math.max(min, value - step);
     onChange?.(newValue);
   };
 
   const handleIncrement = (): void => {
+    if (empty) {
+      onChange?.(value);
+      return;
+    }
     const newValue =
       max === undefined ? value + step : Math.min(max, value + step);
     onChange?.(newValue);
@@ -82,6 +104,10 @@ export function NumberInput(props: NumberInputProps): JSX.Element {
 
   const handleInputChange = (e: InputChangeEvent<"number">): void => {
     const inputValue = e.target.value;
+    if (onClear && inputValue !== 0 && !inputValue) {
+      onClear();
+      return;
+    }
     if (inputValue === 0 || !inputValue) {
       onChange?.(min ?? 0);
       return;
@@ -124,7 +150,7 @@ export function NumberInput(props: NumberInputProps): JSX.Element {
       <Input
         type="number"
         {...inputProps}
-        value={value}
+        value={empty ? Number.NaN : value}
         onChange={handleInputChange}
         onBlur={onBlur}
         min={min}

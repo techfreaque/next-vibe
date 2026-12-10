@@ -145,7 +145,6 @@ export const acquisitionFields = {
   acquiredOn: assetTextInput(
     "fields.acquiredOn",
     assetDateSchema,
-    "format.date",
   ),
 };
 

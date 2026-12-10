@@ -5,6 +5,7 @@
 
 "use client";
 
+import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
 import { FormField } from "next-vibe/ui/components/form/form";
 import { Input } from "next-vibe/ui/components/input";
@@ -32,7 +33,9 @@ import {
 } from "../_shared/field-value";
 import { renderPrefillDisplay } from "../_shared/prefill";
 import { getFieldStyleClassName } from "../_shared/styling";
+import { parseFormDate } from "../_shared/date-value";
 import { getFieldValidationState } from "../_shared/validation";
+import { isIsoDateSchema, isoDayFromPickerDate } from "./iso-date";
 import type { TextFieldWidgetConfig } from "./types";
 
 /**
@@ -112,6 +115,8 @@ export function TextFieldWidget<
 
   // Get theme from config or use default
   const isRequired = !field.schema.isOptional();
+  // A "YYYY-MM-DD" text field is a calendar day: use the shared date picker.
+  const isoDate = isIsoDateSchema(field.schema);
 
   return (
     <FormField
@@ -147,6 +152,24 @@ export function TextFieldWidget<
                   field.prefillDisplay,
                   tField,
                 )
+              ) : isoDate ? (
+                <DatePicker
+                  {...accessibility}
+                  ref={formField.ref}
+                  name={formField.name}
+                  value={parseFormDate(formField.value)}
+                  onChange={(date) =>
+                    formField.onChange(isoDayFromPickerDate(date))
+                  }
+                  onBlur={formField.onBlur}
+                  locale={locale}
+                  aria-label={field.label && tField(field.label)}
+                  placeholder={
+                    field.placeholder ? tField(field.placeholder) : undefined
+                  }
+                  disabled={isDisabled || field.disabled || field.readonly}
+                  inputClassName={styleClassName.inputClassName}
+                />
               ) : (
                 // Render normal text input
                 <Input

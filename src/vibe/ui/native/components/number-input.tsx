@@ -18,6 +18,7 @@ export type { NumberInputProps };
 export function NumberInput({
   value = 0,
   onChange,
+  onClear,
   onBlur,
   min = 0,
   max = 10,
@@ -45,7 +46,11 @@ export function NumberInput({
 
   const handleInputChange = (text: string): void => {
     if (text === "" || text === "-") {
-      // Allow empty or negative sign for better UX
+      // An empty clearable input holds no value; otherwise fall back to min.
+      if (onClear) {
+        onClear();
+        return;
+      }
       onChange?.(min);
       return;
     }

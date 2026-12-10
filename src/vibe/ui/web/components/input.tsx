@@ -233,7 +233,14 @@ function InputInner<
       ref={ref as React.Ref<HTMLInputElement>}
       type={type}
       inputMode={keyboardType ? keyboardInputModes[keyboardType] : undefined}
-      value={value !== undefined ? String(value) : undefined}
+      value={
+        value === undefined
+          ? undefined
+          : // An empty number input holds NaN: show it empty, never "NaN".
+            typeof value === "number" && Number.isNaN(value)
+            ? ""
+            : String(value)
+      }
       defaultValue={
         defaultValue !== undefined ? String(defaultValue) : undefined
       }

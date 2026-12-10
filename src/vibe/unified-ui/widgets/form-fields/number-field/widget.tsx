@@ -190,8 +190,14 @@ export function NumberFieldWidget<
                   aria-label={field.label && tField(field.label)}
                   locale={locale}
                   name={formField.name}
-                  value={formField.value ?? effectiveMin ?? 0}
+                  // Empty stays empty: no 0 or min prefill, nothing sent.
+                  value={
+                    typeof formField.value === "number"
+                      ? formField.value
+                      : undefined
+                  }
                   onChange={(value) => formField.onChange(value)}
+                  onClear={() => formField.onChange(undefined)}
                   onBlur={formField.onBlur}
                   min={effectiveMin}
                   max={effectiveMax}

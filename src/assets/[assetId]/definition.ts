@@ -228,7 +228,6 @@ const { PATCH } = createEndpoint({
       acquiredOn: assetTextInput(
         "fields.acquiredOn",
         assetDateSchema.optional(),
-        "format.date",
       ),
       id: assetWriteResult,
     },

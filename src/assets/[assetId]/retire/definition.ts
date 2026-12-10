@@ -53,7 +53,6 @@ const { POST } = createEndpoint({
       retiredOn: assetTextInput(
         "fields.retiredOn",
         assetDateSchema,
-        "format.date",
       ),
       retirementReason: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

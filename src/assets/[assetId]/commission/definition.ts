@@ -54,12 +54,10 @@ const { POST } = createEndpoint({
       commissionedOn: assetTextInput(
         "fields.commissionedOn",
         assetDateSchema,
-        "format.date",
       ),
       depreciationStartOn: assetTextInput(
         "fields.depreciationStartOn",
         assetDateSchema,
-        "format.date",
       ),
       usefulLifeMonths: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
