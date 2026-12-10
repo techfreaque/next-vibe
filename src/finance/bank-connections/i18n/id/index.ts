@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
   completed: "Sinkronisasi diperbarui",
   failedFeeds: "Sinkronisasi yang perlu diperiksa",
   notified: "Pengingat izin sudah dikirim",
+  syncEnabled: "Sinkronisasi bank harian aktif",
   matchedOnly: "Simpan hanya yang cocok dengan aturan pemasok",
   discardedCount: "Dibuang",
   autoMatched: "Dicocokkan dengan tagihan",

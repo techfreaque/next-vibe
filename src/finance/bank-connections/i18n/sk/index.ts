@@ -71,6 +71,7 @@ export const translations: typeof enTranslations = {
   completed: "Aktualizované pripojenia",
   failedFeeds: "Pripojenia na kontrolu",
   notified: "Odoslané upozornenia",
+  syncEnabled: "Denná synchronizácia s bankou zapnutá",
   matchedOnly: "Ponechať iba pohyby zodpovedajúce pravidlám pre dodávateľov",
   discardedCount: "Vyradené",
   autoMatched: "Spárované s faktúrami",

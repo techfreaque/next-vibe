@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
   completed: "Aktualisierte Verbindungen",
   failedFeeds: "Zu prüfende Verbindungen",
   notified: "Gesendete Erinnerungen",
+  syncEnabled: "Täglicher Bankabruf aktiv",
   matchedOnly: "Nur Treffer für Lieferantenregeln übernehmen",
   discardedCount: "Verworfen",
   autoMatched: "Belegen zugeordnet",

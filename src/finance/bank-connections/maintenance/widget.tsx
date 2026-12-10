@@ -25,6 +25,10 @@ export function BankMaintenanceWidget(): JSX.Element {
       <FormAlertWidget field={{}} />
       {data && (
         <DetailGrid columns={2}>
+          <DetailField
+            label={t("syncEnabled")}
+            value={data.syncEnabled ? "✓" : "–"}
+          />
           <DetailField label={t("completed")} value={data.completed} />
           <DetailField label={t("failedFeeds")} value={data.failed} />
           <DetailField label={t("notified")} value={data.reminded} />

@@ -69,6 +69,7 @@ export const translations: typeof enTranslations = {
   completed: "Zaktualizowane połączenia",
   failedFeeds: "Połączenia do sprawdzenia",
   notified: "Wysłane przypomnienia",
+  syncEnabled: "Codzienna synchronizacja z bankiem włączona",
   matchedOnly: "Zachowuj tylko transakcje zgodne z regułami dostawców",
   discardedCount: "Odrzucono",
   autoMatched: "Powiązano z fakturami",

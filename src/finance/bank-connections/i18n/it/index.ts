@@ -72,6 +72,7 @@ export const translations: typeof enTranslations = {
   completed: "Collegamenti aggiornati",
   failedFeeds: "Collegamenti da verificare",
   notified: "Promemoria inviati",
+  syncEnabled: "Sincronizzazione bancaria giornaliera attiva",
   matchedOnly: "Mantieni solo i movimenti che soddisfano le regole fornitori",
   discardedCount: "Scartati",
   autoMatched: "Abbinati a fatture",

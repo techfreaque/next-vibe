@@ -26,10 +26,10 @@ export async function maintainBankFeeds(
   const reminded = await sendEnableBankingConsentReminders(now, logger, locale);
   let completed = 0;
   let failed = 0;
-  if (
+  const syncEnabled =
     isFinanceProductionInstance &&
-    bankConnectionEnv.ENABLE_BANKING_DAILY_SYNC === "true"
-  ) {
+    bankConnectionEnv.ENABLE_BANKING_DAILY_SYNC === "true";
+  if (syncEnabled) {
     const feeds = await db
       .select()
       .from(bankFeedMappings)
@@ -59,5 +59,5 @@ export async function maintainBankFeeds(
       }
     }
   }
-  return success({ completed, failed, reminded });
+  return success({ syncEnabled, completed, failed, reminded });
 }

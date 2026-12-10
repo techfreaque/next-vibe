@@ -67,6 +67,7 @@ export const translations = {
   completed: "Feeds updated",
   failedFeeds: "Feeds needing attention",
   notified: "Consent reminders sent",
+  syncEnabled: "Daily bank sync switched on",
   matchedOnly: "Keep only supplier-rule matches",
   discardedCount: "Discarded",
   autoMatched: "Matched to bills",

@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
   completed: "फ़ीड अपडेट हुईं",
   failedFeeds: "ध्यान चाहने वाली फ़ीड",
   notified: "सहमति रिमाइंडर भेजे गए",
+  syncEnabled: "रोज़ाना बैंक सिंक चालू",
   matchedOnly: "सिर्फ़ सप्लायर-नियम से मैच वाली रखें",
   discardedCount: "रद्द",
   autoMatched: "बिल से मैच हुई",

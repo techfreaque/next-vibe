@@ -71,6 +71,7 @@ export const translations: typeof enTranslations = {
   completed: "Integrações atualizadas",
   failedFeeds: "Integrações que precisam de atenção",
   notified: "Lembretes de autorização enviados",
+  syncEnabled: "Sincronização bancária diária ativa",
   matchedOnly: "Manter só lançamentos que atendem às regras de fornecedores",
   discardedCount: "Descartados",
   autoMatched: "Vinculados a contas a pagar",

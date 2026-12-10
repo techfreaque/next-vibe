@@ -27,8 +27,6 @@ const { POST } = createEndpoint({
   admin: { role: "automation", hidden: true },
   allowedRoles: [
     UserRole.ADMIN,
-    UserRole.WEB_OFF,
-    UserRole.CLI_OFF,
     UserRole.AI_TOOL_OFF,
     UserRole.MCP_OFF,
     UserRole.SKILL_OFF,
@@ -38,6 +36,11 @@ const { POST } = createEndpoint({
     render,
     usage: { response: true },
     children: {
+      syncEnabled: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "syncEnabled",
+        schema: z.boolean(),
+      }),
       completed: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "completed",
@@ -58,7 +61,9 @@ const { POST } = createEndpoint({
   errorTypes: bankErrorTypes,
   successTypes: { title: "maintenance", description: "maintenanceHint" },
   examples: {
-    responses: { default: { completed: 1, failed: 0, reminded: 0 } },
+    responses: {
+      default: { syncEnabled: true, completed: 1, failed: 0, reminded: 0 },
+    },
   },
 });
 export type MaintenanceOutput = typeof POST.types.ResponseOutput;

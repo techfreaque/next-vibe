@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
   completed: "Connexions actualisées",
   failedFeeds: "Connexions à vérifier",
   notified: "Rappels envoyés",
+  syncEnabled: "Synchronisation bancaire quotidienne active",
   matchedOnly:
     "Conserver uniquement les opérations correspondant aux règles fournisseurs",
   discardedCount: "Écartées",
