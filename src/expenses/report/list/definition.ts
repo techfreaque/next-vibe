@@ -284,10 +284,11 @@ const { GET } = createEndpoint({
         "reportNumber",
         "employeeName",
         "title",
-        "firstExpenseDate",
         "total",
+        "firstExpenseDate",
         "status",
       ],
+      money: [{ field: "total", currency: "currency" }],
       filters: ["scope", "status", "employeeId", "search"],
       paging: {
         kind: "page",
