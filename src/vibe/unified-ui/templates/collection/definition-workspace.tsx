@@ -64,6 +64,7 @@ import {
   readResourceRecord,
   readResourceRows,
   resourceCalendarDay,
+  resourceIdLabel,
   type ResourceRecord,
   writeResourceField,
 } from "./projection";
@@ -468,7 +469,10 @@ export function DefinitionWorkspace({
       if (typeof item === "number") {
         return number.format(item);
       }
-      return typeof item === "string" ? item : "";
+      // An id filter (warehouseId) shows the name the loaded rows give it.
+      return typeof item === "string"
+        ? (resourceIdLabel(key, item, records) ?? item)
+        : "";
     };
     const list = new Intl.ListFormat(toIntlLocale(locale), {
       type: "disjunction",

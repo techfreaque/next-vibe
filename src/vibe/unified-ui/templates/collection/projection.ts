@@ -79,6 +79,36 @@ export function readResourceRows(
   return rows;
 }
 
+/**
+ * A readable name for an id filter value (`warehouseId=<uuid>`), read from
+ * the loaded rows: the row that carries the id in the same field names it in
+ * `<base>Name` or `<base>` (warehouseId -> warehouseName). Undefined when no
+ * loaded row names it.
+ */
+export function resourceIdLabel(
+  key: string,
+  value: WidgetData,
+  rows: readonly { row: ResourceRecord }[],
+): string | undefined {
+  const field = key.split(".").at(-1) ?? key;
+  if (typeof value !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*Id$/u.test(field)) {
+    return undefined;
+  }
+  const base = field.slice(0, -2);
+  for (const { row } of rows) {
+    if (row[field] !== value) {
+      continue;
+    }
+    for (const candidate of [`${base}Name`, `${base}Title`, base]) {
+      const label = row[candidate];
+      if (typeof label === "string" && label.trim() !== "") {
+        return label;
+      }
+    }
+  }
+  return undefined;
+}
+
 export function validCount(value: WidgetData): number | undefined {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
     ? value
