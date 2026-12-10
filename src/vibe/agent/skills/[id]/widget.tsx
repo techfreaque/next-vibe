@@ -38,6 +38,7 @@ import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
 import { Eye } from "next-vibe/ui/components/icons/Eye";
 import { Film } from "next-vibe/ui/components/icons/Film";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
+import { LogIn } from "next-vibe/ui/components/icons/LogIn";
 import { Maximize } from "next-vibe/ui/components/icons/Maximize";
 import { Mic } from "next-vibe/ui/components/icons/Mic";
 import { Minus } from "next-vibe/ui/components/icons/Minus";
@@ -48,6 +49,7 @@ import { Star } from "next-vibe/ui/components/icons/Star";
 import { ThumbsUp } from "next-vibe/ui/components/icons/ThumbsUp";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { User } from "next-vibe/ui/components/icons/User";
+import { UserPlus } from "next-vibe/ui/components/icons/UserPlus";
 import { Users } from "next-vibe/ui/components/icons/Users";
 import { Volume2 } from "next-vibe/ui/components/icons/Volume2";
 import { X } from "next-vibe/ui/components/icons/X";
@@ -287,6 +289,61 @@ export function SkillEditContainer({
       popNavigationOnSuccess: 2,
     });
   };
+
+  // Guests cannot save skills (PATCH needs an account): "Copy and customize"
+  // opened the full form and the save was refused with a 403 (prod 12-10
+  // WgVyd_YT). Offer the account first, like the favorite editor does.
+  if (user.isPublic) {
+    return (
+      <Div className="flex flex-col gap-0">
+        <Div className="flex flex-row gap-2 px-4 pt-4 pb-4">
+          <NavigateButtonWidget field={children.backButton} />
+        </Div>
+        <Div className="px-4 pb-4">
+          <Div className="max-w-md mx-auto flex flex-col gap-6 text-center">
+            <Div className="text-xl font-semibold">
+              {t("get.signupPrompt.title")}
+            </Div>
+            <Div className="text-muted-foreground">
+              {t("get.signupPrompt.description")}
+            </Div>
+            <Div className="flex flex-col gap-3 mt-4">
+              <Button
+                type="button"
+                variant="default"
+                size="lg"
+                className="gap-2"
+                onClick={(): void => {
+                  void (async (): Promise<void> => {
+                    const def = await import("@/user/public/signup/definition");
+                    navigation.push(def.default.POST);
+                  })();
+                }}
+              >
+                <UserPlus className="h-4 w-4" />
+                {t("get.signupPrompt.signupButton")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="gap-2"
+                onClick={(): void => {
+                  void (async (): Promise<void> => {
+                    const def = await import("@/user/public/login/definition");
+                    navigation.push(def.default.POST);
+                  })();
+                }}
+              >
+                <LogIn className="h-4 w-4" />
+                {t("get.signupPrompt.loginButton")}
+              </Button>
+            </Div>
+          </Div>
+        </Div>
+      </Div>
+    );
+  }
 
   return (
     <Div className="flex flex-col gap-0">
