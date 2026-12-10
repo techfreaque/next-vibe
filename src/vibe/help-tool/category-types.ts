@@ -73,6 +73,13 @@ interface AdminPlacement {
   adminPathPrefixes?: readonly string[];
 }
 
+/** A menu entry with its own plain-language name in the app's top bar. */
+export interface AppMenuItem {
+  alias: CatalogAlias;
+  /** Menu label per locale; the page keeps its own title. */
+  label: Partial<Record<CountryLanguage, string>>;
+}
+
 /** A named sub-section within a category */
 export interface SubcategoryDefinition extends AdminPlacement {
   icon: IconKey;
@@ -80,6 +87,13 @@ export interface SubcategoryDefinition extends AdminPlacement {
   order: number;
   /** Display labels per locale */
   label: Partial<Record<CountryLanguage, string>>;
+  /**
+   * Ordered top-bar menu of the /tools app. Any catalog tool may be listed,
+   * also one from another category: listing it moves it into this app. Once
+   * a category declares items on any subcategory, only those menus show; its
+   * other tools stay reachable from search and links.
+   */
+  items?: readonly (CatalogAlias | AppMenuItem)[];
 }
 
 export interface RecordSearchDestination<
@@ -143,6 +157,18 @@ export interface CategoryDefinition extends AdminPlacement {
    * and that the viewer may open wins.
    */
   catalogOverview?: keyof typeof pathToAliasMap;
+  /**
+   * Key of the /tools app this category's tools open in. The category gets no
+   * launcher tile of its own; the target app lists the tools it wants in its
+   * menus and keeps the rest reachable.
+   */
+  mergeInto?: string;
+  /**
+   * What the /tools app opens on, best first (usually its dashboard). The
+   * first one the viewer may open wins; without a match the app opens on its
+   * landing overview, its default entry, then its first menu entry.
+   */
+  appHome?: readonly CatalogAlias[];
 }
 
 /**
@@ -174,6 +200,10 @@ export interface CategoryDefinitionSerialized extends AdminPlacement {
   recordSearch?: { alias: string; field: string };
   /** Alias of the report shown at the catalog root (see CategoryDefinition). */
   catalogOverview?: string;
+  /** Key of the /tools app this category's tools open in. */
+  mergeInto?: string;
+  /** What the /tools app opens on, best first (see CategoryDefinition). */
+  appHome?: readonly string[];
   subcategories?: Record<
     string,
     AdminPlacement & {
@@ -187,6 +217,11 @@ export interface CategoryDefinitionSerialized extends AdminPlacement {
       defaultEntryAlias?: string;
       /** URL path to navigate to instead of opening an endpoint */
       defaultEntryLink?: string;
+      /** Ordered top-bar menu items (see SubcategoryDefinition.items). */
+      items?: readonly (
+        | string
+        | { alias: string; labels: Record<string, string> }
+      )[];
     }
   >;
 }

@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
   unpin: "Lepas sematan",
   skipToContent: "Langsung ke konten",
   apps: "Aplikasi",
+  platformApps: "Administrasi platform",
   appMenu: "Halaman {{app}}",
   overview: "Ringkasan",
 };

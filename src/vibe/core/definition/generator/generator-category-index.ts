@@ -202,7 +202,18 @@ function generateContent(
                 "        labels: ".length,
               );
               const placement = serializeAdminPlacement(sv, 4);
-              return `      ${subcatKey}: {\n        icon: "${sv.icon}",\n        order: ${sv.order ?? 0},\n        label: "${subcatLabelFallback}",\n        labels: ${subcatLabelsJson},${placement}\n      },`;
+              const items = sv.items?.length
+                ? `\n        items: ${jsonToTs(
+                    sv.items.map((item) =>
+                      typeof item === "string"
+                        ? item
+                        : { alias: item.alias, labels: { ...item.label } },
+                    ),
+                    4,
+                    "        items: ".length,
+                  )},`
+                : "";
+              return `      ${subcatKey}: {\n        icon: "${sv.icon}",\n        order: ${sv.order ?? 0},\n        label: "${subcatLabelFallback}",\n        labels: ${subcatLabelsJson},${placement}${items}\n      },`;
             })
             .join("\n")
         : null;
@@ -241,8 +252,14 @@ function generateContent(
         ? `\n    toolCopy: ${jsonToTs(c.def.toolCopy, 2, "    toolCopy: ".length)},`
         : "";
       const placement = serializeAdminPlacement(c.def, 2);
+      const mergeInto = c.def.mergeInto
+        ? `\n    mergeInto: ${JSON.stringify(c.def.mergeInto)},`
+        : "";
+      const appHome = c.def.appHome?.length
+        ? `\n    appHome: ${jsonToTs([...c.def.appHome], 2, "    appHome: ".length)},`
+        : "";
 
-      return `  {\n    key: "${key}",\n    job: ${JSON.stringify(job)},${spacePart}\n    label: "${labelFallback}",\n    labels: ${labelsJson},\n    group: "${group}",\n    icon: "${icon}",\n    order: ${order ?? 99},${defaultEntryPart}${searchPart}${overviewPart}${landing}${descriptions}${createActions}${navigation}${searchTerms}${toolCopy}${placement}${subcatBlock}\n  },`;
+      return `  {\n    key: "${key}",\n    job: ${JSON.stringify(job)},${spacePart}\n    label: "${labelFallback}",\n    labels: ${labelsJson},\n    group: "${group}",\n    icon: "${icon}",\n    order: ${order ?? 99},${defaultEntryPart}${searchPart}${overviewPart}${landing}${descriptions}${createActions}${navigation}${searchTerms}${toolCopy}${mergeInto}${appHome}${placement}${subcatBlock}\n  },`;
     })
     .join("\n");
 

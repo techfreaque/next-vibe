@@ -36,6 +36,7 @@ export const translations = {
   unpin: "Unpin tool",
   skipToContent: "Skip to content",
   apps: "Apps",
+  platformApps: "Platform administration",
   appMenu: "{{app}} pages",
   overview: "Overview",
 };

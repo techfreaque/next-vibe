@@ -4,15 +4,28 @@ import type { NavigationStackEntry } from "../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import type { WidgetData } from "../core/utils/json";
 
+/**
+ * Categories whose tools work on one company: their `companyId` input follows
+ * the workspace company chip in the top bar. Every business app belongs here.
+ */
 export const erpCategories: ReadonlySet<string> = new Set([
   "accounting",
+  "assets",
+  "businessDocuments",
   "companies",
+  "contacts",
+  "crm",
+  "documents",
+  "expenses",
   "finance",
+  "hr",
   "inventory",
   "payments",
   "pos",
   "products",
+  "projects",
   "purchasing",
+  "sales",
   "tax",
 ]);
 

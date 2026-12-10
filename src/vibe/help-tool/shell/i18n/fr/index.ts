@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
   unpin: "Désépingler l’outil",
   skipToContent: "Aller au contenu",
   apps: "Applications",
+  platformApps: "Administration de la plateforme",
   appMenu: "Pages de {{app}}",
   overview: "Vue d’ensemble",
 };

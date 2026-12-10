@@ -38,6 +38,7 @@ export const translations: typeof enTranslations = {
   unpin: "Odopnúť nástroj",
   skipToContent: "Prejsť na obsah",
   apps: "Aplikácie",
+  platformApps: "Správa platformy",
   appMenu: "Stránky: {{app}}",
   overview: "Prehľad",
 };
