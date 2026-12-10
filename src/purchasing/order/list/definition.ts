@@ -193,13 +193,15 @@ const { GET } = createEndpoint({
       rows: "result" as const,
       identity: "id",
       title: "poNumber",
+      // Kanban cards show the first three facts after the title: supplier,
+      // delivery date and amount; the created date only matters in the table.
       columns: [
         "poNumber",
         "vendorName",
-        "createdAt",
         "expectedDeliveryDate",
-        "status",
         "total",
+        "status",
+        "createdAt",
       ],
       filters: ["search", "status", "overdue"],
       paging: { kind: "complete", max: 2000 },
