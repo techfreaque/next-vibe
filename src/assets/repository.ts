@@ -316,6 +316,8 @@ export class AssetRepository {
       return success({
         assets: [],
         total: 0,
+        costTotals: [],
+        statusCounts: {},
         canManage: false,
         selectedCompanyId: null,
       });
@@ -326,27 +328,49 @@ export class AssetRepository {
       if (!company.success) {
         return company;
       }
-      const filter = and(
+      const searchFilter = and(
         eq(fixedAssets.companyId, input.companyId),
-        input.status ? eq(fixedAssets.status, input.status) : undefined,
         input.search
           ? sql`(strpos(lower(${fixedAssets.name}), lower(${input.search})) > 0
             OR strpos(lower(${fixedAssets.inventoryNumber}), lower(${input.search})) > 0)`
           : undefined,
       );
-      const [assets, [total]] = await Promise.all([
+      const filter = and(
+        searchFilter,
+        input.status ? eq(fixedAssets.status, input.status) : undefined,
+      );
+      const [assets, [total], costs, statuses] = await Promise.all([
         db
-          .select(assetColumns)
+          .select({ ...assetColumns, revision: fixedAssets.revision })
           .from(fixedAssets)
           .where(filter)
           .orderBy(desc(fixedAssets.acquiredOn), desc(fixedAssets.id))
           .limit(input.pageSize)
           .offset((input.page - 1) * input.pageSize),
         db.select({ count: count() }).from(fixedAssets).where(filter),
+        db
+          .select({
+            currency: fixedAssets.currency,
+            amount: sql<string>`sum(${fixedAssets.acquisitionCost})::text`,
+          })
+          .from(fixedAssets)
+          .where(filter)
+          .groupBy(fixedAssets.currency)
+          .orderBy(fixedAssets.currency),
+        // Counts per status ignore the status filter: every group keeps its total.
+        db
+          .select({ status: fixedAssets.status, count: count() })
+          .from(fixedAssets)
+          .where(searchFilter)
+          .groupBy(fixedAssets.status),
       ]);
       return success({
         assets,
         total: total?.count ?? 0,
+        costTotals: costs,
+        statusCounts: Object.fromEntries(
+          statuses.map(({ status, count: value }) => [status, value]),
+        ),
         canManage: company.data.canManage,
         selectedCompanyId: input.companyId,
       });

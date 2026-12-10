@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    empty: "Aún no hay activos",
+    emptyHint: "Registre una compra y se crea su plan de amortización.",
     title: "Registro de activos fijos",
     description:
       "Consulta los activos de la empresa y sus planes de amortización contable.",

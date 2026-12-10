@@ -1,4 +1,5 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import {
   FieldDataType,
   LayoutType,
@@ -13,7 +14,12 @@ import {
   responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { collectionAmountSchema } from "next-vibe/unified-ui/templates/collection/model";
 import { z } from "zod";
+
+import assetDetail from "../[assetId]/definition";
+import assetCommission from "../[assetId]/commission/definition";
+import assetRetire from "../[assetId]/retire/definition";
 
 import {
   assetCompanyField,
@@ -24,7 +30,7 @@ import {
   assetTextOutput,
   exampleCompanyId,
 } from "../endpoint-fields";
-import { AssetStatusDB, AssetStatusOptions } from "../enum";
+import { AssetStatus, AssetStatusDB, AssetStatusOptions } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { assetDateSchema, assetIdSchema } from "../schema";
 
@@ -96,8 +102,26 @@ const fields = customWidgetObject({
             z.string(),
           ),
           status: assetStatusField,
+          revision: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.revision",
+            hidden: true,
+            schema: z.number().int(),
+          }),
         },
       }),
+    }),
+    costTotals: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.acquisitionCost",
+      hidden: true,
+      schema: z.array(collectionAmountSchema),
+    }),
+    statusCounts: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "fields.status",
+      hidden: true,
+      schema: z.record(z.string(), z.number()),
     }),
     selectedCompanyId: {
       ...assetTextOutput("fields.companyId", assetIdSchema.nullable()),
@@ -128,6 +152,95 @@ const { GET } = createEndpoint({
     kind: "collection",
     recordOf: "fixed-asset",
     scope: "company",
+    view: {
+      rows: "assets",
+      identity: "id",
+      title: "name",
+      columns: [
+        "inventoryNumber",
+        "name",
+        "acquiredOn",
+        "location",
+        "responsiblePerson",
+        "acquisitionCost",
+        "status",
+      ],
+      filters: ["search", "status"],
+      paging: {
+        kind: "page",
+        page: "page",
+        pageSize: "pageSize",
+        total: "total",
+      },
+      company: { request: "companyId", response: "selectedCompanyId" },
+      group: { field: "status", filter: "status", counts: "statusCounts" },
+      sums: [
+        { field: "acquisitionCost", currency: "currency", total: "costTotals" },
+      ],
+      calendar: { field: "acquiredOn", basis: "date" },
+      savable: ["status"],
+      presets: [
+        {
+          id: "in-service",
+          title: "status.commissioned",
+          request: { status: AssetStatus.COMMISSIONED },
+        },
+        {
+          id: "not-in-service",
+          title: "status.acquired",
+          request: { status: AssetStatus.ACQUIRED },
+        },
+        {
+          id: "retired",
+          title: "status.retired",
+          request: { status: AssetStatus.RETIRED },
+        },
+      ],
+      empty: { title: "list.empty", hint: "list.emptyHint" },
+      open: resourceViewRef(fields, "assets", assetDetail.GET, {
+        data: { companyId: "companyId" },
+        urlPathParams: { assetId: "id" },
+      }),
+      actions: [
+        // Placing in service starts depreciation: dates and useful life asked.
+        resourceViewRef(
+          fields,
+          "assets",
+          assetCommission.POST,
+          {
+            data: { companyId: "companyId", revision: "revision" },
+            urlPathParams: { assetId: "id" },
+          },
+          {
+            ask: [
+              "commissionedOn",
+              "depreciationStartOn",
+              "usefulLifeMonths",
+              "residualValue",
+            ],
+            placement: "button",
+            when: { field: "status", in: [AssetStatus.ACQUIRED] },
+          },
+        ),
+        // Disposal ends depreciation: date and reason asked.
+        resourceViewRef(
+          fields,
+          "assets",
+          assetRetire.POST,
+          {
+            data: { companyId: "companyId", revision: "revision" },
+            urlPathParams: { assetId: "id" },
+          },
+          {
+            ask: ["retiredOn", "retirementReason"],
+            when: {
+              field: "status",
+              in: [AssetStatus.ACQUIRED, AssetStatus.COMMISSIONED],
+            },
+          },
+        ),
+      ],
+    },
   },
   options: {
     formOptions: { autoSubmit: true, debounceMs: 250, persistForm: false },
@@ -140,6 +253,8 @@ const { GET } = createEndpoint({
       default: {
         total: 0,
         assets: [],
+        costTotals: [],
+        statusCounts: {},
         canManage: false,
         selectedCompanyId: exampleCompanyId,
       },

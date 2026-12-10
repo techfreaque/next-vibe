@@ -1,5 +1,7 @@
 export const translations = {
   list: {
+    empty: "No assets yet",
+    emptyHint: "Record a purchase to start its depreciation plan.",
     title: "Fixed assets",
     description: "Find company assets and open their book depreciation plans.",
   },

@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    empty: "अभी कोई एसेट नहीं",
+    emptyHint: "खरीद दर्ज करें, उसका डेप्रिसिएशन प्लान अपने आप बनेगा।",
     title: "स्थायी परिसंपत्ति रजिस्टर",
     description: "कंपनी की परिसंपत्तियाँ खोजें और उनकी लेखा मूल्यह्रास योजनाएँ देखें।",
   },

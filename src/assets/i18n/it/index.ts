@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    empty: "Nessun cespite",
+    emptyHint: "Registri un acquisto per creare il piano di ammortamento.",
     title: "Registro dei cespiti",
     description:
       "Cerca i cespiti aziendali e consulta i piani di ammortamento contabile.",

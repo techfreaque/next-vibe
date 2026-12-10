@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    empty: "Noch keine Anlagen",
+    emptyHint: "Erfassen Sie einen Kauf, dann entsteht der Abschreibungsplan.",
     title: "Anlagenverzeichnis",
     description: "Firmenanlagen finden und ihre Abschreibungspläne einsehen.",
   },

@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    empty: "Brak środków trwałych",
+    emptyHint: "Dodaj zakup, a plan amortyzacji powstanie od razu.",
     title: "Ewidencja środków trwałych",
     description:
       "Wyszukaj środki trwałe firmy i sprawdź ich plany amortyzacji bilansowej.",

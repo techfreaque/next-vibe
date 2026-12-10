@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    empty: "Aucune immobilisation pour l'instant",
+    emptyHint: "Saisissez un achat pour créer son plan d'amortissement.",
     title: "Registre des immobilisations",
     description:
       "Retrouvez les immobilisations de l’entreprise et consultez leurs plans d’amortissement comptable.",

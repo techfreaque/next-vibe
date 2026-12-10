@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    empty: "Nenhum ativo ainda",
+    emptyHint: "Registre uma compra para criar o plano de depreciação.",
     title: "Registro de ativos imobilizados",
     description:
       "Consulte os bens da empresa e seus planos de depreciação contábil.",

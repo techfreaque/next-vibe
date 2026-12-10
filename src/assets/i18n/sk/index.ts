@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   list: {
+    empty: "Zatiaľ žiadny majetok",
+    emptyHint: "Zaznamenajte nákup a vznikne plán odpisov.",
     title: "Register dlhodobého majetku",
     description:
       "Vyhľadajte majetok firmy a zobrazte jeho účtovné odpisové plány.",
