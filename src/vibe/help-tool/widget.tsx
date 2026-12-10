@@ -1887,6 +1887,8 @@ export function HelpToolsWidget(): JSX.Element {
       data: Record<string, string>;
       requireComplete?: true;
       fromShell?: true;
+      /** /tools app the tool opens in (`?app=`), for tools several apps list. */
+      app?: string;
     },
   ): Promise<void> => {
     const revision = ++selectionRevision.current;
@@ -1987,6 +1989,9 @@ export function HelpToolsWidget(): JSX.Element {
         const sp = data
           ? withEndpointSearchParams(effectiveSearchRef.current, data, true)
           : copyToolDestinationSearchParams(effectiveSearchRef.current);
+        if (prefill?.app) {
+          sp.set("app", prefill.app);
+        }
         const originState =
           effectiveSearchRef.current.get("palette") === "1"
             ? PALETTE_RETURN_STATE
@@ -3154,8 +3159,13 @@ export function HelpToolsWidget(): JSX.Element {
     const openShellTool = (
       route: string,
       args?: Record<string, string>,
+      app?: string,
     ): void => {
-      void handleOpenTool(route, { data: args ?? {}, fromShell: true });
+      void handleOpenTool(route, {
+        data: args ?? {},
+        fromShell: true,
+        ...(app ? { app } : {}),
+      });
     };
     const openTask = (task: AdminTask): void => {
       if (
@@ -3253,7 +3263,7 @@ export function HelpToolsWidget(): JSX.Element {
         ? { companyId: libraryCatalog.companyId }
         : undefined;
     const openApp = (app: ToolsApp): void => {
-      openShellTool(app.defaultRoute, entryArgs(app.defaultScope));
+      openShellTool(app.defaultRoute, entryArgs(app.defaultScope), app.key);
     };
     const baseRoute =
       selectedToolAllowed && selectedAdminEndpoint
@@ -3273,6 +3283,7 @@ export function HelpToolsWidget(): JSX.Element {
             apps,
             baseRoute ?? pageAlias,
             pageDestination?.category ?? pageEndpoint?.category ?? activeCatKey,
+            shellState.app,
           );
     const shellApp = currentApp && {
       key: currentApp.key,
@@ -3287,8 +3298,9 @@ export function HelpToolsWidget(): JSX.Element {
           id: entry.route,
           label: entry.title,
           active: entry.route === baseRoute,
+          group: entry.group,
           onSelect: (): void =>
-            openShellTool(entry.route, entryArgs(entry.scope)),
+            openShellTool(entry.route, entryArgs(entry.scope), currentApp.key),
         })),
       })),
     };

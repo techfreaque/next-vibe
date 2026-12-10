@@ -36,7 +36,37 @@ export interface ToolsShellMenuItem {
   id: string;
   label: string;
   active: boolean;
+  /** Heading of the item's group inside the dropdown, if the menu has groups. */
+  group?: string;
   onSelect: () => void;
+}
+
+/** A group heading shows above the first item of each new group. */
+function startsGroup(
+  items: readonly ToolsShellMenuItem[],
+  index: number,
+): string | undefined {
+  const group = items[index]?.group;
+  return group !== undefined && group !== items[index - 1]?.group
+    ? group
+    : undefined;
+}
+
+function MenuGroupHeading({
+  label,
+  first,
+}: {
+  label: string;
+  first: boolean;
+}): JSX.Element {
+  return (
+    <>
+      {!first && <DropdownMenuSeparator />}
+      <DropdownMenuLabel className="px-2 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </DropdownMenuLabel>
+    </>
+  );
 }
 
 /** One top-bar menu of the open app (a subcategory of its category.ts). */
@@ -122,15 +152,26 @@ function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
         sideOffset={0}
         className="max-h-[70dvh] min-w-52 overflow-y-auto rounded-t-none"
       >
-        {menu.items.map((item) => (
-          <DropdownMenuItem
-            key={item.id}
-            onSelect={item.onSelect}
-            className={cn("text-sm", item.active && "bg-muted font-medium")}
-          >
-            <Span data-tools-route={item.id}>{item.label}</Span>
-          </DropdownMenuItem>
-        ))}
+        {menu.items.map((item, index) => {
+          const heading = startsGroup(menu.items, index);
+          return (
+            <Fragment key={item.id}>
+              {heading !== undefined && (
+                <MenuGroupHeading label={heading} first={index === 0} />
+              )}
+              <DropdownMenuItem
+                onSelect={item.onSelect}
+                className={cn(
+                  "text-sm",
+                  item.group !== undefined && "ps-4",
+                  item.active && "bg-muted font-medium",
+                )}
+              >
+                <Span data-tools-route={item.id}>{item.label}</Span>
+              </DropdownMenuItem>
+            </Fragment>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -267,20 +308,30 @@ export function ToolsShell({
                           <DropdownMenuLabel className="text-xs text-muted-foreground">
                             {menu.label}
                           </DropdownMenuLabel>
-                          {menu.items.map((item) => (
-                            <DropdownMenuItem
-                              key={item.id}
-                              onSelect={item.onSelect}
-                              className={cn(
-                                "min-h-11 text-sm",
-                                item.active && "bg-muted font-medium",
-                              )}
-                            >
-                              <Span data-tools-route={item.id}>
-                                {item.label}
-                              </Span>
-                            </DropdownMenuItem>
-                          ))}
+                          {menu.items.map((item, index) => {
+                            const heading = startsGroup(menu.items, index);
+                            return (
+                              <Fragment key={item.id}>
+                                {heading !== undefined && (
+                                  <DropdownMenuLabel className="ps-4 pt-1 text-[0.7rem] font-medium uppercase tracking-wide text-muted-foreground/80">
+                                    {heading}
+                                  </DropdownMenuLabel>
+                                )}
+                                <DropdownMenuItem
+                                  onSelect={item.onSelect}
+                                  className={cn(
+                                    "min-h-11 text-sm",
+                                    item.group !== undefined && "ps-6",
+                                    item.active && "bg-muted font-medium",
+                                  )}
+                                >
+                                  <Span data-tools-route={item.id}>
+                                    {item.label}
+                                  </Span>
+                                </DropdownMenuItem>
+                              </Fragment>
+                            );
+                          })}
                         </Fragment>
                       ))}
                     </DropdownMenuContent>

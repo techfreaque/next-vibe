@@ -15,6 +15,8 @@ export interface ToolsAppEntry {
   title: string;
   kind: LibraryCatalogEntry["kind"];
   scope: LibraryCatalogEntry["scope"];
+  /** Heading of the menu group this entry sits in (declared headings only). */
+  group?: string;
 }
 
 /** One top-bar menu of an app: a subcategory from the app's category.ts. */
@@ -35,7 +37,16 @@ export interface ToolsApp {
   /** Platform administration app, shown after the business apps. */
   admin: boolean;
   sections: readonly ToolsAppSection[];
+  /** Tools this app owns: their pages open inside it by default. */
   routes: ReadonlySet<string>;
+  /** Every tool in this app's menus, also ones another app owns. */
+  menuRoutes: ReadonlySet<string>;
+  /**
+   * Categories whose tools this app lists although another app owns them
+   * (Products in Point of Sale): their records stay inside this app when it
+   * is the one the user came from.
+   */
+  borrowedCategories: ReadonlySet<string>;
 }
 
 // Business apps first (what a company owner uses every day), then the
@@ -86,8 +97,22 @@ function matchesAlias(entry: LibraryCatalogEntry, alias: string): boolean {
   );
 }
 
-function menuItemAlias(item: MenuItem): string {
-  return typeof item === "string" ? item : item.alias;
+function menuItemAlias(item: MenuItem): string | undefined {
+  return typeof item === "string"
+    ? item
+    : "alias" in item
+      ? item.alias
+      : undefined;
+}
+
+function findMenuEntry(
+  entries: readonly LibraryCatalogEntry[],
+  item: MenuItem,
+): LibraryCatalogEntry | undefined {
+  const alias = menuItemAlias(item);
+  return alias === undefined
+    ? undefined
+    : entries.find((candidate) => matchesAlias(candidate, alias));
 }
 
 function hasDeclaredMenus(category: CategoryDefinitionSerialized): boolean {
@@ -166,7 +191,10 @@ function toAppEntry(
   return { route, title: label ?? title, kind, scope };
 }
 
-/** Menus an app declares in its category.ts, in their order. */
+/**
+ * Menus an app declares in its category.ts, in their order. `entries` is
+ * every tool the viewer may open: a menu may list tools other apps own.
+ */
 function declaredSections(
   category: CategoryDefinitionSerialized,
   entries: readonly LibraryCatalogEntry[],
@@ -176,19 +204,26 @@ function declaredSections(
     .filter(([, section]) => (section.items?.length ?? 0) > 0)
     .toSorted(([, left], [, right]) => left.order - right.order)
     .flatMap(([id, section]): ToolsAppSection[] => {
+      let group: string | undefined;
       const sectionEntries = (section.items ?? []).flatMap((item) => {
-        const entry = entries.find((candidate) =>
-          matchesAlias(candidate, menuItemAlias(item)),
-        );
+        if (typeof item !== "string" && "heading" in item) {
+          group = localizedLabel(item.heading, locale);
+          return [];
+        }
+        const entry = findMenuEntry(entries, item);
         if (!entry) {
           return [];
         }
         const label =
-          typeof item === "string"
+          typeof item === "string" || !("labels" in item)
             ? undefined
             : localizedLabel(item.labels, locale);
+        const appEntry = toAppEntry(entry, label);
         return [
-          { entry: toAppEntry(entry, label), named: label !== undefined },
+          {
+            entry: group === undefined ? appEntry : { ...appEntry, group },
+            named: label !== undefined,
+          },
         ];
       });
       const label = localizedLabel(section.labels, locale) ?? section.label;
@@ -300,9 +335,7 @@ export function buildToolsApps(
   for (const category of registry) {
     for (const section of Object.values(category.subcategories ?? {})) {
       for (const item of section.items ?? []) {
-        const entry = libraryEntries.find((candidate) =>
-          matchesAlias(candidate, menuItemAlias(item)),
-        );
+        const entry = findMenuEntry(libraryEntries, item);
         if (entry && !claims.has(entry.route)) {
           claims.set(entry.route, category.key);
         }
@@ -321,7 +354,7 @@ export function buildToolsApps(
       : (entries[0]?.categoryLabel ?? key);
     const declared = category !== undefined && hasDeclaredMenus(category);
     const sections = declared
-      ? declaredSections(category, entries, locale)
+      ? declaredSections(category, libraryEntries, locale)
       : derivedSections(
           key,
           appLabel,
@@ -337,7 +370,14 @@ export function buildToolsApps(
     }
     const menuEntries = sections.flatMap((section) =>
       section.entries.flatMap(
-        ({ route }) => entries.find((entry) => entry.route === route) ?? [],
+        ({ route }) =>
+          libraryEntries.find((entry) => entry.route === route) ?? [],
+      ),
+    );
+    const owned = new Set(entries.map(({ route }) => route));
+    const borrowedCategories = new Set(
+      menuEntries.flatMap(({ route, category: entryCategory }) =>
+        owned.has(route) || entryCategory === undefined ? [] : [entryCategory],
       ),
     );
     const first = defaultEntry(entries, menuEntries, category);
@@ -354,7 +394,9 @@ export function buildToolsApps(
         defaultScope: first.scope,
         admin: group !== undefined && adminGroups.has(group),
         sections,
-        routes: new Set(entries.map(({ route }) => route)),
+        routes: owned,
+        menuRoutes: new Set(menuEntries.map(({ route }) => route)),
+        borrowedCategories,
       },
       rank: [
         group ? groupOrder.indexOf(group) : groupOrder.length,
@@ -372,14 +414,32 @@ export function buildToolsApps(
     .map(({ app }) => app);
 }
 
-/** The app that owns a route, so the top bar keeps its menus on every page. */
+/**
+ * The app whose top bar shows on a page. The app the user came from (`?app=`
+ * in the URL) wins when it lists the tool or borrows the page's category,
+ * so Products opened from Point of Sale keep the Point of Sale menus.
+ * Otherwise the app that owns the route, then the page's category.
+ */
 export function findToolsApp(
   apps: readonly ToolsApp[],
   route: string | undefined,
   category: string | undefined,
+  cameFrom?: string,
 ): ToolsApp | undefined {
-  return (
+  const owner =
     (route ? apps.find(({ routes }) => routes.has(route)) : undefined) ??
-    (category ? apps.find(({ key }) => key === category) : undefined)
-  );
+    (category ? apps.find(({ key }) => key === category) : undefined);
+  const preferred = cameFrom
+    ? apps.find(({ key }) => key === cameFrom)
+    : undefined;
+  if (
+    preferred &&
+    route &&
+    (preferred.routes.has(route) ||
+      preferred.menuRoutes.has(route) ||
+      (category !== undefined && preferred.borrowedCategories.has(category)))
+  ) {
+    return preferred;
+  }
+  return owner;
 }

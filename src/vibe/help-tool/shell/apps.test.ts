@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import type { CategoryDefinitionSerialized } from "../category-types";
 import type { LibraryCatalog, LibraryCatalogEntry } from "../library/schema";
-import { buildToolsApps } from "./apps";
+import { buildToolsApps, findToolsApp } from "./apps";
 
 function entry(
   overrides: Partial<LibraryCatalogEntry> & {
@@ -313,4 +313,79 @@ test("renames multi-entry sections repeating the app name to localized Overview 
   expect(deApp?.sections.map((section) => section.label)).toEqual([
     "Übersicht",
   ]);
+});
+
+test("groups menu items under declared headings", () => {
+  const catalog = makeCatalog([
+    entry({ route: "pl", title: "P&L", category: "acc", kind: "report" }),
+    entry({ route: "bs", title: "Balance", category: "acc", kind: "report" }),
+    entry({ route: "tb", title: "Trial", category: "acc", kind: "report" }),
+  ]);
+  const registry = [
+    category({
+      key: "acc",
+      label: "Accounting",
+      subcategories: {
+        reports: {
+          label: "Reports",
+          labels: {},
+          icon: "bar-chart-2",
+          order: 0,
+          items: [
+            { heading: { "en-US": "Statements" } },
+            "pl",
+            "bs",
+            { heading: { "en-US": "Ledgers" } },
+            "tb",
+          ],
+        },
+      },
+    }),
+  ];
+  const [app] = buildToolsApps(catalog, registry, "en-US");
+  expect(
+    app?.sections[0]?.entries.map(({ route, group }) => [route, group]),
+  ).toEqual([
+    ["pl", "Statements"],
+    ["bs", "Statements"],
+    ["tb", "Ledgers"],
+  ]);
+});
+
+test("a tool listed by several apps stays in the app the user came from", () => {
+  const catalog = makeCatalog([
+    entry({ route: "products", title: "Products", category: "products" }),
+    entry({
+      route: "product-detail",
+      title: "Product",
+      category: "products",
+      kind: "record",
+      picker: { route: "products", field: "id", recordParam: "id" },
+    }),
+    entry({ route: "orders", title: "Orders", category: "sales" }),
+    entry({ route: "tills", title: "Tills", category: "pos" }),
+  ]);
+  const menu = (items: string[]): CategoryDefinitionSerialized["subcategories"] => ({
+    main: { label: "Main", labels: {}, icon: "home", order: 0, items },
+  });
+  const registry = [
+    category({ key: "sales", label: "Sales", subcategories: menu(["orders", "products"]) }),
+    category({ key: "pos", label: "POS", subcategories: menu(["tills", "products"]) }),
+    category({ key: "products", label: "Products", mergeInto: "sales" }),
+  ];
+  const apps = buildToolsApps(catalog, registry, "en-US");
+  const pos = apps.find(({ key }) => key === "pos");
+  expect(pos?.sections[0]?.entries.map(({ route }) => route)).toEqual([
+    "tills",
+    "products",
+  ]);
+  // Without a source app the owner (first app to list it) wins.
+  expect(findToolsApp(apps, "products", "products")?.key).toBe("sales");
+  expect(findToolsApp(apps, "products", "products", "pos")?.key).toBe("pos");
+  // A product record opened from POS keeps the POS menus.
+  expect(findToolsApp(apps, "product-detail", "products", "pos")?.key).toBe(
+    "pos",
+  );
+  // An unrelated source app never captures a page.
+  expect(findToolsApp(apps, "orders", "sales", "pos")?.key).toBe("sales");
 });

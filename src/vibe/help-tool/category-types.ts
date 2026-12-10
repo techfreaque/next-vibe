@@ -80,6 +80,14 @@ export interface AppMenuItem {
   label: Partial<Record<CountryLanguage, string>>;
 }
 
+/**
+ * A heading inside an app menu dropdown: the items after it, up to the next
+ * heading, show as one group under this name (Odoo's menu sections).
+ */
+export interface AppMenuHeading {
+  heading: Partial<Record<CountryLanguage, string>>;
+}
+
 /** A named sub-section within a category */
 export interface SubcategoryDefinition extends AdminPlacement {
   icon: IconKey;
@@ -93,7 +101,7 @@ export interface SubcategoryDefinition extends AdminPlacement {
    * a category declares items on any subcategory, only those menus show; its
    * other tools stay reachable from search and links.
    */
-  items?: readonly (CatalogAlias | AppMenuItem)[];
+  items?: readonly (CatalogAlias | AppMenuItem | AppMenuHeading)[];
 }
 
 export interface RecordSearchDestination<
@@ -221,6 +229,7 @@ export interface CategoryDefinitionSerialized extends AdminPlacement {
       items?: readonly (
         | string
         | { alias: string; labels: Record<string, string> }
+        | { heading: Record<string, string> }
       )[];
     }
   >;

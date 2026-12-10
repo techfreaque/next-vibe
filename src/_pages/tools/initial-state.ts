@@ -42,6 +42,8 @@ function positiveInt(value: string | null): number | undefined {
 }
 
 const FILTER_PARAM_KEYS = [
+  // The /tools app the user came from: keeps its top bar on shared tools.
+  "app",
   "q",
   "sf",
   "prod",
@@ -66,6 +68,8 @@ export interface ToolsShellState {
   mode: "today" | "you" | "legacy";
   paletteOpen: boolean;
   paletteQuery: string;
+  /** Key of the /tools app the user came from (`?app=`). */
+  app?: string;
 }
 
 export function parseToolsShellState(
@@ -93,6 +97,7 @@ export function parseToolsShellState(
     mode,
     paletteOpen,
     paletteQuery: paletteOpen ? (search.get("paletteQuery") ?? "") : "",
+    app: search.get("app") ?? undefined,
   };
 }
 

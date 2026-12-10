@@ -207,7 +207,9 @@ function generateContent(
                     sv.items.map((item) =>
                       typeof item === "string"
                         ? item
-                        : { alias: item.alias, labels: { ...item.label } },
+                        : "heading" in item
+                          ? { heading: { ...item.heading } }
+                          : { alias: item.alias, labels: { ...item.label } },
                     ),
                     4,
                     "        items: ".length,
