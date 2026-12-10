@@ -14,6 +14,8 @@ export async function dev(
 ): Promise<void> {
   const { seedDemoDocuments } = await import("./demo-documents");
   await seedDemoDocuments(logger, locale);
+  const { seedDemoHistory } = await import("./demo-history");
+  await seedDemoHistory(logger);
 }
 
 export async function prod(
