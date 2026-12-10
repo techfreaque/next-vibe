@@ -13,10 +13,11 @@ import type { CreateApiEndpointAny } from "./endpoint-base";
 import { FieldDataType, Methods, WidgetType } from "./enums";
 import {
   type LocalResourceView,
+  type ResourceActionRef,
+  resourceActionRefSchema,
   type ResourceView,
   type ResourceViewControls,
   type ResourceViewRef,
-  resourceViewRefSchema,
   resourceViewSchema,
 } from "./resource-view";
 
@@ -203,15 +204,20 @@ function satisfiesBindings(
   request: Schema | undefined,
   bindings: BindingMap | undefined,
   validSource: (source: BindingMap[string], target: Schema) => boolean,
+  asked: readonly string[] = [],
 ): boolean {
   const targetShape = shape(request);
   if (!targetShape && request && !(request instanceof z.ZodNever)) {
     return false;
   }
   return (
+    // Fields the user is asked for at run time need no binding.
+    asked.every((key) => own(targetShape, key) !== undefined) &&
     Object.entries(targetShape ?? {}).every(
       ([key, schema]) =>
-        !isRequired(schema) || own(bindings, key) !== undefined,
+        asked.includes(key) ||
+        !isRequired(schema) ||
+        own(bindings, key) !== undefined,
     ) &&
     Object.entries(bindings ?? {}).every(([key, value]) => {
       const target = own(targetShape, key);
@@ -445,8 +451,8 @@ function validCounts(schema: Schema | undefined): boolean {
   );
 }
 
-function referenceEntries(view: ResourceView): [string, ResourceViewRef][] {
-  const entries: [string, ResourceViewRef][] = [];
+function referenceEntries(view: ResourceView): [string, ResourceActionRef][] {
+  const entries: [string, ResourceActionRef][] = [];
   if (view.open) {
     entries.push(["open", view.open]);
   }
@@ -713,7 +719,12 @@ export function resolveResourceView(
         return bindingCompatible(schema, to, guard);
       };
       check(
-        satisfiesBindings(target.requestSchema, ref.bind.data, compatible) &&
+        satisfiesBindings(
+          target.requestSchema,
+          ref.bind.data,
+          compatible,
+          ref.ask,
+        ) &&
           satisfiesBindings(
             target.requestUrlPathParamsSchema,
             ref.bind.urlPathParams,
@@ -801,12 +812,12 @@ export type ResourceViewBindingResult =
 
 /** Check the selected values against the destination contract before normal endpoint navigation. */
 export function bindResourceViewRef(
-  ref: ResourceViewRef,
+  ref: ResourceViewRef | ResourceActionRef,
   endpoint: RefEndpoint,
   row: WidgetData,
   request: WidgetData,
 ): ResourceViewBindingResult {
-  const parsed = resourceViewRefSchema.safeParse(ref);
+  const parsed = resourceActionRefSchema.safeParse(ref);
   const issue = {
     path: "bind",
     message: "The active record cannot be bound to this endpoint",
@@ -832,13 +843,13 @@ export function bindResourceViewRef(
     Object.fromEntries(
       Object.entries(bindings ?? {}).map(([key, from]) => [key, value(from)]),
     );
-  const { bind } = parsed.data;
+  const { bind, ask } = parsed.data;
   const valid = (from: BindingMap[string], schema: Schema): boolean => {
     const selected = value(from);
     return selected !== undefined && parseWithSchema(schema, selected);
   };
   if (
-    !satisfiesBindings(endpoint.requestSchema, bind.data, valid) ||
+    !satisfiesBindings(endpoint.requestSchema, bind.data, valid, ask) ||
     !satisfiesBindings(
       endpoint.requestUrlPathParamsSchema,
       bind.urlPathParams,
@@ -849,9 +860,16 @@ export function bindResourceViewRef(
   }
   const data = makeArgs(bind.data);
   const urlPathParams = makeArgs(bind.urlPathParams);
+  // With asked fields the request is complete only after the dialog; each
+  // bound field still has to fit its own schema.
+  const requestShape = shape(endpoint.requestSchema);
+  const requestReady = ask
+    ? Object.entries(data).every(([key, item]) =>
+        parseWithSchema(own(requestShape, key), item),
+      )
+    : !requestShape || parseWithSchema(endpoint.requestSchema, data);
   if (
-    (shape(endpoint.requestSchema) &&
-      !parseWithSchema(endpoint.requestSchema, data)) ||
+    !requestReady ||
     (shape(endpoint.requestUrlPathParamsSchema) &&
       !parseWithSchema(endpoint.requestUrlPathParamsSchema, urlPathParams))
   ) {

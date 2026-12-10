@@ -85,4 +85,10 @@ export const translations: typeof enTranslations = {
   totalPage: "इस पेज का कुल",
   totalSelected: "चुने गए का कुल",
   totalPageOnly: "सिर्फ़ यह पेज",
+  rowActions: "{{name}} के लिए और काम",
+  actionDialogTitle: "{{action}}: {{name}}",
+  actionConfirmBody: "इसे वापस नहीं किया जा सकता।",
+  actionCancel: "रद्द करें",
+  actionDone: "{{action}}: हो गया",
+  actionFailed: "{{action}} नहीं हो पाया",
 };

@@ -52,6 +52,7 @@ import {
   resourceFooterTotals,
   type ResourceSumValue,
 } from "./list-totals";
+import { type ResourceRowAction, ResourceRowActions } from "./row-actions";
 import { formatCollectionAmount } from "./workspace";
 
 export interface ResourceColumnView {
@@ -93,6 +94,8 @@ export interface ResourceRowView {
   sums?: Readonly<Record<string, ResourceSumValue>>;
   /** Row actions that can run on a whole selection. */
   bulk?: readonly ResourceRowBulkAction[];
+  /** The record's own actions (view.actions): row buttons and its menu. */
+  actions?: readonly ResourceRowAction[];
 }
 
 export interface ResourceGroupView {
@@ -148,6 +151,8 @@ export interface ResourceWorkspaceProps {
   onBulkSettled?: () => void;
   /** Tells "nothing yet" apart from "nothing matches". */
   empty?: ResourceEmptyView;
+  /** A row action's confirm or input dialog. */
+  dialog?: ReactNode;
 }
 
 /**
@@ -368,6 +373,16 @@ export function ResourceRecordCard({
             </Span>
           </Div>
         ))}
+        {row.actions && row.actions.length > 0 && (
+          <Div className="-mb-1 flex min-w-0 flex-row justify-end pt-1">
+            <ResourceRowActions
+              actions={row.actions}
+              name={row.title}
+              locale={locale}
+              compact
+            />
+          </Div>
+        )}
       </Div>
     </Div>
   );
@@ -592,6 +607,7 @@ export function ResourceWorkspace({
   onExport,
   onBulkSettled,
   empty,
+  dialog,
 }: ResourceWorkspaceProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: collectionT } = collectionTranslation.scopedT(locale);
@@ -639,6 +655,11 @@ export function ResourceWorkspace({
             ]
           : []),
         ...single.links,
+        ...(single.actions ?? []).map(({ id, label, run }) => ({
+          id,
+          label,
+          run,
+        })),
       ]
     : [];
   const bulkActions: ControlPanelSelectionAction[] = [
@@ -799,7 +820,15 @@ export function ResourceWorkspace({
             )}
           </TableCell>
         ))}
-        <TableCell className="w-10 p-0" />
+        <TableCell className="w-10 px-1 py-0 text-end whitespace-nowrap">
+          {row.actions && (
+            <ResourceRowActions
+              actions={row.actions}
+              name={row.title}
+              locale={locale}
+            />
+          )}
+        </TableCell>
       </TableRow>
     );
   };
@@ -1064,6 +1093,7 @@ export function ResourceWorkspace({
         {content}
       </Div>
       {footer}
+      {dialog}
       {bulkRun && (
         <ResourceBulkDialog
           action={bulkRun.action}

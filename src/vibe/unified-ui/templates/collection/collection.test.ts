@@ -17,6 +17,15 @@ import {
   paymentCollectionDestination,
   paymentCollectionScope,
 } from "@/payment/processor/collection-model";
+import opportunityGet from "@/crm/opportunity/[opportunityId]/get/definition";
+import opportunityLost from "@/crm/opportunity/[opportunityId]/lost/definition";
+import opportunityReopen from "@/crm/opportunity/[opportunityId]/reopen/definition";
+import opportunityWon from "@/crm/opportunity/[opportunityId]/won/definition";
+import opportunityList from "@/crm/opportunity/list/definition";
+import {
+  bindResourceViewRef,
+  resolveResourceView,
+} from "next-vibe/core/definition/resource-view-resolver";
 import invoiceList from "@/payment/invoice/list/definition";
 import processor from "@/payment/processor/definition";
 import { canStartStripeRefund } from "@/payment/refund/eligibility";
@@ -37,6 +46,7 @@ import {
   collectionSearchParams,
   expandResourcePreset,
 } from "./resource-request";
+import { resourceActionMode } from "./row-actions";
 import { formatCollectionAmount } from "./workspace";
 
 const personA = "22cca261-5789-4d02-aa9c-26d1b6b986af";
@@ -301,5 +311,65 @@ describe("collection deep links", () => {
     );
     expect(next.get("preset")).toBeNull();
     expect(next.get("arg.status")).toBe("overdue");
+  });
+});
+
+describe("collection row actions", () => {
+  const view = opportunityList.GET.ui?.view;
+  const row = { id: "2b1c0737-83b2-4736-9ee7-887433a64da2", title: "Deal" };
+
+  it("decides how an action runs from its method and asked fields", () => {
+    expect(resourceActionMode("POST", undefined)).toBe("run");
+    expect(resourceActionMode("POST", ["lostReason"])).toBe("ask");
+    expect(resourceActionMode("DELETE", undefined)).toBe("confirm");
+    expect(resourceActionMode("PATCH", undefined)).toBe("open");
+    expect(resourceActionMode("PATCH", ["quantity"])).toBe("ask");
+    expect(resourceActionMode("GET", undefined)).toBe("open");
+  });
+
+  it("declares placement and asked fields on the pipeline actions", () => {
+    expect(
+      view?.actions?.map(({ path, ask, placement }) => ({
+        action: path.at(-1),
+        ask,
+        placement,
+      })),
+    ).toEqual([
+      { action: "won", ask: undefined, placement: "button" },
+      { action: "lost", ask: ["lostReason"], placement: undefined },
+      { action: "reopen", ask: undefined, placement: undefined },
+    ]);
+    const targets = [
+      opportunityGet.GET,
+      opportunityWon.POST,
+      opportunityLost.POST,
+      opportunityReopen.POST,
+    ];
+    const resolved = resolveResourceView(opportunityList.GET, view, (ref) =>
+      targets.find(
+        (target) =>
+          target.method === ref.method &&
+          target.path.join("/") === ref.path.join("/"),
+      ),
+    );
+    expect(resolved.ok ? [] : resolved.issues).toEqual([]);
+  });
+
+  it("binds an action with asked fields without the asked value", () => {
+    const lost = view?.actions?.[1];
+    expect(lost).toBeDefined();
+    if (!lost) {
+      return;
+    }
+    expect(bindResourceViewRef(lost, opportunityLost.POST, row, {})).toEqual({
+      ok: true,
+      args: { data: {}, urlPathParams: { opportunityId: row.id } },
+    });
+    // Without `ask` the required reason is missing, so the row cannot run it.
+    const { ask, ...plain } = lost;
+    expect(ask).toEqual(["lostReason"]);
+    expect(
+      bindResourceViewRef(plain, opportunityLost.POST, row, {}).ok,
+    ).toBe(false);
   });
 });

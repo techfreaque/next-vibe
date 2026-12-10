@@ -42,6 +42,7 @@ import {
   crmErrorTypes,
 } from "../../shared/definition-shared";
 import opportunityGet from "../[opportunityId]/get/definition";
+import opportunityLost from "../[opportunityId]/lost/definition";
 import opportunityReopen from "../[opportunityId]/reopen/definition";
 import opportunityWon from "../[opportunityId]/won/definition";
 import { CRM_PIPELINE_ALIAS } from "./constants";
@@ -378,9 +379,21 @@ const { GET } = createEndpoint({
         urlPathParams: { opportunityId: "id" },
       }),
       actions: [
-        resourceViewRef(fields, "opportunities", opportunityWon.POST, {
-          urlPathParams: { opportunityId: "id" },
-        }),
+        resourceViewRef(
+          fields,
+          "opportunities",
+          opportunityWon.POST,
+          { urlPathParams: { opportunityId: "id" } },
+          { placement: "button" },
+        ),
+        // Losing a deal needs a reason the row cannot give: asked in a dialog.
+        resourceViewRef(
+          fields,
+          "opportunities",
+          opportunityLost.POST,
+          { urlPathParams: { opportunityId: "id" } },
+          { ask: ["lostReason"] },
+        ),
         resourceViewRef(fields, "opportunities", opportunityReopen.POST, {
           urlPathParams: { opportunityId: "id" },
         }),

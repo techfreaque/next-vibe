@@ -74,6 +74,10 @@ function navigationRequestKeys(view: ResourceView): string[] {
   ];
 }
 
+function comparableValue(item: WidgetData): string {
+  return JSON.stringify(item instanceof Date ? item.toISOString() : item);
+}
+
 function requestFieldSchema(
   schema: z.core.$ZodType | undefined,
   path: string,
@@ -118,10 +122,10 @@ export function isDefaultRequestValue(
   if (!fallback.success || fallback.data === undefined) {
     return false;
   }
-  const normalize = (item: WidgetData): string =>
-    JSON.stringify(item instanceof Date ? item.toISOString() : item);
   const parsed = WidgetDataSchema.safeParse(fallback.data);
-  return parsed.success && normalize(parsed.data) === normalize(value);
+  return (
+    parsed.success && comparableValue(parsed.data) === comparableValue(value)
+  );
 }
 
 /**

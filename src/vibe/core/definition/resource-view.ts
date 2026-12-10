@@ -54,6 +54,18 @@ export const resourceViewRefSchema = uiEndpointRefSchema.extend({
   bind: bindSchema,
 });
 const resourceReadRefSchema = uiReadRefSchema.extend({ bind: bindSchema });
+/**
+ * A row action. `ask` names target request fields the row cannot supply
+ * (a quantity, a reason): the list asks for them in a small dialog rendered
+ * from the target definition. `placement: "button"` shows the action as a
+ * button on the row; the default puts it in the row's overflow menu.
+ * DELETE actions always confirm first; PATCH/PUT without `ask` open the
+ * target's form instead of running in place.
+ */
+export const resourceActionRefSchema = resourceViewRefSchema.extend({
+  ask: z.array(fieldKey).min(1).max(16).optional(),
+  placement: z.enum(["button", "menu"]).optional(),
+});
 
 const presetValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const presetSchema = z.strictObject({
@@ -173,7 +185,7 @@ export const resourceViewSchema = z.strictObject({
     .optional(),
   open: resourceReadRefSchema.optional(),
   related: z.array(resourceReadRefSchema).max(32).optional(),
-  actions: z.array(resourceViewRefSchema).max(32).optional(),
+  actions: z.array(resourceActionRefSchema).max(32).optional(),
   activity: resourceReadRefSchema.optional(),
 });
 
@@ -184,6 +196,10 @@ export type LocalResourceView = ResourceView & {
 };
 export type ResourceViewRef = z.infer<typeof resourceViewRefSchema>;
 export type ResourceReadRef = z.infer<typeof resourceReadRefSchema>;
+export type ResourceActionRef = z.infer<typeof resourceActionRefSchema>;
+export type ResourceActionPlacement = NonNullable<
+  ResourceActionRef["placement"]
+>;
 type Bind = ResourceViewRef["bind"];
 type PresetValue = z.infer<typeof presetValue>;
 
@@ -305,6 +321,8 @@ type AuthoredRef<TMethod extends ResourceViewRef["method"], TRows, TBind> = {
   method: TMethod;
   path: string[];
   bind: TBind;
+  ask?: string[];
+  placement?: ResourceActionPlacement;
   [sourceRows]: TRows;
 };
 
@@ -484,7 +502,15 @@ type TargetBind<
   TTarget extends CreateApiEndpointAny,
   TRow,
   TRequest,
-> = BindingSlot<"data", TTarget["types"]["RequestInput"], TRow, TRequest> &
+  TAsk extends string = never,
+> = BindingSlot<
+  "data",
+  [TAsk] extends [never]
+    ? TTarget["types"]["RequestInput"]
+    : Omit<TTarget["types"]["RequestInput"], TAsk>,
+  TRow,
+  TRequest
+> &
   BindingSlot<
     "urlPathParams",
     TTarget["types"]["UrlVariablesOutput"],
@@ -492,7 +518,12 @@ type TargetBind<
     TRequest
   >;
 
-/** Values are read from the selected row or the active request. No endpoint is executed here. */
+/**
+ * Values are read from the selected row or the active request. No endpoint is
+ * executed here. Row actions (`view.actions`) may pass `options`: `ask` lists
+ * target request fields the user fills in when running the action (they need
+ * no binding), `placement` puts the action on the row as a button.
+ */
 export function resourceViewRef<
   const TFields,
   const TRows extends ResourceRowsKey<
@@ -501,6 +532,7 @@ export function resourceViewRef<
   >,
   const TTarget extends CreateApiEndpointAny,
   const TBind extends Bind,
+  const TAsk extends StringKey<TTarget["types"]["RequestInput"]> = never,
 >(
   fields: TFields,
   rows: TRows,
@@ -509,7 +541,8 @@ export function resourceViewRef<
     TargetBind<
       NoInfer<TTarget>,
       RowAt<InferResponseOutput<NoInfer<TFields>>, TRows>,
-      InferRequestOutput<NoInfer<TFields>>
+      InferRequestOutput<NoInfer<TFields>>,
+      NoInfer<TAsk>
     > & {
       data?: Record<
         Exclude<
@@ -526,6 +559,10 @@ export function resourceViewRef<
         never
       >;
     },
+  options?: {
+    ask?: readonly TAsk[];
+    placement?: ResourceActionPlacement;
+  },
 ): AuthoredRef<TTarget["method"], TRows, TBind> {
   // The field tree supplies the source binding types.
   void fields;
@@ -533,6 +570,8 @@ export function resourceViewRef<
     method: endpoint.method,
     path: [...endpoint.path],
     bind,
+    ...(options?.ask?.length && { ask: [...options.ask] }),
+    ...(options?.placement && { placement: options.placement }),
     [sourceRows]: rows,
   };
 }

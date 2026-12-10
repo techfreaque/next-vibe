@@ -9,6 +9,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
+import { toast } from "next-vibe/ui/hooks/use-toast";
 import { downloadFile } from "next-vibe/ui/lib/download";
 import { type JSX, type ReactNode, useState } from "react";
 import { z } from "zod";
@@ -71,6 +72,7 @@ import {
 import { resourcePage, resourcePagePatch } from "./resource-pagination";
 import {
   collectionRequestKeys,
+  isDefaultRequestValue,
   type ResourceReadController,
   restoreResourceFilters,
   reusableFilters,
@@ -83,6 +85,12 @@ import {
   type ResourceRowView,
   ResourceWorkspace,
 } from "./resource-workspace";
+import {
+  type PendingResourceAction,
+  ResourceActionDialog,
+  resourceActionMode,
+  type ResourceRowAction,
+} from "./row-actions";
 import { useCollectionSlots } from "./slots";
 import { formatCollectionAmount } from "./workspace";
 
@@ -294,6 +302,7 @@ export function DefinitionWorkspace({
     setConfiguration({ scope: actorScope });
   }
   const [draft, setDraft] = useState<{ base: WidgetData; value: string }>();
+  const [pendingAction, setPendingAction] = useState<PendingResourceAction>();
   const [cursorHistory, setCursorHistory] = useState<readonly WidgetData[]>([]);
   const declaredFields = extractAllFields(endpoint.fields);
   const fieldAt = (path: string): ExtractedField<string> | undefined => {
@@ -691,6 +700,33 @@ export function DefinitionWorkspace({
       ? { ok: true }
       : { ok: false, reason: response.message };
   };
+  // One record's action: runs, shows the outcome and reloads the list.
+  const runAction = async (
+    link: ResourceLink,
+    label: string,
+    requestData: Record<string, WidgetData>,
+  ): Promise<boolean> => {
+    const response = await apiClient.mutate(
+      link.endpoint,
+      logger,
+      user,
+      requestData,
+      link.args.urlPathParams,
+      locale,
+      link.endpoint.options?.mutationOptions,
+    );
+    if (!response.success) {
+      toast({
+        variant: "destructive",
+        title: t("actionFailed", { action: label }),
+        description: response.message,
+      });
+      return false;
+    }
+    toast({ title: t("actionDone", { action: label }) });
+    void apiClient.refetchEndpointVariants(endpoint, logger);
+    return true;
+  };
   // Date-only values are calendar days stored at UTC midnight: format them in
   // UTC so no viewer sees the previous day or a stray "1:00 AM".
   const dayFormat = new Intl.DateTimeFormat(toIntlLocale(locale), {
@@ -820,7 +856,6 @@ export function DefinitionWorkspace({
     const open = view.open && resolveLink(view.open, row, boundRequest);
     const references = [
       ...(view.related ?? []),
-      ...(view.actions ?? []),
       ...(view.activity ? [view.activity] : []),
     ];
     const links = references.flatMap((ref, index) => {
@@ -867,8 +902,42 @@ export function DefinitionWorkspace({
       open: open?.open,
       links,
       sums: sumSpecs.length > 0 ? rowSums(row) : undefined,
+      actions: (view.actions ?? []).flatMap(
+        (ref, index): ResourceRowAction[] => {
+          const link = resolveLink(ref, row, boundRequest);
+          if (!link) {
+            return [];
+          }
+          const actionMode = resourceActionMode(ref.method, ref.ask);
+          const record = name ?? panelT("untitled");
+          return [
+            {
+              id: `${resourceReferenceKey(ref)}-${index}`,
+              label: link.title,
+              placement: ref.placement ?? "menu",
+              destructive: ref.method === "DELETE",
+              run: (): void => {
+                if (actionMode === "open") {
+                  link.open();
+                } else if (actionMode === "run") {
+                  void runAction(link, link.title, link.args.data);
+                } else {
+                  setPendingAction({
+                    label: link.title,
+                    record,
+                    link,
+                    ask: actionMode === "ask" ? ref.ask : undefined,
+                  });
+                }
+              },
+            },
+          ];
+        },
+      ),
+      // Only actions that need no input run on a whole selection.
       bulk: (view.actions ?? []).flatMap((ref, index) => {
-        if (ref.method === "GET") {
+        const actionMode = resourceActionMode(ref.method, ref.ask);
+        if (actionMode !== "run" && actionMode !== "confirm") {
           return [];
         }
         const link = resolveLink(ref, row, boundRequest);
@@ -1299,9 +1368,18 @@ export function DefinitionWorkspace({
         disabled={loading}
       />
     ) : undefined);
-  // "Nothing yet" only when no search, filter or preset narrows the list.
+  // "Nothing yet" unless the user narrowed the list: a search, or a filter
+  // or preset value other than the request's default. Default values and
+  // the company scope are where every list starts, not a user's filter.
   const filtered =
-    facets.some((facet) => facet.kind === "filter") ||
+    filterKeys.some((key) => {
+      // Sorting orders the list; it never hides a record.
+      if (!(view.filters ?? []).includes(key)) {
+        return false;
+      }
+      const value = readResourceField(read.request, key);
+      return hasValue(value) && !isDefaultRequestValue(endpoint, key, value);
+    }) ||
     (typeof requestSearch === "string" && requestSearch.trim() !== "");
 
   return (
@@ -1353,6 +1431,18 @@ export function DefinitionWorkspace({
       onBulkSettled={() => {
         void apiClient.refetchEndpointVariants(endpoint, logger);
       }}
+      dialog={
+        pendingAction && (
+          <ResourceActionDialog
+            pending={pendingAction}
+            locale={locale}
+            onRun={(requestData) =>
+              runAction(pendingAction.link, pendingAction.label, requestData)
+            }
+            onClose={() => setPendingAction(undefined)}
+          />
+        )
+      }
     />
   );
 }

@@ -87,4 +87,10 @@ export const translations: typeof enTranslations = {
   totalPage: "Total da página",
   totalSelected: "Total selecionado",
   totalPageOnly: "só esta página",
+  rowActions: "Mais ações para {{name}}",
+  actionDialogTitle: "{{action}}: {{name}}",
+  actionConfirmBody: "Não dá para desfazer.",
+  actionCancel: "Cancelar",
+  actionDone: "{{action}}: feito",
+  actionFailed: "Não deu certo: {{action}}",
 };

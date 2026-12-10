@@ -106,7 +106,9 @@ export function navigationField(
 
 /** "enums.poStatus.partiallyReceived", "PARTIALLY_RECEIVED", "partially-received" -> "partiallyreceived". */
 function looseEnumKey(value: string): string {
-  return (value.split(".").at(-1) ?? value).replaceAll(/[-_\s]/gu, "").toLowerCase();
+  return (value.split(".").at(-1) ?? value)
+    .replaceAll(/[-_\s]/gu, "")
+    .toLowerCase();
 }
 
 /**

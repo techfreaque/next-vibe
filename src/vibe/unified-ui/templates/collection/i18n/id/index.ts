@@ -88,4 +88,10 @@ export const translations: typeof enTranslations = {
   totalPage: "Total halaman ini",
   totalSelected: "Total pilihan",
   totalPageOnly: "hanya halaman ini",
+  rowActions: "Tindakan lain untuk {{name}}",
+  actionDialogTitle: "{{action}}: {{name}}",
+  actionConfirmBody: "Ini tidak bisa dibatalkan.",
+  actionCancel: "Batal",
+  actionDone: "{{action}}: selesai",
+  actionFailed: "{{action}} gagal",
 };

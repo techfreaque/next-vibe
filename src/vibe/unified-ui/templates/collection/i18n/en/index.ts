@@ -83,4 +83,10 @@ export const translations = {
   totalPage: "Page total",
   totalSelected: "Selected total",
   totalPageOnly: "this page only",
+  rowActions: "More actions for {{name}}",
+  actionDialogTitle: "{{action}}: {{name}}",
+  actionConfirmBody: "This cannot be undone.",
+  actionCancel: "Cancel",
+  actionDone: "{{action}}: done",
+  actionFailed: "{{action}} did not work",
 };

@@ -88,4 +88,10 @@ export const translations: typeof enTranslations = {
   totalPage: "Spolu na stránke",
   totalSelected: "Spolu za výber",
   totalPageOnly: "len táto stránka",
+  rowActions: "Ďalšie akcie pre {{name}}",
+  actionDialogTitle: "{{action}}: {{name}}",
+  actionConfirmBody: "Toto sa nedá vrátiť späť.",
+  actionCancel: "Zrušiť",
+  actionDone: "{{action}}: hotovo",
+  actionFailed: "Nepodarilo sa: {{action}}",
 };
