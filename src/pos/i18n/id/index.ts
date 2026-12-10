@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
   dashboard: {
     get: {
       title: "Kasir dan penjualan harian",
-      titleShort: "Kasir",
+      titleShort: "Ringkasan",
       description:
         "Buka atau tutup kasir, periksa sif, dan lihat penjualan serta pengembalian dana per mata uang.",
       widget: {

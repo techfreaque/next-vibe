@@ -196,7 +196,7 @@ export function PosDashboardWidget(
             formatPosSettlement(amount, currency, intlLocale),
           )
           .join(" · ")
-      : numbers.format(0);
+      : formatPosSettlement(0, data.currency, intlLocale);
 
   return (
     <WidgetShell layout="page">

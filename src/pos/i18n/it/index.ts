@@ -74,7 +74,7 @@ export const translations: typeof enTranslations = {
   dashboard: {
     get: {
       title: "Casse e vendite del giorno",
-      titleShort: "Casse",
+      titleShort: "Panoramica",
       description:
         "Apri e chiudi le casse, controlla i turni e consulta vendite e rimborsi per valuta.",
       widget: {

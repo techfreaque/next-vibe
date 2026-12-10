@@ -71,7 +71,7 @@ export const translations = {
   dashboard: {
     get: {
       title: "Tills and day sales",
-      titleShort: "Tills",
+      titleShort: "Overview",
       description:
         "Open or close a till, check a shift and see sales and refunds by currency.",
       widget: {

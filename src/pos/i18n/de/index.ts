@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
   dashboard: {
     get: {
       title: "Kassen und Tagesumsatz",
-      titleShort: "Kassen",
+      titleShort: "Übersicht",
       description:
         "Kassen öffnen und schließen, Schichten prüfen und Verkäufe sowie Erstattungen je Währung ansehen.",
       widget: {

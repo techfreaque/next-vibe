@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
   dashboard: {
     get: {
       title: "काउंटर और दिन की बिक्री",
-      titleShort: "काउंटर",
+      titleShort: "ओवरव्यू",
       description:
         "काउंटर खोलें या बंद करें, शिफ़्ट का हिसाब देखें और हर मुद्रा में बिक्री व रिफ़ंड जाँचें।",
       widget: {

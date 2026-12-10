@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
   dashboard: {
     get: {
       title: "Pokladne a denné tržby",
-      titleShort: "Pokladne",
+      titleShort: "Prehľad",
       description:
         "Otvorte alebo zatvorte pokladňu, skontrolujte zmenu a pozrite si predaje a vrátené platby podľa meny.",
       widget: {
