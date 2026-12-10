@@ -1,0 +1,297 @@
+"use client";
+
+import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { ListItem } from "next-vibe/ui/components/list-item";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
+import { MetricCard } from "next-vibe/ui/components/metric-card";
+import { MetricGrid } from "next-vibe/ui/components/metric-grid";
+import { RecordTable } from "next-vibe/ui/components/record-table";
+import { Span } from "next-vibe/ui/components/span";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
+import {
+  useWidgetIsInteractive,
+  useWidgetLocale,
+  useWidgetNavigation,
+  useWidgetResponseOnly,
+  useWidgetTranslation,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import type { JSX } from "react";
+
+import type definition from "./definition";
+
+type RecentRow = NonNullable<
+  (typeof definition.GET)["types"]["ResponseOutput"]["recent"]
+>[number];
+
+export function SalesDashboardWidget(): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const interactive = useWidgetIsInteractive();
+  const embedded = useWidgetResponseOnly() && interactive;
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const companyId = data?.selectedCompanyId ?? undefined;
+
+  const handleNewQuote = (e: ButtonMouseEvent): void => {
+    e.stopPropagation();
+    void (async (): Promise<void> => {
+      const [createDef, getDef] = await Promise.all([
+        import("@/payment/estimate/create/definition"),
+        import("@/payment/estimate/[estimateId]/get/definition"),
+      ]);
+      navigation.push(createDef.default.POST, {
+        data: companyId ? { companyId } : undefined,
+        replaceOnSuccess: {
+          endpoint: getDef.default.GET,
+          getUrlPathParams: (responseData) => ({
+            estimateId: responseData.estimate.id,
+          }),
+        },
+      });
+    })();
+  };
+
+  const handleNewOrder = (e: ButtonMouseEvent): void => {
+    e.stopPropagation();
+    void (async (): Promise<void> => {
+      const [createDef, getDef] = await Promise.all([
+        import("../order/create/definition"),
+        import("../order/[orderId]/get/definition"),
+      ]);
+      navigation.push(createDef.default.POST, {
+        data: companyId ? { companyId } : undefined,
+        replaceOnSuccess: {
+          endpoint: getDef.default.GET,
+          getUrlPathParams: (responseData) => ({
+            orderId: responseData.order.id,
+          }),
+        },
+      });
+    })();
+  };
+
+  const handleAllOrders = (e: ButtonMouseEvent): void => {
+    e.stopPropagation();
+    void (async (): Promise<void> => {
+      const def = await import("../order/list/definition");
+      navigation.push(def.default.GET, { data: { companyId } });
+    })();
+  };
+
+  const handleAllQuotes = (e: ButtonMouseEvent): void => {
+    e.stopPropagation();
+    void (async (): Promise<void> => {
+      const def = await import("@/payment/estimate/list/definition");
+      navigation.push(def.default.GET, { data: { companyId } });
+    })();
+  };
+
+  const openRow = (row: RecentRow): void => {
+    if (row.kind === "order") {
+      void import("../order/[orderId]/get/definition").then((mod) =>
+        navigation.push(mod.default.GET, {
+          urlPathParams: { orderId: row.id },
+        }),
+      );
+      return;
+    }
+    void import("@/payment/estimate/[estimateId]/get/definition").then((mod) =>
+      navigation.push(mod.default.GET, {
+        urlPathParams: { estimateId: row.id },
+      }),
+    );
+  };
+
+  if (!data) {
+    return <LoadingBlock message={t("get.widget.loading")} />;
+  }
+  if (!data.selectedCompanyId) {
+    return (
+      <WidgetShell layout={embedded ? "compact" : "page"} padding="md">
+        <Div className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+          {t("get.widget.noCompany")}
+        </Div>
+      </WidgetShell>
+    );
+  }
+
+  const kindLabel = (row: RecentRow): string =>
+    row.kind === "order"
+      ? t("get.widget.kindOrder")
+      : t("get.widget.kindQuote");
+  const canCreate = interactive && data.canWrite;
+
+  return (
+    <WidgetShell
+      layout={embedded ? "compact" : "page"}
+      padding={embedded ? "none" : "md"}
+    >
+      {!embedded && (
+        <WidgetHeader
+          size="page"
+          title={t("get.title")}
+          subtitle={t("get.description")}
+          actions={
+            canCreate && (
+              <Div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleNewQuote}
+                >
+                  {t("get.widget.newQuote")}
+                </Button>
+                <Button type="button" size="sm" onClick={handleNewOrder}>
+                  {t("get.widget.newOrder")}
+                </Button>
+              </Div>
+            )
+          }
+        />
+      )}
+      <MetricGrid
+        columns={4}
+        className={
+          embedded
+            ? "grid-cols-2 gap-2 [&>*]:px-3 [&>*]:py-2.5 [&>*>div:first-child>span]:whitespace-normal"
+            : undefined
+        }
+      >
+        <MetricCard
+          label={t("get.widget.kpiOpenQuotes")}
+          value={data.openQuoteCount}
+        />
+        <MetricCard
+          label={t("get.widget.kpiToDeliver")}
+          value={data.toDeliverCount}
+          variant={data.toDeliverCount ? "warning" : "default"}
+        />
+        <MetricCard
+          label={t("get.widget.kpiToInvoice")}
+          value={data.toInvoiceCount}
+          variant={data.toInvoiceCount ? "warning" : "default"}
+        />
+        <MetricCard
+          label={t("get.widget.kpiConfirmedThisMonth")}
+          value={data.confirmedThisMonthCount}
+        />
+      </MetricGrid>
+      {data.moneyByCurrency.map((row) => (
+        <Div
+          key={row.currency}
+          className={
+            embedded
+              ? "grid min-w-0 grid-cols-2 gap-2 [&>*]:px-3 [&>*]:py-2.5 [&>*>div:first-child>span]:whitespace-normal [&>*>div:nth-child(2)>span]:break-words [&>*>div:nth-child(2)>span]:text-base @sm:[&>*>div:nth-child(2)>span]:text-lg @2xl:[&>*>div:nth-child(2)>span]:text-2xl"
+              : "grid gap-3 @md:grid-cols-2"
+          }
+        >
+          <MetricCard
+            label={`${t("get.widget.openQuotesValue")} · ${row.currency}`}
+            value={formatMoney(row.openQuotes, row.currency, locale)}
+          />
+          <MetricCard
+            label={`${t("get.widget.salesThisMonth")} · ${row.currency}`}
+            value={formatMoney(row.salesThisMonth, row.currency, locale)}
+          />
+        </Div>
+      ))}
+      <Div className="flex flex-col gap-2">
+        <Span className="text-base font-semibold">
+          {t("get.widget.recent")}
+        </Span>
+        {data.recent.length === 0 ? (
+          <Div className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+            {t("get.widget.noRecent")}
+          </Div>
+        ) : (
+          <RecordTable
+            label={t("get.widget.recent")}
+            columns={[
+              { id: "number", label: t("get.widget.colNumber") },
+              { id: "kind", label: t("get.widget.colKind") },
+              { id: "customer", label: t("get.widget.colCustomer") },
+              { id: "date", label: t("get.widget.colDate") },
+              {
+                id: "total",
+                label: t("get.widget.colTotal"),
+                numeric: true,
+              },
+            ]}
+            rows={data.recent.map((row) => ({
+              id: `${row.kind}-${row.id}`,
+              cells: {
+                number: interactive ? (
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="ghost"
+                    onClick={() => openRow(row)}
+                  >
+                    {row.number}
+                  </Button>
+                ) : (
+                  row.number
+                ),
+                kind: kindLabel(row),
+                customer: row.customer,
+                date: formatDocDate(row.date, locale),
+                total: formatMoney(row.total, row.currency, locale),
+              },
+            }))}
+            compact={
+              <Div className="divide-y rounded-lg border bg-card">
+                {data.recent.map((row) => (
+                  <ListItem
+                    key={`${row.kind}-${row.id}`}
+                    title={row.number}
+                    subtitle={[
+                      kindLabel(row),
+                      row.customer,
+                      formatDocDate(row.date, locale),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    meta={
+                      <Span className="tabular-nums">
+                        {formatMoney(row.total, row.currency, locale)}
+                      </Span>
+                    }
+                    onClick={interactive ? () => openRow(row) : undefined}
+                  />
+                ))}
+              </Div>
+            }
+          />
+        )}
+      </Div>
+      {interactive && !embedded && (
+        <Div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={handleAllOrders}
+          >
+            {t("get.widget.allOrders")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={handleAllQuotes}
+          >
+            {t("get.widget.allQuotes")}
+          </Button>
+        </Div>
+      )}
+    </WidgetShell>
+  );
+}

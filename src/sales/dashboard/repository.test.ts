@@ -1,0 +1,101 @@
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { CompanyMemberRole } from "@/companies/enum";
+import { EstimateStatus } from "@/payment/enum";
+
+import { SalesInvoiceStatus, SalesOrderStatus } from "../enum";
+
+const pg = new PGlite();
+mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+const company = crypto.randomUUID();
+const other = crypto.randomUUID();
+const viewer = crypto.randomUUID();
+const partner = crypto.randomUUID();
+const logger = createEndpointLogger(false, defaultLocale);
+
+const S = SalesOrderStatus;
+const I = SalesInvoiceStatus;
+const E = EstimateStatus;
+
+beforeAll(async () => {
+  await pg.exec(`
+    create table companies(id uuid primary key,is_active boolean,name text,currency text);
+    create table company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
+    create table contact_partners(id uuid,company_id uuid,name text);
+    create table sales_orders(id uuid default gen_random_uuid(),company_id uuid,partner_id uuid,order_number text,status text,invoice_status text,currency text,total numeric,confirmed_at timestamp,created_at timestamp default now());
+    create table payment_estimates(id uuid default gen_random_uuid(),company_id uuid,partner_id uuid,estimate_number text,status text,customer_name text,currency text,total numeric,created_at timestamp default now());
+    insert into companies values ('${company}',true,'Mill','PLN'),('${other}',true,'Other','EUR');
+    insert into company_members(company_id,user_id,role,is_active) values ('${company}','${viewer}','${CompanyMemberRole.VIEWER}',true);
+    insert into contact_partners values ('${partner}','${company}','Linden');
+    insert into sales_orders(company_id,partner_id,order_number,status,invoice_status,currency,total,confirmed_at,created_at) values
+      ('${company}','${partner}','SO-1','${S.CONFIRMED}','${I.TO_INVOICE}','EUR',100,now(),now() - interval '1 hour'),
+      ('${company}','${partner}','SO-2','${S.DELIVERED}','${I.INVOICED}','EUR',50,now(),now() - interval '2 hours'),
+      ('${company}','${partner}','SO-3','${S.DRAFT}','${I.NOTHING}','EUR',999,null,now() - interval '3 hours'),
+      ('${company}','${partner}','SO-4','${S.CANCELLED}','${I.TO_INVOICE}','EUR',10,now(),now() - interval '4 hours'),
+      ('${company}','${partner}','SO-5','${S.PARTIALLY_DELIVERED}','${I.PARTIALLY_INVOICED}','USD',70,date_trunc('month',now()) - interval '1 day',now() - interval '40 days'),
+      ('${other}','${partner}','SO-X','${S.CONFIRMED}','${I.TO_INVOICE}','EUR',9000,now(),now());
+    insert into payment_estimates(company_id,partner_id,estimate_number,status,customer_name,currency,total,created_at) values
+      ('${company}',null,'EST-1','${E.DRAFT}','Walk-in','EUR',200,now() - interval '30 minutes'),
+      ('${company}','${partner}','EST-2','${E.SENT}',null,'USD',30,now() - interval '5 hours'),
+      ('${company}','${partner}','EST-3','${E.ACCEPTED}',null,'EUR',500,now() - interval '50 days'),
+      ('${other}',null,'EST-X','${E.SENT}','Other','EUR',1000,now());
+  `);
+});
+afterAll(() => pg.close());
+
+test("counts, monthly sales and the recent list stay within the member's company", async () => {
+  const { SalesDashboardRepository } = await import("./repository");
+  const result = await SalesDashboardRepository.getDashboard(
+    viewer,
+    {},
+    logger,
+  );
+  expect(result.success).toBe(true);
+  if (!result.success) {
+    return;
+  }
+  expect(result.data).toMatchObject({
+    selectedCompanyId: company,
+    canWrite: false,
+    openQuoteCount: 2,
+    toDeliverCount: 2,
+    toInvoiceCount: 2,
+    confirmedThisMonthCount: 2,
+    moneyByCurrency: [
+      { currency: "EUR", openQuotes: 200, salesThisMonth: 150 },
+      { currency: "PLN", openQuotes: 0, salesThisMonth: 0 },
+      { currency: "USD", openQuotes: 30, salesThisMonth: 0 },
+    ],
+  });
+  expect(result.data.recent.map((row) => row.number)).toEqual([
+    "EST-1",
+    "SO-1",
+    "SO-2",
+    "SO-3",
+    "SO-4",
+    "EST-2",
+    "SO-5",
+    "EST-3",
+  ]);
+  expect(result.data.recent[0]).toMatchObject({
+    kind: "quote",
+    customer: "Walk-in",
+  });
+  expect(result.data.recent[1]).toMatchObject({
+    kind: "order",
+    customer: "Linden",
+  });
+  expect(
+    (
+      await SalesDashboardRepository.getDashboard(
+        viewer,
+        { companyId: other },
+        logger,
+      )
+    ).success,
+  ).toBe(false);
+});
