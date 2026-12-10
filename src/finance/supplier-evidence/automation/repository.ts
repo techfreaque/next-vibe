@@ -31,8 +31,8 @@ import { hasSupplierBillCandidate } from "@/finance/bank/followup/bill-provenanc
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { BillMailboxRepository } from "@/messenger/system-mailbox/bills/repository";
 import { paymentAccountingEvidence } from "@/payment/accounting/db";
-import { getBillReverseChargeSupplier } from "@/payment/bill/reverse-charge";
 import { BillApproveRepository } from "@/payment/bill/[billId]/approve/repository";
+import { getBillReverseChargeSupplier } from "@/payment/bill/reverse-charge";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus, PaymentProvider } from "@/payment/enum";
 import { purchasingVendors } from "@/purchasing/db";
@@ -241,11 +241,12 @@ export class SupplierCostAutomationRepository {
       review: 0,
       skipped: 0,
       limitReached: false,
+      reasons: [],
     };
     if (!input.scanMailbox) {
       return summary;
     }
-    const result = await BillMailboxRepository.sync(
+    const result = await BillMailboxRepository.scanMailbox(
       input.dryRun,
       input.limit,
       userId,
@@ -254,8 +255,8 @@ export class SupplierCostAutomationRepository {
       true,
       { companyId, supplierVendorIds, receivedRange },
     );
-    if (!result.success) {
-      return summary;
+    if (!result.ok) {
+      return { ...summary, reasons: result.reasons };
     }
     return {
       status: "scanned",
@@ -266,6 +267,7 @@ export class SupplierCostAutomationRepository {
       review: result.data.review,
       skipped: result.data.skipped,
       limitReached: result.data.scanned === input.limit,
+      reasons: result.data.notices,
     };
   }
 

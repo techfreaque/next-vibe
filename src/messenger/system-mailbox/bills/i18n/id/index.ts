@@ -72,4 +72,33 @@ export const translations: typeof enTranslations = {
   },
   billDescription: "Faktur pemasok yang diterima lewat email",
   fileIndex: "Nomor berkas",
+  reasonsTitle: "Mengapa email tidak dibaca",
+  noticesTitle: "Perlu dicek",
+  blocked: "Pengambilan tagihan dari email diblokir. {{reasons}}",
+  reasons: {
+    notProduction: "Kotak surat hanya dibaca di server produksi.",
+    intakeDisabled:
+      "Pengambilan tagihan dari email dimatikan di server ini (THEA_MAIL_BILLS_ENABLED).",
+    mailboxMissing:
+      "Data login kotak surat belum ada (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD).",
+    actorMissing:
+      "Belum ada pengguna yang ditetapkan untuk membaca email (THEA_MAIL_BILLS_ACTOR).",
+    actorMismatch:
+      "Pembacaan email berjalan atas nama satu pengguna tertentu, dan itu bukan Anda.",
+    noBindings:
+      "Belum ada pemasok dengan pengirim email. Tambahkan di halaman pemasok.",
+    noCostBindings:
+      "Belum ada pemasok layanan dengan pengirim yang punya jenis dokumen biaya.",
+    noAutoDraft:
+      "Jadwal otomatis hanya membaca pengirim dengan draf tagihan otomatis. Belum ada yang diatur begitu.",
+    invalidBindings:
+      "Beberapa pengirim dilewati: pemasok nonaktif, akun tidak cocok, atau pengaturan draf otomatis belum lengkap.",
+    loginFailed: "Gagal masuk ke kotak surat.",
+    folderMissing:
+      "Folder tagihan tidak ada di kotak surat (THEA_MAIL_BILLS_FOLDER).",
+    searchFailed: "Pencarian di kotak surat gagal.",
+    readFailed: "Pembacaan kotak surat berhenti karena kesalahan.",
+    previewOnly:
+      "Jadwal otomatis hanya menampilkan pratinjau sampai penyimpanan tanpa pengawasan dinyalakan (THEA_MAIL_BILLS_UNATTENDED_APPLY).",
+  },
 };

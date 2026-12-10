@@ -66,4 +66,29 @@ export const translations: typeof enTranslations = {
   },
   billDescription: "ईमेल से मिला सप्लायर इनवॉइस",
   fileIndex: "फ़ाइल नंबर",
+  reasonsTitle: "मेल से बिल क्यों नहीं पढ़े गए",
+  noticesTitle: "इन्हें जाँचें",
+  blocked: "मेल से बिल लेना रुका हुआ है। {{reasons}}",
+  reasons: {
+    notProduction: "मेलबॉक्स सिर्फ़ प्रोडक्शन सर्वर पर पढ़ा जाता है।",
+    intakeDisabled: "इस सर्वर पर मेल से बिल लेना बंद है (THEA_MAIL_BILLS_ENABLED)।",
+    mailboxMissing:
+      "मेलबॉक्स की लॉगिन जानकारी नहीं है (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD)।",
+    actorMissing: "मेल पढ़ने के लिए कोई यूज़र तय नहीं है (THEA_MAIL_BILLS_ACTOR)।",
+    actorMismatch: "मेल पढ़ना सिर्फ़ तय यूज़र के नाम से चलता है, और वह आप नहीं हैं।",
+    noBindings:
+      "अभी किसी सप्लायर का मेल भेजने वाला पता नहीं जुड़ा है। सप्लायर पेज पर जोड़ें।",
+    noCostBindings:
+      "किसी सर्विस सप्लायर के मेल पते के साथ लागत दस्तावेज़ का प्रकार तय नहीं है।",
+    noAutoDraft:
+      "तय समय वाले रन सिर्फ़ उन पतों को पढ़ते हैं जिनके बिल अपने-आप ड्राफ़्ट बनते हैं। ऐसा कोई पता नहीं है।",
+    invalidBindings:
+      "कुछ मेल पते छोड़े गए: सप्लायर निष्क्रिय, खाता सही नहीं या अपने-आप ड्राफ़्ट की सेटिंग अधूरी।",
+    loginFailed: "मेलबॉक्स में लॉगिन नहीं हो सका।",
+    folderMissing: "मेलबॉक्स में बिल वाला फ़ोल्डर नहीं मिला (THEA_MAIL_BILLS_FOLDER)।",
+    searchFailed: "मेलबॉक्स में खोज नहीं हो सकी।",
+    readFailed: "मेलबॉक्स पढ़ते समय गड़बड़ी हुई।",
+    previewOnly:
+      "जब तक बिना निगरानी सेव करना चालू नहीं होता, तय समय वाले रन सिर्फ़ प्रीव्यू दिखाते हैं (THEA_MAIL_BILLS_UNATTENDED_APPLY)।",
+  },
 };

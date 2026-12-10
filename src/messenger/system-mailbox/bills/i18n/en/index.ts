@@ -66,4 +66,33 @@ export const translations = {
   },
   billDescription: "Supplier invoice received by email",
   fileIndex: "File number",
+  reasonsTitle: "Why mail intake did not run",
+  noticesTitle: "Worth checking",
+  blocked: "Mail intake is blocked. {{reasons}}",
+  reasons: {
+    notProduction:
+      "Mail intake only reads the mailbox on the production server.",
+    intakeDisabled:
+      "Mail intake is switched off on this server (THEA_MAIL_BILLS_ENABLED).",
+    mailboxMissing:
+      "The mailbox login is missing (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD).",
+    actorMissing: "No user is set to run mail intake (THEA_MAIL_BILLS_ACTOR).",
+    actorMismatch:
+      "Mail intake runs as one configured user, and that is not you.",
+    noBindings:
+      "No supplier has a mail sender yet. Add one on the supplier page.",
+    noCostBindings:
+      "No provider supplier has a mail sender with a cost document type.",
+    noAutoDraft:
+      "Scheduled runs only read senders set to draft bills automatically. None is.",
+    invalidBindings:
+      "Some mail senders were skipped: inactive supplier, unusable account or incomplete automatic draft settings.",
+    loginFailed: "Could not sign in to the mailbox.",
+    folderMissing:
+      "The bills folder was not found in the mailbox (THEA_MAIL_BILLS_FOLDER).",
+    searchFailed: "The mailbox search failed.",
+    readFailed: "Reading the mailbox stopped with an error.",
+    previewOnly:
+      "Scheduled runs only preview until unattended saving is on (THEA_MAIL_BILLS_UNATTENDED_APPLY).",
+  },
 };

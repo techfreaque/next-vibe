@@ -792,7 +792,7 @@ export const ENV_KEYS = [
     key: "THEA_MAIL_BILLS_BINDINGS",
     module: "billMailbox",
     comment:
-      "JSON array of explicit mail recipient, sender, company, supplier and debit account bindings. For autoDraft, use a trusted Bills folder and set recipient, providerSender and providerSubjectPrefix. The supplier cost job also requires costDocument to distinguish prepaid funding from supplier expenses.",
+      "Deprecated: set mail senders on the supplier record instead. Read only for companies without any supplier mail sender. JSON array of recipient, sender, company, supplier and debit account bindings.",
     example: "[]",
     sensitive: false,
     fieldType: "text",

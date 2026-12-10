@@ -2,10 +2,12 @@
 
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -19,6 +21,8 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { scopedTranslation as mailboxTranslation } from "@/messenger/system-mailbox/bills/i18n";
+
 import type endpoint from "./definition";
 
 export default function SupplierCostAutomation({
@@ -30,6 +34,7 @@ export default function SupplierCostAutomation({
   const { summary } = useWidgetValue<typeof endpoint.POST>() ?? {};
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
+  const { t: mailboxT } = mailboxTranslation.scopedT(useWidgetLocale());
 
   return (
     <WidgetShell layout="page">
@@ -127,6 +132,19 @@ export default function SupplierCostAutomation({
           <DetailField label={t("blocked")} value={summary.approvals.blocked} />
         </DetailGrid>
       )}
+      {summary?.mailbox.reasons.length ? (
+        <ResultBanner
+          variant={summary.mailbox.status === "blocked" ? "danger" : "warning"}
+          title={mailboxT(
+            summary.mailbox.status === "blocked"
+              ? "reasonsTitle"
+              : "noticesTitle",
+          )}
+          message={summary.mailbox.reasons
+            .map((reason) => mailboxT(reason))
+            .join(" ")}
+        />
+      ) : null}
     </WidgetShell>
   );
 }

@@ -70,4 +70,32 @@ export const translations: typeof enTranslations = {
   },
   billDescription: "Fatura do fornecedor recebida por e-mail",
   fileIndex: "Número do arquivo",
+  reasonsTitle: "Por que o e-mail não foi lido",
+  noticesTitle: "Vale conferir",
+  blocked: "A leitura de faturas por e-mail está bloqueada. {{reasons}}",
+  reasons: {
+    notProduction: "A caixa só é lida no servidor de produção.",
+    intakeDisabled:
+      "A leitura de faturas por e-mail está desligada neste servidor (THEA_MAIL_BILLS_ENABLED).",
+    mailboxMissing:
+      "Faltam os dados de acesso à caixa (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD).",
+    actorMissing:
+      "Nenhum usuário foi definido para ler o e-mail (THEA_MAIL_BILLS_ACTOR).",
+    actorMismatch: "A leitura roda com um usuário definido, e não é você.",
+    noBindings:
+      "Nenhum fornecedor tem remetente de e-mail ainda. Adicione na página do fornecedor.",
+    noCostBindings:
+      "Nenhum fornecedor de serviços tem remetente com tipo de documento de custo.",
+    noAutoDraft:
+      "As execuções agendadas só leem remetentes com rascunho automático. Nenhum está assim.",
+    invalidBindings:
+      "Alguns remetentes foram ignorados: fornecedor inativo, conta inadequada ou ajustes de rascunho automático incompletos.",
+    loginFailed: "Não foi possível entrar na caixa.",
+    folderMissing:
+      "A pasta de faturas não existe na caixa (THEA_MAIL_BILLS_FOLDER).",
+    searchFailed: "A busca na caixa falhou.",
+    readFailed: "A leitura da caixa parou por um erro.",
+    previewOnly:
+      "As execuções agendadas só mostram prévia até o salvamento sem supervisão ser ligado (THEA_MAIL_BILLS_UNATTENDED_APPLY).",
+  },
 };

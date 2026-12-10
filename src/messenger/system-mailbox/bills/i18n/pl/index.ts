@@ -69,4 +69,33 @@ export const translations: typeof enTranslations = {
   },
   billDescription: "Faktura dostawcy otrzymana pocztą",
   fileIndex: "Numer pliku",
+  reasonsTitle: "Dlaczego pobieranie poczty nie ruszyło",
+  noticesTitle: "Warto sprawdzić",
+  blocked: "Pobieranie faktur z poczty jest zablokowane. {{reasons}}",
+  reasons: {
+    notProduction: "Skrzynka jest czytana tylko na serwerze produkcyjnym.",
+    intakeDisabled:
+      "Pobieranie faktur z poczty jest wyłączone na tym serwerze (THEA_MAIL_BILLS_ENABLED).",
+    mailboxMissing:
+      "Brakuje danych logowania do skrzynki (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD).",
+    actorMissing:
+      "Nie wskazano użytkownika, który uruchamia pobieranie (THEA_MAIL_BILLS_ACTOR).",
+    actorMismatch:
+      "Pobieranie działa tylko jako wskazany użytkownik, a to nie Ty.",
+    noBindings:
+      "Żaden dostawca nie ma jeszcze nadawcy poczty. Dodaj go na stronie dostawcy.",
+    noCostBindings:
+      "Żaden dostawca usług nie ma nadawcy poczty z rodzajem dokumentu kosztowego.",
+    noAutoDraft:
+      "Zaplanowane uruchomienia czytają tylko nadawców z automatycznymi szkicami faktur. Żaden nie jest tak ustawiony.",
+    invalidBindings:
+      "Pominięto część nadawców: nieaktywny dostawca, niepasujące konto albo niepełne ustawienia automatycznych szkiców.",
+    loginFailed: "Nie udało się zalogować do skrzynki.",
+    folderMissing:
+      "W skrzynce nie ma folderu z fakturami (THEA_MAIL_BILLS_FOLDER).",
+    searchFailed: "Wyszukiwanie w skrzynce nie powiodło się.",
+    readFailed: "Czytanie skrzynki przerwał błąd.",
+    previewOnly:
+      "Zaplanowane uruchomienia pokazują tylko podgląd, dopóki zapis bez nadzoru jest wyłączony (THEA_MAIL_BILLS_UNATTENDED_APPLY).",
+  },
 };

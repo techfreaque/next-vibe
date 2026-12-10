@@ -5,6 +5,7 @@ import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
+  type ErrorResponseTypesElements,
   fail,
   type ResponseType,
   success,
@@ -43,21 +44,54 @@ import {
   encryptEvidence,
   readSupplierMail,
 } from "./attachments";
+import { loadMailboxBindings } from "./bindings";
 import { billMailboxReview } from "./db";
 import type definitions from "./definition";
-import {
-  billMailboxEnv,
-  type MailboxBinding,
-  readMailboxBindings,
-} from "./env";
+import type { BillMailboxReasonValue } from "./enum";
+import { BillMailboxReason } from "./enum";
+import { billMailboxEnv, type MailboxBinding } from "./env";
 import { scopedTranslation } from "./i18n";
-import { type BillMailbox, openBillMailbox } from "./imap";
+import {
+  type BillMailbox,
+  type BillMailboxFailure,
+  openBillMailbox,
+} from "./imap";
 import {
   extractSupplierDocument,
   type SupplierDocument,
   type SupplierReceipt,
 } from "./parser";
 import type syncDefinition from "./sync/definition";
+
+type ErrorType = ErrorResponseTypesElements[keyof ErrorResponseTypesElements];
+
+export type BillMailboxScan =
+  | {
+      ok: true;
+      data: typeof syncDefinition.POST.types.ResponseOutput;
+    }
+  | {
+      ok: false;
+      reasons: (typeof BillMailboxReasonValue)[];
+      errorType: ErrorType;
+    };
+
+interface RunConfiguredInput {
+  requestedPreview: boolean;
+  scheduled: boolean;
+  allowScheduledDrafts: boolean;
+  configuredActorId: string;
+  actorId: string;
+  bindings: readonly MailboxBinding[];
+  open: (
+    bindings: readonly MailboxBinding[],
+    dryRun: boolean,
+    excludeUids: (
+      namespace: string,
+      uidValidity: string,
+    ) => Promise<ReadonlySet<number>>,
+  ) => Promise<BillMailbox | BillMailboxFailure>;
+}
 
 export class BillMailboxRepository {
   private static sourceKey(source: {
@@ -74,7 +108,53 @@ export class BillMailboxRepository {
     ]);
   }
 
+  /** Server settings that stop intake before any mailbox or binding is read. */
+  static readiness(userId: string): (typeof BillMailboxReasonValue)[] {
+    const reasons: (typeof BillMailboxReasonValue)[] = [];
+    const actor = billMailboxEnv.THEA_MAIL_BILLS_ACTOR;
+    if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
+      reasons.push(BillMailboxReason.NOT_PRODUCTION);
+    }
+    if (billMailboxEnv.THEA_MAIL_BILLS_ENABLED !== "true") {
+      reasons.push(BillMailboxReason.INTAKE_DISABLED);
+    }
+    if (!resolveSystemMailboxConfig(null, systemMailboxEnv)) {
+      reasons.push(BillMailboxReason.MAILBOX_MISSING);
+    }
+    if (!actor) {
+      reasons.push(BillMailboxReason.ACTOR_MISSING);
+    } else if (actor !== userId) {
+      reasons.push(BillMailboxReason.ACTOR_MISMATCH);
+    }
+    return reasons;
+  }
+
   static async sync(
+    dryRun: boolean,
+    limit: number,
+    userId: string,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    scheduled = false,
+  ): Promise<ResponseType<typeof syncDefinition.POST.types.ResponseOutput>> {
+    return BillMailboxRepository.toResponse(
+      await BillMailboxRepository.scanMailbox(
+        dryRun,
+        limit,
+        userId,
+        locale,
+        logger,
+        scheduled,
+      ),
+      locale,
+    );
+  }
+
+  /**
+   * Reads the configured mailbox. A blocked run returns every reason that
+   * stopped it, so the operator sees all fixes at once.
+   */
+  static async scanMailbox(
     dryRun: boolean,
     limit: number,
     userId: string,
@@ -86,29 +166,50 @@ export class BillMailboxRepository {
       supplierVendorIds: ReadonlySet<string>;
       receivedRange?: { since: Date; before: Date };
     },
-  ): Promise<ResponseType<typeof syncDefinition.POST.types.ResponseOutput>> {
-    const { t } = scopedTranslation.scopedT(locale);
-    const actor = billMailboxEnv.THEA_MAIL_BILLS_ACTOR;
-    if (
-      coreEnv.NODE_ENV !== Environment.PRODUCTION ||
-      billMailboxEnv.THEA_MAIL_BILLS_ENABLED !== "true" ||
-      !actor ||
-      actor !== userId
-    ) {
-      return fail({
-        message: t("errors.disabled"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-      });
-    }
+  ): Promise<BillMailboxScan> {
+    const blocked = BillMailboxRepository.readiness(userId);
     const config = resolveSystemMailboxConfig(null, systemMailboxEnv);
-    if (!config) {
-      return fail({
-        message: t("errors.configuration"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+    const actor = billMailboxEnv.THEA_MAIL_BILLS_ACTOR;
+    if (blocked.length || !config || !actor) {
+      return {
+        ok: false,
+        reasons: blocked,
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      };
     }
-    const configuredBindings = readMailboxBindings();
-    return BillMailboxRepository.runConfigured(
+    let configuredBindings: MailboxBinding[];
+    try {
+      configuredBindings = await loadMailboxBindings(
+        costs ? [costs.companyId] : undefined,
+      );
+    } catch {
+      logger.error("Bill mailbox bindings could not be read");
+      return {
+        ok: false,
+        reasons: [BillMailboxReason.READ_FAILED],
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      };
+    }
+    const bindings = costs
+      ? configuredBindings.filter(
+          (binding) =>
+            binding.companyId === costs.companyId &&
+            costs.supplierVendorIds.has(binding.vendorId) &&
+            binding.costDocument !== undefined,
+        )
+      : configuredBindings;
+    if (!bindings.length) {
+      return {
+        ok: false,
+        reasons: [
+          configuredBindings.length
+            ? BillMailboxReason.NO_COST_BINDINGS
+            : BillMailboxReason.NO_BINDINGS,
+        ],
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      };
+    }
+    return BillMailboxRepository.runConfiguredScan(
       {
         requestedPreview: dryRun || Boolean(costs?.receivedRange),
         scheduled,
@@ -116,19 +217,12 @@ export class BillMailboxRepository {
           billMailboxEnv.THEA_MAIL_BILLS_UNATTENDED_APPLY === "true",
         configuredActorId: actor,
         actorId: userId,
-        bindings: costs
-          ? configuredBindings.filter(
-              (binding) =>
-                binding.companyId === costs.companyId &&
-                costs.supplierVendorIds.has(binding.vendorId) &&
-                binding.costDocument !== undefined,
-            )
-          : configuredBindings,
-        open: (bindings, readOnly, excludeUids): Promise<BillMailbox | null> =>
+        bindings,
+        open: (usable, readOnly, excludeUids) =>
           openBillMailbox(
             config.imap,
             billMailboxEnv.THEA_MAIL_BILLS_FOLDER,
-            bindings.map(({ sender }) => sender),
+            usable.map(({ sender }) => sender),
             limit,
             readOnly,
             Boolean(costs?.receivedRange),
@@ -141,116 +235,104 @@ export class BillMailboxRepository {
     );
   }
 
+  private static toResponse(
+    scan: BillMailboxScan,
+    locale: CountryLanguage,
+  ): ResponseType<typeof syncDefinition.POST.types.ResponseOutput> {
+    if (scan.ok) {
+      return success(scan.data);
+    }
+    const { t } = scopedTranslation.scopedT(locale);
+    return fail({
+      message: t("blocked", {
+        reasons: scan.reasons.map((reason) => t(reason)).join(" "),
+      }),
+      errorType: scan.errorType,
+    });
+  }
+
   static async runConfigured(
-    input: {
-      requestedPreview: boolean;
-      scheduled: boolean;
-      allowScheduledDrafts: boolean;
-      configuredActorId: string;
-      actorId: string;
-      bindings: readonly MailboxBinding[];
-      open: (
-        bindings: readonly MailboxBinding[],
-        dryRun: boolean,
-        excludeUids: (
-          namespace: string,
-          uidValidity: string,
-        ) => Promise<ReadonlySet<number>>,
-      ) => Promise<BillMailbox | null>;
-    },
+    input: RunConfiguredInput,
     locale: CountryLanguage,
     logger: EndpointLogger,
   ): Promise<ResponseType<typeof syncDefinition.POST.types.ResponseOutput>> {
-    const { t } = scopedTranslation.scopedT(locale);
+    return BillMailboxRepository.toResponse(
+      await BillMailboxRepository.runConfiguredScan(input, locale, logger),
+      locale,
+    );
+  }
+
+  private static async runConfiguredScan(
+    input: RunConfiguredInput,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+  ): Promise<BillMailboxScan> {
     const { actorId } = input;
     if (actorId !== input.configuredActorId) {
-      return fail({
-        message: t("errors.disabled"),
+      return {
+        ok: false,
+        reasons: [BillMailboxReason.ACTOR_MISMATCH],
         errorType: ErrorResponseTypes.FORBIDDEN,
-      });
+      };
     }
     const dryRun =
       input.requestedPreview ||
       (input.scheduled && !input.allowScheduledDrafts);
+    const notices: (typeof BillMailboxReasonValue)[] =
+      input.scheduled && !input.requestedPreview && !input.allowScheduledDrafts
+        ? [BillMailboxReason.PREVIEW_ONLY]
+        : [];
     const ownerRequired = input.scheduled && !dryRun;
-    const bindings = input.scheduled
+    const candidates = input.scheduled
       ? input.bindings.filter(({ autoDraft }) => autoDraft === true)
       : input.bindings;
-    if (!bindings.length) {
-      return fail({
-        message: t("errors.configuration"),
+    if (!candidates.length) {
+      return {
+        ok: false,
+        reasons: [
+          input.bindings.length
+            ? BillMailboxReason.NO_AUTO_DRAFT
+            : BillMailboxReason.NO_BINDINGS,
+        ],
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      };
     }
     try {
-      const permitted = await Promise.all(
-        bindings.map(async (binding) => {
+      // Bindings of companies the intake user cannot manage belong to other
+      // tenants and are left out quietly; broken bindings of managed companies
+      // are left out and reported.
+      const checked = await Promise.all(
+        candidates.map(async (binding) => {
           const access = await getDocumentAccess(actorId, {
             companyId: binding.companyId,
           });
-          if (
-            !access?.canManage ||
-            (binding.autoDraft &&
-              !(
-                binding.recipient &&
-                binding.providerSender &&
-                binding.providerSubjectPrefix
-              ))
-          ) {
-            return false;
+          if (!access?.canManage) {
+            return "foreign" as const;
           }
-          if (
-            ownerRequired &&
-            !(await BillMailboxRepository.isOwner(binding.companyId, actorId))
-          ) {
-            return false;
-          }
-          const [vendor] = await db
-            .select({ id: purchasingVendors.id })
-            .from(purchasingVendors)
-            .where(
-              and(
-                eq(purchasingVendors.id, binding.vendorId),
-                eq(purchasingVendors.companyId, binding.companyId),
-                eq(purchasingVendors.isActive, true),
-              ),
-            );
-          const [account] = await db
-            .select({ type: accountNodes.type, subtype: accountNodes.subtype })
-            .from(accountNodes)
-            .where(
-              and(
-                eq(accountNodes.id, binding.debitAccountId),
-                eq(accountNodes.companyId, binding.companyId),
-                eq(accountNodes.isActive, true),
-                eq(accountNodes.isPostable, true),
-              ),
-            );
-          if (!vendor || !account) {
-            return false;
-          }
-          const prepaid =
-            account.type === AccountType.ASSET &&
-            account.subtype === AccountSubtype.PREPAID;
-          if (binding.costDocument) {
-            return binding.costDocument === "prepaidFunding"
-              ? prepaid
-              : account.type === AccountType.EXPENSE &&
-                  binding.providerSender !== "receipts@openrouter.ai";
-          }
-          const fundingReceipt =
-            input.scheduled &&
-            binding.providerSender === "receipts@openrouter.ai";
-          return (
-            prepaid || (!fundingReceipt && account.type === AccountType.EXPENSE)
-          );
+          return (await BillMailboxRepository.isUsableBinding(
+            binding,
+            actorId,
+            input.scheduled,
+            ownerRequired,
+          ))
+            ? binding
+            : ("invalid" as const);
         }),
       );
-      if (permitted.some((allowed) => !allowed)) {
-        return fail({
-          message: t("errors.configuration"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+      const bindings = checked.filter(
+        (item): item is MailboxBinding => typeof item !== "string",
+      );
+      if (checked.includes("invalid")) {
+        notices.push(BillMailboxReason.INVALID_BINDINGS);
+      }
+      if (!bindings.length) {
+        return {
+          ok: false,
+          reasons: checked.includes("invalid")
+            ? [BillMailboxReason.INVALID_BINDINGS]
+            : [BillMailboxReason.NO_BINDINGS],
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        };
       }
 
       const mailbox = await input.open(
@@ -270,34 +352,104 @@ export class BillMailboxRepository {
           return new Set(pending.map(({ uid }) => Number(uid)));
         },
       );
-      if (!mailbox) {
-        return fail({
-          message: t("errors.read"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      if ("failure" in mailbox) {
+        logger.error("Bill mailbox could not be opened", {
+          failure: mailbox.failure,
         });
+        return {
+          ok: false,
+          reasons: [
+            mailbox.failure === "login"
+              ? BillMailboxReason.LOGIN_FAILED
+              : mailbox.failure === "folder"
+                ? BillMailboxReason.FOLDER_MISSING
+                : BillMailboxReason.SEARCH_FAILED,
+          ],
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        };
       }
       try {
-        return success(
-          await BillMailboxRepository.scan(
-            mailbox,
-            bindings,
-            dryRun,
-            actorId,
-            locale,
-            logger,
-            ownerRequired,
-          ),
+        const result = await BillMailboxRepository.scan(
+          mailbox,
+          bindings,
+          dryRun,
+          actorId,
+          locale,
+          logger,
+          ownerRequired,
         );
+        return { ok: true, data: { ...result, notices } };
       } finally {
         mailbox.close();
       }
     } catch {
       logger.error("Bill mailbox intake did not complete");
-      return fail({
-        message: t("errors.read"),
+      return {
+        ok: false,
+        reasons: [BillMailboxReason.READ_FAILED],
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
+      };
     }
+  }
+
+  private static async isUsableBinding(
+    binding: MailboxBinding,
+    actorId: string,
+    scheduled: boolean,
+    ownerRequired: boolean,
+  ): Promise<boolean> {
+    if (
+      binding.autoDraft &&
+      !(
+        binding.recipient &&
+        binding.providerSender &&
+        binding.providerSubjectPrefix
+      )
+    ) {
+      return false;
+    }
+    if (
+      ownerRequired &&
+      !(await BillMailboxRepository.isOwner(binding.companyId, actorId))
+    ) {
+      return false;
+    }
+    const [vendor] = await db
+      .select({ id: purchasingVendors.id })
+      .from(purchasingVendors)
+      .where(
+        and(
+          eq(purchasingVendors.id, binding.vendorId),
+          eq(purchasingVendors.companyId, binding.companyId),
+          eq(purchasingVendors.isActive, true),
+        ),
+      );
+    const [account] = await db
+      .select({ type: accountNodes.type, subtype: accountNodes.subtype })
+      .from(accountNodes)
+      .where(
+        and(
+          eq(accountNodes.id, binding.debitAccountId),
+          eq(accountNodes.companyId, binding.companyId),
+          eq(accountNodes.isActive, true),
+          eq(accountNodes.isPostable, true),
+        ),
+      );
+    if (!vendor || !account) {
+      return false;
+    }
+    const prepaid =
+      account.type === AccountType.ASSET &&
+      account.subtype === AccountSubtype.PREPAID;
+    if (binding.costDocument) {
+      return binding.costDocument === "prepaidFunding"
+        ? prepaid
+        : account.type === AccountType.EXPENSE &&
+            binding.providerSender !== "receipts@openrouter.ai";
+    }
+    const fundingReceipt =
+      scheduled && binding.providerSender === "receipts@openrouter.ai";
+    return prepaid || (!fundingReceipt && account.type === AccountType.EXPENSE);
   }
 
   private static async isOwner(
@@ -326,7 +478,7 @@ export class BillMailboxRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     ownerRequired = false,
-  ): Promise<typeof syncDefinition.POST.types.ResponseOutput> {
+  ): Promise<Omit<typeof syncDefinition.POST.types.ResponseOutput, "notices">> {
     const result = {
       dryRun,
       scanned: 0,
@@ -708,12 +860,8 @@ export class BillMailboxRepository {
   ): Promise<ResponseType<typeof definitions.GET.types.ResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      const actor = billMailboxEnv.THEA_MAIL_BILLS_ACTOR;
       const canScanMailbox =
-        coreEnv.NODE_ENV === Environment.PRODUCTION &&
-        billMailboxEnv.THEA_MAIL_BILLS_ENABLED === "true" &&
-        Boolean(actor) &&
-        actor === userId;
+        BillMailboxRepository.readiness(userId).length === 0;
       if (!companyId) {
         return success({ canScanMailbox, reviews: [] });
       }

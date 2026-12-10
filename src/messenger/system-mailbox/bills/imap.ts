@@ -129,6 +129,11 @@ function readMail(imap: Imap, uid: number): Promise<BillMailboxMessage | null> {
   });
 }
 
+/** Why the mailbox could not be opened: sign-in, folder or search. */
+export interface BillMailboxFailure {
+  failure: "login" | "folder" | "search";
+}
+
 export async function openBillMailbox(
   config: SystemMailboxConfig["imap"],
   folder: string,
@@ -141,10 +146,10 @@ export async function openBillMailbox(
     uidValidity: string,
   ) => Promise<ReadonlySet<number>>,
   receivedRange?: { since: Date; before: Date },
-): Promise<BillMailbox | null> {
+): Promise<BillMailbox | BillMailboxFailure> {
   const imap = await connect(config);
   if (!imap) {
-    return null;
+    return { failure: "login" };
   }
   const box = await selectBox(imap, folder, dryRun);
   if (
@@ -154,7 +159,7 @@ export async function openBillMailbox(
     box.uidvalidity <= 0
   ) {
     imap.end();
-    return null;
+    return { failure: "folder" };
   }
   const supportsFlag = box.newKeywords || box.permFlags.includes(processedFlag);
   const matches = await Promise.all(
@@ -164,7 +169,7 @@ export async function openBillMailbox(
   );
   if (matches.some((set) => set === null)) {
     imap.end();
-    return null;
+    return { failure: "search" };
   }
   const namespace = createHash("sha256")
     .update(
@@ -182,7 +187,7 @@ export async function openBillMailbox(
   );
   if (excluded === null) {
     imap.end();
-    return null;
+    return { failure: "search" };
   }
   const uids = [...new Set(matches.flatMap((set) => set ?? []))]
     .filter(

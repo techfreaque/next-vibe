@@ -70,4 +70,34 @@ export const translations: typeof enTranslations = {
   },
   billDescription: "Lieferantenrechnung per E-Mail erhalten",
   fileIndex: "Dateinummer",
+  reasonsTitle: "Warum der Mailabruf nicht lief",
+  noticesTitle: "Bitte prüfen",
+  blocked: "Der Mailabruf ist gesperrt. {{reasons}}",
+  reasons: {
+    notProduction:
+      "Der Mailabruf liest das Postfach nur auf dem Produktionsserver.",
+    intakeDisabled:
+      "Der Mailabruf ist auf diesem Server ausgeschaltet (THEA_MAIL_BILLS_ENABLED).",
+    mailboxMissing:
+      "Die Zugangsdaten zum Postfach fehlen (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD).",
+    actorMissing:
+      "Kein Benutzer ist für den Mailabruf hinterlegt (THEA_MAIL_BILLS_ACTOR).",
+    actorMismatch:
+      "Der Mailabruf läuft nur unter dem hinterlegten Benutzer. Das bist nicht du.",
+    noBindings:
+      "Noch kein Lieferant hat einen Mailabsender. Lege ihn auf der Lieferantenseite an.",
+    noCostBindings:
+      "Kein Anbieter-Lieferant hat einen Mailabsender mit Belegart.",
+    noAutoDraft:
+      "Geplante Läufe lesen nur Absender mit automatischem Rechnungsentwurf. Keiner ist so eingestellt.",
+    invalidBindings:
+      "Einige Mailabsender wurden übersprungen: Lieferant inaktiv, Konto unpassend oder Angaben für automatische Entwürfe unvollständig.",
+    loginFailed: "Die Anmeldung am Postfach ist fehlgeschlagen.",
+    folderMissing:
+      "Der Rechnungsordner fehlt im Postfach (THEA_MAIL_BILLS_FOLDER).",
+    searchFailed: "Die Suche im Postfach ist fehlgeschlagen.",
+    readFailed: "Beim Lesen des Postfachs ist ein Fehler aufgetreten.",
+    previewOnly:
+      "Geplante Läufe zeigen nur eine Vorschau, bis unbeaufsichtigtes Speichern aktiv ist (THEA_MAIL_BILLS_UNATTENDED_APPLY).",
+  },
 };

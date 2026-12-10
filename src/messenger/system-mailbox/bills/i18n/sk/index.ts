@@ -68,4 +68,32 @@ export const translations: typeof enTranslations = {
   },
   billDescription: "Dodávateľská faktúra prijatá e-mailom",
   fileIndex: "Číslo súboru",
+  reasonsTitle: "Prečo sa pošta nenačítala",
+  noticesTitle: "Treba skontrolovať",
+  blocked: "Načítanie faktúr z pošty je zablokované. {{reasons}}",
+  reasons: {
+    notProduction: "Schránka sa číta len na produkčnom serveri.",
+    intakeDisabled:
+      "Načítanie faktúr z pošty je na tomto serveri vypnuté (THEA_MAIL_BILLS_ENABLED).",
+    mailboxMissing:
+      "Chýbajú prihlasovacie údaje do schránky (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD).",
+    actorMissing:
+      "Nie je určený používateľ, ktorý poštu načítava (THEA_MAIL_BILLS_ACTOR).",
+    actorMismatch: "Načítanie beží pod určeným používateľom, a to nie ste vy.",
+    noBindings:
+      "Žiadny dodávateľ zatiaľ nemá odosielateľa pošty. Pridajte ho na stránke dodávateľa.",
+    noCostBindings:
+      "Žiadny poskytovateľ služieb nemá odosielateľa s typom nákladového dokladu.",
+    noAutoDraft:
+      "Plánované behy čítajú len odosielateľov s automatickými konceptmi faktúr. Žiadny tak nastavený nie je.",
+    invalidBindings:
+      "Niektorí odosielatelia boli preskočení: neaktívny dodávateľ, nevhodný účet alebo neúplné nastavenie automatických konceptov.",
+    loginFailed: "Prihlásenie do schránky zlyhalo.",
+    folderMissing:
+      "Priečinok s faktúrami v schránke neexistuje (THEA_MAIL_BILLS_FOLDER).",
+    searchFailed: "Vyhľadávanie v schránke zlyhalo.",
+    readFailed: "Čítanie schránky zastavila chyba.",
+    previewOnly:
+      "Plánované behy ukazujú len náhľad, kým nie je zapnuté ukladanie bez dozoru (THEA_MAIL_BILLS_UNATTENDED_APPLY).",
+  },
 };

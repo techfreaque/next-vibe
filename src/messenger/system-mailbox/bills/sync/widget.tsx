@@ -2,6 +2,7 @@
 
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -64,6 +65,13 @@ export function Sync({
           <DetailField label={t("flagged")} value={data.flagged} />
         </DetailGrid>
       )}
+      {data?.notices?.length ? (
+        <ResultBanner
+          variant="warning"
+          title={t("noticesTitle")}
+          message={data.notices.map((notice) => t(notice)).join(" ")}
+        />
+      ) : null}
     </WidgetShell>
   );
 }

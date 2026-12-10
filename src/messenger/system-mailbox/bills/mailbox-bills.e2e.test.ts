@@ -457,12 +457,14 @@ describe("E2E: email supplier bill review", () => {
       expect(unavailableActor.success).toBe(false);
       expect(openModes).toEqual([]);
 
+      // Unusable bindings are skipped and reported; with none left the
+      // mailbox is never opened.
       const wrongAccount = await BillMailboxRepository.runConfigured(
         {
           ...configured,
           bindings: configured.bindings.map((item) => ({
             ...item,
-            debitAccountId: accountId,
+            debitAccountId: randomUUID(),
           })),
         },
         E2E_LOCALE,

@@ -70,4 +70,33 @@ export const translations: typeof enTranslations = {
   },
   billDescription: "Facture fournisseur reçue par e-mail",
   fileIndex: "Numéro du fichier",
+  reasonsTitle: "Pourquoi la relève du courrier n'a pas eu lieu",
+  noticesTitle: "À vérifier",
+  blocked: "La relève des factures par e-mail est bloquée. {{reasons}}",
+  reasons: {
+    notProduction: "La boîte n'est relevée que sur le serveur de production.",
+    intakeDisabled:
+      "La relève des factures est désactivée sur ce serveur (THEA_MAIL_BILLS_ENABLED).",
+    mailboxMissing:
+      "Les identifiants de la boîte manquent (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD).",
+    actorMissing:
+      "Aucun utilisateur n'est désigné pour la relève (THEA_MAIL_BILLS_ACTOR).",
+    actorMismatch:
+      "La relève tourne sous un utilisateur désigné, et ce n'est pas vous.",
+    noBindings:
+      "Aucun fournisseur n'a encore d'expéditeur e-mail. Ajoutez-le sur la fiche fournisseur.",
+    noCostBindings:
+      "Aucun fournisseur de services n'a d'expéditeur avec un type de pièce de coût.",
+    noAutoDraft:
+      "Les exécutions planifiées ne lisent que les expéditeurs en brouillon automatique. Aucun n'est réglé ainsi.",
+    invalidBindings:
+      "Certains expéditeurs ont été ignorés : fournisseur inactif, compte inadapté ou réglages de brouillon automatique incomplets.",
+    loginFailed: "Connexion à la boîte impossible.",
+    folderMissing:
+      "Le dossier des factures est introuvable dans la boîte (THEA_MAIL_BILLS_FOLDER).",
+    searchFailed: "La recherche dans la boîte a échoué.",
+    readFailed: "La lecture de la boîte s'est arrêtée sur une erreur.",
+    previewOnly:
+      "Les exécutions planifiées restent en aperçu tant que l'enregistrement sans surveillance est désactivé (THEA_MAIL_BILLS_UNATTENDED_APPLY).",
+  },
 };

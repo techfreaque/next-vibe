@@ -71,4 +71,33 @@ export const translations: typeof enTranslations = {
   },
   billDescription: "Factura de proveedor recibida por correo",
   fileIndex: "Número de archivo",
+  reasonsTitle: "Por qué no se leyó el correo",
+  noticesTitle: "Conviene revisar",
+  blocked: "La lectura de facturas por correo está bloqueada. {{reasons}}",
+  reasons: {
+    notProduction: "El buzón solo se lee en el servidor de producción.",
+    intakeDisabled:
+      "La lectura de facturas por correo está desactivada en este servidor (THEA_MAIL_BILLS_ENABLED).",
+    mailboxMissing:
+      "Faltan los datos de acceso al buzón (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD).",
+    actorMissing:
+      "No hay ningún usuario asignado para leer el correo (THEA_MAIL_BILLS_ACTOR).",
+    actorMismatch:
+      "La lectura se ejecuta con un usuario concreto, y no eres tú.",
+    noBindings:
+      "Ningún proveedor tiene todavía un remitente de correo. Añádelo en la ficha del proveedor.",
+    noCostBindings:
+      "Ningún proveedor de servicios tiene un remitente con tipo de documento de coste.",
+    noAutoDraft:
+      "Las ejecuciones programadas solo leen remitentes con borradores automáticos. No hay ninguno.",
+    invalidBindings:
+      "Se omitieron algunos remitentes: proveedor inactivo, cuenta no válida o ajustes de borrador automático incompletos.",
+    loginFailed: "No se pudo iniciar sesión en el buzón.",
+    folderMissing:
+      "La carpeta de facturas no existe en el buzón (THEA_MAIL_BILLS_FOLDER).",
+    searchFailed: "La búsqueda en el buzón falló.",
+    readFailed: "La lectura del buzón se detuvo por un error.",
+    previewOnly:
+      "Las ejecuciones programadas solo muestran una vista previa hasta que se active el guardado desatendido (THEA_MAIL_BILLS_UNATTENDED_APPLY).",
+  },
 };

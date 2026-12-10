@@ -47,7 +47,7 @@ export const {
     schema: z.string().max(30000).optional(),
     example: "[]",
     comment:
-      "JSON array of explicit mail recipient, sender, company, supplier and debit account bindings. For autoDraft, use a trusted Bills folder and set recipient, providerSender and providerSubjectPrefix. The supplier cost job also requires costDocument to distinguish prepaid funding from supplier expenses.",
+      "Deprecated: set mail senders on the supplier record instead. Read only for companies without any supplier mail sender. JSON array of recipient, sender, company, supplier and debit account bindings.",
     commented: true,
   },
   THEA_MAIL_BILLS_UNATTENDED_APPLY: {
@@ -67,7 +67,8 @@ export const {
 
 export type MailboxBinding = z.output<typeof mailboxBindingSchema>;
 
-export function readMailboxBindings(): MailboxBinding[] {
+/** Deprecated env fallback; see loadMailboxBindings in ./bindings. */
+export function readEnvMailboxBindings(): MailboxBinding[] {
   try {
     const entries = z
       .array(mailboxBindingSchema)

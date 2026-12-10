@@ -13,6 +13,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { BillMailboxReasonDB } from "@/messenger/system-mailbox/bills/enum";
 import { billMailboxErrors } from "@/messenger/system-mailbox/bills/error-types";
 
 import { scopedTranslation } from "./i18n";
@@ -54,6 +55,8 @@ const summary = z.object({
     review: count,
     skipped: count,
     limitReached: z.boolean(),
+    /** Why the scan was blocked, or what it had to leave out. */
+    reasons: z.array(z.enum(BillMailboxReasonDB)),
   }),
   approvals: z.object({
     eligible: count,
@@ -169,6 +172,7 @@ const { POST } = createEndpoint({
             review: 0,
             skipped: 0,
             limitReached: false,
+            reasons: [],
           },
           approvals: { eligible: 0, posted: 0, replayed: 0, blocked: 0 },
         },

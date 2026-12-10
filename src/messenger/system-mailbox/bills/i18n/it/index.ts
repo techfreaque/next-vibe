@@ -70,4 +70,32 @@ export const translations: typeof enTranslations = {
   },
   billDescription: "Fattura fornitore ricevuta via e-mail",
   fileIndex: "Numero del file",
+  reasonsTitle: "Perché la lettura della posta non è partita",
+  noticesTitle: "Da controllare",
+  blocked: "La lettura delle fatture via e-mail è bloccata. {{reasons}}",
+  reasons: {
+    notProduction: "La casella viene letta solo sul server di produzione.",
+    intakeDisabled:
+      "La lettura delle fatture via e-mail è disattivata su questo server (THEA_MAIL_BILLS_ENABLED).",
+    mailboxMissing:
+      "Mancano le credenziali della casella (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD).",
+    actorMissing:
+      "Nessun utente è indicato per la lettura della posta (THEA_MAIL_BILLS_ACTOR).",
+    actorMismatch: "La lettura gira con un utente preciso, e non sei tu.",
+    noBindings:
+      "Nessun fornitore ha ancora un mittente e-mail. Aggiungilo nella scheda del fornitore.",
+    noCostBindings:
+      "Nessun fornitore di servizi ha un mittente con tipo di documento di costo.",
+    noAutoDraft:
+      "Le esecuzioni pianificate leggono solo i mittenti con bozze automatiche. Nessuno è impostato così.",
+    invalidBindings:
+      "Alcuni mittenti sono stati saltati: fornitore inattivo, conto non adatto o impostazioni delle bozze automatiche incomplete.",
+    loginFailed: "Accesso alla casella non riuscito.",
+    folderMissing:
+      "La cartella delle fatture non esiste nella casella (THEA_MAIL_BILLS_FOLDER).",
+    searchFailed: "La ricerca nella casella non è riuscita.",
+    readFailed: "La lettura della casella si è interrotta per un errore.",
+    previewOnly:
+      "Le esecuzioni pianificate mostrano solo un'anteprima finché il salvataggio automatico è spento (THEA_MAIL_BILLS_UNATTENDED_APPLY).",
+  },
 };

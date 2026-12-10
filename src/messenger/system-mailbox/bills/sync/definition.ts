@@ -14,6 +14,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { BillMailboxReasonDB } from "../enum";
 import { billMailboxErrors, billMailboxSuccess } from "../error-types";
 import { scopedTranslation } from "../i18n";
 
@@ -90,6 +91,11 @@ const { POST } = createEndpoint({
         label: "flagged",
         schema: z.number(),
       }),
+      notices: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "noticesTitle",
+        schema: z.array(z.enum(BillMailboxReasonDB)),
+      }),
     },
   }),
   errorTypes: billMailboxErrors,
@@ -106,6 +112,7 @@ const { POST } = createEndpoint({
         review: 1,
         skipped: 0,
         flagged: 0,
+        notices: [],
       },
     },
   },

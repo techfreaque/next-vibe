@@ -10,6 +10,7 @@ import {
   type Task,
 } from "next-vibe/tasks/unified-runner/types";
 
+import { isBillMailboxConfigured } from "../configured";
 import definitions from "./definition";
 import { tools } from "./route";
 
@@ -20,11 +21,13 @@ export const tasks: Task[] = [
     description: "syncDescription",
     schedule: CRON_SCHEDULE_HELPERS.hourlyAt(53),
     category: TaskCategory.SYSTEM,
-    enabled: false,
+    // On when the server is set up for intake; scheduled runs only save drafts
+    // with THEA_MAIL_BILLS_UNATTENDED_APPLY=true, otherwise they preview.
+    enabled: isBillMailboxConfigured(),
     hidden: true,
     priority: CronTaskPriority.LOW,
     timeout: TASK_TIMEOUTS.MEDIUM,
-    taskInput: { dryRun: true, limit: 25 },
+    taskInput: { dryRun: false, limit: 25 },
   }),
 ];
 export default tasks;
