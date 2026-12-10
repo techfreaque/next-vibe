@@ -1280,7 +1280,6 @@ export const translations: typeof enTranslations = {
         navTransfersHint: "Em trânsito: {{count}}",
         navWarehousesHint: "Locais: {{count}}",
         noWarehouses: "Nenhum depósito ainda",
-        related: "Relacionados",
         kpiInStock: "Em estoque",
         kpiOutOfStock: "Sem estoque",
         kpiLowStock: "Estoque baixo",

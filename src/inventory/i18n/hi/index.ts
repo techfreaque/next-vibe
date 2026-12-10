@@ -1231,7 +1231,6 @@ export const translations: typeof enTranslations = {
         navTransfersHint: "रास्ते में: {{count}}",
         navWarehousesHint: "लोकेशन: {{count}}",
         noWarehouses: "अभी कोई वेयरहाउस नहीं",
-        related: "संबंधित",
         kpiInStock: "स्टॉक में",
         kpiOutOfStock: "स्टॉक ख़त्म",
         kpiLowStock: "कम स्टॉक",

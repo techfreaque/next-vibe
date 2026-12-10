@@ -1266,7 +1266,6 @@ export const translations: typeof enTranslations = {
         navTransfersHint: "Unterwegs: {{count}}",
         navWarehousesHint: "Standorte: {{count}}",
         noWarehouses: "Noch keine Lager",
-        related: "Verwandt",
         kpiInStock: "Auf Lager",
         kpiOutOfStock: "Nicht vorrätig",
         kpiLowStock: "Niedriger Bestand",

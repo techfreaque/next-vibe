@@ -1284,7 +1284,6 @@ export const translations: typeof enTranslations = {
         navTransfersHint: "En transit : {{count}}",
         navWarehousesHint: "Sites : {{count}}",
         noWarehouses: "Aucun entrepôt pour l'instant",
-        related: "Voir aussi",
         kpiInStock: "En stock",
         kpiOutOfStock: "En rupture",
         kpiLowStock: "Stock bas",

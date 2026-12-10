@@ -1274,7 +1274,6 @@ export const translations: typeof enTranslations = {
         navTransfersHint: "Dalam pengiriman: {{count}}",
         navWarehousesHint: "Lokasi: {{count}}",
         noWarehouses: "Belum ada gudang",
-        related: "Terkait",
         kpiInStock: "Tersedia",
         kpiOutOfStock: "Stok habis",
         kpiLowStock: "Stok menipis",

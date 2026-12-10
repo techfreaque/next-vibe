@@ -1277,7 +1277,6 @@ export const translations: typeof enTranslations = {
         navWarehousesHint: "Ubicaciones: {{count}}",
         noWarehouses: "Aún no hay almacenes",
         noWarehousesHint: "Crea un almacén para recibir y mover existencias.",
-        related: "Relacionado",
         kpiInStock: "En stock",
         kpiOutOfStock: "Existencias",
         kpiLowStock: "Stock bajo",

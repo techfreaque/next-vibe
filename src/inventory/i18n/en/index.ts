@@ -1241,7 +1241,6 @@ export const translations = {
         navTransfersHint: "In transit: {{count}}",
         navWarehousesHint: "Locations: {{count}}",
         noWarehouses: "No warehouses yet",
-        related: "Related",
         kpiInStock: "In stock",
         kpiOutOfStock: "Out of stock",
         kpiLowStock: "Low stock",

@@ -1,5 +1,6 @@
 "use client";
 
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
@@ -32,6 +33,7 @@ import {
   useWidgetNavigation,
   useWidgetResponse,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { type JSX, useState } from "react";
@@ -84,6 +86,10 @@ export function CatalogListWidget(_props: {
   const interactive = useWidgetIsInteractive();
   const mutations = useWidgetEndpointMutations();
   const [showCheckout, setShowCheckout] = useState(false);
+  // Platform plans and credit packs only matter to platform admins, never in a company catalog.
+  const user = useWidgetUser();
+  const isPlatformAdmin =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   const [search, setSearch] = useState("");
   const { t: productT } = productsTranslation.scopedT(locale);
   const companyId = form.watch("filters.companyId");
@@ -263,14 +269,16 @@ export function CatalogListWidget(_props: {
         actions={
           interactive && !isPickerMode ? (
             <>
-              <Button
-                type="button"
-                variant="outline"
-                aria-expanded={showCheckout}
-                onClick={() => setShowCheckout(!showCheckout)}
-              >
-                {t("get.widget.checkout")}
-              </Button>
+              {isPlatformAdmin && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-expanded={showCheckout}
+                  onClick={() => setShowCheckout(!showCheckout)}
+                >
+                  {t("get.widget.checkout")}
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -295,7 +303,7 @@ export function CatalogListWidget(_props: {
           ) : undefined
         }
       />
-      {showCheckout && (
+      {isPlatformAdmin && showCheckout && (
         <SectionGroup title={t("get.widget.checkout")}>
           <Span className="text-sm text-muted-foreground">
             {t("get.widget.checkoutHint")}

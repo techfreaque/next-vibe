@@ -1270,7 +1270,6 @@ export const translations: typeof enTranslations = {
         navTransfersHint: "Na ceste: {{count}}",
         navWarehousesHint: "Lokality: {{count}}",
         noWarehouses: "Zatiaľ žiadne sklady",
-        related: "Súvisiace",
         kpiInStock: "Na sklade",
         kpiOutOfStock: "Bez zásob",
         kpiLowStock: "Nízka zásoba",

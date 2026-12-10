@@ -1253,7 +1253,6 @@ export const translations: typeof enTranslations = {
         navWarehousesHint: "Lokalizacje: {{count}}",
         noWarehouses: "Brak magazynów",
         noWarehousesHint: "Utwórz magazyn, aby przyjmować i przesuwać towar.",
-        related: "Powiązane",
         kpiInStock: "Na stanie",
         kpiOutOfStock: "Brak w magazynie",
         kpiLowStock: "Niski stan",
