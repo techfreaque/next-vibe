@@ -4,6 +4,7 @@ import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import { FormBoundaryReset } from "../../../unified-ui/_shared/form-nesting";
 import type { StyleType } from "../utils/style-type";
 
 // Cross-platform type exports
@@ -178,7 +179,7 @@ function DrawerContent({
         {...props}
       >
         <div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
-        {children}
+        <FormBoundaryReset>{children}</FormBoundaryReset>
       </DrawerPrimitive.Content>
     </DrawerPortal>
   );

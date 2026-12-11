@@ -12,6 +12,10 @@ import type {
 import { Controller, FormProvider, useFormContext } from "react-hook-form";
 
 import { cn } from "../../../../unified-ui/_shared/cn";
+import {
+  FormNestingProvider,
+  useInsideForm,
+} from "../../../../unified-ui/_shared/form-nesting";
 import { useWidgetResponseOnly } from "../../../../unified-ui/_shared/use-widget-context";
 import type { LabelRootProps } from "../label";
 import { Label } from "../label";
@@ -19,7 +23,9 @@ import { Label } from "../label";
 export interface FormProps<TRequest extends FieldValues = FieldValues> {
   children: React.ReactNode;
   form?: UseFormReturn<TRequest>;
-  onSubmit?: (submittedForm?: HTMLFormElement) => void | Promise<void>;
+  /** Receives the submitted form element: a `<form>`, or the
+   *  `<div role="form">` a form nested inside another form renders. */
+  onSubmit?: (submittedForm?: HTMLElement) => void | Promise<void>;
   className?: string;
   noValidate?: boolean;
   /** When true, renders FormProvider without a <form> element.
@@ -118,6 +124,63 @@ export function Form<TRequest extends FieldValues>(
     void props.onSubmit?.(e.currentTarget);
   };
 
+  // A form inside another form (e.g. the files panel on a record page)
+  // cannot be a <form>: the HTML parser drops the inner tag and hydration
+  // breaks. It renders a <div role="form"> and performs its own submission:
+  // its submit buttons and Enter in its inputs submit THIS form, and the
+  // native default (submitting the outer form) is cancelled.
+  const nested = useInsideForm();
+  const handleNestedClick = (e: React.MouseEvent<HTMLDivElement>): void => {
+    if (e.defaultPrevented || !ownsEvent(e) || !(e.target instanceof Element)) {
+      return;
+    }
+    const control = e.target.closest("button, input");
+    const isSubmitter =
+      (control instanceof HTMLButtonElement && control.type === "submit") ||
+      (control instanceof HTMLInputElement &&
+        (control.type === "submit" || control.type === "image"));
+    if (
+      !isSubmitter ||
+      control.disabled ||
+      control.hasAttribute("form") ||
+      control.closest(NESTED_FORM_BOUNDARY) !== e.currentTarget
+    ) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    void props.onSubmit?.(e.currentTarget);
+  };
+  const handleNestedKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>,
+  ): void => {
+    if (
+      e.key !== "Enter" ||
+      e.defaultPrevented ||
+      e.nativeEvent.isComposing ||
+      !ownsEvent(e) ||
+      !(e.target instanceof HTMLInputElement) ||
+      NO_IMPLICIT_SUBMIT_INPUTS.has(e.target.type)
+    ) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    void props.onSubmit?.(e.currentTarget);
+  };
+  const nestedForm = (children: React.ReactNode): React.JSX.Element => (
+    <div
+      role="form"
+      data-vibe-form=""
+      className={cn(props.className)}
+      onClick={handleNestedClick}
+      onKeyDown={handleNestedKeyDown}
+      data-hydrated={hydratedAttr}
+    >
+      {children}
+    </div>
+  );
+
   // If form is provided, wrap with FormProvider for react-hook-form integration
   if (props.form) {
     // noFormElement: provide FormProvider context without a <form> element
@@ -134,6 +197,30 @@ export function Form<TRequest extends FieldValues>(
 
     return (
       <FormProvider {...props.form}>
+        <FormNestingProvider>
+          {nested ? (
+            nestedForm(props.children)
+          ) : (
+            <form
+              className={cn(props.className)}
+              onSubmit={handleSubmit}
+              noValidate={props.noValidate}
+              data-hydrated={hydratedAttr}
+            >
+              {props.children}
+            </form>
+          )}
+        </FormNestingProvider>
+      </FormProvider>
+    );
+  }
+
+  // Otherwise, render a simple form element
+  return (
+    <FormNestingProvider>
+      {nested ? (
+        nestedForm(props.children)
+      ) : (
         <form
           className={cn(props.className)}
           onSubmit={handleSubmit}
@@ -142,22 +229,35 @@ export function Form<TRequest extends FieldValues>(
         >
           {props.children}
         </form>
-      </FormProvider>
-    );
-  }
-
-  // Otherwise, render a simple form element
-  return (
-    <form
-      className={cn(props.className)}
-      onSubmit={handleSubmit}
-      noValidate={props.noValidate}
-      data-hydrated={hydratedAttr}
-    >
-      {props.children}
-    </form>
+      )}
+    </FormNestingProvider>
   );
 }
+
+/** The nearest element that owns a submission: a real or a nested form. */
+const NESTED_FORM_BOUNDARY = "form, [data-vibe-form]";
+
+/** True when the event's nearest form boundary is the nested form itself. */
+function ownsEvent(e: React.SyntheticEvent<HTMLDivElement>): boolean {
+  return (
+    e.target instanceof Element &&
+    e.target.closest(NESTED_FORM_BOUNDARY) === e.currentTarget
+  );
+}
+
+/** Inputs where Enter does not submit the form (HTML implicit submission). */
+const NO_IMPLICIT_SUBMIT_INPUTS = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "hidden",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
 
 const FormFieldContext = React.createContext<
   FormFieldContextValue<FieldValues, FieldPath<FieldValues>> | undefined

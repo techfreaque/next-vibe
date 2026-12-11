@@ -4,6 +4,7 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 import * as React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import { FormBoundaryReset } from "../../../unified-ui/_shared/form-nesting";
 import type { StyleType } from "../utils/style-type";
 import { buttonVariants } from "./button";
 
@@ -101,7 +102,7 @@ export function AlertDialogPortal({
 }: AlertDialogPortalProps): React.JSX.Element {
   return (
     <AlertDialogPrimitive.Portal forceMount={forceMount} container={container}>
-      {children}
+      <FormBoundaryReset>{children}</FormBoundaryReset>
     </AlertDialogPrimitive.Portal>
   );
 }

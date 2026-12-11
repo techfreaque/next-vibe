@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { useTranslation } from "../../../core/i18n/core/client";
 import { cn } from "../../../unified-ui/_shared/cn";
+import { FormBoundaryReset } from "../../../unified-ui/_shared/form-nesting";
 import { scopedTranslation } from "../i18n";
 import type { StyleType } from "../utils/style-type";
 import { Cross2Icon } from "./icons/Cross2Icon";
@@ -93,7 +94,7 @@ export function DialogPortal({
 }: DialogPortalProps): React.JSX.Element {
   return (
     <DialogPrimitive.Portal forceMount={forceMount} container={container}>
-      {children}
+      <FormBoundaryReset>{children}</FormBoundaryReset>
     </DialogPrimitive.Portal>
   );
 }

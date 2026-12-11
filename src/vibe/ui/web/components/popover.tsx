@@ -4,6 +4,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import * as React from "react";
 
 import { cn } from "../../../unified-ui/_shared/cn";
+import { FormBoundaryReset } from "../../../unified-ui/_shared/form-nesting";
 import type { StyleType } from "../utils/style-type";
 
 // Cross-platform types
@@ -99,7 +100,7 @@ export function PopoverPortal({
 }: PopoverPortalProps): React.JSX.Element {
   return (
     <PopoverPrimitive.Portal forceMount={forceMount} container={container}>
-      {children}
+      <FormBoundaryReset>{children}</FormBoundaryReset>
     </PopoverPrimitive.Portal>
   );
 }
@@ -156,7 +157,7 @@ export function PopoverContent({
   }
   return (
     <PopoverPrimitive.Portal container={container}>
-      {content}
+      <FormBoundaryReset>{content}</FormBoundaryReset>
     </PopoverPrimitive.Portal>
   );
 }
