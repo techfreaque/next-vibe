@@ -449,6 +449,10 @@ const oxlint: CheckConfig["oxlint"] = {
             "error",
             restrictedSyntaxOptions,
           ],
+          "oxlint-plugin-restricted/no-server-only-in-client": [
+            "error",
+            restrictedSyntaxOptions,
+          ],
         }
       : {}),
     ...(features.jsxCapitalization

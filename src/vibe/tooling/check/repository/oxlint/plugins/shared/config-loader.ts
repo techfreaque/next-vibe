@@ -39,6 +39,7 @@ type PluginName =
   | "oxlint-plugin-restricted/no-as-assertion"
   | "oxlint-plugin-restricted/no-browser-globals"
   | "oxlint-plugin-restricted/no-endpoints-page-in-server-entry"
+  | "oxlint-plugin-restricted/no-server-only-in-client"
   | "oxlint-plugin-boilerplate/route-pattern";
 
 /** Map plugin names to their config types */
@@ -53,6 +54,7 @@ interface PluginConfigMap {
   "oxlint-plugin-restricted/no-as-assertion": RestrictedSyntaxPluginConfig;
   "oxlint-plugin-restricted/no-browser-globals": RestrictedSyntaxPluginConfig;
   "oxlint-plugin-restricted/no-endpoints-page-in-server-entry": RestrictedSyntaxPluginConfig;
+  "oxlint-plugin-restricted/no-server-only-in-client": RestrictedSyntaxPluginConfig;
   "oxlint-plugin-boilerplate/route-pattern": BoilerplatePluginConfig;
 }
 

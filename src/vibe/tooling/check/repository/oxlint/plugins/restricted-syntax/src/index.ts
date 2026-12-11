@@ -13,6 +13,8 @@
  * - `no-browser-globals` — no direct window/document/navigator/storage access
  * - `no-endpoints-page-in-server-entry` — no `EndpointsPage` in server entry
  *   files (page/layout/template without 'use client')
+ * - `no-server-only-in-client` — no value imports from `server-only` modules
+ *   (directly or transitively) in client modules
  *
  * Configuration is loaded from check.config.ts via the shared config loader.
  *
@@ -22,6 +24,9 @@
  * - NPM package installation
  * - Local development
  */
+
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
 
 import type { RestrictedSyntaxPluginConfig } from "../../../../../config/types";
 import type {
@@ -133,6 +138,42 @@ interface ImportSpecifier extends OxlintASTNode {
   imported?: OxlintASTNode;
   local?: OxlintASTNode;
   importKind?: "type" | "value";
+}
+
+/** AST node for ExportSpecifier */
+interface ExportSpecifier extends OxlintASTNode {
+  type: string;
+  exported?: OxlintASTNode;
+  local?: OxlintASTNode;
+  exportKind?: "type" | "value";
+}
+
+/** AST node for ExportNamedDeclaration */
+interface ExportNamedDeclaration extends OxlintASTNode {
+  type: "ExportNamedDeclaration";
+  source?: { value?: string | number | boolean | null } | null;
+  exportKind?: "type" | "value";
+  specifiers?: ExportSpecifier[];
+}
+
+/** AST node for ExportAllDeclaration */
+interface ExportAllDeclaration extends OxlintASTNode {
+  type: "ExportAllDeclaration";
+  source?: { value?: string | number | boolean | null } | null;
+  exportKind?: "type" | "value";
+}
+
+/** AST node for ImportExpression (`import("...")`) */
+interface ImportExpression extends OxlintASTNode {
+  type: "ImportExpression";
+  source?: OxlintASTNode;
+}
+
+/** AST node for CallExpression with arguments */
+interface CallExpressionWithArgs extends OxlintASTNode {
+  type: "CallExpression";
+  callee?: OxlintASTNode;
+  arguments?: OxlintASTNode[];
 }
 
 /** Default error messages (can be customized via config) */
@@ -1158,6 +1199,1436 @@ const noEndpointsPageInServerEntryRule = createBanRule({
 });
 
 // ============================================================
+// Server-only import boundary (no-server-only-in-client)
+// ============================================================
+
+/** Client module filenames (in addition to any file with `"use client"`). */
+const CLIENT_MODULE_FILENAME_RE =
+  /(?:^|\/)(?:widget(?:\.cli)?\.tsx|hooks\.tsx?|[^/]+\.client\.tsx?)$/;
+
+const RESOLVABLE_EXTENSIONS = [
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+] as const;
+
+const JS_TO_TS_EXTENSION_MAP: Record<string, readonly string[]> = {
+  ".js": [".ts", ".tsx"],
+  ".jsx": [".tsx", ".ts"],
+  ".mjs": [".mts"],
+  ".cjs": [".cts"],
+};
+
+const REGEX_PRECEDING_KEYWORDS = new Set([
+  "return",
+  "case",
+  "throw",
+  "in",
+  "of",
+  "typeof",
+  "void",
+  "delete",
+  "new",
+  "yield",
+  "await",
+  "else",
+  "do",
+]);
+
+interface TsconfigPathMapping {
+  prefix: string;
+  suffix: string;
+  isWildcard: boolean;
+  targets: string[];
+}
+
+interface TsconfigPathsInfo {
+  rootDir: string;
+  baseDir: string;
+  mappings: TsconfigPathMapping[];
+}
+
+interface ParsedModuleImports {
+  isUseServer: boolean;
+  hasServerOnlyImport: boolean;
+  valueImports: string[];
+}
+
+interface CachedModuleParse {
+  mtimeMs: number;
+  parsed: ParsedModuleImports;
+}
+
+interface CachedChainEntry {
+  cachedAt: number;
+  chain: string[] | null;
+}
+
+type JsonScalar = string | number | boolean | null;
+interface JsonObject {
+  [key: string]: JsonValue;
+}
+type JsonValue = JsonScalar | JsonValue[] | JsonObject;
+
+const SERVER_ONLY_CACHE_TTL_MS = 1000;
+const tsconfigCache = new Map<string, TsconfigPathsInfo | null>();
+const fileResolutionCache = new Map<string, string | null>();
+const moduleParseCache = new Map<string, CachedModuleParse>();
+const serverOnlyChainCache = new Map<string, CachedChainEntry>();
+
+/** Clear in-memory module resolution caches (used by unit tests). */
+export function clearServerOnlyRuleCaches(): void {
+  tsconfigCache.clear();
+  fileResolutionCache.clear();
+  moduleParseCache.clear();
+  serverOnlyChainCache.clear();
+}
+
+function isProgramNode(node: OxlintASTNode): node is Program {
+  return node.type === "Program";
+}
+
+function isImportDeclarationNode(
+  node: OxlintASTNode,
+): node is ImportDeclaration {
+  return node.type === "ImportDeclaration";
+}
+
+function isExportNamedDeclarationNode(
+  node: OxlintASTNode,
+): node is ExportNamedDeclaration {
+  return node.type === "ExportNamedDeclaration";
+}
+
+function isExportAllDeclarationNode(
+  node: OxlintASTNode,
+): node is ExportAllDeclaration {
+  return node.type === "ExportAllDeclaration";
+}
+
+function isImportExpressionNode(node: OxlintASTNode): node is ImportExpression {
+  return node.type === "ImportExpression";
+}
+
+function isCallExpressionWithArgsNode(
+  node: OxlintASTNode,
+): node is CallExpressionWithArgs {
+  return node.type === "CallExpression";
+}
+
+function isIdentifierNode(node: OxlintASTNode): node is Identifier {
+  return node.type === "Identifier";
+}
+
+function isLiteralNode(node: OxlintASTNode): node is Literal {
+  return node.type === "Literal";
+}
+
+function isJsonObject(value: JsonValue | undefined): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Minimal recursive-descent JSONC parser (supports `//`, `/* * /`, trailing commas).
+ * Returns `undefined` on invalid syntax instead of throwing.
+ */
+function parseJsonc(text: string): JsonValue | undefined {
+  let pos = 0;
+  const len = text.length;
+
+  function skipWsAndComments(): void {
+    while (pos < len) {
+      const ch = text[pos];
+      if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") {
+        pos++;
+        continue;
+      }
+      if (ch === "/" && text[pos + 1] === "/") {
+        pos += 2;
+        while (pos < len && text[pos] !== "\n") {
+          pos++;
+        }
+        continue;
+      }
+      if (ch === "/" && text[pos + 1] === "*") {
+        pos += 2;
+        while (pos < len && !(text[pos] === "*" && text[pos + 1] === "/")) {
+          pos++;
+        }
+        pos += 2;
+        continue;
+      }
+      break;
+    }
+  }
+
+  function parseString(): string | undefined {
+    if (text[pos] !== '"') {
+      return undefined;
+    }
+    pos++;
+    let result = "";
+    while (pos < len) {
+      const ch = text[pos];
+      if (ch === '"') {
+        pos++;
+        return result;
+      }
+      if (ch === "\\") {
+        pos++;
+        if (pos >= len) {
+          return undefined;
+        }
+        const esc = text[pos];
+        pos++;
+        if (esc === "n") {
+          result += "\n";
+        } else if (esc === "r") {
+          result += "\r";
+        } else if (esc === "t") {
+          result += "\t";
+        } else if (esc === "b") {
+          result += "\b";
+        } else if (esc === "f") {
+          result += "\f";
+        } else if (esc === "u" && pos + 4 <= len) {
+          const hex = text.slice(pos, pos + 4);
+          const code = Number.parseInt(hex, 16);
+          if (Number.isNaN(code)) {
+            return undefined;
+          }
+          result += String.fromCharCode(code);
+          pos += 4;
+        } else {
+          result += esc;
+        }
+        continue;
+      }
+      result += ch;
+      pos++;
+    }
+    return undefined;
+  }
+
+  function parseObject(): JsonObject | undefined {
+    pos++; // skip '{'
+    const obj: JsonObject = {};
+    skipWsAndComments();
+    if (text[pos] === "}") {
+      pos++;
+      return obj;
+    }
+    while (pos < len) {
+      skipWsAndComments();
+      if (text[pos] === "}") {
+        pos++;
+        return obj;
+      }
+      const key = parseString();
+      if (key === undefined) {
+        return undefined;
+      }
+      skipWsAndComments();
+      if (text[pos] !== ":") {
+        return undefined;
+      }
+      pos++;
+      const val = parseValue();
+      if (val === undefined) {
+        return undefined;
+      }
+      obj[key] = val;
+      skipWsAndComments();
+      if (text[pos] === ",") {
+        pos++;
+        continue;
+      }
+      if (text[pos] === "}") {
+        pos++;
+        return obj;
+      }
+      return undefined;
+    }
+    return undefined;
+  }
+
+  function parseArray(): JsonValue[] | undefined {
+    pos++; // skip '['
+    const arr: JsonValue[] = [];
+    skipWsAndComments();
+    if (text[pos] === "]") {
+      pos++;
+      return arr;
+    }
+    while (pos < len) {
+      skipWsAndComments();
+      if (text[pos] === "]") {
+        pos++;
+        return arr;
+      }
+      const val = parseValue();
+      if (val === undefined) {
+        return undefined;
+      }
+      arr.push(val);
+      skipWsAndComments();
+      if (text[pos] === ",") {
+        pos++;
+        continue;
+      }
+      if (text[pos] === "]") {
+        pos++;
+        return arr;
+      }
+      return undefined;
+    }
+    return undefined;
+  }
+
+  function parseValue(): JsonValue | undefined {
+    skipWsAndComments();
+    if (pos >= len) {
+      return undefined;
+    }
+    const ch = text[pos];
+    if (ch === '"') {
+      return parseString();
+    }
+    if (ch === "{") {
+      return parseObject();
+    }
+    if (ch === "[") {
+      return parseArray();
+    }
+    if (text.startsWith("true", pos)) {
+      pos += 4;
+      return true;
+    }
+    if (text.startsWith("false", pos)) {
+      pos += 5;
+      return false;
+    }
+    if (text.startsWith("null", pos)) {
+      pos += 4;
+      return null;
+    }
+    const numMatch = /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(text.slice(pos));
+    if (numMatch) {
+      pos += numMatch[0].length;
+      return Number(numMatch[0]);
+    }
+    return undefined;
+  }
+
+  return parseValue();
+}
+
+/** Check if a file path matches a client module filename convention. */
+export function isClientModuleFilename(filename: string): boolean {
+  if (!filename) {
+    return false;
+  }
+  return CLIENT_MODULE_FILENAME_RE.test(filename.replaceAll("\\", "/"));
+}
+
+/** Find and parse the nearest `tsconfig.json` for a directory, caching the result. */
+function findTsconfigPaths(startDir: string): TsconfigPathsInfo | null {
+  const cached = tsconfigCache.get(startDir);
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const visited: string[] = [];
+  let current = resolve(startDir);
+  let found: TsconfigPathsInfo | null = null;
+
+  while (true) {
+    const existing = tsconfigCache.get(current);
+    if (existing !== undefined) {
+      found = existing;
+      break;
+    }
+    visited.push(current);
+
+    const candidate = resolve(current, "tsconfig.json");
+    if (existsSync(candidate)) {
+      found = parseTsconfigPaths(candidate, current);
+      break;
+    }
+
+    const parent = dirname(current);
+    if (parent === current) {
+      break;
+    }
+    current = parent;
+  }
+
+  for (const dir of visited) {
+    tsconfigCache.set(dir, found);
+  }
+  return found;
+}
+
+function parseTsconfigPaths(
+  tsconfigPath: string,
+  rootDir: string,
+): TsconfigPathsInfo | null {
+  try {
+    const raw = readFileSync(tsconfigPath, "utf8");
+    const parsed = parseJsonc(raw);
+    if (!isJsonObject(parsed)) {
+      return { rootDir, baseDir: rootDir, mappings: [] };
+    }
+    const compilerOptions = parsed["compilerOptions"];
+    if (!isJsonObject(compilerOptions)) {
+      return { rootDir, baseDir: rootDir, mappings: [] };
+    }
+
+    const baseUrlVal = compilerOptions["baseUrl"];
+    const baseDir =
+      typeof baseUrlVal === "string" ? resolve(rootDir, baseUrlVal) : rootDir;
+
+    const pathsVal = compilerOptions["paths"];
+    const mappings: TsconfigPathMapping[] = [];
+
+    if (isJsonObject(pathsVal)) {
+      for (const [pattern, rawTargets] of Object.entries(pathsVal)) {
+        if (!Array.isArray(rawTargets)) {
+          continue;
+        }
+        const targets: string[] = [];
+        for (const item of rawTargets) {
+          if (typeof item === "string") {
+            targets.push(item);
+          }
+        }
+        if (targets.length === 0) {
+          continue;
+        }
+        const starIdx = pattern.indexOf("*");
+        if (starIdx === -1) {
+          mappings.push({
+            prefix: pattern,
+            suffix: "",
+            isWildcard: false,
+            targets,
+          });
+        } else {
+          mappings.push({
+            prefix: pattern.slice(0, starIdx),
+            suffix: pattern.slice(starIdx + 1),
+            isWildcard: true,
+            targets,
+          });
+        }
+      }
+    }
+
+    // Match TypeScript path precedence: exact matches first, then longest
+    // wildcard prefix (e.g. `next-vibe/ui/*` before `next-vibe/*`).
+    mappings.sort((a, b) => {
+      if (a.isWildcard !== b.isWildcard) {
+        return a.isWildcard ? 1 : -1;
+      }
+      if (b.prefix.length !== a.prefix.length) {
+        return b.prefix.length - a.prefix.length;
+      }
+      return b.suffix.length - a.suffix.length;
+    });
+
+    return { rootDir, baseDir, mappings };
+  } catch {
+    return null;
+  }
+}
+
+function isRegularFile(filePath: string): boolean {
+  try {
+    return statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function isDirectoryPath(dirPath: string): boolean {
+  try {
+    return statSync(dirPath).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function resolveFileOnDisk(candidatePath: string): string | null {
+  if (isRegularFile(candidatePath)) {
+    return candidatePath;
+  }
+
+  for (const [jsExt, tsExts] of Object.entries(JS_TO_TS_EXTENSION_MAP)) {
+    if (candidatePath.endsWith(jsExt)) {
+      const stem = candidatePath.slice(0, -jsExt.length);
+      for (const tsExt of tsExts) {
+        const mapped = `${stem}${tsExt}`;
+        if (isRegularFile(mapped)) {
+          return mapped;
+        }
+      }
+    }
+  }
+
+  for (const ext of RESOLVABLE_EXTENSIONS) {
+    const withExt = `${candidatePath}${ext}`;
+    if (isRegularFile(withExt)) {
+      return withExt;
+    }
+  }
+
+  if (isDirectoryPath(candidatePath)) {
+    for (const ext of RESOLVABLE_EXTENSIONS) {
+      const indexFile = resolve(candidatePath, `index${ext}`);
+      if (isRegularFile(indexFile)) {
+        return indexFile;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Resolve a relative or tsconfig-aliased import specifier from `fromFile`.
+ * External bare package specifiers return `null`.
+ */
+export function resolveModuleSpecifier(
+  specifier: string,
+  fromFile: string,
+): string | null {
+  const fromDir = dirname(resolve(fromFile));
+  const cacheKey = `${fromDir}\0${specifier}`;
+  const cached = fileResolutionCache.get(cacheKey);
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  let resolved: string | null = null;
+
+  if (specifier.startsWith(".")) {
+    resolved = resolveFileOnDisk(resolve(fromDir, specifier));
+  } else {
+    const tsconfig = findTsconfigPaths(fromDir);
+    if (tsconfig) {
+      for (const mapping of tsconfig.mappings) {
+        if (!mapping.isWildcard) {
+          if (specifier === mapping.prefix) {
+            for (const target of mapping.targets) {
+              const hit = resolveFileOnDisk(resolve(tsconfig.baseDir, target));
+              if (hit) {
+                resolved = hit;
+                break;
+              }
+            }
+          }
+        } else if (
+          specifier.startsWith(mapping.prefix) &&
+          specifier.endsWith(mapping.suffix) &&
+          specifier.length >= mapping.prefix.length + mapping.suffix.length
+        ) {
+          const matched = specifier.slice(
+            mapping.prefix.length,
+            specifier.length - mapping.suffix.length,
+          );
+          for (const target of mapping.targets) {
+            const expanded = target.includes("*")
+              ? target.replace("*", matched)
+              : target;
+            const hit = resolveFileOnDisk(resolve(tsconfig.baseDir, expanded));
+            if (hit) {
+              resolved = hit;
+              break;
+            }
+          }
+        }
+        if (resolved) {
+          break;
+        }
+      }
+    }
+  }
+
+  fileResolutionCache.set(cacheKey, resolved);
+  return resolved;
+}
+
+function isIdentStart(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  return (
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    ch === "_" ||
+    ch === "$"
+  );
+}
+
+function isIdentPart(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  return isIdentStart(ch) || (code >= 48 && code <= 57);
+}
+
+interface ScannedToken {
+  kind: "ident" | "string" | "punct";
+  value: string;
+  depth: number;
+}
+
+/**
+ * Lightweight, comment/string/template/regex-aware tokenizer for extracting
+ * ES module imports, re-exports, directive prologues, and `require("server-only")`.
+ */
+function tokenizeModuleSource(source: string): ScannedToken[] {
+  const tokens: ScannedToken[] = [];
+  const len = source.length;
+  let pos = 0;
+  let braceDepth = 0;
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  const templateBraceStack: number[] = [];
+  let regexAllowed = true;
+
+  function scanQuotedString(quote: string): string | null {
+    let i = pos + 1;
+    let out = "";
+    while (i < len) {
+      const ch = source[i];
+      if (ch === "\n" || ch === "\r") {
+        // Unclosed quote before newline (e.g. apostrophe in JSX text): bail out
+        // so we never swallow a closing brace later on the same line.
+        return null;
+      }
+      if (ch === "\\") {
+        if (i + 1 >= len) {
+          return null;
+        }
+        const next = source[i + 1];
+        if (next === "\r" && source[i + 2] === "\n") {
+          i += 3;
+          continue;
+        }
+        if (next === "\n") {
+          i += 2;
+          continue;
+        }
+        out += next;
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        pos = i + 1;
+        return out;
+      }
+      out += ch;
+      i++;
+    }
+    return null;
+  }
+
+  function scanTemplatePart(): void {
+    // Assumes `source[pos]` is '`' or the '}' closing a `${...}` expression.
+    pos++;
+    while (pos < len) {
+      const ch = source[pos];
+      if (ch === "\\") {
+        pos += 2;
+        continue;
+      }
+      if (ch === "`") {
+        pos++;
+        regexAllowed = false;
+        return;
+      }
+      if (ch === "$" && source[pos + 1] === "{") {
+        pos += 2;
+        templateBraceStack.push(braceDepth);
+        braceDepth++;
+        regexAllowed = true;
+        return;
+      }
+      pos++;
+    }
+  }
+
+  function tryScanRegex(): boolean {
+    let i = pos + 1;
+    let inCharClass = false;
+    while (i < len) {
+      const ch = source[i];
+      if (ch === "\n" || ch === "\r") {
+        return false;
+      }
+      if (ch === "\\") {
+        i += 2;
+        continue;
+      }
+      if (ch === "[") {
+        inCharClass = true;
+        i++;
+        continue;
+      }
+      if (ch === "]") {
+        inCharClass = false;
+        i++;
+        continue;
+      }
+      if (ch === "/" && !inCharClass) {
+        i++;
+        while (i < len && isIdentStart(source[i])) {
+          i++;
+        }
+        pos = i;
+        regexAllowed = false;
+        return true;
+      }
+      i++;
+    }
+    return false;
+  }
+
+  while (pos < len) {
+    const ch = source[pos];
+
+    // Whitespace
+    if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") {
+      pos++;
+      continue;
+    }
+
+    // Comments
+    if (ch === "/" && source[pos + 1] === "/") {
+      pos += 2;
+      while (pos < len && source[pos] !== "\n") {
+        pos++;
+      }
+      continue;
+    }
+    if (ch === "/" && source[pos + 1] === "*") {
+      pos += 2;
+      while (pos < len && !(source[pos] === "*" && source[pos + 1] === "/")) {
+        pos++;
+      }
+      pos += 2;
+      continue;
+    }
+
+    // Regex literal (never a JSX closing tag `</...>`).
+    if (ch === "/" && regexAllowed && source[pos - 1] !== "<") {
+      if (tryScanRegex()) {
+        continue;
+      }
+    }
+
+    // Single or double-quoted string
+    if (ch === '"' || ch === "'") {
+      const depth = braceDepth + parenDepth + bracketDepth;
+      const str = scanQuotedString(ch);
+      if (str !== null) {
+        tokens.push({ kind: "string", value: str, depth });
+        regexAllowed = false;
+        continue;
+      }
+      pos++;
+      continue;
+    }
+
+    // Template literal
+    if (ch === "`") {
+      scanTemplatePart();
+      continue;
+    }
+
+    // Identifier / keyword
+    if (isIdentStart(ch)) {
+      const start = pos;
+      pos++;
+      while (pos < len && isIdentPart(source[pos])) {
+        pos++;
+      }
+      const value = source.slice(start, pos);
+      const depth = braceDepth + parenDepth + bracketDepth;
+      tokens.push({ kind: "ident", value, depth });
+      regexAllowed = REGEX_PRECEDING_KEYWORDS.has(value);
+      continue;
+    }
+
+    // Number literal
+    if (ch >= "0" && ch <= "9") {
+      pos++;
+      while (pos < len && (isIdentPart(source[pos]) || source[pos] === ".")) {
+        pos++;
+      }
+      regexAllowed = false;
+      continue;
+    }
+
+    // Closing brace that resumes a template literal
+    if (
+      ch === "}" &&
+      templateBraceStack.length > 0 &&
+      braceDepth - 1 === templateBraceStack[templateBraceStack.length - 1]
+    ) {
+      templateBraceStack.pop();
+      braceDepth--;
+      scanTemplatePart();
+      continue;
+    }
+
+    // Punctuation and nesting tracking
+    const depthBefore = braceDepth + parenDepth + bracketDepth;
+    if (ch === "{") {
+      tokens.push({ kind: "punct", value: "{", depth: depthBefore });
+      braceDepth++;
+      regexAllowed = true;
+      pos++;
+      continue;
+    }
+    if (ch === "}") {
+      if (braceDepth > 0) {
+        braceDepth--;
+      }
+      tokens.push({
+        kind: "punct",
+        value: "}",
+        depth: braceDepth + parenDepth + bracketDepth,
+      });
+      regexAllowed = true;
+      pos++;
+      continue;
+    }
+    if (ch === "(") {
+      tokens.push({ kind: "punct", value: "(", depth: depthBefore });
+      parenDepth++;
+      regexAllowed = true;
+      pos++;
+      continue;
+    }
+    if (ch === ")") {
+      if (parenDepth > 0) {
+        parenDepth--;
+      }
+      tokens.push({
+        kind: "punct",
+        value: ")",
+        depth: braceDepth + parenDepth + bracketDepth,
+      });
+      regexAllowed = false;
+      pos++;
+      continue;
+    }
+    if (ch === "[") {
+      tokens.push({ kind: "punct", value: "[", depth: depthBefore });
+      bracketDepth++;
+      regexAllowed = true;
+      pos++;
+      continue;
+    }
+    if (ch === "]") {
+      if (bracketDepth > 0) {
+        bracketDepth--;
+      }
+      tokens.push({
+        kind: "punct",
+        value: "]",
+        depth: braceDepth + parenDepth + bracketDepth,
+      });
+      regexAllowed = false;
+      pos++;
+      continue;
+    }
+
+    tokens.push({ kind: "punct", value: ch, depth: depthBefore });
+    regexAllowed = true;
+    pos++;
+  }
+
+  return tokens;
+}
+
+/**
+ * Given the tokens strictly inside `{ ... }` of an import/export clause,
+ * return true iff EVERY specifier is explicitly `type`-qualified.
+ *
+ * Examples:
+ * - `{ type Foo, type Bar as B }` -> true
+ * - `{ type Foo, bar }` -> false
+ * - `{ type }` -> false (imports a value literally named `type`)
+ * - `{ type as T }` -> false (imports a value literally named `type`)
+ * - `{ type type as T }` -> true
+ */
+function areAllNamedSpecifiersTypeOnly(specTokens: ScannedToken[]): boolean {
+  let hasAny = false;
+  let itemStart = 0;
+
+  for (let i = 0; i <= specTokens.length; i++) {
+    const isEnd = i === specTokens.length;
+    const isComma =
+      !isEnd && specTokens[i].kind === "punct" && specTokens[i].value === ",";
+    if (!isEnd && !isComma) {
+      continue;
+    }
+    const item = specTokens.slice(itemStart, i);
+    itemStart = i + 1;
+    if (item.length === 0) {
+      continue;
+    }
+    hasAny = true;
+    const first = item[0];
+    const second = item[1];
+    const third = item[2];
+    const isTypeQualified =
+      first.kind === "ident" &&
+      first.value === "type" &&
+      second !== undefined &&
+      (second.kind === "ident" || second.kind === "string") &&
+      (second.value !== "as" ||
+        (third !== undefined &&
+          third.kind === "ident" &&
+          third.value === "as"));
+    if (!isTypeQualified) {
+      return false;
+    }
+  }
+
+  return hasAny;
+}
+
+/**
+ * Extract `"use server"`, `"server-only"`, and all non-type-only import/re-export
+ * specifiers from a module's source text.
+ */
+export function parseModuleImportsFromSource(
+  source: string,
+): ParsedModuleImports {
+  const tokens = tokenizeModuleSource(source);
+  const len = tokens.length;
+
+  // Directive prologue: leading top-level string literals.
+  let idx = 0;
+  while (
+    idx < len &&
+    tokens[idx].depth === 0 &&
+    tokens[idx].kind === "string"
+  ) {
+    if (tokens[idx].value === "use server") {
+      return {
+        isUseServer: true,
+        hasServerOnlyImport: false,
+        valueImports: [],
+      };
+    }
+    idx++;
+    if (
+      idx < len &&
+      tokens[idx].depth === 0 &&
+      tokens[idx].kind === "punct" &&
+      tokens[idx].value === ";"
+    ) {
+      idx++;
+    }
+  }
+
+  let hasServerOnlyImport = false;
+  const valueImports: string[] = [];
+
+  const recordSpecifier = (specifier: string): void => {
+    if (specifier === "server-only") {
+      hasServerOnlyImport = true;
+    } else if (!valueImports.includes(specifier)) {
+      valueImports.push(specifier);
+    }
+  };
+
+  for (let i = 0; i < len; i++) {
+    const tok = tokens[i];
+
+    // Check `require("server-only")` anywhere in the file.
+    if (
+      tok.kind === "ident" &&
+      tok.value === "require" &&
+      i + 3 < len &&
+      tokens[i + 1].kind === "punct" &&
+      tokens[i + 1].value === "(" &&
+      tokens[i + 2].kind === "string" &&
+      tokens[i + 2].value === "server-only" &&
+      tokens[i + 3].kind === "punct" &&
+      tokens[i + 3].value === ")"
+    ) {
+      hasServerOnlyImport = true;
+      continue;
+    }
+
+    if (tok.depth !== 0 || tok.kind !== "ident") {
+      continue;
+    }
+
+    if (tok.value === "import") {
+      const next = tokens[i + 1];
+      if (!next) {
+        continue;
+      }
+      // Side-effect import: `import "foo"`
+      if (next.kind === "string" && next.depth === 0) {
+        recordSpecifier(next.value);
+        i++;
+        continue;
+      }
+      // Skip `import.meta` and dynamic `import(...)`
+      if (next.kind === "punct" && (next.value === "." || next.value === "(")) {
+        continue;
+      }
+      // `import type ...` — unless it's `import type from "..."` or `import type, { ... } from "..."`
+      if (next.kind === "ident" && next.value === "type") {
+        const afterType = tokens[i + 2];
+        const isDefaultNamedType =
+          afterType !== undefined &&
+          ((afterType.kind === "ident" && afterType.value === "from") ||
+            (afterType.kind === "punct" && afterType.value === ","));
+        if (!isDefaultNamedType) {
+          // Type-only import: advance past `from "..."`
+          let j = i + 2;
+          while (
+            j < len &&
+            !(
+              tokens[j].depth === 0 &&
+              tokens[j].kind === "ident" &&
+              tokens[j].value === "from"
+            )
+          ) {
+            if (
+              tokens[j].depth === 0 &&
+              tokens[j].kind === "punct" &&
+              tokens[j].value === ";"
+            ) {
+              break;
+            }
+            j++;
+          }
+          i = j;
+          continue;
+        }
+      }
+
+      // Parse import clause until top-level `from "<specifier>"`.
+      const startsWithBrace = next.kind === "punct" && next.value === "{";
+      let j = i + 1;
+      let closingBraceIdx = -1;
+      while (j < len) {
+        if (
+          tokens[j].depth === 0 &&
+          tokens[j].kind === "ident" &&
+          tokens[j].value === "from"
+        ) {
+          break;
+        }
+        if (
+          tokens[j].depth === 0 &&
+          tokens[j].kind === "punct" &&
+          tokens[j].value === ";"
+        ) {
+          j = -1;
+          break;
+        }
+        if (
+          startsWithBrace &&
+          closingBraceIdx === -1 &&
+          tokens[j].depth === 0 &&
+          tokens[j].kind === "punct" &&
+          tokens[j].value === "}"
+        ) {
+          closingBraceIdx = j;
+        }
+        j++;
+      }
+
+      if (
+        j !== -1 &&
+        j + 1 < len &&
+        tokens[j].kind === "ident" &&
+        tokens[j].value === "from" &&
+        tokens[j + 1].kind === "string"
+      ) {
+        const isTypeOnlyNamed =
+          startsWithBrace &&
+          closingBraceIdx !== -1 &&
+          closingBraceIdx === j - 1 &&
+          areAllNamedSpecifiersTypeOnly(tokens.slice(i + 2, closingBraceIdx));
+        if (!isTypeOnlyNamed) {
+          recordSpecifier(tokens[j + 1].value);
+        }
+        i = j + 1;
+      }
+      continue;
+    }
+
+    if (tok.value === "export") {
+      const next = tokens[i + 1];
+      if (!next) {
+        continue;
+      }
+      // `export type ...` is always type-only
+      if (next.kind === "ident" && next.value === "type") {
+        continue;
+      }
+      // `export * from "..."` or `export * as ns from "..."`
+      if (next.kind === "punct" && next.value === "*") {
+        let j = i + 2;
+        while (
+          j < len &&
+          !(
+            tokens[j].depth === 0 &&
+            tokens[j].kind === "ident" &&
+            tokens[j].value === "from"
+          )
+        ) {
+          if (
+            tokens[j].depth === 0 &&
+            tokens[j].kind === "punct" &&
+            tokens[j].value === ";"
+          ) {
+            j = -1;
+            break;
+          }
+          j++;
+        }
+        if (
+          j !== -1 &&
+          j + 1 < len &&
+          tokens[j].kind === "ident" &&
+          tokens[j].value === "from" &&
+          tokens[j + 1].kind === "string"
+        ) {
+          recordSpecifier(tokens[j + 1].value);
+          i = j + 1;
+        }
+        continue;
+      }
+      // `export { ... } from "..."`
+      if (next.kind === "punct" && next.value === "{") {
+        let j = i + 2;
+        while (
+          j < len &&
+          !(
+            tokens[j].depth === 0 &&
+            tokens[j].kind === "punct" &&
+            tokens[j].value === "}"
+          )
+        ) {
+          j++;
+        }
+        if (
+          j + 2 < len &&
+          tokens[j].kind === "punct" &&
+          tokens[j].value === "}" &&
+          tokens[j + 1].kind === "ident" &&
+          tokens[j + 1].value === "from" &&
+          tokens[j + 2].kind === "string"
+        ) {
+          const isTypeOnlyNamed = areAllNamedSpecifiersTypeOnly(
+            tokens.slice(i + 2, j),
+          );
+          if (!isTypeOnlyNamed) {
+            recordSpecifier(tokens[j + 2].value);
+          }
+          i = j + 2;
+        }
+      }
+    }
+  }
+
+  return { isUseServer: false, hasServerOnlyImport, valueImports };
+}
+
+function getParsedModuleImports(filePath: string): ParsedModuleImports | null {
+  try {
+    const stat = statSync(filePath);
+    const cached = moduleParseCache.get(filePath);
+    if (cached && cached.mtimeMs === stat.mtimeMs) {
+      return cached.parsed;
+    }
+    const source = readFileSync(filePath, "utf8");
+    const parsed = parseModuleImportsFromSource(source);
+    moduleParseCache.set(filePath, { mtimeMs: stat.mtimeMs, parsed });
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+interface ChainSearchResult {
+  chain: string[] | null;
+  hitCycle: boolean;
+}
+
+function searchServerOnlyChain(
+  filePath: string,
+  visiting: Set<string>,
+  now: number,
+): ChainSearchResult {
+  const cached = serverOnlyChainCache.get(filePath);
+  if (cached && now - cached.cachedAt <= SERVER_ONLY_CACHE_TTL_MS) {
+    return { chain: cached.chain, hitCycle: false };
+  }
+  if (visiting.has(filePath)) {
+    return { chain: null, hitCycle: true };
+  }
+
+  const parsed = getParsedModuleImports(filePath);
+  if (!parsed || parsed.isUseServer) {
+    serverOnlyChainCache.set(filePath, { cachedAt: now, chain: null });
+    return { chain: null, hitCycle: false };
+  }
+  if (parsed.hasServerOnlyImport) {
+    const chain = [filePath];
+    serverOnlyChainCache.set(filePath, { cachedAt: now, chain });
+    return { chain, hitCycle: false };
+  }
+
+  visiting.add(filePath);
+  let anyHitCycle = false;
+
+  for (const specifier of parsed.valueImports) {
+    const targetPath = resolveModuleSpecifier(specifier, filePath);
+    if (!targetPath) {
+      continue;
+    }
+    const res = searchServerOnlyChain(targetPath, visiting, now);
+    if (res.chain !== null) {
+      visiting.delete(filePath);
+      const chain = [filePath, ...res.chain];
+      serverOnlyChainCache.set(filePath, { cachedAt: now, chain });
+      return { chain, hitCycle: false };
+    }
+    if (res.hitCycle) {
+      anyHitCycle = true;
+    }
+  }
+
+  visiting.delete(filePath);
+  if (!anyHitCycle) {
+    serverOnlyChainCache.set(filePath, { cachedAt: now, chain: null });
+  }
+  return { chain: null, hitCycle: anyHitCycle };
+}
+
+/**
+ * Find a path of resolved files from `entryFilePath` to a module importing
+ * `"server-only"`, or `null` if the module graph is client-safe.
+ */
+export function findServerOnlyChain(entryFilePath: string): string[] | null {
+  const now = Date.now();
+  const visiting = new Set<string>();
+  const result = searchServerOnlyChain(entryFilePath, visiting, now);
+  if (result.chain === null) {
+    // Top-level search finished with empty visiting set: this node cannot reach
+    // any server-only module even through cycles within its component.
+    serverOnlyChainCache.set(entryFilePath, { cachedAt: now, chain: null });
+  }
+  return result.chain;
+}
+
+function formatDisplayPath(filePath: string, fromFile: string): string {
+  const tsconfig = findTsconfigPaths(dirname(resolve(fromFile)));
+  const baseRoot = tsconfig?.rootDir ?? process.cwd();
+  const rel = relative(baseRoot, filePath).replaceAll("\\", "/");
+  if (rel && !rel.startsWith("..")) {
+    return rel;
+  }
+  return filePath.replaceAll("\\", "/");
+}
+
+function buildServerOnlyViolationMessage(
+  specifier: string,
+  chain: string[] | null,
+  fromFile: string,
+): string {
+  if (specifier === "server-only") {
+    return 'Client module cannot import "server-only". Remove this import or move server-only logic out of this client module.';
+  }
+  if (!chain || chain.length === 0) {
+    return `Client module cannot value-import "${specifier}" because it imports "server-only". Use \`import type\` if you only need types, or move client-safe helpers/constants into a separate module without \`import "server-only"\`.`;
+  }
+  if (chain.length === 1) {
+    const targetDisplay = formatDisplayPath(chain[0], fromFile);
+    return `Client module cannot value-import "${specifier}" because it imports "server-only" (${targetDisplay}). Use \`import type\` if you only need types, or move client-safe helpers/constants into a separate module without \`import "server-only"\`.`;
+  }
+  const chainDisplay = chain
+    .map((p) => formatDisplayPath(p, fromFile))
+    .join(" -> ");
+  return `Client module cannot value-import "${specifier}" because it transitively imports "server-only" (via ${chainDisplay}). Use \`import type\` if you only need types, or split client-safe exports into a separate module without \`import "server-only"\`.`;
+}
+
+function isTypeOnlyImportDeclaration(node: ImportDeclaration): boolean {
+  if (node.importKind === "type") {
+    return true;
+  }
+  const specifiers = node.specifiers;
+  if (!Array.isArray(specifiers) || specifiers.length === 0) {
+    // Side-effect import (`import "server-only"` / `import "./mod"`) is a value import.
+    return false;
+  }
+  return specifiers.every((spec) => spec.importKind === "type");
+}
+
+function isTypeOnlyExportNamedDeclaration(
+  node: ExportNamedDeclaration,
+): boolean {
+  if (node.exportKind === "type") {
+    return true;
+  }
+  const specifiers = node.specifiers;
+  if (!Array.isArray(specifiers) || specifiers.length === 0) {
+    return false;
+  }
+  return specifiers.every((spec) => spec.exportKind === "type");
+}
+
+const noServerOnlyInClientRule = createBanRule({
+  name: "no-server-only-in-client",
+  description:
+    'Disallow client modules from value-importing modules that import "server-only" (directly or transitively)',
+  isEnabled: () => true,
+  createVisitors: ({ context, report }) => {
+    const filename = getContextFilename(context);
+    let isClientModule = isClientModuleFilename(filename);
+
+    const checkSpecifier = (node: OxlintASTNode, specifier: string): void => {
+      if (!isClientModule || !filename) {
+        return;
+      }
+      if (specifier === "server-only") {
+        report(
+          node,
+          buildServerOnlyViolationMessage(specifier, null, filename),
+        );
+        return;
+      }
+      const targetPath = resolveModuleSpecifier(specifier, filename);
+      if (!targetPath) {
+        return;
+      }
+      const chain = findServerOnlyChain(targetPath);
+      if (chain !== null) {
+        report(
+          node,
+          buildServerOnlyViolationMessage(specifier, chain, filename),
+        );
+      }
+    };
+
+    return {
+      Program: (node: OxlintASTNode): void => {
+        if (isClientModule || !isProgramNode(node)) {
+          return;
+        }
+        const body = node.body;
+        if (!Array.isArray(body)) {
+          return;
+        }
+        for (const stmt of body) {
+          if (stmt.type !== "ExpressionStatement") {
+            break;
+          }
+          if (isUseClientDirective(stmt)) {
+            isClientModule = true;
+            break;
+          }
+        }
+      },
+
+      // Fallback for runtimes without a Program visitor.
+      ExpressionStatement: (node: OxlintASTNode): void => {
+        if (!isClientModule && isUseClientDirective(node)) {
+          isClientModule = true;
+        }
+      },
+
+      ImportDeclaration: (node: OxlintASTNode): void => {
+        if (!isClientModule || !isImportDeclarationNode(node)) {
+          return;
+        }
+        if (isTypeOnlyImportDeclaration(node)) {
+          return;
+        }
+        const src = node.source?.value;
+        if (typeof src === "string") {
+          checkSpecifier(node, src);
+        }
+      },
+
+      ExportNamedDeclaration: (node: OxlintASTNode): void => {
+        if (!isClientModule || !isExportNamedDeclarationNode(node)) {
+          return;
+        }
+        const src = node.source?.value;
+        if (typeof src !== "string") {
+          return;
+        }
+        if (isTypeOnlyExportNamedDeclaration(node)) {
+          return;
+        }
+        checkSpecifier(node, src);
+      },
+
+      ExportAllDeclaration: (node: OxlintASTNode): void => {
+        if (!isClientModule || !isExportAllDeclarationNode(node)) {
+          return;
+        }
+        if (node.exportKind === "type") {
+          return;
+        }
+        const src = node.source?.value;
+        if (typeof src === "string") {
+          checkSpecifier(node, src);
+        }
+      },
+
+      ImportExpression: (node: OxlintASTNode): void => {
+        if (!isClientModule || !isImportExpressionNode(node)) {
+          return;
+        }
+        const source = node.source;
+        if (
+          source &&
+          isLiteralNode(source) &&
+          typeof source.value === "string"
+        ) {
+          checkSpecifier(node, source.value);
+        }
+      },
+
+      CallExpression: (node: OxlintASTNode): void => {
+        if (!isClientModule || !isCallExpressionWithArgsNode(node)) {
+          return;
+        }
+        const callee = node.callee;
+        if (!callee || !isIdentifierNode(callee) || callee.name !== "require") {
+          return;
+        }
+        const firstArg = node.arguments?.[0];
+        if (
+          firstArg &&
+          isLiteralNode(firstArg) &&
+          typeof firstArg.value === "string"
+        ) {
+          checkSpecifier(node, firstArg.value);
+        }
+      },
+    };
+  },
+});
+
+// ============================================================
 // Plugin Export
 // ============================================================
 
@@ -1175,6 +2646,7 @@ export default {
     "no-as-assertion": noAsAssertionRule,
     "no-browser-globals": noBrowserGlobalsRule,
     "no-endpoints-page-in-server-entry": noEndpointsPageInServerEntryRule,
+    "no-server-only-in-client": noServerOnlyInClientRule,
   },
 };
 
