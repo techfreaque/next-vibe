@@ -120,3 +120,17 @@ it("serializes deletes with other writes and preserves child branches on reload"
   });
   expect(await getMessagesForThread("thread", logger)).toHaveLength(4);
 });
+
+it("reads a stored message stuck on uploading as not uploading", async () => {
+  const { getMessagesForThread, saveMessage } = storage;
+  await saveMessage(
+    {
+      ...message("stuck"),
+      metadata: { isUploadingAttachments: true, attachments: [] },
+    },
+    logger,
+  );
+  const [row] = await getMessagesForThread("thread", logger);
+  expect(row?.metadata?.isUploadingAttachments).toBe(false);
+  expect(row?.metadata?.attachments).toEqual([]);
+});

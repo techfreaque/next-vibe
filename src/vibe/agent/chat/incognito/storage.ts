@@ -513,8 +513,14 @@ function parseMessage(message: ChatMessage): ChatMessage {
     | string
     | Record<string, string>
     | null;
+  // Incognito never uploads, so a stored "uploading" flag is always stale:
+  // before 2215f6c264 the server echo set it and nothing ever cleared it.
+  const metadata = message.metadata?.isUploadingAttachments
+    ? { ...message.metadata, isUploadingAttachments: false }
+    : message.metadata;
   return {
     ...message,
+    metadata,
     createdAt,
     updatedAt,
     content:
