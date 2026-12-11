@@ -6,7 +6,7 @@
 
 import { existsSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
+import { join, resolve as resolvePath, sep } from "node:path";
 
 import type { EndpointLogger } from "../../../logger/types";
 import {
@@ -79,14 +79,14 @@ async function readRecordedFiles(buildDir: string): Promise<string[] | null> {
   } catch {
     return null;
   }
-  const root = resolve(buildDir);
+  const root = resolvePath(buildDir);
   const files: string[] = [];
   for (const line of listed.split("\n")) {
     const name = line.trim();
     if (!name.endsWith(".js")) {
       continue;
     }
-    const file = resolve(root, name);
+    const file = resolvePath(root, name);
     // Only files inside the build output, whatever the list says.
     if (file.startsWith(`${root}${sep}`)) {
       files.push(file);
@@ -265,12 +265,20 @@ export async function patchRuntimeEnvPlaceholders(
   if (patchedFiles > 0) {
     logger.info(
       `[RuntimeEnvPatch] Patched ${patchedTokens} runtime env placeholder occurrence(s) across ${patchedFiles} file(s)`,
-      { scannedFiles: files.length, fromFileList: recorded !== null, durationMs },
+      {
+        scannedFiles: files.length,
+        fromFileList: recorded !== null,
+        durationMs,
+      },
     );
   } else {
     logger.debug(
       "[RuntimeEnvPatch] No runtime env placeholders found in build output - skipped",
-      { scannedFiles: files.length, fromFileList: recorded !== null, durationMs },
+      {
+        scannedFiles: files.length,
+        fromFileList: recorded !== null,
+        durationMs,
+      },
     );
   }
 }
