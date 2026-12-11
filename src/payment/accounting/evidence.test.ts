@@ -210,6 +210,28 @@ it("requires a separate matched Whop merchant debit for each refund", () => {
   expect(read({ ...merchant, accountId: "biz_other" })).toBeUndefined();
   expect(read({ ...merchant, considerationMinor: 601 })).toBeUndefined();
   expect(read({ ...merchant, sourceDate: new Date(0) })).toBeUndefined();
+
+  // Whop's ledger posts in whole seconds: a debit in the same second as a
+  // refund requested at .157 is not earlier than the request.
+  const msBody = JSON.stringify({
+    ...JSON.parse(whopRefundBody),
+    data: {
+      ...JSON.parse(whopRefundBody).data,
+      provider_created_at: "2026-11-25T12:00:00.157Z",
+    },
+  });
+  const readMs = (sourceDate: Date) =>
+    readVerifiedAccountingEvidence(
+      msBody,
+      PaymentProvider.WHOP,
+      "production",
+      undefined,
+      { ...merchant, sourceDate },
+    );
+  expect(readMs(new Date("2026-11-25T12:00:00.000Z"))).toMatchObject({
+    externalId: "rf_fixture",
+  });
+  expect(readMs(new Date("2026-11-25T11:59:59.000Z"))).toBeUndefined();
 });
 
 it("requires complete exact Whop merchant ledger activity and independently classifies processing fees", async () => {

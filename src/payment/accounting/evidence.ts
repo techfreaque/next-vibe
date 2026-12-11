@@ -723,7 +723,10 @@ function readWhopEvidence(
     merchant.refundId !== refund.refundId ||
     merchant.currency !== refund.currency ||
     merchant.considerationMinor > refund.refundedMinor ||
-    merchant.sourceDate < refund.requestedAt
+    // Whop's ledger posts in whole seconds; the refund request carries
+    // milliseconds, so a debit in the same second is not earlier.
+    merchant.sourceDate.getTime() <
+      Math.floor(refund.requestedAt.getTime() / 1000) * 1000
   ) {
     return undefined;
   }
