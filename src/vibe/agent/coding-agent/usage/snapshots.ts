@@ -332,20 +332,21 @@ export function parseAgyQuotaRefusal(
   const [days, hours, minutes] = [match[1], match[2], match[3]].map((part) =>
     part === undefined ? 0 : Number(part),
   );
-  const seconds = ((days ?? 0) * 24 + (hours ?? 0)) * 3600 + (minutes ?? 0) * 60;
-  if (!(seconds > 0)) {
+  const waitSeconds =
+    ((days ?? 0) * 24 + (hours ?? 0)) * 3600 + (minutes ?? 0) * 60;
+  if (!(waitSeconds > 0)) {
     return undefined;
   }
   const thirdParty =
     /third-party/i.test(message) || /^(claude|gpt)/i.test(model ?? "");
-  const weekly = seconds > FIVE_HOUR_MINUTES * 60;
+  const weekly = waitSeconds > FIVE_HOUR_MINUTES * 60;
   const id = `${thirdParty ? "3p" : "gemini"}-${weekly ? "weekly" : "5h"}`;
   return {
     captured_at: now,
     windows: {
       [id]: {
         used_percentage: 100,
-        resets_at: now + seconds,
+        resets_at: now + waitSeconds,
         window_minutes: weekly ? WEEKLY_MINUTES : FIVE_HOUR_MINUTES,
       },
     },
@@ -380,6 +381,10 @@ export function applyAgyRefusals(
     changed = true;
   }
   return changed
-    ? { ...meter, captured_at: meter?.captured_at ?? refusal.captured_at, windows }
+    ? {
+        ...meter,
+        captured_at: meter?.captured_at ?? refusal.captured_at,
+        windows,
+      }
     : meter;
 }

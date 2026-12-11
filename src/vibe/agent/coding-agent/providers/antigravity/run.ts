@@ -793,7 +793,10 @@ export class AntigravityRun {
     }
     this.ended = true;
     if (status === "failed" && error) {
-      recordAgyQuotaRefusal(error, this.input.model ?? DEFAULT_ANTIGRAVITY_MODEL);
+      recordAgyQuotaRefusal(
+        error,
+        this.input.model ?? DEFAULT_ANTIGRAVITY_MODEL,
+      );
     }
     this.activePrompt = undefined;
     this.finished.resolve({

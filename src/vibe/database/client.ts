@@ -414,11 +414,9 @@ function registerStepDownSignal(): void {
   globalThis.__vibePgliteStepDownRegistered = true;
   process.on(PGLITE_STEP_DOWN_SIGNAL, () => {
     void stepDownPgliteHost(PGLITE_STEP_DOWN_SIGNAL).catch((error) => {
-      pgliteLogger.error(
-        "[pglite] Host step-down failed",
-        parseError(error),
-        { processId: process.pid },
-      );
+      pgliteLogger.error("[pglite] Host step-down failed", parseError(error), {
+        processId: process.pid,
+      });
     });
   });
 }
@@ -480,12 +478,60 @@ async function claimFromNonPreferredHost(
     // eslint-disable-next-line no-await-in-loop -- deliberate backoff
     await delay(200);
   }
-  pgliteLogger.error("[pglite] Database host did not hand off; staying a client", {
-    port,
-    processId: process.pid,
-    ...describePgliteHost(diagnosePgliteHost(stateDir, port)),
-  });
+  pgliteLogger.error(
+    "[pglite] Database host did not hand off; staying a client",
+    {
+      port,
+      processId: process.pid,
+      ...describePgliteHost(diagnosePgliteHost(stateDir, port)),
+    },
+  );
   return null;
+}
+
+/** How often the dev-server host refreshes planner statistics. */
+const PGLITE_ANALYZE_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+declare global {
+  var __vibePgliteAnalyzeTimer: ReturnType<typeof setInterval> | undefined;
+}
+
+/**
+ * PGlite runs no autovacuum, so tables are never analyzed and the planner
+ * works from defaults: on Atlas (55k leads, 35k visits, reltuples -1) the
+ * acquisition report's per-lead first-visit lookup scanned the visited_at
+ * index once per lead and leads/stats ran for minutes, blocking the host's
+ * event loop and every client (2026-12-11; ANALYZE: 90 s+ -> 4 s, itself
+ * under 3 s). The long-lived dev-server host analyzes after it opens the
+ * engine and every few hours; short-lived CLI hosts skip it.
+ */
+function schedulePgliteAnalyze(engine: PGlite): void {
+  const analyze = async (): Promise<void> => {
+    if (g[PGLITE_GLOBAL_KEY] !== engine) {
+      return;
+    }
+    const startedAt = Date.now();
+    try {
+      const { serialisePglite } = await import("./pglite-server");
+      await serialisePglite(() => engine.exec("ANALYZE"));
+      pgliteLogger.debug("[pglite] Planner statistics refreshed", {
+        elapsedMs: Date.now() - startedAt,
+      });
+    } catch (error) {
+      pgliteLogger.error(
+        "[pglite] ANALYZE failed; queries plan without statistics",
+        parseError(error),
+        { processId: process.pid },
+      );
+    }
+  };
+  void analyze();
+  clearInterval(globalThis.__vibePgliteAnalyzeTimer);
+  globalThis.__vibePgliteAnalyzeTimer = setInterval(
+    () => void analyze(),
+    PGLITE_ANALYZE_INTERVAL_MS,
+  );
+  globalThis.__vibePgliteAnalyzeTimer.unref();
 }
 
 async function ensurePgliteOwner(
@@ -537,6 +583,9 @@ async function ensurePgliteOwner(
           preferred,
         );
         registerStepDownSignal();
+        if (preferred) {
+          schedulePgliteAnalyze(fresh);
+        }
         const ownership = {
           port,
           processId: process.pid,

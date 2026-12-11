@@ -36,6 +36,8 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
+import { z } from "zod";
+
 import { PREFERRED_DB_HOST_ENV } from "../core/utils/process-shutdown";
 
 /** Env flag a dev server sets before its workers start: preferred PGlite host. */
@@ -80,25 +82,22 @@ export function heartbeatPath(stateDir: string): string {
   return join(stateDir, HEARTBEAT_FILE);
 }
 
-function isHeartbeat(
-  value: Partial<Record<keyof PgliteHostHeartbeat, unknown>>,
-): value is PgliteHostHeartbeat {
-  return (
-    typeof value.pid === "number" &&
-    typeof value.port === "number" &&
-    typeof value.preferred === "boolean" &&
-    typeof value.startedAt === "number" &&
-    typeof value.heartbeatAt === "number"
-  );
-}
+const heartbeatSchema = z.object({
+  pid: z.number().int().positive(),
+  port: z.number().int().nonnegative(),
+  preferred: z.boolean(),
+  startedAt: z.number(),
+  heartbeatAt: z.number(),
+});
 
 export function readHostHeartbeat(
   stateDir: string,
 ): PgliteHostHeartbeat | undefined {
   try {
-    const parsed: Partial<Record<keyof PgliteHostHeartbeat, unknown>> =
-      JSON.parse(readFileSync(heartbeatPath(stateDir), "utf-8"));
-    return isHeartbeat(parsed) ? parsed : undefined;
+    const parsed = heartbeatSchema.safeParse(
+      JSON.parse(readFileSync(heartbeatPath(stateDir), "utf-8")),
+    );
+    return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;
   }

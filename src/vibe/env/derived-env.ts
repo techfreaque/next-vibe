@@ -59,9 +59,11 @@ export function recordDerivedEnvKeys(
  * Environment for an external program started from a vibe process: a copy
  * of `env` without the keys vibe derived for its own instance.
  */
-export function externalProcessEnv(env: Env): Record<string, string> {
+export function externalProcessEnv(env: Env): NodeJS.ProcessEnv {
   const derived = readDerivedEnvKeys(env);
-  const out: Record<string, string> = {};
+  // Hosts augment `NodeJS.ProcessEnv` with required keys (NODE_ENV); the
+  // child gets exactly the keys copied here.
+  const out: NodeJS.ProcessEnv = Object.create(null);
   for (const [key, value] of Object.entries(env)) {
     if (
       value === undefined ||
