@@ -101,6 +101,10 @@ test("downloads remote vision data and reports refusals without including URLs",
             status: 302,
             headers: { location: "/video" },
           });
+        case "/silent":
+          return new Promise<Response>((resolve) => {
+            setTimeout(() => resolve(new Response("late")), 2_000);
+          });
         case "/refused":
           return new Response(null, {
             status: 302,
@@ -141,6 +145,26 @@ test("downloads remote vision data and reports refusals without including URLs",
         disposition: "policy-refusal",
         redirectHops: 1,
         policyReason: "URL must use http or https",
+        host: "127.0.0.1",
+        elapsedMs: expect.any(Number),
+      },
+    });
+    // A host that never answers is cut at the caller's media budget and named.
+    expect(
+      await downloadVisionMedia(
+        new URL("/silent", server.url),
+        context,
+        logger,
+        { deadlineMs: 50 },
+      ),
+    ).toMatchObject({
+      ok: false,
+      evidence: {
+        disposition: "transport-failure",
+        transportStage: "headers",
+        callerAborted: false,
+        deadlineFired: true,
+        host: "127.0.0.1",
       },
     });
   } finally {

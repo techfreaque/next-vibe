@@ -29,6 +29,12 @@ export type FixtureDownloadEvidence = {
   terminalOwnPathKind?: ReturnType<typeof describeOwnMediaPath>["ownPathKind"];
   policyReason?: string;
   container?: "iso-bmff" | "ebml" | "empty" | "unrecognized";
+  /** Host of the requested media URL (public host, never the path). */
+  host?: string;
+  /** Time from the first request until the download settled. */
+  elapsedMs?: number;
+  /** The caller's media budget ran out before the host answered. */
+  deadlineFired?: boolean;
 };
 
 function reportedMediaType(value: string | undefined): string | undefined {
@@ -205,9 +211,31 @@ export async function downloadVisionMedia(
   url: URL,
   toolExecutionContext: ToolExecutionContext,
   logger: EndpointLogger,
+  /** Share of the tool's budget the media host gets. A host that has not
+   * delivered the file by then is a dead transfer for this call; without it
+   * a silent host held the whole endpoint deadline and the tool answered
+   * "internal error" while the transfer kept running (prod c211f238,
+   * 2026-12-11 21:21-21:23: three image-host requests got no headers for
+   * over two minutes). */
+  options: { deadlineMs?: number } = {},
 ): Promise<VisionMediaDownload> {
   const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
   let transportStage: "headers" | "body" = "headers";
+  const startedAt = performance.now();
+  const host = url.hostname;
+  const deadline = new AbortController();
+  const deadlineTimer =
+    options.deadlineMs === undefined
+      ? undefined
+      : setTimeout(() => deadline.abort(), options.deadlineMs);
+  const signal = AbortSignal.any([
+    toolExecutionContext.abortSignal,
+    deadline.signal,
+  ]);
+  const settled = (): { host: string; elapsedMs: number } => ({
+    host,
+    elapsedMs: Math.round(performance.now() - startedAt),
+  });
   try {
     let redirectHops: number | undefined;
     let policyReason: string | undefined;
@@ -226,7 +254,7 @@ export async function downloadVisionMedia(
     const response = await fetchPublicUrl(
       url.href,
       trackFetch,
-      { signal: toolExecutionContext.abortSignal },
+      { signal },
       (outcome) => {
         redirectHops = outcome.redirectHops;
         policyReason = outcome.refusal ?? undefined;
@@ -235,7 +263,12 @@ export async function downloadVisionMedia(
     if (!response) {
       return {
         ok: false,
-        evidence: { disposition: "policy-refusal", redirectHops, policyReason },
+        evidence: {
+          disposition: "policy-refusal",
+          redirectHops,
+          policyReason,
+          ...settled(),
+        },
       };
     }
     const mediaType = response.headers.get("content-type") ?? undefined;
@@ -252,13 +285,17 @@ export async function downloadVisionMedia(
           disposition: "http-failure",
           ...headers,
           terminalOwnPathKind: redirectHops ? terminalOwnPathKind : undefined,
+          ...settled(),
         },
       };
     }
     transportStage = "body";
     const reader = response.body?.getReader();
     if (!reader) {
-      return { ok: false, evidence: { disposition: "empty", ...headers } };
+      return {
+        ok: false,
+        evidence: { disposition: "empty", ...headers, ...settled() },
+      };
     }
     const chunks: Uint8Array[] = [];
     let byteLength = 0;
@@ -273,7 +310,12 @@ export async function downloadVisionMedia(
           await reader.cancel().catch(() => undefined);
           return {
             ok: false,
-            evidence: { disposition: "too-large", ...headers, byteLength },
+            evidence: {
+              disposition: "too-large",
+              ...headers,
+              byteLength,
+              ...settled(),
+            },
           };
         }
         chunks.push(value);
@@ -282,7 +324,10 @@ export async function downloadVisionMedia(
       reader.releaseLock();
     }
     if (byteLength === 0) {
-      return { ok: false, evidence: { disposition: "empty", ...headers } };
+      return {
+        ok: false,
+        evidence: { disposition: "empty", ...headers, ...settled() },
+      };
     }
     const data = Buffer.concat(chunks, byteLength);
     const evidence: FixtureDownloadEvidence = {
@@ -290,6 +335,7 @@ export async function downloadVisionMedia(
       ...headers,
       byteLength,
       container: mediaContainer(data),
+      ...settled(),
     };
     return { ok: true, data, mediaType, evidence };
   } catch {
@@ -299,7 +345,12 @@ export async function downloadVisionMedia(
         disposition: "transport-failure",
         transportStage,
         callerAborted: toolExecutionContext.abortSignal.aborted,
+        deadlineFired:
+          deadline.signal.aborted && !toolExecutionContext.abortSignal.aborted,
+        ...settled(),
       },
     };
+  } finally {
+    clearTimeout(deadlineTimer);
   }
 }

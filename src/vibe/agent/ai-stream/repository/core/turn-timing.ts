@@ -191,6 +191,8 @@ const OPENUNCENSORED_TIMING_P99 = new Map<
   ],
 ]);
 export type CompactionProviderTiming = {
+  /** Vendor that ran the compaction call (names the slow-wait row). */
+  apiProvider: string;
   providerModel: string;
   estimatedInputTokens: number;
   inputMessageCount: number;
@@ -1211,7 +1213,9 @@ export class TurnTiming {
       } else {
         const vendor = slowPhase.startsWith("provider-")
           ? provider
-          : (slowTurnTiming.compactionProvider ??
+          : // The compaction sample is a timing object: name its vendor, not
+            // the object (prod b2faa373 "Slow upstream wait: [object Object]").
+            (slowTurnTiming.compactionProvider?.apiProvider ??
             (slowPhase === "attachmentBridge"
               ? slowBridgeCalls?.[0]?.bridgeModel
               : undefined) ??

@@ -133,6 +133,7 @@ it("counts a steady compaction summary and a stalled one as an upstream wait", (
       const stop = timing.phase("compaction");
       // Prod 2026-12-06 (r1VohP): a 3,974-token Sonnet summary in 26 s.
       timing.recordCompactionProvider({
+        apiProvider: "openrouter",
         providerModel: "anthropic/claude-sonnet-5.5",
         estimatedInputTokens: 38_926,
         inputMessageCount: 39,
@@ -173,8 +174,10 @@ it("counts a steady compaction summary and a stalled one as an upstream wait", (
   // 125 s; 0.5 s of the phase was outside the provider call.
   const stalled = run(24_000);
   expect(stalled.warn).toHaveBeenCalledWith(
-    expect.stringMatching(/^\[AI Stream\] Slow upstream wait: /),
+    // Names the vendor, never the timing object (prod b2faa373).
+    "[AI Stream] Slow upstream wait: openrouter",
     expect.objectContaining({
+      vendor: "openrouter",
       slowPhase: "compaction",
       upstreamMs: 26_262,
       slowTurnTiming: expect.objectContaining({

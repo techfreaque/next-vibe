@@ -63,6 +63,10 @@ export class DescribeImageRepository {
   // Leave time for media resolution, credit checks and the fallback inside the
   // 90-second endpoint budget. Both provider attempts are individually bounded.
   private static readonly VISION_ATTEMPT_TIMEOUT_MS = 35_000;
+  // The remote image host's share of that budget: 15 s download + two 35 s
+  // vision attempts + checks stay under 90 s, so a silent host is named in
+  // the result instead of the endpoint deadline answering "internal error".
+  private static readonly MEDIA_DOWNLOAD_TIMEOUT_MS = 15_000;
 
   static async describeImage(
     data: DescribeImagePostRequestOutput,
@@ -148,7 +152,9 @@ export class DescribeImageRepository {
 
     try {
       const downloaded = remoteUrl
-        ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger)
+        ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger, {
+            deadlineMs: DescribeImageRepository.MEDIA_DOWNLOAD_TIMEOUT_MS,
+          })
         : undefined;
       if (downloaded && !downloaded.ok) {
         const { evidence } = downloaded;

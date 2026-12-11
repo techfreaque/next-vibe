@@ -429,8 +429,13 @@ export async function runCompactingLLM(params: {
         ),
       };
     }
-    const { holdId, granted, available, spendable, reserved: held } =
-      reserved.data;
+    const {
+      holdId,
+      granted,
+      available,
+      spendable,
+      reserved: held,
+    } = reserved.data;
     if (holdId === null) {
       logger.info(OperationalOutcome.COMPACTING_INPUT_UNAFFORDABLE, {
         model,
@@ -513,6 +518,7 @@ export async function runCompactingLLM(params: {
       ? "high"
       : null;
   const providerTiming: CompactionProviderTiming = {
+    apiProvider: modelConfig.apiProvider,
     providerModel: modelConfig.providerModel,
     estimatedInputTokens,
     inputMessageCount: compactingMessages.length,
