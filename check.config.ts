@@ -349,7 +349,12 @@ const oxlint: CheckConfig["oxlint"] = {
           "unicorn/prefer-string-starts-ends-with": "error",
           "unicorn/no-empty-file": "error",
           "unicorn/no-unnecessary-await": "error",
-          "unicorn/no-useless-spread": "error",
+          // OFF on purpose: prefer-spread autofixes `for (x of Array.from(map))`
+          // to `for (x of [...map])`, which this rule then rejects, so an
+          // autofix produced a gate error (r1207j). In a for-of the copy is
+          // usually deliberate (the loop mutates the collection), so a spread
+          // snapshot there is allowed.
+          "unicorn/no-useless-spread": "off",
           "unicorn/prefer-set-size": "error",
           "unicorn/no-await-in-promise-methods": "error",
           "unicorn/no-invalid-fetch-options": "error",

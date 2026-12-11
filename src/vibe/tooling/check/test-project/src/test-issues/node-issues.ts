@@ -23,7 +23,7 @@ export function checkStr(s: string): boolean {
   return s.indexOf("prefix") === 0;
 }
 
-// unicorn/no-useless-spread — unnecessary spread before map (fixable)
+// unicorn/no-useless-spread (rule off: conflicts with prefer-spread autofix)
 export function uselessSpread(arr: string[]): string[] {
   return [...arr].map((x) => x.toLowerCase());
 }
