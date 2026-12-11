@@ -2193,11 +2193,12 @@ export class AiStreamRepository {
                 messageCount: messages.length,
               },
             );
-            const contextTooLong =
+            const contextTooLongKey =
               latestUserFarOverBudget &&
               userMessageMetadata?.attachments?.length
-                ? aiStreamT("errors.providerRequestTooLarge")
-                : aiStreamT("errors.contextTooLong");
+                ? "errors.providerRequestTooLarge"
+                : "errors.contextTooLong";
+            const contextTooLong = aiStreamT(contextTooLongKey);
             await ctx.dbWriter.emitErrorMessage({
               threadId: threadResultThreadId,
               errorType: StreamErrorType.STREAM_ERROR,
@@ -2209,6 +2210,7 @@ export class AiStreamRepository {
               parentId: ctx.lastParentId,
               sequenceId: ctx.lastSequenceId,
               user,
+              causeKey: contextTooLongKey,
             });
             ctx.cleanup();
             return;
@@ -2246,6 +2248,8 @@ export class AiStreamRepository {
               user,
               locale,
               toolExecutionContext: toolExecutionContext,
+              recordBridgeCall: (sample): void =>
+                timing.recordAttachmentBridgeCall(sample),
             });
             messages.length = 0;
             messages.push(...gapFilledMessages);

@@ -1076,6 +1076,7 @@ export class AbortErrorHandler {
             parentId: ctx.lastParentId,
             sequenceId: ctx.sequenceId,
             user,
+            causeKey: `abort:${streamAbort?.reason ?? "unclassified-abort"}`,
           });
 
           logger.debug("[AI Stream] Emitted interruption error message", {
@@ -1397,6 +1398,9 @@ export class StreamErrorHandler {
       sequenceId: lastSequenceId,
       user,
       skipDb,
+      causeKey: providerAccountHeld
+        ? "errors.providerAccountHeld"
+        : translationKey,
     });
   }
 }

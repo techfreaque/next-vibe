@@ -256,6 +256,9 @@ export function ErrorMessageBubble({
       structuredErrorCode,
       structuredErrorKey,
       streamErrorKey: message.metadata?.streamError?.key ?? clientFailure?.key,
+      // What went wrong, stable across locales (the server's presented key or
+      // abort reason): groups this report by cause, not only by error type.
+      streamErrorCause: message.metadata?.streamError?.cause,
       streamErrorStatus:
         message.metadata?.streamError?.status ?? clientFailure?.status,
       followsPartialAnswer: followsPartial,

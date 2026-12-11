@@ -583,6 +583,12 @@ export class MessageDbWriter {
     turnCreditLimit?: { limit: number; used: number };
     /** Skip DB write regardless of incognito mode (e.g. credit errors) */
     skipDb?: boolean;
+    /**
+     * Stable id of what went wrong (the presented translation key or the
+     * abort reason). The client bubble report groups by it, so one upstream
+     * cause never shares a row with another (fingerprint-evidence.ts).
+     */
+    causeKey?: string;
   }): Promise<void> {
     return notificationWrites.emitErrorMessage(this, params);
   }

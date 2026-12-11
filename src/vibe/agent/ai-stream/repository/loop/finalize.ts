@@ -916,6 +916,7 @@ export async function complete(
         parentId: ctx.lastParentId,
         sequenceId: ctx.lastSequenceId,
         user,
+        causeKey: errorKey,
       });
     }
   } else {
@@ -1030,6 +1031,7 @@ export async function complete(
         parentId: ctx.lastParentId,
         sequenceId: ctx.lastSequenceId,
         user,
+        causeKey: emptyKey,
       });
     }
   }

@@ -30,6 +30,7 @@ export function emitError(
   w.deps.wsEmit("error", {
     urlPathParams: { threadId: w.lastThreadId ?? "" },
     responseData: {
+      audioMessageId: null,
       messages: [
         {
           id: crypto.randomUUID(),
@@ -158,6 +159,12 @@ export async function emitErrorMessage(
     turnCreditLimit?: { limit: number; used: number };
     /** Skip DB write regardless of incognito mode (e.g. credit errors) */
     skipDb?: boolean;
+    /**
+     * Stable id of what went wrong (the presented translation key or the
+     * abort reason). The client bubble report groups by it, so one upstream
+     * cause never shares a row with another (fingerprint-evidence.ts).
+     */
+    causeKey?: string;
   },
 ): Promise<void> {
   const { threadId, errorType, error, parentId, sequenceId, user } = params;
@@ -169,6 +176,7 @@ export async function emitErrorMessage(
     status: error.errorType.errorCode,
     ...(runId ? { runId } : {}),
     ...(error.allowance ? { allowance: error.allowance } : {}),
+    ...(params.causeKey ? { cause: params.causeKey } : {}),
   };
   w.deps.logger.info("AI stream error bubble created", {
     errorMessageId,
@@ -179,6 +187,7 @@ export async function emitErrorMessage(
     streamErrorType: errorType,
     errorKey: error.errorType.errorKey,
     causeKey: error.cause?.errorType.errorKey ?? null,
+    presentedCause: params.causeKey ?? null,
     incognito: w.deps.isIncognito,
     willPersist: !w.deps.isIncognito && !params.skipDb,
   });

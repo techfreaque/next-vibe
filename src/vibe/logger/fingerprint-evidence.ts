@@ -808,7 +808,13 @@ function getEvidence(
 
   if (message === SLOW_TURN_PHASE) {
     const phase = field("slowPhase");
-    return typeof phase === "string" ? [phase] : undefined;
+    if (typeof phase !== "string") {
+      return undefined;
+    }
+    // The cause splits a phase only where the phase alone mixes upstream and
+    // own work (embedding wait vs our reads, which tool, which media kind).
+    const cause = field("slowCause");
+    return typeof cause === "string" ? [phase, cause] : [phase];
   }
 
   if (message === WS_IDENTITY_MISSING) {
@@ -1117,7 +1123,7 @@ function getEvidence(
     if (field("component") !== "ErrorMessageBubble") {
       return undefined;
     }
-    return [
+    const shape = [
       field("errorType"),
       field("streamErrorKey"),
       field("structuredErrorKey"),
@@ -1125,6 +1131,10 @@ function getEvidence(
       field("localOnly") === true,
       field("followsPartialAnswer") === true,
     ];
+    // The server's presented cause (translation key or abort reason): an
+    // overloaded model and a dropped connection share one error shape.
+    const cause = field("streamErrorCause");
+    return typeof cause === "string" ? [...shape, cause] : shape;
   }
 
   return undefined;

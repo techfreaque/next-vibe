@@ -231,6 +231,8 @@ export type MessageMetadata = {
     status: number;
     allowance?: AllowanceRefusal;
     runId?: string;
+    /** Stable id of the cause (translation key or abort reason). */
+    cause?: string;
   };
   clientStreamFailure?: {
     key: string;

@@ -159,6 +159,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
       status: z.number(),
       allowance: tolerant(allowanceRefusalSchema),
       runId: tolerant(z.uuid()),
+      cause: tolerant(z.string().max(120)),
     }),
   ),
   clientStreamFailure: tolerant(

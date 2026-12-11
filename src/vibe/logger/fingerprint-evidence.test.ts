@@ -519,6 +519,20 @@ it("groups slow turn samples by the phase that consumed the time", () => {
       { ...first, slowPhase: "tool-execution" },
     ]),
   ).not.toBe(key);
+  // An upstream embedding wait never shares a row with our own prompt reads.
+  const prompt = { slowPhase: "systemPrompt", model: "glm" };
+  const embedWait = fingerprintFromEvidence("warn", null, message, [
+    { ...prompt, slowCause: "message-embed-wait" },
+  ]);
+  expect(embedWait).toBeDefined();
+  expect(fingerprintFromEvidence("warn", null, message, [prompt])).not.toBe(
+    embedWait,
+  );
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...prompt, model: "kimi", slowCause: "message-embed-wait" },
+    ]),
+  ).toBe(embedWait);
 });
 
 it("keeps high-volume tool fingerprints stable across samples", () => {
@@ -1076,4 +1090,30 @@ it("groups late guest geo lookups by driver failure and refresh phase", () => {
     );
   expect(geo("/en-US/story", "decode")).toBe(geo("/en-US/create/speech", "decode"));
   expect(geo("/en-US/story", "decode")).not.toBe(geo("/en-US/story", "table-query"));
+});
+
+it("groups chat error bubbles by the server's presented cause", () => {
+  // Prod 12-10 (dTKLbB): "model overloaded" and other external failures with
+  // the same error shape shared one bubble row.
+  const message = "[client] Chat: Error message bubble shown to user";
+  const shape = {
+    component: "ErrorMessageBubble",
+    errorType: "STREAM_ERROR",
+    streamErrorKey: "errorTypes.external_service_error",
+    presentedErrorCode: 500,
+  };
+  const overloaded = fingerprintFromEvidence("error", null, message, [
+    { ...shape, streamErrorCause: "errors.modelOverloaded", threadId: "a" },
+  ]);
+  expect(overloaded).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...shape, streamErrorCause: "errors.modelOverloaded", threadId: "b" },
+    ]),
+  ).toBe(overloaded);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...shape, streamErrorCause: "errors.upstreamConnectionClosed" },
+    ]),
+  ).not.toBe(overloaded);
 });
