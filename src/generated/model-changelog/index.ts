@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1009
+ * events: 1021
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,134 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "repriced",
+    modelId: "seedance-2-5-flash",
+    modelType: "video",
+    name: "Seedance 2.5 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "second", from: 19.822, to: 30.4581 },
+    ],
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "added",
+    modelId: "happywan",
+    modelType: "video",
+    name: "HappyWan",
+    content: "open",
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "added",
+    modelId: "flux-3-1-video",
+    modelType: "video",
+    name: "FLUX 3.1 Video",
+    content: "open",
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "legacy",
+    modelId: "flux-3-video",
+    modelType: "video",
+    name: "Flux 3 Video",
+    content: "open",
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "added",
+    modelId: "nano-banana-3",
+    modelType: "image",
+    name: "Nano Banana 3",
+    content: "mainstream",
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "added",
+    modelId: "amazon-ergo-1.0-uncensored",
+    modelType: "text",
+    name: "Amazon Ergo 1.0 Uncensored",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "added",
+    modelId: "meta-muse-ember-1.1",
+    modelType: "text",
+    name: "Meta Muse Ember 1.1",
+    content: "open",
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "legacy",
+    modelId: "meta-muse-ember",
+    modelType: "text",
+    name: "Meta Muse Ember",
+    content: "open",
+    successorId: "meta-muse-ember-1.1",
+    successorName: "Meta Muse Ember 1.1",
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "repriced",
+    modelId: "glm-5.3-flash",
+    modelType: "text",
+    name: "GLM-5.3 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "output", from: 0.148199, to: 0.142562 },
+    ],
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "repriced",
+    modelId: "qwen-3.8-flash",
+    modelType: "text",
+    name: "Qwen 3.8 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.272759, to: 0.205479 },
+      { metric: "output", from: 0.854646, to: 0.694627 },
+    ],
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "repriced",
+    modelId: "deepseek-v4.1-flash",
+    modelType: "text",
+    name: "DeepSeek V4.1 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.0363679, to: 0.0472783 },
+      { metric: "output", from: 0.363679, to: 0.472783 },
+    ],
+  },
+  {
+    date: "2026-12-11",
+    commit: "863958175a",
+    type: "repriced",
+    modelId: "deepseek-v4-pro",
+    modelType: "text",
+    name: "DeepSeek V4 Pro",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 1.61837, to: 0.614945 },
+      { metric: "output", from: 2.74014, to: 2.76887 },
+    ],
+  },
   {
     date: "2026-12-11",
     commit: "6fc984246c",
