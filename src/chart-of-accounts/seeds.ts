@@ -6,7 +6,7 @@
  * - XX: IFRS Generic (multi-country default)
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { formatDatabase } from "next-vibe/logger/formatters";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -1428,6 +1428,63 @@ const TEMPLATES = [
 
 // ---- Seed functions ----
 
+type Subtype = (typeof coaTemplateNodes.$inferSelect)["subtype"];
+
+/** Generic subtypes an existing account may be narrowed from. */
+const GENERIC_SUBTYPES: readonly Subtype[] = [
+  AccountSubtype.OTHER,
+  AccountSubtype.CURRENT_ASSET,
+];
+/** Specific subtypes later template versions introduced on existing codes. */
+const PROMOTED_SUBTYPES: readonly Subtype[] = [
+  AccountSubtype.SUPPLIER_ADVANCE,
+  AccountSubtype.CUSTOMER_ADVANCE,
+  AccountSubtype.EMPLOYEE_PAYABLE,
+  AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
+];
+
+/**
+ * A template that later gave an existing code a specific subtype (e.g. SK
+ * 314 supplier advances, 324 customer advances, 333 employee payables)
+ * updates the stored template node and every company account created from
+ * it that still carries the old generic subtype. Accounts a company
+ * retyped itself keep their subtype.
+ */
+export async function promoteTemplateSubtypes(
+  logger: EndpointLogger,
+  template: { country: string; nodes: readonly { code: string; subtype: Subtype }[] },
+  storedNodes: readonly { id: string; code: string; subtype: Subtype }[],
+): Promise<void> {
+  for (const node of template.nodes) {
+    const stored = storedNodes.find((row) => row.code === node.code);
+    if (
+      !stored ||
+      stored.subtype === node.subtype ||
+      !GENERIC_SUBTYPES.includes(stored.subtype) ||
+      !PROMOTED_SUBTYPES.includes(node.subtype)
+    ) {
+      continue;
+    }
+    await db
+      .update(coaTemplateNodes)
+      .set({ subtype: node.subtype })
+      .where(eq(coaTemplateNodes.id, stored.id));
+    const updated = await db
+      .update(accountNodes)
+      .set({ subtype: node.subtype, updatedAt: new Date() })
+      .where(
+        and(
+          eq(accountNodes.templateNodeId, stored.id),
+          inArray(accountNodes.subtype, [...GENERIC_SUBTYPES]),
+        ),
+      )
+      .returning({ id: accountNodes.id });
+    logger.info(
+      `CoA template ${template.country} ${node.code}: subtype ${stored.subtype} -> ${node.subtype} (${updated.length} company accounts)`,
+    );
+  }
+}
+
 async function seedTemplate(
   logger: EndpointLogger,
   template: (typeof TEMPLATES)[number],
@@ -1453,14 +1510,16 @@ async function seedTemplate(
     if (nodeExists) {
       // Template accounts added later (e.g. GRNI) reach existing installs:
       // insert the codes the stored template does not have yet.
-      const storedCodes = new Set(
-        (
-          await db
-            .select({ code: coaTemplateNodes.code })
-            .from(coaTemplateNodes)
-            .where(eq(coaTemplateNodes.templateId, existingId))
-        ).map((row) => row.code),
-      );
+      const storedNodes = await db
+        .select({
+          id: coaTemplateNodes.id,
+          code: coaTemplateNodes.code,
+          subtype: coaTemplateNodes.subtype,
+        })
+        .from(coaTemplateNodes)
+        .where(eq(coaTemplateNodes.templateId, existingId));
+      const storedCodes = new Set(storedNodes.map((row) => row.code));
+      await promoteTemplateSubtypes(logger, template, storedNodes);
       const missing = template.nodes.filter(
         (node) => !storedCodes.has(node.code),
       );
