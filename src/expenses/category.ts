@@ -10,6 +10,10 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 import { EXPENSE_REPORTS_ALIAS } from "./report/list/constants";
+import {
+  TRAVEL_ORDERS_ALIAS,
+  VEHICLE_LOGBOOK_ALIAS,
+} from "./travel/definition-shared";
 
 export const category: CategoryDefinition = {
   key: "expenses",
@@ -105,6 +109,40 @@ export const category: CategoryDefinition = {
         id: "Laporan pengeluaran",
       }),
       items: ["expense-reports"],
+    },
+    appMenuTravel: {
+      icon: "map",
+      order: 1,
+      label: menuLabel({
+        en: "Business trips",
+        de: "Dienstreisen",
+        pl: "Podróże służbowe",
+        fr: "Déplacements",
+        it: "Trasferte",
+        es: "Viajes de trabajo",
+        sk: "Pracovné cesty",
+        hi: "व्यावसायिक यात्राएँ",
+        pt: "Viagens a trabalho",
+        id: "Perjalanan dinas",
+      }),
+      items: [TRAVEL_ORDERS_ALIAS, VEHICLE_LOGBOOK_ALIAS],
+    },
+    "Expenses: Travel": {
+      icon: "map",
+      order: 1,
+      label: {
+        "en-US": "Business trips and company cars",
+        "en-GLOBAL": "Business trips and company cars",
+        "de-DE": "Dienstreisen und Firmenwagen",
+        "pl-PL": "Podróże służbowe i auta firmowe",
+        "fr-FR": "Déplacements et véhicules de société",
+        "it-IT": "Trasferte e auto aziendali",
+        "es-ES": "Viajes de trabajo y coches de empresa",
+        "sk-SK": "Pracovné cesty a služobné autá",
+        "hi-IN": "व्यावसायिक यात्राएँ और कंपनी की कारें",
+        "pt-BR": "Viagens a trabalho e carros da empresa",
+        "id-ID": "Perjalanan dinas dan mobil perusahaan",
+      },
     },
     "Expenses: Reports": {
       icon: "receipt",

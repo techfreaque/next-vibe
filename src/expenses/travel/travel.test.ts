@@ -1,0 +1,566 @@
+/**
+ * Travel orders, logbook and motor tax: pure calculator tests plus isolated
+ * PGlite DB tests for request -> approve -> settle (asserting the expense
+ * report rows), approval rights, logbook odometer checks and the motor tax
+ * worksheet.
+ */
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { CompanyMemberRole } from "@/companies/enum";
+import { expenseLines, expenseReports } from "@/expenses/db";
+import { ExpenseReportStatus } from "@/expenses/enum";
+
+import { computeMotorTax, computePerDiem, summarizeLogbook } from "./calculator";
+import {
+  TravelDecision,
+  TravelOrderStatus,
+  TravelTransport,
+  TripPurpose,
+  VehicleFuel,
+} from "./enum";
+import { getTravelProfile } from "./profile";
+
+const pg = new PGlite();
+const testDb = drizzle(pg);
+mock.module("next-vibe/database", () => ({ db: testDb }));
+
+const logger = createEndpointLogger(false, defaultLocale);
+
+const companySk = crypto.randomUUID();
+const companyUs = crypto.randomUUID();
+const ownerUser = crypto.randomUUID();
+const travellerUser = crypto.randomUUID();
+const outsiderUser = crypto.randomUUID();
+const travellerEmployee = crypto.randomUUID();
+const car = crypto.randomUUID();
+const travelAccount = crypto.randomUUID();
+
+function travelMigrationSql(): string {
+  const dir = join(import.meta.dir, "../../../drizzle");
+  const journal: { entries: Array<{ tag: string }> } = JSON.parse(
+    readFileSync(join(dir, "meta/_journal.json"), "utf8"),
+  );
+  for (const entry of journal.entries) {
+    const sqlText = readFileSync(join(dir, `${entry.tag}.sql`), "utf8");
+    if (sqlText.includes('CREATE TABLE "travel_orders"')) {
+      return sqlText
+        .split("--> statement-breakpoint")
+        .filter((statement) => !statement.includes("tax_withholding_records"))
+        .join(";\n");
+    }
+  }
+  return "";
+}
+
+const sk = getTravelProfile("SK");
+const de = getTravelProfile("DE");
+const at = getTravelProfile("AT");
+
+describe("per diem", () => {
+  it("DE: one day over 8 h pays the partial rate, a breakfast cuts 20 % of the full day", () => {
+    if (!de) {
+      throw new Error("DE profile missing");
+    }
+    const single = computePerDiem(de.travel, {
+      departAt: new Date("2026-03-10T07:00:00Z"),
+      returnAt: new Date("2026-03-10T17:30:00Z"),
+      breakfasts: 0,
+      lunches: 0,
+      dinners: 0,
+      foreignDailyRateCents: null,
+    });
+    expect(single.totalCents).toBe(1400);
+    const multi = computePerDiem(de.travel, {
+      departAt: new Date("2026-03-10T15:00:00Z"),
+      returnAt: new Date("2026-03-12T10:00:00Z"),
+      breakfasts: 2,
+      lunches: 0,
+      dinners: 0,
+      foreignDailyRateCents: null,
+    });
+    // 14 + 28 + 14, breakfasts on the first two days: -5.60 each.
+    expect(multi.days.map((day) => day.allowanceCents)).toEqual([1400, 2800, 1400]);
+    expect(multi.totalCents).toBe(5600 - 2 * 560);
+  });
+
+  it("SK: tiers by hours per calendar day, meal cut as share of the day", () => {
+    if (!sk) {
+      throw new Error("SK profile missing");
+    }
+    const result = computePerDiem(sk.travel, {
+      departAt: new Date("2026-03-10T06:00:00Z"),
+      returnAt: new Date("2026-03-10T19:00:00Z"),
+      breakfasts: 0,
+      lunches: 1,
+      dinners: 0,
+      foreignDailyRateCents: null,
+    });
+    expect(result.days[0]?.allowanceCents).toBe(1160);
+    expect(result.totalCents).toBe(1160 - 464);
+  });
+
+  it("AT: started hours above 3 h, capped at the daily rate; foreign rate scales", () => {
+    if (!at) {
+      throw new Error("AT profile missing");
+    }
+    const short = computePerDiem(at.travel, {
+      departAt: new Date("2026-03-10T08:00:00Z"),
+      returnAt: new Date("2026-03-10T13:10:00Z"),
+      breakfasts: 0,
+      lunches: 0,
+      dinners: 0,
+      foreignDailyRateCents: null,
+    });
+    expect(short.totalCents).toBe(6 * 250);
+    const abroad = computePerDiem(at.travel, {
+      departAt: new Date("2026-03-10T00:00:00Z"),
+      returnAt: new Date("2026-03-11T00:00:00Z"),
+      breakfasts: 0,
+      lunches: 0,
+      dinners: 0,
+      foreignDailyRateCents: 4500,
+    });
+    expect(abroad.totalCents).toBe(4500);
+  });
+});
+
+describe("logbook and motor tax math", () => {
+  it("finds gaps and overlaps and the business share", () => {
+    const summary = summarizeLogbook([
+      { id: "a", tripDate: "2026-03-01", odometerStart: 100, odometerEnd: 200, business: true, fuelLitresMilli: 0, fuelCostCents: 0 },
+      { id: "b", tripDate: "2026-03-02", odometerStart: 210, odometerEnd: 260, business: false, fuelLitresMilli: 5000, fuelCostCents: 900 },
+      { id: "c", tripDate: "2026-03-03", odometerStart: 250, odometerEnd: 300, business: true, fuelLitresMilli: 0, fuelCostCents: 0 },
+    ]);
+    expect(summary.findings.map((f) => [f.kind, f.tripId, f.km])).toEqual([
+      ["GAP", "b", 10],
+      ["OVERLAP", "c", 10],
+    ]);
+    expect(summary.businessKm).toBe(150);
+    expect(summary.businessShareBps).toBe(7500);
+  });
+
+  it("SK motor tax: age reduction, months of use, electric exempt, advances", () => {
+    if (!sk?.motorTax) {
+      throw new Error("SK motor tax missing");
+    }
+    const result = computeMotorTax(sk.motorTax, 2026, [
+      { assetId: "a", name: "A", plate: "A1", fuel: "DIESEL", firstRegistration: "2024-06-01", businessUseFrom: "2024-06-01", businessUseTo: null, annualTaxBaseCents: 100_000 },
+      { assetId: "b", name: "B", plate: "B1", fuel: "PETROL", firstRegistration: "2010-01-01", businessUseFrom: "2026-10-15", businessUseTo: null, annualTaxBaseCents: 60_000 },
+      { assetId: "c", name: "C", plate: "C1", fuel: "ELECTRIC", firstRegistration: "2025-01-01", businessUseFrom: "2025-01-01", businessUseTo: null, annualTaxBaseCents: 50_000 },
+    ]);
+    // A: 19 months old -> -25 %, 12 months: 750.00
+    // B: 192 months old -> +20 %, Oct-Dec = 3 months: 720 * 3 / 12 = 180.00
+    expect(result.rows.map((row) => row.taxCents)).toEqual([75_000, 18_000, 0]);
+    expect(result.totalCents).toBe(93_000);
+    expect(result.dueDate).toBe("2027-01-31");
+    expect(result.nextYearFrequency).toBe("QUARTERLY");
+    expect(result.nextYearInstalments.reduce((sum, i) => sum + i.amountCents, 0)).toBe(93_000);
+  });
+});
+
+let TravelOrderCreateRepository: (typeof import("./orders/create/repository"))["TravelOrderCreateRepository"];
+let TravelOrderDecideRepository: (typeof import("./orders/[orderId]/decide/repository"))["TravelOrderDecideRepository"];
+let TravelOrderSettleRepository: (typeof import("./orders/[orderId]/settle/repository"))["TravelOrderSettleRepository"];
+let TravelOrdersListRepository: (typeof import("./orders/list/repository"))["TravelOrdersListRepository"];
+let FleetVehicleRepository: (typeof import("./vehicles/repository"))["FleetVehicleRepository"];
+let VehicleTripAddRepository: (typeof import("./logbook/add/repository"))["VehicleTripAddRepository"];
+let VehicleLogbookRepository: (typeof import("./logbook/list/repository"))["VehicleLogbookRepository"];
+let MotorTaxRepository: (typeof import("./motor-tax/repository"))["MotorTaxRepository"];
+
+beforeAll(async () => {
+  await pg.exec(`
+    CREATE TABLE users (id uuid PRIMARY KEY);
+    CREATE TABLE companies (
+      id uuid PRIMARY KEY,
+      name text NOT NULL DEFAULT 'Fixture Co',
+      currency text,
+      country text,
+      is_active boolean NOT NULL DEFAULT true
+    );
+    CREATE TABLE company_members (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL,
+      user_id uuid NOT NULL,
+      role text NOT NULL,
+      is_active boolean NOT NULL DEFAULT true,
+      invited_by_user_id uuid,
+      joined_at timestamp DEFAULT now(),
+      created_at timestamp DEFAULT now(),
+      updated_at timestamp DEFAULT now()
+    );
+    CREATE TABLE hr_employees (
+      id uuid PRIMARY KEY,
+      company_id uuid NOT NULL,
+      user_id uuid,
+      name text NOT NULL,
+      manager_id uuid,
+      is_active boolean NOT NULL DEFAULT true
+    );
+    CREATE TABLE fixed_assets (
+      id uuid PRIMARY KEY,
+      company_id uuid NOT NULL,
+      name text NOT NULL
+    );
+    CREATE TABLE account_nodes (
+      id uuid PRIMARY KEY,
+      company_id uuid NOT NULL,
+      code text NOT NULL,
+      name text NOT NULL
+    );
+    CREATE TABLE expense_reports (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL,
+      employee_id uuid NOT NULL,
+      report_number text NOT NULL,
+      title text NOT NULL,
+      status text NOT NULL,
+      currency text NOT NULL,
+      total numeric(14,4) NOT NULL DEFAULT 0,
+      tax_amount numeric(14,4) NOT NULL DEFAULT 0,
+      reimbursable_total numeric(14,4) NOT NULL DEFAULT 0,
+      submitted_at timestamp,
+      approved_by_user_id uuid,
+      approved_at timestamp,
+      refused_reason text,
+      journal_entry_id uuid,
+      posted_at timestamp,
+      payment_journal_entry_id uuid,
+      paid_at timestamp,
+      created_by_user_id uuid,
+      created_at timestamp DEFAULT now(),
+      updated_at timestamp DEFAULT now()
+    );
+    CREATE TABLE expense_lines (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      report_id uuid NOT NULL REFERENCES expense_reports(id),
+      expense_date date NOT NULL,
+      description text NOT NULL,
+      merchant text,
+      account_id uuid,
+      amount numeric(14,4) NOT NULL,
+      tax_rate numeric(7,4) NOT NULL DEFAULT 0,
+      tax_amount numeric(14,4) NOT NULL DEFAULT 0,
+      paid_by text NOT NULL,
+      dimension_id uuid,
+      project_id uuid,
+      sort_order integer NOT NULL DEFAULT 0,
+      created_at timestamp DEFAULT now(),
+      updated_at timestamp DEFAULT now()
+    );
+  `);
+  await pg.exec(travelMigrationSql());
+  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2), ($3)`, [
+    ownerUser,
+    travellerUser,
+    outsiderUser,
+  ]);
+  await pg.query(
+    `INSERT INTO companies (id, name, currency, country) VALUES
+      ($1, 'Alpha SK', 'EUR', 'SK'), ($2, 'Beta US', 'USD', 'US')`,
+    [companySk, companyUs],
+  );
+  await pg.query(
+    `INSERT INTO company_members (company_id, user_id, role) VALUES
+      ($1, $2, $3), ($1, $4, $5), ($6, $7, $3)`,
+    [
+      companySk,
+      ownerUser,
+      CompanyMemberRole.OWNER,
+      travellerUser,
+      CompanyMemberRole.MEMBER,
+      companyUs,
+      outsiderUser,
+    ],
+  );
+  await pg.query(
+    `INSERT INTO hr_employees (id, company_id, user_id, name) VALUES ($1, $2, $3, 'Jana Traveller')`,
+    [travellerEmployee, companySk, travellerUser],
+  );
+  await pg.query(`INSERT INTO fixed_assets (id, company_id, name) VALUES ($1, $2, 'Octavia')`, [
+    car,
+    companySk,
+  ]);
+  await pg.query(
+    `INSERT INTO account_nodes (id, company_id, code, name) VALUES ($1, $2, '512', 'Travel')`,
+    [travelAccount, companySk],
+  );
+
+  ({ TravelOrderCreateRepository } = await import("./orders/create/repository"));
+  ({ TravelOrderDecideRepository } = await import("./orders/[orderId]/decide/repository"));
+  ({ TravelOrderSettleRepository } = await import("./orders/[orderId]/settle/repository"));
+  ({ TravelOrdersListRepository } = await import("./orders/list/repository"));
+  ({ FleetVehicleRepository } = await import("./vehicles/repository"));
+  ({ VehicleTripAddRepository } = await import("./logbook/add/repository"));
+  ({ VehicleLogbookRepository } = await import("./logbook/list/repository"));
+  ({ MotorTaxRepository } = await import("./motor-tax/repository"));
+});
+
+afterAll(async () => {
+  await pg.close();
+});
+
+describe("travel order workflow", () => {
+  let orderId = "";
+
+  it("a member requests a domestic trip by own car with an estimate", async () => {
+    const created = await TravelOrderCreateRepository.create(
+      {
+        companyId: companySk,
+        purpose: "Customer workshop",
+        destination: "Košice",
+        destinationCountry: "SK",
+        departAt: new Date("2026-03-10T06:00:00Z"),
+        returnAt: new Date("2026-03-10T19:00:00Z"),
+        transport: TravelTransport.PRIVATE_CAR,
+        distanceKm: 400,
+        breakfasts: 0,
+        lunches: 0,
+        dinners: 0,
+        advance: 20,
+      },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(created.success).toBe(true);
+    if (!created.success) {
+      return;
+    }
+    orderId = created.data.order.id;
+    expect(created.data.order.orderNumber).toBe("TRV-2026-0001");
+    expect(created.data.order.status).toBe(TravelOrderStatus.REQUESTED);
+    expect(created.data.order.perDiemCents).toBe(1160);
+    expect(created.data.order.mileageCents).toBe(400 * 27);
+  });
+
+  it("refuses a trip abroad without the foreign daily rate", async () => {
+    const created = await TravelOrderCreateRepository.create(
+      {
+        companyId: companySk,
+        purpose: "Fair",
+        destination: "Vienna",
+        destinationCountry: "AT",
+        departAt: new Date("2026-03-12T06:00:00Z"),
+        returnAt: new Date("2026-03-12T19:00:00Z"),
+        transport: TravelTransport.PUBLIC_TRANSPORT,
+        distanceKm: 0,
+        breakfasts: 0,
+        lunches: 0,
+        dinners: 0,
+        advance: 0,
+      },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(created.success).toBe(false);
+  });
+
+  it("the traveller cannot approve the own trip; the owner can", async () => {
+    const own = await TravelOrderDecideRepository.decide(
+      { decision: TravelDecision.APPROVE },
+      { orderId },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(own.success).toBe(false);
+    if (!own.success) {
+      expect(own.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+    const outsider = await TravelOrderDecideRepository.decide(
+      { decision: TravelDecision.APPROVE },
+      { orderId },
+      outsiderUser,
+      logger,
+      defaultLocale,
+    );
+    expect(outsider.success).toBe(false);
+    const approved = await TravelOrderDecideRepository.decide(
+      { decision: TravelDecision.APPROVE },
+      { orderId },
+      ownerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(approved.success).toBe(true);
+    if (approved.success) {
+      expect(approved.data.order.status).toBe(TravelOrderStatus.APPROVED);
+    }
+  });
+
+  it("settlement recalculates and opens an expense report with both lines", async () => {
+    const settled = await TravelOrderSettleRepository.settle(
+      {
+        returnAt: new Date("2026-03-10T23:30:00Z"),
+        distanceKm: 410,
+        lunches: 1,
+        perDiemAccountId: travelAccount,
+      },
+      { orderId },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(settled.success).toBe(true);
+    if (!settled.success) {
+      return;
+    }
+    // 17.5 h -> 11.60, lunch cut 40 %: 6.96; mileage 410 x 0.27 = 110.70
+    expect(settled.data.order.perDiemCents).toBe(696);
+    expect(settled.data.order.mileageCents).toBe(11_070);
+    expect(settled.data.totalCents).toBe(11_766);
+    expect(settled.data.netDueCents).toBe(11_766 - 2000);
+    const [report] = await testDb
+      .select()
+      .from(expenseReports)
+      .where(eq(expenseReports.id, settled.data.expenseReportId));
+    expect(report?.status).toBe(ExpenseReportStatus.DRAFT);
+    expect(report?.employeeId).toBe(travellerEmployee);
+    expect(Number(report?.reimbursableTotal)).toBeCloseTo(117.66, 2);
+    const lines = await testDb
+      .select()
+      .from(expenseLines)
+      .where(eq(expenseLines.reportId, settled.data.expenseReportId));
+    expect(lines.map((line) => Number(line.amount)).toSorted((a, b) => a - b)).toEqual([
+      6.96, 110.7,
+    ]);
+    expect(lines.find((line) => Number(line.amount) === 6.96)?.accountId).toBe(travelAccount);
+
+    const again = await TravelOrderSettleRepository.settle(
+      {},
+      { orderId },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(again.success).toBe(false);
+  });
+
+  it("lists own trips for the member and nothing for another company", async () => {
+    const mine = await TravelOrdersListRepository.list(
+      { companyId: companySk },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(mine.success && mine.data.orders.length).toBe(1);
+    const foreign = await TravelOrdersListRepository.list(
+      { companyId: companyUs },
+      outsiderUser,
+      logger,
+      defaultLocale,
+    );
+    // US has no travel rules: a clear "not configured", never a borrowed default.
+    expect(foreign.success).toBe(false);
+  });
+});
+
+describe("company car logbook and motor tax", () => {
+  it("needs a registered car, then flags an odometer gap", async () => {
+    const unregistered = await VehicleTripAddRepository.add(
+      {
+        companyId: companySk,
+        vehicleAssetId: car,
+        tripDate: new Date("2026-03-10"),
+        route: "Bratislava - Košice",
+        purpose: TripPurpose.BUSINESS,
+        odometerStart: 1000,
+        odometerEnd: 1400,
+      },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(unregistered.success).toBe(false);
+
+    const saved = await FleetVehicleRepository.save(
+      {
+        companyId: companySk,
+        assetId: car,
+        plate: "ba-123ab",
+        fuel: VehicleFuel.DIESEL,
+        powerKw: 110,
+        firstRegistration: new Date("2024-06-01"),
+        annualTaxBase: 1000,
+        businessUseFrom: new Date("2024-06-01"),
+      },
+      ownerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(saved.success).toBe(true);
+
+    const first = await VehicleTripAddRepository.add(
+      {
+        companyId: companySk,
+        vehicleAssetId: car,
+        tripDate: new Date("2026-03-10"),
+        route: "Bratislava - Košice",
+        purpose: TripPurpose.BUSINESS,
+        odometerStart: 1000,
+        odometerEnd: 1400,
+      },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(first.success && first.data.finding).toBe(null);
+    const second = await VehicleTripAddRepository.add(
+      {
+        companyId: companySk,
+        vehicleAssetId: car,
+        tripDate: new Date("2026-03-11"),
+        route: "Košice - home",
+        purpose: TripPurpose.PRIVATE,
+        odometerStart: 1450,
+        odometerEnd: 1550,
+        fuelLitres: 40,
+        fuelCost: 64,
+      },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(second.success && second.data.finding?.km).toBe(50);
+
+    const book = await VehicleLogbookRepository.list(
+      { companyId: companySk, vehicleAssetId: car },
+      travellerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(book.success).toBe(true);
+    if (book.success) {
+      expect(book.data.plate).toBe("BA-123AB");
+      expect(book.data.businessKm).toBe(400);
+      expect(book.data.privateKm).toBe(100);
+      expect(book.data.findings).toHaveLength(1);
+    }
+  });
+
+  it("works out the yearly motor tax for the registered car", async () => {
+    const tax = await MotorTaxRepository.calculate(
+      { companyId: companySk, taxYear: 2026, advancesPaid: 100 },
+      ownerUser,
+      logger,
+      defaultLocale,
+    );
+    expect(tax.success).toBe(true);
+    if (tax.success) {
+      expect(tax.data.totalCents).toBe(75_000);
+      expect(tax.data.balanceCents).toBe(65_000);
+      expect(tax.data.nextYearFrequency).toBe("QUARTERLY");
+    }
+  });
+});

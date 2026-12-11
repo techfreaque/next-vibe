@@ -178,6 +178,8 @@ export type SubCategoryKey =
   | "Inventory: Transfers"
   | "Inventory: Warehouses"
   | "appMenuExpenseReports"
+  | "appMenuTravel"
+  | "Expenses: Travel"
   | "Expenses: Reports"
   | "appMenuProjects"
   | "appMenuTasks"
@@ -8032,6 +8034,43 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "hi-IN": "खर्च रिपोर्ट",
           "pt-BR": "Relatórios de despesas",
           "id-ID": "Laporan pengeluaran",
+        },
+      },
+      appMenuTravel: {
+        icon: "map",
+        order: 1,
+        label: "Business trips",
+        labels: {
+          "en-US": "Business trips",
+          "en-GLOBAL": "Business trips",
+          "de-DE": "Dienstreisen",
+          "pl-PL": "Podróże służbowe",
+          "fr-FR": "Déplacements",
+          "it-IT": "Trasferte",
+          "es-ES": "Viajes de trabajo",
+          "sk-SK": "Pracovné cesty",
+          "hi-IN": "व्यावसायिक यात्राएँ",
+          "pt-BR": "Viagens a trabalho",
+          "id-ID": "Perjalanan dinas",
+        },
+        items: ["travel-orders", "vehicle-logbook"],
+      },
+      "Expenses: Travel": {
+        icon: "map",
+        order: 1,
+        label: "Business trips and company cars",
+        labels: {
+          "en-US": "Business trips and company cars",
+          "en-GLOBAL": "Business trips and company cars",
+          "de-DE": "Dienstreisen und Firmenwagen",
+          "pl-PL": "Podróże służbowe i auta firmowe",
+          "fr-FR": "Déplacements et véhicules de société",
+          "it-IT": "Trasferte e auto aziendali",
+          "es-ES": "Viajes de trabajo y coches de empresa",
+          "sk-SK": "Pracovné cesty a služobné autá",
+          "hi-IN": "व्यावसायिक यात्राएँ और कंपनी की कारें",
+          "pt-BR": "Viagens a trabalho e carros da empresa",
+          "id-ID": "Perjalanan dinas dan mobil perusahaan",
         },
       },
     },

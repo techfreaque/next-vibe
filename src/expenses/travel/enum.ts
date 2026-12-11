@@ -1,0 +1,83 @@
+/**
+ * Travel and fleet enums. Stored values are the translation keys (same as
+ * the expenses module); DB columns use text() with these arrays.
+ */
+
+import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
+
+import { scopedTranslation } from "./i18n";
+
+/** Travel order lifecycle: requested, authorised (or rejected), settled. */
+export const { enum: TravelOrderStatus, options: TravelOrderStatusOptions } =
+  createEnumOptions(scopedTranslation, {
+    REQUESTED: "enums.status.requested",
+    APPROVED: "enums.status.approved",
+    REJECTED: "enums.status.rejected",
+    SETTLED: "enums.status.settled",
+  });
+export const TravelOrderStatusDB = [
+  TravelOrderStatus.REQUESTED,
+  TravelOrderStatus.APPROVED,
+  TravelOrderStatus.REJECTED,
+  TravelOrderStatus.SETTLED,
+] as const;
+
+export const { enum: TravelTransport, options: TravelTransportOptions } =
+  createEnumOptions(scopedTranslation, {
+    COMPANY_VEHICLE: "enums.transport.companyVehicle",
+    PRIVATE_CAR: "enums.transport.privateCar",
+    PUBLIC_TRANSPORT: "enums.transport.publicTransport",
+    OTHER: "enums.transport.other",
+  });
+export const TravelTransportDB = [
+  TravelTransport.COMPANY_VEHICLE,
+  TravelTransport.PRIVATE_CAR,
+  TravelTransport.PUBLIC_TRANSPORT,
+  TravelTransport.OTHER,
+] as const;
+
+export const { enum: TravelDecision, options: TravelDecisionOptions } =
+  createEnumOptions(scopedTranslation, {
+    APPROVE: "enums.decision.approve",
+    REJECT: "enums.decision.reject",
+  });
+export const TravelDecisionDB = [
+  TravelDecision.APPROVE,
+  TravelDecision.REJECT,
+] as const;
+
+export const { enum: TripPurpose, options: TripPurposeOptions } =
+  createEnumOptions(scopedTranslation, {
+    BUSINESS: "enums.tripPurpose.business",
+    PRIVATE: "enums.tripPurpose.private",
+  });
+export const TripPurposeDB = [
+  TripPurpose.BUSINESS,
+  TripPurpose.PRIVATE,
+] as const;
+
+export const { enum: VehicleFuel, options: VehicleFuelOptions } =
+  createEnumOptions(scopedTranslation, {
+    PETROL: "enums.fuel.petrol",
+    DIESEL: "enums.fuel.diesel",
+    HYBRID: "enums.fuel.hybrid",
+    PLUG_IN_HYBRID: "enums.fuel.plugInHybrid",
+    ELECTRIC: "enums.fuel.electric",
+    GAS: "enums.fuel.gas",
+  });
+export const VehicleFuelDB = [
+  VehicleFuel.PETROL,
+  VehicleFuel.DIESEL,
+  VehicleFuel.HYBRID,
+  VehicleFuel.PLUG_IN_HYBRID,
+  VehicleFuel.ELECTRIC,
+  VehicleFuel.GAS,
+] as const;
+
+/** Logbook findings. */
+export const { enum: LogbookIssue, options: LogbookIssueOptions } =
+  createEnumOptions(scopedTranslation, {
+    GAP: "enums.issue.gap",
+    OVERLAP: "enums.issue.overlap",
+  });
+export const LogbookIssueDB = [LogbookIssue.GAP, LogbookIssue.OVERLAP] as const;

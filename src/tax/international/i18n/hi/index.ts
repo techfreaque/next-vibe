@@ -1,0 +1,190 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    tax: "टैक्स",
+    vat: "VAT",
+    oss: "OSS",
+    withholding: "विदहोल्डिंग टैक्स",
+  },
+  enums: {
+    scheme: {
+      union: "यूनियन स्कीम (OSS)",
+      nonUnion: "नॉन-यूनियन स्कीम (OSS)",
+      import: "इंपोर्ट स्कीम (IOSS)",
+    },
+    incomeType: {
+      dividends: "डिविडेंड",
+      interest: "ब्याज",
+      royalties: "रॉयल्टी और लाइसेंस",
+      services: "अनिवासियों की सेवाएं",
+      other: "अन्य आय",
+    },
+    direction: {
+      withheld: "हमने काटा",
+      suffered: "हमसे काटा गया",
+    },
+    basis: {
+      statutory: "कानूनी दर",
+      treaty: "संधि दर",
+      exempt: "छूट प्राप्त",
+      manual: "हाथ से भरी दर",
+    },
+    status: {
+      open: "बाकी",
+      remitted: "टैक्स ऑफिस में जमा",
+      credited: "हमारे रिटर्न में क्रेडिट लिया",
+    },
+    exclusion: {
+      domestic: "घरेलू बिक्री",
+      b2b: "VAT ID वाला बिज़नेस ग्राहक",
+      outsideScheme: "इस स्कीम में शामिल नहीं",
+      notTaxed: "VAT नहीं लगा",
+      noCountry: "ग्राहक का देश नहीं भरा",
+    },
+  },
+  fields: {
+    companyId: "कंपनी",
+    scheme: "स्कीम",
+    period: "अवधि",
+    periodHelp: "तिमाही, जैसे 2026-Q3। इंपोर्ट स्कीम में महीना, जैसे 2026-10।",
+    country: "सदस्य देश",
+    rate: "VAT दर",
+    standardRate: "वहां की मानक दर",
+    documents: "दस्तावेज़",
+    net: "टैक्स योग्य राशि",
+    vat: "VAT",
+    rows: "बिक्री",
+    corrections: "पिछली अवधियों के सुधार",
+    correctedPeriod: "सुधार करता है",
+    excluded: "शामिल नहीं",
+    threshold: "EU सीमा",
+    thresholdExceeded: "EUR 10,000 की सीमा से ऊपर",
+    csv: "एक्सपोर्ट (CSV)",
+    legalBasis: "कानूनी आधार",
+    totalVat: "देय VAT",
+    direction: "प्रकार",
+    payeeName: "पाने वाला या भुगतान करने वाला",
+    counterpartyCountry: "निवास का देश",
+    counterpartyCountryHelp: "दो अक्षरों का कोड, जैसे US या CZ।",
+    incomeType: "आय का प्रकार",
+    paymentDate: "भुगतान की तारीख",
+    currency: "मुद्रा",
+    gross: "कुल राशि",
+    treatyRatePercent: "संधि दर (%)",
+    treatyRateHelp: "सिर्फ़ तब, जब पाने वाले के पास वैध टैक्स रेज़िडेंसी सर्टिफ़िकेट हो।",
+    exempt: "छूट प्राप्त (EU निर्देश या आदेश)",
+    nonCooperative: "पाने वाला असहयोगी क्षेत्राधिकार में",
+    manualRatePercent: "काटी गई दर (%)",
+    manualRateHelp:
+      "आपसे काटे गए टैक्स के लिए, या जब आपके देश में इस आय की कोई कानूनी दर न हो।",
+    certificateRef: "सर्टिफ़िकेट या आदेश का रेफ़रेंस",
+    sourceDocumentId: "बिल या इनवॉइस",
+    basis: "आधार",
+    appliedRate: "दर",
+    withheld: "काटा गया टैक्स",
+    netPaid: "भुगतान की गई राशि",
+    dueDate: "देय तारीख",
+    status: "स्थिति",
+    settledOn: "निपटान की तारीख",
+    settlementRef: "भुगतान या रिटर्न का रेफ़रेंस",
+    year: "साल",
+    records: "रिकॉर्ड",
+    toRemit: "टैक्स ऑफिस में अभी जमा करना है",
+    remitted: "टैक्स ऑफिस में जमा",
+    creditable: "हमसे काटा गया, क्रेडिट योग्य टैक्स",
+    profileId: "देश के नियम",
+  },
+  oss: {
+    title: "OSS और IOSS रिटर्न",
+    titleShort: "OSS / IOSS",
+    description:
+      "दूसरे EU देशों के उपभोक्ताओं को हुई बिक्री पर VAT, देश और दर के हिसाब से, पिछली अवधियों के सुधार और रिटर्न के लिए CSV के साथ।",
+    success: "OSS आंकड़े तैयार",
+    submit: "रिटर्न तैयार करें",
+    noSupplies: "इस अवधि में दूसरे EU देशों के उपभोक्ताओं को कोई बिक्री नहीं।",
+    rateMismatch: "दर मानक दर से अलग है। जांचें कि घटी हुई दर लागू होती है या नहीं।",
+  },
+  withholdingList: {
+    title: "विदहोल्डिंग टैक्स रजिस्टर",
+    titleShort: "विदहोल्डिंग टैक्स",
+    description:
+      "विदेश भेजे भुगतानों से काटा गया टैक्स जो अभी जमा करना है, और आपसे काटा गया टैक्स जिसका आप क्रेडिट ले सकते हैं।",
+    success: "रजिस्टर लोड हुआ",
+    show: "रजिस्टर दिखाएं",
+    empty: "इस साल कोई विदहोल्डिंग टैक्स दर्ज नहीं है।",
+    add: "भुगतान दर्ज करें",
+  },
+  withholdingCreate: {
+    title: "विदहोल्डिंग टैक्स दर्ज करें",
+    titleShort: "दर्ज करें",
+    description:
+      "भुगतान भरें। दर आपके देश के नियमों, टैक्स संधि या छूट से तय होती है; टैक्स और देय तारीख अपने आप निकल आती है।",
+    success: "विदहोल्डिंग टैक्स दर्ज हुआ",
+    submit: "दर्ज करें",
+  },
+  withholdingRemit: {
+    title: "जमा या क्रेडिट के रूप में चिह्नित करें",
+    titleShort: "निपटाएं",
+    description:
+      "दर्ज करें कि काटा गया टैक्स कब टैक्स ऑफिस पहुंचा, या आपसे काटे गए टैक्स का क्रेडिट किस रिटर्न में लिया।",
+    success: "रिकॉर्ड निपटाया गया",
+    submit: "सेव करें",
+  },
+  draft: {
+    title: "आपके टैक्स सलाहकार के लिए ड्राफ़्ट",
+    notice:
+      "दरें और नियम ड्राफ़्ट हैं। फ़ाइल या भुगतान करने से पहले अपने टैक्स सलाहकार से जंचवा लें।",
+  },
+  errors: {
+    validation: {
+      title: "गलत इनपुट",
+      description: "फ़ील्ड जांचें और फिर से कोशिश करें।",
+    },
+    unauthorized: {
+      title: "साइन इन नहीं है",
+      description: "टैक्स रजिस्टर इस्तेमाल करने के लिए साइन इन करें।",
+    },
+    forbidden: {
+      title: "पहुंच नहीं",
+      description: "इस कंपनी में आपकी भूमिका इसकी अनुमति नहीं देती।",
+    },
+    notFound: {
+      title: "नहीं मिला",
+      description: "कंपनी या रिकॉर्ड नहीं मिला।",
+    },
+    conflict: {
+      title: "टकराव",
+      description: "इस बीच डेटा बदल गया। रीलोड करके फिर से कोशिश करें।",
+    },
+    network: {
+      title: "नेटवर्क त्रुटि",
+      description: "सर्वर तक पहुंच नहीं हो पा रही। फिर से कोशिश करें।",
+    },
+    server: {
+      title: "सर्वर त्रुटि",
+      description: "हमारी तरफ़ कुछ गड़बड़ हुई। थोड़ी देर में फिर कोशिश करें।",
+    },
+    unknown: {
+      title: "अनपेक्षित त्रुटि",
+      description: "एक अनपेक्षित त्रुटि हुई।",
+    },
+    unsavedChanges: {
+      title: "बिना सेव किए बदलाव",
+      description: "जाने से पहले अपने बदलाव सेव करें या हटा दें।",
+    },
+    noCountry: "पहले कंपनी का देश सेट करें।",
+    periodFormat:
+      "2026-Q3 जैसी तिमाही दें, या इंपोर्ट स्कीम के लिए 2026-10 जैसा महीना।",
+    schemeNotApplicable: "यह स्कीम {{country}} में स्थापित कंपनी पर लागू नहीं होती।",
+    tooMany: "इस अवधि में बहुत ज़्यादा दस्तावेज़ हैं। छोटी अवधि चुनें।",
+    noRate: "{{country}} में इस आय की कोई कानूनी दर नहीं है। काटी गई दर भरें।",
+    treatyAboveStatutory: "संधि दर कानूनी दर से ज़्यादा नहीं हो सकती।",
+    certificateRequired:
+      "संधि दर या छूट के लिए टैक्स रेज़िडेंसी सर्टिफ़िकेट या आदेश का रेफ़रेंस ज़रूरी है।",
+    manualRateRequired: "वह दर भरें जो भुगतान करने वाले ने आपसे काटी।",
+    notConfigured:
+      "{{country}} के विदहोल्डिंग नियम अभी सेट नहीं हैं। काटी गई दर हाथ से भरें।",
+    alreadySettled: "यह रिकॉर्ड पहले ही निपटाया जा चुका है।",
+  },
+};

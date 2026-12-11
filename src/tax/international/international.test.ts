@@ -1,0 +1,417 @@
+/**
+ * OSS / IOSS worksheet and withholding tax register: pure aggregation and
+ * rate tests plus isolated PGlite DB tests (invoices, credit notes of an
+ * earlier quarter, withholding create, register totals and settlement).
+ */
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { CompanyMemberRole } from "@/companies/enum";
+import { InvoiceStatus } from "@/payment/enum";
+
+import { VatTreatment } from "../compliance/enum";
+import {
+  aggregateOss,
+  calculateWithholding,
+  parseOssPeriod,
+  withholdingDueDate,
+} from "./calculator";
+import {
+  OssScheme,
+  WithholdingBasis,
+  WithholdingDirection,
+  WithholdingIncomeType,
+  WithholdingStatus,
+} from "./enum";
+import { getWithholdingRules } from "./profile";
+
+const pg = new PGlite();
+const testDb = drizzle(pg);
+mock.module("next-vibe/database", () => ({ db: testDb }));
+
+const logger = createEndpointLogger(false, defaultLocale);
+const companySk = crypto.randomUUID();
+const accountant = crypto.randomUUID();
+const viewer = crypto.randomUUID();
+
+describe("OSS aggregation", () => {
+  const q3 = parseOssPeriod("2026-Q3", false);
+  it("parses periods and rejects the wrong shape per scheme", () => {
+    expect(q3).toEqual({ key: "2026-Q3", from: "2026-07-01", through: "2026-09-30" });
+    expect(parseOssPeriod("2026-10", false)).toBe(null);
+    expect(parseOssPeriod("2026-10", true)?.through).toBe("2026-10-31");
+  });
+
+  it("groups B2C supplies per country and rate and books old credit notes as corrections", () => {
+    if (!q3) {
+      throw new Error("period");
+    }
+    const base = {
+      currency: "EUR",
+      customerVatId: null,
+      vatCharged: true,
+      supplyDate: "2026-08-01",
+      correctsSupplyDate: null,
+      importedGoods: false,
+    };
+    const result = aggregateOss(
+      [
+        { ...base, id: "1", customerCountry: "DE", lines: [{ taxRate: 0.19, taxAmount: 1.9, lineTotal: 11.9 }] },
+        { ...base, id: "2", customerCountry: "de", lines: [{ taxRate: 0.19, taxAmount: 3.8, lineTotal: 23.8 }] },
+        { ...base, id: "3", customerCountry: "SK", lines: [{ taxRate: 0.23, taxAmount: 2.3, lineTotal: 12.3 }] },
+        { ...base, id: "4", customerCountry: "FR", customerVatId: "FR123", lines: [{ taxRate: 0.2, taxAmount: 2, lineTotal: 12 }] },
+        { ...base, id: "5", customerCountry: "US", lines: [{ taxRate: 0, taxAmount: 0, lineTotal: 10 }] },
+        {
+          ...base,
+          id: "6",
+          customerCountry: "DE",
+          correctsSupplyDate: "2026-05-20",
+          lines: [{ taxRate: 0.19, taxAmount: -1.9, lineTotal: -11.9 }],
+        },
+      ],
+      "UNION",
+      "SK",
+      q3,
+    );
+    expect(result.rows).toEqual([
+      {
+        currency: "EUR",
+        country: "DE",
+        rateBps: 1900,
+        standardRateBps: 1900,
+        documentCount: 2,
+        netCents: 3000,
+        vatCents: 570,
+      },
+    ]);
+    expect(result.corrections).toHaveLength(1);
+    expect(result.corrections[0]?.period).toBe("2026-Q2");
+    expect(result.corrections[0]?.vatCents).toBe(-190);
+    expect(result.excluded.DOMESTIC).toBe(1);
+    expect(result.excluded.B2B).toBe(1);
+    expect(result.excluded.OUTSIDE_SCHEME).toBe(1);
+  });
+});
+
+describe("withholding math", () => {
+  const rules = getWithholdingRules("SK");
+  it("uses statutory, treaty, exemption and manual rates", () => {
+    const statutory = calculateWithholding(rules, {
+      incomeType: "ROYALTIES",
+      grossCents: 100_000,
+      treatyRatePpm: null,
+      exempt: false,
+      nonCooperative: false,
+      manualRatePpm: null,
+    });
+    expect(statutory.ok && statutory.withheldCents).toBe(19_000);
+    const treaty = calculateWithholding(rules, {
+      incomeType: "ROYALTIES",
+      grossCents: 100_000,
+      treatyRatePpm: 100_000,
+      exempt: false,
+      nonCooperative: false,
+      manualRatePpm: null,
+    });
+    expect(treaty.ok && treaty.basis).toBe("TREATY");
+    const tooHigh = calculateWithholding(rules, {
+      incomeType: "ROYALTIES",
+      grossCents: 100_000,
+      treatyRatePpm: 250_000,
+      exempt: false,
+      nonCooperative: false,
+      manualRatePpm: null,
+    });
+    expect(tooHigh.ok).toBe(false);
+    const nonCoop = calculateWithholding(rules, {
+      incomeType: "INTEREST",
+      grossCents: 100_000,
+      treatyRatePpm: null,
+      exempt: false,
+      nonCooperative: true,
+      manualRatePpm: null,
+    });
+    expect(nonCoop.ok && nonCoop.withheldCents).toBe(35_000);
+    const de = getWithholdingRules("DE");
+    const noRate = calculateWithholding(de, {
+      incomeType: "INTEREST",
+      grossCents: 100_000,
+      treatyRatePpm: null,
+      exempt: false,
+      nonCooperative: false,
+      manualRatePpm: null,
+    });
+    expect(noRate.ok).toBe(false);
+    if (rules && de) {
+      expect(withholdingDueDate(rules, "2026-03-12")).toBe("2026-04-15");
+      expect(withholdingDueDate(de, "2026-02-12")).toBe("2026-04-10");
+    }
+  });
+});
+
+function withholdingMigrationSql(): string {
+  const dir = join(import.meta.dir, "../../../drizzle");
+  const journal: { entries: Array<{ tag: string }> } = JSON.parse(
+    readFileSync(join(dir, "meta/_journal.json"), "utf8"),
+  );
+  for (const entry of journal.entries) {
+    const sqlText = readFileSync(join(dir, `${entry.tag}.sql`), "utf8");
+    if (sqlText.includes('CREATE TABLE "tax_withholding_records"')) {
+      return sqlText
+        .split("--> statement-breakpoint")
+        .filter((statement) => statement.includes("tax_withholding_records"))
+        .join(";\n");
+    }
+  }
+  return "";
+}
+
+let OssReturnRepository: (typeof import("./oss/repository"))["OssReturnRepository"];
+let WithholdingCreateRepository: (typeof import("./withholding/create/repository"))["WithholdingCreateRepository"];
+let WithholdingListRepository: (typeof import("./withholding/list/repository"))["WithholdingListRepository"];
+let WithholdingRemitRepository: (typeof import("./withholding/[recordId]/remit/repository"))["WithholdingRemitRepository"];
+
+const legal = (country: string, vat: string | null, supplyDate: string): string =>
+  JSON.stringify({
+    legal: {
+      version: 1,
+      country: "SK",
+      regime: "STANDARD",
+      treatment: VatTreatment.DOMESTIC,
+      issueDate: supplyDate,
+      supplyDate,
+      issuer: party("SK", null),
+      customer: party(country, vat),
+      notes: [],
+    },
+  });
+function party(country: string, vat: string | null): Record<string, string | null> {
+  return {
+    name: "X",
+    addressLine1: null,
+    addressLine2: null,
+    city: null,
+    postalCode: null,
+    country,
+    registrationNumber: null,
+    taxId: null,
+    vatNumber: vat,
+    email: null,
+  };
+}
+
+beforeAll(async () => {
+  await pg.exec(`
+    CREATE TABLE users (id uuid PRIMARY KEY);
+    CREATE TABLE companies (
+      id uuid PRIMARY KEY,
+      name text NOT NULL DEFAULT 'Fixture Co',
+      currency text,
+      country text,
+      is_active boolean NOT NULL DEFAULT true
+    );
+    CREATE TABLE company_members (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL,
+      user_id uuid NOT NULL,
+      role text NOT NULL,
+      is_active boolean NOT NULL DEFAULT true,
+      invited_by_user_id uuid,
+      joined_at timestamp DEFAULT now(),
+      created_at timestamp DEFAULT now(),
+      updated_at timestamp DEFAULT now()
+    );
+    CREATE TABLE payment_invoices (
+      id uuid PRIMARY KEY,
+      company_id uuid,
+      currency text NOT NULL,
+      status text NOT NULL,
+      invoice_date date NOT NULL,
+      metadata jsonb
+    );
+    CREATE TABLE payment_invoice_lines (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      invoice_id uuid NOT NULL,
+      tax_rate numeric NOT NULL,
+      tax_amount numeric NOT NULL,
+      line_total numeric NOT NULL
+    );
+  `);
+  await pg.exec(withholdingMigrationSql());
+  await pg.query(`INSERT INTO users (id) VALUES ($1), ($2)`, [accountant, viewer]);
+  await pg.query(
+    `INSERT INTO companies (id, name, currency, country) VALUES ($1, 'Alpha SK', 'EUR', 'SK')`,
+    [companySk],
+  );
+  await pg.query(
+    `INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, $3), ($1, $4, $5)`,
+    [companySk, accountant, CompanyMemberRole.ACCOUNTANT, viewer, CompanyMemberRole.VIEWER],
+  );
+  const inv1 = crypto.randomUUID();
+  const inv2 = crypto.randomUUID();
+  const old = crypto.randomUUID();
+  const credit = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO payment_invoices (id, company_id, currency, status, invoice_date, metadata) VALUES
+      ($1, $5, 'EUR', $6, '2026-08-01', $7),
+      ($2, $5, 'EUR', $6, '2026-08-02', $8),
+      ($3, $5, 'EUR', $6, '2026-05-02', $9),
+      ($4, $5, 'EUR', $6, '2026-08-20', $10)`,
+    [
+      inv1,
+      inv2,
+      old,
+      credit,
+      companySk,
+      InvoiceStatus.PAID,
+      legal("AT", null, "2026-08-01"),
+      legal("AT", "ATU1234", "2026-08-02"),
+      legal("AT", null, "2026-05-02"),
+      JSON.stringify({ originalInvoiceId: old }),
+    ],
+  );
+  await pg.query(
+    `INSERT INTO payment_invoice_lines (invoice_id, tax_rate, tax_amount, line_total) VALUES
+      ($1, 0.2, 4, 24), ($2, 0.2, 2, 12), ($3, 0.2, 2, 12), ($4, 0.2, -2, -12)`,
+    [inv1, inv2, old, credit],
+  );
+
+  ({ OssReturnRepository } = await import("./oss/repository"));
+  ({ WithholdingCreateRepository } = await import("./withholding/create/repository"));
+  ({ WithholdingListRepository } = await import("./withholding/list/repository"));
+  ({ WithholdingRemitRepository } = await import("./withholding/[recordId]/remit/repository"));
+});
+
+afterAll(async () => {
+  await pg.close();
+});
+
+describe("OSS worksheet from the books", () => {
+  it("reports Q3 B2C sales to AT and the correction of Q2", async () => {
+    const result = await OssReturnRepository.prepare(
+      { companyId: companySk, scheme: OssScheme.UNION, period: "2026-Q3" },
+      viewer,
+      logger,
+      defaultLocale,
+    );
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    expect(result.data.rows).toHaveLength(1);
+    expect(result.data.rows[0]?.vatCents).toBe(400);
+    expect(result.data.corrections[0]?.period).toBe("2026-Q2");
+    expect(result.data.corrections[0]?.vatCents).toBe(-200);
+    expect(result.data.totalVatCents).toBe(200);
+    expect(result.data.csv.split("\n")).toHaveLength(3);
+  });
+
+  it("refuses the non-Union scheme for an EU company", async () => {
+    const result = await OssReturnRepository.prepare(
+      { companyId: companySk, scheme: OssScheme.NON_UNION, period: "2026-Q3" },
+      viewer,
+      logger,
+      defaultLocale,
+    );
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("withholding register", () => {
+  let recordId = "";
+  it("needs a certificate for a treaty rate, then records tax and due date", async () => {
+    const input = {
+      companyId: companySk,
+      direction: WithholdingDirection.WITHHELD,
+      payeeName: "Example Media LLC",
+      counterpartyCountry: "US",
+      incomeType: WithholdingIncomeType.ROYALTIES,
+      paymentDate: new Date("2026-03-12"),
+      gross: 1000,
+      treatyRatePercent: 10,
+      exempt: false,
+      nonCooperative: false,
+    };
+    const missing = await WithholdingCreateRepository.create(input, accountant, logger, defaultLocale);
+    expect(missing.success).toBe(false);
+    const created = await WithholdingCreateRepository.create(
+      { ...input, certificateRef: "Form 6166" },
+      accountant,
+      logger,
+      defaultLocale,
+    );
+    expect(created.success).toBe(true);
+    if (!created.success) {
+      return;
+    }
+    recordId = created.data.record.id;
+    expect(created.data.record.basis).toBe(WithholdingBasis.TREATY);
+    expect(created.data.record.withheldCents).toBe(10_000);
+    expect(created.data.record.netCents).toBe(90_000);
+    expect(created.data.record.dueDate).toBe("2026-04-15");
+
+    const viewerTry = await WithholdingCreateRepository.create(
+      { ...input, certificateRef: "x" },
+      viewer,
+      logger,
+      defaultLocale,
+    );
+    expect(viewerTry.success).toBe(false);
+
+    const suffered = await WithholdingCreateRepository.create(
+      {
+        companyId: companySk,
+        direction: WithholdingDirection.SUFFERED,
+        payeeName: "Customer GmbH",
+        counterpartyCountry: "DE",
+        incomeType: WithholdingIncomeType.ROYALTIES,
+        paymentDate: new Date("2026-04-02"),
+        gross: 500,
+        manualRatePercent: 15.825,
+        exempt: false,
+        nonCooperative: false,
+      },
+      accountant,
+      logger,
+      defaultLocale,
+    );
+    expect(suffered.success && suffered.data.record.withheldCents).toBe(7913);
+  });
+
+  it("totals what is open and creditable, then settles once", async () => {
+    const register = await WithholdingListRepository.list(
+      { companyId: companySk, year: 2026 },
+      viewer,
+      logger,
+      defaultLocale,
+    );
+    expect(register.success).toBe(true);
+    if (register.success) {
+      expect(register.data.toRemit).toEqual([{ currency: "EUR", amountCents: 10_000 }]);
+      expect(register.data.creditable).toEqual([{ currency: "EUR", amountCents: 7913 }]);
+    }
+    const remitted = await WithholdingRemitRepository.remit(
+      { settledOn: new Date("2026-04-14"), settlementRef: "Transfer 14 April" },
+      { recordId },
+      accountant,
+      logger,
+      defaultLocale,
+    );
+    expect(remitted.success && remitted.data.record.status).toBe(WithholdingStatus.REMITTED);
+    const twice = await WithholdingRemitRepository.remit(
+      { settledOn: new Date("2026-04-15"), settlementRef: "again" },
+      { recordId },
+      accountant,
+      logger,
+      defaultLocale,
+    );
+    expect(twice.success).toBe(false);
+  });
+});

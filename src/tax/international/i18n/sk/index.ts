@@ -1,0 +1,196 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    tax: "dane",
+    vat: "DPH",
+    oss: "OSS",
+    withholding: "zrážková daň",
+  },
+  enums: {
+    scheme: {
+      union: "Úniová úprava (OSS)",
+      nonUnion: "Neúniová úprava (OSS)",
+      import: "Dovozná úprava (IOSS)",
+    },
+    incomeType: {
+      dividends: "Dividendy",
+      interest: "Úroky",
+      royalties: "Licenčné poplatky",
+      services: "Služby nerezidentov",
+      other: "Iné príjmy",
+    },
+    direction: {
+      withheld: "Zrazili sme my",
+      suffered: "Zrazené nám",
+    },
+    basis: {
+      statutory: "Zákonná sadzba",
+      treaty: "Sadzba podľa zmluvy",
+      exempt: "Oslobodené",
+      manual: "Sadzba zadaná ručne",
+    },
+    status: {
+      open: "Otvorené",
+      remitted: "Odvedené správcovi dane",
+      credited: "Započítané v našom priznaní",
+    },
+    exclusion: {
+      domestic: "Tuzemský predaj",
+      b2b: "Firemný zákazník s IČ DPH",
+      outsideScheme: "Mimo tejto úpravy",
+      notTaxed: "Bez DPH",
+      noCountry: "Chýba krajina zákazníka",
+    },
+  },
+  fields: {
+    companyId: "Firma",
+    scheme: "Úprava",
+    period: "Obdobie",
+    periodHelp:
+      "Štvrťrok, napr. 2026-Q3. Dovozná úprava: mesiac, napr. 2026-10.",
+    country: "Členský štát",
+    rate: "Sadzba DPH",
+    standardRate: "Tamojšia základná sadzba",
+    documents: "Doklady",
+    net: "Základ dane",
+    vat: "DPH",
+    rows: "Dodania",
+    corrections: "Opravy predchádzajúcich období",
+    correctedPeriod: "Opravuje",
+    excluded: "Nezahrnuté",
+    threshold: "Limit EÚ",
+    thresholdExceeded: "Nad limitom 10 000 EUR",
+    csv: "Export (CSV)",
+    legalBasis: "Právny základ",
+    totalVat: "DPH na úhradu",
+    direction: "Druh",
+    payeeName: "Príjemca alebo platiteľ",
+    counterpartyCountry: "Krajina rezidencie",
+    counterpartyCountryHelp: "Dvojpísmenový kód, napr. US alebo CZ.",
+    incomeType: "Druh príjmu",
+    paymentDate: "Dátum platby",
+    currency: "Mena",
+    gross: "Hrubá suma",
+    treatyRatePercent: "Sadzba podľa zmluvy (%)",
+    treatyRateHelp: "Len s platným potvrdením o daňovej rezidencii príjemcu.",
+    exempt: "Oslobodené (smernica EÚ alebo rozhodnutie)",
+    nonCooperative: "Príjemca v nespolupracujúcom štáte",
+    manualRatePercent: "Zrazená sadzba (%)",
+    manualRateHelp:
+      "Pre daň zrazenú vám alebo ak vaša krajina pre tento príjem nemá zákonnú sadzbu.",
+    certificateRef: "Číslo potvrdenia alebo rozhodnutia",
+    sourceDocumentId: "Prijatá alebo vydaná faktúra",
+    basis: "Základ",
+    appliedRate: "Sadzba",
+    withheld: "Zrazená daň",
+    netPaid: "Vyplatené",
+    dueDate: "Splatnosť",
+    status: "Stav",
+    settledOn: "Vysporiadané dňa",
+    settlementRef: "Číslo platby alebo priznania",
+    year: "Rok",
+    records: "Záznamy",
+    toRemit: "Zostáva odviesť správcovi dane",
+    remitted: "Odvedené správcovi dane",
+    creditable: "Započítateľná daň zrazená nám",
+    profileId: "Pravidlá krajiny",
+  },
+  oss: {
+    title: "Daňové priznanie OSS a IOSS",
+    titleShort: "OSS / IOSS",
+    description:
+      "DPH z predaja spotrebiteľom v iných krajinách EÚ podľa krajiny a sadzby, s opravami predchádzajúcich období a CSV pre osobitnú úpravu.",
+    success: "Údaje OSS pripravené",
+    submit: "Pripraviť priznanie",
+    noSupplies:
+      "V tomto období žiadny predaj spotrebiteľom v iných krajinách EÚ.",
+    rateMismatch:
+      "Sadzba sa líši od základnej. Overte, či platí znížená sadzba.",
+  },
+  withholdingList: {
+    title: "Register zrážkovej dane",
+    titleShort: "Zrážková daň",
+    description:
+      "Daň zrazená z platieb do zahraničia, ktorú ešte musíte odviesť, a daň zrazená vám, ktorú si môžete započítať.",
+    success: "Register načítaný",
+    show: "Zobraziť register",
+    empty: "Za tento rok nie je zaznamenaná žiadna zrážková daň.",
+    add: "Zaznamenať platbu",
+  },
+  withholdingCreate: {
+    title: "Zaznamenať zrážkovú daň",
+    titleShort: "Zaznamenať",
+    description:
+      "Zadajte platbu. Sadzba vychádza z pravidiel vašej krajiny, zo zmluvy o zamedzení dvojitého zdanenia alebo z oslobodenia; daň a splatnosť dopočítame za vás.",
+    success: "Zrážková daň zaznamenaná",
+    submit: "Zaznamenať",
+  },
+  withholdingRemit: {
+    title: "Označiť ako odvedené alebo započítané",
+    titleShort: "Vysporiadať",
+    description:
+      "Zaznamenajte, kedy zrazená daň dorazila správcovi dane, alebo v ktorom priznaní ste si započítali daň zrazenú vám.",
+    success: "Záznam vysporiadaný",
+    submit: "Uložiť",
+  },
+  draft: {
+    title: "Návrh pre vášho daňového poradcu",
+    notice:
+      "Sadzby a pravidlá sú návrh. Pred podaním priznania alebo platbou ich nechajte skontrolovať daňovým poradcom.",
+  },
+  errors: {
+    validation: {
+      title: "Neplatné údaje",
+      description: "Skontrolujte polia a skúste to znova.",
+    },
+    unauthorized: {
+      title: "Nie ste prihlásený",
+      description: "Prihláste sa, aby ste mohli používať daňové registre.",
+    },
+    forbidden: {
+      title: "Bez prístupu",
+      description: "Vaša rola v tejto firme to neumožňuje.",
+    },
+    notFound: {
+      title: "Nenájdené",
+      description: "Firma alebo záznam sa nenašli.",
+    },
+    conflict: {
+      title: "Konflikt",
+      description:
+        "Údaje sa medzitým zmenili. Načítajte stránku znova a skúste to ešte raz.",
+    },
+    network: {
+      title: "Chyba siete",
+      description: "Server je nedostupný. Skúste to znova.",
+    },
+    server: {
+      title: "Chyba servera",
+      description: "Na našej strane sa niečo pokazilo. Skúste to o chvíľu.",
+    },
+    unknown: {
+      title: "Neočakávaná chyba",
+      description: "Vyskytla sa neočakávaná chyba.",
+    },
+    unsavedChanges: {
+      title: "Neuložené zmeny",
+      description: "Pred odchodom zmeny uložte alebo zahoďte.",
+    },
+    noCountry: "Najprv nastavte krajinu firmy.",
+    periodFormat:
+      "Zadajte štvrťrok ako 2026-Q3, pri dovoznej úprave mesiac ako 2026-10.",
+    schemeNotApplicable:
+      "Táto úprava sa nevzťahuje na firmu so sídlom v krajine {{country}}.",
+    tooMany: "V tomto období je priveľa dokladov. Zvoľte kratšie obdobie.",
+    noRate:
+      "Krajina {{country}} nemá pre tento príjem zákonnú sadzbu. Zadajte zrazenú sadzbu.",
+    treatyAboveStatutory: "Sadzba podľa zmluvy nemôže byť vyššia ako zákonná.",
+    certificateRequired:
+      "Sadzba podľa zmluvy alebo oslobodenie vyžaduje číslo potvrdenia o daňovej rezidencii alebo rozhodnutia.",
+    manualRateRequired: "Zadajte sadzbu, ktorú vám platiteľ zrazil.",
+    notConfigured:
+      "Pravidlá zrážkovej dane pre krajinu {{country}} ešte nie sú nastavené. Zadajte zrazenú sadzbu ručne.",
+    alreadySettled: "Tento záznam je už vysporiadaný.",
+  },
+};
