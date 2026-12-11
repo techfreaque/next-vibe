@@ -1447,131 +1447,6 @@
     "credits": 0
   },
   {
-    "toolName": "support-ticket-resolve",
-    "title": "Tandai tiket dukungan sudah beres",
-    "titleShort": "Tandai beres",
-    "description": "Konfirmasi bahwa salah satu tiket dukungan Anda sudah beres. Statusnya jadi selesai; kirim pesan lagi untuk membukanya kembali.",
-    "fields": {
-      "usage": {
-        "request": "urlPathParams",
-        "response": true
-      },
-      "children": {
-        "ticketId": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Tiket",
-          "description": "Nomor tiket seperti T-42, atau ID tiket.",
-          "placeholder": "T-42",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "urlPathParams"
-          },
-          "schemaType": "primitive"
-        },
-        "success": {
-          "type": "alert",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "ticketRef": {
-          "type": "text",
-          "label": "Tiket",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "ticketStatus": {
-          "type": "badge",
-          "label": "Status",
-          "enumOptions": [
-            {
-              "value": "status.new",
-              "label": "status.new"
-            },
-            {
-              "value": "status.inProgress",
-              "label": "status.inProgress"
-            },
-            {
-              "value": "status.waitingForUser",
-              "label": "status.waitingForUser"
-            },
-            {
-              "value": "status.resolved",
-              "label": "status.resolved"
-            },
-            {
-              "value": "status.closed",
-              "label": "status.closed"
-            }
-          ],
-          "schema": {
-            "def": {
-              "type": "enum",
-              "entries": {
-                "NEW": "status.new",
-                "IN_PROGRESS": "status.inProgress",
-                "WAITING_FOR_USER": "status.waitingForUser",
-                "RESOLVED": "status.resolved",
-                "CLOSED": "status.closed"
-              }
-            },
-            "type": "enum",
-            "enum": {
-              "NEW": "status.new",
-              "IN_PROGRESS": "status.inProgress",
-              "WAITING_FOR_USER": "status.waitingForUser",
-              "RESOLVED": "status.resolved",
-              "CLOSED": "status.closed"
-            },
-            "options": [
-              "status.new",
-              "status.inProgress",
-              "status.waitingForUser",
-              "status.resolved",
-              "status.closed"
-            ]
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "messenger",
-    "tags": ["Tiket dukungan"],
-    "aliases": ["support-ticket-resolve"],
-    "credits": 0
-  },
-  {
     "toolName": "support-tickets",
     "title": "Tiket dukungan saya",
     "titleShort": "Tiket dukungan",
@@ -2398,7 +2273,7 @@
   {
     "toolName": "credits-balance",
     "title": "Ambil saldo kredit",
-    "titleShort": "Saldo kredit",
+    "titleShort": "Saldo",
     "description": "Ambil saldo kredit pengguna saat ini beserta rinciannya",
     "fields": {
       "usage": {

@@ -20,6 +20,11 @@ Config: /etc/ha-failover/ha.env (HA_NODE, HA_SELF_WG), overridable via env:
   HA_CADDY_DRAIN_DIR   Caddy drain flags (as scripts/ha-node-drain.sh)
   HA_ZONE_DIR          DNS drain files (default /srv/ha-edge/zones)
   HA_EDGE_REPORT_STATE state file (default /var/lib/ha-edge-503-report/state.json)
+  HA_EDGE_LOG_ARCHIVE  directory for the persisted failure log (default
+                       /var/log/ha-edge; one JSON-lines file per UTC day,
+                       kept ARCHIVE_DAYS days). `docker logs` of the edge is
+                       lost whenever its container is recreated, so every
+                       failure-log line read here is also appended to disk.
 
 Usage: edge-503-report.py [--dry-run]   (--dry-run prints the reports only)
 """
@@ -42,6 +47,8 @@ NOT_USER_SURFACES = {"ha-admission-health"}
 MAX_PENDING = 200
 FIRST_RUN_LOOKBACK = datetime.timedelta(minutes=2)
 SAMPLE_IDS = 5
+ARCHIVE_DAYS = 30
+ARCHIVE_PREFIX = "edge-failures-"
 
 
 def load_env() -> dict[str, str]:
@@ -71,6 +78,7 @@ def settings(env: dict[str, str]) -> dict[str, str]:
         or ("/srv/caddy-primary/ha-drain" if s1 else "/srv/caddy-secondary/ha-drain"),
         "zone_dir": env.get("HA_ZONE_DIR", "/srv/ha-edge/zones"),
         "state": env.get("HA_EDGE_REPORT_STATE", "/var/lib/ha-edge-503-report/state.json"),
+        "archive": env.get("HA_EDGE_LOG_ARCHIVE", "/var/log/ha-edge"),
     }
 
 
@@ -126,8 +134,33 @@ KEY_NAMES = (
 )
 
 
-def collect(cfg: dict[str, str], since: str) -> tuple[list[dict], float | None]:
-    """Group the user-facing failures logged since `since`."""
+def archive(cfg: dict[str, str], lines: list[tuple[float, str]]) -> None:
+    """Append failure-log lines to per-day files and drop files past ARCHIVE_DAYS."""
+    directory = Path(cfg["archive"])
+    directory.mkdir(parents=True, exist_ok=True)
+    os.chmod(directory, 0o750)
+    by_day: dict[str, list[str]] = {}
+    for ts, line in lines:
+        day = datetime.datetime.fromtimestamp(ts, datetime.UTC).strftime("%Y-%m-%d")
+        by_day.setdefault(day, []).append(line)
+    for day, day_lines in by_day.items():
+        path = directory / f"{ARCHIVE_PREFIX}{day}.jsonl"
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o640)
+        with os.fdopen(fd, "a") as handle:
+            handle.write("\n".join(day_lines) + "\n")
+    cutoff = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=ARCHIVE_DAYS)).strftime("%Y-%m-%d")
+    for path in directory.glob(f"{ARCHIVE_PREFIX}*.jsonl"):
+        if path.stem[len(ARCHIVE_PREFIX):] < cutoff:
+            path.unlink()
+
+
+def collect(
+    cfg: dict[str, str], since: str
+) -> tuple[list[dict], float | None, list[tuple[float, str]]]:
+    """Group the user-facing failures logged since `since`.
+
+    Also returns every failure-log line read (with its timestamp) for archive().
+    """
     result = subprocess.run(
         ["docker", "logs", "--since", since, cfg["caddy"]],
         capture_output=True, text=True, timeout=120,
@@ -139,6 +172,7 @@ def collect(cfg: dict[str, str], since: str) -> tuple[list[dict], float | None]:
     last: dict[tuple[str, ...], float] = {}
     samples: dict[tuple[str, ...], list[str]] = {}
     newest: float | None = None
+    failure_lines: list[tuple[float, str]] = []
     for line in (result.stdout + "\n" + result.stderr).splitlines():
         start = line.find("{")
         if start < 0:
@@ -151,6 +185,8 @@ def collect(cfg: dict[str, str], since: str) -> tuple[list[dict], float | None]:
         if not isinstance(ts, (int, float)):
             continue
         newest = ts if newest is None else max(newest, ts)
+        if event.get("logger") == FAILURE_LOGGER:
+            failure_lines.append((ts, line[start:]))
         if not is_user_failure(event):
             continue
         key = group_key(event)
@@ -173,7 +209,7 @@ def collect(cfg: dict[str, str], since: str) -> tuple[list[dict], float | None]:
             "edgeRequestIds": ",".join(samples.get(key, [])),
         })
         reports.append({"level": "error", "message": MESSAGE, "metadata": [record]})
-    return reports, newest
+    return reports, newest, failure_lines
 
 
 USER_AGENT = "unbottled-ha-edge-report/1"
@@ -239,11 +275,14 @@ def main() -> None:
             state = {}
     now = datetime.datetime.now(datetime.UTC)
     since = state.get("since") or (now - FIRST_RUN_LOOKBACK).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-    reports, newest = collect(cfg, since)
+    reports, newest, failure_lines = collect(cfg, since)
     pending = state.get("pending", []) + reports
     if dry_run:
         print(json.dumps(pending, indent=2))
+        print(f"{len(failure_lines)} failure-log line(s) would be archived to {cfg['archive']}", file=sys.stderr)
         return
+    if failure_lines:
+        archive(cfg, failure_lines)
     cookie = state.get("cookie") or (lead_cookie(cfg) if pending else None)
     left = []
     for report in pending:
