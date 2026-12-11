@@ -1447,6 +1447,131 @@
     "credits": 0
   },
   {
+    "toolName": "support-ticket-resolve",
+    "title": "Mark a support ticket as solved",
+    "titleShort": "Mark solved",
+    "description": "Confirm one of your support tickets is solved. It moves to resolved; writing on it again opens it again.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "ticketId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Ticket",
+          "description": "Ticket reference like T-42, or the ticket ID.",
+          "placeholder": "T-42",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "success": {
+          "type": "alert",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Ticket",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketStatus": {
+          "type": "badge",
+          "label": "Status",
+          "enumOptions": [
+            {
+              "value": "status.new",
+              "label": "status.new"
+            },
+            {
+              "value": "status.inProgress",
+              "label": "status.inProgress"
+            },
+            {
+              "value": "status.waitingForUser",
+              "label": "status.waitingForUser"
+            },
+            {
+              "value": "status.resolved",
+              "label": "status.resolved"
+            },
+            {
+              "value": "status.closed",
+              "label": "status.closed"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "NEW": "status.new",
+                "IN_PROGRESS": "status.inProgress",
+                "WAITING_FOR_USER": "status.waitingForUser",
+                "RESOLVED": "status.resolved",
+                "CLOSED": "status.closed"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "NEW": "status.new",
+              "IN_PROGRESS": "status.inProgress",
+              "WAITING_FOR_USER": "status.waitingForUser",
+              "RESOLVED": "status.resolved",
+              "CLOSED": "status.closed"
+            },
+            "options": [
+              "status.new",
+              "status.inProgress",
+              "status.waitingForUser",
+              "status.resolved",
+              "status.closed"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Support tickets"],
+    "aliases": ["support-ticket-resolve"],
+    "credits": 0
+  },
+  {
     "toolName": "support-tickets",
     "title": "My support tickets",
     "titleShort": "Support tickets",
@@ -2273,7 +2398,7 @@
   {
     "toolName": "credits-balance",
     "title": "Get Credit Balance",
-    "titleShort": "Balance",
+    "titleShort": "Credit balance",
     "description": "Retrieve current user's credit balance with breakdown",
     "fields": {
       "usage": {
@@ -2582,7 +2707,7 @@
   {
     "toolName": "credits-history",
     "title": "Get Credit History",
-    "titleShort": "Credit History",
+    "titleShort": "Credit history",
     "description": "Retrieve paginated credit transaction history",
     "fields": {
       "usage": {
@@ -8244,7 +8369,7 @@
         },
         "email": {
           "type": "text",
-          "label": "Email Address",
+          "label": "Email address",
           "schema": {
             "def": {
               "type": "string",
@@ -8262,7 +8387,7 @@
         },
         "privateName": {
           "type": "text",
-          "label": "Private Name",
+          "label": "Your name",
           "schema": {
             "def": {
               "type": "string"
@@ -8276,7 +8401,7 @@
         },
         "publicName": {
           "type": "text",
-          "label": "Public Name",
+          "label": "Display name",
           "schema": {
             "def": {
               "type": "string"
@@ -10271,8 +10396,8 @@
             "privateName": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Private Name",
-              "description": "Your internal/private name",
+              "label": "Your name",
+              "description": "Your own name. Not shown in public.",
               "placeholder": "Enter your private name",
               "columns": 6,
               "schema": {
@@ -10296,8 +10421,8 @@
             "publicName": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Public Name",
-              "description": "Your public display name",
+              "label": "Display name",
+              "description": "The name other people see.",
               "placeholder": "Enter your public name",
               "columns": 6,
               "schema": {
@@ -10321,7 +10446,7 @@
             "email": {
               "type": "form_field",
               "fieldType": "email",
-              "label": "Email Address",
+              "label": "Email address",
               "description": "Your login address. A new one only takes over after you click the link we send to it.",
               "placeholder": "Enter your email address",
               "columns": 12,
@@ -11508,7 +11633,7 @@
             },
             "email": {
               "type": "text",
-              "label": "Email Address",
+              "label": "Email address",
               "schema": {
                 "def": {
                   "type": "union",
@@ -11562,7 +11687,7 @@
             },
             "privateName": {
               "type": "text",
-              "label": "Private Name",
+              "label": "Your name",
               "schema": {
                 "def": {
                   "type": "string"
@@ -11576,7 +11701,7 @@
             },
             "publicName": {
               "type": "text",
-              "label": "Public Name",
+              "label": "Display name",
               "schema": {
                 "def": {
                   "type": "string"
