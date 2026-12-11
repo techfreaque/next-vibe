@@ -58,8 +58,13 @@ import { formatCreditAmount } from "@/products/credit-money";
 
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import { findTrailingRepetitionLoop } from "../../../chat/threads/[threadId]/messages/repetition-loop";
+import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
-import type { ChatModelOption } from "../../models";
+import { type ChatModelOption, getChatModelForUser } from "../../models";
+import {
+  type ContentRefusalFailoverTarget,
+  withContentRefusalFailover,
+} from "../../providers/content-refusal-failover";
 import {
   GARBLED_REPLACE_HEADER,
   GARBLED_RETRY_MARKER_KEY,
@@ -74,7 +79,10 @@ import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
-import { activeProviderAccountHold } from "../../providers/route-stall-breaker";
+import {
+  activeProviderAccountHold,
+  isRouteStalled,
+} from "../../providers/route-stall-breaker";
 import { openCancellableStreamReader } from "../../providers/shared/cancellable-reader";
 import { liveExecuteToolOutput } from "../context/tool-output";
 import {
@@ -87,6 +95,7 @@ import {
   StreamErrorType,
 } from "../core/constants";
 import { settleInterruptedToolMessages } from "../core/db-writer/tools";
+import { ProviderFactory } from "../core/infra";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
 import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
@@ -633,7 +642,16 @@ export class StreamLoop implements StreamLoopState {
       t,
       dailyLimitMessage,
     } = this.p;
-    const languageModel = this.p.provider.chat(modelConfig.providerModel);
+    const routeModel = this.p.provider.chat(modelConfig.providerModel);
+    // NanoGPT's content-policy 400 sends the request once to the model's
+    // next route (providers/content-refusal-failover.ts).
+    const languageModel =
+      modelConfig.apiProvider === ApiProvider.NANO_GPT &&
+      routeModel.specificationVersion === "v4"
+        ? withContentRefusalFailover(routeModel, () =>
+            this.resolveContentRefusalFailover(modelConfig),
+          )
+        : routeModel;
     const budgetModel = await getOpenUncensoredBudgetModel(
       languageModel,
       modelConfig,
@@ -840,6 +858,66 @@ export class StreamLoop implements StreamLoopState {
       this.applyStepOutputCap(cap, inputTokens, 0),
       setPhase,
     );
+  }
+
+  /**
+   * The route a content-policy refusal of `refused` continues on: the
+   * model's next configured route that is not held, for this user. The loop
+   * bills and records that route from its first request on.
+   */
+  private async resolveContentRefusalFailover(
+    refused: ChatModelOption,
+  ): Promise<ContentRefusalFailoverTarget | undefined> {
+    const { user, logger, threadId } = this.p;
+    const next = getChatModelForUser(
+      refused.id,
+      user,
+      await getEnvAvailability(),
+      (option) =>
+        (option.apiProvider === refused.apiProvider &&
+          option.providerModel === refused.providerModel) ||
+        isRouteStalled(option),
+    );
+    // The availability filter already left out routes without a key here.
+    if (next.apiProvider === refused.apiProvider || isRouteStalled(next)) {
+      logger.info("[AI Stream] Content-policy refusal: no other route", {
+        model: refused.id,
+        apiProvider: refused.apiProvider,
+        providerModel: refused.providerModel,
+        threadId,
+      });
+      return undefined;
+    }
+    const provider = ProviderFactory.getProviderForModel(
+      next,
+      logger,
+      this.p.toolExecutionContext,
+      undefined,
+      "chat-stream",
+      this.p.timing,
+    );
+    const nextModel = provider.chat(next.providerModel);
+    if (nextModel.specificationVersion !== "v4") {
+      return undefined;
+    }
+    return {
+      model: nextModel,
+      onFailover: (): void => {
+        logger.info(
+          "[AI Stream] Content-policy refusal: request sent to the next route",
+          {
+            model: refused.id,
+            refusedProvider: refused.apiProvider,
+            refusedProviderModel: refused.providerModel,
+            servingProvider: next.apiProvider,
+            servingProviderModel: next.providerModel,
+            threadId,
+          },
+        );
+        this.p.modelConfig = next;
+        this.p.provider = provider;
+      },
+    };
   }
 
   private async runInner(
