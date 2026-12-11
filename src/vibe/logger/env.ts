@@ -129,4 +129,18 @@ export const {
     fieldType: "select",
     options: ["elapsed", "iso"],
   },
+  HOST_BOX_LABEL: {
+    schema: z.string().optional(),
+    example: "node-1",
+    comment:
+      "Name of the machine this instance runs on, as you would name it to its hosting vendor. Host CPU steal warnings are grouped per box and day under this name. Unset: the container hostname.",
+    commented: true,
+  },
+  HOST_VENDOR: {
+    schema: z.string().optional(),
+    example: "Example Hosting",
+    comment:
+      "Hosting vendor of this machine (who to open a ticket with when it steals CPU). Named in host CPU steal warnings.",
+    commented: true,
+  },
 });

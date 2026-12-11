@@ -10,7 +10,7 @@
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { loadavg } from "node:os";
+import { hostname, loadavg } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as waitForTimer } from "node:timers/promises";
 
@@ -39,6 +39,7 @@ import { isDevCommand } from "../../../env/detect";
 import { Environment } from "../../../env/env-util";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { formatLogPrefix } from "../../../logger/create-logger";
+import { loggerEnv } from "../../../logger/env";
 import { isErrorLogAlertEnabled } from "../../../logger/error-monitor/alert/task-runner";
 import { recordOperationalOutcome } from "../../../logger/error-monitor/operational-outcome-counter";
 import {
@@ -59,6 +60,7 @@ import {
   formatTask,
   formatWarning,
 } from "../../../logger/formatters";
+import { HOST_CPU_STEAL_VENDOR_WARNING } from "../../../logger/host-cpu-steal";
 import { resolveLogTarget } from "../../../logger/log-target";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../../logger/types";
@@ -1219,6 +1221,27 @@ export class ServerStartRepository {
               stall?.endedAt ?? windowEndedAt,
             );
             if (observedLagMs < EL_LAG_ERROR_MS) {
+              if (hostCpuStealLag) {
+                // Steal is the hosting vendor's fault, not ours: it stays a
+                // visible warning naming vendor and box, one row per box and
+                // UTC day (occurrences count the lag windows), with the
+                // evidence a support ticket needs.
+                const at = stall?.startedAt ?? windowStartedAt;
+                logger.warn(HOST_CPU_STEAL_VENDOR_WARNING, {
+                  vendor: loggerEnv.HOST_VENDOR ?? "unknown",
+                  box: loggerEnv.HOST_BOX_LABEL ?? hostname(),
+                  dayUtc: new Date(at).toISOString().slice(0, 10),
+                  stallStartedAt: new Date(at).toISOString(),
+                  lagMs: Math.round(observedLagMs),
+                  windowHostCpuStealPct,
+                  stallHostCpuStealPct,
+                  hostCpuStealEvidence,
+                  schedulerEvidence,
+                  stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs,
+                });
+              }
+              // Contention below 500 ms is our own deploy/ops work on the
+              // host (niced since 264341ec55): counted, fixed at the source.
               return;
             }
           }
