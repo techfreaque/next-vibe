@@ -26,7 +26,6 @@ import {
   ATTACHMENT_WRITE_ROLES,
   companyRole,
   findAttachment,
-  forbidden,
   notFound,
   recordAccess,
   serverError,
@@ -57,8 +56,10 @@ export class AttachmentDeleteRepository {
         logger,
         locale,
       );
+      // Not a member: answer like a missing attachment, so ids of other
+      // companies cannot be probed.
       if (!role) {
-        return forbidden(locale);
+        return notFound(locale);
       }
       const record = await recordAccess(
         userId,

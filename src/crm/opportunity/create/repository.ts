@@ -7,7 +7,11 @@
 
 import "server-only";
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { eq } from "drizzle-orm";
+import {
+  type CountryLanguage,
+  CurrenciesArr,
+} from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -17,7 +21,9 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
+import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { crmOpportunities } from "../../db";
@@ -90,6 +96,14 @@ export class CrmOpportunityCreateRepository {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
+      // Without a currency the deal is in the company's own currency.
+      const [company] = data.currency
+        ? []
+        : await db
+            .select({ currency: companies.currency })
+            .from(companies)
+            .where(eq(companies.id, companyId))
+            .limit(1);
       const now = new Date();
       const [created] = await db
         .insert(crmOpportunities)
@@ -110,7 +124,9 @@ export class CrmOpportunityCreateRepository {
             data.expectedRevenue === null || data.expectedRevenue === undefined
               ? null
               : data.expectedRevenue.toFixed(2),
-          currency: data.currency ?? "EUR",
+          currency:
+            data.currency ??
+            z.enum(CurrenciesArr).catch("EUR").parse(company?.currency),
           probability: stage.isWonStage
             ? 100
             : (data.probability ?? stage.probability),

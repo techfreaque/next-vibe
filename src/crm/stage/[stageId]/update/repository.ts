@@ -49,28 +49,55 @@ export class CrmStageUpdateRepository {
       if (!access.success) {
         return access;
       }
-      const [stage] = await db
-        .update(crmStages)
-        .set({
-          ...(data.name !== undefined
-            ? { name: data.name, nameKey: null }
-            : {}),
-          ...(data.probability !== undefined
-            ? { probability: data.probability }
-            : {}),
-          ...(data.isWonStage !== undefined
-            ? { isWonStage: data.isWonStage }
-            : {}),
-          ...(data.isFolded !== undefined ? { isFolded: data.isFolded } : {}),
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(crmStages.id, stageId),
-            eq(crmStages.companyId, access.data.companyId),
-          ),
-        )
-        .returning();
+      const companyId = access.data.companyId;
+      const updated = await db.transaction(async (tx) => {
+        // Reopen and the pipeline need at least one active stage that is not
+        // the won stage: lock the company's stages while checking.
+        const stages = await tx
+          .select({
+            id: crmStages.id,
+            isWonStage: crmStages.isWonStage,
+            isActive: crmStages.isActive,
+          })
+          .from(crmStages)
+          .where(eq(crmStages.companyId, companyId))
+          .for("update");
+        if (
+          data.isWonStage === true &&
+          !stages.some(
+            (row) => row.id !== stageId && row.isActive && !row.isWonStage,
+          )
+        ) {
+          return "lastStage" as const;
+        }
+        const [row] = await tx
+          .update(crmStages)
+          .set({
+            ...(data.name !== undefined
+              ? { name: data.name, nameKey: null }
+              : {}),
+            ...(data.probability !== undefined
+              ? { probability: data.probability }
+              : {}),
+            ...(data.isWonStage !== undefined
+              ? { isWonStage: data.isWonStage }
+              : {}),
+            ...(data.isFolded !== undefined ? { isFolded: data.isFolded } : {}),
+            updatedAt: new Date(),
+          })
+          .where(
+            and(eq(crmStages.id, stageId), eq(crmStages.companyId, companyId)),
+          )
+          .returning();
+        return row;
+      });
+      if (updated === "lastStage") {
+        return fail({
+          message: t("errors.lastStage"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      const stage = updated;
       if (!stage) {
         return fail({
           message: t("errors.stageNotFound"),

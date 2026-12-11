@@ -545,8 +545,9 @@ describe("CRM pipeline", () => {
         urlPathParams: { opportunityId: ids.a ?? "" },
         user: outsider,
       });
+      // Another company's record answers like a missing one.
       expect(!foreignRead.success && foreignRead.errorType).toBe(
-        ErrorResponseTypes.FORBIDDEN,
+        ErrorResponseTypes.NOT_FOUND,
       );
       const foreignMove = await sendTestRequest({
         toolExecutionContext: undefined,

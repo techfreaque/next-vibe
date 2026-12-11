@@ -166,6 +166,29 @@ export async function authorizeCrmRecord(
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
   }
+  // Another company's record answers like a missing one (no id oracle).
+  if (!(await isCompanyMember(db, companyId, userId))) {
+    const authorized = await authorizeCrmCompany(
+      userId,
+      companyId,
+      minimumRole,
+      logger,
+      locale,
+    );
+    // Platform admins without a membership still pass.
+    if (!authorized.success) {
+      return fail({
+        message:
+          kind === "stage"
+            ? t("errors.stageNotFound")
+            : kind === "activity"
+              ? t("errors.activityNotFound")
+              : t("errors.notFound.description"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+    return authorized;
+  }
   return authorizeCrmCompany(userId, companyId, minimumRole, logger, locale);
 }
 

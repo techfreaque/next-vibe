@@ -14,6 +14,7 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { crmOpportunities } from "../../../db";
+import { OpportunityStatus } from "../../../enum";
 import { isCompanyMember } from "../../../shared/access";
 import { crmDay } from "../../../shared/definition-shared";
 import { companyPartnerExists } from "../../../shared/opportunity";
@@ -55,6 +56,29 @@ export class CrmOpportunityUpdateRepository {
           return fail({
             message: t("errors.invalidReference"),
             errorType: ErrorResponseTypes.BAD_REQUEST,
+          });
+        }
+        // A won or lost deal keeps its forecast; reopen it to change it.
+        if (
+          opportunity.status !== OpportunityStatus.OPEN &&
+          (data.probability !== undefined ||
+            data.expectedRevenue !== undefined ||
+            data.expectedCloseDate !== undefined)
+        ) {
+          return fail({
+            message: t("errors.notOpen"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+        // The quote was made in the deal's currency.
+        if (
+          opportunity.estimateId &&
+          data.currency !== undefined &&
+          data.currency !== opportunity.currency
+        ) {
+          return fail({
+            message: t("errors.quoteExists"),
+            errorType: ErrorResponseTypes.CONFLICT,
           });
         }
         const values: Partial<typeof crmOpportunities.$inferInsert> = {
