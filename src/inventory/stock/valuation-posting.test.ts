@@ -56,6 +56,8 @@ beforeAll(async () => {
     CREATE TABLE catalog_products (id uuid PRIMARY KEY, company_id uuid, owner_user_id uuid NOT NULL, name text NOT NULL DEFAULT 'Item', type text NOT NULL DEFAULT 'enums.productType.physical');
     CREATE TABLE stock_levels (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), warehouse_id uuid NOT NULL, product_id uuid NOT NULL, quantity_on_hand numeric(12,4) NOT NULL DEFAULT 0, quantity_reserved numeric(12,4) NOT NULL DEFAULT 0, quantity_on_order numeric(12,4) NOT NULL DEFAULT 0, reorder_point numeric(12,4), reorder_quantity numeric(12,4), unit_cost numeric(12,4), updated_at timestamp DEFAULT now() NOT NULL, UNIQUE (warehouse_id, product_id));
     CREATE TABLE stock_movements (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), warehouse_id uuid NOT NULL, product_id uuid NOT NULL, type text NOT NULL, quantity numeric(12,4) NOT NULL, unit_cost numeric(12,4), reference text, source_id uuid, source_type text, journal_entry_id uuid, notes text, created_by_user_id uuid NOT NULL, created_at timestamp DEFAULT now() NOT NULL);
+    CREATE TABLE warehouse_transfers (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, from_warehouse_id uuid NOT NULL, to_warehouse_id uuid NOT NULL, status text NOT NULL, reference text, notes text, created_by_user_id uuid NOT NULL, completed_at timestamp, created_at timestamp DEFAULT now() NOT NULL, updated_at timestamp DEFAULT now() NOT NULL);
+    CREATE TABLE warehouse_transfer_items (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), transfer_id uuid NOT NULL, product_id uuid NOT NULL, quantity_requested numeric(12,4) NOT NULL, quantity_received numeric(12,4) NOT NULL DEFAULT 0);
     CREATE TABLE warehouse_bins (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, warehouse_id uuid NOT NULL, code text NOT NULL);
     CREATE TABLE inventory_cost_lots (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, warehouse_id uuid NOT NULL, product_id uuid NOT NULL, bin_id uuid, tracking_type text NOT NULL DEFAULT 'BATCH_LOT', lot_number text NOT NULL, serial_number text, received_at timestamp DEFAULT now() NOT NULL, expires_at date, initial_qty numeric(12,4) NOT NULL, remaining_qty numeric(12,4) NOT NULL, unit_cost_cents integer NOT NULL, currency text NOT NULL, functional_unit_cost numeric(14,4), source_reference text, status text NOT NULL DEFAULT 'OPEN', created_by_user_id uuid NOT NULL, created_at timestamp DEFAULT now() NOT NULL, updated_at timestamp DEFAULT now() NOT NULL);
     CREATE TABLE inventory_fifo_allocations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, lot_id uuid NOT NULL, warehouse_id uuid NOT NULL, product_id uuid NOT NULL, movement_reference text NOT NULL, issued_at timestamp DEFAULT now() NOT NULL, quantity_issued numeric(12,4) NOT NULL, unit_cost_cents integer NOT NULL, total_cost_cents integer NOT NULL, currency text NOT NULL, idempotency_key text NOT NULL, created_by_user_id uuid NOT NULL, created_at timestamp DEFAULT now() NOT NULL);
@@ -617,5 +619,65 @@ describe("stock valuation postings", () => {
       { product: productUsd, qty: 0, cost: 90 },
       { product: productEur, qty: 10, cost: 20 },
     ]);
+  });
+
+  it("books the cost catch-up when a transfer arrives in a warehouse with negative stock (M18)", async () => {
+    const { InventoryTransferReceiveRepository } =
+      await import("../transfer/[transferId]/receive/repository");
+    const { TransferStatus } = await import("../enum");
+    const source = crypto.randomUUID();
+    const target = crypto.randomUUID();
+    const product = crypto.randomUUID();
+    const transfer = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO warehouses (id, company_id, name, code, negative_stock_policy) VALUES
+        ($1, $3, 'Store', 'A-SRC', 'WARN'), ($2, $3, 'Shop', 'A-DST', 'WARN')`,
+      [source, target, companyA],
+    );
+    await pg.query(
+      `INSERT INTO catalog_products (id, company_id, owner_user_id) VALUES ($1, $2, $3)`,
+      [product, companyA, user],
+    );
+    // The shop sold 5 it did not have, at its old average of 10.00.
+    await pg.query(
+      `INSERT INTO stock_levels (warehouse_id, product_id, quantity_on_hand, unit_cost) VALUES ($1, $2, -5, 10)`,
+      [target, product],
+    );
+    // 10 units left the store at 20.00 and are on the way.
+    await pg.query(
+      `INSERT INTO warehouse_transfers (id, company_id, from_warehouse_id, to_warehouse_id, status, created_by_user_id) VALUES ($1, $2, $3, $4, $5, $6)`,
+      [transfer, companyA, source, target, TransferStatus.IN_TRANSIT, user],
+    );
+    await pg.query(
+      `INSERT INTO warehouse_transfer_items (transfer_id, product_id, quantity_requested) VALUES ($1, $2, 10)`,
+      [transfer, product],
+    );
+    await pg.query(
+      `INSERT INTO stock_movements (warehouse_id, product_id, type, quantity, unit_cost, source_id, source_type, created_by_user_id) VALUES ($1, $2, 'TRANSFER_OUT', -10, 20, $3, 'WAREHOUSE_TRANSFER', $4)`,
+      [source, product, transfer, user],
+    );
+    const received = await InventoryTransferReceiveRepository.receiveTransfer(
+      { transferId: transfer },
+      user,
+      logger,
+    );
+    expect(received.success).toBe(true);
+    const { rows } = await pg.query<{ id: string; source: string }>(
+      `SELECT id, source_type AS source FROM journal_entries WHERE source_id = $1`,
+      [transfer],
+    );
+    expect(rows.map((row) => row.source)).toEqual([
+      JournalSourceType.STOCK_MOVEMENT,
+    ]);
+    // The 5 units sold short really cost 20.00: 50.00 more to COGS.
+    expect(await entryLines(rows[0]?.id ?? null)).toEqual([
+      { code: "5000", type: LineType.DEBIT, amount: 50 },
+      { code: "1140", type: LineType.CREDIT, amount: 50 },
+    ]);
+    const { rows: level } = await pg.query<{ qty: number; cost: number }>(
+      `SELECT quantity_on_hand::float8 AS qty, unit_cost::float8 AS cost FROM stock_levels WHERE warehouse_id = $1 AND product_id = $2`,
+      [target, product],
+    );
+    expect(level).toEqual([{ qty: 5, cost: 20 }]);
   });
 });

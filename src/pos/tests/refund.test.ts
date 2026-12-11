@@ -523,3 +523,42 @@ test("cumulative planning never drifts from the sale total", () => {
   expect(Math.round(prior.total * 100)).toBe(1000);
   expect(Math.round(prior.taxAmount * 100)).toBe(187);
 });
+
+test("refund over negative stock books the cost catch-up of the units sold short (M18)", async () => {
+  // From here on the company keeps perpetual inventory.
+  await pg.query(
+    `INSERT INTO account_nodes(id, company_id, code, name, type, subtype) VALUES
+      (gen_random_uuid(), $1, '1300', 'Stock', 'asset', $2),
+      (gen_random_uuid(), $1, '5000', 'COGS', 'expense', $3)`,
+    [company, AccountSubtype.INVENTORY, AccountSubtype.COGS],
+  );
+  const reopened = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO pos_sessions(id, terminal_id, cashier_user_id, status, opening_float) VALUES ($1, $2, $3, $4, 0)",
+    [reopened, terminal, user, PosSessionStatus.OPEN],
+  );
+  const { orderId } = await openOrder(reopened);
+  expect(await tender(orderId, 24.6, PosPaymentMethod.CARD)).toBeDefined();
+  expect(await complete(orderId)).toBe(true);
+  // Sold at 4.00 each. Later the till sold 2 it did not have, at 6.00.
+  await pg.query(
+    "UPDATE stock_levels SET quantity_on_hand = -2, unit_cost = 6 WHERE product_id = $1",
+    [product],
+  );
+  const back = await refund(orderId, { method: PosPaymentMethod.CARD });
+  expect(back.success).toBe(true);
+  if (!back.success) {
+    return;
+  }
+  const lines = await journalLines(back.data.result.journalEntryId);
+  expect(balanced(lines)).toBe(true);
+  // The returned units cost 4.00, not the 6.00 the shortfall left the
+  // books at: 4.00 back from COGS on top of the 8.00 reversal.
+  expect(lines.slice(-4)).toEqual([
+    { type: LineType.DEBIT, subtype: AccountSubtype.INVENTORY, amount: 8 },
+    { type: LineType.CREDIT, subtype: AccountSubtype.COGS, amount: 8 },
+    { type: LineType.DEBIT, subtype: AccountSubtype.INVENTORY, amount: 4 },
+    { type: LineType.CREDIT, subtype: AccountSubtype.COGS, amount: 4 },
+  ]);
+  expect(await stockOnHand()).toBe(0);
+});

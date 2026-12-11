@@ -21,7 +21,9 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
 import {
+  AccountSubtype,
   JournalEntryStatus,
+  JournalSourceType,
   LineType,
   PeriodStatus,
 } from "@/chart-of-accounts/enum";
@@ -231,6 +233,7 @@ beforeAll(async () => {
       remaining_qty numeric(12,4) NOT NULL CHECK (remaining_qty >= 0 AND remaining_qty <= initial_qty),
       unit_cost_cents integer NOT NULL,
       currency text NOT NULL,
+      functional_unit_cost numeric(14,4),
       source_reference text,
       status text NOT NULL DEFAULT 'OPEN',
       created_by_user_id uuid NOT NULL,
@@ -1021,5 +1024,78 @@ describe("Inventory Stocktaking & GL Variance Posting", () => {
       .from(stockMovements)
       .where(eq(stockMovements.sourceId, rollbackSessionId));
     expect(rollbackMovements).toHaveLength(0);
+  });
+
+  it("M18: a surplus counted over negative stock books the cost catch-up of the units issued short", async () => {
+    const shop = crypto.randomUUID();
+    const product = crypto.randomUUID();
+    const cogs = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO account_nodes (id, company_id, code, name, type, subtype) VALUES ($1, $2, '501', 'Cost of goods sold', 'EXPENSE', $3)`,
+      [cogs, companyA, AccountSubtype.COGS],
+    );
+    await pg.query(
+      `INSERT INTO warehouses (id, company_id, name, code, negative_stock_policy) VALUES ($1, $2, 'Shop', 'WH-NEG', 'WARN')`,
+      [shop, companyA],
+    );
+    await pg.query(
+      `INSERT INTO catalog_products (id, company_id, owner_user_id, name) VALUES ($1, $2, $3, 'Tea Pot')`,
+      [product, companyA, accountantA],
+    );
+    // 5 sold that were not on the books, at the old average of 10.00.
+    await pg.query(
+      `INSERT INTO stock_levels (warehouse_id, product_id, quantity_on_hand, unit_cost) VALUES ($1, $2, -5, 10)`,
+      [shop, product],
+    );
+    const created = await InventoryStocktakeCreateRepository.createSession(
+      {
+        companyId: companyA,
+        warehouseId: shop,
+        asOfDate: "2026-03-31",
+        inventoryAssetAccountId: inventoryAssetAccA,
+        varianceAccountId: varianceAccA,
+        lines: [{ productId: product, countedQty: 3, unitCostCents: 2000 }],
+      },
+      accountantA,
+      logger,
+      defaultLocale,
+    );
+    expect(created.success).toBe(true);
+    if (!created.success) {
+      return;
+    }
+    const posted = await InventoryStocktakePostRepository.postSession(
+      created.data.id,
+      {},
+      accountantA,
+      logger,
+      defaultLocale,
+    );
+    expect(posted.success).toBe(true);
+    const catchUp = await testDb
+      .select({
+        accountId: journalEntryLines.accountId,
+        type: journalEntryLines.type,
+        amount: journalEntryLines.amount,
+      })
+      .from(journalEntryLines)
+      .innerJoin(
+        journalEntries,
+        eq(journalEntries.id, journalEntryLines.journalEntryId),
+      )
+      .where(
+        and(
+          eq(journalEntries.sourceId, created.data.id),
+          eq(journalEntries.sourceType, JournalSourceType.STOCK_MOVEMENT),
+        ),
+      )
+      .orderBy(asc(journalEntryLines.sortOrder));
+    // The 5 units issued short really cost 20.00: 50.00 more to COGS.
+    expect(
+      catchUp.map((line) => ({ ...line, amount: Number(line.amount) })),
+    ).toEqual([
+      { accountId: cogs, type: LineType.DEBIT, amount: 50 },
+      { accountId: inventoryAssetAccA, type: LineType.CREDIT, amount: 50 },
+    ]);
   });
 });

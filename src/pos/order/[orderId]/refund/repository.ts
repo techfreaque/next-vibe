@@ -34,6 +34,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { stockMovements } from "@/inventory/db";
 import { applyStockMovement } from "@/inventory/stock/shared-helpers";
+import { postShortfallCatchUp } from "@/inventory/stock/valuation-posting";
 
 import {
   posOrderItems,
@@ -500,6 +501,21 @@ export class PosOrderRefundRepository {
               }),
             );
           }
+          // Units the till sold short left Inventory at the old average; the
+          // returned units' sale cost is what they really cost (M18).
+          if (
+            stockReturnResult.shortfallCostDifference !== 0 &&
+            (await hasCogsAndInventoryAccounts(tx, companyId))
+          ) {
+            journalLines.push(
+              ...buildPosCogsLines({
+                totalCogs: Math.abs(stockReturnResult.shortfallCostDifference),
+                currency: order.currency,
+                description: `${refundNumber} COGS catch-up`,
+                reverse: stockReturnResult.shortfallCostDifference < 0,
+              }),
+            );
+          }
           journalEntryId = await postJournalEntry(
             {
               companyId,
@@ -515,6 +531,21 @@ export class PosOrderRefundRepository {
           );
           if (!journalEntryId) {
             rolledBack = conflict("messages.postingUnavailable");
+            return tx.rollback();
+          }
+        } else {
+          const catchUp = await postShortfallCatchUp(tx, {
+            companyId,
+            date: new Date(),
+            sourceType: JournalSourceType.STOCK_MOVEMENT,
+            sourceId: refundId,
+            userId,
+            logger,
+            locale,
+            amount: stockReturnResult.shortfallCostDifference,
+          });
+          if (!catchUp.success) {
+            rolledBack = catchUp;
             return tx.rollback();
           }
         }
@@ -589,7 +620,15 @@ export class PosOrderRefundRepository {
       lines: { productId: string | null; quantity: number }[];
       insufficientStockError: TranslatedKeyType;
     },
-  ): Promise<{ moved: number; totalCogsReversed: number } | undefined> {
+  ): Promise<
+    | {
+        moved: number;
+        totalCogsReversed: number;
+        /** See applyStockMovement: Dr COGS / Cr Inventory when positive. */
+        shortfallCostDifference: number;
+      }
+    | undefined
+  > {
     const wanted = new Map<string, number>();
     for (const line of opts.lines) {
       if (line.productId) {
@@ -601,7 +640,7 @@ export class PosOrderRefundRepository {
       }
     }
     if (wanted.size === 0) {
-      return { moved: 0, totalCogsReversed: 0 };
+      return { moved: 0, totalCogsReversed: 0, shortfallCostDifference: 0 };
     }
     const productIds = [...wanted.keys()];
     const issued = await tx
@@ -623,7 +662,7 @@ export class PosOrderRefundRepository {
       .groupBy(stockMovements.productId, stockMovements.warehouseId)
       .orderBy(asc(stockMovements.productId), asc(stockMovements.warehouseId));
     if (issued.length === 0) {
-      return { moved: 0, totalCogsReversed: 0 };
+      return { moved: 0, totalCogsReversed: 0, shortfallCostDifference: 0 };
     }
     const returned = await tx
       .select({
@@ -644,6 +683,7 @@ export class PosOrderRefundRepository {
 
     let moved = 0;
     let totalCogsUnits = 0;
+    let shortfallCostDifference = 0;
     for (const row of issued) {
       const left = wanted.get(row.productId) ?? 0;
       const already =
@@ -684,6 +724,7 @@ export class PosOrderRefundRepository {
       if (!movement.success) {
         return undefined;
       }
+      shortfallCostDifference += movement.data.shortfallCostDifference;
       if (normalizedCost !== undefined && normalizedCost > 0) {
         totalCogsUnits += Math.round(
           (quantity / 10_000) * normalizedCost * 10_000,
@@ -694,6 +735,7 @@ export class PosOrderRefundRepository {
     return {
       moved,
       totalCogsReversed: roundCogsAmount(totalCogsUnits / 10_000),
+      shortfallCostDifference: roundCogsAmount(shortfallCostDifference),
     };
   }
 }

@@ -8,7 +8,10 @@
 import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
@@ -19,6 +22,7 @@ import { db } from "next-vibe/database";
 import { withTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { JournalSourceType } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -30,6 +34,7 @@ import {
 import { TransferStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { applyStockMovement } from "../../../stock/shared-helpers";
+import { postShortfallCatchUp } from "../../../stock/valuation-posting";
 import type {
   InventoryTransferReceiveRequestOutput,
   InventoryTransferReceiveResponseOutput,
@@ -73,6 +78,7 @@ export class InventoryTransferReceiveRepository {
         message: t("transferReceive.post.errors.conflict.title"),
         errorType: ErrorResponseTypes.CONFLICT,
       });
+      let rollbackFailure: ErrorResponseType | null = null;
       return await withTransaction<
         ResponseType<InventoryTransferReceiveResponseOutput>
       >(
@@ -127,6 +133,7 @@ export class InventoryTransferReceiveRepository {
             costs.map((movement) => [movement.productId, movement.cost]),
           );
           // Apply TRANSFER_IN movements into destination warehouse
+          let shortfallCostDifference = 0;
           for (const item of items) {
             const movResult = await applyStockMovement(
               {
@@ -149,14 +156,33 @@ export class InventoryTransferReceiveRepository {
             );
 
             if (!movResult.success) {
-              tx.rollback();
+              rollbackFailure = movResult;
+              return tx.rollback();
             }
+            shortfallCostDifference += movResult.data.shortfallCostDifference;
 
             // Update quantity received on the line item
             await tx
               .update(warehouseTransferItems)
               .set({ quantityReceived: item.quantityRequested })
               .where(eq(warehouseTransferItems.id, item.id));
+          }
+
+          // Units the destination issued short left Inventory at its old
+          // average; the transfer cost is what they really cost (M18).
+          const catchUp = await postShortfallCatchUp(tx, {
+            companyId: transfer.companyId,
+            date: completedAt,
+            sourceType: JournalSourceType.STOCK_MOVEMENT,
+            sourceId: transfer.id,
+            userId,
+            logger,
+            locale,
+            amount: shortfallCostDifference,
+          });
+          if (!catchUp.success) {
+            rollbackFailure = catchUp;
+            return tx.rollback();
           }
 
           // Update transfer status to RECEIVED
@@ -185,7 +211,7 @@ export class InventoryTransferReceiveRepository {
             },
           });
         },
-        () => conflict,
+        () => rollbackFailure ?? conflict,
       );
     } catch (error) {
       logger.error("Error receiving transfer", parseError(error));

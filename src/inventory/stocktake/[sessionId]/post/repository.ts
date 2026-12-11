@@ -37,6 +37,10 @@ import { stockLevels, warehouses } from "../../../db";
 import { inventoryCostLots } from "../../../lots/db";
 import { fromQtyUnits, parseIsoDateUtc, toQtyUnits } from "../../../lots/fifo";
 import { applyStockMovement } from "../../../stock/shared-helpers";
+import {
+  postShortfallCatchUp,
+  roundUnitCost,
+} from "../../../stock/valuation-posting";
 import { inventoryStocktakeLines, inventoryStocktakeSessions } from "../../db";
 import { scopedTranslation } from "../../i18n";
 import type {
@@ -469,6 +473,33 @@ export class InventoryStocktakePostRepository {
             }
           }
 
+          // Stock levels hold functional costs: a surplus counted in another
+          // currency enters stock at the functional value of its cost.
+          let stockCostRate = 1;
+          if (
+            sessionCurrency !== companyCurrency &&
+            nonZeroLines.some((line) => line.varianceQty > 0)
+          ) {
+            const rate =
+              glJournalSpec?.exchangeRate ??
+              (
+                await lookupExchangeRate(
+                  tx,
+                  sessionCurrency,
+                  companyCurrency,
+                  asOfDate,
+                  session.companyId,
+                )
+              )?.rate;
+            if (!rate) {
+              return fail({
+                message: t("errors.missingExchangeRate"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
+            stockCostRate = rate;
+          }
+
           const now = new Date();
 
           // 1. Write ADJUSTMENT stock_movements and update stock_levels
@@ -478,6 +509,7 @@ export class InventoryStocktakePostRepository {
             (a, b) => (a.varianceQty > 0 ? 0 : 1) - (b.varianceQty > 0 ? 0 : 1),
           );
 
+          let shortfallCostDifference = 0;
           for (const line of orderedLines) {
             const moveRes = await applyStockMovement(
               {
@@ -486,7 +518,9 @@ export class InventoryStocktakePostRepository {
                 productId: line.productId,
                 type: "ADJUSTMENT",
                 quantity: line.varianceQty,
-                unitCost: line.unitCostCents / 100,
+                unitCost: roundUnitCost(
+                  convertToFunctional(line.unitCostCents / 100, stockCostRate),
+                ),
                 reference: session.sessionNumber,
                 sourceId: session.id,
                 sourceType: "STOCKTAKE",
@@ -501,6 +535,29 @@ export class InventoryStocktakePostRepository {
               rollbackFailure = moveRes;
               return tx.rollback();
             }
+            shortfallCostDifference += moveRes.data.shortfallCostDifference;
+          }
+
+          // A surplus over negative stock: the units issued short left
+          // Inventory at the old average, the counted cost is what they
+          // really cost (M18).
+          const catchUp = await postShortfallCatchUp(tx, {
+            companyId: session.companyId,
+            date: asOfDate,
+            sourceType: JournalSourceType.STOCK_MOVEMENT,
+            sourceId: session.id,
+            userId,
+            logger,
+            locale,
+            amount: shortfallCostDifference,
+            // The validated asset account of the variance entry, else the default.
+            inventoryAccountId: glJournalSpec
+              ? resolvedAssetAccountId ?? undefined
+              : undefined,
+          });
+          if (!catchUp.success) {
+            rollbackFailure = catchUp;
+            return tx.rollback();
           }
 
           // Update linked cost lots

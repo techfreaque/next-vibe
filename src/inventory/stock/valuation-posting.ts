@@ -340,35 +340,18 @@ export async function postStockValuation(
     currency: functionalCurrency,
     description: params.description,
   };
-  const catchUp = roundMoney(params.shortfallCostDifference ?? 0);
-  const catchUpLines: AutoPostLine[] = [];
-  if (catchUp !== 0) {
-    const cogsAccountId =
+  const catchUpLines = buildShortfallCatchUpLines({
+    amount: params.shortfallCostDifference ?? 0,
+    cogsAccountId:
       (await findPostableAccountBySubtype(
         tx,
         params.companyId,
         AccountSubtype.COGS,
-      )) ?? counterAccountId;
-    const description = t("valuation.shortfallCatchUp");
-    catchUpLines.push(
-      {
-        subtype: AccountSubtype.COGS,
-        accountNodeId: cogsAccountId,
-        type: catchUp > 0 ? LineType.DEBIT : LineType.CREDIT,
-        amount: Math.abs(catchUp),
-        currency: functionalCurrency,
-        description,
-      },
-      {
-        subtype: AccountSubtype.INVENTORY,
-        accountNodeId: inventoryAccountId,
-        type: catchUp > 0 ? LineType.CREDIT : LineType.DEBIT,
-        amount: Math.abs(catchUp),
-        currency: functionalCurrency,
-        description,
-      },
-    );
-  }
+      )) ?? counterAccountId,
+    inventoryAccountId,
+    currency: functionalCurrency,
+    description: t("valuation.shortfallCatchUp"),
+  });
   const journalEntryId = await postJournalEntry(
     {
       companyId: params.companyId,
@@ -398,6 +381,146 @@ export async function postStockValuation(
       .update(stockMovements)
       .set({ journalEntryId })
       .where(inArray(stockMovements.id, params.movementIds));
+  }
+  return success({ posted: true, journalEntryId, reason: null });
+}
+
+/**
+ * Dr COGS / Cr Inventory (positive amount) or the other way round (negative)
+ * for the units issued short before stock arrived. Empty when it rounds to 0.
+ */
+export function buildShortfallCatchUpLines(opts: {
+  amount: number;
+  cogsAccountId: string;
+  inventoryAccountId: string;
+  currency: string;
+  description: string;
+}): AutoPostLine[] {
+  const catchUp = roundMoney(opts.amount);
+  if (catchUp === 0) {
+    return [];
+  }
+  return [
+    {
+      subtype: AccountSubtype.COGS,
+      accountNodeId: opts.cogsAccountId,
+      type: catchUp > 0 ? LineType.DEBIT : LineType.CREDIT,
+      amount: Math.abs(catchUp),
+      currency: opts.currency,
+      description: opts.description,
+    },
+    {
+      subtype: AccountSubtype.INVENTORY,
+      accountNodeId: opts.inventoryAccountId,
+      type: catchUp > 0 ? LineType.CREDIT : LineType.DEBIT,
+      amount: Math.abs(catchUp),
+      currency: opts.currency,
+      description: opts.description,
+    },
+  ];
+}
+
+export interface ShortfallCatchUpParams {
+  companyId: string;
+  date: Date;
+  sourceType: (typeof JournalSourceTypeDB)[number];
+  sourceId: string;
+  userId: string;
+  logger: EndpointLogger;
+  locale: CountryLanguage;
+  /** Sum of applyStockMovement's shortfallCostDifference, functional. */
+  amount: number;
+  /** Inventory account the caller books to; default: first INVENTORY account. */
+  inventoryAccountId?: string;
+}
+
+/**
+ * Book the negative-stock cost catch-up on its own for stock-in moves that
+ * have no valuation entry of their own (transfer receive, stocktake surplus
+ * in the session currency, POS refund without a posted sale). Same period
+ * rules as postStockValuation: closed or missing period refuses, a company
+ * without periods or accounts moves stock unbooked.
+ */
+export async function postShortfallCatchUp(
+  tx: LedgerTransaction,
+  params: ShortfallCatchUpParams,
+): Promise<ResponseType<StockValuation>> {
+  const { t } = scopedTranslation.scopedT(params.locale);
+  if (roundMoney(params.amount) === 0) {
+    return success(skippedValuation(ValuationSkipReason.NO_VALUE));
+  }
+  const functionalCurrency = await lockValuationCompany(tx, params.companyId);
+  if (!functionalCurrency) {
+    return fail({
+      message: t("valuation.errors.postingFailed"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+  }
+  const inventoryAccountId =
+    params.inventoryAccountId ??
+    (await findPostableAccountBySubtype(
+      tx,
+      params.companyId,
+      AccountSubtype.INVENTORY,
+    ));
+  const cogsAccountId = await findPostableAccountBySubtype(
+    tx,
+    params.companyId,
+    AccountSubtype.COGS,
+  );
+  if (!inventoryAccountId || !cogsAccountId) {
+    params.logger.info("Stock cost catch-up not booked", {
+      companyId: params.companyId,
+      sourceId: params.sourceId,
+      reason: ValuationSkipReason.MISSING_ACCOUNTS,
+    });
+    return success(skippedValuation(ValuationSkipReason.MISSING_ACCOUNTS));
+  }
+  const periodState = await valuationPeriodState(
+    tx,
+    params.companyId,
+    params.date,
+  );
+  if (periodState === "closed") {
+    return fail({
+      message: t("valuation.errors.periodClosed"),
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+  }
+  if (periodState === "missing") {
+    return fail({
+      message: t("valuation.errors.noPeriod"),
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+  }
+  if (periodState === "none") {
+    return success(skippedValuation(ValuationSkipReason.NO_OPEN_PERIOD));
+  }
+  const description = t("valuation.shortfallCatchUp");
+  const journalEntryId = await postJournalEntry(
+    {
+      companyId: params.companyId,
+      date: params.date,
+      description,
+      sourceType: params.sourceType,
+      sourceId: params.sourceId,
+      postedByUserId: params.userId,
+      logger: params.logger,
+      lines: buildShortfallCatchUpLines({
+        amount: params.amount,
+        cogsAccountId,
+        inventoryAccountId,
+        currency: functionalCurrency,
+        description,
+      }),
+    },
+    tx,
+  );
+  if (!journalEntryId) {
+    return fail({
+      message: t("valuation.errors.postingFailed"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
   }
   return success({ posted: true, journalEntryId, reason: null });
 }
