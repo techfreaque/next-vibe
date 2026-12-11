@@ -342,6 +342,57 @@ export function isChunkLoadError(error: {
   );
 }
 
+// webpack's module-scope runtime; `u` maps a chunk id to the file this
+// build serves for it. Absent outside webpack (Bun tests, TanStack/Vite).
+declare const __webpack_require__:
+  | { u?: (chunkId: string) => string }
+  | undefined;
+
+function runtimeChunkFile(chunkId: string): string | null {
+  try {
+    return typeof __webpack_require__ !== "undefined" &&
+      typeof __webpack_require__.u === "function"
+      ? __webpack_require__.u(chunkId)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A "(0 , x.y) is not a function" thrown inside a code chunk this page's
+ * webpack runtime would never request: its file name for that chunk id is a
+ * different build's. Next's router loaded the live build's chunk list into a
+ * page still running a replaced build (prod 6cf98a79, 12-11 02:06: page build
+ * 3fdd968ef7 restored by back/forward, chunk 274293-44eaf09f of r1210e+ while
+ * the page's own runtime names 274293-7cdeae2a), so the new module calls an
+ * export the old modules do not have. Returns the skewed asset path.
+ */
+export function buildSkewedBundleAsset(
+  error: { name?: string; message?: string; stack?: string },
+  chunkFile: (chunkId: string) => string | null = runtimeChunkFile,
+): string | null {
+  if (
+    error.name !== "TypeError" ||
+    !/^\(0\s*,\s*[\w$]+\.[\w$]+\) is not a (?:function|constructor)/.test(
+      error.message ?? "",
+    )
+  ) {
+    return null;
+  }
+  const asset = /\/_next\/static\/chunks\/(([0-9]+)[-.][0-9a-f]{8,}\.js)/.exec(
+    error.stack ?? "",
+  );
+  if (!asset?.[1] || !asset[2]) {
+    return null;
+  }
+  const expected = chunkFile(asset[2]);
+  if (expected === null || expected.endsWith(`/${asset[1]}`)) {
+    return null;
+  }
+  return `/_next/static/chunks/${asset[1]}`;
+}
+
 function readRecord(logger: EndpointLogger): ChunkReloadRecord | null {
   const raw = getSessionItem(CHUNK_RELOAD_KEY, logger);
   if (!raw) {

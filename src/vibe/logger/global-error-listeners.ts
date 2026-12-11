@@ -55,6 +55,7 @@ import {
 } from "./browser-transport-evidence";
 import { chunkRetryFor } from "./chunk-load-retry";
 import {
+  buildSkewedBundleAsset,
   claimScriptFailureForPendingReload,
   currentBuildId,
   handleChunkLoadFailure,
@@ -2479,6 +2480,18 @@ function handleUnhandledRejection(
       handleChunkLoadFailure(logger, {
         source: "unhandledrejection",
         error: reason,
+      });
+      return;
+    }
+    const skewedAsset = buildSkewedBundleAsset(reason);
+    if (skewedAsset !== null) {
+      // The page runs a replaced build and just executed the live build's
+      // chunk: same guarded single reload as a stale chunk, so the page
+      // starts on one build; a reload that does not help is still reported.
+      handleChunkLoadFailure(logger, {
+        source: "build-skew",
+        error: reason,
+        context: { skewedAsset },
       });
       return;
     }

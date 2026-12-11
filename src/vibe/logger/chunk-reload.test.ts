@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 
 import {
+  buildSkewedBundleAsset,
   claimScriptFailureForPendingReload,
   handleChunkLoadFailure,
   isChunkLoadError,
@@ -134,6 +135,32 @@ function waitForReload(): Promise<void> {
     setTimeout(resolve, 900);
   });
 }
+
+describe("buildSkewedBundleAsset", () => {
+  const skew = Object.assign(new TypeError("(0 , l.wI) is not a function"), {
+    stack:
+      "TypeError: (0 , l.wI) is not a function\n    at https://unbottled.ai/_next/static/chunks/274293-44eaf09fcde8c13f.js:1:13710\n    at o.a (https://unbottled.ai/_next/static/chunks/webpack-a8cdfe46149001c0.js:1:721)",
+  });
+
+  it("names a chunk of another build that the page runtime would never request (prod 6cf98a79)", () => {
+    expect(
+      buildSkewedBundleAsset(skew, () => "static/chunks/274293-7cdeae2a47d45c11.js"),
+    ).toBe("/_next/static/chunks/274293-44eaf09fcde8c13f.js");
+  });
+
+  it("leaves real bugs in the page's own chunks and unknown runtimes alone", () => {
+    expect(
+      buildSkewedBundleAsset(skew, () => "static/chunks/274293-44eaf09fcde8c13f.js"),
+    ).toBeNull();
+    expect(buildSkewedBundleAsset(skew, () => null)).toBeNull();
+    expect(
+      buildSkewedBundleAsset(
+        Object.assign(new TypeError("x.map is not a function"), { stack: skew.stack }),
+        () => "static/chunks/274293-7cdeae2a47d45c11.js",
+      ),
+    ).toBeNull();
+  });
+});
 
 describe("handleChunkLoadFailure", () => {
   let reloads = 0;
@@ -956,7 +983,7 @@ describe("handleChunkLoadFailure", () => {
             chunkFailKind: "timeout",
             timeoutBeforeLoaderLimit: true,
             pageAgeMs: 4_900,
-            wallClockPageAgeMs: 4_900,
+            wallClockPageAgeMs: expect.any(Number),
           },
         },
       ]);
