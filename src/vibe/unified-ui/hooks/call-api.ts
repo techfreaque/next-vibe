@@ -980,6 +980,21 @@ function reportApiFailure(
   if (diag.alreadyLogged || endpointPath === CLIENT_LOG_ENDPOINT_PATH) {
     return;
   }
+  // A browser-side route (incognito storage) answered an outcome it marked
+  // expected, e.g. deleting a message its storage no longer holds: the
+  // feature counts it (CHAT_DELETE_ALREADY_GONE). No wire, so `expected`
+  // survives; a server's `expected` never reaches the client.
+  if (
+    diag.transport === "client-route" &&
+    response.expected === true &&
+    (response.errorType?.errorCode ?? 500) < 500
+  ) {
+    logger.debug("callApi: expected client-route outcome", {
+      endpoint: `${endpointPath}/${endpoint.method}`,
+      errorKey: response.errorType?.errorKey ?? null,
+    });
+    return;
+  }
   if (diag.callerAborted) {
     logger.debug("callApi: request aborted by caller", {
       endpoint: `${endpointPath}/${endpoint.method}`,

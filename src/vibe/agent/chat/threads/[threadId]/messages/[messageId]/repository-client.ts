@@ -143,7 +143,10 @@ export class ChatMessageByIdRepositoryClient {
       );
       if (result.message === null) {
         const thread = await getIncognitoThread(threadId, logger);
-        logger.warn("Incognito delete could not find the message in storage", {
+        // Already gone from this browser's storage (double tap, another
+        // tab): the delete form counts CHAT_DELETE_ALREADY_GONE and drops
+        // the local row. The storage evidence stays in the local log.
+        logger.debug("Incognito delete could not find the message in storage", {
           threadId,
           messageId,
           lookup: result.lookup,
@@ -154,6 +157,7 @@ export class ChatMessageByIdRepositoryClient {
         return fail({
           message: t("delete.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
+          expected: true,
         });
       }
 

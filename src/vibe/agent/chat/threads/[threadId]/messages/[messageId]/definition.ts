@@ -454,6 +454,8 @@ const { DELETE } = createEndpoint({
         }
         const { getCachedMessages, removeMessage } =
           await import("../hooks/update-messages");
+        const { OperationalOutcome } =
+          await import("next-vibe/logger/operational-outcomes");
         // What the client held for this id: a 404 on a just-streamed leaf
         // means the delete raced the stream's own write of that row.
         const cachedMessages = getCachedMessages(
@@ -467,8 +469,10 @@ const { DELETE } = createEndpoint({
         const cachedAgeMs = cached
           ? Date.now() - new Date(cached.createdAt).getTime()
           : null;
-        data.logger.warn(
-          "Delete message: not found, removing from local cache",
+        // The user's delete is done: the store no longer has the row and the
+        // local copy goes next. Counted, with what the client held.
+        data.logger.info(
+          OperationalOutcome.CHAT_DELETE_ALREADY_GONE,
           {
             cachedRow: cached ? "present" : "absent",
             cachedRole: cached?.role ?? null,

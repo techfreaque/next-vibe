@@ -59,6 +59,12 @@ export const OperationalOutcome = {
   CORTEX_LOGIN_REDIRECT: "Cortex download redirected to sign in",
   CORTEX_DELETE_ALREADY_DELETED:
     "Cortex delete of an already deleted path answered as done",
+  // The store (server or this browser's incognito storage) no longer held
+  // the message the user deleted: a double tap, another tab, or a reply
+  // placeholder the run never stored. The local row is removed, so the
+  // thread matches the store.
+  CHAT_DELETE_ALREADY_GONE:
+    "Chat delete of a message the store no longer held removed it locally",
   CORTEX_MISSING_DOWNLOAD_NAVIGATED:
     "Cortex download opened by hand for a missing file listed its folder",
   EXTERNAL_FETCHER_ATTACHMENT_REFUSED:
@@ -317,6 +323,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_ADMISSION_RETRY,
   OperationalOutcome.PROVIDER_HOLD_BUBBLE_SHOWN,
   OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE,
+  OperationalOutcome.CHAT_DELETE_ALREADY_GONE,
 ]);
 
 // Keep the report envelope compatible with the error-log endpoint during

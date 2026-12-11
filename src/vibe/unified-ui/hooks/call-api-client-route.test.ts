@@ -52,3 +52,51 @@ it("keeps a local-only message list off the wire when its client handler is miss
     globalThis.fetch = originalFetch;
   }
 });
+
+it("counts an expected client-route outcome instead of reporting a rejection", async () => {
+  // Prod f39f157d / 5378b634 (2026-12-10): deleting an incognito message this
+  // browser's storage no longer held logged three rows for one double tap.
+  const { default: message } =
+    await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/definition");
+  const { callApi } = await import("./call-api");
+  getClientRouteHandler.mockImplementationOnce(() =>
+    Promise.resolve({
+      handler: () =>
+        Promise.resolve({
+          success: false,
+          message: "app.api.chat.messages.delete.errors.notFound.title",
+          errorType: ErrorResponseTypes.NOT_FOUND,
+          expected: true,
+        }),
+    }),
+  );
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    const result = await callApi(
+      message.DELETE,
+      logger,
+      {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      defaultLocale,
+      { rootFolderId: DefaultFolderId.INCOGNITO },
+      {
+        threadId: "00000000-0000-4000-8000-000000000003",
+        messageId: "00000000-0000-4000-8000-000000000004",
+      },
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+    error.mockRestore();
+  }
+});
