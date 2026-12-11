@@ -55,14 +55,16 @@ export function statusWindow(
 
 /**
  * Odoo-style status bar: the workflow states of the record's status enum as
- * arrow segments, the current one highlighted. Clickable only when the
- * definition offers an update that accepts the field.
+ * arrow segments, the current one highlighted. A stage is clickable when
+ * `onSelect` is given and `canSelect` (if any) accepts it: the record's own
+ * transition (send, approve, pay) or a declared status update.
  */
 export function RecordStatusbar({
   locale,
   options,
   value,
   onSelect,
+  canSelect,
   pendingValue,
   error,
   errorMessage,
@@ -71,6 +73,8 @@ export function RecordStatusbar({
   options: readonly RecordStatusOption[];
   value: string | null | undefined;
   onSelect?: (value: string) => void;
+  /** Stages a click can reach; without it every other stage is clickable. */
+  canSelect?: (value: string) => boolean;
   pendingValue?: string;
   error?: boolean;
   /** The server's reason, shown instead of the generic failure line. */
@@ -81,6 +85,10 @@ export function RecordStatusbar({
     return null;
   }
   const { visible, hidden } = statusWindow(options, value);
+  const reachable = (option: RecordStatusOption): boolean =>
+    onSelect !== undefined &&
+    option.value !== value &&
+    (!canSelect || canSelect(option.value));
   const others = options.filter((option) => option.value !== value);
   const segment = (option: RecordStatusOption): JSX.Element => {
     const current = option.value === value;
@@ -99,7 +107,7 @@ export function RecordStatusbar({
       current && "bg-primary/15 font-semibold text-primary",
       !current && "@max-2xl/rs:hidden",
     );
-    if (!onSelect || current) {
+    if (!onSelect || !reachable(option)) {
       return (
         <Span
           key={option.value}
@@ -153,7 +161,7 @@ export function RecordStatusbar({
           {items.map((option) => (
             <DropdownMenuItem
               key={option.value}
-              disabled={!onSelect || pendingValue !== undefined}
+              disabled={!reachable(option) || pendingValue !== undefined}
               onSelect={() => onSelect?.(option.value)}
             >
               <Check

@@ -109,4 +109,14 @@ export const translations: typeof enTranslations = {
     copyLink: "Kopírovať odkaz pre zákazníka",
     linkCopied: "Odkaz skopírovaný",
   },
+  enums: {
+    estimateStatus: {
+      DRAFT: "Koncept",
+      SENT: "Odoslaná",
+      ACCEPTED: "Prijatá",
+      DECLINED: "Odmietnutá",
+      EXPIRED: "Platnosť skončila",
+      CONVERTED: "Prevedená na faktúru",
+    },
+  },
 };

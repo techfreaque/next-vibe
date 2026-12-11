@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     openInvoice: "Fattura aperta",
     back: "Indietro",
     submit: "Guarda il preventivo",
-    estimateNumber: "Stima",
+    estimateNumber: "Preventivo",
     valid: "Valido fino a quando",
     customer: "Cliente",
     lineItems: "Elementi di linea",
@@ -81,12 +81,12 @@ export const translations: typeof enTranslations = {
     convertToInvoice: "Converti in Fattura",
     duplicate: "Duplicare",
     status: {
-      draft: "Progetto",
+      draft: "Bozza",
       sent: "Inviato",
       accepted: "Accettato",
-      declined: "Declinato",
-      expired: "Scadenza",
-      converted: "Convertito",
+      declined: "Rifiutato",
+      expired: "Scaduto",
+      converted: "Fatturato",
     },
   },
   portal: {
@@ -99,5 +99,15 @@ export const translations: typeof enTranslations = {
     declinedOnline: "Rifiutato online dal cliente il {{date}}",
     copyLink: "Copia link per il cliente",
     linkCopied: "Link copiato",
+  },
+  enums: {
+    estimateStatus: {
+      DRAFT: "Bozza",
+      SENT: "Inviato",
+      ACCEPTED: "Accettato",
+      DECLINED: "Rifiutato",
+      EXPIRED: "Scaduto",
+      CONVERTED: "Fatturato",
+    },
   },
 };

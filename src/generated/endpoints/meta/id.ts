@@ -25526,6 +25526,18 @@ const chunk2: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: {
+      kind: "record",
+      status: {
+        field: "status",
+        stages: [
+          "enums.estimateStatus.DRAFT",
+          "enums.estimateStatus.SENT",
+          "enums.estimateStatus.ACCEPTED",
+          "enums.estimateStatus.CONVERTED",
+        ],
+      },
+    },
     uiHints: { paged: true },
     title: "Lihat penawaran",
     titleShort: "Lihat penawaran",
@@ -31478,6 +31490,19 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: {
+      kind: "record",
+      status: {
+        field: "result.status",
+        stages: [
+          "enums.poStatus.draft",
+          "enums.poStatus.sent",
+          "enums.poStatus.confirmed",
+          "enums.poStatus.received",
+          "enums.poStatus.billed",
+        ],
+      },
+    },
     title: "Ambil pesanan pembelian",
     titleShort: "Detail pesanan",
     description:

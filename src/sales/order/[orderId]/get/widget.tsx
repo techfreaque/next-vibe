@@ -225,11 +225,25 @@ export function SalesOrderGetWidget({
     order.status === SalesOrderStatus.CANCELLED
       ? [...STAGES, SalesOrderStatus.CANCELLED]
       : STAGES;
+  // A stage click runs the same action as its button.
+  const canDeliver = interactive && isOpen && order.canWrite && undelivered;
+  const stageActions: Partial<Record<string, () => void>> = {
+    [SalesOrderStatus.CONFIRMED]:
+      interactive && isDraft && order.canWrite && order.lines.length > 0
+        ? openConfirm
+        : undefined,
+    [SalesOrderStatus.PARTIALLY_DELIVERED]: canDeliver
+      ? openDeliver
+      : undefined,
+    [SalesOrderStatus.DELIVERED]: canDeliver ? openDeliver : undefined,
+  };
   const statusbar = (
     <RecordStatusbar
       locale={locale}
       options={stages.map((value) => ({ value, label: t(value) }))}
       value={order.status}
+      onSelect={(value) => stageActions[value]?.()}
+      canSelect={(value) => stageActions[value] !== undefined}
     />
   );
 

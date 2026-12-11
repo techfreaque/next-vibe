@@ -11,6 +11,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -48,6 +49,65 @@ declare global {
 const RecordStatusSlotContext = (globalThis.__vibeRecordStatusSlotContext ??=
   createContext<RecordStatusSlot | null>(null));
 
+/** Stages the record's widget can move to, each with its own action. */
+export type RecordStageActions = Readonly<Partial<Record<string, () => void>>>;
+
+interface RegisteredStageActions {
+  stages: readonly string[];
+  run: (stage: string) => void;
+}
+
+type RegisterStageActions = (
+  stages: readonly string[],
+  run: (stage: string) => void,
+) => () => void;
+
+declare global {
+  var __vibeRecordStageActionsContext:
+    | Context<RegisterStageActions | null>
+    | undefined;
+}
+
+const RecordStageActionsContext =
+  (globalThis.__vibeRecordStageActionsContext ??=
+    createContext<RegisterStageActions | null>(null));
+
+/** {@link useRecordStageActions} as an element, for widgets with early returns. */
+export function RecordStageActions({
+  actions,
+}: {
+  actions: RecordStageActions;
+}): null {
+  useRecordStageActions(actions);
+  return null;
+}
+
+/**
+ * Makes stages of the declared statusbar clickable with the record's own
+ * transitions: a click on "Sent" runs the same action as the Send button
+ * (its dialog, its checks). Pass only the stages that are reachable now.
+ */
+export function useRecordStageActions(actions: RecordStageActions): void {
+  const register = useContext(RecordStageActionsContext);
+  // Embedded pages sit below a frame reset and never drive the host's row.
+  const framed = useToolPageFrame() !== null;
+  const latest = useRef(actions);
+  useLayoutEffect(() => {
+    latest.current = actions;
+  });
+  const stages = Object.keys(actions)
+    .filter((stage) => actions[stage] !== undefined)
+    .toSorted()
+    .join("\n");
+  useLayoutEffect(
+    () =>
+      framed && register && stages
+        ? register(stages.split("\n"), (stage) => latest.current[stage]?.())
+        : undefined,
+    [framed, register, stages],
+  );
+}
+
 /**
  * The declared statusbar for a form view that draws its own status row.
  * Mounting claims the row, so the page never shows two statusbars: a widget
@@ -63,6 +123,15 @@ export function useDeclaredRecordStatusbar(): ReactNode {
   return framed ? (slot?.node ?? null) : null;
 }
 
+/**
+ * Whether this record page shows its declared statusbar, so a widget can
+ * drop its own status pill instead of naming the stage twice.
+ */
+export function useDeclaredRecordStatusShown(): boolean {
+  const slot = useContext(RecordStatusSlotContext);
+  return useToolPageFrame() !== null && Boolean(slot?.node);
+}
+
 function updateKey(update: RecordStatus["update"]): string | undefined {
   return update ? [...update.path, update.method].join("/") : undefined;
 }
@@ -72,11 +141,13 @@ function DeclaredStatusbar({
   status,
   data,
   locale,
+  stageActions,
 }: {
   endpoint: CreateApiEndpointAny;
   status: RecordStatus;
   data: WidgetData;
   locale: CountryLanguage;
+  stageActions: RegisteredStageActions | undefined;
 }): JSX.Element | null {
   const user = useOptionalWidgetUser();
   const logger = useOptionalWidgetLogger();
@@ -159,6 +230,19 @@ function DeclaredStatusbar({
         setPending(undefined);
       }
     : undefined;
+  const transition = (next: string): boolean =>
+    stageActions?.stages.includes(next) === true;
+  const choose =
+    select || stageActions
+      ? (next: string): void => {
+          if (transition(next)) {
+            setError(undefined);
+            stageActions?.run(next);
+          } else if (select) {
+            void select(next);
+          }
+        }
+      : undefined;
   return (
     <RecordStatusbar
       locale={locale}
@@ -167,7 +251,8 @@ function DeclaredStatusbar({
         label: t(option.label),
       }))}
       value={model.value}
-      onSelect={select ? (next) => void select(next) : undefined}
+      onSelect={choose}
+      canSelect={select ? undefined : transition}
       pendingValue={pending}
       error={error !== undefined}
       errorMessage={error?.message}
@@ -195,9 +280,16 @@ export function RecordStatusProvider({
 }): JSX.Element {
   const frame = useToolPageFrame();
   const [claims, setClaims] = useState(0);
+  const [stageActions, setStageActions] = useState<RegisteredStageActions>();
   const claim = useCallback((): (() => void) => {
     setClaims((count) => count + 1);
     return (): void => setClaims((count) => count - 1);
+  }, []);
+  const register = useCallback<RegisterStageActions>((stages, run) => {
+    const entry = { stages, run };
+    setStageActions(entry);
+    return (): void =>
+      setStageActions((current) => (current === entry ? undefined : current));
   }, []);
   const node = useMemo(
     () =>
@@ -207,17 +299,20 @@ export function RecordStatusProvider({
           status={status}
           data={data}
           locale={locale}
+          stageActions={stageActions}
         />
       ) : null,
-    [data, endpoint, locale, status],
+    [data, endpoint, locale, status, stageActions],
   );
   const slot = useMemo(() => ({ node, claim }), [node, claim]);
   return (
     <RecordStatusSlotContext.Provider value={slot}>
-      {node && frame && claims === 0 && (
-        <SlotPortal target={frame.slots.below}>{node}</SlotPortal>
-      )}
-      {children}
+      <RecordStageActionsContext.Provider value={status ? register : null}>
+        {node && frame && claims === 0 && (
+          <SlotPortal target={frame.slots.below}>{node}</SlotPortal>
+        )}
+        {children}
+      </RecordStageActionsContext.Provider>
     </RecordStatusSlotContext.Provider>
   );
 }

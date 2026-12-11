@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
       accepted: "Diterima",
       declined: "Ditolak",
       expired: "Kedaluwarsa",
-      converted: "Sudah dikonversi",
+      converted: "Sudah ditagih",
     },
   },
   portal: {
@@ -105,5 +105,15 @@ export const translations: typeof enTranslations = {
     declinedOnline: "Ditolak online oleh pelanggan pada {{date}}",
     copyLink: "Salin tautan pelanggan",
     linkCopied: "Tautan disalin",
+  },
+  enums: {
+    estimateStatus: {
+      DRAFT: "Draf",
+      SENT: "Terkirim",
+      ACCEPTED: "Diterima",
+      DECLINED: "Ditolak",
+      EXPIRED: "Kedaluwarsa",
+      CONVERTED: "Sudah ditagih",
+    },
   },
 };

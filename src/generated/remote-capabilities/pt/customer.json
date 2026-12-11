@@ -165328,13 +165328,62 @@
           "schemaType": "primitive"
         },
         "status": {
-          "type": "text",
-          "label": "Sucesso",
+          "type": "badge",
+          "enumOptions": [
+            {
+              "value": "enums.estimateStatus.DRAFT",
+              "label": "enums.estimateStatus.DRAFT"
+            },
+            {
+              "value": "enums.estimateStatus.SENT",
+              "label": "enums.estimateStatus.SENT"
+            },
+            {
+              "value": "enums.estimateStatus.ACCEPTED",
+              "label": "enums.estimateStatus.ACCEPTED"
+            },
+            {
+              "value": "enums.estimateStatus.DECLINED",
+              "label": "enums.estimateStatus.DECLINED"
+            },
+            {
+              "value": "enums.estimateStatus.EXPIRED",
+              "label": "enums.estimateStatus.EXPIRED"
+            },
+            {
+              "value": "enums.estimateStatus.CONVERTED",
+              "label": "enums.estimateStatus.CONVERTED"
+            }
+          ],
           "schema": {
             "def": {
-              "type": "string"
+              "type": "enum",
+              "entries": {
+                "enums.estimateStatus.DRAFT": "enums.estimateStatus.DRAFT",
+                "enums.estimateStatus.SENT": "enums.estimateStatus.SENT",
+                "enums.estimateStatus.ACCEPTED": "enums.estimateStatus.ACCEPTED",
+                "enums.estimateStatus.DECLINED": "enums.estimateStatus.DECLINED",
+                "enums.estimateStatus.EXPIRED": "enums.estimateStatus.EXPIRED",
+                "enums.estimateStatus.CONVERTED": "enums.estimateStatus.CONVERTED"
+              }
             },
-            "type": "string"
+            "type": "enum",
+            "enum": {
+              "enums.estimateStatus.DRAFT": "enums.estimateStatus.DRAFT",
+              "enums.estimateStatus.SENT": "enums.estimateStatus.SENT",
+              "enums.estimateStatus.ACCEPTED": "enums.estimateStatus.ACCEPTED",
+              "enums.estimateStatus.DECLINED": "enums.estimateStatus.DECLINED",
+              "enums.estimateStatus.EXPIRED": "enums.estimateStatus.EXPIRED",
+              "enums.estimateStatus.CONVERTED": "enums.estimateStatus.CONVERTED"
+            },
+            "options": [
+              "enums.estimateStatus.DRAFT",
+              "enums.estimateStatus.SENT",
+              "enums.estimateStatus.ACCEPTED",
+              "enums.estimateStatus.DECLINED",
+              "enums.estimateStatus.EXPIRED",
+              "enums.estimateStatus.CONVERTED"
+            ]
           },
           "usage": {
             "response": true

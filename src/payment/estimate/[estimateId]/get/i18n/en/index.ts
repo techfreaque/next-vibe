@@ -60,7 +60,7 @@ export const translations = {
     openInvoice: "Open invoice",
     back: "Back",
     submit: "Look up estimate",
-    estimateNumber: "Estimate",
+    estimateNumber: "Quote",
     valid: "Valid until",
     customer: "Customer",
     lineItems: "Line items",
@@ -81,7 +81,7 @@ export const translations = {
       accepted: "Accepted",
       declined: "Declined",
       expired: "Expired",
-      converted: "Converted",
+      converted: "Invoiced",
     },
   },
   portal: {
@@ -94,5 +94,15 @@ export const translations = {
     declinedOnline: "Declined online by the customer on {{date}}",
     copyLink: "Copy customer link",
     linkCopied: "Link copied",
+  },
+  enums: {
+    estimateStatus: {
+      DRAFT: "Draft",
+      SENT: "Sent",
+      ACCEPTED: "Accepted",
+      DECLINED: "Declined",
+      EXPIRED: "Expired",
+      CONVERTED: "Invoiced",
+    },
   },
 };

@@ -40,6 +40,7 @@ import { type JSX, type ReactNode, useState } from "react";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { scopedTranslation } from "../hooks/i18n";
+import { useDeclaredRecordStatusShown } from "../templates/record/declared-status";
 import { useRecordPage } from "../templates/record/page-context";
 import { cn } from "./cn";
 import { useOptionalWidgetLocale } from "./use-widget-context";
@@ -229,6 +230,8 @@ export function AdminRecordDetail({
 }: AdminRecordDetailProps): JSX.Element {
   const recordPage = useRecordPage();
   const inTools = recordPage && state.kind === "ready";
+  // The statusbar already names the stage; the pill would repeat it.
+  const statusbarShown = useDeclaredRecordStatusShown();
   const contextLocale = useOptionalWidgetLocale();
   const { t } = scopedTranslation.scopedT(
     localeProp ?? contextLocale ?? defaultLocale,
@@ -321,9 +324,9 @@ export function AdminRecordDetail({
     ) : undefined;
 
   const identity =
-    status || titleAccessory ? (
+    (status && !statusbarShown) || titleAccessory ? (
       <>
-        {status && <StatusPill {...status} />}
+        {status && !statusbarShown && <StatusPill {...status} />}
         {titleAccessory}
       </>
     ) : undefined;

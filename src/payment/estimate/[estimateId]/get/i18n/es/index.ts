@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     openInvoice: "Factura abierta",
     back: "Atrás",
     submit: "Look Up Estimación",
-    estimateNumber: "Estimación",
+    estimateNumber: "Presupuesto",
     valid: "Válido hasta",
     customer: "Cliente",
     lineItems: "Temas de línea",
@@ -87,12 +87,12 @@ export const translations: typeof enTranslations = {
     convertToInvoice: "Convertir en Invoice",
     duplicate: "Duplicar",
     status: {
-      draft: "Proyecto",
-      sent: "Sent",
+      draft: "Borrador",
+      sent: "Enviado",
       accepted: "Aceptado",
-      declined: "Declind",
-      expired: "Gastos",
-      converted: "Conversión",
+      declined: "Rechazado",
+      expired: "Vencido",
+      converted: "Facturado",
     },
   },
   portal: {
@@ -105,5 +105,15 @@ export const translations: typeof enTranslations = {
     declinedOnline: "Rechazado en línea por el cliente el {{date}}",
     copyLink: "Copiar enlace del cliente",
     linkCopied: "Enlace copiado",
+  },
+  enums: {
+    estimateStatus: {
+      DRAFT: "Borrador",
+      SENT: "Enviado",
+      ACCEPTED: "Aceptado",
+      DECLINED: "Rechazado",
+      EXPIRED: "Vencido",
+      CONVERTED: "Facturado",
+    },
   },
 };

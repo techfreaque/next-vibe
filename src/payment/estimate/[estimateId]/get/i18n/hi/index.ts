@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     openInvoice: "इनवॉइस खोलें",
     back: "वापस",
     submit: "एस्टिमेट खोजें",
-    estimateNumber: "एस्टिमेट",
+    estimateNumber: "कोटेशन",
     valid: "मान्य तारीख़",
     customer: "ग्राहक",
     lineItems: "लाइन आइटम",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       accepted: "स्वीकृत",
       declined: "अस्वीकृत",
       expired: "समाप्त",
-      converted: "बदला गया",
+      converted: "बिल बना",
     },
   },
   portal: {
@@ -99,5 +99,15 @@ export const translations: typeof enTranslations = {
     declinedOnline: "ग्राहक ने {{date}} को ऑनलाइन अस्वीकार किया",
     copyLink: "ग्राहक लिंक कॉपी करें",
     linkCopied: "लिंक कॉपी हुआ",
+  },
+  enums: {
+    estimateStatus: {
+      DRAFT: "ड्राफ़्ट",
+      SENT: "भेजा गया",
+      ACCEPTED: "स्वीकृत",
+      DECLINED: "अस्वीकृत",
+      EXPIRED: "समाप्त",
+      CONVERTED: "बिल बना",
+    },
   },
 };

@@ -26,7 +26,11 @@ import { z } from "zod";
 
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
-import { EstimateStatus } from "../../../enum";
+import {
+  EstimateStatus,
+  EstimateStatusDB,
+  EstimateStatusOptions,
+} from "../../../enum";
 import { scopedTranslation } from "./i18n";
 
 const EstimateGetWidgetLazy = lazyWidget(() =>
@@ -38,6 +42,20 @@ const { GET } = createEndpoint({
   method: Methods.GET,
   path: ["payment", "estimate", "[estimateId]", "get"],
   aliases: ["payment-estimate-get"],
+  ui: {
+    kind: "record",
+    // Send, accept and invoice move the quote; declined and expired show
+    // only while the quote is in them.
+    status: {
+      field: "status",
+      stages: [
+        EstimateStatus.DRAFT,
+        EstimateStatus.SENT,
+        EstimateStatus.ACCEPTED,
+        EstimateStatus.CONVERTED,
+      ],
+    },
+  },
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,
   description: "post.description" as const,
@@ -96,9 +114,9 @@ const { GET } = createEndpoint({
         schema: z.string(),
       }),
       status: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "post.response.success" as const,
-        schema: z.string(),
+        type: WidgetType.BADGE,
+        enumOptions: EstimateStatusOptions,
+        schema: z.enum(EstimateStatusDB),
       }),
       customerId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

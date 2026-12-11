@@ -23,6 +23,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { RecordStageActions } from "next-vibe/unified-ui/templates/record/declared-status";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -326,132 +327,148 @@ export function EstimateGetWidget({
       : []),
   ];
   return (
-    <AdminRecordDetail
-      title={title}
-      subtitle={[data.companyName, data.title].filter(Boolean).join(" · ")}
-      status={{
-        status: getStatusLabel(data.status),
-        variant: documentStatusVariant(data.status),
-      }}
-      facts={facts}
-      backButton={
-        canGoBack && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => pop()}
-            className="self-start gap-1.5"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t("widget.back")}
-          </Button>
-        )
-      }
-      primaryAction={primaryAction}
-      secondaryActions={secondaryActions}
-      moreActions={moreActions}
-    >
-      {portalOutcome && (
-        <Div className="flex flex-col gap-1 rounded-lg border bg-muted/30 px-4 py-3">
-          <Span className="text-sm font-medium">{portalOutcome}</Span>
-          {data.portalDeclineReason && (
-            <P className="whitespace-pre-line text-sm text-muted-foreground [overflow-wrap:anywhere]">
-              {data.portalDeclineReason}
-            </P>
-          )}
-        </Div>
-      )}
-      {/* Line items */}
-      {data.lines.length > 0 ? (
-        <DocumentLineItems
-          title={t("widget.lineItems")}
-          lines={data.lines}
-          labels={{
-            description: t("widget.itemColumn"),
-            quantity: t("widget.qty"),
-            unitPrice: t("widget.unitPrice"),
-            tax: t("widget.tax"),
-            total: t("widget.total"),
-          }}
-          money={money}
-          action={
-            isInteractive &&
-            data.canManage &&
-            data.status === EstimateStatus.DRAFT
-              ? {
-                  label: t("widget.lineActions"),
-                  render: (line): JSX.Element => (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="min-h-10 self-start text-destructive"
-                      aria-label={t("widget.removeLineNamed", {
-                        description: line.description,
-                      })}
-                      onClick={() => removeLine(line)}
-                    >
-                      {t("widget.removeLine")}
-                    </Button>
-                  ),
-                }
-              : undefined
-          }
-        />
-      ) : (
-        <P className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          {t("widget.noItems")}
-        </P>
-      )}
-
-      {data.notes && (
-        <P className="whitespace-pre-line text-sm [overflow-wrap:anywhere]">
-          {data.notes}
-        </P>
-      )}
-      {data.terms && (
-        <Div className="flex flex-col gap-1">
-          <Span className="text-sm font-medium">{t("widget.terms")}</Span>
-          <P className="whitespace-pre-line text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {data.terms}
+    <>
+      <RecordStageActions
+        actions={{
+          [EstimateStatus.SENT]:
+            canManage && isDraft ? () => openStatusAction("send") : undefined,
+          [EstimateStatus.ACCEPTED]:
+            canManage && isSent ? () => openStatusAction("accept") : undefined,
+          [EstimateStatus.CONVERTED]:
+            canManage && (isSent || isAccepted)
+              ? () => handleConvertToInvoice()
+              : undefined,
+        }}
+      />
+      <AdminRecordDetail
+        title={title}
+        subtitle={[data.companyName, data.title].filter(Boolean).join(" · ")}
+        status={{
+          status: getStatusLabel(data.status),
+          variant: documentStatusVariant(data.status),
+        }}
+        facts={facts}
+        backButton={
+          canGoBack && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => pop()}
+              className="self-start gap-1.5"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("widget.back")}
+            </Button>
+          )
+        }
+        primaryAction={primaryAction}
+        secondaryActions={secondaryActions}
+        moreActions={moreActions}
+      >
+        {portalOutcome && (
+          <Div className="flex flex-col gap-1 rounded-lg border bg-muted/30 px-4 py-3">
+            <Span className="text-sm font-medium">{portalOutcome}</Span>
+            {data.portalDeclineReason && (
+              <P className="whitespace-pre-line text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                {data.portalDeclineReason}
+              </P>
+            )}
+          </Div>
+        )}
+        {/* Line items */}
+        {data.lines.length > 0 ? (
+          <DocumentLineItems
+            title={t("widget.lineItems")}
+            lines={data.lines}
+            labels={{
+              description: t("widget.itemColumn"),
+              quantity: t("widget.qty"),
+              unitPrice: t("widget.unitPrice"),
+              tax: t("widget.tax"),
+              total: t("widget.total"),
+            }}
+            money={money}
+            action={
+              isInteractive &&
+              data.canManage &&
+              data.status === EstimateStatus.DRAFT
+                ? {
+                    label: t("widget.lineActions"),
+                    render: (line): JSX.Element => (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="min-h-10 self-start text-destructive"
+                        aria-label={t("widget.removeLineNamed", {
+                          description: line.description,
+                        })}
+                        onClick={() => removeLine(line)}
+                      >
+                        {t("widget.removeLine")}
+                      </Button>
+                    ),
+                  }
+                : undefined
+            }
+          />
+        ) : (
+          <P className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            {t("widget.noItems")}
           </P>
-        </Div>
-      )}
-      {/* Summary */}
-      <Div className="flex justify-end">
-        <Div className="flex flex-col gap-1.5 w-full max-w-xs text-sm">
-          {data.lines.length > 0 && (
-            <>
-              <Div className="flex flex-wrap justify-between gap-2">
-                <Span className="text-muted-foreground">
-                  {t("widget.subtotal")}
-                </Span>
-                <Span className="tabular-nums">{money(data.subtotal)}</Span>
-              </Div>
-              {data.taxAmount > 0 && (
+        )}
+
+        {data.notes && (
+          <P className="whitespace-pre-line text-sm [overflow-wrap:anywhere]">
+            {data.notes}
+          </P>
+        )}
+        {data.terms && (
+          <Div className="flex flex-col gap-1">
+            <Span className="text-sm font-medium">{t("widget.terms")}</Span>
+            <P className="whitespace-pre-line text-sm text-muted-foreground [overflow-wrap:anywhere]">
+              {data.terms}
+            </P>
+          </Div>
+        )}
+        {/* Summary */}
+        <Div className="flex justify-end">
+          <Div className="flex flex-col gap-1.5 w-full max-w-xs text-sm">
+            {data.lines.length > 0 && (
+              <>
                 <Div className="flex flex-wrap justify-between gap-2">
                   <Span className="text-muted-foreground">
-                    {t("widget.tax")}
+                    {t("widget.subtotal")}
                   </Span>
-                  <Span className="tabular-nums">{money(data.taxAmount)}</Span>
+                  <Span className="tabular-nums">{money(data.subtotal)}</Span>
                 </Div>
-              )}
-            </>
-          )}
-          <Div className="flex flex-wrap justify-between gap-2 border-t pt-1.5 font-semibold">
-            <Span>{t("widget.total")}</Span>
-            <Span className="tabular-nums">{money(data.total)}</Span>
+                {data.taxAmount > 0 && (
+                  <Div className="flex flex-wrap justify-between gap-2">
+                    <Span className="text-muted-foreground">
+                      {t("widget.tax")}
+                    </Span>
+                    <Span className="tabular-nums">
+                      {money(data.taxAmount)}
+                    </Span>
+                  </Div>
+                )}
+              </>
+            )}
+            <Div className="flex flex-wrap justify-between gap-2 border-t pt-1.5 font-semibold">
+              <Span>{t("widget.total")}</Span>
+              <Span className="tabular-nums">{money(data.total)}</Span>
+            </Div>
           </Div>
         </Div>
-      </Div>
-      {isInteractive && data.companyId ? (
-        <RecordAttachmentsPanel
-          companyId={data.companyId}
-          recordType={AttachmentRecordType.ESTIMATE}
-          recordId={data.id}
-        />
-      ) : null}
-    </AdminRecordDetail>
+        {isInteractive && data.companyId ? (
+          <RecordAttachmentsPanel
+            companyId={data.companyId}
+            recordType={AttachmentRecordType.ESTIMATE}
+            recordId={data.id}
+          />
+        ) : null}
+      </AdminRecordDetail>
+    </>
   );
 }

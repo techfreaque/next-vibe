@@ -211,11 +211,16 @@ export function VendorCreditGetWidget({
     note.status === VendorCreditStatus.VOIDED
       ? [...STAGES, VendorCreditStatus.VOIDED]
       : STAGES;
+  // A click on "Posted" runs the same action as the Post button.
+  const canPost =
+    interactive && note.canWrite && isDraft && note.lines.length > 0;
   const statusbar = (
     <RecordStatusbar
       locale={locale}
       options={stages.map((value) => ({ value, label: t(value) }))}
       value={note.status}
+      onSelect={canPost ? openPost : undefined}
+      canSelect={(value) => value === VendorCreditStatus.POSTED}
     />
   );
 

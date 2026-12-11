@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
       accepted: "Zaakceptowana",
       declined: "Odrzucona",
       expired: "Wygasła",
-      converted: "Przekształcona",
+      converted: "Zafakturowana",
     },
   },
   portal: {
@@ -99,5 +99,15 @@ export const translations: typeof enTranslations = {
     declinedOnline: "Klient odrzucił ofertę online {{date}}",
     copyLink: "Kopiuj link dla klienta",
     linkCopied: "Link skopiowany",
+  },
+  enums: {
+    estimateStatus: {
+      DRAFT: "Szkic",
+      SENT: "Wysłana",
+      ACCEPTED: "Zaakceptowana",
+      DECLINED: "Odrzucona",
+      EXPIRED: "Wygasła",
+      CONVERTED: "Zafakturowana",
+    },
   },
 };

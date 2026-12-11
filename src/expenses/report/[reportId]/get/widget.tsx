@@ -203,11 +203,34 @@ export function ExpenseReportGetWidget({
       : report.status === ExpenseReportStatus.CANCELLED
         ? [ExpenseReportStatus.DRAFT, ExpenseReportStatus.CANCELLED]
         : STAGES;
+  // A stage click runs the same action as its button.
+  const stageActions: Partial<Record<string, Action>> = interactive
+    ? {
+        [ExpenseReportStatus.SUBMITTED]:
+          report.canSubmit && report.lines.length > 0 && !missingReceipt
+            ? "submit"
+            : undefined,
+        [ExpenseReportStatus.APPROVED]: report.canDecide
+          ? "approve"
+          : undefined,
+        [ExpenseReportStatus.POSTED]: report.canPost ? "post" : undefined,
+        [ExpenseReportStatus.PAID]: report.canReimburse
+          ? "reimburse"
+          : undefined,
+      }
+    : {};
   const statusbar = (
     <RecordStatusbar
       locale={locale}
       options={stages.map((value) => ({ value, label: t(value) }))}
       value={report.status}
+      onSelect={(value) => {
+        const action = stageActions[value];
+        if (action) {
+          run(action);
+        }
+      }}
+      canSelect={(value) => stageActions[value] !== undefined}
     />
   );
 

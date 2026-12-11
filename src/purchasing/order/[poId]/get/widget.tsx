@@ -19,6 +19,10 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  RecordStageActions,
+  useDeclaredRecordStatusShown,
+} from "next-vibe/unified-ui/templates/record/declared-status";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
@@ -68,6 +72,7 @@ export function OrderGetWidget({
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
+  const statusbarShown = useDeclaredRecordStatusShown();
 
   if (!data?.result) {
     return (
@@ -82,8 +87,8 @@ export function OrderGetWidget({
 
   const { result } = data;
 
-  const handleSend = (e: ButtonMouseEvent): void => {
-    e.stopPropagation();
+  const handleSend = (e?: ButtonMouseEvent): void => {
+    e?.stopPropagation();
     void (async (): Promise<void> => {
       const def = await import("../send/definition");
       navigation.push(def.default.POST, {
@@ -93,8 +98,8 @@ export function OrderGetWidget({
     })();
   };
 
-  const handleConfirm = (e: ButtonMouseEvent): void => {
-    e.stopPropagation();
+  const handleConfirm = (e?: ButtonMouseEvent): void => {
+    e?.stopPropagation();
     void (async (): Promise<void> => {
       const def = await import("../confirm/definition");
       navigation.push(def.default.POST, {
@@ -104,8 +109,8 @@ export function OrderGetWidget({
     })();
   };
 
-  const handleReceive = (e: ButtonMouseEvent): void => {
-    e.stopPropagation();
+  const handleReceive = (e?: ButtonMouseEvent): void => {
+    e?.stopPropagation();
     void (async (): Promise<void> => {
       const def = await import("../receive/definition");
       navigation.push(def.default.POST, {
@@ -115,8 +120,8 @@ export function OrderGetWidget({
     })();
   };
 
-  const handleConvertToBill = (e: ButtonMouseEvent): void => {
-    e.stopPropagation();
+  const handleConvertToBill = (e?: ButtonMouseEvent): void => {
+    e?.stopPropagation();
     void (async (): Promise<void> => {
       const def = await import("../convert-to-bill/definition");
       navigation.push(def.default.POST, {
@@ -192,13 +197,46 @@ export function OrderGetWidget({
     (line) => Math.round(line.unitPrice * 10_000) % 100 !== 0,
   );
 
+  // A statusbar stage runs the same action as its button.
+  const canAct = interactive && !responseOnly;
+  const unbilled = result.lines.some(
+    (line) =>
+      Math.min(line.quantityReceived, line.quantity) > line.quantityBilled,
+  );
+  const receive =
+    canAct && RECEIVABLE_STATUSES.has(result.status)
+      ? (): void => handleReceive()
+      : undefined;
+
   return (
     <WidgetShell layout="page" className="mx-auto w-full max-w-4xl">
+      <RecordStageActions
+        actions={{
+          [PurchaseOrderStatus.SENT]:
+            canAct &&
+            SENDABLE_STATUSES.has(result.status) &&
+            result.lines.length > 0
+              ? () => handleSend()
+              : undefined,
+          [PurchaseOrderStatus.CONFIRMED]:
+            canAct && CONFIRMABLE_STATUSES.has(result.status)
+              ? () => handleConfirm()
+              : undefined,
+          [PurchaseOrderStatus.PARTIALLY_RECEIVED]: receive,
+          [PurchaseOrderStatus.RECEIVED]: receive,
+          [PurchaseOrderStatus.BILLED]:
+            canAct && BILLABLE_STATUSES.has(result.status) && unbilled
+              ? () => handleConvertToBill()
+              : undefined,
+        }}
+      />
       <WidgetHeader
         size="page"
         title={result.poNumber}
         titleAccessory={
-          <StatusPill status={status.label} variant={status.variant} />
+          statusbarShown ? undefined : (
+            <StatusPill status={status.label} variant={status.variant} />
+          )
         }
         subtitle={[result.vendorName, result.currency]
           .filter(Boolean)
@@ -260,16 +298,11 @@ export function OrderGetWidget({
                   {t("orderGet.get.widget.receive")}
                 </Button>
               )}
-              {BILLABLE_STATUSES.has(result.status) &&
-                result.lines.some(
-                  (line) =>
-                    Math.min(line.quantityReceived, line.quantity) >
-                    line.quantityBilled,
-                ) && (
-                  <Button type="button" onClick={handleConvertToBill}>
-                    {t("orderGet.get.widget.convertToBill")}
-                  </Button>
-                )}
+              {BILLABLE_STATUSES.has(result.status) && unbilled && (
+                <Button type="button" onClick={handleConvertToBill}>
+                  {t("orderGet.get.widget.convertToBill")}
+                </Button>
+              )}
               {result.billId ? (
                 <Button type="button" onClick={handleViewBill}>
                   {t("orderGet.get.widget.viewBill")}

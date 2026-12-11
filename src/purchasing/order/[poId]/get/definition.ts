@@ -75,6 +75,21 @@ const { GET } = createEndpoint({
     "tags.get" as const,
   ],
   allowedRoles: purchasingAllowedRoles,
+  ui: {
+    kind: "record",
+    // Send, confirm, receive and bill move the order; partly received and
+    // cancelled show only while the order is in them.
+    status: {
+      field: "result.status",
+      stages: [
+        PurchaseOrderStatus.DRAFT,
+        PurchaseOrderStatus.SENT,
+        PurchaseOrderStatus.CONFIRMED,
+        PurchaseOrderStatus.RECEIVED,
+        PurchaseOrderStatus.BILLED,
+      ],
+    },
+  },
 
   fields: customWidgetObject({
     render: OrderGetWidgetLazy,

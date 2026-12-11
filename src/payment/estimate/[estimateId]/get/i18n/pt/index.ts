@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
       accepted: "Aceito",
       declined: "Recusado",
       expired: "Vencido",
-      converted: "Convertido",
+      converted: "Faturado",
     },
   },
   portal: {
@@ -105,5 +105,15 @@ export const translations: typeof enTranslations = {
     declinedOnline: "Recusado online pelo cliente em {{date}}",
     copyLink: "Copiar link do cliente",
     linkCopied: "Link copiado",
+  },
+  enums: {
+    estimateStatus: {
+      DRAFT: "Rascunho",
+      SENT: "Enviado",
+      ACCEPTED: "Aceito",
+      DECLINED: "Recusado",
+      EXPIRED: "Vencido",
+      CONVERTED: "Faturado",
+    },
   },
 };

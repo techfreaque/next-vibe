@@ -25490,6 +25490,18 @@ const chunk2: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: {
+      kind: "record",
+      status: {
+        field: "status",
+        stages: [
+          "enums.estimateStatus.DRAFT",
+          "enums.estimateStatus.SENT",
+          "enums.estimateStatus.ACCEPTED",
+          "enums.estimateStatus.CONVERTED",
+        ],
+      },
+    },
     uiHints: { paged: true },
     title: "एस्टिमेट देखें",
     titleShort: "एस्टिमेट देखें",
@@ -31448,6 +31460,19 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
+    ui: {
+      kind: "record",
+      status: {
+        field: "result.status",
+        stages: [
+          "enums.poStatus.draft",
+          "enums.poStatus.sent",
+          "enums.poStatus.confirmed",
+          "enums.poStatus.received",
+          "enums.poStatus.billed",
+        ],
+      },
+    },
     title: "परचेज़ ऑर्डर पाएँ",
     titleShort: "ऑर्डर का ब्योरा",
     description: "सभी लाइन और रसीद हिस्ट्री के साथ परचेज़ ऑर्डर निकालें।",

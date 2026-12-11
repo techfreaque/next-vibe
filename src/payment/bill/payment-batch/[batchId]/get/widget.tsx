@@ -24,6 +24,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { RecordStageActions } from "next-vibe/unified-ui/templates/record/declared-status";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -31,6 +32,7 @@ import type { JSX } from "react";
 
 import {
   paymentBatchStatusLabelKey,
+  type PaymentBatchStatusValue,
   paymentBatchStatusVariant,
 } from "../../enum";
 import type definition from "./definition";
@@ -108,6 +110,14 @@ export function PaymentBatchGetWidget({
 
   return (
     <WidgetShell layout="page">
+      <RecordStageActions
+        actions={
+          {
+            APPROVED: interactive && data.canApprove ? openApprove : undefined,
+            EXPORTED: interactive && data.canExport ? openExport : undefined,
+          } satisfies Partial<Record<PaymentBatchStatusValue, () => void>>
+        }
+      />
       <WidgetHeader
         size="page"
         title={data.batchNumber}
