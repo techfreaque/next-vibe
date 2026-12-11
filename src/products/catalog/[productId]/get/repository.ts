@@ -68,8 +68,9 @@ export class CatalogGetRepository {
         });
       }
 
-      const isOwner = product.ownerUserId === userId;
       const companyId = product.companyId;
+      // A company product is reachable through membership only, not by its creator.
+      const isOwner = !companyId && product.ownerUserId === userId;
       const membership = companyId
         ? await CompanyAuthRepository.requireMember(
             userId,

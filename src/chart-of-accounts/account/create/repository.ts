@@ -45,6 +45,26 @@ export class CoaAccountCreateRepository {
         return authResult;
       }
 
+      // A parent account must be one of this company's accounts.
+      if (data.parentId) {
+        const [parent] = await db
+          .select({ id: accountNodes.id })
+          .from(accountNodes)
+          .where(
+            and(
+              eq(accountNodes.id, data.parentId),
+              eq(accountNodes.companyId, data.companyId),
+            ),
+          )
+          .limit(1);
+        if (!parent) {
+          return fail({
+            message: t("post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+      }
+
       // Check for code uniqueness
       const existing = await db
         .select({ id: accountNodes.id })

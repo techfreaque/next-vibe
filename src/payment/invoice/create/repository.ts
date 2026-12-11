@@ -15,6 +15,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { UserRole, type UserRoleValue } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -23,7 +24,10 @@ import {
   dueDateFromTerms,
   resolveDocumentCustomer,
 } from "@/contacts/document-partner";
-import { getDocumentAccess } from "@/finance/document-company-scope";
+import {
+  canNameUserAsCustomer,
+  getDocumentAccess,
+} from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import {
   loadActiveTerm,
@@ -53,6 +57,7 @@ export class InvoiceCreateRepository {
     data: InvoiceCreateRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
+    callerRoles: readonly UserRoleValue[] = [],
   ): Promise<ResponseType<InvoiceCreateResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
@@ -77,6 +82,20 @@ export class InvoiceCreateRepository {
           ? await resolveDocumentCustomer(tx, data.partnerId, data.companyId)
           : null;
         if (data.partnerId && !partner) {
+          return fail({
+            message: t("post.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        if (
+          data.customerId &&
+          !(await canNameUserAsCustomer(tx, {
+            companyId: data.companyId,
+            customerId: data.customerId,
+            callerId: userId,
+            callerIsPlatformAdmin: callerRoles.includes(UserRole.ADMIN),
+          }))
+        ) {
           return fail({
             message: t("post.errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,

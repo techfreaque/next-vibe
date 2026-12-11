@@ -38,6 +38,7 @@ import reportReimburse from "../report/[reportId]/reimburse/definition";
 import reportSubmit from "../report/[reportId]/submit/definition";
 import reportUpdate from "../report/[reportId]/update/definition";
 import reportCreate from "../report/create/definition";
+import { reportRights } from "../shared/access";
 import { lineTaxCents } from "../shared/report";
 import {
   attachReceipt,
@@ -810,4 +811,19 @@ describe("expense reports without an employee payable account", () => {
     },
     TIMEOUT,
   );
+});
+
+describe("expense report rights", () => {
+  it("never lets a VIEWER decide, even as the employee's manager", () => {
+    const report = {
+      status: ExpenseReportStatus.SUBMITTED,
+      reimbursableTotal: "10.00",
+    };
+    const employee = { userId: "employee-user" };
+    const asManager = (role: typeof CompanyMemberRole.VIEWER | typeof CompanyMemberRole.MEMBER): boolean =>
+      reportRights(report, employee, { role, userId: "manager-user" }, true)
+        .canDecide;
+    expect(asManager(CompanyMemberRole.MEMBER)).toBe(true);
+    expect(asManager(CompanyMemberRole.VIEWER)).toBe(false);
+  });
 });

@@ -299,6 +299,7 @@ export function reportRights(
     canDecide:
       report.status === ExpenseReportStatus.SUBMITTED &&
       !own &&
+      writer &&
       (isExpensesAdmin(member.role) || manages),
     canPost: report.status === ExpenseReportStatus.APPROVED && finance,
     canReimburse:

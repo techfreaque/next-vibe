@@ -6,6 +6,8 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { and, eq } from "drizzle-orm";
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -14,6 +16,7 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
+import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import departmentCreate from "../department/create/definition";
@@ -224,8 +227,8 @@ describe("time off workflow", () => {
         data: {
           employeeId,
           typeId: paid.id,
-          startDate: monday,
-          endDate: friday,
+          startDate: new Date(monday),
+          endDate: new Date(friday),
         },
         user: worker,
       });
@@ -265,6 +268,28 @@ describe("time off workflow", () => {
       const workerQueue = await toApprove(worker);
       expect(workerQueue.success && workerQueue.data.requests).toHaveLength(0);
 
+      // 6b. The same manager with only VIEWER rights may not decide.
+      const managerMembership = and(
+        eq(companyMembers.companyId, companyId),
+        eq(companyMembers.userId, manager.id),
+      );
+      await db
+        .update(companyMembers)
+        .set({ role: CompanyMemberRole.VIEWER })
+        .where(managerMembership);
+      const viewerApprove = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: requestApprove.POST,
+        urlPathParams: { requestId },
+        data: {},
+        user: manager,
+      });
+      await db
+        .update(companyMembers)
+        .set({ role: CompanyMemberRole.MEMBER })
+        .where(managerMembership);
+      expect(viewerApprove.success).toBe(false);
+
       // 7. The manager approves; the balance and the record follow.
       const approved = await sendTestRequest({
         toolExecutionContext: undefined,
@@ -299,8 +324,8 @@ describe("time off workflow", () => {
         data: {
           employeeId,
           typeId: paid.id,
-          startDate: `${year}-12-28`,
-          endDate: `${year}-12-29`,
+          startDate: new Date(`${year}-12-28`),
+          endDate: new Date(`${year}-12-29`),
         },
         user: worker,
       });

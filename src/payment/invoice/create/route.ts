@@ -15,6 +15,12 @@ export const { POST, tools } = endpointsHandler({
   [Methods.POST]: {
     email: undefined,
     handler: ({ data, user, logger, locale }) =>
-      InvoiceCreateRepository.createInvoice(user.id, data, logger, locale),
+      InvoiceCreateRepository.createInvoice(
+        user.id,
+        data,
+        logger,
+        locale,
+        user.roles,
+      ),
   },
 });

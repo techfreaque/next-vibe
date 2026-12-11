@@ -123,7 +123,8 @@ export async function changeRequestStatus(
         if (decision === "self") {
           return forbidden(t("errors.selfApproval"));
         }
-        if (decision === "denied") {
+        // A VIEWER manager may read the request but never decide it.
+        if (decision === "denied" || member.role === CompanyMemberRole.VIEWER) {
           return forbidden(t("errors.notApprover"));
         }
       }

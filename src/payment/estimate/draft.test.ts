@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, afterAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { CompanyMemberRole } from "@/companies/enum";
 import { EstimateStatus } from "../enum";
@@ -326,4 +327,35 @@ test("a quote using line rounding cannot convert a fractional or mismatched tax 
       )
     ).rows,
   ).toEqual([{ n: 0 }]);
+});
+
+test("names a platform user as customer only inside the same company", async () => {
+  const { EstimateCreateRepository } = await import("./create/repository");
+  const colleague = crypto.randomUUID();
+  const stranger = crypto.randomUUID();
+  await pg.query(
+    "insert into company_members(company_id,user_id,role,is_active) values ($1,$2,$3,true)",
+    [company, colleague, CompanyMemberRole.MEMBER],
+  );
+  const create = (customerId: string, platformAdmin = false) =>
+    EstimateCreateRepository.createEstimate(
+      user,
+      createDefinition.POST.requestSchema.parse({
+        companyId: company,
+        title: "Customer check",
+        customerId,
+      }),
+      logger,
+      defaultLocale,
+      platformAdmin ? [UserRole.ADMIN] : [],
+    );
+  expect((await create(stranger)).success).toBe(false);
+  expect((await create(colleague)).success).toBe(true);
+  expect((await create(user)).success).toBe(true);
+  expect((await create(stranger, true)).success).toBe(true);
+  const stored = await pg.query(
+    "select customer_id from payment_estimates where title='Customer check' and customer_id=$1",
+    [stranger],
+  );
+  expect(stored.rows).toHaveLength(1);
 });

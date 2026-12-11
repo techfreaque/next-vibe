@@ -23,7 +23,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { companies, companyMembers } from "../../companies/db";
 import { CompanyMemberRole } from "../../companies/enum";
+import getEndpoints from "../catalog/[productId]/get/definition";
 import updateEndpoints from "../catalog/[productId]/update/definition";
+import listEndpoints from "../catalog/list/definition";
 import { catalogProducts } from "../db";
 
 const TEST_TIMEOUT = 60_000;
@@ -264,6 +266,54 @@ describe("Catalog Product Ownership Auth", () => {
             eq(companyMembers.companyId, testCompanyId),
           ),
         );
+    },
+    TEST_TIMEOUT,
+  );
+  it(
+    "CP6: creator removed from the company can no longer read its product",
+    async () => {
+      const adminUserId = adminUser.id;
+      const membership = and(
+        eq(companyMembers.userId, adminUserId),
+        eq(companyMembers.companyId, testCompanyId),
+      );
+      await db
+        .update(companyMembers)
+        .set({ isActive: false })
+        .where(membership);
+
+      try {
+        const read = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: getEndpoints.GET,
+          data: undefined,
+          urlPathParams: { productId: companyProductId },
+          user: adminUser,
+        });
+        expect(read.success).toBe(false);
+        if (!read.success) {
+          expect(read.errorType?.errorCode).toBe(
+            ErrorResponseTypes.FORBIDDEN.errorCode,
+          );
+        }
+
+        const list = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: listEndpoints.GET,
+          data: {},
+          user: adminUser,
+        });
+        expect(list.success).toBe(true);
+        if (list.success) {
+          const ids = list.data.products.map((product) => product.id);
+          expect(ids).not.toContain(companyProductId);
+        }
+      } finally {
+        await db
+          .update(companyMembers)
+          .set({ isActive: true })
+          .where(membership);
+      }
     },
     TEST_TIMEOUT,
   );

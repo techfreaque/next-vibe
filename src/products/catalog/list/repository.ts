@@ -3,7 +3,7 @@
  * Fetches catalog products with optional filters and pagination
  */
 
-import { and, asc, count, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, eq, ilike, isNull, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -60,7 +60,11 @@ export class CatalogListRepository {
       const conditions = [
         filters?.companyId
           ? eq(catalogProducts.companyId, filters.companyId)
-          : eq(catalogProducts.ownerUserId, userId),
+          : // Without a company filter only personal products: company products need membership.
+            and(
+              eq(catalogProducts.ownerUserId, userId),
+              isNull(catalogProducts.companyId),
+            ),
       ];
       if (filters?.search) {
         const term = `%${escapeLike(filters.search)}%`;
