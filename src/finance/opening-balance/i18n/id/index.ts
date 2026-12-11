@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     help: "Jurnal pembuka sudah dibalik dan dokumen hasil impor sudah dibatalkan. Anda bisa mengimpor lagi.",
     entry: "Jurnal balik",
     voidedInvoices: "Faktur dibatalkan",
-    removedBills: "Tagihan dihapus",
+    removedBills: "Tagihan dibatalkan",
   },
   importId: "Impor",
   reverseConfirm: "Batalkan impor ini",

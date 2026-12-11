@@ -566,7 +566,10 @@ it("posts one balanced opening entry and the open items, then reverses it", asyn
   expect(
     (await pg.query<{ status: string }>("SELECT status FROM payment_invoices")).rows,
   ).toEqual([{ status: InvoiceStatus.VOID }]);
-  expect((await pg.query("SELECT id FROM payment_bills")).rows).toHaveLength(0);
+  // Voided, not deleted: other records may still point at the bill.
+  expect(
+    (await pg.query<{ status: string }>("SELECT status FROM payment_bills")).rows,
+  ).toEqual([{ status: BillStatus.VOIDED }]);
   expect(await receivablesAgingTotal()).toBe(0);
   expect(
     await OpeningBalanceRepository.reverse(
@@ -589,7 +592,7 @@ it("posts one balanced opening entry and the open items, then reverses it", asyn
       importId: receipt.importId,
       status: "reversed",
       invoiceCount: 1,
-      billCount: 0,
+      billCount: 1,
       debitTotal: 2620,
     }),
   ]);
@@ -647,7 +650,10 @@ it("lets record-payment and bill pay settle imported items to zero", async () =>
     logger,
   );
   expect(paid.success).toBe(true);
-  const bill = await pg.query<{ id: string }>("SELECT id FROM payment_bills");
+  const bill = await pg.query<{ id: string }>(
+    "SELECT id FROM payment_bills WHERE status = $1",
+    [BillStatus.APPROVED],
+  );
   const billPaid = await BillPayRepository.payBill(
     accountantId,
     { billId: bill.rows[0]?.id ?? "" },
@@ -665,8 +671,12 @@ it("lets record-payment and bill pay settle imported items to zero", async () =>
     ).rows[0]?.status,
   ).toBe(InvoiceStatus.PAID);
   expect(
-    (await pg.query<{ status: string }>("SELECT status FROM payment_bills"))
-      .rows[0]?.status,
+    (
+      await pg.query<{ status: string }>(
+        "SELECT status FROM payment_bills WHERE id = $1",
+        [bill.rows[0]?.id],
+      )
+    ).rows[0]?.status,
   ).toBe(BillStatus.PAID);
   expect(await receivablesAgingTotal()).toBe(0);
   // Receivables and payables net to zero; the bank holds 2500 + 120 - 80.

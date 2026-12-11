@@ -24,6 +24,7 @@ import {
   inArray,
   isNull,
   lt,
+  ne,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -540,6 +541,7 @@ export class OpeningBalanceRepository {
           .where(
             and(
               eq(paymentBills.companyId, company.id),
+              ne(paymentBills.status, BillStatus.VOIDED),
               inArray(
                 paymentBills.billNumber,
                 documentNumbers.length ? documentNumbers : [""],
@@ -1477,18 +1479,34 @@ export class OpeningBalanceRepository {
             await reverseEntry(bill.journalEntryId, "Reversal: opening bill");
           }
         }
-        // Bills have no void status: an unpaid imported bill is removed. Its
-        // anchor entry and reversal stay in the journal as the audit trail.
+        // An unpaid imported bill is voided, never deleted: payment batches,
+        // archived documents and attachments may still point at it, and the
+        // row is part of the audit trail with its anchor and reversal.
         if (bills.length) {
-          await tx.delete(paymentBills).where(
-            and(
-              eq(paymentBills.companyId, companyId),
-              inArray(
-                paymentBills.id,
-                bills.map(({ id }) => id),
+          await tx
+            .update(paymentBills)
+            .set({
+              status: BillStatus.VOIDED,
+              metadata: sql`coalesce(${paymentBills.metadata}, '{}'::jsonb) || ${JSON.stringify(
+                {
+                  voided: {
+                    at: new Date().toISOString(),
+                    byUserId: userId,
+                    reason: `Opening balance import ${importId} reversed`,
+                  },
+                },
+              )}::jsonb`,
+              updatedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(paymentBills.companyId, companyId),
+                inArray(
+                  paymentBills.id,
+                  bills.map(({ id }) => id),
+                ),
               ),
-            ),
-          );
+            );
         }
         logger.info("Opening balance import reversed", {
           companyId,

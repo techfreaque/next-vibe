@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     help: "Zapis otwarcia został wystornowany, a zaimportowane dokumenty anulowane. Możesz zaimportować dane ponownie.",
     entry: "Zapis storno",
     voidedInvoices: "Anulowane faktury sprzedaży",
-    removedBills: "Usunięte faktury zakupu",
+    removedBills: "Anulowane faktury zakupu",
   },
   importId: "Import",
   reverseConfirm: "Wycofaj ten import",

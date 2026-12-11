@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     help: "ओपनिंग एंट्री रिवर्स हो गई है और इंपोर्ट किए गए दस्तावेज़ रद्द हो गए हैं। आप फिर से इंपोर्ट कर सकते हैं।",
     entry: "रिवर्सल एंट्री",
     voidedInvoices: "रद्द किए गए इनवॉइस",
-    removedBills: "हटाए गए बिल",
+    removedBills: "रद्द किए गए बिल",
   },
   importId: "इंपोर्ट",
   reverseConfirm: "यह इंपोर्ट रिवर्स करें",

@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     help: "L'écriture d'ouverture est contre-passée et les pièces reprises sont annulées. Vous pouvez relancer l'import.",
     entry: "Écriture de contre-passation",
     voidedInvoices: "Factures annulées",
-    removedBills: "Factures fournisseurs supprimées",
+    removedBills: "Factures fournisseurs annulées",
   },
   importId: "Import",
   reverseConfirm: "Contre-passer cet import",

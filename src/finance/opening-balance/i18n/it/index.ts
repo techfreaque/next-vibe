@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     help: "La scrittura di apertura è stornata e i documenti importati sono annullati. Può ripetere l'import.",
     entry: "Scrittura di storno",
     voidedInvoices: "Fatture annullate",
-    removedBills: "Fatture fornitori eliminate",
+    removedBills: "Fatture fornitori annullate",
   },
   importId: "Import",
   reverseConfirm: "Storna questo import",

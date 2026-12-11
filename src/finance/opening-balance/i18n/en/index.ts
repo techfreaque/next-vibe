@@ -111,7 +111,7 @@ export const translations = {
     help: "The opening entry is reversed and the imported documents are voided. You can import again.",
     entry: "Reversal entry",
     voidedInvoices: "Invoices voided",
-    removedBills: "Bills removed",
+    removedBills: "Bills voided",
   },
   importId: "Import",
   reverseConfirm: "Reverse this import",

@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     help: "O lançamento de abertura foi estornado e os documentos importados foram cancelados. Você pode importar novamente.",
     entry: "Lançamento de estorno",
     voidedInvoices: "Faturas canceladas",
-    removedBills: "Contas removidas",
+    removedBills: "Contas anuladas",
   },
   importId: "Importação",
   reverseConfirm: "Estornar esta importação",

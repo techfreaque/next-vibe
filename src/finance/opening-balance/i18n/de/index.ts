@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     help: "Die Eröffnungsbuchung ist storniert, die importierten Belege sind ungültig. Sie können erneut importieren.",
     entry: "Stornobuchung",
     voidedInvoices: "Stornierte Rechnungen",
-    removedBills: "Entfernte Eingangsrechnungen",
+    removedBills: "Stornierte Eingangsrechnungen",
   },
   importId: "Import",
   reverseConfirm: "Import stornieren",

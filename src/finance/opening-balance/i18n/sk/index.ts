@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
     help: "Otvárací zápis je stornovaný a importované doklady sú zrušené. Import môžete zopakovať.",
     entry: "Storno zápis",
     voidedInvoices: "Zrušené odberateľské faktúry",
-    removedBills: "Odstránené dodávateľské faktúry",
+    removedBills: "Stornované dodávateľské faktúry",
   },
   importId: "Import",
   reverseConfirm: "Stornovať tento import",

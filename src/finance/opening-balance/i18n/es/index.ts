@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
     help: "El asiento de apertura está anulado y los documentos importados también. Puede importar de nuevo.",
     entry: "Asiento de anulación",
     voidedInvoices: "Facturas anuladas",
-    removedBills: "Facturas de proveedor eliminadas",
+    removedBills: "Facturas de proveedor anuladas",
   },
   importId: "Importación",
   reverseConfirm: "Anular esta importación",
