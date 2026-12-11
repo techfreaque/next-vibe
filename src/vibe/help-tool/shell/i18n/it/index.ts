@@ -38,7 +38,15 @@ export const translations: typeof enTranslations = {
   unpin: "Rimuovi dai preferiti",
   skipToContent: "Vai al contenuto",
   apps: "App",
-  platformApps: "Amministrazione della piattaforma",
+  launcherGroups: {
+    money: "Finanze",
+    customers: "Clienti e vendite",
+    marketing: "Marketing e sito",
+    operations: "Operazioni",
+    team: "Team",
+    ai: "IA",
+    system: "Sistema",
+  },
   appMenu: "Pagine di {{app}}",
   overview: "Panoramica",
 };

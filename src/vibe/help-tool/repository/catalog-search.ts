@@ -18,9 +18,12 @@ export function indexCatalogSearchMetadata(
     for (const [alias, terms] of Object.entries(category.searchTerms ?? {})) {
       if (terms) {
         const key = getPreferredName(alias);
+        // German bookkeeping words (Umsatzsteuer, Buchung, Rechnung) find
+        // their tool in every language: owners often think in them.
         searchTerms.set(key, [
           ...(searchTerms.get(key) ?? []),
           ...terms[language],
+          ...(language === "de" ? [] : terms.de),
         ]);
       }
     }

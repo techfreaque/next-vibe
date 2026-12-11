@@ -3,6 +3,7 @@ import type { IconKey } from "../../unified-ui/widgets/form-fields/icon-field/ic
 import type {
   AdminGroup,
   CategoryDefinitionSerialized,
+  LauncherGroup,
 } from "../category-types";
 import type { LibraryCatalog, LibraryCatalogEntry } from "../library/schema";
 import { isLibraryEntry } from "../library/schema";
@@ -19,6 +20,8 @@ export interface ToolsAppEntry {
   group?: string;
   /** Request values the menu item opens the page with. */
   args?: Readonly<Record<string, string>>;
+  /** Product page outside /tools (path after the locale): a link, not a tool. */
+  href?: string;
 }
 
 /** One top-bar menu of an app: a subcategory from the app's category.ts. */
@@ -36,8 +39,10 @@ export interface ToolsApp {
   icon: IconKey;
   defaultRoute: string;
   defaultScope: LibraryCatalogEntry["scope"];
-  /** Platform administration app, shown after the business apps. */
-  admin: boolean;
+  /** Launcher section the tile sits in (what the work is about). */
+  group: LauncherGroup;
+  /** Product page the tile opens instead of a tool (path after the locale). */
+  link?: string;
   sections: readonly ToolsAppSection[];
   /** Tools this app owns: their pages open inside it by default. */
   routes: ReadonlySet<string>;
@@ -51,29 +56,50 @@ export interface ToolsApp {
   borrowedCategories: ReadonlySet<string>;
 }
 
-// Business apps first (what a company owner uses every day), then the
-// account settings everyone has, then platform administration.
-const groupOrder = [
-  "business",
-  "comms",
-  "platform",
-  "billing",
-  "people",
-  "content",
-  "analytics",
+/**
+ * Launcher sections in order: by what the work is about. Everything is the
+ * platform, so there is no business vs administration split.
+ */
+export const launcherGroupOrder = [
+  "money",
+  "customers",
+  "marketing",
+  "operations",
+  "team",
   "ai",
   "system",
-] satisfies AdminGroup[];
+] as const satisfies readonly LauncherGroup[];
 
-/** Groups that hold platform administration apps (after the divider). */
-const adminGroups: ReadonlySet<AdminGroup> = new Set([
-  "people",
-  "billing",
-  "content",
-  "analytics",
-  "ai",
-  "system",
-]);
+/** Section of a category without a declared launcher placement. */
+const fallbackLauncherGroup: Record<AdminGroup, LauncherGroup> = {
+  business: "operations",
+  billing: "money",
+  people: "customers",
+  content: "marketing",
+  comms: "team",
+  analytics: "system",
+  ai: "ai",
+  platform: "system",
+  system: "system",
+};
+
+function launcherPlacement(
+  category: CategoryDefinitionSerialized | undefined,
+): {
+  group: LauncherGroup;
+  rank: readonly number[];
+} {
+  const group =
+    category?.launcher?.group ??
+    (category ? fallbackLauncherGroup[category.group] : "system");
+  return {
+    group,
+    rank: [
+      launcherGroupOrder.indexOf(group),
+      category?.launcher?.order ?? 100 + (category?.order ?? 0),
+    ],
+  };
+}
 
 const kindRank = {
   dashboard: 0,
@@ -105,6 +131,23 @@ function menuItemAlias(item: MenuItem): string | undefined {
     : "alias" in item
       ? item.alias
       : undefined;
+}
+
+/** A menu entry that opens a product page outside /tools. */
+function menuLink(
+  item: MenuItem,
+  locale: CountryLanguage,
+): ToolsAppEntry | undefined {
+  if (typeof item === "string" || !("href" in item)) {
+    return undefined;
+  }
+  return {
+    route: item.href,
+    href: item.href,
+    title: localizedLabel(item.labels, locale) ?? item.href,
+    kind: "dashboard",
+    scope: "self",
+  };
 }
 
 function findMenuEntry(
@@ -207,31 +250,42 @@ function declaredSections(
     .toSorted(([, left], [, right]) => left.order - right.order)
     .flatMap(([id, section]): ToolsAppSection[] => {
       let group: string | undefined;
-      const sectionEntries = (section.items ?? []).flatMap((item) => {
-        if (typeof item !== "string" && "heading" in item) {
-          group = localizedLabel(item.heading, locale);
-          return [];
-        }
-        const entry = findMenuEntry(entries, item);
-        if (!entry) {
-          return [];
-        }
-        const label =
-          typeof item === "string" || !("labels" in item)
-            ? undefined
-            : localizedLabel(item.labels, locale);
-        const args =
-          typeof item !== "string" && "args" in item ? item.args : undefined;
-        const appEntry = args
-          ? { ...toAppEntry(entry, label), args }
-          : toAppEntry(entry, label);
-        return [
-          {
-            entry: group === undefined ? appEntry : { ...appEntry, group },
-            named: label !== undefined,
-          },
-        ];
-      });
+      const sectionEntries = (section.items ?? []).flatMap(
+        (item): { entry: ToolsAppEntry; named: boolean }[] => {
+          if (typeof item !== "string" && "heading" in item) {
+            group = localizedLabel(item.heading, locale);
+            return [];
+          }
+          const link = menuLink(item, locale);
+          if (link) {
+            return [
+              {
+                entry: group === undefined ? link : { ...link, group },
+                named: true,
+              },
+            ];
+          }
+          const entry = findMenuEntry(entries, item);
+          if (!entry) {
+            return [];
+          }
+          const label =
+            typeof item === "string" || !("labels" in item)
+              ? undefined
+              : localizedLabel(item.labels, locale);
+          const args =
+            typeof item !== "string" && "args" in item ? item.args : undefined;
+          const appEntry = args
+            ? { ...toAppEntry(entry, label), args }
+            : toAppEntry(entry, label);
+          return [
+            {
+              entry: group === undefined ? appEntry : { ...appEntry, group },
+              named: label !== undefined,
+            },
+          ];
+        },
+      );
       const label = localizedLabel(section.labels, locale) ?? section.label;
       // A one-entry menu is a link named like the menu, on every screen
       // size, unless the item declares its own name.
@@ -369,9 +423,15 @@ export function buildToolsApps(
           locale,
           overviewLabel,
         );
-    // An app that declares menus but has none the viewer may open is not an
-    // app for them: its leftover tools stay reachable from search.
-    if (declared && sections.length === 0) {
+    // An app that declares menus but has no tool the viewer may open is not
+    // an app for them (links alone do not make one): its leftover tools stay
+    // reachable from search.
+    if (
+      declared &&
+      !sections.some((section) =>
+        section.entries.some(({ href }) => href === undefined),
+      )
+    ) {
       continue;
     }
     const menuEntries = sections.flatMap((section) =>
@@ -390,7 +450,7 @@ export function buildToolsApps(
     if (!first) {
       continue;
     }
-    const group = category?.group;
+    const placement = launcherPlacement(category);
     apps.push({
       app: {
         key,
@@ -398,16 +458,38 @@ export function buildToolsApps(
         icon: category?.icon ?? "wrench",
         defaultRoute: first.route,
         defaultScope: first.scope,
-        admin: group !== undefined && adminGroups.has(group),
+        group: placement.group,
+        link: category?.appLink,
         sections,
         routes: owned,
         menuRoutes: new Set(menuEntries.map(({ route }) => route)),
         borrowedCategories,
       },
-      rank: [
-        group ? groupOrder.indexOf(group) : groupOrder.length,
-        category?.order ?? 0,
-      ],
+      rank: placement.rank,
+    });
+  }
+  // Link tiles (the AI chat): a product page, open to everyone who sees the
+  // launcher, so they need no tool of their own.
+  for (const category of registry) {
+    if (!category.appLink || grouped.has(category.key)) {
+      continue;
+    }
+    const placement = launcherPlacement(category);
+    apps.push({
+      app: {
+        key: category.key,
+        label: localizedLabel(category.labels, locale) ?? category.label,
+        icon: category.icon,
+        defaultRoute: category.appLink,
+        defaultScope: "self",
+        group: placement.group,
+        link: category.appLink,
+        sections: [],
+        routes: new Set(),
+        menuRoutes: new Set(),
+        borrowedCategories: new Set(),
+      },
+      rank: placement.rank,
     });
   }
   return apps

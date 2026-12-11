@@ -39,31 +39,50 @@ const glyphs = [
 ] as const;
 
 /**
- * Fixed assignment for the apps we ship, ordered so neighbouring launcher
- * tiles never share a colour. Apps added later fall back to a stable hash.
+ * Fixed assignment for the apps we ship, per launcher section, so
+ * neighbouring tiles never share a colour. Apps added later fall back to a stable hash.
  */
 const assigned: Partial<Record<string, number>> = {
-  // Business apps: 14 distinct colours in launcher order.
+  // Money
   businessDocuments: 11,
+  bills: 4,
+  bank: 1,
   accounting: 2,
+  tax: 13,
+  expenses: 7,
+  payments: 3,
+  // Customers and sales
   sales: 1,
   crm: 6,
-  pos: 12,
   contacts: 10,
+  pos: 12,
+  usersDirectory: 0,
+  subscriptions: 8,
+  credits: 3,
+  referral: 5,
+  support: 9,
+  // Marketing and website
+  leads: 9,
+  newsletter: 0,
+  publishing: 10,
+  // Operations
   purchasing: 9,
   inventory: 3,
-  expenses: 7,
+  products: 6,
   projects: 8,
-  hr: 5,
   documents: 0,
+  // Team
+  hr: 5,
   messenger: 4,
-  accountSettings: 13,
-  // Platform administration apps (own row below the divider).
-  subscriptions: 1,
-  leads: 9,
-  analytics: 2,
+  // AI
+  aiChat: 2,
   ai: 8,
-  serviceHealth: 13,
+  modelCatalog: 11,
+  skills: 3,
+  // System
+  analytics: 2,
+  serviceHealth: 4,
+  accountSettings: 13,
 };
 
 function toneIndex(appKey: string): number {

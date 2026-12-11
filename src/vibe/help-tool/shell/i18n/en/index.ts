@@ -36,7 +36,15 @@ export const translations = {
   unpin: "Unpin tool",
   skipToContent: "Skip to content",
   apps: "Apps",
-  platformApps: "Platform administration",
+  launcherGroups: {
+    money: "Money",
+    customers: "Customers and sales",
+    marketing: "Marketing and website",
+    operations: "Operations",
+    team: "Team",
+    ai: "AI",
+    system: "System",
+  },
   appMenu: "{{app}} pages",
   overview: "Overview",
 };

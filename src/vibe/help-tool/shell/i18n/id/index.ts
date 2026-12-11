@@ -38,7 +38,15 @@ export const translations: typeof enTranslations = {
   unpin: "Lepas sematan",
   skipToContent: "Langsung ke konten",
   apps: "Aplikasi",
-  platformApps: "Administrasi platform",
+  launcherGroups: {
+    money: "Keuangan",
+    customers: "Pelanggan dan penjualan",
+    marketing: "Pemasaran dan situs",
+    operations: "Operasional",
+    team: "Tim",
+    ai: "AI",
+    system: "Sistem",
+  },
   appMenu: "Halaman {{app}}",
   overview: "Ringkasan",
 };

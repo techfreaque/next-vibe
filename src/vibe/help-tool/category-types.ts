@@ -29,6 +29,26 @@ export type AdminGroup =
   | "comms"
   | "platform";
 
+/**
+ * Launcher section of a /tools app: what the work is about. Every app is a
+ * platform app; the sections only group tiles by subject.
+ */
+export type LauncherGroup =
+  | "money"
+  | "customers"
+  | "marketing"
+  | "operations"
+  | "team"
+  | "ai"
+  | "system";
+
+/** Where an app's tile sits on the /tools launcher. */
+export interface LauncherPlacement {
+  group: LauncherGroup;
+  /** Order within the section (lower = first). */
+  order: number;
+}
+
 type CatalogAlias = keyof typeof pathToAliasMap;
 type LocalizedSearchTerms = Record<Languages, string[]>;
 type LocalizedToolCopy = Record<
@@ -86,6 +106,15 @@ export interface AppMenuItem {
 }
 
 /**
+ * A menu entry that leaves /tools for another page of the product, such as
+ * the public site or the AI chat. `href` is the path after the locale.
+ */
+export interface AppMenuLink {
+  href: `/${string}`;
+  label: Partial<Record<CountryLanguage, string>>;
+}
+
+/**
  * A heading inside an app menu dropdown: the items after it, up to the next
  * heading, show as one group under this name (Odoo's menu sections).
  */
@@ -106,7 +135,12 @@ export interface SubcategoryDefinition extends AdminPlacement {
    * a category declares items on any subcategory, only those menus show; its
    * other tools stay reachable from search and links.
    */
-  items?: readonly (CatalogAlias | AppMenuItem | AppMenuHeading)[];
+  items?: readonly (
+    | CatalogAlias
+    | AppMenuItem
+    | AppMenuLink
+    | AppMenuHeading
+  )[];
 }
 
 export interface RecordSearchDestination<
@@ -182,6 +216,13 @@ export interface CategoryDefinition extends AdminPlacement {
    * landing overview, its default entry, then its first menu entry.
    */
   appHome?: readonly CatalogAlias[];
+  /** Section and order of the app's launcher tile. */
+  launcher?: LauncherPlacement;
+  /**
+   * The tile opens this product page (path after the locale) instead of a
+   * tool, e.g. the AI chat. Shown to every viewer who sees the launcher.
+   */
+  appLink?: `/${string}`;
 }
 
 /**
@@ -217,6 +258,10 @@ export interface CategoryDefinitionSerialized extends AdminPlacement {
   mergeInto?: string;
   /** What the /tools app opens on, best first (see CategoryDefinition). */
   appHome?: readonly string[];
+  /** Section and order of the app's launcher tile. */
+  launcher?: LauncherPlacement;
+  /** Product page the tile opens instead of a tool (see CategoryDefinition). */
+  appLink?: string;
   subcategories?: Record<
     string,
     AdminPlacement & {
@@ -238,6 +283,7 @@ export interface CategoryDefinitionSerialized extends AdminPlacement {
             labels: Record<string, string>;
             args?: Record<string, string>;
           }
+        | { href: string; labels: Record<string, string> }
         | { heading: Record<string, string> }
       )[];
     }

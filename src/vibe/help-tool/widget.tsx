@@ -110,6 +110,7 @@ import {
   ToolCompanyContext,
   useWorkspaceCompany,
 } from "@/companies/_shared/workspace-company-context";
+import { WORKSPACE_ATTENTION_ALIAS } from "@/companies/attention/constants";
 import { CompanyMemberRole } from "@/companies/enum";
 import { scopedTranslation as companyTranslation } from "@/companies/i18n";
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
@@ -3266,6 +3267,10 @@ export function HelpToolsWidget(): JSX.Element {
         ? { companyId: libraryCatalog.companyId }
         : undefined;
     const openApp = (app: ToolsApp): void => {
+      if (app.link) {
+        router.push(`/${locale}${app.link}`);
+        return;
+      }
       openShellTool(app.defaultRoute, entryArgs(app.defaultScope), app.key);
     };
     const baseRoute =
@@ -3302,16 +3307,18 @@ export function HelpToolsWidget(): JSX.Element {
             ? `${entry.route}?${new URLSearchParams(entry.args).toString()}`
             : entry.route,
           label: entry.title,
-          active: entry.route === baseRoute,
+          active: entry.href === undefined && entry.route === baseRoute,
           group: entry.group,
           onSelect: (): void =>
-            openShellTool(
-              entry.route,
-              entry.args
-                ? { ...entryArgs(entry.scope), ...entry.args }
-                : entryArgs(entry.scope),
-              currentApp.key,
-            ),
+            entry.href
+              ? router.push(`/${locale}${entry.href}`)
+              : openShellTool(
+                  entry.route,
+                  entry.args
+                    ? { ...entryArgs(entry.scope), ...entry.args }
+                    : entryArgs(entry.scope),
+                  currentApp.key,
+                ),
         })),
       })),
     };
@@ -3596,7 +3603,29 @@ export function HelpToolsWidget(): JSX.Element {
           />
         ) : isHome ? (
           libraryCatalog ? (
-            <ToolsAppLauncher locale={locale} apps={apps} onOpen={openApp} />
+            <ToolsAppLauncher
+              locale={locale}
+              apps={apps}
+              onOpen={openApp}
+              attention={
+                user.isPublic ? undefined : (
+                  <CatalogOverview
+                    alias={WORKSPACE_ATTENTION_ALIAS}
+                    companyId={activeCompany?.id}
+                    queryKey={JSON.stringify([
+                      "tools-attention",
+                      user.id,
+                      activeCompany?.id ?? "",
+                      locale,
+                    ])}
+                    pageProps={{
+                      ...toolPageProps,
+                      navigationOverride: catalogOverviewNavigation,
+                    }}
+                  />
+                )
+              }
+            />
           ) : catalogLoading ? (
             <LoadingBlock announce message={t("aiTools.modal.loading")} />
           ) : (

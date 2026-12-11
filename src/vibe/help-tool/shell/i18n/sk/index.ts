@@ -38,7 +38,15 @@ export const translations: typeof enTranslations = {
   unpin: "Odopnúť nástroj",
   skipToContent: "Prejsť na obsah",
   apps: "Aplikácie",
-  platformApps: "Správa platformy",
+  launcherGroups: {
+    money: "Financie",
+    customers: "Zákazníci a predaj",
+    marketing: "Marketing a web",
+    operations: "Prevádzka",
+    team: "Tím",
+    ai: "AI",
+    system: "Systém",
+  },
   appMenu: "Stránky: {{app}}",
   overview: "Prehľad",
 };

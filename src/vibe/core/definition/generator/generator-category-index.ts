@@ -209,11 +209,15 @@ function generateContent(
                         ? item
                         : "heading" in item
                           ? { heading: { ...item.heading } }
-                          : {
-                              alias: item.alias,
-                              labels: { ...item.label },
-                              ...(item.args ? { args: { ...item.args } } : {}),
-                            },
+                          : "href" in item
+                            ? { href: item.href, labels: { ...item.label } }
+                            : {
+                                alias: item.alias,
+                                labels: { ...item.label },
+                                ...(item.args
+                                  ? { args: { ...item.args } }
+                                  : {}),
+                              },
                     ),
                     4,
                     "        items: ".length,
@@ -265,7 +269,14 @@ function generateContent(
         ? `\n    appHome: ${jsonToTs([...c.def.appHome], 2, "    appHome: ".length)},`
         : "";
 
-      return `  {\n    key: "${key}",\n    job: ${JSON.stringify(job)},${spacePart}\n    label: "${labelFallback}",\n    labels: ${labelsJson},\n    group: "${group}",\n    icon: "${icon}",\n    order: ${order ?? 99},${defaultEntryPart}${searchPart}${overviewPart}${landing}${descriptions}${createActions}${navigation}${searchTerms}${toolCopy}${mergeInto}${appHome}${placement}${subcatBlock}\n  },`;
+      const launcher = c.def.launcher
+        ? `\n    launcher: ${jsonToTs({ ...c.def.launcher }, 2, "    launcher: ".length)},`
+        : "";
+      const appLink = c.def.appLink
+        ? `\n    appLink: ${JSON.stringify(c.def.appLink)},`
+        : "";
+
+      return `  {\n    key: "${key}",\n    job: ${JSON.stringify(job)},${spacePart}\n    label: "${labelFallback}",\n    labels: ${labelsJson},\n    group: "${group}",\n    icon: "${icon}",\n    order: ${order ?? 99},${defaultEntryPart}${searchPart}${overviewPart}${landing}${descriptions}${createActions}${navigation}${searchTerms}${toolCopy}${mergeInto}${appHome}${launcher}${appLink}${placement}${subcatBlock}\n  },`;
     })
     .join("\n");
 

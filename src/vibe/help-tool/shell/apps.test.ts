@@ -247,7 +247,7 @@ test("an app whose declared menus the viewer cannot open gets no tile", () => {
   expect(buildToolsApps(catalog, registry, "en-US")).toEqual([]);
 });
 
-test("derived menus leave out record pickers and mark platform apps", () => {
+test("derived menus leave out record pickers and place apps by subject", () => {
   const catalog = makeCatalog([
     entry({
       route: "users-list",
@@ -266,10 +266,63 @@ test("derived menus leave out record pickers and mark platform apps", () => {
     category({ key: "usersDirectory", label: "Users", group: "people" }),
   ];
   const [app] = buildToolsApps(catalog, registry, "en-US");
-  expect(app?.admin).toBe(true);
+  // No declared launcher placement: the legacy group decides the section.
+  expect(app?.group).toBe("customers");
   expect(
     app?.sections.flatMap((section) => section.entries.map((e) => e.route)),
   ).toEqual(["users-list"]);
+});
+
+test("menu links leave /tools, and link-only menus do not make an app", () => {
+  const catalog = makeCatalog([
+    entry({ route: "publishing-summary", title: "Indexing", category: "web" }),
+  ]);
+  const site = {
+    label: "Site",
+    labels: {},
+    icon: "globe",
+    order: 0,
+    items: [{ href: "/story", labels: { "en-US": "Public site" } }],
+  } as const;
+  const registry: CategoryDefinitionSerialized[] = [
+    category({
+      key: "web",
+      label: "Website",
+      launcher: { group: "marketing", order: 1 },
+      subcategories: {
+        site,
+        search: {
+          label: "Search",
+          labels: {},
+          icon: "search",
+          order: 1,
+          items: ["publishing-summary"],
+        },
+      },
+    }),
+    category({ key: "linksOnly", label: "Links", subcategories: { site } }),
+    category({
+      key: "chat",
+      label: "AI chat",
+      appLink: "/threads/private/new",
+      launcher: { group: "ai", order: 1 },
+    }),
+  ];
+  const apps = buildToolsApps(catalog, registry, "en-US");
+  expect(apps.map(({ key, group, link }) => ({ key, group, link }))).toEqual([
+    { key: "web", group: "marketing", link: undefined },
+    { key: "chat", group: "ai", link: "/threads/private/new" },
+  ]);
+  expect(apps[0]?.sections[0]?.entries).toEqual([
+    {
+      route: "/story",
+      href: "/story",
+      title: "Public site",
+      kind: "dashboard",
+      scope: "self",
+    },
+  ]);
+  expect(apps[0]?.defaultRoute).toBe("publishing-summary");
 });
 
 test("renames multi-entry sections repeating the app name to localized Overview and merges duplicates", () => {
