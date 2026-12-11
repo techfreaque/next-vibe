@@ -7,6 +7,14 @@ export const OperationalOutcome = {
   CHUNK_LATER_NAVIGATION: "[chunk] Page started on a later navigation",
   CHUNK_ABORTED_ON_PAGEHIDE: "[chunk] Load aborted during page unload",
   CHUNK_RETRY_RECOVERED: "[chunk] Load recovered on retry",
+  // webpack's 120 s chunk timer fired while both page clocks read under
+  // 120 s: only a headless renderer that fast-forwards virtual time does that
+  // (prod: Azure-hosted Chrome 155 on /story, no reload helps it).
+  CHUNK_VIRTUAL_CLOCK_TIMEOUT:
+    "[chunk] Loader timer fired early under a headless virtual clock",
+  // The chunk failed while the tab was in the background and the tab was
+  // left (closed, discarded, restored later) without being shown again.
+  CHUNK_LEFT_UNSEEN: "[chunk] Load failed in a background tab left unseen",
   EXTENSION_EXCEPTION: "[browser] Extension-only exception observed",
   BRAVE_WALLET_EXCEPTION: "[browser] Brave Wallet injection exception observed",
   IOS_BRAVE_OPAQUE_SCRIPT_ERROR:
@@ -23,6 +31,9 @@ export const OperationalOutcome = {
   RESIZE_OBSERVER_SETTLED:
     "[browser] ResizeObserver deferred delivery settled within two frames",
   DOM_ADJUSTED: "[dom-guard] Foreign DOM mutation repaired",
+  // React removed a node the browser translator had already taken out on a
+  // page that translator rewrote; any leftover there is the translator's text.
+  DOM_TRANSLATOR_DETACHED: "[dom-guard] Translator already removed the node",
   MARKDOWN_IMAGE_FALLBACK: "[Markdown] External image fallback rendered",
   EXTERNAL_IMAGE_PREVIEW_FALLBACK:
     "[Studio] External reference image preview fallback rendered",
@@ -296,6 +307,8 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.CHUNK_LATER_NAVIGATION,
   OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE,
   OperationalOutcome.CHUNK_RETRY_RECOVERED,
+  OperationalOutcome.CHUNK_VIRTUAL_CLOCK_TIMEOUT,
+  OperationalOutcome.CHUNK_LEFT_UNSEEN,
   OperationalOutcome.EXTENSION_EXCEPTION,
   OperationalOutcome.BRAVE_WALLET_EXCEPTION,
   OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
@@ -306,6 +319,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.TRANSLATOR_SCRIPT_REJECTION,
   OperationalOutcome.RESIZE_OBSERVER_SETTLED,
   OperationalOutcome.DOM_ADJUSTED,
+  OperationalOutcome.DOM_TRANSLATOR_DETACHED,
   OperationalOutcome.MARKDOWN_IMAGE_FALLBACK,
   OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK,
   OperationalOutcome.CRAWLER_IMAGE_SKIPPED,

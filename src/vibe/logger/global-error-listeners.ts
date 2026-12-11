@@ -603,8 +603,12 @@ const PAGE_TRANSLATOR_MARKERS: readonly string[] = [
   "immersiveTranslate",
 ];
 
-export function isTranslatedPageHydrationMismatch(params: {
-  errorMessage: string;
+/**
+ * A browser page translator (Chrome/Google, Edge, Yandex, Immersive) is
+ * rewriting this page: its class, `<font>` wrappers or node markers are
+ * present, or `<html lang>` names another language than the path locale.
+ */
+export function isBrowserTranslatedPage(params: {
   translatedClass: boolean;
   fontWrapperCount: number;
   extensionMarkers: string;
@@ -615,11 +619,26 @@ export function isTranslatedPageHydrationMismatch(params: {
 }): boolean {
   const markers = params.extensionMarkers.split(",");
   return (
+    params.translatedClass ||
+    params.fontWrapperCount > 0 ||
+    PAGE_TRANSLATOR_MARKERS.some((marker) => markers.includes(marker)) ||
+    isHtmlLangRewritten(params.htmlLang ?? null, params.pathname ?? null)
+  );
+}
+
+export function isTranslatedPageHydrationMismatch(params: {
+  errorMessage: string;
+  translatedClass: boolean;
+  fontWrapperCount: number;
+  extensionMarkers: string;
+  /** Current `<html lang>`. */
+  htmlLang?: string | null;
+  /** Current page path; its locale segment names the rendered language. */
+  pathname?: string | null;
+}): boolean {
+  return (
     /^Minified React error #(?:418|423|425)\b/.test(params.errorMessage) &&
-    (params.translatedClass ||
-      params.fontWrapperCount > 0 ||
-      PAGE_TRANSLATOR_MARKERS.some((marker) => markers.includes(marker)) ||
-      isHtmlLangRewritten(params.htmlLang ?? null, params.pathname ?? null))
+    isBrowserTranslatedPage(params)
   );
 }
 
@@ -2517,6 +2536,14 @@ function handleUnhandledRejection(
     });
     return;
   }
+  if (isWebExtensionApiRejection(details)) {
+    logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+      source: "unhandledrejection",
+      extensionFailureKind: "webextension-api-rejection",
+      reasonClass: details.reasonClass,
+    });
+    return;
+  }
   logger.error(`Unhandled promise rejection: ${details.summary}`, {
     source: "unhandledrejection",
     reasonType: details.reasonType,
@@ -2526,6 +2553,28 @@ function handleUnhandledRejection(
     reasonCode: details.reasonCode,
     reasonKeys: details.reasonKeys,
   });
+}
+
+/**
+ * A rejection raised by the WebExtension messaging API of an extension or of
+ * the browser's own built-in protections (DuckDuckGo iOS, prod 5dbe04e0:
+ * "Invalid call to runtime.sendMessage(). Tab not found." while the tab was
+ * hidden). It reaches the page as a stackless Error from another realm (not
+ * `instanceof Error`); our code never calls the runtime messaging API.
+ */
+export function isWebExtensionApiRejection(
+  details: Pick<
+    NonErrorRejectionDetails,
+    "summary" | "reasonType" | "reasonStack"
+  >,
+): boolean {
+  return (
+    details.reasonType === "object" &&
+    details.reasonStack === null &&
+    /^(?:Error: )?(?:Invalid call to runtime\.(?:sendMessage|connect)\(\)|Could not establish connection\. Receiving end does not exist\.|Extension context invalidated\.)/.test(
+      details.summary,
+    )
+  );
 }
 
 /** CSP reports keywords as well as URLs. Resolve URLs without logging data payloads. */
