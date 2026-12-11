@@ -103,10 +103,23 @@ const proxyPageSchema = z.object({
   }),
 });
 
+/**
+ * A page whose only defect is a missing `solution.statusCode` (prod
+ * KJUjRJn0 / yM6fG744: verified browser runs, 200 from Scrappey, full HTML,
+ * no target status). The caller decides whether verification lets it count.
+ */
+const statuslessPageSchema = z.object({
+  solution: z.object({
+    response: z.string().min(1),
+    currentUrl: z.string().min(1).optional().catch(undefined),
+  }),
+});
+
 export const scrappeyEnvelopeSchema = z.object({
   outcome: z.enum(["decoded", "invalid-json"]),
   status: proxyStatusSchema.optional(),
   page: proxyPageSchema.optional(),
+  statuslessPage: statuslessPageSchema.optional(),
   pageIssues: z.array(z.string()).optional(),
   invalidTargetStatusShape: z
     .enum([
@@ -155,13 +168,19 @@ export function parseScrappeyBody(
     const issue = parsed.error.issues.find(
       ({ path }) => path.join(".") === "solution.statusCode",
     );
+    const invalidTargetStatusShape = issue ? statusShape(issue) : undefined;
+    const statuslessPage =
+      invalidTargetStatusShape === "missing" && parsed.error.issues.length === 1
+        ? statuslessPageSchema.safeParse(body).data
+        : undefined;
     return {
       outcome: "decoded",
       status,
+      statuslessPage,
       pageIssues: parsed.error.issues.map(
         ({ path }) => path.join(".") || "envelope",
       ),
-      invalidTargetStatusShape: issue ? statusShape(issue) : undefined,
+      invalidTargetStatusShape,
     };
   } catch {
     return { outcome: "invalid-json" };

@@ -631,16 +631,51 @@ describe("Scrappey proxy failures", () => {
       ),
     );
 
+    // The request lane could not report a verified status either, so the
+    // verified browser page without a status is the answer (prod KJUjRJn0).
     expect(result).toMatchObject({
-      ok: false,
-      failureStage: "proxy-body",
-      invalidTargetStatusShape: "numeric-string",
+      ok: true,
+      data: { html: "Saved fixture body", statusCode: 200 },
       scraperAttempts: [
-        { mode: "browser", invalidTargetStatusShape: "missing" },
-        { mode: "request", invalidTargetStatusShape: "numeric-string" },
+        {
+          mode: "browser",
+          ok: false,
+          invalidTargetStatusShape: "missing",
+          solutionVerified: true,
+        },
+        { mode: "request", ok: false, invalidTargetStatusShape: "numeric-string" },
       ],
     });
-    expect(JSON.stringify(result)).not.toContain("Saved fixture body");
+    // The page never rides along in the attempt log rows.
+    expect(JSON.stringify(result.scraperAttempts)).not.toContain(
+      "Saved fixture body",
+    );
+  });
+
+  it("keeps a verified statusless browser page only when the request lane cannot verify a status", async () => {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    let attempts = 0;
+    const result = await service.fetchRawHtml(
+      "https://example.test/missing",
+      proxyResponse(() =>
+        Response.json({
+          data: "success",
+          solution: {
+            response: "Site error page",
+            verified: true,
+            statusCode: ++attempts === 1 ? undefined : 404,
+            currentUrl: "https://example.test/missing",
+          },
+        }),
+      ),
+    );
+
+    // The request lane's verified 404 stands over the assumed 200 (raw HTML
+    // callers get the site's error page with its real status).
+    expect(result).toMatchObject({
+      ok: true,
+      data: { html: "Site error page", statusCode: 404 },
+    });
   });
 
   it("retains the proxy HTTP status and reported target status", async () => {

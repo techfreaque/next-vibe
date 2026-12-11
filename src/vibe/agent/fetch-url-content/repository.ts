@@ -53,6 +53,11 @@ interface FetchUrlResult {
 interface ScrappeyResponse {
   solution: { response: string; currentUrl: string; statusCode: number };
   timeElapsed: number;
+  /**
+   * False when Scrappey verified the page but reported no target status: the
+   * content is kept, `statusCode` 200 is assumed, and it is never cached.
+   */
+  targetStatusReported: boolean;
 }
 
 /** Scrappey render mode: a full browser (default) or a plain HTTP request. */
@@ -231,7 +236,43 @@ type FetchResult<T> =
     });
 
 type ScrappeyAttemptResult = FetchResult<ScrappeyResponse> &
-  ScrapeResponseEvidence;
+  ScrapeResponseEvidence & {
+    /**
+     * Failed for lack of a target status, but Scrappey verified the run and
+     * sent the page HTML. Held aside (never logged), used only when the other
+     * lane cannot establish the target's real status.
+     */
+    statuslessPage?: ScrappeyResponse;
+  };
+
+/** The statusless page of one fetch's attempts, see `statuslessPage`. */
+interface KeptStatuslessPage {
+  page?: ScrappeyResponse;
+}
+
+/**
+ * A fetch that failed without a verified target status (other lane timed
+ * out, scraper error) answers with the verified statusless page if one lane
+ * kept it. A verified status from the other lane (e.g. 404) stands.
+ */
+function keepStatuslessPage(
+  result: FetchResult<ScrappeyResponse>,
+  kept: KeptStatuslessPage,
+): FetchResult<ScrappeyResponse> {
+  if (
+    result.ok ||
+    !kept.page ||
+    (result.solutionVerified === true && result.targetStatusCode !== undefined)
+  ) {
+    return result;
+  }
+  return {
+    ok: true,
+    data: kept.page,
+    scraperAttempts: result.scraperAttempts,
+    laneMemory: result.laneMemory,
+  };
+}
 
 interface CacheLookupEvidence {
   elapsedMs: number;
@@ -986,7 +1027,10 @@ class FetchUrlService {
       }
     }
 
-    if (scrappeyResponse.solution.statusCode === 200) {
+    if (
+      scrappeyResponse.solution.statusCode === 200 &&
+      scrappeyResponse.targetStatusReported
+    ) {
       this.rememberHotCacheEntry(urlKey, content);
       // Cache entries represent successful content and replay as HTTP 200.
       void writeToCache(url, content);
@@ -1051,6 +1095,7 @@ class FetchUrlService {
     const rawGithub = URL.parse(url)?.hostname === "raw.githubusercontent.com";
     const requestFirst = preferRequest || rawGithub;
     const attempts: ScrapeAttempt[] = [];
+    const kept: KeptStatuslessPage = {};
     const urlKey = cacheKey(url);
     const browserOnlyUrl = !requestFirst && this.isBrowserOnlyUrl(urlKey);
     const browserHost =
@@ -1072,16 +1117,20 @@ class FetchUrlService {
               ? "quiet-browser-host"
               : "none";
     if (!requestFirst && !browserOnlyUrl && !browserHost) {
-      return {
-        ...(await this.hedgedScrappeyAttempts(
-          url,
-          urlKey,
-          fetchImpl,
-          allowTargetErrorHtml,
-          quietBrowserHost,
-        )),
-        laneMemory,
-      };
+      return keepStatuslessPage(
+        {
+          ...(await this.hedgedScrappeyAttempts(
+            url,
+            urlKey,
+            fetchImpl,
+            allowTargetErrorHtml,
+            quietBrowserHost,
+            kept,
+          )),
+          laneMemory,
+        },
+        kept,
+      );
     }
     const first = await this.timedScrappeyAttempt(
       url,
@@ -1089,9 +1138,13 @@ class FetchUrlService {
       fetchImpl,
       allowTargetErrorHtml,
       attempts,
+      kept,
     );
     if (first.ok || !shouldRetryScrapeMode(first)) {
-      return { ...first, scraperAttempts: attempts, laneMemory };
+      return keepStatuslessPage(
+        { ...first, scraperAttempts: attempts, laneMemory },
+        kept,
+      );
     }
     const second = await this.timedScrappeyAttempt(
       url,
@@ -1099,8 +1152,12 @@ class FetchUrlService {
       fetchImpl,
       allowTargetErrorHtml,
       attempts,
+      kept,
     );
-    return { ...second, scraperAttempts: attempts, laneMemory };
+    return keepStatuslessPage(
+      { ...second, scraperAttempts: attempts, laneMemory },
+      kept,
+    );
   }
 
   private isBrowserOnlyUrl(urlKey: string): boolean {
@@ -1141,6 +1198,7 @@ class FetchUrlService {
     fetchImpl: typeof globalThis.fetch,
     allowTargetErrorHtml: boolean,
     quietBrowserHost: boolean,
+    kept: KeptStatuslessPage,
   ): Promise<FetchResult<ScrappeyResponse>> {
     const browserAttempts: ScrapeAttempt[] = [];
     const requestAttempts: ScrapeAttempt[] = [];
@@ -1156,6 +1214,7 @@ class FetchUrlService {
       fetchImpl,
       allowTargetErrorHtml,
       browserAttempts,
+      kept,
       browserCancel.signal,
     );
     let quietTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1177,6 +1236,7 @@ class FetchUrlService {
         fetchImpl,
         allowTargetErrorHtml,
         requestAttempts,
+        kept,
       );
       return { ...fallback, scraperAttempts: ordered() };
     }
@@ -1189,6 +1249,7 @@ class FetchUrlService {
       fetchImpl,
       allowTargetErrorHtml,
       requestAttempts,
+      kept,
       requestCancel.signal,
       hedgeStartedAtMs,
     );
@@ -1249,6 +1310,7 @@ class FetchUrlService {
     fetchImpl: typeof globalThis.fetch,
     allowTargetErrorHtml: boolean,
     attempts: ScrapeAttempt[],
+    kept: KeptStatuslessPage,
     cancel?: AbortSignal,
     hedgeStartedAtMs?: number,
   ): Promise<FetchResult<ScrappeyResponse>> {
@@ -1412,6 +1474,12 @@ class FetchUrlService {
       targetUrlEvidence: result.targetUrlEvidence,
       error: result.ok ? undefined : result.error,
     };
+    if (!result.ok && result.statuslessPage) {
+      // The page stays out of the result, which reaches the logs.
+      const { statuslessPage, ...failure } = result;
+      kept.page = statuslessPage;
+      return failure;
+    }
     return result;
   }
 
@@ -1650,10 +1718,33 @@ class FetchUrlService {
         };
       }
 
+      // Verified, successful run with the page HTML but no target status
+      // (prod KJUjRJn0, yM6fG744): the page may be the site's error page, so
+      // the other lane still runs; this page is the answer only when that
+      // lane cannot report a verified status either.
+      const statuslessPage =
+        !page &&
+        evidence.solutionVerified === true &&
+        evidence.proxyBodyStatus === "success" &&
+        evidence.invalidTargetStatusShape === "missing" &&
+        envelope?.statuslessPage
+          ? {
+              solution: {
+                response: envelope.statuslessPage.solution.response,
+                currentUrl: envelope.statuslessPage.solution.currentUrl ?? url,
+                statusCode: 200,
+              },
+              timeElapsed:
+                evidence.proxyReportedElapsedMs ?? failure.proxyElapsedMs,
+              targetStatusReported: false,
+            }
+          : undefined;
+
       if (!page) {
         return {
           ...failure,
           proxyPageIssues: envelope?.pageIssues,
+          statuslessPage,
           ok: false,
           // eslint-disable-next-line i18next/no-literal-string
           error: "No content received from Scrappey API",
@@ -1672,6 +1763,7 @@ class FetchUrlService {
           },
           timeElapsed:
             evidence.proxyReportedElapsedMs ?? failure.proxyElapsedMs,
+          targetStatusReported: true,
         },
       };
     } catch (error) {
