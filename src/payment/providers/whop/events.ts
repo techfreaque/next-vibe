@@ -352,6 +352,10 @@ function mapRefund(
         amount: total ?? undefined,
         amount_refunded: refunded ?? undefined,
         created: isoToSeconds(related.payment?.created_at),
+        disputeAlerted: Boolean(
+          refund.payment?.dispute_alerted_at ??
+          related.payment?.dispute_alerted_at,
+        ),
       },
     },
   };

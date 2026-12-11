@@ -830,7 +830,29 @@ export class PaymentRepository {
       { ...base, kind: isDispute ? "dispute" : "refund", reversedFraction },
       logger,
     );
-    return result.success ? success() : result;
+    if (!result.success) {
+      return result;
+    }
+    // The issuer disputed or flagged the payment: end the plan now and tell
+    // the customer. Credits are revoked only on the first reversal of a
+    // payment, so redeliveries and follow-up dispute events stay silent.
+    const issuerDispute =
+      eventType === "charge.dispute.created" ||
+      eventType === "charge.dispute.funds_withdrawn" ||
+      (eventType === "charge.refunded" && data.disputeAlerted === true);
+    if (issuerDispute && result.data.userId && result.data.revokedCredits > 0) {
+      const { PaymentDisputeNoticeRepository } =
+        await import("./refund/dispute-notice/repository");
+      await PaymentDisputeNoticeRepository.handle(
+        {
+          userId: result.data.userId,
+          transactionId: result.data.transactionId,
+          provider,
+        },
+        logger,
+      );
+    }
+    return success();
   }
 
   private static async handlePaymentSucceeded(

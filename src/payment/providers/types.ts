@@ -135,6 +135,11 @@ export interface WebhookData {
   failureCode?: string;
   /** Failed payment: the provider's plain-words failure reason. */
   failureMessage?: string;
+  /**
+   * Refund: the card issuer flagged the payment (dispute or fraud alert)
+   * before it was refunded, e.g. a Whop auto-refund on an Ethoca alert.
+   */
+  disputeAlerted?: boolean;
 }
 
 /**

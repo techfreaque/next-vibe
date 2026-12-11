@@ -352,7 +352,29 @@ describe("Whop webhook mapping", () => {
     expect(result.kind === "event" && result.event).toMatchObject({
       id: "whop_refund_rfnd_1",
       type: "charge.refunded",
-      data: { payment_intent: "pay_pack", amount: 1000, amount_refunded: 500 },
+      data: {
+        payment_intent: "pay_pack",
+        amount: 1000,
+        amount_refunded: 500,
+        disputeAlerted: false,
+      },
+    });
+    // Ethoca/issuer alert: Whop auto-refunds and stamps the payment.
+    const alerted = mapWhopWebhook(
+      envelope("refund.updated", {
+        id: "rfnd_3",
+        status: "succeeded",
+        amount: 10,
+        payment: {
+          id: "pay_pack",
+          dispute_alerted_at: "2026-12-10T17:09:24.378Z",
+        },
+      }),
+      noRelated,
+    );
+    expect(alerted.kind === "event" && alerted.event).toMatchObject({
+      type: "charge.refunded",
+      data: { payment_intent: "pay_pack", disputeAlerted: true },
     });
     const pending = mapWhopWebhook(
       envelope("refund.created", {

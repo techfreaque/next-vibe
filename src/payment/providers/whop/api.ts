@@ -128,7 +128,13 @@ export const whopRefundSchema = z.object({
   id: z.string(),
   status: z.string().nullable().optional(),
   payment_id: z.string().nullable().optional(),
-  payment: z.object({ id: z.string() }).nullable().optional(),
+  payment: z
+    .object({
+      id: z.string(),
+      dispute_alerted_at: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
   amount: whopMoneySchema.nullable().optional(),
   created_at: z.string().nullable().optional(),
 });

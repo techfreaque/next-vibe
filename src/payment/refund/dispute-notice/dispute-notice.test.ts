@@ -1,0 +1,242 @@
+/**
+ * Issuer dispute / fraud alert: integration tests against the real DB.
+ *
+ * Whop auto-refunds a payment after an issuer (Ethoca) alert. The clawback
+ * revokes the payment's credits, the plan ends now (not at period end) and
+ * the customer gets one neutral mail in their locale. Pack payments keep
+ * the plan. The mailer is replaced, nothing is sent.
+ */
+
+import "server-only";
+
+import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { eq } from "drizzle-orm";
+import { render } from "@react-email/render";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import {
+  createTestUser,
+  deleteTestUser,
+  type TestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
+import type { ReactElement } from "react";
+
+import { creditWallets } from "@/credits/db";
+import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
+import { subscriptions } from "@/subscription/db";
+import {
+  BillingInterval,
+  SubscriptionPlan,
+  SubscriptionStatus,
+} from "@/subscription/enum";
+import { subscriptionRenewalSessionKey } from "@/subscription/renewal-key";
+
+import { paymentTransactions } from "../../db";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
+
+interface SentMail {
+  toEmail: string;
+  subject: string;
+  locale: string;
+  jsx: ReactElement;
+}
+const sent: SentMail[] = [];
+mock.module(
+  "../../../messenger/providers/email/smtp-client/email-sending/repository",
+  () => ({
+    EmailSendingRepository: {
+      sendEmail: async (params: SentMail) => {
+        sent.push(params);
+        return {
+          success: true,
+          data: { result: { messageId: `test-${sent.length}` } },
+        };
+      },
+    },
+  }),
+);
+
+const { PaymentClawbackRepository } = await import("../clawback");
+const { PaymentDisputeNoticeRepository } = await import("./repository");
+
+const logger = createEndpointLogger(false, defaultLocale);
+const creditsT = creditsScopedTranslation.scopedT(defaultLocale).t;
+const stamp = Date.now();
+const DAY_MS = 86_400_000;
+
+let customer: TestUser;
+
+async function walletBalance(userId: string): Promise<number> {
+  const [wallet] = await db
+    .select({ balance: creditWallets.balance })
+    .from(creditWallets)
+    .where(eq(creditWallets.userId, userId));
+  return wallet?.balance ?? 0;
+}
+
+describe("Payment dispute notice", () => {
+  beforeAll(async () => {
+    const created = await createTestUser(
+      `dispute-notice-${stamp}@example.com`,
+    );
+    expect(created.success).toBe(true);
+    if (created.success) {
+      customer = created.data;
+      await db
+        .update(users)
+        .set({ locale: "de-DE" })
+        .where(eq(users.id, customer.user.id));
+    }
+  });
+
+  afterAll(async () => {
+    await deleteTestUser(customer.user.id);
+  });
+
+  it("issuer alert refund on a plan payment: credits revoked, plan ends now, one German mail", async () => {
+    const membershipId = `mem_test_alert_${stamp}`;
+    const paymentId = `pay_test_alert_${stamp}`;
+    const periodEnd = new Date(Date.now() + 30 * DAY_MS);
+    // Whop already canceled the membership on the alert; our row still
+    // shows access until the paid period's end.
+    const [subscription] = await db
+      .insert(subscriptions)
+      .values({
+        userId: customer.user.id,
+        planId: SubscriptionPlan.PLUS,
+        billingInterval: BillingInterval.MONTHLY,
+        status: SubscriptionStatus.CANCELED,
+        provider: PaymentProvider.WHOP,
+        providerSubscriptionId: membershipId,
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: periodEnd,
+        canceledAt: new Date(),
+        endedAt: periodEnd,
+      })
+      .returning({ id: subscriptions.id });
+    const granted = await CreditRepository.addUserCredits(
+      customer.user.id,
+      2050,
+      "subscription",
+      logger,
+      creditsT,
+      periodEnd,
+      subscriptionRenewalSessionKey(membershipId, periodEnd.getTime()),
+    );
+    expect(granted.success).toBe(true);
+    const [transaction] = await db
+      .insert(paymentTransactions)
+      .values({
+        userId: customer.user.id,
+        provider: PaymentProvider.WHOP,
+        mode: CheckoutMode.SUBSCRIPTION,
+        providerSessionId: `ch_test_alert_${stamp}`,
+        providerPaymentIntentId: paymentId,
+        amount: "18.45",
+        currency: "EUR",
+        status: PaymentStatus.SUCCEEDED,
+        metadata: { type: "subscription", subscriptionId: membershipId },
+      })
+      .returning({ id: paymentTransactions.id });
+    const before = await walletBalance(customer.user.id);
+
+    const reversal = await PaymentClawbackRepository.reverseCharge(
+      {
+        kind: "refund",
+        paymentIntentId: paymentId,
+        providerSessionId: null,
+        customerId: null,
+        chargeCreatedAt: new Date(),
+        reversedFraction: 1,
+        sourceRef: `rf_test_alert_${stamp}`,
+      },
+      logger,
+    );
+    expect(reversal.success).toBe(true);
+    if (!reversal.success || !subscription || !transaction) {
+      return;
+    }
+    expect(reversal.data.revokedCredits).toBe(2050);
+    expect(reversal.data.unrecoveredCredits).toBe(0);
+    expect(await walletBalance(customer.user.id)).toBe(before - 2050);
+
+    const notice = await PaymentDisputeNoticeRepository.handle(
+      {
+        userId: customer.user.id,
+        transactionId: reversal.data.transactionId,
+        provider: PaymentProvider.WHOP,
+      },
+      logger,
+    );
+    expect(notice).toEqual({ planEnded: true, mailed: true });
+    const [ended] = await db
+      .select()
+      .from(subscriptions)
+      .where(eq(subscriptions.id, subscription.id));
+    expect(ended?.status).toBe(SubscriptionStatus.CANCELED);
+    expect(ended?.endedAt?.getTime() ?? Infinity).toBeLessThanOrEqual(
+      Date.now(),
+    );
+    expect(ended?.currentPeriodEnd?.getTime() ?? Infinity).toBeLessThanOrEqual(
+      Date.now(),
+    );
+    expect(ended?.cancelAtPeriodEnd).toBe(false);
+
+    expect(sent).toHaveLength(1);
+    const [mail] = sent;
+    expect(mail?.toEmail).toBe(`dispute-notice-${stamp}@example.com`);
+    expect(mail?.locale).toBe("de-DE");
+    expect(mail?.subject).toContain("Karte");
+    const html = mail ? await render(mail.jsx) : "";
+    expect(html).toContain("Credits aus dieser Zahlung");
+    expect(html).toContain("Abo ist damit ebenfalls beendet");
+    expect(html).not.toContain("—");
+
+    // The clawback reports nothing on a redelivery, so no second mail.
+    const replay = await PaymentClawbackRepository.reverseCharge(
+      {
+        kind: "refund",
+        paymentIntentId: paymentId,
+        providerSessionId: null,
+        customerId: null,
+        chargeCreatedAt: new Date(),
+        reversedFraction: 1,
+        sourceRef: `rf_test_alert_${stamp}`,
+      },
+      logger,
+    );
+    expect(replay.success && replay.data.revokedCredits).toBe(0);
+  });
+
+  it("a disputed credit pack keeps the plan and says nothing about it", async () => {
+    const [pack] = await db
+      .insert(paymentTransactions)
+      .values({
+        userId: customer.user.id,
+        provider: PaymentProvider.WHOP,
+        mode: CheckoutMode.PAYMENT,
+        providerSessionId: `ch_test_alert_pack_${stamp}`,
+        providerPaymentIntentId: `pay_test_alert_pack_${stamp}`,
+        amount: "5.00",
+        currency: "EUR",
+        status: PaymentStatus.SUCCEEDED,
+      })
+      .returning({ id: paymentTransactions.id });
+    sent.length = 0;
+    const notice = await PaymentDisputeNoticeRepository.handle(
+      {
+        userId: customer.user.id,
+        transactionId: pack?.id ?? null,
+        provider: PaymentProvider.WHOP,
+      },
+      logger,
+    );
+    expect(notice).toEqual({ planEnded: false, mailed: true });
+    const html = sent[0] ? await render(sent[0].jsx) : "";
+    expect(html).toContain("Credits aus dieser Zahlung");
+    expect(html).not.toContain("Abo ist damit ebenfalls beendet");
+  });
+});
