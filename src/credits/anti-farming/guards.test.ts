@@ -42,6 +42,7 @@ import { NewsletterCreditBonusRepository } from "@/newsletter/credit-bonus/repos
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import { setMxResolverForTests } from "@/user/public/signup/disposable-mx";
 
 import { creditPacks, creditTransactions, creditWallets } from "../db";
 import { CreditPackType, CreditTransactionType } from "../enum";
@@ -120,8 +121,9 @@ async function account(
   tag: string,
   ip: string,
   userAgent: string,
+  domain = "example-test.invalid",
 ): Promise<JwtPrivatePayloadType> {
-  const email = `guards-${tag}-${String(Date.now())}-${String(rand(1e6))}@example-test.invalid`;
+  const email = `guards-${tag}-${String(Date.now())}-${String(rand(1e6))}@${domain}`;
   createdEmails.push(email);
   const created = await createTestUser(email);
   expect(created.success, JSON.stringify(created)).toBe(true);
@@ -482,6 +484,62 @@ describe("related accounts", () => {
           (await resolveRelatedFreePool(`user:${user.id}`, logger, nextMonth))
             ?.anchor,
         ).toBe(ASN_KEY);
+      }
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "shares one pool across rotating own-MX domains signed up from unrelated networks",
+    async () => {
+      const mxIp = `203.0.113.${String(1 + rand(250))}`;
+      const tag = String(rand(1e6));
+      const farmA = `farm-a-${tag}.example`;
+      const farmB = `farm-b-${tag}.example`;
+      const mainstream = `mainstream-${tag}.example`;
+      setMxResolverForTests(
+        async (domain) =>
+          domain === mainstream
+            ? ["alt1.aspmx.l.google.com"]
+            : domain === farmA || domain === farmB
+              ? [`mail.${domain}`]
+              : [],
+        async (host) =>
+          host === `mail.${farmA}` ||
+          host === `mail.${farmB}` ||
+          host === "alt1.aspmx.l.google.com"
+            ? [mxIp]
+            : [],
+      );
+      try {
+        const firstNet = homeNet();
+        const first = await account("mx-first", `${firstNet}.11`, "ua-1", farmA);
+        const second = await account(
+          "mx-second",
+          `${homeNet()}.12`,
+          "ua-2",
+          farmB,
+        );
+        const other = await account(
+          "mx-mainstream",
+          `${homeNet()}.13`,
+          "ua-3",
+          mainstream,
+        );
+        const a = await resolveRelatedFreePool(`user:${first.id}`, logger);
+        const b = await resolveRelatedFreePool(`user:${second.id}`, logger);
+        const c = await resolveRelatedFreePool(`user:${other.id}`, logger);
+        expect(a?.anchor).toBe(`mx:${mxIp}`);
+        expect(b?.anchor).toBe(`mx:${mxIp}`);
+        expect(c?.anchor).toBe(`user:${other.id}`);
+        expect(await debit(first, 6)).toBe(true);
+        expect(await freeBalance(second)).toBe(accountBase - 6);
+        expect(await freeBalance(other)).toBe(accountBase);
+      } finally {
+        setMxResolverForTests(null);
+        await db
+          .delete(freePoolClaims)
+          .where(eq(freePoolClaims.subnet, `mx:${mxIp}`));
       }
     },
     TIMEOUT_MS,

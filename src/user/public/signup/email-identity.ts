@@ -12,6 +12,7 @@
 
 import { DISPOSABLE_EMAIL_DOMAINS } from "./disposable-domains";
 import { DISPOSABLE_MX_HOSTS } from "./disposable-mx-hosts";
+import { MAJOR_MX_HOST_SUFFIXES } from "./major-mx-hosts";
 
 export const GMAIL_DOMAINS: readonly string[] = ["gmail.com", "googlemail.com"];
 export const GMAIL_CANONICAL_DOMAIN = "gmail.com";
@@ -57,13 +58,23 @@ export function isDisposableEmail(email: string): boolean {
   return domain ? isDisposableEmailDomain(domain) : false;
 }
 
-/** True when the MX host equals, or is a subdomain of, a known temp-mail MX host */
-export function isDisposableMxHost(host: string): boolean {
+function hostMatches(host: string, list: ReadonlySet<string>): boolean {
   const labels = host.toLowerCase().trim().replace(/\.$/, "").split(".");
   for (let i = 0; i < labels.length - 1; i++) {
-    if (DISPOSABLE_MX_HOSTS.has(labels.slice(i).join("."))) {
+    if (list.has(labels.slice(i).join("."))) {
       return true;
     }
   }
   return false;
+}
+
+/** True when the MX host equals, or is a subdomain of, a known temp-mail MX host */
+export function isDisposableMxHost(host: string): boolean {
+  return hostMatches(host, DISPOSABLE_MX_HOSTS);
+}
+
+/** True when the MX host belongs to a provider that serves many unrelated
+ * customers from one IP (mailbox providers, hosters, mail gateways) */
+export function isMajorMxHost(host: string): boolean {
+  return hostMatches(host, MAJOR_MX_HOST_SUFFIXES);
 }

@@ -16,4 +16,32 @@ export const DISPOSABLE_MX_HOSTS: ReadonlySet<string> = new Set([
   "email.gravityengine.cc",
   "vietxf.com",
   "mailinator.com",
+  // 10 Minute Mail (prd-smtp.10minutemail.com): the service's own inbound MX.
+  "10minutemail.com",
+  // 2026-12-11: the service site describes itself as a temporary email
+  // service ("temporary email, temp mail, disposable email").
+  "emailqu.com",
+  // 2026-12-11: the host name says it, the site reads "Temp, service paused".
+  "mailboxtemp.com",
+  // 2026-12-11: both registered on the same day, MX of 18 unrelated aged
+  // dropped .com domains that host no website and publish an SPF record
+  // allowing only a private (ULA) IPv6 range.
+  "wallywatts.com",
+  "wabblywabble.com",
+]);
+
+/**
+ * IPs of temp-mail MX servers that hide behind a per-domain host name
+ * (mail.<domain>), so DISPOSABLE_MX_HOSTS cannot catch them. A signup domain
+ * whose MX host resolves to one of these is treated as disposable.
+ * Same rule as above: add an IP only after verifying that every domain
+ * whose MX points at it is a throwaway inbox. Write the evidence next to it.
+ */
+export const DISPOSABLE_MX_IPS: ReadonlySet<string> = new Set([
+  // 2026-12-08/11: mail.<domain> of 10 unrelated aged dropped .com domains,
+  // all re-registered in September 2026, none with a website or A record,
+  // each publishing the placeholder SPF "v=spf1 ip4:1.1.1.1 -all". One
+  // Haraka SMTP server answers for all of them. Signups arrived from a
+  // different residential proxy IP each, so IP pooling could not link them.
+  "167.172.12.100",
 ]);

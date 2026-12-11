@@ -22,6 +22,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { uaFingerprintSql } from "@/leads/analytics/bot-sql";
 import { hostingIdentityLookup } from "@/leads/geo/asn/lookup";
+import { mailNetworkKey } from "@/user/public/signup/disposable-mx";
+import { emailDomain } from "@/user/public/signup/email-identity";
 
 import { creditHolds, creditTransactions, creditWallets } from "../db";
 import { CreditTransactionType } from "../enum";
@@ -315,6 +317,64 @@ async function joinHostingPool(
   return { ...pool, anchor: result.anchor };
 }
 
+/**
+ * Accounts whose email domains share a self-run mail server (same MX IP, no
+ * major provider) share one pool: a temp-mail farm rotating its own domains
+ * from rotating residential proxies is one network even when IP signals miss
+ * it. Membership lives in the claims, so the first account anchors the pool.
+ */
+async function joinMailNetworkPool(
+  pool: RelatedFreePool,
+  ip: string,
+  domain: string,
+  logger: EndpointLogger,
+): Promise<RelatedFreePool> {
+  const { anchor, member, period } = pool;
+  const result = await db.transaction(async (tx) => {
+    await lockRelatedFreePool(tx, anchor, period);
+    const assigned = await findLink(tx, period, member);
+    if (assigned) {
+      return { anchor: assigned, joined: false };
+    }
+    const [existing] = await tx
+      .select({ key: freePoolClaims.poolKey })
+      .from(freePoolClaims)
+      .where(
+        and(
+          eq(freePoolClaims.kind, "related"),
+          eq(freePoolClaims.period, period),
+          eq(freePoolClaims.subnet, anchor),
+        ),
+      )
+      .limit(1);
+    await tx
+      .insert(freePoolClaims)
+      .values({
+        kind: "related",
+        subnet: anchor,
+        period,
+        poolKey: member,
+        granted: true,
+      })
+      .onConflictDoNothing();
+    return {
+      anchor: (await findLink(tx, period, member)) ?? anchor,
+      joined: Boolean(existing),
+    };
+  });
+  if (result.joined && result.anchor === anchor) {
+    await recordAntiFarmingEvent(
+      {
+        kind: "related_pool_link",
+        subnet: ipSubnetKey(ip),
+        emailDomain: domain,
+      },
+      logger,
+    );
+  }
+  return { ...pool, anchor: result.anchor };
+}
+
 /** Record hosting visitors even when they only load a document. Credit reads
  * independently resolve the same membership before using the free allowance. */
 export async function linkHostingGuestPool(
@@ -384,6 +444,7 @@ export async function resolveRelatedFreePool(
           name: sql<
             string | null
           >`nullif(lower(btrim(${users.privateName})), '')`,
+          email: users.email,
         })
         .from(users)
         .innerJoin(userLeadLinks, eq(userLeadLinks.userId, users.id))
@@ -407,6 +468,7 @@ export async function resolveRelatedFreePool(
           ip: signupIp,
           fingerprint,
           name: sql<null>`NULL`,
+          email: sql<null>`NULL`,
         })
         .from(leads)
         .where(and(eq(leads.id, id), eq(leads.isBot, false)))
@@ -428,6 +490,16 @@ export async function resolveRelatedFreePool(
   }
   if (known) {
     return { anchor: known, member, period };
+  }
+  const domain = identity.email ? emailDomain(identity.email) : null;
+  const network = short && domain ? await mailNetworkKey(domain) : null;
+  if (domain && network) {
+    return await joinMailNetworkPool(
+      { anchor: network, member, period },
+      identity.ip,
+      domain,
+      logger,
+    );
   }
   if (identity.createdAt < monthStart || (exact === "off" && !short)) {
     return null;

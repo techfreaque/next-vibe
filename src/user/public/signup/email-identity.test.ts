@@ -9,6 +9,7 @@ import {
   isDisposableEmail,
   isDisposableEmailDomain,
   isDisposableMxHost,
+  isMajorMxHost,
   normalizeEmailForUniqueness,
 } from "./email-identity";
 
@@ -118,5 +119,20 @@ describe("disposable MX hosts", () => {
     expect(isDisposableMxHost("notmx.smtp.is.example.org")).toBe(false);
     expect(isDisposableMxHost("gmail-smtp-in.l.google.com")).toBe(false);
     expect(isDisposableMxHost("mx01.mail.icloud.com")).toBe(false);
+  });
+});
+
+describe("major MX hosts", () => {
+  it("matches mailbox providers, hosters and their subdomains", () => {
+    expect(isMajorMxHost("alt2.gmail-smtp-in.l.google.com")).toBe(true);
+    expect(isMajorMxHost("route2.mx.cloudflare.net.")).toBe(true);
+    expect(isMajorMxHost("mail.protonmail.ch")).toBe(true);
+    expect(isMajorMxHost("mx1.hostinger.com")).toBe(true);
+  });
+
+  it("does not match self-run servers or look-alikes", () => {
+    expect(isMajorMxHost("mail.example.com")).toBe(false);
+    expect(isMajorMxHost("mx.someone.com")).toBe(false);
+    expect(isMajorMxHost("google.com.example.org")).toBe(false);
   });
 });
