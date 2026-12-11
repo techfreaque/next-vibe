@@ -59,6 +59,49 @@ export const {
 });
 
 /**
+ * Credit history filter: credits in (amount > 0) or out (amount < 0).
+ */
+export const {
+  enum: CreditHistoryDirection,
+  options: CreditHistoryDirectionOptions,
+  Value: CreditHistoryDirectionValue,
+} = createEnumOptions(scopedTranslation, {
+  IN: "enums.historyDirection.in",
+  OUT: "enums.historyDirection.out",
+});
+
+/**
+ * Credit history filter: what a usage row paid for, derived from the row's
+ * model (image, video and audio model families) and feature id. Chat turns
+ * (no feature) are messages; every other feature charge is a tool.
+ */
+export const {
+  enum: CreditHistoryUsageKind,
+  options: CreditHistoryUsageKindOptions,
+  Value: CreditHistoryUsageKindValue,
+} = createEnumOptions(scopedTranslation, {
+  MESSAGE: "enums.historyUsageKind.message",
+  IMAGE: "enums.historyUsageKind.image",
+  VIDEO: "enums.historyUsageKind.video",
+  AUDIO: "enums.historyUsageKind.audio",
+  TOOLS: "enums.historyUsageKind.tools",
+});
+
+/**
+ * Credit history filter: where incoming credits came from. Purchases are
+ * plan and pack payments; grants are free, bonus and admin credits.
+ */
+export const {
+  enum: CreditHistorySource,
+  options: CreditHistorySourceOptions,
+  Value: CreditHistorySourceValue,
+} = createEnumOptions(scopedTranslation, {
+  PURCHASE: "enums.historySource.purchase",
+  GRANT: "enums.historySource.grant",
+  REFERRAL: "enums.historySource.referral",
+});
+
+/**
  * Credit pack type for categorizing credit sources
  */
 export const {

@@ -35,6 +35,22 @@ export const translations: typeof enTranslations = {
       memorySearch: "Busca na memória",
       memoryEmbedding: "Embedding da memória",
     },
+    historyDirection: {
+      in: "Créditos recebidos",
+      out: "Consumo",
+    },
+    historyUsageKind: {
+      message: "Mensagens",
+      image: "Imagens",
+      video: "Vídeos",
+      audio: "Áudio",
+      tools: "Ferramentas e busca",
+    },
+    historySource: {
+      purchase: "Planos e pacotes",
+      grant: "Grátis e bônus",
+      referral: "Indicações",
+    },
     transactionType: {
       purchase: "Compra",
       subscription: "Assinatura",
@@ -382,6 +398,18 @@ export const translations: typeof enTranslations = {
       entries: "Lançamentos",
       periodHint: "No período selecionado",
       emptyFiltered: "Nenhum lançamento corresponde a esses filtros.",
+      direction: {
+        label: "Mostrar",
+        all: "Tudo",
+      },
+      usageKind: {
+        label: "Usado em",
+        all: "Todo o consumo",
+      },
+      source: {
+        label: "Origem",
+        all: "Todas as origens",
+      },
       typeFilter: {
         label: "Tipo",
       },

@@ -33,6 +33,22 @@ export const translations = {
       memorySearch: "Memory search",
       memoryEmbedding: "Memory embedding",
     },
+    historyDirection: {
+      in: "Credits in",
+      out: "Usage",
+    },
+    historyUsageKind: {
+      message: "Messages",
+      image: "Images",
+      video: "Videos",
+      audio: "Audio",
+      tools: "Tools and search",
+    },
+    historySource: {
+      purchase: "Plans and packs",
+      grant: "Free and bonus",
+      referral: "Referrals",
+    },
     transactionType: {
       purchase: "Purchase",
       subscription: "Subscription",
@@ -368,6 +384,18 @@ export const translations = {
       entries: "Entries",
       periodHint: "In the filtered period",
       emptyFiltered: "No entries match these filters.",
+      direction: {
+        label: "Show",
+        all: "Everything",
+      },
+      usageKind: {
+        label: "Used for",
+        all: "All usage",
+      },
+      source: {
+        label: "Source",
+        all: "All sources",
+      },
       typeFilter: {
         label: "Type",
       },

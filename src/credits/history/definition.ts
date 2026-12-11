@@ -27,6 +27,12 @@ import { z } from "zod";
 
 import {
   CreditGrantSurface,
+  CreditHistoryDirection,
+  CreditHistoryDirectionOptions,
+  CreditHistorySource,
+  CreditHistorySourceOptions,
+  CreditHistoryUsageKind,
+  CreditHistoryUsageKindOptions,
   CreditTransactionType,
   CreditTransactionTypeOptions,
 } from "../enum";
@@ -112,6 +118,34 @@ const { GET } = createEndpoint({
         options: CreditTransactionTypeOptions,
         hidden: true,
         schema: z.enum(CreditTransactionType).optional(),
+        includeInCacheKey: true,
+      }),
+      // === Filters for every viewer (own history and admin ledger) ===
+      direction: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "history.get.direction.label" as const,
+        options: CreditHistoryDirectionOptions,
+        hidden: true,
+        schema: z.enum(CreditHistoryDirection).optional(),
+        includeInCacheKey: true,
+      }),
+      usageKind: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "history.get.usageKind.label" as const,
+        options: CreditHistoryUsageKindOptions,
+        hidden: true,
+        schema: z.enum(CreditHistoryUsageKind).optional(),
+        includeInCacheKey: true,
+      }),
+      source: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "history.get.source.label" as const,
+        options: CreditHistorySourceOptions,
+        hidden: true,
+        schema: z.enum(CreditHistorySource).optional(),
         includeInCacheKey: true,
       }),
       from: requestField(scopedTranslation, {
@@ -323,6 +357,22 @@ const { GET } = createEndpoint({
   examples: {
     requests: {
       default: {
+        paginationInfo: {
+          page: 1,
+          limit: 50,
+        },
+      },
+      imageUsage: {
+        direction: CreditHistoryDirection.OUT,
+        usageKind: CreditHistoryUsageKind.IMAGE,
+        paginationInfo: {
+          page: 1,
+          limit: 50,
+        },
+      },
+      purchases: {
+        direction: CreditHistoryDirection.IN,
+        source: CreditHistorySource.PURCHASE,
         paginationInfo: {
           page: 1,
           limit: 50,

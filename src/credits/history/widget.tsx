@@ -47,6 +47,12 @@ import {
 
 import { CreditsTabHeader } from "../credits-tab-header";
 import {
+  CreditHistoryDirection,
+  type CreditHistoryDirectionValue,
+  CreditHistorySource,
+  type CreditHistorySourceValue,
+  CreditHistoryUsageKind,
+  type CreditHistoryUsageKindValue,
   CreditTransactionType,
   CreditTransactionTypeDB,
   type CreditTransactionTypeValue,
@@ -81,6 +87,20 @@ const FILTER_TYPES = [
   CreditTransactionType.EXPIRY,
   CreditTransactionType.REFERRAL_EARNING,
   CreditTransactionType.REFERRAL_PAYOUT,
+] as const;
+
+const DIRECTIONS = [CreditHistoryDirection.OUT, CreditHistoryDirection.IN] as const;
+const USAGE_KINDS = [
+  CreditHistoryUsageKind.MESSAGE,
+  CreditHistoryUsageKind.IMAGE,
+  CreditHistoryUsageKind.VIDEO,
+  CreditHistoryUsageKind.AUDIO,
+  CreditHistoryUsageKind.TOOLS,
+] as const;
+const SOURCES = [
+  CreditHistorySource.PURCHASE,
+  CreditHistorySource.GRANT,
+  CreditHistorySource.REFERRAL,
 ] as const;
 
 export function CreditHistoryContainer({
@@ -119,6 +139,11 @@ export function CreditHistoryContainer({
   const packId = isAdmin ? form?.watch("packId") : undefined;
   const from = isAdmin ? form?.watch("from") : undefined;
   const to = isAdmin ? form?.watch("to") : undefined;
+  const direction = form?.watch("direction");
+  const usageKind = form?.watch("usageKind");
+  const source = form?.watch("source");
+  const canFilterOwn =
+    !isAdmin && interactive && !responseOnly && Boolean(onSubmit);
   const transactions = value?.transactions ?? [];
   const pagination = value?.paginationInfo;
   const lang = toIntlLocale(locale);
@@ -180,6 +205,56 @@ export function CreditHistoryContainer({
     }
     resubmit();
   };
+  const setDirection = (
+    next: typeof CreditHistoryDirectionValue | undefined,
+  ): void => {
+    form.setValue("direction", next, { shouldDirty: true });
+    // Usage kinds only exist on usage, sources only on credits in
+    if (next !== CreditHistoryDirection.OUT) {
+      form.setValue("usageKind", undefined, { shouldDirty: true });
+    }
+    if (next !== CreditHistoryDirection.IN) {
+      form.setValue("source", undefined, { shouldDirty: true });
+    }
+    resubmit();
+  };
+  const setUsageKind = (
+    next: typeof CreditHistoryUsageKindValue | undefined,
+  ): void => {
+    form.setValue("usageKind", next, { shouldDirty: true });
+    resubmit();
+  };
+  const setSource = (
+    next: typeof CreditHistorySourceValue | undefined,
+  ): void => {
+    form.setValue("source", next, { shouldDirty: true });
+    resubmit();
+  };
+  const ownChips: FilterChip[] = [];
+  if (direction) {
+    ownChips.push({
+      key: "direction",
+      label: t("history.get.direction.label"),
+      value: t(direction),
+      onRemove: () => setDirection(undefined),
+    });
+  }
+  if (usageKind) {
+    ownChips.push({
+      key: "usageKind",
+      label: t("history.get.usageKind.label"),
+      value: t(usageKind),
+      onRemove: () => setUsageKind(undefined),
+    });
+  }
+  if (source) {
+    ownChips.push({
+      key: "source",
+      label: t("history.get.source.label"),
+      value: t(source),
+      onRemove: () => setSource(undefined),
+    });
+  }
   const chips: FilterChip[] = [];
   if (packId) {
     chips.push({
@@ -758,6 +833,66 @@ export function CreditHistoryContainer({
           />
         </Div>
       )}
+      {canFilterOwn && (
+        <Div className="flex min-w-0 flex-col gap-3">
+          <Div className="grid min-w-0 grid-cols-1 gap-3 @3xl:grid-cols-2">
+            <SegmentGroup
+              label={t("history.get.direction.label")}
+              value={direction}
+              disabled={isFetching}
+              wrap
+              onSelect={setDirection}
+              options={[
+                { value: undefined, label: t("history.get.direction.all") },
+                ...DIRECTIONS.map((option) => ({
+                  value: option,
+                  label: t(option),
+                })),
+              ]}
+            />
+            {direction === CreditHistoryDirection.OUT && (
+              <SegmentGroup
+                label={t("history.get.usageKind.label")}
+                value={usageKind}
+                disabled={isFetching}
+                wrap
+                onSelect={setUsageKind}
+                options={[
+                  { value: undefined, label: t("history.get.usageKind.all") },
+                  ...USAGE_KINDS.map((option) => ({
+                    value: option,
+                    label: t(option),
+                  })),
+                ]}
+              />
+            )}
+            {direction === CreditHistoryDirection.IN && (
+              <SegmentGroup
+                label={t("history.get.source.label")}
+                value={source}
+                disabled={isFetching}
+                wrap
+                onSelect={setSource}
+                options={[
+                  { value: undefined, label: t("history.get.source.all") },
+                  ...SOURCES.map((option) => ({
+                    value: option,
+                    label: t(option),
+                  })),
+                ]}
+              />
+            )}
+          </Div>
+          <FilterChips
+            title={t("history.get.filteredBy")}
+            chips={ownChips}
+            clearLabel={t("history.get.clearFilters")}
+            removeLabel={t("history.get.removeFilter")}
+            disabled={isFetching}
+            onClear={() => setDirection(undefined)}
+          />
+        </Div>
+      )}
       <FormAlertWidget field={{}} />
       {!value && !response && (
         <LoadingBlock message={t("history.get.loading")} />
@@ -766,11 +901,20 @@ export function CreditHistoryContainer({
         <EmptyBlock
           icon={<Receipt className="size-6" />}
           title={t("history.get.emptyState")}
-          message={t("history.get.emptyHint")}
+          message={
+            ownChips.length > 0
+              ? t("history.get.emptyFiltered")
+              : t("history.get.emptyHint")
+          }
         />
       )}
       {transactions.length > 0 && (
-        <Div className="rounded-xl border bg-card divide-y divide-border">
+        <Div
+          className={cn(
+            "rounded-xl border bg-card divide-y divide-border",
+            isFetching && "opacity-60",
+          )}
+        >
           {transactions.map((transaction) => {
             const typeKey = CreditTransactionTypeDB.find(
               (key) => key === transaction.type,

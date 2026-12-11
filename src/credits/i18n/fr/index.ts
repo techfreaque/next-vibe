@@ -36,6 +36,22 @@ export const translations: typeof enTranslations = {
       memorySearch: "Recherche dans la mémoire",
       memoryEmbedding: "Embedding de la mémoire",
     },
+    historyDirection: {
+      in: "Crédits reçus",
+      out: "Consommation",
+    },
+    historyUsageKind: {
+      message: "Messages",
+      image: "Images",
+      video: "Vidéos",
+      audio: "Audio",
+      tools: "Outils et recherche",
+    },
+    historySource: {
+      purchase: "Abonnements et packs",
+      grant: "Gratuits et bonus",
+      referral: "Parrainages",
+    },
     transactionType: {
       purchase: "Achat",
       subscription: "Abonnement",
@@ -391,6 +407,18 @@ export const translations: typeof enTranslations = {
       entries: "Entrées",
       periodHint: "Sur la période filtrée",
       emptyFiltered: "Aucune entrée pour ces filtres.",
+      direction: {
+        label: "Afficher",
+        all: "Tout",
+      },
+      usageKind: {
+        label: "Utilisé pour",
+        all: "Toute la consommation",
+      },
+      source: {
+        label: "Origine",
+        all: "Toutes les origines",
+      },
       typeFilter: {
         label: "Type",
       },

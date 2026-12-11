@@ -35,6 +35,22 @@ export const translations: typeof enTranslations = {
       memorySearch: "Cari memori",
       memoryEmbedding: "Embedding memori",
     },
+    historyDirection: {
+      in: "Kredit masuk",
+      out: "Pemakaian",
+    },
+    historyUsageKind: {
+      message: "Pesan",
+      image: "Gambar",
+      video: "Video",
+      audio: "Audio",
+      tools: "Tool dan pencarian",
+    },
+    historySource: {
+      purchase: "Langganan dan paket",
+      grant: "Gratis dan bonus",
+      referral: "Referal",
+    },
     transactionType: {
       purchase: "Pembelian",
       subscription: "Langganan",
@@ -375,6 +391,18 @@ export const translations: typeof enTranslations = {
       entries: "Entri",
       periodHint: "Dalam periode pilihan",
       emptyFiltered: "Tidak ada entri yang cocok dengan filter ini.",
+      direction: {
+        label: "Tampilkan",
+        all: "Semua",
+      },
+      usageKind: {
+        label: "Dipakai untuk",
+        all: "Semua pemakaian",
+      },
+      source: {
+        label: "Sumber",
+        all: "Semua sumber",
+      },
       typeFilter: {
         label: "Jenis",
       },

@@ -154,6 +154,9 @@ import {
   CreditFundingType,
   type CreditGrantReasonValue,
   type CreditGrantSurfaceValue,
+  type CreditHistoryDirectionValue,
+  type CreditHistorySourceValue,
+  type CreditHistoryUsageKindValue,
   CreditPackType,
   type CreditPackTypeValue,
   CreditTransactionType,
@@ -185,6 +188,11 @@ import type {
   CreditsHistoryGetRequestOutput,
   CreditsHistoryGetResponseOutput,
 } from "./history/definition";
+import {
+  directionCondition,
+  sourceCondition,
+  usageKindCondition,
+} from "./history/filters";
 import type { CreditsT } from "./i18n";
 import { guestPoolLeadIdsSql, userPoolLeadIdsSql } from "./pool-members";
 import {
@@ -305,12 +313,18 @@ export interface CreditTransactionOutput {
   } | null;
 }
 
-/** Admin ledger filters (type + inclusive UTC day range). */
+/**
+ * History filters. direction / usageKind / source apply to every viewer;
+ * type, day range and pack are admin ledger filters.
+ */
 interface LedgerFilter {
   type?: typeof CreditTransactionTypeValue;
   from?: string;
   to?: string;
   packId?: string;
+  direction?: typeof CreditHistoryDirectionValue;
+  usageKind?: typeof CreditHistoryUsageKindValue;
+  source?: typeof CreditHistorySourceValue;
 }
 
 interface GetOrCreateLeadByIpResult {
@@ -4433,6 +4447,7 @@ export class CreditRepository {
           t,
           locale,
           filter,
+          adminView: readOnly,
         }),
       );
     } catch (error) {
@@ -4601,6 +4616,7 @@ export class CreditRepository {
     t,
     locale,
     filter,
+    adminView,
   }: {
     pool: CreditPool;
     /** Wallets whose rows are this viewer's own (paid wallet, this device) */
@@ -4617,8 +4633,10 @@ export class CreditRepository {
     t: CreditsT;
     /** Viewer locale: feature ids are translated into it. */
     locale: CountryLanguage;
-    /** Admin ledger filters: when set, synthetic summary rows are left out */
+    /** History filters: when any is set, synthetic summary rows are left out */
     filter?: LedgerFilter;
+    /** Admin ledger read: rows carry who issued an admin grant */
+    adminView: boolean;
   }): Promise<{
     transactions: CreditTransactionOutput[];
     totalCount: number;
@@ -4725,7 +4743,13 @@ export class CreditRepository {
     );
 
     const isFiltered = Boolean(
-      filter?.type || filter?.from || filter?.to || filter?.packId,
+      filter?.type ||
+        filter?.from ||
+        filter?.to ||
+        filter?.packId ||
+        filter?.direction ||
+        filter?.usageKind ||
+        filter?.source,
     );
     const syntheticCount = isFiltered
       ? 0
@@ -4752,6 +4776,9 @@ export class CreditRepository {
       filter?.to
         ? sql`${creditTransactions.createdAt} < (${filter.to}::date + interval '1 day')`
         : undefined,
+      directionCondition(filter?.direction),
+      usageKindCondition(filter?.usageKind),
+      sourceCondition(filter?.source),
     );
 
     const transactions = await db
@@ -4847,9 +4874,9 @@ export class CreditRepository {
           modelId: transaction.modelId,
           messageId: transaction.messageId,
           createdAt: transaction.createdAt,
-          // Admin reads only (the ledger filter is set for admin views)
+          // Admin reads only
           grantedBy:
-            filter !== undefined && grantSurface !== null
+            adminView && grantSurface !== null
               ? {
                   actorUserId: grantActorUserId,
                   actorEmail: grantActorEmail,
@@ -5136,14 +5163,22 @@ export class CreditRepository {
     // When admin views a specific user, use the target lead if provided,
     // otherwise undefined means show all leads in the user's pool
     const effectiveLeadId = isAdmin ? data.targetLeadId : user.leadId;
+    const viewerFilter: LedgerFilter = {
+      direction: data.direction,
+      usageKind: data.usageKind,
+      source: data.source,
+    };
     const ledgerFilter: LedgerFilter | undefined = isAdmin
       ? {
+          ...viewerFilter,
           type: data.typeFilter,
           from: data.from,
           to: data.to,
           packId: data.packId,
         }
-      : undefined;
+      : data.direction || data.usageKind || data.source
+        ? viewerFilter
+        : undefined;
     const effectiveUserId =
       (isAdmin ? data.targetUserId : user.id) || undefined;
 
@@ -5303,6 +5338,7 @@ export class CreditRepository {
           offset,
           t,
           locale,
+          adminView: readOnly,
         }),
       );
     } catch (error) {

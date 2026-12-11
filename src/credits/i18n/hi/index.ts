@@ -35,6 +35,22 @@ export const translations: typeof enTranslations = {
       memorySearch: "मेमोरी सर्च",
       memoryEmbedding: "मेमोरी एम्बेडिंग",
     },
+    historyDirection: {
+      in: "मिले क्रेडिट",
+      out: "खर्च",
+    },
+    historyUsageKind: {
+      message: "मैसेज",
+      image: "इमेज",
+      video: "वीडियो",
+      audio: "ऑडियो",
+      tools: "टूल और सर्च",
+    },
+    historySource: {
+      purchase: "प्लान और पैक",
+      grant: "फ़्री और बोनस",
+      referral: "रेफ़रल",
+    },
     transactionType: {
       purchase: "खरीद",
       subscription: "सब्सक्रिप्शन",
@@ -368,6 +384,18 @@ export const translations: typeof enTranslations = {
       entries: "एंट्री",
       periodHint: "फ़िल्टर की गई अवधि में",
       emptyFiltered: "इन फ़िल्टर से कोई एंट्री मेल नहीं खाती।",
+      direction: {
+        label: "दिखाएँ",
+        all: "सब",
+      },
+      usageKind: {
+        label: "किसमें खर्च",
+        all: "पूरा खर्च",
+      },
+      source: {
+        label: "स्रोत",
+        all: "सभी स्रोत",
+      },
       typeFilter: {
         label: "प्रकार",
       },

@@ -35,6 +35,22 @@ export const translations: typeof enTranslations = {
       memorySearch: "Vyhľadávanie v pamäti",
       memoryEmbedding: "Vektorová reprezentácia pamäte",
     },
+    historyDirection: {
+      in: "Prijaté kredity",
+      out: "Spotreba",
+    },
+    historyUsageKind: {
+      message: "Správy",
+      image: "Obrázky",
+      video: "Videá",
+      audio: "Zvuk",
+      tools: "Nástroje a vyhľadávanie",
+    },
+    historySource: {
+      purchase: "Plány a balíčky",
+      grant: "Zadarmo a bonusy",
+      referral: "Odporúčania",
+    },
     transactionType: {
       purchase: "Nákup",
       subscription: "Predplatné",
@@ -375,6 +391,18 @@ export const translations: typeof enTranslations = {
       entries: "Záznamy",
       periodHint: "Vo vybranom období",
       emptyFiltered: "Žiadne záznamy nezodpovedajú filtrom.",
+      direction: {
+        label: "Zobraziť",
+        all: "Všetko",
+      },
+      usageKind: {
+        label: "Použité na",
+        all: "Celá spotreba",
+      },
+      source: {
+        label: "Zdroj",
+        all: "Všetky zdroje",
+      },
       typeFilter: {
         label: "Typ",
       },
