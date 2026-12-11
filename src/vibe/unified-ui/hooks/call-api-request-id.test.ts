@@ -3412,6 +3412,88 @@ describe("request id propagation", () => {
     }
   });
 
+  it("counts a web vitals batch lost before any response as requeued, not a transport error (prod alnFnL96Uy0GKg56)", async () => {
+    const { callApi } = await import("./call-api");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    const rows: LogRow[] = [];
+    fetchFailures = 2;
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        webVitalsDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        webVitalsDefinition.POST.examples.requests?.default,
+        undefined,
+      );
+      expect(result.success).toBe(false);
+      // The reporter re-queues the batch on exactly this flag.
+      expect(result.success ? undefined : result.noHttpResponse).toBe(true);
+      expect(rows.filter((row) => row.level === "error")).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: OperationalOutcome.WEB_VITALS_REQUEUED,
+        }),
+      );
+    } finally {
+      fetchFailures = 0;
+    }
+  });
+
+  it("counts a web vitals POST whose 200 came from our app as stored when only the body read broke (prod nkHEF5WkgqoPUN__)", async () => {
+    const { callApi } = await import("./call-api");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
+    const rows: LogRow[] = [];
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        webVitalsDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        webVitalsDefinition.POST.examples.requests?.default,
+        undefined,
+        (id) => {
+          // iOS hands over the headers, then the body read fails.
+          const body = new ReadableStream<Uint8Array>({
+            start(controller): void {
+              controller.error(new TypeError("Load failed"));
+            },
+          });
+          queuedResponses.push(
+            new Response(body, {
+              status: 200,
+              headers: {
+                "content-type": "application/json",
+                [REQUEST_ID_HEADER_NAME]: id,
+              },
+            }),
+          );
+        },
+      );
+      expect(result.success).toBe(false);
+      expect(rows.filter((row) => row.level === "error")).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
+        }),
+      );
+    } finally {
+      queuedResponses.length = 0;
+    }
+  });
+
   it("notifies onTransportFailureReported when callApi logs a canonical 5xx Endpoint call failed error (prod FSXtwp72UB1zSOoB)", async () => {
     const { callApi } = await import("./call-api");
     const rows: LogRow[] = [];
@@ -3874,7 +3956,7 @@ describe("request id propagation", () => {
     }
   });
 
-  it("retries a visible online analytics/web-vitals transport drop once and keeps persistent drops as errors (prod alnFnL96Uy0GKg56)", async () => {
+  it("retries a visible online analytics/web-vitals transport drop once and counts persistent drops as requeued (prod alnFnL96Uy0GKg56)", async () => {
     const originalIsBrowser = platform.isBrowser;
     platform.isBrowser = true;
     const documentDescriptor = Object.getOwnPropertyDescriptor(
@@ -3946,7 +4028,8 @@ describe("request id propagation", () => {
         }),
       );
 
-      // Persistent failure still logs an error after the single retry fails.
+      // A persistent drop is counted as requeued after the single retry
+      // fails: the reporter sends the batch again on its next flush.
       const failedRows: LogRow[] = [];
       const beforeFailed = sentHeaders.length;
       fetchFailures = 2;
@@ -3959,11 +4042,15 @@ describe("request id propagation", () => {
         undefined,
       );
       expect(failed.success).toBe(false);
+      expect(failed.success ? undefined : failed.noHttpResponse).toBe(true);
       expect(sentHeaders.length - beforeFailed).toBe(2);
+      expect(failedRows.filter((row) => row.level === "error")).toHaveLength(
+        0,
+      );
       expect(failedRows).toContainEqual(
         expect.objectContaining({
-          level: "error",
-          message: "Endpoint transport failed: POST request",
+          level: "info",
+          message: "[analytics] Web vitals batch lost to the network, queued for the next send",
         }),
       );
     } finally {

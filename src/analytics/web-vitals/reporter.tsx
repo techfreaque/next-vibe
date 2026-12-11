@@ -83,6 +83,8 @@ export function WebVitalsReporter({
         : WebVitalDevice.DESKTOP;
     const pending = new Map<typeof WebVitalMetricValue, Measurement>();
     const sent = new Set<typeof WebVitalMetricValue>();
+    // Metrics already sent again once after a network loss.
+    const requeued = new Set<typeof WebVitalMetricValue>();
 
     const flush = (fromPageHide = false): void => {
       const metrics = [...pending.values()].filter((m) => !sent.has(m.metric));
@@ -111,8 +113,23 @@ export function WebVitalsReporter({
           locale,
         );
         if (!result.success) {
+          // Lost before any HTTP response (callApi retried it once already):
+          // the next flush (online, page hidden) sends the batch again, once.
+          if (result.noHttpResponse) {
+            for (const m of metrics) {
+              if (requeued.has(m.metric)) {
+                continue;
+              }
+              requeued.add(m.metric);
+              sent.delete(m.metric);
+              if (!pending.has(m.metric)) {
+                pending.set(m.metric, m);
+              }
+            }
+          }
           logger.debug("Web vitals not recorded", {
             error: parseError(result).message,
+            requeued: result.noHttpResponse === true,
           });
         }
       })();

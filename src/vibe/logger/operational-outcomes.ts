@@ -255,6 +255,10 @@ export const OperationalOutcome = {
     "[network] Proxy outside our edge answered 429 rate limited",
   WEB_VITALS_BLOCKED:
     "[analytics] Web vitals telemetry intercepted by client content blocker",
+  // Lost before any HTTP response (and on its immediate retry): the reporter
+  // keeps the batch and sends it again on the next online/hidden flush.
+  WEB_VITALS_REQUEUED:
+    "[analytics] Web vitals batch lost to the network, queued for the next send",
   MICROPHONE_PERMISSION_HANDLED:
     "STT: Browser microphone denial guidance shown",
   STT_CREDIT_REFUSAL_HANDLED: "STT: Recording kept after a credit refusal",
@@ -390,6 +394,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
   OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED,
   OperationalOutcome.WEB_VITALS_BLOCKED,
+  OperationalOutcome.WEB_VITALS_REQUEUED,
   OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
   OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,
   OperationalOutcome.STT_MIC_TAP_DISCARDED,

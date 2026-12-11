@@ -84,15 +84,15 @@ import {
 } from "./call-api-report-policy";
 import { scopedTranslation as hooksTranslation } from "./i18n";
 import {
-  createNetworkEventClock,
-  describeNetworkEvents,
-  trackNetworkEvents,
-} from "./network-events";
-import {
   holdLostReadReport,
   lostReadKey,
   settleLostRead,
 } from "./lost-read-report";
+import {
+  createNetworkEventClock,
+  describeNetworkEvents,
+  trackNetworkEvents,
+} from "./network-events";
 import { markNetworkReachable } from "./network-reachable";
 
 async function getCsrfToken(logger: EndpointLogger): Promise<string | null> {
@@ -1189,6 +1189,22 @@ function reportApiFailure(
     logger.info(OperationalOutcome.WEB_VITALS_BLOCKED, context);
     return;
   }
+  // A web vitals batch the network lost before any HTTP response (after
+  // callApi's own retry): the reporter, its only caller, keeps the batch and
+  // sends it again on its next flush (prod alnFnL96, nR1PgFvS, XnFkfDKb: Opera
+  // with no request start, Firefox right after `online`). No visitor action
+  // failed; the page's own reads and writes report their losses.
+  if (
+    endpointPath === "analytics/web-vitals" &&
+    endpoint.method === Methods.POST &&
+    noHttpResponse &&
+    diag.thrown !== undefined &&
+    !isAbort &&
+    isBrowserNetworkLossMessage(diag.thrown.message)
+  ) {
+    logger.info(OperationalOutcome.WEB_VITALS_REQUEUED, context);
+    return;
+  }
   if (
     refetchesOnReconnect &&
     endpoint.method === Methods.GET &&
@@ -1746,6 +1762,21 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       !isIdempotentRead &&
       interruptedResponse &&
       (await confirmLostWriteSafely(confirmLostWrite, requestId))
+    ) {
+      diag.lostResponseAdmitted = true;
+    }
+    // A telemetry beacon whose 2xx headers came back from our app (its own
+    // request id echoed) was stored; only the body read broke (prod
+    // nkHEF5Wk 2026-12-10: iOS delivered the 200 from S2 after an 18 s
+    // suspension, then "Load failed" on the 38-byte body).
+    if (
+      isTelemetryBeacon &&
+      interruptedResponse &&
+      diag.phase === "response-body" &&
+      diag.status !== undefined &&
+      diag.status >= 200 &&
+      diag.status < 300 &&
+      diag.responseRequestId === requestId
     ) {
       diag.lostResponseAdmitted = true;
     }
