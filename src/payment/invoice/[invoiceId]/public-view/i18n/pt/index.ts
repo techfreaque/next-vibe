@@ -91,6 +91,9 @@ export const translations: typeof enTranslations = {
   widget: {
     submit: "Ver fatura",
     payOnline: "Pagar online",
+    noLongerValid: "Esta fatura não é mais válida",
+    noLongerValidHint:
+      "O emissor a cancelou. Não pague. Dúvidas? Fale com a empresa que a enviou.",
     bankTransfer: "Transferência bancária",
     scanToPay: "Escaneie com o app do seu banco",
     epcQr: "SEPA GiroCode (EPC)",

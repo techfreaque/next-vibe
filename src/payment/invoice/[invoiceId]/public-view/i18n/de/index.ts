@@ -84,6 +84,9 @@ export const translations: typeof enTranslations = {
   widget: {
     submit: "Rechnung anzeigen",
     payOnline: "Online bezahlen",
+    noLongerValid: "Diese Rechnung ist nicht mehr gültig",
+    noLongerValidHint:
+      "Der Absender hat sie storniert. Bitte nicht bezahlen. Bei Fragen wenden Sie sich an das Unternehmen, das sie geschickt hat.",
     bankTransfer: "Überweisung",
     scanToPay: "Mit der Banking-App scannen",
     epcQr: "SEPA GiroCode (EPC)",

@@ -78,17 +78,19 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Člen pozvaný",
-      description: "Používateľ bol pridaný do firmy",
+      title: "Pozvánka spracovaná",
+      description:
+        "Ak má e-mail účet, táto osoba je teraz členom. Ešte nemá účet? Požiadajte ju, nech sa zaregistruje s týmto e-mailom, a potom ju pozvite znova.",
     },
     response: {
-      memberId: "ID člena",
-      userId: "ID používateľa",
+      email: "E-mail",
       role: "Rola",
     },
     widget: {
       back: "Späť k členom",
-      invited: "Pozvaný člen",
+      invited: "Pozvánka spracovaná",
+      invitedHint:
+        "Ak má {{email}} účet, táto osoba je teraz členom. Ešte nemá účet? Požiadajte ju, nech sa zaregistruje s týmto e-mailom, a potom ju pozvite znova.",
     },
   },
 };

@@ -3,7 +3,7 @@
  * Records a payment against an open order
  */
 
-import { count, eq, sql } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -16,6 +16,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes } from "@/chart-of-accounts/db";
+import { AccountSubtype } from "@/chart-of-accounts/enum";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 
 import { posOrders, posPayments } from "../../../db";
@@ -99,6 +100,30 @@ export class PosOrderAddPaymentRepository {
               message: t("orderAddPayment.post.errors.notFound.title"),
               errorType: ErrorResponseTypes.NOT_FOUND,
             });
+          }
+
+          // A tender account must be this company's own cash or bank account.
+          if (details.accountNodeId) {
+            const [tenderAccount] = await tx
+              .select({ id: accountNodes.id })
+              .from(accountNodes)
+              .where(
+                and(
+                  eq(accountNodes.id, details.accountNodeId),
+                  eq(accountNodes.companyId, order.companyId),
+                  inArray(accountNodes.subtype, [
+                    AccountSubtype.CASH,
+                    AccountSubtype.BANK,
+                  ]),
+                ),
+              )
+              .limit(1);
+            if (!tenderAccount) {
+              return fail({
+                message: t("orderAddPayment.post.errors.validation.title"),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
           }
 
           const [paid] = await tx

@@ -4,6 +4,7 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
@@ -24,6 +25,7 @@ import type { JSX } from "react";
 
 import { documentStatusVariant } from "@/finance/document-status";
 
+import { InvoiceStatus } from "../../../enum";
 import { scopedTranslation as paymentScopedTranslation } from "../../../i18n";
 import type definition from "./definition";
 
@@ -85,6 +87,15 @@ export function InvoicePublicViewWidget({
             </Div>
           </Div>
         </Div>
+
+        {(data.status === InvoiceStatus.VOID ||
+          data.status === InvoiceStatus.DRAFT) && (
+          <ResultBanner
+            variant="warning"
+            title={t("widget.noLongerValid")}
+            message={t("widget.noLongerValidHint")}
+          />
+        )}
 
         {lines.length > 0 && (
           <Div className="overflow-hidden rounded-xl border bg-card">

@@ -395,6 +395,8 @@ export const translations: typeof enTranslations = {
     noLinkedEmployee:
       "Akun Anda belum terhubung ke data karyawan. Minta admin menghubungkannya di Karyawan, atau pilih karyawannya.",
     employeeInactive: "{{name}} sudah diarsipkan.",
+    rateManagersOnly:
+      "Hanya pemilik, admin, dan manajer proyek yang boleh mengisi tarif per jam pada catatan jam. Biarkan kosong agar tarif proyek yang dipakai.",
     projectClosed: "{{name}} sudah ditutup. Buka kembali untuk mencatat jam.",
     dayFull:
       "{{date}} sudah berisi {{logged}} jam. Hari itu hanya muat paling banyak {{left}} jam lagi.",

@@ -9,6 +9,8 @@ import "server-only";
 import { and, eq, ne, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  ErrorResponseTypes,
+  fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
@@ -65,6 +67,38 @@ export async function resolveTimesheetEmployee(
     );
   }
   return success(employee.id);
+}
+
+/**
+ * An entry's own hourly rate overrides the project rate on the invoice, so
+ * only OWNER/ADMIN or the project's manager may set it.
+ */
+export async function checkEntryRate(
+  reader: ProjectsReader,
+  member: CompanyMember,
+  projectId: string,
+  rateGiven: boolean,
+  locale: CountryLanguage,
+): Promise<ResponseType<true>> {
+  if (!rateGiven || isProjectsAdmin(member.role)) {
+    return success(true);
+  }
+  const [project] = await reader
+    .select({ managerEmployeeId: projects.managerEmployeeId })
+    .from(projects)
+    .where(
+      and(eq(projects.id, projectId), eq(projects.companyId, member.companyId)),
+    )
+    .limit(1);
+  const own = await linkedEmployeeId(reader, member.companyId, member.userId);
+  if (own && project?.managerEmployeeId === own) {
+    return success(true);
+  }
+  const { t } = scopedTranslation.scopedT(locale);
+  return fail({
+    message: t("errors.rateManagersOnly"),
+    errorType: ErrorResponseTypes.FORBIDDEN,
+  });
 }
 
 /** May the caller change this entry? Own hours, or any for OWNER/ADMIN. */

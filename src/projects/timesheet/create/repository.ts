@@ -27,6 +27,7 @@ import { isoDay } from "../../shared/definition-shared";
 import { entrySummary } from "../fields";
 import {
   checkDailyHours,
+  checkEntryRate,
   checkTask,
   defaultBillable,
   loadOpenProject,
@@ -84,6 +85,16 @@ export class TimesheetCreateRepository {
         const task = await checkTask(tx, project.data.id, data.taskId, locale);
         if (!task.success) {
           return task;
+        }
+        const rate = await checkEntryRate(
+          tx,
+          member,
+          project.data.id,
+          data.hourlyRate !== undefined,
+          locale,
+        );
+        if (!rate.success) {
+          return rate;
         }
         const entryDate = isoDay(data.entryDate ?? new Date());
         const hours = hoursOf(data.hours);

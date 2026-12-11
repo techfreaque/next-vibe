@@ -396,6 +396,8 @@ export const translations: typeof enTranslations = {
     noLinkedEmployee:
       "Il Suo account non è collegato a un dipendente. Chieda a un amministratore di collegarlo in Dipendenti, oppure scelga il dipendente.",
     employeeInactive: "{{name}} è archiviato.",
+    rateManagersOnly:
+      "Solo titolari, amministratori e il responsabile del progetto possono impostare una tariffa oraria sulle ore. Lascia il campo vuoto per usare la tariffa del progetto.",
     projectClosed: "{{name}} è chiuso. Lo riapra per registrare ore.",
     dayFull:
       "Il {{date}} ha già {{logged}} ore registrate. Ne restano al massimo {{left}} per la giornata.",

@@ -85,6 +85,9 @@ export const translations: typeof enTranslations = {
   widget: {
     submit: "Zobraziť faktúru",
     payOnline: "Zaplatiť online",
+    noLongerValid: "Táto faktúra už nie je platná",
+    noLongerValidHint:
+      "Odosielateľ ju zrušil. Neplaťte ju. Máte otázky? Obráťte sa na firmu, ktorá ju poslala.",
     bankTransfer: "Bankový prevod",
     scanToPay: "Naskenujte v bankovej aplikácii",
     epcQr: "SEPA GiroCode (EPC)",

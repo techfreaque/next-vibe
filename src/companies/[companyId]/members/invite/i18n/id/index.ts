@@ -78,17 +78,19 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Anggota berhasil diundang",
-      description: "Pengguna sudah ditambahkan ke perusahaan",
+      title: "Undangan diproses",
+      description:
+        "Jika email itu punya akun, orang itu sekarang sudah jadi anggota. Belum punya akun? Minta dia mendaftar dengan email itu, lalu undang lagi.",
     },
     response: {
-      memberId: "ID anggota",
-      userId: "ID pengguna",
+      email: "Email",
       role: "Peran",
     },
     widget: {
       back: "Kembali ke daftar anggota",
-      invited: "Anggota berhasil diundang",
+      invited: "Undangan diproses",
+      invitedHint:
+        "Jika {{email}} punya akun, orang itu sekarang sudah jadi anggota. Belum punya akun? Minta dia mendaftar dengan email ini, lalu undang lagi.",
     },
   },
 };

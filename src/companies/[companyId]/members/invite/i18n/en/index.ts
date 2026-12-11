@@ -75,17 +75,19 @@ export const translations = {
       },
     },
     success: {
-      title: "Member invited",
-      description: "The user has been added to the company",
+      title: "Invitation processed",
+      description:
+        "If the email has an account, that person is now a member. No account yet? Ask them to sign up with this email, then invite them again.",
     },
     response: {
-      memberId: "Member ID",
-      userId: "User ID",
+      email: "Email",
       role: "Role",
     },
     widget: {
       back: "Back to Members",
-      invited: "Member invited",
+      invited: "Invitation processed",
+      invitedHint:
+        "If {{email}} has an account, that person is now a member. No account yet? Ask them to sign up with this email, then invite them again.",
     },
   },
 };

@@ -386,6 +386,8 @@ export const translations = {
     noLinkedEmployee:
       "Your login is not linked to an employee. Ask an admin to link it in Employees, or pick the employee.",
     employeeInactive: "{{name}} is archived.",
+    rateManagersOnly:
+      "Only company owners, admins and the project manager can set an hourly rate on hours. Leave it empty to use the project rate.",
     projectClosed: "{{name}} is closed. Reopen it to log hours.",
     dayFull:
       "{{date}} already has {{logged}} hours. At most {{left}} more fit into the day.",

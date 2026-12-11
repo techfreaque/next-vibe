@@ -39,6 +39,7 @@ import {
 
 import { paymentBillLines, paymentBills } from "../../db";
 import { hasExactIncomingBill } from "../duplicates";
+import { billLineRefsInCompany } from "../line-refs";
 import { calculateBillLine, summarizeBillLines } from "./amounts";
 import { billDateToday, billDueDateFromTerms } from "./dates";
 import type {
@@ -122,6 +123,20 @@ export class BillCreateRepository {
           return fail({
             message: t("post.errors.forbidden.title"),
             errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+        if (
+          // Expense accounts are checked (type, postable) further down.
+          !(await billLineRefsInCompany(
+            tx,
+            data.companyId,
+            userId,
+            lines.map((line) => ({ productId: line.productId })),
+          ))
+        ) {
+          return fail({
+            message: t("post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
         // A bill can reference a purchase order: the vendor and currency must

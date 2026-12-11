@@ -78,6 +78,9 @@ export const translations: typeof enTranslations = {
   widget: {
     submit: "इनवॉइस देखें",
     payOnline: "ऑनलाइन पे करें",
+    noLongerValid: "यह इनवॉइस अब मान्य नहीं है",
+    noLongerValidHint:
+      "भेजने वाले ने इसे रद्द कर दिया है। इसका भुगतान न करें। कोई सवाल हो तो भेजने वाली कंपनी से संपर्क करें।",
     bankTransfer: "बैंक ट्रांसफ़र",
     scanToPay: "अपने बैंकिंग ऐप से स्कैन करें",
     epcQr: "SEPA GiroCode (EPC)",

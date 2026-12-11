@@ -76,6 +76,9 @@ export const translations = {
   widget: {
     submit: "View invoice",
     payOnline: "Pay online",
+    noLongerValid: "This invoice is no longer valid",
+    noLongerValidHint:
+      "It was cancelled by the sender. Do not pay it. Questions? Contact the company that sent it.",
     bankTransfer: "Bank transfer",
     scanToPay: "Scan with your banking app",
     epcQr: "SEPA GiroCode (EPC)",

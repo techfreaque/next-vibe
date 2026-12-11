@@ -89,16 +89,12 @@ const { POST } = createEndpoint({
         layoutType: LayoutType.STACKED,
         usage: { response: true },
         children: {
-          memberId: responseField(scopedTranslation, {
+          // Same answer whether or not the email has an account, so the
+          // invite form never tells who is registered.
+          email: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
-            label: "post.response.memberId",
-            schema: z.uuid(),
-          }),
-          userId: responseField(scopedTranslation, {
-            type: WidgetType.TEXT,
-            label: "post.response.userId",
-            hidden: true,
-            schema: z.uuid(),
+            label: "post.response.email",
+            schema: z.email(),
           }),
           role: responseField(scopedTranslation, {
             type: WidgetType.BADGE,
@@ -170,8 +166,7 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         result: {
-          memberId: "456e7890-e89b-12d3-a456-426614174001",
-          userId: "789e0123-e89b-12d3-a456-426614174002",
+          email: "colleague@example.com",
           role: CompanyMemberRole.MEMBER,
         },
       },

@@ -394,6 +394,8 @@ export const translations: typeof enTranslations = {
     noLinkedEmployee:
       "Twoje konto nie jest powiązane z pracownikiem. Poproś administratora o powiązanie go w sekcji Pracownicy albo wybierz pracownika.",
     employeeInactive: "{{name}} jest w archiwum.",
+    rateManagersOnly:
+      "Stawkę godzinową przy wpisie mogą ustawić tylko właściciele, administratorzy i kierownik projektu. Zostaw pole puste, a obowiązywać będzie stawka projektu.",
     projectClosed:
       "Projekt {{name}} jest zamknięty. Otwórz go ponownie, aby rejestrować godziny.",
     dayFull:

@@ -28,7 +28,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { companyMembers } from "@/companies/db";
+import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -73,10 +73,13 @@ export class OrderListRepository {
         const memberRows = await db
           .select({ companyId: companyMembers.companyId })
           .from(companyMembers)
+          .innerJoin(companies, eq(companies.id, companyMembers.companyId))
           .where(
             and(
               eq(companyMembers.userId, userId),
               eq(companyMembers.isActive, true),
+              // Deactivated companies stay out of "all my companies" lists.
+              eq(companies.isActive, true),
             ),
           );
 

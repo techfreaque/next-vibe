@@ -5,7 +5,6 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
-  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -19,7 +18,6 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX } from "react";
 
-import { scopedTranslation as companiesScopedTranslation } from "../../../i18n";
 import type definition from "./definition";
 
 export function MemberInviteWidget({
@@ -30,9 +28,7 @@ export function MemberInviteWidget({
   const data = useWidgetValue<typeof definition.POST>();
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const locale = useWidgetLocale();
-  const { t: tCompanies } = companiesScopedTranslation.scopedT(locale);
-  const invited = Boolean(data?.result?.memberId);
+  const invited = Boolean(data?.result?.email);
 
   const backButton = navigation.canGoBack ? (
     <Button
@@ -57,11 +53,11 @@ export function MemberInviteWidget({
         )
       }
     >
-      {data?.result?.memberId ? (
+      {data?.result?.email ? (
         <ResultBanner
           variant="success"
           title={t("post.widget.invited")}
-          message={data.result.role ? tCompanies(data.result.role) : undefined}
+          message={t("post.widget.invitedHint", { email: data.result.email })}
         >
           {navigation.canGoBack && (
             <Button

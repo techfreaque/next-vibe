@@ -19,6 +19,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
+import { categoryInScope } from "../../../category-scope";
 import { catalogProducts } from "../../../db";
 import type { CatalogUpdateRequestOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -109,6 +110,18 @@ export class CatalogUpdateRepository {
         updateValues["defaultTaxRate"] = fields.defaultTaxRate;
       }
       if (fields.categoryId !== undefined) {
+        if (
+          !(await categoryInScope(
+            fields.categoryId,
+            existing.companyId,
+            userId,
+          ))
+        ) {
+          return fail({
+            message: t("patch.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         updateValues["categoryId"] = fields.categoryId;
       }
       if (fields.imageUrl !== undefined) {

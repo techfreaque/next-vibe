@@ -85,6 +85,9 @@ export const translations: typeof enTranslations = {
   widget: {
     submit: "Lihat faktur",
     payOnline: "Bayar online",
+    noLongerValid: "Faktur ini sudah tidak berlaku",
+    noLongerValidHint:
+      "Pengirim sudah membatalkannya. Jangan dibayar. Ada pertanyaan? Hubungi perusahaan yang mengirimnya.",
     bankTransfer: "Transfer bank",
     scanToPay: "Pindai dengan aplikasi bank Anda",
     epcQr: "SEPA GiroCode (EPC)",

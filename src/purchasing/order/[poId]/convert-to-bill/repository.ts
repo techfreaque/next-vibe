@@ -136,10 +136,11 @@ export class OrderConvertToBillRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+      // Creates a supplier bill: same ACCOUNTANT role as bill create.
       const access = await CompanyAuthRepository.requireMember(
         userId,
         owner.companyId,
-        CompanyMemberRole.MEMBER,
+        CompanyMemberRole.ACCOUNTANT,
         logger,
         locale,
       );

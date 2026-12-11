@@ -68,10 +68,13 @@ export class CoaJournalListRepository {
         const memberRows = await db
           .select({ companyId: companyMembers.companyId })
           .from(companyMembers)
+          .innerJoin(companies, eq(companies.id, companyMembers.companyId))
           .where(
             and(
               eq(companyMembers.userId, userId),
               eq(companyMembers.isActive, true),
+              // Deactivated companies stay out of "all my companies" lists.
+              eq(companies.isActive, true),
             ),
           );
         companyIds = memberRows.map((r) => r.companyId);

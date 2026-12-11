@@ -30,6 +30,7 @@ import { entrySummary } from "../../fields";
 import {
   canChangeEntry,
   checkDailyHours,
+  checkEntryRate,
   checkTask,
   refuseIfInvoiced,
 } from "../../write";
@@ -72,6 +73,16 @@ export class TimesheetUpdateRepository {
         const task = await checkTask(tx, entry.projectId, data.taskId, locale);
         if (!task.success) {
           return task;
+        }
+        const rate = await checkEntryRate(
+          tx,
+          member,
+          entry.projectId,
+          data.hourlyRate !== undefined,
+          locale,
+        );
+        if (!rate.success) {
+          return rate;
         }
         await tx
           .select({ id: hrEmployees.id })

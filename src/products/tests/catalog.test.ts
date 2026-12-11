@@ -26,7 +26,7 @@ import { CompanyMemberRole } from "../../companies/enum";
 import getEndpoints from "../catalog/[productId]/get/definition";
 import updateEndpoints from "../catalog/[productId]/update/definition";
 import listEndpoints from "../catalog/list/definition";
-import { catalogProducts } from "../db";
+import { catalogProducts, productCategories } from "../db";
 
 const TEST_TIMEOUT = 60_000;
 
@@ -313,6 +313,54 @@ describe("Catalog Product Ownership Auth", () => {
           .update(companyMembers)
           .set({ isActive: true })
           .where(membership);
+      }
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "CP7: a company product only takes a category of the same company",
+    async () => {
+      const [personal, own] = await db
+        .insert(productCategories)
+        .values([
+          { ownerUserId: adminUser.id, companyId: null, name: "Personal cat" },
+          {
+            ownerUserId: adminUser.id,
+            companyId: testCompanyId,
+            name: "Company cat",
+          },
+        ])
+        .returning({ id: productCategories.id });
+      try {
+        const update = (categoryId: string | undefined) =>
+          sendTestRequest({
+            toolExecutionContext: undefined,
+            endpoint: updateEndpoints.PATCH,
+            data: { fields: { categoryId } },
+            urlPathParams: { productId: companyProductId },
+            user: adminUser,
+          });
+        const foreign = await update(personal?.id);
+        expect(foreign.success).toBe(false);
+        if (!foreign.success) {
+          expect(foreign.errorType?.errorCode).toBe(
+            ErrorResponseTypes.VALIDATION_ERROR.errorCode,
+          );
+        }
+        expect((await update(own?.id)).success).toBe(true);
+      } finally {
+        await db
+          .update(catalogProducts)
+          .set({ categoryId: null })
+          .where(eq(catalogProducts.id, companyProductId));
+        for (const row of [personal, own]) {
+          if (row) {
+            await db
+              .delete(productCategories)
+              .where(eq(productCategories.id, row.id));
+          }
+        }
       }
     },
     TEST_TIMEOUT,

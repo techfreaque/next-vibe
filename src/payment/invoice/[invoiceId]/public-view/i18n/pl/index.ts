@@ -78,6 +78,9 @@ export const translations: typeof enTranslations = {
   widget: {
     submit: "Wyświetl fakturę",
     payOnline: "Zapłać online",
+    noLongerValid: "Ta faktura jest już nieważna",
+    noLongerValidHint:
+      "Wystawca ją anulował. Nie opłacaj jej. Masz pytania? Skontaktuj się z firmą, która ją wysłała.",
     bankTransfer: "Przelew bankowy",
     scanToPay: "Zeskanuj w aplikacji bankowej",
     epcQr: "SEPA GiroCode (EPC)",

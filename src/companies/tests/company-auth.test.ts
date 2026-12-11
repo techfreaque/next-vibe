@@ -331,8 +331,11 @@ test("only admins and owners invite, and only owners can invite another owner", 
     ),
   ).toMatchObject({
     success: true,
-    data: { result: { userId: target.id, role: CompanyMemberRole.ADMIN } },
+    data: { result: { email: target.email, role: CompanyMemberRole.ADMIN } },
   });
+  expect(
+    await CompanyAuthRepository.requireMember(target.id, companyId, null, logger),
+  ).toMatchObject({ success: true, data: { role: CompanyMemberRole.ADMIN } });
   expect(
     await MemberInviteRepository.inviteMember(
       companyId,
@@ -351,7 +354,34 @@ test("only admins and owners invite, and only owners can invite another owner", 
     ),
   ).toMatchObject({
     success: true,
-    data: { result: { userId: secondOwner.id, role: CompanyMemberRole.OWNER } },
+    data: {
+      result: { email: secondOwner.email, role: CompanyMemberRole.OWNER },
+    },
+  });
+});
+
+test("invite answers the same for registered and unknown emails", async () => {
+  const { companyId, owner } = await createCompany();
+  const registered = await createUser();
+  const unknownEmail = `nobody-${crypto.randomUUID()}@example.com`;
+  const invite = (email: string): ReturnType<
+    typeof MemberInviteRepository.inviteMember
+  > =>
+    MemberInviteRepository.inviteMember(
+      companyId,
+      owner.userId,
+      { email, role: CompanyMemberRole.MEMBER },
+      logger,
+    );
+  const known = await invite(registered.email);
+  const unknown = await invite(unknownEmail);
+  expect(known).toEqual({
+    success: true,
+    data: { result: { email: registered.email, role: CompanyMemberRole.MEMBER } },
+  });
+  expect(unknown).toEqual({
+    success: true,
+    data: { result: { email: unknownEmail, role: CompanyMemberRole.MEMBER } },
   });
 });
 
@@ -427,19 +457,18 @@ test("the invite repository and POST route validate roles and return the persist
     );
   expect(rows).toMatchObject([
     {
-      id: parsed.data.data.result.memberId,
-      userId: parsed.data.data.result.userId,
+      userId: user.id,
       role: CompanyMemberRole.MEMBER,
       invitedByUserId: owner.userId,
       isActive: true,
     },
   ]);
-  expect(parsed.data.data.result).toMatchObject({
-    userId: user.id,
+  expect(parsed.data.data.result).toEqual({
+    email: user.email,
     role: CompanyMemberRole.MEMBER,
   });
 
-  const { memberId } = parsed.data.data.result;
+  const memberId = rows[0]?.id ?? "";
   expect(
     await RemoveMemberRepository.removeMember(
       companyId,
@@ -458,7 +487,7 @@ test("the invite repository and POST route validate roles and return the persist
     success: true,
     data: {
       data: {
-        result: { memberId, userId: user.id, role: CompanyMemberRole.VIEWER },
+        result: { email: user.email, role: CompanyMemberRole.VIEWER },
       },
     },
   });
@@ -503,13 +532,13 @@ for (const existing of ["new", "inactive"]) {
     const [added] = successes;
     expect(added).toMatchObject({
       success: true,
-      data: { result: { userId: user.id, role: request.role } },
+      data: { result: { email: user.email, role: request.role } },
     });
 
     const rows = await db.select().from(companyMembers).where(scope);
     expect(rows).toMatchObject([
       {
-        id: added?.data.result.memberId,
+        userId: user.id,
         isActive: true,
         role: request.role,
         invitedByUserId: admin.userId,
@@ -787,13 +816,12 @@ test("reinviting a legacy inactive primary owner restores billing only as owner"
   ).toMatchObject({
     success: true,
     data: {
-      result: {
-        memberId: owner.id,
-        userId: owner.userId,
-        role: CompanyMemberRole.OWNER,
-      },
+      result: { email, role: CompanyMemberRole.OWNER },
     },
   });
+  expect(await db.select().from(companyMembers).where(scope)).toMatchObject([
+    { id: owner.id, isActive: true, role: CompanyMemberRole.OWNER },
+  ]);
   expect(await readCompanyOwnerBilling(companyId, owner.userId)).toMatchObject({
     companyName: "Company access test",
   });

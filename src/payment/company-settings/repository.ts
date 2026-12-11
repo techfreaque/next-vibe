@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,6 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { accountNodes } from "@/chart-of-accounts/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { companyPaymentSettings } from "@/payment/db";
@@ -98,6 +99,25 @@ export class CompanyPaymentSettingsRepository {
       return auth;
     }
     try {
+      // The Stripe clearing account must be one of this company's accounts.
+      if (data.stripeClearingAccountId) {
+        const [clearing] = await db
+          .select({ id: accountNodes.id })
+          .from(accountNodes)
+          .where(
+            and(
+              eq(accountNodes.id, data.stripeClearingAccountId),
+              eq(accountNodes.companyId, data.companyId),
+            ),
+          )
+          .limit(1);
+        if (!clearing) {
+          return fail({
+            message: t("errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+      }
       const ibanClean = data.bankIban
         ? data.bankIban.replaceAll(/\s+/gu, "").toUpperCase()
         : null;

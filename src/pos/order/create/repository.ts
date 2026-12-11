@@ -18,6 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { canNameUserAsCustomer } from "@/finance/document-company-scope";
 import {
   LINE_SETTLEMENT_V1,
   supportsLineCentSettlement,
@@ -116,6 +117,22 @@ export class PosOrderCreateRepository {
           });
         }
 
+        // The customer is a platform user: only one who shares the company
+        // (or the cashier), never an arbitrary user id.
+        if (
+          details.customerId &&
+          !(await canNameUserAsCustomer(tx, {
+            companyId: terminal.companyId,
+            customerId: details.customerId,
+            callerId: userId,
+            callerIsPlatformAdmin: false,
+          }))
+        ) {
+          return fail({
+            message: t("orderCreate.post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         if (details.currency && details.currency !== terminal.currency) {
           return fail({
             message: t("orderCreate.post.errors.conflict.title"),

@@ -79,17 +79,19 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Member Invited",
-      description: "El usuario ha sido añadido a la empresa",
+      title: "Invitación procesada",
+      description:
+        "Si el correo tiene cuenta, esa persona ya es miembro. ¿Aún no tiene cuenta? Pídele que se registre con ese correo y vuelve a invitarla.",
     },
     response: {
-      memberId: "Member ID",
-      userId: "Usuario ID",
+      email: "Correo",
       role: "Función",
     },
     widget: {
       back: "Volver a los Miembros",
-      invited: "Miembro invitado",
+      invited: "Invitación procesada",
+      invitedHint:
+        "Si {{email}} tiene cuenta, esa persona ya es miembro. ¿Aún no tiene cuenta? Pídele que se registre con este correo y vuelve a invitarla.",
     },
   },
 };

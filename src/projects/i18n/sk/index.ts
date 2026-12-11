@@ -391,6 +391,8 @@ export const translations: typeof enTranslations = {
     noLinkedEmployee:
       "Vaše prihlasovacie konto nie je prepojené so zamestnancom. Požiadajte administrátora, aby ho prepojil v časti Zamestnanci, alebo vyberte zamestnanca.",
     employeeInactive: "{{name}} je archivovaný.",
+    rateManagersOnly:
+      "Hodinovú sadzbu pri zázname môžu nastaviť len vlastníci, administrátori a vedúci projektu. Nechajte pole prázdne a použije sa sadzba projektu.",
     projectClosed:
       "Projekt {{name}} je uzavretý. Ak chcete vykazovať hodiny, znova ho otvorte.",
     dayFull:

@@ -69,6 +69,12 @@ export class InvoicePublicViewRepository {
         });
       }
 
+      // A voided (or never issued) invoice is no longer valid: the link
+      // shows that state, never its lines, notes or payment details.
+      const stillValid =
+        invoice.status !== InvoiceStatus.VOID &&
+        invoice.status !== InvoiceStatus.DRAFT;
+
       // Fetch company details & payment settings if available
       let companyName: string | null = null;
       let companyEmail: string | null = null;
@@ -94,7 +100,9 @@ export class InvoicePublicViewRepository {
           companyEmail = company.email ?? null;
           companyCountry = company.country ?? null;
         }
+      }
 
+      if (invoice.companyId && stillValid) {
         const [paySettings] = await db
           .select({
             bankIban: companyPaymentSettings.bankIban,
@@ -140,11 +148,13 @@ export class InvoicePublicViewRepository {
           ? invoice.invoiceUrl
           : null;
 
-      const lines = await db
-        .select()
-        .from(paymentInvoiceLines)
-        .where(eq(paymentInvoiceLines.invoiceId, invoice.id))
-        .orderBy(paymentInvoiceLines.sortOrder);
+      const lines = stillValid
+        ? await db
+            .select()
+            .from(paymentInvoiceLines)
+            .where(eq(paymentInvoiceLines.invoiceId, invoice.id))
+            .orderBy(paymentInvoiceLines.sortOrder)
+        : [];
 
       logger.debug("Public invoice viewed", { invoiceId });
 
@@ -155,7 +165,7 @@ export class InvoicePublicViewRepository {
         status: invoice.status,
         amount: invoice.amount,
         dueDate: invoice.dueDate ?? null,
-        notes: invoice.notes ?? null,
+        notes: stillValid ? (invoice.notes ?? null) : null,
         createdAt: invoice.createdAt,
         companyName,
         companyEmail,

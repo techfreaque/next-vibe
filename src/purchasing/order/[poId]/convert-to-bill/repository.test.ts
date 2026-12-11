@@ -11,7 +11,8 @@ const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 const company = crypto.randomUUID(),
   vendor = crypto.randomUUID(),
-  user = crypto.randomUUID();
+  user = crypto.randomUUID(),
+  member = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
@@ -24,7 +25,7 @@ beforeAll(async () => {
     CREATE TABLE payment_bills(id uuid PRIMARY KEY,company_id uuid,supplier_name text,supplier_vat_number text,vendor_id uuid,purchase_order_id uuid,bill_number text,bill_date timestamp,due_date timestamp,currency text,status text,subtotal numeric,tax_amount numeric,total numeric,notes text,journal_entry_id uuid,paid_at timestamp,metadata jsonb,created_at timestamp,updated_at timestamp);
     CREATE TABLE payment_bill_lines(id uuid DEFAULT gen_random_uuid(),bill_id uuid,description text CHECK(description <> 'broken'), product_id uuid,purchase_order_line_id uuid,expense_account_id uuid,quantity numeric,unit_price numeric,tax_rate numeric,tax_amount numeric,line_total numeric,sort_order int,created_at timestamp,updated_at timestamp, dimension_id uuid);
     INSERT INTO companies(id) VALUES ('${company}');
-    INSERT INTO company_members(company_id,user_id,role,is_active) VALUES ('${company}','${user}','${CompanyMemberRole.MEMBER}',true);
+    INSERT INTO company_members(company_id,user_id,role,is_active) VALUES ('${company}','${user}','${CompanyMemberRole.ACCOUNTANT}',true),('${company}','${member}','${CompanyMemberRole.MEMBER}',true);
     INSERT INTO purchasing_vendors VALUES ('${vendor}','${company}','Office supply',null,14);
   `);
 });
@@ -53,6 +54,14 @@ test("concurrent conversion creates one received bill, preserves agreed line amo
   const convert = (): ReturnType<
     typeof OrderConvertToBillRepository.convertToBill
   > => OrderConvertToBillRepository.convertToBill(id, user, logger);
+  // Converting creates a supplier bill, which takes the ACCOUNTANT role.
+  const byMember = await OrderConvertToBillRepository.convertToBill(
+    id,
+    member,
+    logger,
+  );
+  expect(byMember.success).toBe(false);
+  expect(!byMember.success && byMember.errorType.errorCode).toBe(403);
   const results = await Promise.all([convert(), convert()]);
   expect(results.filter((r) => r.success)).toHaveLength(1);
   const { rows } = await pg.query(

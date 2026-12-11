@@ -77,17 +77,19 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Członek zaproszony",
-      description: "Użytkownik został dodany do firmy",
+      title: "Zaproszenie przetworzone",
+      description:
+        "Jeśli ten adres ma konto, ta osoba jest już członkiem. Nie ma konta? Poproś ją o rejestrację na ten adres, a potem zaproś ponownie.",
     },
     response: {
-      memberId: "ID członka",
-      userId: "ID użytkownika",
+      email: "E-mail",
       role: "Rola",
     },
     widget: {
       back: "Wróć do członków",
-      invited: "Członek zaproszony",
+      invited: "Zaproszenie przetworzone",
+      invitedHint:
+        "Jeśli {{email}} ma konto, ta osoba jest już członkiem. Nie ma konta? Poproś ją o rejestrację na ten adres, a potem zaproś ponownie.",
     },
   },
 };

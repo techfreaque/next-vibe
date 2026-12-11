@@ -78,17 +78,19 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Convite concluído",
-      description: "A pessoa já faz parte da empresa",
+      title: "Convite processado",
+      description:
+        "Se o e-mail tiver conta, essa pessoa já é membro. Ainda não tem conta? Peça que se cadastre com esse e-mail e convide de novo.",
     },
     response: {
-      memberId: "ID do membro",
-      userId: "ID do usuário",
+      email: "E-mail",
       role: "Função",
     },
     widget: {
       back: "Voltar à lista de membros",
-      invited: "Convite concluído",
+      invited: "Convite processado",
+      invitedHint:
+        "Se {{email}} tiver conta, essa pessoa já é membro. Ainda não tem conta? Peça que se cadastre com este e-mail e convide de novo.",
     },
   },
 };

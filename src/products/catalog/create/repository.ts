@@ -18,6 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
+import { categoryInScope } from "../../category-scope";
 import { catalogProducts } from "../../db";
 import type { CatalogCreateRequestTypeOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -46,6 +47,15 @@ export class CatalogCreateRepository {
         if (!authResult.success) {
           return authResult;
         }
+      }
+
+      if (
+        !(await categoryInScope(details.categoryId, details.companyId, userId))
+      ) {
+        return fail({
+          message: t("post.errors.validation.title"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
       }
 
       const [product] = await db

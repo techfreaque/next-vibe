@@ -105,7 +105,10 @@ export function failWith(
   return fail({ message: t(key), errorType });
 }
 
-/** Membership check for the company; writes need a write role. */
+/**
+ * Membership check for the company. Writes post to the ledger like supplier
+ * bills, so they need the same ACCOUNTANT role as bill create/approve.
+ */
 export async function requireVendorCreditMember(
   userId: string,
   companyId: string,
@@ -117,7 +120,7 @@ export async function requireVendorCreditMember(
   const access = await CompanyAuthRepository.requireMember(
     userId,
     companyId,
-    write ? CompanyMemberRole.MEMBER : CompanyMemberRole.VIEWER,
+    write ? CompanyMemberRole.ACCOUNTANT : CompanyMemberRole.VIEWER,
     logger,
     locale,
     client,

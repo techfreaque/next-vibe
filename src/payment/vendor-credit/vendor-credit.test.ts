@@ -89,6 +89,7 @@ beforeAll(async () => {
       exchange_rate numeric(16,8), description text, sort_order int, created_at timestamp DEFAULT now()
     );
     CREATE TABLE exchange_rates (
+      company_id uuid,
       base_currency text NOT NULL, quote_currency text NOT NULL, rate numeric(16,8) NOT NULL,
       rate_date date NOT NULL, source text NOT NULL DEFAULT 'ECB'
     );
@@ -420,17 +421,22 @@ describe("supplier credit notes", () => {
     ).billId;
     const dollarBill = (await insertApprovedBill({ currency: "USD" })).billId;
 
-    rebateNote = await noteId(
-      await create(
-        {
-          supplierName: SUPPLIER,
-          accountId: rebateId,
-          lines: [{ description: "Volume rebate Q4", quantity: 1, unitPrice: 20 }],
-        },
-        memberId,
-      ),
-    );
+    const rebate = {
+      supplierName: SUPPLIER,
+      accountId: rebateId,
+      lines: [{ description: "Volume rebate Q4", quantity: 1, unitPrice: 20 }],
+    };
+    // Credit notes post to the ledger like bills: a plain MEMBER may not.
+    expect(await create(rebate, memberId)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    rebateNote = await noteId(await create(rebate));
     expect(await post(rebateNote, memberId)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    expect(await post(rebateNote)).toMatchObject({
       success: true,
       data: { allocatedToBill: 0, note: { remaining: 20 } },
     });

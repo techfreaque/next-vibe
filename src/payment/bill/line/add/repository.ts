@@ -35,6 +35,7 @@ import {
   hasBillSourceEvidence,
   summarizeBillLines,
 } from "../../create/amounts";
+import { billLineRefsInCompany } from "../../line-refs";
 import type {
   BillLineAddRequestOutput,
   BillLineAddResponseOutput,
@@ -130,6 +131,15 @@ export class BillLineAddRepository {
           return fail({
             message: t("post.errors.evidenceReview"),
             errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+
+        if (
+          !(await billLineRefsInCompany(tx, bill.companyId, userId, [data]))
+        ) {
+          return fail({
+            message: t("post.errors.validation.title"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
 

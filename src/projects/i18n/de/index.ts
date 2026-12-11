@@ -400,6 +400,8 @@ export const translations: typeof enTranslations = {
     noLinkedEmployee:
       "Ihr Login ist mit keinem Mitarbeiter verknüpft. Bitten Sie einen Administrator, ihn unter Mitarbeiter zu verknüpfen, oder wählen Sie den Mitarbeiter aus.",
     employeeInactive: "{{name}} ist archiviert.",
+    rateManagersOnly:
+      "Einen eigenen Stundensatz dürfen nur Inhaber, Admins und die Projektleitung eintragen. Lassen Sie das Feld leer, dann gilt der Projektsatz.",
     projectClosed:
       "{{name}} ist abgeschlossen. Öffnen Sie das Projekt wieder, um Stunden zu erfassen.",
     dayFull:

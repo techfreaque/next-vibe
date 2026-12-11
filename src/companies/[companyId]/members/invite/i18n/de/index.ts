@@ -77,17 +77,19 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Mitglied eingeladen",
-      description: "Der Benutzer wurde dem Unternehmen hinzugefügt",
+      title: "Einladung verarbeitet",
+      description:
+        "Hat die E-Mail-Adresse ein Konto, ist die Person jetzt Mitglied. Noch kein Konto? Bitten Sie sie, sich damit zu registrieren, und laden Sie sie danach erneut ein.",
     },
     response: {
-      memberId: "Mitglieds-ID",
-      userId: "Benutzer-ID",
+      email: "E-Mail",
       role: "Rolle",
     },
     widget: {
       back: "Zurück zu Mitgliedern",
-      invited: "Mitglied eingeladen",
+      invited: "Einladung verarbeitet",
+      invitedHint:
+        "Hat {{email}} ein Konto, ist die Person jetzt Mitglied. Noch kein Konto? Bitten Sie sie, sich mit dieser E-Mail zu registrieren, und laden Sie sie danach erneut ein.",
     },
   },
 };

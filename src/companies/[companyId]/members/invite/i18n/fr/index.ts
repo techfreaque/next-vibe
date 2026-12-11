@@ -78,17 +78,19 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Membre invité",
-      description: "L'utilisateur a été ajouté à l'entreprise",
+      title: "Invitation traitée",
+      description:
+        "Si l’e-mail a un compte, cette personne est maintenant membre. Pas encore de compte ? Demandez-lui de s’inscrire avec cet e-mail, puis invitez-la à nouveau.",
     },
     response: {
-      memberId: "ID du membre",
-      userId: "ID de l'utilisateur",
+      email: "E-mail",
       role: "Rôle",
     },
     widget: {
       back: "Retour aux membres",
-      invited: "Membre invité",
+      invited: "Invitation traitée",
+      invitedHint:
+        "Si {{email}} a un compte, cette personne est maintenant membre. Pas encore de compte ? Demandez-lui de s’inscrire avec cet e-mail, puis invitez-la à nouveau.",
     },
   },
 };

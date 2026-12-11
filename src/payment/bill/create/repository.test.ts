@@ -6,6 +6,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
+  AccountType,
   JournalEntryStatus,
   JournalSourceType,
 } from "@/chart-of-accounts/enum";
@@ -22,6 +23,10 @@ const foreignCompanyId = crypto.randomUUID();
 const userId = crypto.randomUUID();
 const vendorId = crypto.randomUUID();
 const foreignVendorId = crypto.randomUUID();
+const ownExpenseId = crypto.randomUUID();
+const foreignExpenseId = crypto.randomUUID();
+const ownProductId = crypto.randomUUID();
+const foreignProductId = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
@@ -36,6 +41,8 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, company_id uuid, source_id uuid, source_type text,
       reversal_of_id uuid, status text
     );
+    CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, type text, is_active boolean DEFAULT true, is_postable boolean DEFAULT true);
+    CREATE TABLE catalog_products (id uuid PRIMARY KEY, company_id uuid, owner_user_id uuid);
     CREATE TABLE purchasing_vendors (id uuid PRIMARY KEY, company_id uuid, name text, vat_number text, is_active boolean, default_payment_terms_days int, partner_id uuid);
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, supplier_name text,
@@ -58,6 +65,8 @@ beforeAll(async () => {
     INSERT INTO companies (id, currency, name, is_active) VALUES ('${companyId}', 'EUR', 'Manual company', true);
     INSERT INTO company_members (company_id, user_id, role, is_active)
       VALUES ('${companyId}', '${userId}', '${CompanyMemberRole.ACCOUNTANT}', true);
+    INSERT INTO account_nodes (id, company_id, type) VALUES ('${ownExpenseId}', '${companyId}', '${AccountType.EXPENSE}'), ('${foreignExpenseId}', '${foreignCompanyId}', '${AccountType.EXPENSE}');
+    INSERT INTO catalog_products VALUES ('${ownProductId}', '${companyId}', null), ('${foreignProductId}', '${foreignCompanyId}', null);
     INSERT INTO purchasing_vendors VALUES
       ('${vendorId}', '${companyId}', 'Synthetic Parts Supplier', 'ATU12345678', true, 30),
       ('${foreignVendorId}', '${foreignCompanyId}', 'Foreign supplier', 'DE123456789', true, 60);
@@ -328,4 +337,35 @@ it("checks normalized manual references against linked vendors and permits a cor
     ],
   );
   expect((await create(normalized)).success).toBe(true);
+});
+
+it("keeps bill lines on the company's own products and expense accounts", async () => {
+  const { BillCreateRepository } = await import("./repository");
+  const create = (line: {
+    productId?: string;
+    expenseAccountId?: string;
+  }): ReturnType<typeof BillCreateRepository.createBill> =>
+    BillCreateRepository.createBill(
+      userId,
+      {
+        ...base(),
+        billNumber: `REF-${crypto.randomUUID().slice(0, 8)}`,
+        lineItems: [
+          { description: "Paper", quantity: 1, unitPrice: 10, taxRate: 0, ...line },
+        ],
+      },
+      logger,
+    );
+  for (const foreign of [
+    { expenseAccountId: foreignExpenseId },
+    { productId: foreignProductId },
+  ]) {
+    expect(await create(foreign)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
+  expect(
+    await create({ expenseAccountId: ownExpenseId, productId: ownProductId }),
+  ).toMatchObject({ success: true });
 });

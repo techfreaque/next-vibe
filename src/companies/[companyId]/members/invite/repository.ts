@@ -1,6 +1,7 @@
 /**
  * Company Member Invite Repository
- * Looks up user by email, adds them to the company
+ * Looks up user by email, adds them to the company. The answer is the same
+ * whether or not the email has an account (no account enumeration).
  */
 
 import { eq } from "drizzle-orm";
@@ -33,8 +34,7 @@ export class MemberInviteRepository {
   ): Promise<
     ResponseType<{
       result: {
-        memberId: string;
-        userId: string;
+        email: string;
         role: (typeof CompanyMemberRoleDB)[number];
       };
     }>
@@ -65,11 +65,9 @@ export class MemberInviteRepository {
             .where(eq(users.email, data.email))
             .limit(1);
 
+          // Unknown email: answer exactly like a successful invite.
           if (!targetUser) {
-            return fail({
-              message: t("post.errors.notFound.title"),
-              errorType: ErrorResponseTypes.NOT_FOUND,
-            });
+            return success({ result: { email: data.email, role: role.data } });
           }
 
           if (
@@ -114,11 +112,7 @@ export class MemberInviteRepository {
           }
 
           return success({
-            result: {
-              memberId: member.id,
-              userId: member.userId,
-              role: member.role,
-            },
+            result: { email: data.email, role: member.role },
           });
         },
       );

@@ -614,4 +614,74 @@ describe("projects", () => {
     },
     TIMEOUT,
   );
+
+  it(
+    "lets only admins and the project manager put an hourly rate on hours",
+    async () => {
+      const support = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: projectCreate.POST,
+        data: {
+          companyId,
+          name: "Support retainer",
+          billingMode: ProjectBillingMode.TIME_AND_MATERIALS,
+          hourlyRate: 60,
+        },
+        user: owner,
+      });
+      expect(support.success).toBe(true);
+      if (!support.success) {
+        return;
+      }
+      const supportId = support.data.project.id;
+      const log = (user: JwtPrivatePayloadType, hourlyRate?: number) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: timesheetCreate.POST,
+          data: {
+            projectId: supportId,
+            employeeId,
+            entryDate: NEXT_DAY,
+            hours: 1,
+            description: "Ticket triage",
+            hourlyRate,
+          },
+          user,
+        });
+
+      // Not this project's manager: own hours yes, own rate no.
+      const raised = await log(member, 500);
+      expect(!raised.success && raised.errorType).toBe(
+        ErrorResponseTypes.FORBIDDEN,
+      );
+      const plain = await log(member);
+      expect(plain.success).toBe(true);
+      if (!plain.success) {
+        return;
+      }
+      const update = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: timesheetUpdate.PATCH,
+        urlPathParams: { entryId: plain.data.entry.id },
+        data: { hourlyRate: 500 },
+        user: member,
+      });
+      expect(!update.success && update.errorType).toBe(
+        ErrorResponseTypes.FORBIDDEN,
+      );
+      // The owner may set it.
+      const byOwner = await log(owner, 75);
+      expect(byOwner.success).toBe(true);
+      // Correcting own hours without a rate stays allowed.
+      const managed = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: timesheetUpdate.PATCH,
+        urlPathParams: { entryId: plain.data.entry.id },
+        data: { description: "Ticket triage, done" },
+        user: member,
+      });
+      expect(managed.success).toBe(true);
+    },
+    TIMEOUT,
+  );
 });
