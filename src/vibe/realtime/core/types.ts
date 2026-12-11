@@ -96,6 +96,13 @@ type WsWireFrame = WsWireMessage | WsWireBatch;
 /** Query flag a server process sets on its own loopback hub socket. */
 export const WS_SELF_HUB_PARAM = "selfHub";
 
+/**
+ * Largest frame the hub accepts from a client. Subscribe frames carry a
+ * channel plus a small cache-key descriptor (well under 10 KB); 1 MB leaves
+ * room without letting one socket push Bun's 16 MB default.
+ */
+export const MAX_WS_CLIENT_FRAME_BYTES = 1024 * 1024;
+
 /** Opt-in text heartbeat for browsers that cannot observe protocol pings. */
 export const WS_BROWSER_HEARTBEAT_PARAM = "hb";
 export const WS_BROWSER_HEARTBEAT_FRAME = '{"type":"heartbeat"}';
@@ -338,6 +345,15 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+/** Any JSON value a client frame can decode to. */
+type WsFrameJson =
+  | string
+  | number
+  | boolean
+  | null
+  | WsFrameJson[]
+  | { [key: string]: WsFrameJson };
+
 /**
  * Parse and validate a raw client→server message string. Returns null on
  * malformed JSON or an unrecognised shape — the server skips it silently. This is
@@ -346,10 +362,31 @@ const clientMessageSchema = z.discriminatedUnion("type", [
  */
 export function parseWsClientMessage(
   raw: string,
-  onInvalidKeys?: (keys: readonly string[], stage: "json" | "schema") => void,
+  onInvalidKeys?: (
+    keys: readonly string[],
+    stage: "json" | "schema" | "unsafe-key",
+  ) => void,
 ): WsClientMessage | null {
   try {
-    const result = clientMessageSchema.safeParse(JSON.parse(raw));
+    // JSON.parse keeps `{"__proto__": ...}` as an own key; the record schemas
+    // below would assign it onto their output and swap its prototype. The
+    // HTTP body parser drops and refuses such keys; frames do the same.
+    let unsafeKey = false;
+    const parsed: WsFrameJson = JSON.parse(
+      raw,
+      (key: string, value: WsFrameJson) => {
+        if (key === "__proto__") {
+          unsafeKey = true;
+          return undefined;
+        }
+        return value;
+      },
+    );
+    if (unsafeKey) {
+      onInvalidKeys?.(["__proto__"], "unsafe-key");
+      return null;
+    }
+    const result = clientMessageSchema.safeParse(parsed);
     if (result.success) {
       return result.data;
     }

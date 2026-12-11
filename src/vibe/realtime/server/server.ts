@@ -33,6 +33,7 @@ import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { CountryLanguageValues } from "../../core/i18n/core/config";
+import { MAX_SERVER_REQUEST_BODY_BYTES } from "../../core/route/body-limit";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import {
@@ -62,6 +63,7 @@ import type {
   WsWireMessage,
 } from "../core/types";
 import {
+  MAX_WS_CLIENT_FRAME_BYTES,
   parseWsClientMessage,
   WS_BROWSER_HEARTBEAT_FRAME,
   WS_BROWSER_HEARTBEAT_PARAM,
@@ -652,6 +654,9 @@ export function startWebSocketServer(
     // and falls back to the 10s uWS default, killing slow SSR cold-starts.
     // 255s covers even the slowest first-load (full dep pre-bundle ~30-60s).
     idleTimeout: 255,
+    // Bun's default is 128 MB and counts chunked bodies too (answers 413).
+    // The app's own limit (MAX_REQUEST_BODY_BYTES) only sees what gets past.
+    maxRequestBodySize: MAX_SERVER_REQUEST_BODY_BYTES,
 
     async fetch(req, bunServer): Promise<Response> {
       // 255 s (the uWS max) keeps slow SSR cold-starts and long-running SSE
@@ -842,7 +847,12 @@ export function startWebSocketServer(
             clientReportedDropCause,
           });
         }
-        const auth = await authenticateWsRequest(req, logger);
+        // A self-hub socket comes from this host's own process.
+        const selfHub =
+          url.searchParams.get(WS_SELF_HUB_PARAM) === "1" &&
+          !req.headers.has("origin") &&
+          isLoopbackAddress(bunServer.requestIP(req)?.address ?? "");
+        const auth = await authenticateWsRequest(req, logger, { selfHub });
         const abortedAfterAuth = req.signal.aborted;
         const authElapsedMs = Math.round(
           performance.now() - handshakeStartedAt,
@@ -992,12 +1002,8 @@ export function startWebSocketServer(
 
         // Auth and channel checks can finish after the drain swept the hub.
         // Let the ingress retry this upgrade on the serving peer.
-        // A self-hub socket comes from this host's own process: there is no
-        // ingress to retry it on the peer, and its waiter stays here.
-        const selfHub =
-          url.searchParams.get(WS_SELF_HUB_PARAM) === "1" &&
-          !req.headers.has("origin") &&
-          isLoopbackAddress(bunServer.requestIP(req)?.address ?? "");
+        // A self-hub socket has no ingress to retry it on the peer, and its
+        // waiter stays here.
         if (isWebSocketDrainActive() && !selfHub) {
           logger.info("[WS] Upgrade returned to ingress during deploy drain", {
             requestId,
@@ -1143,6 +1149,9 @@ export function startWebSocketServer(
       // writes refresh its idle timer.
       idleTimeout: 255,
       sendPings: false,
+      // Clients only send subscribe/unsubscribe frames (a few KB at most) and
+      // Vite HMR messages; Bun's 16 MB default lets one socket buffer far more.
+      maxPayloadLength: MAX_WS_CLIENT_FRAME_BYTES,
 
       pong(ws, data): void {
         ws.data.lastInboundAt = Date.now();
@@ -1242,7 +1251,7 @@ export function startWebSocketServer(
           const rawStr =
             typeof raw === "string" ? raw : new TextDecoder().decode(raw);
           let invalidKeys: readonly string[] = [];
-          let frameValidation: "json" | "schema" | undefined;
+          let frameValidation: "json" | "schema" | "unsafe-key" | undefined;
           const msg = parseWsClientMessage(rawStr, (keys, stage) => {
             invalidKeys = keys;
             frameValidation = stage;

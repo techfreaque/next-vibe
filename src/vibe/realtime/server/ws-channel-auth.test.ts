@@ -428,6 +428,9 @@ describe("WebSocket browser session authorization", () => {
       UserPermissionRole.CUSTOMER,
       UserPermissionRole.PARTNER_EMPLOYEE,
     ]);
+    if (!partner) {
+      return;
+    }
 
     // Cross-site page: the visitor's cookies never authenticate the socket.
     const crossSite = new Request("http://localhost/ws", {
@@ -439,17 +442,31 @@ describe("WebSocket browser session authorization", () => {
     });
     expect(await authenticateWsRequest(crossSite, logger)).toBeNull();
 
-    // Server-to-server query token (no session row needed) while active.
+    // Self-hub query token: signed in-process without a session row, so
+    // only the account gate applies, and only to this host's own socket.
     const selfSigned = await AuthRepository.signJwt(loggedIn, logger, defaultLocale);
     expect(selfSigned.success).toBe(true);
     if (!selfSigned.success) {
       return;
     }
-    const queryRequest = new Request(
+    const selfHubRequest = new Request(
       `http://localhost/ws?token=${encodeURIComponent(selfSigned.data)}&leadId=${LEAD}`,
     );
-    expect(await authenticateWsRequest(queryRequest, logger)).toEqual({
-      user: loggedIn,
+    expect(
+      await authenticateWsRequest(selfHubRequest, logger, { selfHub: true }),
+    ).toEqual({ user: loggedIn, source: "query-token" });
+    // The same session-less token from anywhere else is refused.
+    expect(await authenticateWsRequest(selfHubRequest, logger)).toEqual({
+      user: guest,
+      source: "rejected-query",
+    });
+
+    // Connector query tokens are session-backed: roles come from the DB.
+    const connectorRequest = new Request(
+      `http://localhost/ws?token=${encodeURIComponent(signed.data)}&leadId=${LEAD}`,
+    );
+    expect(await authenticateWsRequest(connectorRequest, logger)).toEqual({
+      user: partner.user,
       source: "query-token",
     });
 
@@ -458,11 +475,27 @@ describe("WebSocket browser session authorization", () => {
       user: guest,
       source: "rejected-cookie",
     });
-    // A banned account's query token stops working before it expires.
-    expect(await authenticateWsRequest(queryRequest, logger)).toEqual({
+    // A banned account's query tokens stop working before they expire.
+    expect(
+      await authenticateWsRequest(selfHubRequest, logger, { selfHub: true }),
+    ).toEqual({ user: guest, source: "rejected-query" });
+    expect(await authenticateWsRequest(connectorRequest, logger)).toEqual({
       user: guest,
       source: "rejected-query",
     });
+
+    // Logout deletes the session row: its token no longer opens a socket,
+    // even though the JWT itself has not expired.
+    await db.update(users).set({ isBanned: false }).where(eq(users.id, USER));
+    expect(
+      (await authenticateWsRequest(connectorRequest, logger))?.source,
+    ).toBe("query-token");
+    await db.delete(sessions).where(eq(sessions.token, signed.data));
+    expect(await authenticateWsRequest(connectorRequest, logger)).toEqual({
+      user: guest,
+      source: "rejected-query",
+    });
+    await db.update(users).set({ isBanned: true }).where(eq(users.id, USER));
   });
 
   it("preserves allow and deny decisions for each channel scope", async () => {

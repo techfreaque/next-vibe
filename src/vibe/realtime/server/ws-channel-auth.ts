@@ -229,6 +229,14 @@ export function describeWsUpgradeCredentials(
 export async function authenticateWsRequest(
   req: Request,
   logger: EndpointLogger,
+  options?: {
+    /**
+     * This host's own process opened the socket (selfHub param, loopback
+     * peer, no Origin). Its KeyedRemoteSignal JWT is signed in-process
+     * without a session row, so only the account gate applies to it.
+     */
+    selfHub?: boolean;
+  },
 ): Promise<{
   user: JwtPayloadType;
   source:
@@ -269,18 +277,37 @@ export async function authenticateWsRequest(
       const result = await verifyWsJwt(token, logger, defaultLocale);
 
       if (result.success && !cookieToken && !result.data.isPublic) {
-        // Query tokens carry no session row (connectors, self-hub sockets),
-        // but a deleted, deactivated or banned account loses them at once.
-        if (await isWsAccountActive(result.data.id, logger)) {
-          return { user: result.data, source: "query-token" };
+        if (options?.selfHub === true) {
+          // Self-hub tokens carry no session row, but a deleted, deactivated
+          // or banned account loses them at once.
+          if (await isWsAccountActive(result.data.id, logger)) {
+            return { user: result.data, source: "query-token" };
+          }
+          logger.warn(
+            "[WS] Self-hub token of an inactive account - connecting as guest",
+          );
+        } else {
+          // Connector tokens are session-backed (peer login or
+          // mintReverseSessionToken), like every token the HTTP layer takes.
+          // A logged-out or revoked session stops opening sockets at once
+          // instead of at JWT expiry.
+          const session = await validateWsSession(
+            token,
+            result.data.id,
+            defaultLocale,
+            logger,
+          );
+          if (session) {
+            return { user: session, source: "query-token" };
+          }
+          logger.warn(
+            "[WS] Query token without a live session - connecting as guest",
+            {
+              connectorInstanceId:
+                url.searchParams.get("connectorInstanceId") ?? undefined,
+            },
+          );
         }
-        logger.warn(
-          "[WS] Query token of an inactive account - connecting as guest",
-          {
-            connectorInstanceId:
-              url.searchParams.get("connectorInstanceId") ?? undefined,
-          },
-        );
       } else if (result.success && result.data.isPublic) {
         return {
           user: result.data,

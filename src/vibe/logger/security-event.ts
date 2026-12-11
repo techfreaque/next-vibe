@@ -43,7 +43,7 @@ export function logSecurityRejection(
     inputSource?: "query-string" | "request-body" | "schema";
     unsafeKeyCount?: number;
     authorityKeyCount?: number;
-    frameValidation?: "json" | "schema";
+    frameValidation?: "json" | "schema" | "unsafe-key";
   },
 ): void {
   const keys = [
