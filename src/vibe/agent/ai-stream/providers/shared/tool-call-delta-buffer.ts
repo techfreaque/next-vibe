@@ -50,11 +50,7 @@ import { type JSONValue, wrapLanguageModel } from "ai";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import {
-  AbortReason,
-  isGuardStop,
-  isStreamAbort,
-} from "../../repository/core/constants";
+import { AbortReason, isStreamAbort } from "../../repository/core/constants";
 import { providerErrorTranslationKey } from "../../repository/errors/provider-error-key";
 import {
   GARBLED_RETRY_MARKER_KEY,
@@ -891,11 +887,11 @@ async function* transformEvents(
           upstreamAborted &&
           next.name === "AbortError" &&
           abortReason === AbortReason.SUPERSEDED;
-        // The repetition-loop or output-budget guard stopped it on purpose.
+        // The repetition-loop guard stopped the request on purpose.
         const loopStopped =
           upstreamAborted &&
           next.name === "AbortError" &&
-          isGuardStop(abortReason);
+          abortReason === AbortReason.REPETITION_LOOP;
         const clientDisconnected =
           upstreamAborted &&
           next.name === "AbortError" &&

@@ -691,7 +691,6 @@ export async function complete(
         inputTokens: finalInputTokens,
         outputTokens: finalOutputTokens,
         reasoningTokens,
-        outputCapped: state.p.ctx.creditBudgetCapped,
       },
     );
     const { ctx, user, t } = state.p;
@@ -728,8 +727,7 @@ export async function complete(
   const pausedAt: TurnPause | null =
     !providerFailed &&
     finishReason !== "content-filter" &&
-    !ctx.creditBudgetStopped &&
-    !(ctx.creditBudgetCapped && finishReason === "length")
+    !ctx.creditBudgetStopped
       ? (turnPause(ctx) ?? (hitOutputLimit ? { kind: "output" } : null))
       : null;
   const budgetMessageKey = ctx.creditBudgetStopped
@@ -849,18 +847,14 @@ export async function complete(
       creditCost: actualCreditCost,
     });
 
-    // The wallet ran out: the output hit its balance cap, or the tool loop
-    // stopped before a step it could not pay. Say so instead of leaving a
-    // cut-off (or blank) reply unexplained.
-    // A capped step that produced no answer was also cut by the balance:
-    // some providers report "stop" (not "length") when max_tokens runs out
-    // mid-reasoning (prod 2026-11-17, deepseek-v4-pro guests).
+    // The wallet ran out: the tool loop stopped before a step it could not
+    // pay. Say so instead of leaving a cut-off (or blank) reply unexplained.
+    // Output itself is never capped by the balance (see
+    // StreamLoop.stepOutputBudget).
     const budgetCut =
       !providerFailed &&
       finishReason !== "content-filter" &&
-      (ctx.creditBudgetStopped ||
-        (ctx.creditBudgetCapped &&
-          (finishReason === "length" || (isEmptyAnswer && pausedAt === null))));
+      ctx.creditBudgetStopped;
     if (budgetCut) {
       logger.info("[AI Stream] Turn cut short by the remaining balance", {
         // Class: where the budget cut and whether an answer survived. The
@@ -875,19 +869,16 @@ export async function complete(
         },
         finishReason: finishReason ?? null,
         loopStopped: ctx.creditBudgetStopped,
-        budgetCutStage: ctx.creditBudgetStopped ? "next-step-input" : "output",
+        budgetCutStage: "next-step-input",
         budgetNextInputTokens: ctx.creditBudgetNextStep?.inputTokens ?? null,
         budgetNextRequiredCredits:
           ctx.creditBudgetNextStep?.requiredCredits ?? null,
         budgetNextRemainingCredits:
           ctx.creditBudgetNextStep?.remainingCredits ?? null,
-        outputCapped: ctx.creditBudgetCapped,
         balanceEvidence: {
           gate: ctx.creditBudgetNextStep?.poolRefusal
             ? "pool-reservation"
-            : ctx.creditBudgetStopped
-              ? "turn-budget"
-              : "output-cap",
+            : "turn-budget",
           ...ctx.creditBudgetNextStep?.poolRefusal,
           spendableCreditsAtStart: state.p.creditBalance,
           creditsAlreadyDeducted: ctx.dbWriter.totalCreditsDeducted,
@@ -983,7 +974,7 @@ export async function complete(
       finishReason === "error" || finishReason === "content-filter";
     const emptyKey = providerFailed
       ? (providerKey ?? "errors.streamError")
-      : ctx.creditBudgetStopped || ctx.creditBudgetCapped
+      : ctx.creditBudgetStopped
         ? budgetMessageKey
         : isEmptyAnswer || actualCreditCost > 0
           ? emptyAnswerKey
@@ -1004,7 +995,6 @@ export async function complete(
       outputTokens: usage.outputTokens,
       reasoningTokens,
       finishReason: finishReason ?? null,
-      outputCapped: ctx.creditBudgetCapped,
       maxOutputTokens: ctx.creditBudgetOutputTokens,
       configuredOutputModalities: modelConfig.outputs,
       loopStopped: ctx.creditBudgetStopped,

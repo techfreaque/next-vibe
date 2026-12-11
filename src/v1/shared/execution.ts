@@ -365,8 +365,11 @@ export async function prepareV1Call(
     (keyBudget === null || lockBudget <= keyBudget);
   const keyBound =
     !lockBound && keyBudget !== null && keyBudget < preflightResult.balance;
-  // Billing deducts model usage partially (to 0), so output past the wallet
-  // was free. Bound it to what the balance pays after the worst-case input.
+  // The balance only gates the request (it must pay the input plus a minimal
+  // answer); it never caps the output (Max 2026-12-11). A reply that costs more
+  // than the balance is billed in full and takes the wallet to 0. Only an
+  // explicit spend limit (the key's monthly cap, the not-yet-unlocked daily
+  // allowance) bounds the output to what is left of it.
   const outputCap = computeOutputCap({
     model,
     modelCost: estimatedCost,
@@ -413,7 +416,9 @@ export async function prepareV1Call(
   }
   const maxOutputTokens = minDefined(
     requestedMaxOutputTokens ?? routeLimit,
-    outputCap.kind === "capped" ? outputCap.maxOutputTokens : undefined,
+    outputCap.kind === "capped" && (lockBound || keyBound)
+      ? outputCap.maxOutputTokens
+      : undefined,
   );
 
   let takeOpenUncensoredUsage:

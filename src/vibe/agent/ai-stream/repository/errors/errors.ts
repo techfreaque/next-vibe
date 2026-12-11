@@ -636,14 +636,9 @@ export class AbortErrorHandler {
     // kept answer is the reply: it is saved with its own finish reason.
     const isRepetitionLoop =
       streamAbort?.reason === AbortReason.REPETITION_LOOP;
-    // OUTPUT_BUDGET: the host ignored the wallet's max_tokens and the stream
-    // guard stopped it at the cap: the step ended at its output limit.
-    const isOutputBudget = streamAbort?.reason === AbortReason.OUTPUT_BUDGET;
     const partialFinishReason = isRepetitionLoop
       ? REPETITION_LOOP_FINISH_REASON
-      : isOutputBudget
-        ? "length"
-        : "stop";
+      : "stop";
 
     logger.debug("[AI Stream] Stream aborted", {
       reason: streamAbort?.reason ?? error.name,
@@ -1038,11 +1033,9 @@ export class AbortErrorHandler {
             ? StreamErrorType.TIMEOUT_ERROR
             : isRepetitionLoop
               ? StreamErrorType.REPETITION_LOOP
-              : isOutputBudget
-                ? StreamErrorType.TURN_OUTPUT_LIMIT
-                : streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
-                  ? StreamErrorType.STREAM_INTERRUPTED
-                  : StreamErrorType.STREAM_ERROR;
+              : streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
+                ? StreamErrorType.STREAM_INTERRUPTED
+                : StreamErrorType.STREAM_ERROR;
           if (emitErrorType === StreamErrorType.STREAM_ERROR) {
             logger.warn("[AI Stream] Interruption shown to chat", {
               threadId,

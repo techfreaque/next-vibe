@@ -1,17 +1,18 @@
 /**
- * Output-cost cap: bound every model step's OUTPUT to what the wallet can pay.
- *
- * Billing runs after the turn and lets model usage deduct partially (to 0):
- * whatever the provider generated beyond the balance was forgiven. Nothing
- * capped the output, so a 20-credit guest on kimi-k3 got ~120k reasoning
- * tokens (~$1.93 = 251 credits) and paid 20 (prod, 2026-11-16/17).
+ * Output affordability: what the wallet can pay of one model step's OUTPUT.
  *
  * Per step: remaining credits - worst-case input credits = output budget,
  * converted to tokens at the model's output price (reasoning tokens bill as
- * output). The result is passed to the AI SDK as maxOutputTokens. A wallet
- * that can pay the full context window of output is not capped at all, so
- * normal paid balances see no change. For flat-priced models, the wallet
- * must cover the full request, regardless of output length.
+ * output). For flat-priced models, the wallet must cover the full request.
+ *
+ * The chat loop and /v1 use it as a GATE only: a step whose wallet cannot pay
+ * the input plus a minimal answer is refused (402) or ends the tool loop. It
+ * never caps the output sent to the model (Max 2026-12-11, "There should not
+ * be a cap for GLM tokens"): every step carries the route's full limit
+ * (output-token-limit.ts), a reply that costs more than the balance is billed
+ * in full and the charge takes the wallet to 0 (the shortfall is logged).
+ * "capped" bounds output only where the caller enforces an explicit spend
+ * limit: a /v1 key's monthly cap or the not-yet-unlocked daily allowance.
  */
 
 import { ModelUtility } from "../../../models/enum";
@@ -45,28 +46,6 @@ export const MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS = 2048;
  * tokens, finish "length", empty answer, charged 0.54).
  */
 export const MIN_AFFORDABLE_IMAGE_OUTPUT_TOKENS = 1536;
-
-/**
- * Streamed characters per output token when checking a capped step against
- * its cap. Text and reasoning run ~4; code, JSON and non-Latin scripts fewer,
- * so the estimate errs low and never stops a host that honors max_tokens
- * much before the host's own cut.
- */
-export const STREAMED_CHARS_PER_OUTPUT_TOKEN = 4;
-
-/**
- * Whether a step's streamed output (text + reasoning + tool input) is past
- * the max_tokens it was sent with. Some hosts do not count reasoning against
- * max_tokens: GLM 5.3 Uncensored on OpenUncensored (host heabsy) wrote 6,818
- * output tokens, 6,596 of them reasoning, under a 5,682-token wallet cap, and
- * the wallet paid 4.8 of the 5.5 credits it cost (prod 2026-12-11 13:37 UTC).
- */
-export function streamedOutputExceedsCap(
-  streamedChars: number,
-  maxOutputTokens: number,
-): boolean {
-  return streamedChars / STREAMED_CHARS_PER_OUTPUT_TOKEN > maxOutputTokens;
-}
 
 /** Smallest output worth starting a step with on this model. */
 export function minAffordableOutputTokens(model: ChatModelOption): number {

@@ -150,9 +150,7 @@ export class ToolExecutionContextImpl {
    *  silent rename was rejected on two steps in a row (its last rejection is
    *  never sent back). The thread keeps its previous title. */
   renameRepairsExhausted = false;
-  /** A step ran with maxOutputTokens bounded by the wallet (output-cost-cap). */
-  creditBudgetCapped = false;
-  /** Output cap supplied to the SDK for the most recent model request. */
+  /** Output budget (the route's limit) sent for the most recent model request. */
   creditBudgetOutputTokens: number | null = null;
   /** stopWhen ended the tool loop: the wallet cannot pay another step. */
   creditBudgetStopped = false;

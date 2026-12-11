@@ -16,6 +16,7 @@ import {
   fingerprintFields,
   normalizeEndpointTemplate,
 } from "./fingerprint-identity";
+import { HOST_CPU_STEAL_VENDOR_WARNING } from "./host-cpu-steal";
 import type { ErrorLogLevel, LoggerMetadata } from "./types";
 
 // "<path>/<METHOD>" (per endpoint) or "<METHOD> request" (network loss,
@@ -35,8 +36,6 @@ const OPENROUTER_IMAGE_FAILURE = "[OpenRouter Image] API error";
 const OPENROUTER_IMAGE_REFUSAL = "[OpenRouter Image] Request refused";
 const TOOL_PERMISSION_REFUSAL =
   "[RouteExecute] execute-tool denied by permission cascade";
-const MODEL_CHARGE_SHORTFALL =
-  "[AI Stream] Model charge exceeded spendable balance";
 const MICROPHONE_UNAVAILABLE = "[client] STT: Microphone stream unavailable";
 const GUEST_LEAD_ATTRIBUTION_REPORT = "Guest attribution failed in middleware";
 const GUEST_LEAD_DEADLINE_REPORTS = new Set([
@@ -646,30 +645,6 @@ function getEvidence(
     ];
   }
 
-  if (message === MODEL_CHARGE_SHORTFALL) {
-    const provider = field("apiProvider");
-    const exceededBudget = field("chargeExceedsTurnBudget");
-    const otherSpend = field("spentElsewhereDuringTurn");
-    const balance = fields.get("balanceEvidence");
-    if (
-      typeof provider !== "string" ||
-      typeof exceededBudget !== "boolean" ||
-      typeof otherSpend !== "number" ||
-      !isEvidenceRecord(balance)
-    ) {
-      return undefined;
-    }
-    return [
-      provider,
-      exceededBudget,
-      otherSpend > 0,
-      "settlesTurnHolds" in balance
-        ? evidenceValue(balance.settlesTurnHolds)
-        : null,
-      "billingBasis" in balance ? evidenceValue(balance.billingBasis) : null,
-    ];
-  }
-
   if (message === MICROPHONE_UNAVAILABLE) {
     const error = field("errorName");
     const operation = field("operation");
@@ -802,10 +777,13 @@ function getEvidence(
   }
 
   if (message === NANO_GPT_API_ERROR || message === OPENUNCENSORED_API_ERROR) {
+    // Provider (message) + route (model) + failure kind. Recovered or not is
+    // in the row (recovered, retryEvidence), not the group (owner 2026-12-11:
+    // a recovered vendor failure is still an error for the vendor report).
     const status = field("status");
     const failure =
       typeof status === "number" ? upstreamHttpFailureClass(status) : null;
-    return failure ? [failure] : undefined;
+    return failure ? [failure, field("model")] : undefined;
   }
 
   if (message === SLOW_TURN_PHASE) {
@@ -1063,6 +1041,11 @@ function getEvidence(
     ];
   }
 
+  if (message === HOST_CPU_STEAL_VENDOR_WARNING) {
+    // One row per vendor box and UTC day; occurrences count the lag windows.
+    return [field("vendor"), field("box"), field("dayUtc")];
+  }
+
   if (EVENT_LOOP_REPORTS.has(message)) {
     const cause = field("schedulerEvidence");
     if (typeof cause !== "string") {
@@ -1305,6 +1288,7 @@ export function fingerprintFromEvidence(
     !WS_DROPS.has(message) &&
     !CHUNK_REPORTS.has(message) &&
     !EVENT_LOOP_REPORTS.has(message) &&
+    message !== HOST_CPU_STEAL_VENDOR_WARNING &&
     !PROVIDER_ERROR_PARTS.has(message) &&
     message !== STREAM_ERROR &&
     !message.startsWith(`${STREAM_ERROR}: `) &&
@@ -1345,7 +1329,6 @@ export function fingerprintFromEvidence(
     !PROXY_RENDERER_UNREACHABLE.has(message) &&
     message !== UPSTREAM_HTTP_FAILURE &&
     message !== TOOL_PERMISSION_REFUSAL &&
-    message !== MODEL_CHARGE_SHORTFALL &&
     message !== MICROPHONE_UNAVAILABLE &&
     !SCRAPER_RECOVERIES.has(message) &&
     message !== HUB_WS_ERROR &&

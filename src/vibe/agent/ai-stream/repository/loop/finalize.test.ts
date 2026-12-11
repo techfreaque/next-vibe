@@ -13,7 +13,9 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import { ThreadStreamingState } from "../../../chat/enum";
 import { ChatModelId, getChatModelById } from "../../models";
+import { ApiProvider } from "../../../models/models";
 import { createNanoGPT } from "../../providers/nano-gpt";
+import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import { type AiStreamTranslationKey, scopedTranslation } from "../../stream/i18n";
 import { StreamErrorType } from "../core/constants";
 import * as stream from "../core/stream";
@@ -25,7 +27,6 @@ afterEach(() => mock.restore());
 const completionCases: {
   scenario: string;
   finishReason: "content_filter" | "stop" | "length";
-  creditBudgetCapped?: boolean;
   providerError?: string;
   messageKey?: AiStreamTranslationKey;
   hasAnswer?: boolean;
@@ -45,23 +46,20 @@ const completionCases: {
     unmetered: true,
   },
   {
-    scenario: "provider failure with a balance cap",
+    scenario: "provider failure",
     finishReason: "stop",
-    creditBudgetCapped: true,
     providerError: "Failed to process successful response 200",
     messageKey: "errors.streamError",
   },
   {
-    scenario: "provider API credit refusal with a balance cap",
+    scenario: "provider API credit refusal",
     finishReason: "stop",
-    creditBudgetCapped: true,
     providerError: "Insufficient API credits. Please purchase more credits.",
     messageKey: "errors.providerCreditsUnavailable",
   },
   {
-    scenario: "provider request byte limit with a balance cap",
+    scenario: "provider request byte limit",
     finishReason: "stop",
-    creditBudgetCapped: true,
     providerError: 'HTTP 413 {"error":{"code":"upstream_rejected_request"}}',
     messageKey: "errors.providerRequestTooLarge",
   },
@@ -70,12 +68,6 @@ const completionCases: {
     finishReason: "stop",
     providerError: "HTTP 400 The image data could not be decoded. Send a complete base64 encoded image.",
     messageKey: "errors.providerInvalidImage",
-  },
-  {
-    scenario: "balance cap exhaustion",
-    finishReason: "length",
-    creditBudgetCapped: true,
-    messageKey: "errors.creditBudgetReached",
   },
   {
     scenario: "model output limit without an answer",
@@ -87,13 +79,6 @@ const completionCases: {
     finishReason: "length",
     hasAnswer: true,
     messageKey: "info.turnOutputLimit",
-  },
-  {
-    scenario: "visible partial answer at the wallet cap",
-    finishReason: "length",
-    creditBudgetCapped: true,
-    hasAnswer: true,
-    messageKey: "errors.creditBudgetReached",
   },
   {
     scenario: "visible partial answer in headless mode",
@@ -115,7 +100,6 @@ it.each(completionCases)(
   "reports the correct completion for $scenario",
   async ({
     finishReason,
-    creditBudgetCapped = false,
     providerError,
     messageKey,
     hasAnswer = false,
@@ -158,7 +142,6 @@ it.each(completionCases)(
       streamRunId: undefined,
       toolExecutionContext,
     });
-    ctx.creditBudgetCapped = creditBudgetCapped;
     ctx.lastProviderErrorText = providerError ?? null;
     ctx.activeProviderRequestId = "fixture-terminal-attempt";
     const partialAnswer = "The answer starts here.";
@@ -190,13 +173,31 @@ it.each(completionCases)(
         new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`),
       { preconnect: fetch.preconnect },
     );
+    // The filtered case runs through OpenRouter, whose chunks name the
+    // upstream provider ("OpenAI") the filter evidence reports.
+    const router = createOpenRouter({ apiKey: "test", fetch: replay });
     const provider = filtered
-      ? createOpenRouter({ apiKey: "test", fetch: replay })
+      ? {
+          chat: (modelId: string): ReturnType<typeof router.chat> => router.chat(modelId),
+          generationAttempts: new OpenRouterGenerationAttempts({
+            recorder: {
+              started: (): Promise<void> => Promise.resolve(),
+              ended: (): Promise<void> => Promise.resolve(),
+            },
+            modelId: model,
+          }),
+        }
       : createNanoGPT(logger, replay);
     const providerModel = provider.chat("fixture");
     const loop = new StreamLoop({
       provider,
-      modelConfig: getChatModelById(model),
+      modelConfig: filtered
+        ? {
+            ...getChatModelById(model),
+            apiProvider: ApiProvider.OPENROUTER,
+            providerModel: "openai/gpt-6.1-terra",
+          }
+        : getChatModelById(model),
       messages: [],
       streamAbortController: new AbortController(),
       systemPrompt: "",

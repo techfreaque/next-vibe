@@ -6,6 +6,7 @@
 import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -118,7 +119,7 @@ describe("deductAndEmitCredits — fail closed", () => {
       );
     vi.spyOn(CreditRepository, "deductCreditsForFeature").mockResolvedValue(success());
     const writer = makeWriter(true);
-    const warn = vi.spyOn(writer.deps.logger, "warn");
+    const info = vi.spyOn(writer.deps.logger, "info");
     const model = ChatModelId.GLM_5_3_UNCENSORED;
     for (const cost of [8, 10]) {
       await writer.emitCompactingDone({
@@ -164,8 +165,8 @@ describe("deductAndEmitCredits — fail closed", () => {
         totalOutputTokens: 300,
       },
     });
-    expect(warn).toHaveBeenCalledWith(
-      "[AI Stream] Model charge exceeded spendable balance",
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.MODEL_CHARGE_OVER_BALANCE,
       expect.objectContaining({
         requestedCredits: 5,
         deductedCredits: 2,

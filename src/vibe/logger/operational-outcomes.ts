@@ -185,6 +185,10 @@ export const OperationalOutcome = {
     "[OpenUncensored] Stream the provider ended with an error billed from estimated usage",
   OPENUNCENSORED_FAILED_STEP_ESTIMATE:
     "[AI Stream] OpenUncensored step ended by a provider error billed from estimated usage",
+  // No output cap (Max 2026-12-11): a reply that costs more than the wallet
+  // holds is billed to 0 and the rest is this counted shortfall, not an error.
+  MODEL_CHARGE_OVER_BALANCE:
+    "[AI Stream] Model charge exceeded the balance, wallet billed to 0",
   UPSTREAM_COST_FROM_REPORTED_USAGE:
     "[AI Stream] Step billed from provider-reported tokens at listed rates",
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",

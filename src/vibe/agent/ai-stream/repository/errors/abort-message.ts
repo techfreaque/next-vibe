@@ -22,8 +22,6 @@ export function abortInterruptionMessage(
       return t("info.taskWatchdog");
     case AbortReason.REPETITION_LOOP:
       return t("info.repetitionLoop");
-    case AbortReason.OUTPUT_BUDGET:
-      return t("info.turnOutputLimit");
     case AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT:
       return opts?.modelName
         ? t("errors.providerFirstTokenTimeout", { model: opts.modelName })

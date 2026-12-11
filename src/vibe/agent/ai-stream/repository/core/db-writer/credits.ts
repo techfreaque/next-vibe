@@ -7,6 +7,7 @@
 import "server-only";
 
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import type {
   UsageAttribution,
@@ -187,66 +188,65 @@ export async function deductAndEmitCredits(
   if (deductResult.success) {
     const deducted = deductResult.data?.deducted ?? params.amount;
     if (params.type === "model" && deducted + 1e-9 < params.amount) {
-      // Provider usage is already incurred. Keep the capped debit and expose
-      // any shortfall from estimation error or another spend on the wallet.
+      // Provider usage is already incurred. Output is never capped by the
+      // balance (StreamLoop.stepOutputBudget), so a reply can cost more than
+      // the wallet holds: the debit takes it to 0 and the rest is a counted
+      // outcome with its amount, model and route (Max 2026-12-11).
       const turnBudget = params.turnBudget;
       const creditsDeductedBeforeCharge = w.totalCreditsDeducted;
-      w.deps.logger.warn(
-        "[AI Stream] Model charge exceeded spendable balance",
-        {
-          model: params.model,
-          apiProvider: params.apiProvider,
-          threadId: w.lastThreadId,
-          requestedCredits: params.amount,
-          deductedCredits: deducted,
-          shortfallCredits: params.amount - deducted,
-          creditsDeductedBeforeCharge,
-          turnBudget,
-          balanceEvidence: {
-            settlesTurnHolds: params.settlesTurnHolds ?? false,
-            submittedHoldCount: holdIds.length,
-            retriedDeduction,
-            firstDeductionError,
-            billingLedgerMessageId: deductResult.data?.messageId ?? null,
-            ledgerReportedPartial: deductResult.data?.partialDeduction ?? null,
-            billingBasis: params.upstreamCost?.billingBasis ?? "listed-price",
-            upstreamCostUsd: params.upstreamCost?.upstreamCostUsd ?? null,
-            fallbackCostUsd: params.upstreamCost?.fallbackCostUsd ?? null,
-            cachedInputTokens: params.tokenUsage?.cachedInputTokens ?? null,
-            cacheWriteTokens: params.tokenUsage?.cacheWriteTokens ?? null,
-            providerRequestCount:
-              params.providerJob?.providerJobIds?.length ??
-              (params.providerJob?.providerJobId ? 1 : 0),
-            providerRequestIds: (
-              params.providerJob?.providerJobIds ??
-              (params.providerJob?.providerJobId
-                ? [params.providerJob.providerJobId]
-                : [])
-            )
-              .filter((id) => /^[\w.:-]{1,128}$/.test(id))
-              .slice(-4),
-          },
-          ...(turnBudget
-            ? {
-                chargeExceedsTurnBudget:
-                  creditsDeductedBeforeCharge + params.amount >
-                  turnBudget.startingCredits + 1e-9,
-                // The capped debit took everything left, so whatever the turn
-                // started with and neither this turn nor this charge used was
-                // spent elsewhere while it ran (a parallel turn, a tool or
-                // memory charge on the same wallet). 2026-11-27: 13 of 28.2
-                // went to two other requests at the same second.
-                spentElsewhereDuringTurn:
-                  Math.round(
-                    (turnBudget.startingCredits -
-                      creditsDeductedBeforeCharge -
-                      deducted) *
-                      100,
-                  ) / 100,
-              }
-            : {}),
+      w.deps.logger.info(OperationalOutcome.MODEL_CHARGE_OVER_BALANCE, {
+        model: params.model,
+        apiProvider: params.apiProvider,
+        threadId: w.lastThreadId,
+        requestedCredits: params.amount,
+        deductedCredits: deducted,
+        shortfallCredits: params.amount - deducted,
+        creditsDeductedBeforeCharge,
+        turnBudget,
+        balanceEvidence: {
+          settlesTurnHolds: params.settlesTurnHolds ?? false,
+          submittedHoldCount: holdIds.length,
+          retriedDeduction,
+          firstDeductionError,
+          billingLedgerMessageId: deductResult.data?.messageId ?? null,
+          ledgerReportedPartial: deductResult.data?.partialDeduction ?? null,
+          billingBasis: params.upstreamCost?.billingBasis ?? "listed-price",
+          upstreamCostUsd: params.upstreamCost?.upstreamCostUsd ?? null,
+          fallbackCostUsd: params.upstreamCost?.fallbackCostUsd ?? null,
+          cachedInputTokens: params.tokenUsage?.cachedInputTokens ?? null,
+          cacheWriteTokens: params.tokenUsage?.cacheWriteTokens ?? null,
+          providerRequestCount:
+            params.providerJob?.providerJobIds?.length ??
+            (params.providerJob?.providerJobId ? 1 : 0),
+          providerRequestIds: (
+            params.providerJob?.providerJobIds ??
+            (params.providerJob?.providerJobId
+              ? [params.providerJob.providerJobId]
+              : [])
+          )
+            .filter((id) => /^[\w.:-]{1,128}$/.test(id))
+            .slice(-4),
         },
-      );
+        ...(turnBudget
+          ? {
+              chargeExceedsTurnBudget:
+                creditsDeductedBeforeCharge + params.amount >
+                turnBudget.startingCredits + 1e-9,
+              // The capped debit took everything left, so whatever the turn
+              // started with and neither this turn nor this charge used was
+              // spent elsewhere while it ran (a parallel turn, a tool or
+              // memory charge on the same wallet). 2026-11-27: 13 of 28.2
+              // went to two other requests at the same second.
+              spentElsewhereDuringTurn:
+                Math.round(
+                  (turnBudget.startingCredits -
+                    creditsDeductedBeforeCharge -
+                    deducted) *
+                    100,
+                ) / 100,
+            }
+          : {}),
+      });
     }
     w.totalCreditsDeducted += deducted;
     await guardTaskStep(w, params);

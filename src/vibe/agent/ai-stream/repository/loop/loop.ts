@@ -37,7 +37,6 @@ import {
   modelMessageSchema,
   RetryError,
   streamText as aiStreamText,
-  wrapLanguageModel,
 } from "ai";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import {
@@ -97,11 +96,7 @@ import {
 import { settleInterruptedToolMessages } from "../core/db-writer/tools";
 import { ProviderFactory } from "../core/infra";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
-import {
-  computeOutputCap,
-  type OutputCap,
-  streamedOutputExceedsCap,
-} from "../core/output-cost-cap";
+import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
 import {
   claimResultToolCallId,
@@ -275,8 +270,6 @@ export class StreamLoop implements StreamLoopState {
   private stepAnswerLoopCut = false;
   /** Content length at the last repetition check (checks every few chars). */
   private answerLoopCheckedAt = 0;
-  /** Output characters (text, reasoning, tool input) of the step in flight. */
-  private stepOutputChars = 0;
 
   /** Messages of the most recent model request (initial, then each
    *  prepareStep result) - sized in the log on a context-length overflow. */
@@ -378,30 +371,16 @@ export class StreamLoop implements StreamLoopState {
     return estimateInputTokens(messages, this.p.systemPrompt, this.p.tools);
   }
 
-  private applyStepOutputCap(
-    cap: Exclude<OutputCap, { kind: "unaffordable" }>,
-    inputTokens: number,
-    stepNumber: number,
-  ): number | undefined {
-    const { modelConfig, ctx, logger } = this.p;
-    // Always send the route's full output budget: without one the host
-    // applies its own default (16,384 cut GLM 5.3 tool calls, 2026-12-08).
-    const routeLimit = stepOutputTokenLimit(modelConfig, inputTokens);
-    if (
-      cap.kind === "uncapped" ||
-      (routeLimit !== undefined && routeLimit <= cap.maxOutputTokens)
-    ) {
-      return routeLimit;
-    }
-    ctx.creditBudgetCapped = true;
-    logger.debug("[AI Stream] Output capped by remaining balance", {
-      model: modelConfig.id,
-      stepNumber,
-      remainingCredits: this.remainingCredits(),
-      inputTokens,
-      maxOutputTokens: cap.maxOutputTokens,
-    });
-    return cap.maxOutputTokens;
+  /**
+   * Output budget of one step: always the route's full limit. Without one the
+   * host applies its own default (16,384 cut GLM 5.3 tool calls, 2026-12-08).
+   * The wallet never lowers it (Max 2026-12-11: no cap on model output): a
+   * step that costs more than the balance is billed in full and the charge
+   * takes the wallet to 0 (deductCreditsForModelUsage), the rest is logged as
+   * counted shortfall (OperationalOutcome.MODEL_CHARGE_OVER_BALANCE).
+   */
+  private stepOutputBudget(inputTokens: number): number | undefined {
+    return stepOutputTokenLimit(this.p.modelConfig, inputTokens);
   }
 
   /** Price a follow-up using the last reported prompt size to correct underestimates. */
@@ -546,11 +525,7 @@ export class StreamLoop implements StreamLoopState {
       );
       return null;
     }
-    const maxOutputTokens = this.applyStepOutputCap(
-      held.cap,
-      inputTokens,
-      stepNumber,
-    );
+    const maxOutputTokens = this.stepOutputBudget(inputTokens);
     this.lastPromptStep = stepNumber;
     this.lastPromptMessages = messages;
     return { ...prepared, messages, maxOutputTokens };
@@ -861,7 +836,7 @@ export class StreamLoop implements StreamLoopState {
     await this.runInner(
       languageModel,
       messages,
-      this.applyStepOutputCap(cap, inputTokens, 0),
+      this.stepOutputBudget(inputTokens),
       setPhase,
     );
   }
@@ -1024,7 +999,6 @@ export class StreamLoop implements StreamLoopState {
     // Record the time the request is sent to the model - used for true TTFT calculation
     ctx.requestStartTime = Date.now();
     ctx.stepPricingStartedAt = ctx.requestStartTime;
-    this.stepOutputChars = 0;
     ctx.activeProviderRequestId = null;
 
     // Some models (e.g. gpt-5-image via OpenRouter) reject the temperature
@@ -1062,35 +1036,9 @@ export class StreamLoop implements StreamLoopState {
     if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
       this.wireBillingModel = languageModel;
     }
-    // Kimi K3 defaults to max reasoning. A wallet-limited turn can spend
-    // nearly its entire cap reasoning before it starts the answer.
-    const streamModel =
-      modelConfig.apiProvider === ApiProvider.OPENROUTER &&
-      modelConfig.providerModel === "moonshotai/kimi-k3"
-        ? wrapLanguageModel({
-            model: languageModel,
-            middleware: {
-              specificationVersion: "v4",
-              transformParams: async ({ params }) =>
-                !ctx.creditBudgetCapped ||
-                params.providerOptions?.openrouter?.reasoning !== undefined
-                  ? params
-                  : {
-                      ...params,
-                      providerOptions: {
-                        ...params.providerOptions,
-                        openrouter: {
-                          ...params.providerOptions?.openrouter,
-                          reasoning: { effort: "high" },
-                        },
-                      },
-                    },
-            },
-          })
-        : languageModel;
     let completion: GenerateTextEndEvent | undefined;
     const streamResult = aiStreamText({
-      model: streamModel,
+      model: languageModel,
       messages,
       onStepStart: ({ stepNumber }): void => {
         this.p.timing?.startStep(stepNumber);
@@ -1300,7 +1248,6 @@ export class StreamLoop implements StreamLoopState {
             },
             prepareStep: (): PreparedStep => {
               ctx.stepPricingStartedAt = Date.now();
-              this.stepOutputChars = 0;
               ctx.activeProviderRequestId = null;
               ctx.creditBudgetOutputTokens =
                 nextStep?.maxOutputTokens ?? initialMaxOutputTokens ?? null;
@@ -1479,11 +1426,9 @@ export class StreamLoop implements StreamLoopState {
         part.type === "text-delta" ? "text" : "reasoning",
         part.text.length,
       );
-      this.noteStepOutput(part.text.length);
     } else if (part.type === "tool-input-delta") {
       this.creditHolds.noteOutput(part.delta.length);
       this.p.timing?.recordOutputChars("toolInput", part.delta.length);
-      this.noteStepOutput(part.delta.length);
     } else if (
       part.type === "tool-call" &&
       !Object.hasOwn(this.p.tools ?? {}, part.toolName)
@@ -2126,8 +2071,6 @@ export class StreamLoop implements StreamLoopState {
    */
   private onProviderRetry(rule: string): void {
     const { ctx, logger } = this.p;
-    // The retry's output replaces the dropped attempt's.
-    this.stepOutputChars = 0;
     // Discard a half-parsed inline <think> of the dropped attempt.
     ctx.inlineThink.flush();
     const messageId = ctx.currentAssistantMessageId;
@@ -2157,43 +2100,6 @@ export class StreamLoop implements StreamLoopState {
         messageId,
         keptChars: ctx.currentAssistantContent.length,
       },
-    );
-  }
-
-  /**
-   * Stop a wallet-capped step whose host keeps writing past max_tokens (see
-   * streamedOutputExceedsCap). Every token past the cap is billed to a
-   * wallet that cannot pay it. The abort takes the user-stop path
-   * (AbortErrorHandler): the answer so far is saved, the cut step bills what
-   * streamed, and the thread shows the output-limit notice.
-   */
-  private noteStepOutput(chars: number): void {
-    this.stepOutputChars += chars;
-    const { ctx, logger, modelConfig, streamAbortController } = this.p;
-    const cap = ctx.creditBudgetOutputTokens;
-    if (
-      !ctx.creditBudgetCapped ||
-      cap === null ||
-      streamAbortController.signal.aborted ||
-      !streamedOutputExceedsCap(this.stepOutputChars, cap)
-    ) {
-      return;
-    }
-    logger.info(
-      "[AI Stream] Host wrote past the wallet output cap - step stopped",
-      {
-        model: modelConfig.id,
-        apiProvider: modelConfig.apiProvider,
-        providerModel: modelConfig.providerModel,
-        upstreamProvider: ctx.upstreamProvider ?? null,
-        threadId: this.p.threadId,
-        maxOutputTokens: cap,
-        streamedChars: this.stepOutputChars,
-        providerRequestId: ctx.activeProviderRequestId,
-      },
-    );
-    streamAbortController.abort(
-      new StreamAbortError(AbortReason.OUTPUT_BUDGET),
     );
   }
 

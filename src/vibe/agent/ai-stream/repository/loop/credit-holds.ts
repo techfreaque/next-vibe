@@ -10,9 +10,9 @@
  *
  * Every provider call of the turn now reserves its worst-case cost first
  * (CreditRepository.reserveModelRequest: pool-wide, under the pool's lock,
- * counting every live hold). A grant below the worst case caps that request's
- * output to what it got; a grant below the request's minimum refuses it (402
- * on the first request, end of the loop on a later one). The next request
+ * counting every live hold). A grant below the request's minimum refuses it
+ * (402 on the first request, end of the loop on a later one); a smaller grant
+ * never caps the request's output (StreamLoop.stepOutputBudget). The next request
  * settles the previous hold to that request's actual cost, the turn's model
  * charge deletes the turn's holds inside its debit (settlesTurnHolds), and
  * the loop releases whatever is left when it exits.
@@ -237,7 +237,7 @@ export class TurnCreditHolds {
         holders,
       };
     }
-    logger.debug("[AI Stream] Request output bounded by its credit hold", {
+    logger.debug("[AI Stream] Request hold below its worst-case cost", {
       model,
       desiredCredits: desired,
       grantedCredits: granted,

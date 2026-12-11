@@ -114,20 +114,6 @@ export enum AbortReason {
    * billed; the delivered answer is kept and the cut step bills what streamed.
    */
   REPETITION_LOOP = "repetition_loop",
-  /**
-   * The step streamed more output than its wallet cap (maxOutputTokens)
-   * allows: the host ignored max_tokens. Stopped like a repetition loop; the
-   * answer so far is kept and the turn shows the output-limit notice.
-   */
-  OUTPUT_BUDGET = "output_budget",
-}
-
-/** Our own stream guards stopped the provider request on purpose. */
-export function isGuardStop(reason: string | null | undefined): boolean {
-  return (
-    reason === AbortReason.REPETITION_LOOP ||
-    reason === AbortReason.OUTPUT_BUDGET
-  );
 }
 
 const streamAbortMarker = Symbol.for("next-vibe.agent.StreamAbortError");

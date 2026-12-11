@@ -879,36 +879,6 @@ it("groups the same tool permission decision across whitelist snapshots", () => 
   ).not.toBe(one);
 });
 
-it("groups model shortfalls by provider and budget evidence across amounts and models", () => {
-  const message = "[AI Stream] Model charge exceeded spendable balance";
-  const evidence = {
-    apiProvider: "openuncensored",
-    chargeExceedsTurnBudget: false,
-    spentElsewhereDuringTurn: 4.78,
-    balanceEvidence: { settlesTurnHolds: true, billingBasis: "upstream_cost" },
-  };
-  const one = fingerprintFromEvidence("warn", null, message, [
-    { ...evidence, requestedCredits: 20, model: "model-a" },
-  ]);
-  expect(one).toBeDefined();
-  expect(
-    fingerprintFromEvidence("warn", null, message, [
-      { ...evidence, requestedCredits: 5, spentElsewhereDuringTurn: 2.6, model: "model-b" },
-    ]),
-  ).toBe(one);
-  expect(
-    fingerprintFromEvidence("warn", null, message, [
-      { ...evidence, chargeExceedsTurnBudget: true },
-    ]),
-  ).not.toBe(one);
-  expect(
-    fingerprintFromEvidence("warn", null, message, [{ ...evidence, spentElsewhereDuringTurn: 0 }]),
-  ).not.toBe(one);
-  expect(
-    fingerprintFromEvidence("warn", null, message, [{ ...evidence, apiProvider: "openrouter" }]),
-  ).not.toBe(one);
-});
-
 it("groups a denied microphone prompt across devices with the same permission evidence", () => {
   const message = "[client] STT: Microphone stream unavailable";
   const evidence = {

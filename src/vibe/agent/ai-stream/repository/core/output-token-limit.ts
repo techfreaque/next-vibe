@@ -9,7 +9,7 @@
  * route's own maximum (catalog value, else the model's), clamped so prompt +
  * output still fits the context window.
  *
- * The wallet cap (output-cost-cap.ts) can only lower this further.
+ * The wallet never lowers it (output-cost-cap.ts is a gate, not a cap).
  */
 
 import type { ModelOptionBase } from "../../../models/models";

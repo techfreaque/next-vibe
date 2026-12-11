@@ -50,6 +50,8 @@ import {
 import { createNanoGPT } from "../../providers/nano-gpt";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
+import { minAffordableOutputTokens } from "../core/output-cost-cap";
+import { estimateInputTokens } from "../core/token-estimator";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import { waitForProviderStream } from "../../providers/shared/stream-transport";
 import streamDefinition from "../../stream/definition";
@@ -2494,36 +2496,12 @@ it("releases unused output capacity before a tool can reserve from the same pool
   expect(execute).toHaveBeenCalledTimes(1);
 });
 
-it("bounds a request's output by its hold when other requests hold the rest", async () => {
-  const { loop, replay, reserve, requestBodies } = makeToolLoop({
-    model: ChatModelId.KIMI_K3,
-    creditBalance: 100_000,
-    finalAnswerAfter: 1,
-  });
-  reserve.mockImplementation(async ({ minimum }) =>
-    success({
-      holdId: crypto.randomUUID(),
-      granted: minimum + 1,
-      available: minimum + 1,
-      spendable: minimum + 1,
-      reserved: 0,
-    }),
-  );
-
-  await loop.run();
-
-  expect(replay).toHaveBeenCalledTimes(1);
-  // 100,000 credits alone would run uncapped (the route's full limit).
-  const request = z
-    .object({ max_tokens: z.number().positive() })
-    .parse(JSON.parse(requestBodies[0] ?? "{}"));
-  expect(loop.p.ctx.creditBudgetCapped).toBe(true);
-  expect(loop.p.ctx.creditBudgetOutputTokens).toBe(request.max_tokens);
-});
-
 it.each([true, false])(
-  "uses balanced OpenRouter Kimi reasoning only with a wallet cap (%s)",
-  async (capped) => {
+  "sends the route's full output limit whatever the hold grants, with no Kimi reasoning override (partial hold: %s)",
+  async (partialHold) => {
+    // Max 2026-12-11: no cap on model output. A hold below the worst case
+    // (other requests of the pool hold the rest) or a small wallet only gate
+    // the request; the output budget stays the route's own limit.
     const { loop, replay, reserve, requestBodies } = makeToolLoop({
       model: ChatModelId.KIMI_K3,
       creditBalance: 100_000,
@@ -2554,7 +2532,7 @@ it.each([true, false])(
         modelId: loop.p.modelConfig.id,
       }),
     };
-    if (capped) {
+    if (partialHold) {
       reserve.mockImplementation(async ({ minimum }) =>
         success({
           holdId: crypto.randomUUID(),
@@ -2575,14 +2553,10 @@ it.each([true, false])(
         reasoning: z.object({ effort: z.literal("high") }).optional(),
       })
       .parse(JSON.parse(requestBodies[0] ?? "{}"));
-    // Uncapped turns send the route's full output limit, never nothing.
-    expect(loop.p.ctx.creditBudgetCapped).toBe(capped);
-    if (!capped) {
-      expect<number | undefined>(request.max_tokens).toBe(
-        loop.p.modelConfig.maxOutputTokens,
-      );
-    }
-    expect(request.reasoning?.effort).toBe(capped ? "high" : undefined);
+    expect<number | undefined>(request.max_tokens).toBe(
+      loop.p.modelConfig.maxOutputTokens,
+    );
+    expect(request.reasoning?.effort).toBeUndefined();
     expect(loop.p.ctx.creditBudgetOutputTokens).toBe(request.max_tokens);
     expect(loop.p.ctx.sdkTurnHasAnswerText).toBe(true);
   },
@@ -3224,14 +3198,15 @@ it("reserves for the host it pins when the host costs more than the listed OpenU
   const request = z.object({ max_tokens: z.number(), routing: z.json() })
     .parse(JSON.parse(requestBodies[0] ?? "{}"));
   expect(request.routing).toEqual({ only: ["priced-fixture"], allow_fallbacks: false });
-  const highestCharge = upstreamCostToCredits(
-    ((promptTokens * tariff.input_per_mtok +
-      request.max_tokens * tariff.output_per_mtok) *
-      OPENUNCENSORED_SETTLEMENT_MULTIPLIER) /
-      1_000_000,
-  );
+  // The wallet never caps the output: the route's full limit goes out, even
+  // though it could cost more than the balance at this host.
+  expect<number | undefined>(request.max_tokens).toBe(modelConfig.maxOutputTokens);
+  expect(hostCharge(loop, request.max_tokens, tariff)).toBeGreaterThan(creditBalance);
+  // The gate (input plus a minimal answer) is priced at the pinned host.
   expect(reserve).toHaveBeenCalledTimes(1);
-  expect(reserve.mock.calls[0]?.[0].desired).toBeGreaterThanOrEqual(highestCharge);
+  expect(reserve.mock.calls[0]?.[0].minimum).toBeGreaterThanOrEqual(
+    hostCharge(loop, minAffordableOutputTokens(modelConfig), tariff) - 1e-9,
+  );
   expect(reserve.mock.calls[0]?.[0].desired).toBeLessThanOrEqual(creditBalance);
 });
 
@@ -3295,17 +3270,33 @@ it("reserves for the costliest serving host when OpenUncensored routes the call 
     .parse(JSON.parse(requestBodies[0] ?? "{}"));
   // Routing stays with the router: only the budget changes.
   expect(request).not.toHaveProperty("routing");
-  const highestCharge = upstreamCostToCredits(
-    ((promptTokens * pricey.input_per_mtok +
-      request.max_tokens * pricey.output_per_mtok) *
+  expect<number | undefined>(request.max_tokens).toBe(modelConfig.maxOutputTokens);
+  expect(hostCharge(loop, request.max_tokens, pricey)).toBeGreaterThan(creditBalance);
+  // The gate is priced at the costliest online host the router may pick.
+  expect(reserve).toHaveBeenCalledTimes(1);
+  expect(reserve.mock.calls[0]?.[0].minimum).toBeGreaterThanOrEqual(
+    hostCharge(loop, minAffordableOutputTokens(modelConfig), pricey) - 1e-9,
+  );
+  expect(reserve.mock.calls[0]?.[0].desired).toBeLessThanOrEqual(creditBalance);
+});
+
+/** Credits one OpenUncensored call costs at `host` with the loop's own prompt estimate. */
+function hostCharge(
+  loop: StreamLoop,
+  outputTokens: number,
+  host: { input_per_mtok: number; output_per_mtok: number },
+): number {
+  const inputTokens = estimateInputTokens(
+    loop.p.messages,
+    loop.p.systemPrompt,
+    loop.p.tools,
+  );
+  return upstreamCostToCredits(
+    ((inputTokens * host.input_per_mtok + outputTokens * host.output_per_mtok) *
       OPENUNCENSORED_SETTLEMENT_MULTIPLIER) /
       1_000_000,
   );
-  expect(highestCharge).toBeLessThanOrEqual(creditBalance);
-  expect(reserve).toHaveBeenCalledTimes(1);
-  expect(reserve.mock.calls[0]?.[0].desired).toBeGreaterThanOrEqual(highestCharge);
-  expect(reserve.mock.calls[0]?.[0].desired).toBeLessThanOrEqual(creditBalance);
-});
+}
 
 it.each([
   { headless: false, relayReceiver: false, expectedEffort: "high" },
@@ -3380,6 +3371,5 @@ it.each([
       expect(request.max_tokens).toBe(expected);
       expect(request.max_tokens).toBeGreaterThan(16_384);
     }
-    expect(loop.p.ctx.creditBudgetCapped).toBe(false);
   },
 );
